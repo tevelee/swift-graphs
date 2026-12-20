@@ -37,21 +37,31 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
 
 @Test func rowsRestartWithSinglePassVertices() {
     for count in 0 ... 2 {
-        let graph = SinglePassVertices(vertexCount: count)
+        var listings = 0
+        let graph = SinglePassVertices(vertexCount: count) { listings += 1 }
         let distances = graph.distanceRows(using: .bfs())
         let paths = graph.shortestPathRows(using: .bfs())
         var first = distances.makeIterator()
         var second = distances.makeIterator()
         var a = paths.makeIterator()
         var b = paths.makeIterator()
+        #expect(listings == 0)
         for source in 0 ..< count {
             #expect(first.next()?.source == source)
             #expect(second.next()?.source == source)
             #expect(a.next()?.source == source)
             #expect(b.next()?.source == source)
+            #expect(listings == 4)
         }
+        // Even an empty listing opens once on the first request.
+        #expect(first.next() == nil)
+        #expect(second.next() == nil)
+        #expect(a.next() == nil)
+        #expect(b.next() == nil)
+        #expect(listings == 4)
         #expect(distances.map(\.source) == Array(0 ..< count))
         #expect(paths.map(\.source) == Array(0 ..< count))
+        #expect(listings == 6)
     }
 }
 

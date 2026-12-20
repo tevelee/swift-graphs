@@ -162,6 +162,29 @@ struct ExhaustiveRepresentationChecks {
             }
         }
 
+        @Test func generationsMatchLongestIncomingChains() {
+            // Four vertices allow two branches of different lengths to meet.
+            // Every labeling matters since vertex order affects which branch finishes first.
+            let graphs = SmallGraphs.all(vertexCount: 4, loops: false, choices: [[], [1]])
+            everyGraph(graphs.filter { !$0.hasDirectedCycle }, "topological generations") { spec in
+                func height(_ vertex: Int) -> Int {
+                    let incoming = spec.arcs.filter { $0.target == vertex }
+                    return incoming.map { height($0.source) + 1 }.max() ?? 0
+                }
+                let levels = Dictionary(grouping: spec.vertices, by: height)
+                let expected = levels.keys.sorted().map { levels[$0, default: []] }
+                let graph = InlineGraph(vertices: spec.vertices) { spec.outNeighbors($0) }
+                let priority = graph.topologicalSort(using: .kahn().prioritizing(by: <))
+                let supplied = TopologicalSortResult(sortedVertices: priority.sortedVertices)
+                return violated([
+                    "DFS": graph.topologicalGenerations(using: .dfs()) == expected,
+                    "Kahn": graph.topologicalGenerations() == expected,
+                    "prioritized Kahn": priority.generations(in: graph) == expected,
+                    "supplied order": supplied.generations(in: graph) == expected,
+                ])
+            }
+        }
+
         @Test func reductionRetainsOnlyCoverEdgesAfterOneRead() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "single-pass reduction") { spec in
                 let reaches = spec.reaches

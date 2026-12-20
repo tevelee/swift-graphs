@@ -3,7 +3,7 @@
 @usableFromInline
 struct BoundedCache<Key: Hashable, Value> {
     private let capacity: Int
-    private var positions: [Key: Int] = [:]
+    private(set) var positions: [Key: Int] = [:]
     private var entries: [(key: Key, value: Value)] = []
     private var order = RecencyOrder()
 
@@ -16,6 +16,11 @@ struct BoundedCache<Key: Hashable, Value> {
     @usableFromInline
     mutating func removeAll() {
         self = Self(capacity: capacity)
+    }
+
+    // For a known hit in a multi-entry cache whose slots are unchanged.
+    mutating func touch(at index: Int) {
+        order.touch(index)
     }
 
     mutating func value(for key: Key) -> Value? {

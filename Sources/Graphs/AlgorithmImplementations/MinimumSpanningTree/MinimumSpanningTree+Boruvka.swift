@@ -12,6 +12,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         @inlinable
         public static func boruvka<Graph: EdgeListGraph & IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == Boruvka<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {

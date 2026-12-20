@@ -2,12 +2,16 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import platform
 import statistics
 import subprocess
 import tempfile
 import time
+
+
+BUILD_ENV = {"SWIFT_DETERMINISTIC_HASHING": "1"}
 
 
 def fixture(generic):
@@ -64,12 +68,14 @@ def measure(directory, configuration, client):
     source = directory / "Sources/Client/main.swift"
     build = ["swift", "build", "--disable-automatic-resolution", "-c", configuration]
     subprocess.run(["swift", "package", "clean"], cwd=directory, check=True)
+    # SwiftPM can reorder trait defines when replanning a client-only edit.
+    build_env = {**os.environ, **BUILD_ENV}
     samples = []
     rebuilds = []
     for city in ["Paris", "Vienna", "Prague", "Budapest"]:
         source.write_text(client.replace("Paris", city))
         start = time.monotonic()
-        result = subprocess.run(build, cwd=directory, stdout=subprocess.PIPE, text=True)
+        result = subprocess.run(build, cwd=directory, env=build_env, stdout=subprocess.PIPE, text=True)
         samples.append(time.monotonic() - start)
         if result.returncode:
             print(result.stdout)
@@ -103,7 +109,7 @@ def main():
     print(version)
     client = fixture(args.generic)
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
-                  configuration=args.c, checkouts=[])
+                  configuration=args.c, build_environment=BUILD_ENV, checkouts=[])
     print(f"{args.c} seconds, clean / first edit / next two edits", flush=True)
     with tempfile.TemporaryDirectory() as root:
         clients = {}

@@ -18,6 +18,14 @@ import Testing
     #expect(communities.vertexToCommunity == strong.vertexToComponent)
 }
 
+@Test func partitionUsesTheLastAssignmentAcrossEmptyGroups() {
+    let groups = [[], [3, 5], [], [7, 3], []]
+    let partition = VertexPartition(groups: groups)
+    #expect(partition.groups == groups)
+    #expect(partition.vertexToGroup == [3: 3, 5: 1, 7: 3])
+    #expect(partition.group(containing: 3) == [7, 3])
+}
+
 @Test func quotientKeepsCrossingEdgesAndIsolatedGroups() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2), (2, 0), (2, 3)])
     let communities = CommunityDetectionResult(communities: [[0, 1], [], [2]])
@@ -28,4 +36,27 @@ import Testing
     let crossing = try #require(q.edges(from: 0, to: 2).first)
     #expect(q[crossing].count == 2)
     #expect(q.edges(from: 2, to: 0).count == 1)
+}
+
+@Test func quotientKeepsParallelDescriptorsAcrossGroupBoundaries() throws {
+    var graph = AdjacencyList()
+    let a = graph.addVertex()
+    let b = graph.addVertex()
+    let c = graph.addVertex()
+    let first = graph.addEdge(from: a, to: c)
+    let other = graph.addEdge(from: b, to: c)
+    let second = graph.addEdge(from: a, to: c)
+    let expected = try [#require(first), #require(second), #require(other)]
+
+    let quotient = graph.quotient(by: VertexPartition(groups: [[a, b], [c]]))
+    let crossing = try #require(quotient.edges(from: 0, to: 1).first)
+    #expect(quotient[crossing] == expected)
+}
+
+@Test func quotientSkipsUnassignedEndpointsAndContinuesScanning() throws {
+    let graph = InlineGraph(vertices: [0, 1, 2]) { vertex in vertex == 1 ? [0, 2] : [] }
+    let quotient = graph.quotient(by: VertexPartition(groups: [[1], [2]]))
+    #expect(quotient.edgeCount == 1)
+    let crossing = try #require(quotient.edges(from: 0, to: 1).first)
+    #expect(quotient[crossing] == [.init(source: 1, destination: 2)])
 }

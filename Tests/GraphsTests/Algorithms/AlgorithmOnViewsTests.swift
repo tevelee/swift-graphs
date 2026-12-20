@@ -140,8 +140,10 @@ struct AlgorithmOnViewsTests {
 
             let directed = graph.connectedComponents(using: .dfs())
             let undirected = graph.undirected().connectedComponents(using: .dfs())
-            #expect(directed.components.map(Set.init) == [Set([a, b, c])])
-            #expect(undirected.components.map(Set.init) == directed.components.map(Set.init))
+            let groups = directed.components.map(Set.init)
+            let undirectedGroups = undirected.components.map(Set.init)
+            #expect(groups == [Set([a, b, c])])
+            #expect(undirectedGroups == groups)
         }
 
         /// Topological sort on a reversed DAG produces the reverse of the original order.

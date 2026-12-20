@@ -9,13 +9,18 @@ struct ComposedViewLawTests {
 
     // Keep insertion identities separate from the endpoint table. No view supplies
     // the expected orientation, multiplicity, degree or membership of a row.
-    @Test func allVertexAndEdgeSelections() throws {
+    private func fixture() throws -> (KeyedGraph<Int, Int, Int>, [Edge]) {
         var graph = KeyedGraph<Int, Int, Int>()
         for vertex in vertices { graph[vertex] = vertex }
         let edges = try pairs.enumerated().map { index, pair in
             let inserted = graph.addEdge(from: pair.0, to: pair.1, value: index)
             return try #require(inserted)
         }
+        return (graph, edges)
+    }
+
+    @Test func allVertexAndEdgeSelections() throws {
+        let (graph, edges) = try fixture()
         let split = { (vertex: Int) -> BipartitePartition in vertex.isMultiple(of: 2) ? .left : .right }
         #expect(graph.bipartiteView(partition: split) == nil)
         let loop = try #require(edges.last)
@@ -71,6 +76,68 @@ struct ComposedViewLawTests {
                 else {
                     Issue.record("Wrong bipartite view for vertex mask \(vertexMask), edge mask \(edgeMask)")
                     return
+                }
+            }
+        }
+    }
+
+    @Test(arguments: [0, 1, 2, 4])
+    func partiallyReadSelectionSurvivesCacheChanges(capacity: Int) throws {
+        let (graph, edges) = try fixture()
+        for vertexMask in 0 ..< (1 << vertices.count) {
+            let listing = [2, 0, 1, 3].filter { vertexMask & (1 << $0) != 0 }
+            for edgeMask in 0 ..< (1 << edges.count) {
+                let allowed = edges.indices.filter { edgeMask & (1 << $0) != 0 }
+                let visible = allowed.filter { listing.contains(pairs[$0].0) && listing.contains(pairs[$0].1) }
+                let expected = listing.flatMap { v in visible.filter { pairs[$0].0 == v } }
+                let inner = graph.filterEdges { allowed.contains(graph[$0]) }.memoized(capacity: 1)
+                let view = inner.induced(by: listing).orderingOutgoingEdges { graph[$0] > graph[$1] }
+                    .reversed().memoized(capacity: capacity)
+
+                let context = "Vertex mask \(vertexMask), edge mask \(edgeMask), capacity \(capacity)"
+                var cursor = view.edges().makeIterator()
+                guard cursor.next() == expected.first.map({ edges[$0] }) else {
+                    Issue.record("\(context), wrong listing prefix")
+                    return
+                }
+
+                // Reversal keeps lookup in the sorted original row. Listing still uses insertion order.
+                for v in vertices + [0] {
+                    if v == 3 {
+                        inner.invalidate()
+                        view.invalidate()
+                    }
+                    let incoming = visible.filter { pairs[$0].0 == v }.reversed()
+                    let outgoing = visible.filter { pairs[$0].1 == v }
+                    for u in vertices {
+                        let first = incoming.first { pairs[$0].1 == u }
+                        guard view.edge(from: u, to: v) == first.map({ edges[$0] }) else {
+                            Issue.record("\(context), wrong lookup from \(u) to \(v)")
+                            return
+                        }
+                    }
+                    guard view.incomingEdges(of: v) == incoming.map({ edges[$0] }),
+                        view.outgoingEdges(of: v) == outgoing.map({ edges[$0] }),
+                        view.inDegree(of: v) == incoming.count, view.outDegree(of: v) == outgoing.count
+                    else {
+                        Issue.record("\(context), wrong row at \(v)")
+                        return
+                    }
+                }
+                guard Array(IteratorSequence(cursor)) == expected.dropFirst().map({ edges[$0] }),
+                    Array(view.edges()) == expected.map({ edges[$0] })
+                else {
+                    Issue.record("\(context), wrong resumed or restarted listing")
+                    return
+                }
+                for id in edges.indices {
+                    let included = visible.contains(id)
+                    guard view.source(of: edges[id]) == (included ? pairs[id].1 : nil),
+                        view.destination(of: edges[id]) == (included ? pairs[id].0 : nil)
+                    else {
+                        Issue.record("\(context), wrong endpoints for edge \(id)")
+                        return
+                    }
                 }
             }
         }

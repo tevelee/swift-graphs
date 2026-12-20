@@ -21,6 +21,7 @@ struct AlgorithmLocationTests {
         ("ordering/smallestLast", "did not remove a minimum-degree vertex", "SmallestLastVertexOrdering"),
         ("topology/dfs", "edge violates topological order", "DFSTopologicalSort"),
         ("topology/kahn", "edge violates topological order", "Kahn"),
+        ("topology/dfs", "wrong reconstructed generations", "TopologicalGenerations"),
         ("topology/priority", "wrong ready order", "Kahn"),
         ("color/greedy", "improper coloring", "Coloring+Greedy"),
         ("color/dsatur", "improper coloring", "DSaturColoring"),
