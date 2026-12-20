@@ -84,6 +84,14 @@ esac
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse(list(self.root.glob("core-*.log")))
 
+    def test_both_clients_must_exercise_saved_and_bound_routes(self):
+        for name in ("savedTies", "boundRoutes"):
+            with self.subTest(name=name):
+                incomplete = client_log("core").replace(f"Verified {name}()\n", "")
+                result = self.run_clients("core", incomplete, incomplete)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(list(self.root.glob("core-*.log")))
+
     def test_missing_completion_rejects_the_comparison(self):
         passed = client_log("core")
         self.assertNotEqual(self.run_clients("core", passed, "Verified searchFactories()").returncode, 0)
