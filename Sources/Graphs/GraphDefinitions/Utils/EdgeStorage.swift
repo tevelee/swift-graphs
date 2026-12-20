@@ -19,7 +19,8 @@ public struct EdgeInsertion<Vertex, Edge> {
 
 extension EdgeInsertion: Sendable where Vertex: Sendable, Edge: Sendable {}
 
-public protocol EdgeStorage {
+/// Stores edges between vertex descriptors and supplies both incidence directions.
+public protocol EdgeStorage<Vertex> {
     associatedtype Vertex: Hashable
     associatedtype Edge: Hashable
     /// The sequence returned when enumerating all live edges.

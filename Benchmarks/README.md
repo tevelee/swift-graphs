@@ -45,6 +45,37 @@ The standalone package enables the `Full` trait. Commit changes to its
 `Package.resolved` when intentionally upgrading the benchmark tool or its
 dependencies. Library clients resolve their own dependencies.
 
+## Adjacency list storage and live heap
+
+On macOS, run [the storage client](Storage/main.swift) against each checkout
+with the same release toolchain and dependency versions. Use a fresh build
+directory so the linker sees only the library and its dependencies.
+
+```sh
+build=$(mktemp -d)
+swift build -c release --target Graphs --scratch-path "$build"
+swiftc -O -swift-version 6 -I "$build/release/Modules" Benchmarks/Storage/main.swift \
+  "$build"/release/*.build/*.swift.o -o "$build/storage"
+SWIFT_DETERMINISTIC_HASHING=1 "$build/storage"
+```
+
+Each graph has 10,000 vertices and 40,000 directed edges. In the regular
+graph each vertex has four edges in each direction. The layered graph has
+5,000 sources and 5,000 sinks, each with eight incident edges. Each shape
+gets one warm-up and nine measured samples. Compare medians by shape,
+alternating checkouts across runs.
+
+The CSV columns are shape, live graph bytes, additional bytes after editing
+a copy, construction time, degree scan time, undirected BFS time and vertex
+removal time. Times are in nanoseconds. The client checks that BFS reaches
+all vertices and that removing 16 nonadjacent vertices removes 128 edges.
+
+Both byte counts are differences in Darwin malloc statistics for live
+allocations across the process. The first excludes the temporary vertex
+array. The second keeps the original graph alive while adding a loop to a
+copy. These readings include allocator rounding and can vary with dictionary
+capacity. Use the benchmark package for peak resident memory.
+
 ## Client compilation
 
 Measure how long a small application takes to build with the default traits.

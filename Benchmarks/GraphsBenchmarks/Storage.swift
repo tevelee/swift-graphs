@@ -1,13 +1,6 @@
 import Benchmark
 import Graphs
 
-private typealias StorageGraph<Store: EdgeStorage> = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    Store,
-    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<Store.Edge, EdgePropertyValues>
-> where Store.Vertex == OrderedVertexStorage.Vertex
-
 private enum StorageLabel: VertexProperty {
     static let defaultValue = 0
 }
@@ -55,7 +48,7 @@ func registerStorageBenchmarks() {
         }
 
         Benchmark("Storage/BulkLabels/COO/labels=\(labels),edges=65536") { benchmark, input in
-            var graph = StorageGraph(edgeStorage: COOEdgeStorage())
+            var graph = AdjacencyListWithEdges(edgeStorage: COOEdgeStorage())
             benchmark.startMeasurement()
             graph.addEdges(providing: \.storageLabel, edges: input)
             benchmark.stopMeasurement()
@@ -180,15 +173,30 @@ private func registerIncidenceBenchmarks() {
         if n == 1_000 {
             registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
         }
-        registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
+        registerStorage("Ordered+CacheInOut", n: n) { IndexedOrderedEdgeStorage() }
         registerStorage("CSR-native", n: n) { CSREdgeStorage() }
         registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
+    }
+
+    Benchmark("Storage/CacheInOutEdges/binary/parents=8192") { benchmark, store in
+        benchmark.startMeasurement()
+        let cached = store.cacheInOutEdges()
+        benchmark.stopMeasurement()
+        precondition(cached.outDegree(of: 1) == 2)
+        blackHole(cached)
+    } setup: {
+        var store = BinaryEdgeStore<Int>()
+        for parent in 0 ..< 8_192 {
+            _ = store.setChild(of: parent, at: .right, to: 2 * parent + 2)
+            store.addEdge(from: parent, to: 2 * parent + 1)
+        }
+        return store
     }
 
     // Remove loops in reverse order before timing retirement in vertex insertion order.
     for count in [1_024, 8_192] {
         Benchmark("Storage/CacheInOutEdges/retireIsolated/count=\(count)") { benchmark in
-            var store = OrderedEdgeStorage<Int>().cacheInOutEdges()
+            var store = IndexedOrderedEdgeStorage<Int>()
             let loops = (0 ..< count).map { store.addEdge(from: $0, to: $0) }
             for edge in loops.reversed() { store.remove(edge: edge) }
             benchmark.startMeasurement()
@@ -216,8 +224,8 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         }
     }
 
-    func build(_ edges: [(Int, Int, Double)]) -> (StorageGraph<Store>, BenchVertex) {
-        var graph = StorageGraph(edgeStorage: makeStore())
+    func build(_ edges: [(Int, Int, Double)]) -> (AdjacencyListWithEdges<Store>, BenchVertex) {
+        var graph = AdjacencyListWithEdges(edgeStorage: makeStore())
         let vertices = (0 ..< n).map { _ in graph.addVertex() }
         for (source, destination, weight) in edges {
             graph.addEdge(from: vertices[source], to: vertices[destination]) { $0.weight = weight }
@@ -229,7 +237,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<StorageGraph<Store>, Nonnegative<Double>>.Result?
+            var last: Dijkstra<AdjacencyListWithEdges<Store>, Nonnegative<Double>>.Result?
             for visit in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = visit
             }
@@ -268,7 +276,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
             (source, destination, { (properties: inout EdgePropertyValues) in properties.weight = weight })
         }
         benchmark.startMeasurement()
-        var graph = StorageGraph(edgeStorage: makeStore())
+        var graph = AdjacencyListWithEdges(edgeStorage: makeStore())
         graph.addEdges(providing: \.storageLabel, edges: input)
         benchmark.stopMeasurement()
         precondition(graph.edgeCount == edges.count)

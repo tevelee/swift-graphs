@@ -18,6 +18,35 @@
             #expect(rebuilt.inDegree(of: 2) == 1)
         }
 
+        @Test func hydrationFillsBothChildSlotsAfterSeeingAnIncomingEdge() throws {
+            var store = BinaryEdgeStore<Int>()
+            let root = store.addEdge(from: 0, to: 1)
+            let insertion = store.setChild(of: 1, at: .right, to: 2)
+            let right = try #require(insertion).edge
+            let left = store.addEdge(from: 1, to: 3)
+            let cache = store.cacheInOutEdges()
+
+            #expect(Array(cache.incomingEdges(of: 1)) == [root])
+            #expect(Array(cache.outgoingEdges(of: 1)) == [left, right])
+            #expect(Array(cache.incomingEdges(of: 2)) == [right])
+            #expect(Array(cache.incomingEdges(of: 3)) == [left])
+            #expect(Array(cache.edges()) == [root, right, left])
+        }
+
+        @Test func genericWrappingPreservesBinaryOrderAfterChangingTheBase() throws {
+            func index<S: EdgeStorage>(_ store: S) -> CacheInOutEdges<S> {
+                store.cacheInOutEdges()
+            }
+
+            var cached = index(BinaryEdgeStore<Int>())
+            let insertion = cached.base.setChild(of: 0, at: .right, to: 2)
+            let right = try #require(insertion).edge
+            let left = cached.addEdge(from: 0, to: 1)
+            #expect(Array(cached.outgoingEdges(of: 0)) == [left, right])
+            #expect(Array(cached.incomingEdges(of: 2)) == [right])
+            #expect(cached.outgoingEdges(of: 2).isEmpty)
+        }
+
         @Test func explicitPositionsSurviveReplacementAndRejectedChildren() throws {
             func exercise<S: BinaryEdgeStorage>(_ storage: S) throws where S.Vertex == OrderedVertexStorage.Vertex {
                 var graph = StorageBackedAdjacencyList(edgeStorage: storage)

@@ -12,5 +12,18 @@
       ["ShortestPathsForAllPairsAlgorithm", "@_disfavoredOverload static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G> where Self == RepeatedSingleSource<DialShortestDistances<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable", "static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G> where Self == RepeatedSingleSource<DialShortestDistances<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"]
     ],
     "warnings": []
+  },
+  {
+    "client": "adjacencyStorage",
+    "traits": ["core", "default", "full"],
+    "reason": "Vertex is now a primary associated type of EdgeStorage. The default adjacency list names the same four stores through two aliases.",
+    "migration": "Keep existing EdgeStorage conformances, generic constraints and explicit default storage types. No caller changes are required.",
+    "edits": [
+      ["Graphs", "protocol EdgeStorage", "protocol EdgeStorage<Vertex>"],
+      ["Graphs", "typealias AdjacencyList = StorageBackedAdjacencyList<OrderedVertexStorage, CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>, DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>, DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>>", "typealias AdjacencyList = AdjacencyListWithEdges<IndexedOrderedEdgeStorage<OrderedVertexStorage.Vertex>>"],
+      ["Graphs", "", "typealias AdjacencyListWithEdges<Store> = StorageBackedAdjacencyList<OrderedVertexStorage, Store, DictionaryPropertyMap<Store.Vertex, VertexPropertyValues>, DictionaryPropertyMap<Store.Edge, EdgePropertyValues>> where Store : EdgeStorage, Store.Vertex == OrderedVertexStorage.Vertex"],
+      ["Graphs", "", "typealias IndexedOrderedEdgeStorage<Vertex> = CacheInOutEdges<OrderedEdgeStorage<Vertex>> where Vertex : Hashable"]
+    ],
+    "warnings": []
   }
 ]

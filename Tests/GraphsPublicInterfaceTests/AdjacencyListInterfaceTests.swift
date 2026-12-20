@@ -18,6 +18,31 @@ struct AdjacencyListInterfaceTests {
         #expect(edge.map(graph.destination) == destination)
     }
 
+    @Test func indexedStoragePreservesTheDefaultGraphType() throws {
+        let storage = IndexedOrderedEdgeStorage<AdjacencyList.VertexDescriptor>()
+        var graph: AdjacencyList = AdjacencyListWithEdges(edgeStorage: storage)
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let insertion = graph.addEdge(from: a, to: b)
+        let edge = try #require(insertion)
+        #expect(Array(graph.outgoingEdges(of: a)) == [edge])
+        #expect(Array(graph.incomingEdges(of: b)) == [edge])
+
+        let explicit: AdjacencyList = StorageBackedAdjacencyList(edgeStorage: OrderedEdgeStorage().cacheInOutEdges())
+        #expect(explicit.edgeCount == 0)
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+        @Test func choosingBinaryEdgesPreservesPositionalWrites() {
+            var graph = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
+            let root = graph.addVertex()
+            let leaf = graph.addVertex()
+            graph.setRightNeighbor(of: root, to: leaf)
+            #expect(graph.rightNeighbor(of: root) == leaf)
+            #expect(graph.leftNeighbor(of: root) == nil)
+        }
+    #endif
+
     @Test func memoizationPreservesPredecessorsAndDeduplicatesLikeTheBase() {
         var graph = AdjacencyList()
         let a = graph.addVertex()
