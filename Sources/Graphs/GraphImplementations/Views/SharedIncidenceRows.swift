@@ -356,19 +356,19 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
         cancellation: GraphCancellation,
         endpoint: (Edge) -> Vertex?
     ) -> Edge? {
-        let row = self.row
         // Keep one shared prefix. Never hold a modifying access across an
         // endpoint read or comparison, either of which can query this row.
         return storage.withUnsafeMutablePointerToHeader { cache in
             let start = cache.pointee.values.count
             if !cancellation.enabled {
-                if let position = cache.pointee.values.firstIndex(of: target) { return row[position] }
+                if let position = cache.pointee.values.firstIndex(of: target) { return cache.pointee.row[position] }
             } else {
                 for position in 0 ..< start {
                     guard !cancellation.hasRunOut else { return nil }
-                    if cache.pointee.values[position] == target { return cancellation.hasRunOut ? nil : row[position] }
+                    if cache.pointee.values[position] == target { return cancellation.hasRunOut ? nil : cache.pointee.row[position] }
                 }
             }
+            let row = cache.pointee.row
             if start == row.count { return nil }
             if start == 0 { cache.pointee.values.reserveCapacity(min(32, row.count)) }
             for position in start ..< row.count {
