@@ -3,6 +3,7 @@ import Graphs
 
 func registerAllPairsBenchmarks() {
     registerSnapshotRows()
+    registerRepeatedBFSTables()
     registerAllPairsCancellationBenchmarks()
 
     // Floyd-Warshall is O(V³); keep V modest.
@@ -135,6 +136,33 @@ private func measure<G: IncidenceGraph & VertexListGraph>(
             let steps = (target - source + count) % count
             let expected = (steps + width - 1) / width
             precondition(table.distance(from: source, to: target) == .finite(Double(expected)))
+        }
+    }
+}
+
+private func registerRepeatedBFSTables() {
+    // Keep both vertex and edge counts fixed. Only the size of each reachable row changes.
+    let count = 128
+    for size in [1, 8, count] {
+        let graph = InlineGraph(vertices: Array(0 ..< count)) { vertex in
+            [vertex / size * size + (vertex + 1) % size]
+        }
+        let name = "AllPairs/RepeatedBFS/\(count)-cycle-\(size)"
+        Benchmark(name) { benchmark in
+            benchmark.startMeasurement()
+            let table = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
+            benchmark.stopMeasurement()
+
+            for source in 0 ..< count {
+                for target in 0 ..< count {
+                    let sameCycle = source / size == target / size
+                    let hops = (target - source + size) % size
+                    let expected: Cost<Int> = sameCycle ? .finite(hops) : .infinite
+                    precondition(table.distance(from: source, to: target) == expected)
+                }
+                let last = source / size * size + (source + size - 1) % size
+                precondition(table.path(from: source, to: last, in: graph)?.edges.count == size - 1)
+            }
         }
     }
 }
