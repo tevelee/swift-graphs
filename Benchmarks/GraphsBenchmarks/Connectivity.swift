@@ -33,6 +33,28 @@ func registerConnectivityBenchmarks() {
         }
     }
 
+    // MARK: Partition membership index
+
+    for groupCount in [1, 100, 10_000] {
+        Benchmark("Connectivity/Partition/10k/groups-\(groupCount)") { (benchmark: Benchmark, groups: [[Int]]) in
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                blackHole(VertexPartition(groups: groups))
+            }
+            benchmark.stopMeasurement()
+        } setup: {
+            let width = 10_000 / groupCount
+            let groups = (0 ..< groupCount).map { group in
+                let start = group * width
+                return Array(start ..< start + width)
+            }
+            let partition = VertexPartition(groups: groups)
+            precondition(partition.vertexToGroup.count == 10_000)
+            precondition((0 ..< 10_000).allSatisfy { partition.groupIndex(for: $0) == $0 / width })
+            return groups
+        }
+    }
+
     // MARK: Articulation points
 
     Benchmark("Connectivity/ArticulationPoints/undirected-5k-d8") { benchmark in
