@@ -85,9 +85,23 @@ def constrained(declaration, constraints):
     return declaration + (", " if " where " in declaration else " where ") + ", ".join(sorted(predicates))
 
 
+def disfavored_overloads(directory):
+    # The symbol graph omits @_disfavoredOverload. The digester records it
+    # per declaration, but does not diagnose a preference change.
+    def visit(node):
+        if "DisfavoredOverload" in node.get("declAttributes", []):
+            yield node["usr"]
+        for child in node.get("children", []):
+            yield from visit(child)
+
+    baseline = json.loads((directory / "baseline.json").read_text())
+    return set(visit(baseline["ABIRoot"]))
+
+
 def symbols(directory, locations):
     # Extensions on types from other modules have their own Graphs@*.symbols.json.
     paths = [directory / "Graphs.symbols.json", *directory.glob("Graphs@*.symbols.json")]
+    disfavored = disfavored_overloads(directory)
     declarations = defaultdict(set)
     protocols, visible, foreign = set(), set(), set()
     names = {}
@@ -107,6 +121,8 @@ def symbols(directory, locations):
             names[identifier] = ".".join(symbol["pathComponents"])
             key = ".".join(parents) or "Graphs", symbol["kind"]["identifier"], name
             declaration = "".join(f["spelling"] for f in symbol["declarationFragments"])
+            if identifier in disfavored:
+                declaration = "@_disfavoredOverload " + declaration
             constraints = symbol.get("swiftExtension", {}).get("constraints", [])
             extra = [c for c in constraints if c not in inherited.get(tuple(parents), [])]
             declaration = constrained(declaration, extra)

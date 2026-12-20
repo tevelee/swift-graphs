@@ -55,10 +55,14 @@ import Graphs
         let binary = Buckets.zeroOneBFS
         let allBinary = All.zeroOneBFS
         let tiedBinary = Predecessors.zeroOneBFS
-        for factory in [dial, allDial, tiedDial] {
+        let buckets = graph.shortestPathsForAllPairs(using: allDial(8, .value).allPairs())
+        let hops = graph.shortestPathsForAllPairs(using: allBinary(.uniform(1)).allPairs())
+        precondition(buckets.distance(from: 0, to: 2) == .finite(5))
+        precondition(hops.distance(from: 0, to: 2) == .finite(1))
+        for factory in [dial, tiedDial] {
             _ = factory(8, .value)
         }
-        for factory in [binary, allBinary, tiedBinary] {
+        for factory in [binary, tiedBinary] {
             _ = factory(.uniform(1))
         }
 

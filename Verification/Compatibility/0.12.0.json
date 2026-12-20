@@ -1,0 +1,16 @@
+[
+  {
+    "client": "factoryReferences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "When a client saves a Dial or 0–1 BFS factory before passing arguments, the explicit-weight overload must retain priority over the new stored-value overload.",
+    "migration": "Keep the existing factory reference and pass the weight when calling it. The resulting search still supports allPairs().",
+    "edits": [
+      ["ShortestPathsForAllPairsAlgorithm", "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> DialShortestDistances<G> where Self == RepeatedSingleSource<DialShortestDistances<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable", "static func dial<G>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> DialShortestDistances<G> where Self == RepeatedSingleSource<DialShortestDistances<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"],
+      ["ShortestPathsForAllPairsAlgorithm", "@_disfavoredOverload static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G> where Self == RepeatedSingleSource<DialShortestDistances<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable", "static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G> where Self == RepeatedSingleSource<DialShortestDistances<G>>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"]
+    ],
+    "warnings": []
+  }
+]
