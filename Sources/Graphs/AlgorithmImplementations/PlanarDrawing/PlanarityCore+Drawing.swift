@@ -37,7 +37,7 @@ extension PlanarEmbedding {
         for (i, vertex) in vertices.enumerated() {
             guard let row = rotationSystem[vertex] else { return nil }
             let neighbors = row.compactMap { indices[$0] }
-            guard neighbors.count == row.count, !neighbors.contains(i), Set(neighbors).count == neighbors.count else { return nil }
+            guard neighbors.count == row.count else { return nil }
             if let adjacency, Set(adjacency[i]) != Set(neighbors) { return nil }
             rotation.append(neighbors)
         }
