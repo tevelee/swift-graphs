@@ -33,11 +33,10 @@ extension IncidenceGraph {
     public func unweightedDistance<Map: MutablePropertyMap>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
-        storingIn emptyMap: Map
+        storingIn distances: consuming Map
     ) -> Int? where VertexDescriptor: Equatable, Map.Key == VertexDescriptor, Map.Value == Int? {
         guard !hasRunOut else { return nil }
         if source == destination { return hasRunOut ? nil : 0 }
-        var distances = emptyMap
         return unweightedDistance(from: source, to: destination, storingIn: &distances)
     }
 
@@ -59,9 +58,8 @@ extension IncidenceGraph {
     @inlinable
     public func unweightedDistances<Map: MutablePropertyMap>(
         from source: VertexDescriptor,
-        storingIn emptyMap: Map
+        storingIn distances: consuming Map
     ) -> Map where Map.Key == VertexDescriptor, Map.Value == Int? {
-        var distances = emptyMap
         unweightedDistances(from: source, storingIn: &distances)
         return distances
     }
@@ -81,9 +79,8 @@ extension IncidenceGraph {
     @inlinable
     public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
-        storingIn emptyMap: Map
+        storingIn distances: consuming Map
     ) -> Map {
-        var distances = emptyMap
         unweightedDistances(fromAnyOf: sources, storingIn: &distances)
         return distances
     }
