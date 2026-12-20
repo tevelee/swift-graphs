@@ -97,7 +97,7 @@
         }
 
         @usableFromInline
-        typealias Arc = (source: Int, edge: (original: Edge, cost: Weight), destination: Int)
+        typealias Arc = AllPairsShortestPaths<Vertex, Edge, Weight>.CapturedArc
 
         /// Compute queue offsets and report the corresponding reduced edge costs.
         @inlinable
@@ -210,24 +210,16 @@
                     }
                 }
                 if needsRepair {
-                    // Rounding can violate Dijkstra's settlement order. Recompute
-                    // only this source, with bounded passes over the stored arcs.
-                    var labels = RelaxationLabels<Int, Weight>()
-                    for j in vertices.indices { labels.costs[j] = j == i ? .finite(.zero) : .infinite }
-                    predecessors.removeAll(keepingCapacity: true)
-                    let cycle = labels.relax(
-                        cancellation: cancellation,
-                        vertexCount: vertices.count,
-                        along: arcs,
-                        weight: { $0.cost },
-                        relaxed: { arc, target, _ in predecessors[vertices[target]] = arc.original }
-                    )
-                    guard !cancellation.hasRunOut else { return nil }
-                    if cycle != nil {
-                        observation?.receive(.negativeCycleDetected)
-                        return nil
-                    }
-                    for (j, cost) in labels.costs { distances[vertices[j]] = cost }
+                    guard
+                        let repaired = AllPairsShortestPaths<Vertex, Edge, Weight>.recomputedRow(
+                            from: i,
+                            vertices: vertices,
+                            along: arcs,
+                            cancellation: cancellation,
+                            negativeCycle: { observation?.receive(.negativeCycleDetected) }
+                        )
+                    else { return nil }
+                    (distances, predecessors) = repaired
                 }
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
