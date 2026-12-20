@@ -51,6 +51,8 @@ The working tree and the distributed library never contain the switches.
 | Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
 | Leave an interrupted row only in the inner cache | Evicting a vertex from the inner cache leaves the original input available to the outer retry. |
 | Delegate derived adjacency entirely to an inner cache | The outer cache can still supply both the edges and their destinations after inner eviction or invalidation. |
+| Skip the second search for an endpoint row after a nested miss | If the original row survived, its completed lookup makes it more recent than the row just loaded. |
+| Leave a surviving traversal row at its old position | The next eviction preserves the row whose traversal finished last. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
 | Regenerate a mirrored binary row | Position, traversal and endpoint queries use one child pair per cached vertex. |
 | Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
@@ -80,6 +82,12 @@ capacities and demand are integers, so an integral optimum exists. Any three
 half-units must include two on distinct workers and distinct jobs. Those two
 form a complete assignment, and the third costs at least the cheapest entry.
 The check accepts any assignment tied for the lowest cost.
+
+The [row recency model](../../Tests/GraphsPropertyTests/RowRecencyProperties.swift)
+keeps a list ordered by last use. For capacities one through four it tries
+each initial occupancy, each retained key and a nested hit or miss while
+hashing that key. It checks which rows the source must supply after ordinary
+traversals and endpoint lookups, with and without invalidation.
 
 The [view checks](../../Tests/GraphsPropertyTests/CompositionCancellationProperties.swift)
 enumerate every acceptance mask on four inputs. They cancel before iteration,

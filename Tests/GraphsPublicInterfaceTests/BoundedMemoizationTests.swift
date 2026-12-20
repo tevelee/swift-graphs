@@ -88,6 +88,31 @@ struct CacheRecencyTests {
         }
     }
 
+    @Test(arguments: [1, 2])
+    func aSurvivingRowHitRefreshesRecencyAfterANestedMiss(hash: Int) {
+        let counter = Counter()
+        let keys = (0 ... 3).map { Key(id: $0, counter: counter) }
+        var reads: [Int] = []
+        let graph = LazyIncidenceGraph { (key: Key) in
+            reads.append(key.id)
+            return [key]
+        }.memoized(capacity: 2)
+        #expect(graph.outDegree(of: keys[0]) == 1)
+        #expect(graph.outDegree(of: keys[1]) == 1)
+        counter.hashes = 0
+        counter.onHash = {
+            guard counter.hashes == hash else { return }
+            counter.onHash = nil
+            _ = graph.outDegree(of: keys[2])
+        }
+
+        // Reading 2 evicts 0. Completing the hit on 1 makes 2 the next victim.
+        #expect(graph.outDegree(of: keys[1]) == 1)
+        #expect(graph.outDegree(of: keys[3]) == 1)
+        #expect(graph.outDegree(of: keys[1]) == 1)
+        #expect(reads == [0, 1, 2, 3])
+    }
+
     @Test func hitsInsideTheRecencyOrderDoNotRehashThePrefix() {
         let counter = Counter()
         let keys = (0 ..< 1_024).map { Key(id: $0, counter: counter) }
