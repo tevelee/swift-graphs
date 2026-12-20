@@ -1,82 +1,79 @@
-import OrderedCollections
-
 /// A shared read cache for stable inputs. Confine it to one execution context.
 /// Cached hits skip the base reader and its observers. Rebuild dependent maps after inputs change.
 /// A bounded cache keeps keys in order of last use. Updating that order takes expected amortized constant time.
 public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Base.Key: Hashable {
     @usableFromInline let base: Base
-    @usableFromInline var unbounded: OrderedDictionary<Base.Key, Base.Value> = [:]
-    @usableFromInline var bounded: BoundedCache<Base.Key, Base.Value>?
-
-    // A nested read or invalidation can move a retained key to another slot.
-    @usableFromInline var version: UInt = 0
+    @usableFromInline var cache: PropertyCache<Base.Key, Base.Value>
 
     // One slot per synchronous miss. Invalidating a pending key clears
     // its slot. A nested read gets its own slot even for the same key.
     @usableFromInline var pending: [Base.Key?] = []
 
     init(_ base: Base, capacity: Int?) {
-        if let capacity { bounded = BoundedCache(capacity: capacity) }
+        cache = PropertyCache(capacity: capacity)
         self.base = base
     }
 
     /// Reads once per key until eviction or invalidation. Cancelled computations are never inserted.
-    @inlinable
+    @inlinable @inline(__always)
     public subscript(key: Base.Key) -> Base.Value {
-        if let hit = cachedValue(for: key) { return hit }
+        let version = cache.version
+        if cache.capacity == 1 {
+            if let first = cache.entries.first, first.key == key { return first.value }
+            guard version == cache.version else { return base[key] }
+            return load(key, hash: 0, version: version)
+        }
+        let probe = cache.probe(key)
+        if let hit = probe.entry {
+            if cache.tracksOrder {
+                if version == cache.version {
+                    cache.touch(hit.index)
+                } else if let index = cache.index(of: hit.id, hash: probe.hash) {
+                    cache.touch(index)
+                }
+            }
+            return hit.value
+        }
+        guard version == cache.version else { return base[key] }
+        return load(key, hash: probe.hash, version: version)
+    }
+
+    @inlinable @inline(never)
+    func load(_ key: Base.Key, hash: Int, version: UInt) -> Base.Value {
         pending.append(.some(key))
         let value = base[key]
-        if pending.removeLast() != nil && !Task.isCancelled { store(value, for: key) }
+        let current = cache.version
+        // A nested read can fill a different key while the base computes
+        // this value. Never overwrite an entry it already supplied.
+        let missing = version == current || cache.probe(key).entry == nil
+        if pending.removeLast() != nil && missing && current == cache.version && !Task.isCancelled {
+            // Release displaced keys and values outside the modifying access.
+            let expired = cache.insert(value, for: key, hash: hash)
+            withExtendedLifetime(expired) {}
+        }
         return value
-    }
-
-    @inlinable
-    func cachedValue(for key: Base.Key) -> Base.Value? {
-        guard bounded != nil else {
-            let values = unbounded
-            return values[key]
-        }
-        let start = version
-        guard let hit = bounded?.entry(for: key) else { return nil }
-        if let index = hit.index {
-            if version == start {
-                bounded?.touch(at: index)
-            } else {
-                // Relocate a surviving key once. Another callback can change
-                // the slots on every comparison.
-                let current = version
-                let positions = bounded?.positions
-                if let slot = positions?[key], version == current { bounded?.touch(at: slot) }
-            }
-        }
-        return hit.value
-    }
-
-    @usableFromInline
-    func store(_ value: Base.Value, for key: Base.Key) {
-        if bounded != nil {
-            version &+= 1
-            bounded?.insert(value, for: key)
-        } else {
-            unbounded.updateValue(value, forKey: key)
-        }
     }
 
     /// Discards the cached value for one key, including a cached nil.
     /// An active read of this key can finish but cannot refill the cache.
+    @inlinable
     public func invalidate(_ key: Base.Key) {
         for index in pending.indices where pending[index] == .some(key) { pending[index] = nil }
-        version &+= 1
-        if bounded != nil { bounded?.remove(key) } else { unbounded.removeValue(forKey: key) }
+        let version = cache.version
+        let probe = cache.probe(key)
+        guard let hit = probe.entry else { return }
+        guard let index = version == cache.version ? hit.index : cache.index(of: hit.id, hash: probe.hash) else { return }
+        let removed = cache.remove(at: index)
+        withExtendedLifetime(removed) {}
     }
 
     /// Discards all cached values, including cached nils.
     /// Only reads started after this call can populate the cache again.
     public func invalidate() {
         for index in pending.indices { pending[index] = nil }
-        version &+= 1
-        bounded?.removeAll()
-        unbounded.removeAll()
+        let previous = cache
+        cache = PropertyCache(capacity: previous.capacity, version: previous.version &+ 1)
+        withExtendedLifetime(previous) {}
     }
 }
 extension PropertyMap where Key: Hashable {
