@@ -9,7 +9,9 @@ public protocol Forest<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {}
 extension Forest where Self: VertexListGraph & EdgeListGraph {
     /// The number of components, including isolated vertices.
     /// - Complexity: The cost of the vertex and logical edge counts.
-    public var treeCount: Int { vertexCount - edgeCount }
+    public var treeCount: Int {
+        GraphCancellation(Self.self).combinedCount(vertexCount, edgeCount, -)
+    }
 }
 
 /// A nonempty, connected forest.
