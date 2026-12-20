@@ -5,6 +5,17 @@
 
     struct ContractionHierarchyTests {
 
+        @Test func exactBinaryFractionsKeepUpwardSearch() {
+            let graph = WeightedGraph<Int, Double> {
+                (0, 1, 0.125)
+                (1, 2, 0.25)
+                (2, 3, 0.5)
+            }
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.value), vertexRank: { -$0 })
+            #expect(!hierarchy.input.requiresForward)
+            #expect(hierarchy.shortestDistance(from: 0, to: 3) == 0.875)
+        }
+
         @Test func distanceAndPathAgreeAfterAnEarlierMeetingIsImproved() {
             var graph = G()
             let v = (0 ..< 4).map { _ in graph.addVertex() }
