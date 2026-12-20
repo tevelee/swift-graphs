@@ -523,15 +523,16 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable @inline(__always)
     public func edge(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> Base.EdgeDescriptor? {
         guard let lookup = cache.lookup else { return base.edge(from: source, to: destination) }
-        return rowEdge(from: source, to: destination, using: lookup)
+        if lookup.usesIncomingRow {
+            return rowEdge(at: destination, matching: source, using: lookup)
+        }
+        return rowEdge(at: source, matching: destination, using: lookup)
     }
 
     @inlinable
-    func rowEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
+    func rowEdge(at vertex: VertexDescriptor, matching target: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
         guard !cancellation.hasRunOut else { return nil }
-        let vertex = lookup.usesIncomingRow ? destination : source
-        let target = lookup.usesIncomingRow ? source : destination
         let revision = cache.revision
         let endpoints: RowEndpoints<VertexDescriptor, EdgeDescriptor>
         if let hit = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
@@ -542,7 +543,8 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
                 return cancellation.hasRunOut ? nil : match
             }
             guard let reader = projection(at: vertex), let find = reader.lookup else {
-                return base.edge(from: source, to: destination)
+                if lookup.usesIncomingRow { return base.edge(from: target, to: vertex) }
+                return base.edge(from: vertex, to: target)
             }
             let edge = find(target, cancellation)
             cache.retainInput(reader, at: vertex, revision: revision)

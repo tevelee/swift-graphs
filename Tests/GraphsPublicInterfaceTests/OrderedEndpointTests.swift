@@ -111,3 +111,30 @@ struct OrderedEndpointTests {
         #expect(input.checked == [3, 2, 3, 2])
     }
 }
+
+extension OrderedEndpointTests {
+    @Test func stringKeysKeepParallelEdgesDistinctInBothDirections() throws {
+        let start = "South railway station"
+        let end = "North"
+        let routes = WeightedGraph<String, Int> {
+            (start, end, 12)
+            (end, start, 8)
+            (start, end, 5)
+        }
+        let outbound = try #require(routes.edges(from: start, to: end).last)
+        let inbound = try #require(routes.edge(from: end, to: start))
+        let open = routes.filterEdges { routes[$0] < 10 }
+        let direct = open.memoized(capacity: 1)
+        let reversed = open.reversed().memoized(capacity: 1)
+        for _ in 0 ..< 2 {
+            #expect(direct.edge(from: start, to: end) == outbound)
+            #expect(reversed.edge(from: end, to: start) == outbound)
+            #expect(direct.outgoingEdges(of: start) == [outbound])
+            #expect(reversed.incomingEdges(of: start) == [outbound])
+            #expect(direct.edge(from: start, to: end) == outbound)
+            #expect(reversed.edge(from: end, to: start) == outbound)
+            #expect(direct.edge(from: end, to: start) == inbound)
+            #expect(reversed.edge(from: start, to: end) == inbound)
+        }
+    }
+}
