@@ -203,11 +203,14 @@ extension SearchRows where G.VertexDescriptor: Hashable {
 extension VertexListGraph where VertexDescriptor: Hashable {
     @inlinable
     func infiniteDistances<Weight>(listing: [VertexDescriptor]?, as _: Weight.Type) -> [VertexDescriptor: Cost<Weight>] {
-        func initialize<S: Sequence>(_ vertices: S) -> [VertexDescriptor: Cost<Weight>] where S.Element == VertexDescriptor {
-            Dictionary(vertices.lazy.map { ($0, Cost<Weight>.infinite) }, uniquingKeysWith: { first, _ in first })
+        guard let listing else {
+            return Dictionary(vertices().lazy.map { ($0, Cost<Weight>.infinite) }, uniquingKeysWith: { first, _ in first })
         }
-        if let listing { return initialize(listing) }
-        return initialize(vertices())
+        // Keep the shared array concrete. Passing it through a generic sequence
+        // can allocate for every vertex in every saved row.
+        var distances = [VertexDescriptor: Cost<Weight>](minimumCapacity: listing.count)
+        for vertex in listing { distances[vertex] = .infinite }
+        return distances
     }
 }
 
