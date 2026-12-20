@@ -178,6 +178,7 @@ searchFactories()
 #endif
 observedRoutes()
 observedDistances()
+savedTies()
 dagAndDeepeningFactories()
 goalFactories()
 graphProperties()
