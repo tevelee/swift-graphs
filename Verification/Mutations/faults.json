@@ -24,6 +24,30 @@
     "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
   },
   {
+    "id": "dominator-first-parent",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/Trees/IterativeDominators.swift",
+    "before": "if candidate == 0 { break }",
+    "after": "if candidate == 0 || (FAULT && candidate >= 0) { break }",
+    "tests": ["GraphsPublicInterfaceTests.DominatorTreeTests/aJoinCanHaveADominatorWithNoDirectEdge"]
+  },
+  {
+    "id": "dominator-single-pass",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/Trees/IterativeDominators.swift",
+    "before": "parents[vertex] = candidate\n                    changed = true",
+    "after": "parents[vertex] = candidate\n                    changed = !FAULT",
+    "tests": ["GraphsPublicInterfaceTests.DominatorTreeTests/aSingleObservedSearchHandlesImplicitCyclesAndRevisesParents"]
+  },
+  {
+    "id": "dominator-lost-join",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/Trees/IterativeDominators.swift",
+    "before": "hierarchy.addVertex(vertex)",
+    "after": "if !FAULT { hierarchy.addVertex(vertex) }",
+    "tests": ["GraphsPublicInterfaceTests.DominatorTreeTests/aTerminalJoinIsARootEvenWhenItIsNotAnEntry"]
+  },
+  {
     "id": "cancelled-count",
     "family": "Graph views",
     "file": "GraphImplementations/Views/Cancellation.swift",

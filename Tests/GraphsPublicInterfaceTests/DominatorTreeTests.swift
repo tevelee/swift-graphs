@@ -63,6 +63,14 @@
             #expect(await task.value)
         }
 
+        @Test func aTerminalJoinIsARootEvenWhenItIsNotAnEntry() throws {
+            let graph = InlineGraph(edges: [(0, 2), (1, 2)])
+            let forest = try #require(graph.dominatorForest(from: [0, 1]))
+            let join = try #require(forest.tree(containing: 2))
+            #expect(join.root == 2)
+            #expect(join.vertexCount == 1)
+        }
+
         @Test func multipleEntrancesCanLeaveAJoinWithoutAStrictDominator() throws {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (4, 2), (9, 8)])
             var seen: [Int] = []

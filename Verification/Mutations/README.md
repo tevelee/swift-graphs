@@ -16,6 +16,9 @@ The working tree and the distributed library never contain the switches.
 | Replace a longer chain when rebuilding a supplied order | A join waits for the longest incoming chain even if the last predecessor belongs to an earlier generation. |
 | Overwrite a level when prioritized Kahn releases a join | Priority changes readiness order while preserving the earliest generation of every vertex. |
 | Overwrite a level on a DFS cross edge | A later cross edge from a shorter branch cannot advance the join. |
+| Keep the first eligible predecessor | A diamond joins below both branches with the entry as its immediate dominator. |
+| Stop dominator refinement after one pass | A back edge can bypass the first provisional parent. |
+| Only retain roots supplied as entries | An independently reachable terminal join forms a singleton tree. |
 | Return a count that cancelled while reading a filter | The product discards the entire degree, including earlier contributions. |
 | Keep the first half of a cancelled undirected degree | Neither direction reports a partial count when reading the other end cancels. |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |
