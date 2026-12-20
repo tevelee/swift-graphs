@@ -135,6 +135,15 @@ struct PlanarDrawingTests {
         #expect(positions.map(\.y) == [0, 4, 6, 2, 3, 5, 8, 7, 6, 0, 10, 1])
     }
 
+    @Test func faceWalkRevisitsTheBridgeBetweenTriangles() {
+        // The outside walk crosses 2–3 in both directions and returns
+        // through vertex 3 again after visiting the leaf.
+        let rotation = [[1, 2], [2, 0], [0, 1, 3], [2, 4, 5, 6], [3, 5], [4, 3], [3]]
+        let positions = PlanarDrawingCore.positions(rotation: rotation)
+        #expect(positions.map(\.x) == [0, 7, 10, 5, 7, 6, 5])
+        #expect(positions.map(\.y) == [0, 1, 0, 5, 2, 3, 4])
+    }
+
     @Test func triangleDrawingHasNoCrossings() throws {
         let graph = triangle()
         let drawing = try #require(graph.planarDrawing(using: .chrobakPayne()))
