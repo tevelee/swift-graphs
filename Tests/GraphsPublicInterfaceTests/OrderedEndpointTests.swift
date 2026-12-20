@@ -96,6 +96,22 @@ struct OrderedEndpointTests {
         if reverse { exercise(sorted.reversed()) } else { exercise(sorted) }
     }
 
+    @Test func aNestedMissKeepsItsProgressWhenTheOuterLookupStops() {
+        let input = Roads()
+        let graph = input.orderingOutgoingEdges(by: >).memoized()
+        input.onRead = { edge in
+            guard edge == 2 else { return }
+            input.onRead = nil
+            #expect(graph.edge(from: 0, to: 9) == nil)
+        }
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(input.checked == [3, 2, 2, 1, 0])
+        #expect(graph.edge(from: 0, to: 2) == 1)
+        #expect(graph.edge(from: 0, to: 9) == nil)
+        #expect(input.checked == [3, 2, 2, 1, 0])
+        #expect(input.opened == [0])
+    }
+
     @MainActor
     @Test func aCancelledEndpointReadKeepsOnlyTheCompletedPrefix() async throws {
         let input = Roads()

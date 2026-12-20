@@ -5,6 +5,8 @@ eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
 discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
+repeat-nested-endpoints	nestedQueriesRetainTheUnionOfBothPrefixes	-
+truncate-nested-prefix	nestedQueriesRetainTheUnionOfBothPrefixes	-
 repeat-vertex-rules	chainedFiltersPreserveEachVisibleOccurrence	-
 unflipped-incoming	pairedLookupsKeepBothSinglePassRows	-
 zero-continuation	searchIncludesEveryVertexAtTheCostLimit	-

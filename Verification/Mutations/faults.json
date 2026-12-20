@@ -48,6 +48,22 @@
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/memoizedFilterLookupSharesItsInput(first:reverse:)"]
   },
   {
+    "id": "repeat-nested-endpoints",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
+    "before": "let vertex = position < cache.pointee.values.count ? cache.pointee.values[position] : endpoint(edge)",
+    "after": "let vertex = !FAULT && position < cache.pointee.values.count ? cache.pointee.values[position] : endpoint(edge)",
+    "tests": ["GraphsPublicInterfaceTests.OrderedEndpointTests/aNestedLookupSharesCompletedEndpoints(reverse:nestedMiss:)"]
+  },
+  {
+    "id": "truncate-nested-prefix",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
+    "before": "if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }",
+    "after": "if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }\n                if FAULT, found, position + 1 < cache.pointee.values.count { cache.pointee.values.removeSubrange((position + 1)...) }",
+    "tests": ["GraphsPublicInterfaceTests.OrderedEndpointTests/aNestedMissKeepsItsProgressWhenTheOuterLookupStops"]
+  },
+  {
     "id": "repeat-vertex-rules",
     "family": "Graph views",
     "file": "GraphImplementations/Views/FilteredGraphView.swift",
