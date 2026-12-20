@@ -122,8 +122,13 @@
             start = vertex
             guard heuristic != nil else { return }
             var pending = Set<Vertex>()
-            while let entry = queue.pop() { pending.insert(entry.vertex) }
-            for v in pending { enqueueIfInconsistent(v, offer: lookahead[v]?.rank) }
+            while !cancellation.hasRunOut, let entry = queue.pop() { pending.insert(entry.vertex) }
+            for v in pending {
+                if cancellation.hasRunOut { break }
+                enqueueIfInconsistent(v, offer: lookahead[v]?.rank)
+            }
+            // A partially rebuilt queue can omit the only route from the new start.
+            if cancellation.hasRunOut { resetRepair() }
         }
 
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
@@ -208,7 +213,14 @@
 
         private func key(_ vertex: Vertex, offer: Rank?) -> Key? {
             guard let rank = inconsistentRank(distances[vertex], offer) else { return nil }
-            let estimate = heuristic?(start, vertex) ?? .zero
+            let estimate: W.Distance
+            if let heuristic {
+                guard !cancellation.hasRunOut else { return nil }
+                estimate = heuristic(start, vertex)
+                guard !cancellation.hasRunOut else { return nil }
+            } else {
+                estimate = .zero
+            }
             precondition(estimate >= .zero)
             return Key(estimate: Cost.finite(rank.cost).addingNonnegative(estimate), rank: rank)
         }
@@ -298,12 +310,15 @@
                     if precision.requiresForward { return }
                 }
             }
-            if cancellation.hasRunOut {
-                distances.removeAll()
-                lookahead.removeAll()
-                queue = .init()
-                changed = [goal]
-            }
+            if cancellation.hasRunOut { resetRepair() }
+        }
+
+        // Keep the selected endpoint and edge overrides for the next query.
+        private func resetRepair() {
+            distances.removeAll()
+            lookahead.removeAll()
+            queue = .init()
+            changed = [goal]
         }
     }
 #endif
