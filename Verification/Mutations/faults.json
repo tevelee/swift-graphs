@@ -1,5 +1,29 @@
 [
   {
+    "id": "later-predecessor",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/TopologicalGenerations.swift",
+    "before": "generation[successor] = max(generation[successor], current + 1)",
+    "after": "generation[successor] = FAULT ? current + 1 : max(generation[successor], current + 1)",
+    "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
+  },
+  {
+    "id": "priority-predecessor",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/TopologicalSort/Kahn.swift",
+    "before": "levels[successor] = max(levels[successor], nextLevel)",
+    "after": "levels[successor] = FAULT ? nextLevel : max(levels[successor], nextLevel)",
+    "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
+  },
+  {
+    "id": "dfs-cross-later",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/TopologicalSort/DFSTopologicalSort.swift",
+    "before": "levels[target] = max(levels[target], levels[index] + 1)",
+    "after": "levels[target] = FAULT ? levels[index] + 1 : max(levels[target], levels[index] + 1)",
+    "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
+  },
+  {
     "id": "cancelled-count",
     "family": "Graph views",
     "file": "GraphImplementations/Views/Cancellation.swift",

@@ -13,6 +13,9 @@ The working tree and the distributed library never contain the switches.
 
 | Fault | Evidence to require |
 | --- | --- |
+| Replace a longer chain when rebuilding a supplied order | A join waits for the longest incoming chain even if the last predecessor belongs to an earlier generation. |
+| Overwrite a level when prioritized Kahn releases a join | Priority changes readiness order while preserving the earliest generation of every vertex. |
+| Overwrite a level on a DFS cross edge | A later cross edge from a shorter branch cannot advance the join. |
 | Return a count that cancelled while reading a filter | The product discards the entire degree, including earlier contributions. |
 | Keep the first half of a cancelled undirected degree | Neither direction reports a partial count when reading the other end cancels. |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |

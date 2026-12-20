@@ -1,4 +1,7 @@
 fault	property	seed
+later-predecessor	generationsMatchLongestIncomingChains	-
+priority-predecessor	generationsMatchLongestIncomingChains	-
+dfs-cross-later	generationsMatchLongestIncomingChains	-
 cancelled-count	strongDegreeDiscardsAnInterruptedFilterCount	-
 partial-undirected-degree	undirectedDegreesKeepOnlyCompleteCounts	-
 eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
