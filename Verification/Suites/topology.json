@@ -15,6 +15,17 @@
       }
     },
     {
+      "name": "A later ready root must not shorten the chain into a join",
+      "graph": {
+        "vertices": ["isolated", "short", "middle", "join", "start"],
+        "edges": [
+          {"from": "start", "to": "middle"},
+          {"from": "middle", "to": "join"},
+          {"from": "short", "to": "join"}
+        ]
+      }
+    },
+    {
       "name": "A runnable prefix leaves a blocked descendant outside the cycle",
       "graph": {
         "vertices": ["first", "a", "b", "blocked", "free"],

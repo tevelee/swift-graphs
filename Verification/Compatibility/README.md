@@ -18,6 +18,11 @@ The comparison runs the Core, default and Full clients before comparing declarat
 
 The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
 
+Every compiler job checks that both executables finish with the requested
+configuration. For example, a Core comparison must end with `Core client passed`
+on both sides. A successful default build cannot stand in for Core. Set
+`CLIENT_RESULTS` to a directory to keep the logs when investigating a mismatch.
+
 The Core client requests an empty set of dependency traits. It exercises BFS,
 iterative deepening, graph properties and custom conformances without Pathfinding
 or Connectivity. It also checks the single-source search result type on
@@ -34,6 +39,16 @@ filtering, inducing, reversing, ordering and memoizing an undirected view.
 The caller uses the original road weights to verify lookup order and matches
 parallel and reciprocal edges by identity before and after cache invalidation.
 
+[Factory references](Client/Sources/Client/FactoryReferences.swift) saves
+`DijkstraSearch<Network, Weight>.dijkstra` as a function without specifying a
+type. The same function creates a unit-cost search and a stored-cost search
+with different answers. The client binds other factory references without
+argument labels, including adapters for traversals, tied paths and all pairs.
+For Dial, 0–1 BFS and routing, it calls the saved functions with explicit
+weights to catch a change in the inferred argument list. For all-pairs queries,
+the saved Dial factory finds the two-edge route of cost five. The saved 0–1 BFS
+factory assigns unit weights and finds the direct edge in one hop.
+
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
 multi-source visits start and which root owns each route. With Pathfinding
@@ -41,10 +56,12 @@ enabled, the client also checks Johnson’s distances, paths and per-source even
 
 [Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
 client-defined conditional conformance for point queries and a generic helper
-that returns the base strategy’s distance type. Core checks hop counts from
-an observed BFS. The default build also names
-the observed BFS and Dijkstra distance types directly. Full compares the
-last anytime A* solution with the Dijkstra row.
+that returns the base strategy’s distance type. The same observed strategy
+produces sparse distance rows and saved path rows. At a sink, only the saved
+row contains explicit infinite distances to the other vertices. Core checks
+BFS hop counts. The default and Full clients check Dijkstra costs. The default
+client also names the observed BFS and Dijkstra distance types directly.
+Full compares the last anytime A* solution with the Dijkstra row.
 
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks
@@ -57,6 +74,12 @@ Each reviewed function ends with `print("Verified \(#function)")` after its asse
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
+The symbol graph omits `@_disfavoredOverload`. The comparison reads this
+attribute from the API digester by matching Swift declaration identifiers.
+Moving it between existing overloads can change which function a client saves
+with `let make = Search.dijkstra`, even when the argument labels and return
+types of both declarations stay the same.
+
 ## Review a change
 
 1. Reproduce the old spelling with a call in the external client. Run it against both packages. Preserve the client test when fixing an accidental break. The register cannot override a failed client.
@@ -65,5 +88,10 @@ The Swift 6.3 comparison collects symbol graph changes and API digester diagnost
 4. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
 
 The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. Each active review still requires every removal, replacement and diagnostic in its group.
+
+The [0.12.0 register](0.12.0.json) covers the priority changes to the explicit
+Dial and 0–1 BFS factories for all pairs. Both keep their original argument
+lists when saved alongside the new stored-value overloads. The review requires
+`factoryReferences()` in both default and Full comparisons.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

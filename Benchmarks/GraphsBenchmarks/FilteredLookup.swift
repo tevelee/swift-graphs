@@ -25,6 +25,21 @@ func registerFilteredLookupBenchmarks() {
             }
         }
     }
+
+    // Isolate the ordered row scan from the cost of filtering each edge.
+    for width in [8, 128, 8_192] {
+        let queries: [Query] = width == 8_192 ? [.afterTraversal, .repeated] : [.afterTraversal, .repeated, .advancing]
+        for query in queries {
+            let name = "OrderedLookup/width-\(width)/\(query.rawValue)"
+            Benchmark(name) { (benchmark: Benchmark, row: (targets: [Int], edges: [Int])) in
+                let inputs = (0 ..< (8_192 / width)).map { _ in LookupRow(row.targets, edges: row.edges) }
+                let graphs = inputs.map { $0.orderingOutgoingEdges(by: <).memoized() }
+                measure(benchmark, query, inputs, graphs, firstVisible: 0)
+            } setup: {
+                (Array(1 ... width), Array((0 ..< width).reversed()))
+            }
+        }
+    }
 }
 
 func registerSelectedListingBenchmarks() {
@@ -86,7 +101,7 @@ private enum LookupShape: String, CaseIterable {
 private enum Query: String, CaseIterable {
     case first, last, miss, traversal
     case afterTraversal = "after-traversal"
-    case repeated
+    case repeated, advancing
 }
 
 // The descriptor is the edge's position in ascending order. Opening the
@@ -119,38 +134,54 @@ private func measure<G: IncidenceGraph & EdgeLookupGraph>(
     _ benchmark: Benchmark,
     _ query: Query,
     _ inputs: [LookupRow],
-    _ graphs: [G]
+    _ graphs: [G],
+    firstVisible: Int = 1
 ) where G.VertexDescriptor == Int, G.EdgeDescriptor == Int, G.OutgoingEdges == [Int] {
     let targets = inputs[0].targets
     let width = targets.count
     let destination: Int
     switch query {
-        case .first: destination = targets[1]
+        case .first: destination = targets[firstVisible]
         case .miss: destination = width + 1
-        case .last, .afterTraversal, .repeated, .traversal: destination = width
+        case .last, .afterTraversal, .repeated, .traversal, .advancing: destination = width
     }
-    let visible = Array(1 ..< width)
+    let visible = Array(firstVisible ..< width)
     let expected = query == .traversal ? visible.count : visible.first { targets[$0] == destination }
     switch query {
-        case .afterTraversal:
+        case .afterTraversal, .advancing:
             for graph in graphs { precondition(graph.outgoingEdges(of: 0) == visible) }
         case .repeated:
             for graph in graphs { precondition(graph.edge(from: 0, to: destination) == expected) }
         case .first, .last, .miss, .traversal:
             precondition(inputs.allSatisfy { $0.reads == 0 })
     }
-    var answers: [Int?] = Array(repeating: nil, count: graphs.count)
+    // The sorted fixture has a distinct destination for each visible edge.
+    // Keep every result so a skipped or repeated match cannot hide in a sum.
+    let stride = query == .advancing ? visible.count : 1
+    var answers: [Int?] = Array(repeating: nil, count: graphs.count * stride)
     benchmark.startMeasurement()
-    if query == .traversal {
+    if query == .advancing {
+        for index in graphs.indices {
+            let graph = graphs[index]
+            for offset in visible.indices {
+                answers[index * stride + offset] = graph.edge(from: 0, to: targets[visible[offset]])
+            }
+        }
+    } else if query == .traversal {
         for index in graphs.indices { answers[index] = graphs[index].outDegree(of: 0) }
     } else {
         for index in graphs.indices { answers[index] = graphs[index].edge(from: 0, to: destination) }
     }
     benchmark.stopMeasurement()
 
-    precondition(answers.allSatisfy { $0 == expected } && inputs.allSatisfy { $0.reads == 1 })
+    if query == .advancing {
+        for index in answers.indices { precondition(answers[index] == visible[index % stride]) }
+    } else {
+        precondition(answers.allSatisfy { $0 == expected })
+    }
+    precondition(inputs.allSatisfy { $0.reads == 1 })
     for (input, graph) in zip(inputs, graphs) {
-        precondition(graph.edge(from: 0, to: targets[1]) == 1)
+        precondition(graph.edge(from: 0, to: targets[firstVisible]) == firstVisible)
         precondition(graph.outgoingEdges(of: 0) == visible && input.reads == 1)
     }
 }

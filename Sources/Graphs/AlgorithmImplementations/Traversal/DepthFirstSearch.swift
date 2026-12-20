@@ -312,6 +312,13 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             self.observation = observation
         }
 
+        // Whole-graph passes can size the visit map from their existing
+        // root listing. A zero estimate is common for single-pass sources.
+        @inlinable
+        mutating func reserveVisitCapacity(_ count: Int) {
+            if count > 0 { visits.values.reserveCapacity(count) }
+        }
+
         /// Starts an unvisited root after the previous tree has finished.
         @inlinable
         mutating func startTree(at root: Vertex) -> Bool {
@@ -541,7 +548,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         guard !forest.cancellation.hasRunOut else { return [] }
         let roots = vertices()
         var order: [VertexDescriptor] = []
-        order.reserveCapacity(roots.underestimatedCount)
+        let count = roots.underestimatedCount
+        forest.reserveVisitCapacity(count)
+        order.reserveCapacity(count)
         for root in roots {
             guard !forest.cancellation.hasRunOut else { return [] }
             guard forest.startTree(at: root) else { continue }

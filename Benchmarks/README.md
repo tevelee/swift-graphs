@@ -62,8 +62,12 @@ python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
 
 Each checkout gets a temporary client package. The script resolves dependencies
 before timing, then alternates checkout order across three runs. It times a clean
-SwiftPM build and three edits to the client alone. The first edit can include
-extra build planning or recompilation. Compare the later edits separately.
+SwiftPM build and three edits to the client alone. The script sets
+`SWIFT_DETERMINISTIC_HASHING=1` for the timed `swift build` commands to keep
+SwiftPM from reordering trait flags such as `-DConnectivity` and `-DPathfinding`
+when it replans a build. A change in flag order can trigger a rebuild of Graphs
+even when only the client changed. The first edit can still include extra build
+planning or recompilation. Compare the later edits separately.
 Keep the machine idle and check the resolved dependency versions before comparing
 revisions. Shared compiler caches can stay warm between builds.
 
@@ -77,8 +81,9 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --output default.
 python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
 ```
 
-The optional JSON records the compiler, resolved dependency pins, build times
-in seconds and any edits where SwiftPM reported recompiling Graphs. After the
+The optional JSON records the compiler, build environment overrides, resolved
+dependency pins, build times in seconds and any edits where SwiftPM reported
+recompiling Graphs. After the
 last edit, a separate optimized compiler invocation emits Swift intermediate
 language (SIL) using the existing modules. This probe records the following
 measurements alongside the build times.
@@ -120,7 +125,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
@@ -132,6 +137,15 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Partition indexing
+
+`Connectivity/Partition/10k` measures construction of a `VertexPartition`
+from 10,000 integers in listing order. The three cases split the same
+vertices into 1, 100 or 10,000 equal groups. Setup builds the nested arrays
+and checks every membership separately from the timed construction. Compare
+allocation counts across the cases to spot costs that grow with the number
+of groups even when the number of vertices stays fixed.
 
 ### State expansion
 
@@ -249,6 +263,21 @@ the array variants can revisit the original rows. Compare these with
 That scan can stop after one left move and a single pass over the right row.
 Each benchmark checks the sum of both destination coordinates.
 
+### Endpoint lookup with string keys
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'StringKeyLookup/.*'
+```
+
+Each of 1,024 vertices has one edge to the next vertex in a ring. The
+keys are 8 or 256 ASCII characters long. Compare the first lookup after
+traversal with a repeated lookup on the same row. The reversed view
+uses the incoming row and swaps the query endpoints.
+
+Only the lookups are timed. The checks verify each edge by position,
+one row read per vertex and one endpoint read per edge across warmup
+and measurement.
+
 ### Filtered endpoint lookup
 
 ```sh
@@ -275,9 +304,32 @@ sorts them before filtering. Compare these cases at the same width:
 | `traversal` | Fresh cache | Count all visible outgoing edges |
 | `after-traversal` | Traverse the row | Find the last edge for the first time |
 | `repeated` | Find the last edge | Repeat the same lookup |
+| `advancing` | Traverse the row | Look up each visible destination in order |
+
+The `advancing` case extends the cached prefix one endpoint at a time.
+Compare its allocations with `after-traversal`, which reaches the same
+last edge in a single lookup. Both start with a materialized row.
+The longer sequence also scans earlier positions on each query.
 
 After timing, each sample checks every answer, the first visible edge
 for its destination, the complete outgoing order and exactly one source read.
+
+### Ordered endpoint lookup
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'OrderedLookup/.*'
+```
+
+Each row starts in reverse order. The graph sorts the edges and keeps every
+one, including edge zero. Compare `after-traversal` with `repeated` to see
+how much the first scan costs when the row is already sorted. Both queries
+ask for the final destination. Each batch covers 8,192 edges across 1,024
+rows of width 8, 64 rows of width 128 or one row of width 8,192.
+
+The two smaller widths also measure `advancing`. Looking up every
+destination in order scans a quadratic number of positions, so the widest
+row only measures single queries. After timing, each sample checks the
+answers, the first edge, the complete order and one read of the source.
 
 ### Storage controls
 
@@ -420,7 +472,12 @@ has 7,998.
 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Memoization/.*'
 ```
 
-Each sample makes 8,192 requests to a property map or an outgoing edge cache.
+`Memoization/Binary/left-.*` reads the cached left edge of a lazy binary tree
+8,192 times. The unbounded and 128-entry cases use the same 128 vertices.
+The single-entry case repeatedly reads the root. Setup loads each pair of
+positions before timing. The checksum verifies the child destinations.
+
+The property map and outgoing edge cases also make 8,192 requests each.
 Both start full, with capacity 1, 16 or 4,096. A hit cycle visits every key
 in a fixed permutation and then in ascending order. A replacement cycle
 visits a disjoint range and then the original range, forcing every request
@@ -539,9 +596,17 @@ CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
 appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
 (`separated`), first-pass speedups beyond 10% (`faster`) and changed median
-allocation counts as base/head pairs (`allocation_changes`). Each entry in
-`pairs_ns` lists the eight pairs of base and head medians in execution
-round order. The `consistent` list includes cases meeting the seven-pair
+allocation counts as base/head pairs (`allocation_changes`).
+
+The reverse-order repeat uses the same fields as the initial measurement
+with a `repeat_` prefix, such as `repeat_head_cpu_ns`. For each case measured
+in fresh pairs, `pairs_ns`, `pairs_cpu_ns`, `pairs_peak_bytes` and
+`pairs_allocations` list eight pairs in round order. Each pair is
+`[base, head]` even when the head ran first. For example, `[0, null]`
+means zero allocations on the base and an unavailable count on the head.
+Only wall time determines which cases cross the threshold.
+
+The `consistent` list includes cases meeting the seven-pair
 rule, including controls. Only comparisons with different inputs can
 populate `regressions`.
 Compare like-for-like runs before attributing a

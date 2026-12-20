@@ -66,6 +66,8 @@ class APIDiffTests(unittest.TestCase):
                 #endif
             """)
             results = compare(base, pr, configurations=CONFIGURATIONS)
+            for package in (base, pr):
+                self.assertFalse((package / ".build/debug/index/store").exists())
             for trait, (name, _) in CONFIGURATIONS.items():
                 edits, warnings, _ = results[name]
                 problems = check(trait, edits, warnings, [], set())
@@ -91,6 +93,46 @@ class APIDiffTests(unittest.TestCase):
             self.assertNotIn("helper", report)
             self.assertNotIn("changed()", report)
             self.assertEqual(report.count("+ func cost()"), 1)
+
+    @unittest.skipUnless(sys.platform == "darwin", "requires Xcode")
+    def test_overload_preference_changes_a_saved_factory(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            client = Path(root) / "Client.swift"
+            client.write_text("import Graphs\nlet make = Search.dijkstra\n_ = make(1)\n")
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""// swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", targets: [.target(name: "Graphs")])
+                """)
+                (sources / "Graphs.swift").write_text(f"""
+                    public enum Search {{
+                        {"@_disfavoredOverload" if package == pr else ""}
+                        public static func dijkstra(weight: Int) -> Int {{ weight }}
+                        {"@_disfavoredOverload" if package == base else ""}
+                        public static func dijkstra() -> Int {{ 1 }}
+                    }}
+                """)
+
+            edits, warnings, additions = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
+            for package in (base, pr):
+                result = subprocess.run(["swiftc", "-typecheck", "-I", package / ".build/debug/Modules", client],
+                                        capture_output=True, text=True)
+                if package == base:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("argument", result.stderr)
+            explicit = "static func dijkstra(weight: Int) -> Int"
+            stored = "static func dijkstra() -> Int"
+            self.assertCountEqual(edits, [
+                ("Search", explicit, "@_disfavoredOverload " + explicit),
+                ("Search", "@_disfavoredOverload " + stored, stored),
+            ])
+            self.assertTrue(check("default", edits, warnings, [], set()))
+            self.assertFalse(any(additions.values()))
 
     def test_ambiguous_overloads_are_not_arbitrarily_paired(self):
         def overloads(*types):

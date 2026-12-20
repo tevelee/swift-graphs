@@ -1,5 +1,29 @@
 [
   {
+    "id": "later-predecessor",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/TopologicalGenerations.swift",
+    "before": "generation[successor] = max(generation[successor], current + 1)",
+    "after": "generation[successor] = FAULT ? current + 1 : max(generation[successor], current + 1)",
+    "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
+  },
+  {
+    "id": "priority-predecessor",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/TopologicalSort/Kahn.swift",
+    "before": "levels[successor] = max(levels[successor], nextLevel)",
+    "after": "levels[successor] = FAULT ? nextLevel : max(levels[successor], nextLevel)",
+    "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
+  },
+  {
+    "id": "dfs-cross-later",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/TopologicalSort/DFSTopologicalSort.swift",
+    "before": "levels[target] = max(levels[target], levels[index] + 1)",
+    "after": "levels[target] = FAULT ? levels[index] + 1 : max(levels[target], levels[index] + 1)",
+    "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
+  },
+  {
     "id": "cancelled-count",
     "family": "Graph views",
     "file": "GraphImplementations/Views/Cancellation.swift",
@@ -30,6 +54,38 @@
     "before": "left = nil",
     "after": "if FAULT { _ = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) }\n            left = nil",
     "tests": ["GraphsTests.ProductOperationCountTests/aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size:)"]
+  },
+  {
+    "id": "first-group",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "indices[vertex] = index",
+    "after": "if !FAULT || indices[vertex] == nil { indices[vertex] = index }",
+    "tests": ["GraphsPublicInterfaceTests.partitionUsesTheLastAssignmentAcrossEmptyGroups"]
+  },
+  {
+    "id": "repeat-first-crossing",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "quotient(by: partition, initialEdgeValue: []) { $0.append($1) }",
+    "after": "quotient(by: partition, initialEdgeValue: []) { $0.append(FAULT ? ($0.first ?? $1) : $1) }",
+    "tests": ["GraphsPublicInterfaceTests.quotientKeepsParallelDescriptorsAcrossGroupBoundaries"]
+  },
+  {
+    "id": "stop-at-unassigned-source",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "let source = component[vertex] else { continue }",
+    "after": "let source = component[vertex] else { if FAULT { break }; continue }",
+    "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
+  },
+  {
+    "id": "stop-at-unassigned-target",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "let destination = destination(of: edge).flatMap({ component[$0] }),\n                    source != destination, !cancellation.hasRunOut\n                else { continue }",
+    "after": "let destination = destination(of: edge).flatMap({ component[$0] }) else { if FAULT { break }; continue }\n                guard source != destination, !cancellation.hasRunOut else { continue }",
+    "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
   },
   {
     "id": "parallel-incidence",
@@ -262,8 +318,8 @@
     "id": "discard-interrupted-input",
     "family": "Graph views",
     "file": "GraphImplementations/Views/IndependentFilterRows.swift",
-    "before": "cache.interrupted[vertex] = reader",
-    "after": "if !FAULT { cache.interrupted[vertex] = reader }",
+    "before": "cache.store(reader, at: vertex, in: \\.interrupted, revision: revision)",
+    "after": "if !FAULT { cache.store(reader, at: vertex, in: \\.interrupted, revision: revision) }",
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedIncomingFilterKeepsItsOwnInput(reverse:warmLookup:)"]
   },
   {
@@ -323,6 +379,22 @@
     "tests": ["GraphsPublicInterfaceTests.DerivedAdjacencyCacheTests/aRetainedRowOutlivesTheInnerCache(neighborsFirst:invalidate:)"]
   },
   {
+    "id": "skip-surviving-lookup",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "if version != rowVersion, version.revision == revision {\n                let current = rowVersion",
+    "after": "if !FAULT, version != rowVersion, version.revision == revision {\n                let current = rowVersion",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/aSurvivingRowBecomesMostRecentAfterItsKeyLoadsAnotherRow(hash:full:)"]
+  },
+  {
+    "id": "skip-surviving-row",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "if version != rowVersion, version.revision == revision {\n                refreshLookup(of: vertex, version: rowVersion)\n            }",
+    "after": "if !FAULT, version != rowVersion, version.revision == revision {\n                refreshLookup(of: vertex, version: rowVersion)\n            }",
+    "tests": ["GraphsPublicInterfaceTests.CacheRecencyTests/aSurvivingRowHitRefreshesRecencyAfterANestedMiss(hash:)"]
+  },
+  {
     "id": "invalidated-read",
     "family": "Property maps",
     "file": "GraphImplementations/Utils/MemoizedPropertyMap.swift",
@@ -377,5 +449,13 @@
     "before": "result.inputs = inputs",
     "after": "if !FAULT { result.inputs = inputs }",
     "tests": ["GraphsPublicInterfaceTests.SinglePassTopologicalTests/reductionReplaysItsInputInOriginalOrder(method:)"]
+  },
+  {
+    "id": "publish-cancelled-search-row",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/RowSources.swift",
+    "before": "return cancellation.hasRunOut ? nil : result",
+    "after": "return !FAULT && cancellation.hasRunOut ? nil : result",
+    "tests": ["GraphsPublicInterfaceTests.RowCancellationTests/bufferedVerticesStopAtTheInterruptedSearch(paths:during:)"]
   }
 ]

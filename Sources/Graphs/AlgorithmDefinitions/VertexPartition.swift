@@ -8,9 +8,12 @@ public struct VertexPartition<Vertex: Hashable> {
     /// Builds the index once. Supply disjoint groups. For repeated vertices the last assignment wins.
     public init(groups: [[Vertex]]) {
         self.groups = groups
-        var indices = [Vertex: Int](minimumCapacity: groups.reduce(0) { $0 + $1.count })
-        for (index, group) in groups.enumerated() {
-            for vertex in group { indices[vertex] = index }
+        // Iterating the outer indices avoids temporary allocations for
+        // each nested array when the vertex type is generic.
+        let count = groups.indices.reduce(0) { $0 + groups[$1].count }
+        var indices = [Vertex: Int](minimumCapacity: count)
+        for index in groups.indices {
+            for vertex in groups[index] { indices[vertex] = index }
         }
         vertexToGroup = indices
     }

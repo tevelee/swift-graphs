@@ -52,7 +52,8 @@
             #expect(status.converged && iterations == Array(0 ..< status.iterations))
             #expect(abs(scores[hardware] / scores[billing] - 4) < 1e-10)
             #expect(abs(scores[index] - 0.85 / 1.85) < 1e-10)
-            #expect(abs(scores.values.values.reduce(0, +) - 1) < 1e-10)
+            let total = scores.values.values.reduce(0, +)
+            #expect(abs(total - 1) < 1e-10)
         }
 
         @Test func validatesBeforeWritingAndNormalizesLargeWeights() throws {

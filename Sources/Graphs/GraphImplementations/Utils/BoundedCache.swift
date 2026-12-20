@@ -2,9 +2,9 @@
 // slot without moving other values. A single slot needs no index or links.
 @usableFromInline
 struct BoundedCache<Key: Hashable, Value> {
-    private let capacity: Int
-    private var positions: [Key: Int] = [:]
-    private var entries: [(key: Key, value: Value)] = []
+    @usableFromInline let capacity: Int
+    @usableFromInline private(set) var positions: [Key: Int] = [:]
+    @usableFromInline private(set) var entries: [(key: Key, value: Value)] = []
     private var order = RecencyOrder()
 
     @usableFromInline
@@ -18,11 +18,10 @@ struct BoundedCache<Key: Hashable, Value> {
         self = Self(capacity: capacity)
     }
 
-    mutating func value(for key: Key) -> Value? {
-        if capacity == 1 { return !entries.isEmpty && entries[0].key == key ? entries[0].value : nil }
-        guard let index = positions[key] else { return nil }
+    // For a known hit in a multi-entry cache whose slots are unchanged.
+    @usableFromInline
+    mutating func touch(at index: Int) {
         order.touch(index)
-        return entries[index].value
     }
 
     // A graph can add another representation of a key it already retains.
@@ -60,24 +59,12 @@ struct BoundedCache<Key: Hashable, Value> {
         return expired
     }
 
-    mutating func remove(_ key: Key) {
-        if capacity == 1 {
-            if !entries.isEmpty && entries[0].key == key { entries.removeAll() }
-            return
-        }
-        guard let index = positions.removeValue(forKey: key) else { return }
-        order.remove(index)
-        let last = entries.removeLast()
-        if index < entries.count {
-            entries[index] = last
-            positions[last.key] = index
-        }
-    }
 }
 
 // Entries use the same indices as the cache's keys. Moving an entry changes
 // only its neighbors, so a hit never shifts keys or rehashes a prefix.
-private struct RecencyOrder {
+@usableFromInline
+struct RecencyOrder {
     private struct Links {
         var older: Int?
         var newer: Int?

@@ -12,6 +12,7 @@
         }
 
         /// Uses each edge's stored value as the capacity, the same as passing `capacity: .value`.
+        @_disfavoredOverload
         @inlinable
         public static func fordFulkerson<Graph: EdgeValuedGraph>() -> Self where Self == FordFulkerson<Graph, Graph.Payload> {
             .init(capacity: .value)

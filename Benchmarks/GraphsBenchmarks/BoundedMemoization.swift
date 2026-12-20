@@ -2,23 +2,35 @@ import Benchmark
 import Graphs
 
 func registerBoundedMemoizationBenchmarks() {
+    for capacity: Int? in [nil, 1, 128] {
+        let size = capacity ?? 128
+        let label = capacity.map(String.init) ?? "unbounded"
+        Benchmark("Memoization/Binary/left-\(label)") { benchmark, fixture in
+            fixture.workload.measure(benchmark) { fixture.graph.leftEdge(of: $0)?.destination ?? 0 }
+        } setup: {
+            let tree = LazyBinaryTree(root: 0) { ($0 + 1, nil) }
+            let graph = capacity.map { tree.memoized(capacity: $0) } ?? tree.memoized()
+            for key in 0 ..< size { _ = graph.binaryEdges(of: key) }
+            return (workload: CacheWorkload(capacity: size, replace: false), graph: graph)
+        }
+    }
+
     for capacity in [1, 16, 4_096] {
         for replace in [false, true] {
-            let workload = CacheWorkload(capacity: capacity, replace: replace)
             let label = "\(replace ? "replace" : "hit")-\(capacity)"
-            Benchmark("Memoization/PropertyMap/\(label)") { benchmark, map in
-                workload.measure(benchmark) { map[$0] }
+            Benchmark("Memoization/PropertyMap/\(label)") { benchmark, fixture in
+                fixture.workload.measure(benchmark) { fixture.map[$0] }
             } setup: {
                 let map = ComputedPropertyMap { (key: Int) in key + 1 }.memoized(capacity: capacity)
                 for key in 0 ..< capacity { _ = map[key] }
-                return map
+                return (workload: CacheWorkload(capacity: capacity, replace: replace), map: map)
             }
-            Benchmark("Memoization/Graph/\(label)") { benchmark, graph in
-                workload.measure(benchmark) { graph.outgoingEdges(of: $0)[0].destination }
+            Benchmark("Memoization/Graph/\(label)") { benchmark, fixture in
+                fixture.workload.measure(benchmark) { fixture.graph.outgoingEdges(of: $0)[0].destination }
             } setup: {
                 let graph = LazyIncidenceGraph { (key: Int) in [key + 1] }.memoized(capacity: capacity)
                 for key in 0 ..< capacity { _ = graph.outDegree(of: key) }
-                return graph
+                return (workload: CacheWorkload(capacity: capacity, replace: replace), graph: graph)
             }
         }
     }

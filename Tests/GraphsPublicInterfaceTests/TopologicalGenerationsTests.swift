@@ -13,6 +13,18 @@
             #expect(builds.reversed().topologicalGenerations() == [["App"], ["Net", "UI"], ["Core"], ["Log"]])
         }
 
+        @Test func aLaterPredecessorCannotShortenTheChainIntoAJoin() {
+            // The order 0, 1, 2, 3 visits the short branch 2 → 3 after 0 → 1 → 3.
+            // Listing the join first makes both incoming edges cross edges in DFS.
+            let rows = [[1], [3], [3], []]
+            let graph = InlineGraph(vertices: [3, 2, 0, 1]) { rows[$0] }
+            let expected = [[2, 0], [1], [3]]
+            let supplied = TopologicalSortResult(sortedVertices: [0, 1, 2, 3])
+            #expect(supplied.generations(in: graph) == expected)
+            #expect(graph.topologicalGenerations(using: .dfs()) == expected)
+            #expect(graph.topologicalGenerations(using: .kahn().prioritizing(by: <)) == expected)
+        }
+
         @Test func isolatedVerticesStartImmediately() {
             let graph = InlineGraph(vertices: ["a", "b", "c"]) { $0 == "c" ? ["b"] : [] }
             #expect(graph.topologicalGenerations() == [["a", "c"], ["b"]])

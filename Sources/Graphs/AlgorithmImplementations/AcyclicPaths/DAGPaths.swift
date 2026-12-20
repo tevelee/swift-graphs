@@ -72,6 +72,7 @@
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         @inlinable
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
         where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {

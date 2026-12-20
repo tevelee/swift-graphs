@@ -21,17 +21,196 @@ import Testing
 struct CacheRecencyTests {
     private final class Counter {
         var hashes = 0
+        var onHash: (() -> Void)?
+        var onCompare: (() -> Void)?
     }
 
     private struct Key: Hashable {
         let id: Int
         let counter: Counter
 
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.counter.onCompare?()
+            return lhs.id == rhs.id
+        }
         func hash(into hasher: inout Hasher) {
             counter.hashes += 1
+            counter.onHash?()
             hasher.combine(id)
         }
+    }
+
+    private final class Rows: BinaryIncidenceGraph, BidirectionalGraph, AdjacencyGraph {
+        typealias VertexDescriptor = Key
+        typealias EdgeDescriptor = Key
+        var reads: [Int] = []
+
+        func outgoingEdges(of vertex: Key) -> [Key] {
+            reads.append(vertex.id)
+            return [vertex]
+        }
+        func incomingEdges(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
+        func adjacentVertices(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
+        func leftEdge(of vertex: Key) -> Key? {
+            reads.append(vertex.id)
+            return vertex
+        }
+        func rightEdge(of vertex: Key) -> Key? { nil }
+        func source(of edge: Key) -> Key? { edge }
+        func destination(of edge: Key) -> Key? { edge }
+    }
+
+    @Test func aNilVertexKeepsItsPlaceWhenTheSecondVertexArrives() {
+        var reads: [Int?] = []
+        let graph = LazyIncidenceGraph { (vertex: Int?) -> [Int?] in
+            reads.append(vertex)
+            return [vertex]
+        }.memoized(capacity: 2)
+        for key: Int? in [nil, nil, 1, nil, 2, nil, 1] {
+            #expect(graph.outDegree(of: key) == 1)
+        }
+        #expect(reads == [nil, 1, 2, 1])
+    }
+
+    @Test(arguments: [1, 2])
+    func comparingTheFirstTwoVerticesCanReplaceTheCache(capacity: Int) {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let graph = rows.memoized(capacity: capacity)
+        #expect(graph.leftEdge(of: keys[0]) == keys[0])
+        counter.onCompare = {
+            counter.onCompare = nil
+            graph.invalidate()
+            #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        }
+        // The incoming row and the binary row occupy separate dictionaries.
+        let incoming = graph.incomingEdges(of: keys[1])
+        #expect(counter.onCompare == nil)
+        #expect(incoming == [keys[1]])
+        #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        #expect(graph.incomingEdges(of: keys[1]) == [keys[1]])
+        #expect(rows.reads == [0, 1, 2, 1])
+    }
+
+    @Test(arguments: [1, 2, nil] as [Int?], [false, true])
+    func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?, duringInsertion: Bool) {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let sorted = rows.orderingOutgoingEdges { $0.id < $1.id }
+        let graph = capacity.map { rows.memoized(capacity: $0) } ?? rows.memoized()
+        let ordered = capacity.map { sorted.memoized(capacity: $0) } ?? sorted.memoized()
+        let reversed = capacity.map { sorted.reversed().memoized(capacity: $0) } ?? sorted.reversed().memoized()
+        func invalidate() {
+            graph.invalidate()
+            ordered.invalidate()
+            reversed.invalidate()
+        }
+        let queries: [(Key) -> Key?] = [
+            { graph.outgoingEdges(of: $0).first },
+            { graph.incomingEdges(of: $0).first },
+            { graph.adjacentVertices(of: $0).first },
+            { graph.leftEdge(of: $0) },
+            { ordered.edge(from: $0, to: $0) },
+            { reversed.edge(from: $0, to: $0) },
+            { ordered.adjacentVertices(of: $0).first },
+        ]
+        for read in queries {
+            invalidate()
+            rows.reads = []
+            #expect(read(keys[0]) == keys[0])
+            counter.onHash = {
+                // Wait for the base read to distinguish insertion from the
+                // initial probe without assuming a particular hash count.
+                if duringInsertion && rows.reads.last != 1 { return }
+                counter.onHash = nil
+                invalidate()
+                #expect(read(keys[2]) == keys[2])
+            }
+            #expect(read(keys[1]) == keys[1])
+            #expect(counter.onHash == nil)
+            // The replacement survives even at capacity one. The interrupted
+            // miss must be loaded again even when there was room for it.
+            #expect(read(keys[2]) == keys[2])
+            #expect(read(keys[1]) == keys[1])
+            #expect(rows.reads == (duringInsertion ? [0, 1, 2, 1] : [0, 2, 1, 1]))
+        }
+    }
+
+    @Test func aNestedReadDuringInsertionCannotOutliveItsEviction() {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let graph = rows.memoized(capacity: 1)
+        #expect(graph.outgoingEdges(of: keys[0]) == [keys[0]])
+        counter.onHash = {
+            guard rows.reads.last == 1 else { return }
+            counter.onHash = nil
+            #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        }
+        #expect(graph.outgoingEdges(of: keys[1]) == [keys[1]])
+        #expect(counter.onHash == nil)
+        #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        #expect(graph.outgoingEdges(of: keys[1]) == [keys[1]])
+        #expect(rows.reads == [0, 1, 2, 2, 1])
+    }
+
+    @Test(arguments: [1, 2], [false, true])
+    func aRowReadCanFinishWhenHashingItsKeyEvictsIt(hash: Int, invalidate: Bool) {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let graph = rows.memoized(capacity: 2)
+        let queries: [(Key) -> Key?] = [
+            { graph.outgoingEdges(of: $0).first },
+            { graph.incomingEdges(of: $0).first },
+            { graph.adjacentVertices(of: $0).first },
+            { graph.leftEdge(of: $0) },
+        ]
+        for read in queries {
+            graph.invalidate()
+            rows.reads = []
+            #expect(read(keys[0]) == keys[0])
+            #expect(read(keys[1]) == keys[1])
+            counter.hashes = 0
+            counter.onHash = {
+                guard counter.hashes == hash else { return }
+                counter.onHash = nil
+                if invalidate { graph.invalidate() }
+                _ = read(keys[2])
+            }
+            #expect(read(keys[0]) == keys[0])
+            #expect(counter.onHash == nil)
+            #expect(read(keys[2]) == keys[2])
+            #expect(read(keys[0]) == keys[0])
+            #expect(rows.reads == [0, 1, 2, 0])
+        }
+    }
+
+    @Test(arguments: [1, 2])
+    func aSurvivingRowHitRefreshesRecencyAfterANestedMiss(hash: Int) {
+        let counter = Counter()
+        let keys = (0 ... 3).map { Key(id: $0, counter: counter) }
+        var reads: [Int] = []
+        let graph = LazyIncidenceGraph { (key: Key) in
+            reads.append(key.id)
+            return [key]
+        }.memoized(capacity: 2)
+        #expect(graph.outDegree(of: keys[0]) == 1)
+        #expect(graph.outDegree(of: keys[1]) == 1)
+        counter.hashes = 0
+        counter.onHash = {
+            guard counter.hashes == hash else { return }
+            counter.onHash = nil
+            _ = graph.outDegree(of: keys[2])
+        }
+
+        // Reading 2 evicts 0. Completing the hit on 1 makes 2 the next victim.
+        #expect(graph.outDegree(of: keys[1]) == 1)
+        #expect(graph.outDegree(of: keys[3]) == 1)
+        #expect(graph.outDegree(of: keys[1]) == 1)
+        #expect(reads == [0, 1, 2, 3])
     }
 
     @Test func hitsInsideTheRecencyOrderDoNotRehashThePrefix() {

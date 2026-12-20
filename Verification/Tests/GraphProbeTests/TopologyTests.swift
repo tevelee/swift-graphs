@@ -54,6 +54,8 @@ struct TopologyTests {
                 ("order", json([4, 0, 0, 1, 3]), "invalid topological permutation"),
                 ("order", json([4, 2, 0, 1, 3]), "edge violates topological order"),
                 ("witness", json([1]), "unexpected cycle witness"),
+                ("storedBatches", json([[4, 0], [2, 1], [3]]), "wrong adjacency list generations"),
+                ("rebuiltBatches", json([[0, 4], [1], [2], [3]]), "wrong reconstructed generations"),
                 ("schedule.batches", json([[4, 0], [1, 2], [3]]), "wrong earliest generations"),
                 ("schedule.saved", json([[4, 0], [2], [1], [3]]), "wrong saved generations"),
                 ("reads.listings", json(2), "repeated vertex listing"),
@@ -72,6 +74,8 @@ struct TopologyTests {
                 ("witness", json([1, 2, 1]), "invalid cycle witness"),
                 ("schedule.witness", json([1, 2, 3]), "invalid cycle witness"),
                 ("schedule.blocking", json([3]), "wrong saved cycle"),
+                ("storedBatches", json([[0, 4]]), "wrong adjacency list generations"),
+                ("rebuiltBatches", json([[0, 4]]), "wrong reconstructed generations"),
                 ("schedule.batches", json([[4, 0]]), "wrong earliest generations"),
                 ("schedule.cyclic", json(false), "incorrect single-pass cycle decision"),
             ]
@@ -87,6 +91,8 @@ struct TopologyTests {
             dag,
             [
                 ("schedule.order", json([4, 0, 2, 1, 3]), "wrong ready order"),
+                ("order", json([4, 0, 1, 2, 3]), "wrong adjacency list ready order"),
+                ("storedReady", json([[0, 4], [2, 1], [3]]), "wrong adjacency list ready generations"),
                 ("stream", .null, "wrong lazy generations"),
                 ("stream.batches", json([[4, 0]]), "wrong lazy generations"),
                 ("stream.cycles", json([[3]]), "wrong lazy cycle count"),
@@ -96,6 +102,7 @@ struct TopologyTests {
             "topology/priority",
             dag,
             [
+                ("order", json([0, 4, 1, 2, 3]), "wrong adjacency list ready order"),
                 ("schedule.order", json([4, 0, 1, 2, 3]), "wrong ready order"),
                 ("schedule.order", json([0, 4, 2, 1, 3]), "wrong ready order"),
             ]
@@ -104,6 +111,7 @@ struct TopologyTests {
             "topology/kahn",
             [(0, 2), (2, 2), (2, 3)],
             [
+                ("storedReady", json([[0, 1, 4], [3]]), "wrong adjacency list ready generations"),
                 ("stream.cycles", json([[3]]), "invalid cycle witness"),
                 ("stream.batches", json([[4, 0, 1], [3]]), "wrong lazy generations"),
                 ("schedule.order", json([4, 0, 1, 3]), "wrong ready order"),

@@ -59,6 +59,9 @@ struct SearchRowReplayTests {
         let saved = Input()
         let paths = Array(saved.shortestPathRows(using: strategy))
         #expect(paths.compactMap(\.source) == [0, 1, 2, 3, 4])
+        // Every row keeps the full listing, even when only the source is reachable.
+        #expect(paths.first?.distances == [0: .finite(0), 1: .finite(1), 2: .finite(2), 3: .finite(2), 4: .infinite])
+        #expect(paths.last?.distances == [0: .infinite, 1: .infinite, 2: .infinite, 3: .infinite, 4: .finite(0)])
         #expect(paths.first?.distance(to: 4) == .infinite)
         #expect(paths.last?.distance(to: 1) == .infinite)
         #expect(paths.dropFirst().first?.path(to: 0, in: saved)?.edges == [1, 4])

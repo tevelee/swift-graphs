@@ -18,12 +18,12 @@ extension Input {
 
     // Recompute readiness from the input arcs, without a queue or in-degree counts.
     // The last completed predecessor releases the vertex at its final parallel arc.
-    fileprivate func readyOrder(prioritized: Bool) -> [Int] {
+    fileprivate func readyOrder(prioritized: Bool, ranks: [Int]) -> [Int] {
         var completed: [Int] = []
         func key(_ vertex: Int) -> (Int, Int, Int)? {
             let priority = prioritized ? vertex % 2 : 0
             var release = -1
-            var position = order[vertex]
+            var position = ranks[vertex]
             for (id, edge) in edges.enumerated() where edge.target == vertex {
                 guard let step = completed.firstIndex(of: edge.source) else { return nil }
                 if step >= release {
@@ -81,10 +81,19 @@ func checkTopology(_ input: Input, _ strategy: String, _ cyclic: Bool, _ result:
     try input.checkCycle(result.witness, cyclic: cyclic, origin: "adjacency list")
     if !cyclic || strategy != "dfs" { try input.checkOrder(result.order, expected: runnable) }
 
+    // Fixture inserts vertices by ID. The one-shot graph uses the input's shuffled ranks.
+    let storedBatches = batches.map { $0.sorted() }
+    let complete = cyclic ? nil : storedBatches
+    try require(result.storedBatches == complete, "wrong adjacency list generations", complete, result.storedBatches)
+    try require(result.rebuiltBatches == complete, "wrong reconstructed generations", complete, result.rebuiltBatches)
+
     try require(schedule.cyclic == cyclic, "incorrect single-pass cycle decision", cyclic, schedule.cyclic)
     try input.checkCycle(schedule.witness, cyclic: cyclic, origin: "single pass")
     if strategy != "dfs" {
-        let expected = input.readyOrder(prioritized: strategy == "priority")
+        let prioritized = strategy == "priority"
+        let storedOrder = input.readyOrder(prioritized: prioritized, ranks: Array(input.vertices))
+        try require(result.order == storedOrder, "wrong adjacency list ready order", storedOrder, result.order)
+        let expected = input.readyOrder(prioritized: prioritized, ranks: input.order)
         try require(schedule.order == expected, "wrong ready order", expected, schedule.order)
     } else if !cyclic {
         try input.checkOrder(schedule.order, expected: runnable)
@@ -98,6 +107,7 @@ func checkTopology(_ input: Input, _ strategy: String, _ cyclic: Bool, _ result:
     try input.checkReads(result.reads, origin: "saved schedule")
 
     if strategy == "kahn" {
+        try require(result.storedReady == storedBatches, "wrong adjacency list ready generations", storedBatches, result.storedReady)
         try require(result.stream?.batches == batches, "wrong lazy generations", batches, result.stream?.batches)
         guard let stream = result.stream else { return }
         let count = cyclic ? 1 : 0

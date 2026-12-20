@@ -3,19 +3,19 @@
 @usableFromInline
 protocol CachedAdjacency: AdjacencyGraph {
     static var derivesNeighbors: Bool { get }
-    func retainedNeighbors(of vertex: VertexDescriptor, checked: Bool) -> [VertexDescriptor]?
+    func retainedNeighbors(of vertex: VertexDescriptor, matching edges: [EdgeDescriptor], checked: Bool) -> [VertexDescriptor]?
 }
 
 @usableFromInline
 protocol ForwardingAdjacency: CachedAdjacency {
-    associatedtype AdjacencyBase: CachedAdjacency where AdjacencyBase.VertexDescriptor == VertexDescriptor
+    associatedtype AdjacencyBase: CachedAdjacency where AdjacencyBase.VertexDescriptor == VertexDescriptor, AdjacencyBase.EdgeDescriptor == EdgeDescriptor
     var base: AdjacencyBase { get }
 }
 
 extension ForwardingAdjacency {
     @inlinable static var derivesNeighbors: Bool { AdjacencyBase.derivesNeighbors }
-    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, checked: Bool) -> [VertexDescriptor]? {
-        base.retainedNeighbors(of: vertex, checked: checked)
+    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, matching edges: [EdgeDescriptor], checked: Bool) -> [VertexDescriptor]? {
+        base.retainedNeighbors(of: vertex, matching: edges, checked: checked)
     }
 }
 
@@ -45,13 +45,54 @@ extension MemoizedGraph: CachedAdjacency {
         (Base.self as? any CachedAdjacency.Type)?.derivesNeighbors ?? !(Base.self is any AdjacencyGraph.Type)
     }
 
-    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, checked: Bool) -> [VertexDescriptor]? {
+    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, matching edges: [EdgeDescriptor], checked: Bool) -> [VertexDescriptor]? {
+        guard cache.retains(edges, at: vertex) else { return nil }
         // An unchecked inner cache may return a completed projection but
         // must not start resolving endpoints on behalf of a checked caller.
         if let hit = cache.neighbors(of: vertex) { return hit }
-        guard !checked || cache.cancellation.enabled, let row = cache.outgoing[vertex] else { return nil }
+        guard !checked || cache.cancellation.enabled else { return nil }
         // Looking up a destination can itself read another cached vertex.
         cache.refresh(vertex)
-        return resolveNeighbors(in: row.edges, of: vertex, revision: cache.revision)
+        return resolveNeighbors(in: edges, of: vertex, revision: cache.revision)
+    }
+}
+
+extension MemoizedGraph.Cache {
+    // Vertex identity alone cannot distinguish two reads of the same row.
+    // Share a projection only when both arrays still use the same storage.
+    // A copy can always resolve its own endpoints, even for non-Equatable edges.
+    @inlinable
+    func retains(_ edges: [Base.EdgeDescriptor], at vertex: Base.VertexDescriptor) -> Bool {
+        // Hashing can also evict and reload the row without clearing
+        // the cache. Validate the snapshot before sharing its projection.
+        let version = rowVersion
+        let rows = outgoing
+        guard let current = rows[vertex]?.edges, version == rowVersion, current.count == edges.count else { return false }
+        return current.withUnsafeBufferPointer { stored in
+            edges.withUnsafeBufferPointer { $0.baseAddress == stored.baseAddress }
+        }
+    }
+}
+
+// A cancellation view wraps a completed row in a sequence. Preserve the
+// underlying array so nested caches can still share resolved destinations.
+// The caller checks cancellation both before and after the read.
+private protocol CheckedIncidenceRow {
+    var underlyingRow: Any? { get }
+}
+
+extension CancellableGraphView.Elements: CheckedIncidenceRow {
+    fileprivate var underlyingRow: Any? {
+        if let nested = source as? any CheckedIncidenceRow { return nested.underlyingRow }
+        return source
+    }
+}
+
+extension MemoizedGraph {
+    @usableFromInline
+    func checkedOutgoingRow(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        let edges = base.outgoingEdges(of: vertex)
+        if let checked = edges as? any CheckedIncidenceRow, let row = checked.underlyingRow as? [EdgeDescriptor] { return row }
+        return Array(edges)
     }
 }

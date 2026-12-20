@@ -239,7 +239,7 @@ extension MemoizedGraph {
         func startListing(_ cancellation: GraphCancellation) -> ((Int) -> EdgeDescriptor?)? {
             guard let vertex, !cancellation.hasRunOut else { return nil }
             if let hit = retained(vertex, incoming: false) {
-                if cache.revision == revision, cache.outgoing[vertex] != nil { cache.touch(vertex) }
+                if cache.revision == revision { _ = cache.retained(cache.outgoing, at: vertex) }
                 return streamIncidences(hit.edges)
             }
             let reader = projectionForSnapshot(vertex)
@@ -295,12 +295,16 @@ extension MemoizedGraph {
                 if cache.capture == .paired {
                     // After eviction, restore both the evaluated direction and
                     // whatever the other direction still needs.
-                    if let row = incoming[vertex] { cache.incoming[vertex] = row }
-                    if let row = outgoing[vertex] { cache.outgoing[vertex] = row }
-                    cache.pending[vertex] = pending[vertex]
+                    if let row = incoming[vertex] { cache.store(row, at: vertex, in: \.incoming, revision: revision) }
+                    if let row = outgoing[vertex] { cache.store(row, at: vertex, in: \.outgoing, revision: revision) }
+                    cache.store(pending[vertex], at: vertex, in: \.pending, revision: revision)
                 } else {
-                    if isIncoming { cache.incoming[vertex] = row } else { cache.outgoing[vertex] = row }
-                    if rows == nil { cache.pending[vertex] = pending[vertex] }
+                    if isIncoming {
+                        cache.store(row, at: vertex, in: \.incoming, revision: revision)
+                    } else {
+                        cache.store(row, at: vertex, in: \.outgoing, revision: revision)
+                    }
+                    if rows == nil { cache.store(pending[vertex], at: vertex, in: \.pending, revision: revision) }
                 }
             }
             return row.edges
