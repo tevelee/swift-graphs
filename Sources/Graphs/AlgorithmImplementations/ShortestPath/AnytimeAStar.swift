@@ -159,7 +159,8 @@
                         }
                         guard pending.remove(index) != nil else { continue }
                         let label = labels[index]
-                        if label.vertex == destination {
+                        guard let atGoal = cancellation.checkedRead(label.vertex == destination) else { return nil }
+                        if atGoal {
                             // A better route must cross OPEN or INCONS with a smaller lower bound.
                             complete =
                                 factor == 1
