@@ -68,6 +68,14 @@ func probeCase(_ file: String, _ name: String, root: URL) -> Location? {
 }
 
 private func implementation(_ operation: GraphOperation, _ issue: Issue, root: URL) -> Location? {
+    if issue.rule == "wrong reconstructed generations" {
+        return locate(
+            "Sources/Graphs/AlgorithmDefinitions/TopologicalGenerations.swift",
+            "for vertex in sortedVertices {",
+            "Follow the generation updates for an order without a saved plan.",
+            root: root
+        )
+    }
     if issue.rule == "saved path accepted a different source" {
         return locate(
             "Sources/Graphs/AlgorithmDefinitions/SingleSourceShortestPath.swift",
@@ -85,7 +93,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("topology/dfs", _):
             spec = ("TopologicalSort/DFSTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
-        case ("topology/priority", "wrong ready order"):
+        case ("topology/priority", "wrong ready order"), ("topology/priority", "wrong adjacency list ready order"):
             spec = ("TopologicalSort/Kahn", "mutating func prioritized", "Check release order when multiple ready vertices have equal priority.")
         case ("topology/kahn", _), ("topology/priority", _):
             spec = ("TopologicalSort/Kahn", "var state = Generations", "Follow the initial scan and the release of each ready vertex.")
@@ -156,6 +164,7 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         if relation == .relabel { details.append("New vertex IDs in original vertex order · `\(input.order)`") }
     }
     if operation.family == "topology" {
+        details.append("Adjacency list vertex listing · `\(Array(input.vertices))`")
         let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
         details.append("Single-pass vertex listing · `\(listing)`")
         if operation.strategy == "priority" { details.append("Even IDs before odd IDs, with ties in readiness order.") }
