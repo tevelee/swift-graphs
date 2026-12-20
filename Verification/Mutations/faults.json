@@ -318,8 +318,8 @@
     "id": "discard-interrupted-input",
     "family": "Graph views",
     "file": "GraphImplementations/Views/IndependentFilterRows.swift",
-    "before": "cache.interrupted[vertex] = reader",
-    "after": "if !FAULT { cache.interrupted[vertex] = reader }",
+    "before": "cache.store(reader, at: vertex, in: \\.interrupted, revision: revision)",
+    "after": "if !FAULT { cache.store(reader, at: vertex, in: \\.interrupted, revision: revision) }",
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedIncomingFilterKeepsItsOwnInput(reverse:warmLookup:)"]
   },
   {

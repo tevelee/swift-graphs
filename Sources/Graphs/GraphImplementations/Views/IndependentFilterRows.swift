@@ -83,9 +83,9 @@ extension MemoizedGraph {
         if revision == cache.revision {
             if cancellation.hasRunOut {
                 cache.touch(vertex)
-                cache.interrupted[vertex] = reader
+                cache.store(reader, at: vertex, in: \.interrupted, revision: revision)
             } else if !cache.interrupted.isEmpty {
-                cache.interrupted[vertex] = nil
+                cache.store(nil, at: vertex, in: \.interrupted, revision: revision)
             }
         }
         return edges

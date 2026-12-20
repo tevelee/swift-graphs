@@ -116,15 +116,18 @@ extension MemoizedGraph: ForwardingLookup, RowLookup where Base: RowLookup {
         guard let reader = cache.interrupted[vertex] ?? base.independentReader(at: vertex) else { return nil }
         return .init { [self] _, policy in
             guard !policy.hasRunOut else { return [] }
-            if cache.revision == revision, let hit = incoming ? cache.incoming[vertex] : cache.outgoing[vertex] {
-                cache.touch(vertex)
+            if cache.revision == revision, let hit = cache.retained(incoming ? cache.incoming : cache.outgoing, at: vertex) {
                 return hit.edges
             }
             let edges = readIndependent(reader, at: vertex, revision: revision, cancellation: policy)
             guard !policy.hasRunOut else { return [] }
             if cache.revision == revision {
                 cache.touch(vertex)
-                if incoming { cache.incoming[vertex] = .plain(edges) } else { cache.outgoing[vertex] = .plain(edges) }
+                if incoming {
+                    cache.store(.plain(edges), at: vertex, in: \.incoming, revision: revision)
+                } else {
+                    cache.store(.plain(edges), at: vertex, in: \.outgoing, revision: revision)
+                }
             }
             return edges
         }
