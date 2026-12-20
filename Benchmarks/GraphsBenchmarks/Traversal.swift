@@ -117,8 +117,10 @@ func registerTraversalBenchmarks() {
         }
     }
 
-    // MARK: Discovery observation
+    registerDiscoveryBenchmarks()
+}
 
+private func registerDiscoveryBenchmarks() {
     Benchmark("Traversal/BFS/with-visitor-10k") { benchmark in
         let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
         let source = vertices[0]
