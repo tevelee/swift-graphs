@@ -3,6 +3,41 @@ import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     struct ConnectivityOperationCountTests {
+        private final class Stop: Hashable {
+            var hashes = 0
+
+            static func == (lhs: Stop, rhs: Stop) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        // Two vertices need only two incoming rows, regardless of parallel edge count.
+        @Test(arguments: [1, 1024, 4096])
+        func dominatorRefinementHashesVerticesIndependentlyOfMultiplicity(copies: Int) throws {
+            let start = Stop()
+            let end = Stop()
+            let graph = LazyIncidenceGraph { (vertex: Stop) in
+                Array(repeating: vertex === start ? end : start, count: copies)
+            }
+            var afterDFS: Int?
+            let tree = try #require(
+                graph.dominatorTree(
+                    from: start,
+                    using: .iterative().observing { event in
+                        if case .vertexFinished(let vertex) = event, vertex === start {
+                            afterDFS = start.hashes + end.hashes
+                        }
+                    }
+                )
+            )
+            let baseline = try #require(afterDFS)
+            // Allow indexing and hashing both vertices in the output tree.
+            #expect(start.hashes + end.hashes - baseline <= 128)
+            #expect(tree.parent(of: end) === start)
+        }
+
         // Regression budget. DisjointSets already records the listed vertices.
         // On an isolate the only predicate calls needed are listing and row access.
         @Test(arguments: [1, 2, 64])

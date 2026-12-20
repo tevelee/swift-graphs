@@ -24,28 +24,42 @@
             var hierarchy = InlineGraph<Graph.VertexDescriptor, SimpleEdge<Graph.VertexDescriptor>>()
             var search = DepthFirstSearch<Graph>.Forest(graph: graph, observation: observation)
             var postorder: [Graph.VertexDescriptor] = []
-            var incidences: [(Graph.VertexDescriptor, Graph.VertexDescriptor)] = []
+            // The active DFS path gives each source a stable integer before its
+            // reverse-postorder rank is known. Keep one integer per incidence.
+            var active: [Int] = []
+            var finishPosition: [Int] = [0]
+            var predecessors: [Graph.VertexDescriptor: [Int]] = [:]
             var valid = true
             for entry in cancellation.elements(entries) {
                 guard !cancellation.hasRunOut else { return nil }
                 // A later entry can already have been reached by an earlier one.
                 hierarchy.addVertex(entry)
+                // No incoming edge can give an entry a strict dominator.
+                predecessors[entry] = [0]
+                guard !cancellation.hasRunOut else { return nil }
                 guard search.startTree(at: entry) else { continue }
                 while let step = search.advance(
                     untilEndpoint: { vertex, edge, destination in
-                        guard let destination, let source = graph.source(of: edge), !cancellation.hasRunOut,
+                        guard let parent = active.last, let destination, let source = graph.source(of: edge), !cancellation.hasRunOut,
                             source == vertex, !cancellation.hasRunOut
                         else {
                             valid = false
                             return true
                         }
-                        incidences.append((vertex, destination))
-                        return false
+                        predecessors[destination, default: []].append(parent)
+                        return cancellation.hasRunOut
                     },
                     allowing: { _, _, _ in true }
                 ) {
                     guard !cancellation.hasRunOut else { return nil }
-                    if case .finished(let vertex) = step { postorder.append(vertex) }
+                    switch step {
+                        case .discovered:
+                            active.append(finishPosition.count)
+                            finishPosition.append(0)
+                        case .finished(let vertex):
+                            finishPosition[active.removeLast()] = postorder.count
+                            postorder.append(vertex)
+                    }
                 }
                 guard valid else { return nil }
             }
@@ -54,17 +68,18 @@
             // it out of the graph preserves vertex types and observation order.
             guard !cancellation.hasRunOut else { return nil }
             let order = Array(postorder.reversed())
-            let ranks = Dictionary(uniqueKeysWithValues: zip(order, 1...))
-            var incoming = Array(repeating: [Int](), count: order.count + 1)
-            for entry in hierarchy.vertices() {
-                guard !cancellation.hasRunOut, let rank = ranks[entry] else { return nil }
-                incoming[rank].append(0)
-            }
-            for (source, destination) in incidences {
-                guard !cancellation.hasRunOut, let parent = ranks[source],
-                    !cancellation.hasRunOut, let child = ranks[destination]
-                else { return nil }
-                incoming[child].append(parent)
+            // Subtracting the finish position from the vertex count gives a
+            // one-based rank. Put the virtual predecessor just past the last finish.
+            finishPosition[0] = order.count
+            var incoming: [[Int]] = [[]]
+            incoming.reserveCapacity(order.count + 1)
+            for vertex in order {
+                guard !cancellation.hasRunOut, var row = predecessors.removeValue(forKey: vertex) else { return nil }
+                for i in row.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    row[i] = order.count - finishPosition[row[i]]
+                }
+                incoming.append(row)
             }
             guard let parents = immediateDominators(incoming, cancellation: cancellation) else { return nil }
             for (i, vertex) in order.enumerated() {
