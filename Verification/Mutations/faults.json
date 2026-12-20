@@ -229,6 +229,14 @@
     "tests": ["GraphsTests.JSONFormatTests/disconnectedGraph"]
   },
   {
+    "id": "first-root-only",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/WeightedSearchState.swift",
+    "before": "let origin = origins?[item.vertex] ?? source",
+    "after": "let origin = FAULT ? source : (origins?[item.vertex] ?? source)",
+    "tests": ["GraphsPublicInterfaceTests.nearestWeightedRootCanChangeUntilSettlement"]
+  },
+  {
     "id": "restart-search",
     "family": "Resumable search",
     "file": "AlgorithmDefinitions/SettledPaths.swift",
