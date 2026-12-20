@@ -32,8 +32,29 @@ func registerBoundedMemoizationBenchmarks() {
                 for key in 0 ..< capacity { _ = graph.outDegree(of: key) }
                 return (workload: CacheWorkload(capacity: capacity, replace: replace), graph: graph)
             }
+            Benchmark("Memoization/PairedRows/\(label)") { benchmark, fixture in
+                fixture.workload.measurePairedRows(benchmark, graph: fixture.graph)
+            } setup: {
+                let graph = Chain().memoized(capacity: capacity)
+                for key in 0 ..< capacity {
+                    _ = graph.outDegree(of: key)
+                    _ = graph.inDegree(of: key)
+                }
+                return (workload: CacheWorkload(capacity: capacity, replace: replace), graph: graph)
+            }
         }
     }
+}
+
+// Edge n goes from n - 1 to n. Each direction has its own one-edge row.
+private struct Chain: BidirectionalGraph {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = Int
+
+    func outgoingEdges(of vertex: Int) -> [Int] { [vertex + 1] }
+    func incomingEdges(of vertex: Int) -> [Int] { [vertex] }
+    func source(of edge: Int) -> Int? { edge - 1 }
+    func destination(of edge: Int) -> Int? { edge }
 }
 
 private struct CacheWorkload: Sendable {
@@ -55,5 +76,18 @@ private struct CacheWorkload: Sendable {
         for key in keys { total += read(key) }
         benchmark.stopMeasurement()
         precondition(total == checksum)
+    }
+
+    func measurePairedRows(_ benchmark: Benchmark, graph: MemoizedGraph<Chain>) {
+        var outgoing = 0
+        var incoming = 0
+        benchmark.startMeasurement()
+        for key in keys {
+            outgoing += graph.outgoingEdges(of: key)[0]
+            incoming += graph.incomingEdges(of: key)[0]
+        }
+        benchmark.stopMeasurement()
+        precondition(outgoing == checksum)
+        precondition(incoming == checksum - keys.count)
     }
 }

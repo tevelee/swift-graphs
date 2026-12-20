@@ -477,12 +477,18 @@ swift package --package-path Benchmarks benchmark --benchmark-build-configuratio
 The single-entry case repeatedly reads the root. Setup loads each pair of
 positions before timing. The checksum verifies the child destinations.
 
-The property map and outgoing edge cases also make 8,192 requests each.
-Both start full, with capacity 1, 16 or 4,096. A hit cycle visits every key
-in a fixed permutation and then in ascending order. A replacement cycle
-visits a disjoint range and then the original range, forcing every request
-to miss. Both cycles restore the starting keys and their order of last use.
-Setup and checksum verification run outside the timed interval.
+Each sample visits 8,192 keys at capacity 1, 16 or 4,096. The property map
+and outgoing graph cases make one request per key. `Memoization/PairedRows`
+reads the outgoing and incoming rows of each vertex, for 16,384 requests.
+Setup warms both directions. Each row contains one edge, and the two
+directions have separate checksums.
+
+A hit cycle visits every resident key in a fixed permutation and then in
+ascending order. A replacement cycle visits a disjoint range and then the
+original range. In the paired case, the first read evicts one vertex and
+the second fills its other direction without another eviction. Both cycles
+restore the starting keys and their order of last use. Setup and checksum
+verification run outside the timed interval.
 
 ## Derived adjacency
 
