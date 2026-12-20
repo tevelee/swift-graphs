@@ -5,7 +5,10 @@ The [workflow](../../.github/workflows/mutations.yml) keeps a report per revisio
 Compare the same fault IDs across runs. Adding a new ID changes the denominator.
 
 The [catalog](faults.json) describes deliberate changes to the library.
-The runner copies the Swift package to temporary storage and builds all the switches once.
+The runner copies the library, tests and package manifests to temporary storage
+and builds all the switches once. [Snippet verification](../check-snippets) builds
+the examples separately. Use Swift Testing functions as detectors. The runner
+disables XCTest during compilation, discovery and replay.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
 Missing tests, build errors, crashes and timeouts fail the check without scoring a detection.

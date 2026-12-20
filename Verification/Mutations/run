@@ -16,10 +16,13 @@ import xml.etree.ElementTree as ET
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SWITCH = "GRAPHS_TEST_FAULT"
+# Every detector is a Swift Testing function. Avoid launching XCTest for each replay.
+TEST_FLAGS = ("--enable-all-traits", "--disable-xctest")
 
 
 def instrument(package, faults):
-    for name in ("Sources", "Tests", "Snippets"):
+    # SwiftPM also builds each snippet executable when building tests.
+    for name in ("Sources", "Tests"):
         shutil.copytree(ROOT / name, package / name, ignore=shutil.ignore_patterns(".build", ".swiftpm"))
     for manifest in ROOT.glob("Package*.swift"):
         shutil.copy(manifest, package)
@@ -104,7 +107,7 @@ def run(package, name, tests, *, witness=None, seed=None):
         env["PROPERTY_SEED"] = seed
     if name != "control":
         env[SWITCH] = name
-    result = subprocess.run(["swift", "test", "--enable-all-traits", "--skip-build",
+    result = subprocess.run(["swift", "test", *TEST_FLAGS, "--skip-build",
                              "--filter", test_pattern(tests), "--xunit-output", str(report)],
                             cwd=package, env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, timeout=120)
@@ -151,11 +154,11 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         package = Path(directory)
         instrument(package, faults)
-        subprocess.run(["swift", "build", "--enable-all-traits", "--build-tests",
+        subprocess.run(["swift", "build", *TEST_FLAGS, "--build-tests",
                         "-Xswiftc", "-warnings-as-errors"], cwd=package, check=True)
         run(package, "control", sorted({test for fault in faults for test in fault["tests"]}))
         if args.property_witnesses:
-            listing = subprocess.check_output(["swift", "test", "--enable-all-traits", "--skip-build", "list"],
+            listing = subprocess.check_output(["swift", "test", *TEST_FLAGS, "--skip-build", "list"],
                                               cwd=package, text=True)
             properties = witnesses(args.property_witnesses, ids, listing.splitlines())
             for key, (test, seed) in properties.items():
