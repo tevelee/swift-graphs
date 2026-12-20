@@ -26,16 +26,23 @@
         }
 
         @inlinable
-        func path(to destination: Vertex) -> Path<Vertex, Edge> {
+        func path(to destination: Vertex, cancellation: GraphCancellation) -> Path<Vertex, Edge>? {
+            guard !cancellation.hasRunOut else { return nil }
             var vertices = [destination]
             var edges: [Edge] = []
             var current = destination
+            // Each predecessor consumes a distinct label. A stale or custom
+            // order can otherwise leave a cycle in the predecessor chain.
             while let step = best[current]?.via {
+                guard !cancellation.hasRunOut, edges.count < best.values.count else { return nil }
                 edges.append(step.edge)
                 vertices.append(step.source)
                 current = step.source
             }
-            return Path(source: current, destination: destination, vertices: vertices.reversed(), edges: edges.reversed())
+            guard !cancellation.hasRunOut else { return nil }
+            vertices.reverse()
+            edges.reverse()
+            return Path(source: current, destination: destination, vertices: vertices, edges: edges)
         }
     }
 #endif
