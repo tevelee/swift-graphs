@@ -194,9 +194,23 @@ extension KeyedGraph {
     }
 
     /// Returns every edge from one vertex to another, in insertion order.
+    /// - Complexity: O(1 + min(out-degree of source, in-degree of destination)) on average.
     @inlinable
     public func edges(from source: Key, to destination: Key) -> [KeyedEdge<Key>] {
-        outgoingEdges(of: source).filter { $0.destination == destination }
+        let outgoing = outgoingEdges(of: source)
+        if let incoming = shorterIncomingRow(to: destination, than: outgoing.count) {
+            return incoming.filter { $0.source == source }
+        }
+        return outgoing.filter { $0.destination == destination }
+    }
+
+    // Both rows keep insertion order, including parallel edges. Avoid a second
+    // dictionary lookup when the outgoing row is already short.
+    @inlinable
+    func shorterIncomingRow(to destination: Key, than count: Int) -> [KeyedEdge<Key>]? {
+        guard count > 64 else { return nil }
+        let incoming = incomingEdges(of: destination)
+        return incoming.count < count ? incoming : nil
     }
 }
 
@@ -282,9 +296,18 @@ extension KeyedGraph: AdjacencyGraph {}
 
 extension KeyedGraph: EdgeLookupGraph {
     /// Returns the earliest added edge between two vertices, or `nil` when none connects them.
+    /// - Complexity: O(1 + min(out-degree of source, in-degree of destination)) on average.
     @inlinable
     public func edge(from source: Key, to destination: Key) -> KeyedEdge<Key>? {
-        outgoingEdges(of: source).first { $0.destination == destination }
+        let outgoing = outgoingEdges(of: source)
+        // A match near the front needs only the source lookup.
+        let prefix = outgoing.prefix(8)
+        if let match = prefix.first(where: { $0.destination == destination }) { return match }
+        let remaining = outgoing.dropFirst(prefix.count)
+        if let incoming = shorterIncomingRow(to: destination, than: remaining.count) {
+            return incoming.first { $0.source == source }
+        }
+        return remaining.first { $0.destination == destination }
     }
 }
 

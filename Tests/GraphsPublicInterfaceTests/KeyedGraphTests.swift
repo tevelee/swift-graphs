@@ -170,27 +170,72 @@ struct KeyedGraphTests {
         }
     }
 
-    @Test(arguments: [false, true])
-    func vertexRemovalScansParallelEdgesLinearly(removeDestination: Bool) {
-        final class Counter { var comparisons = 0 }
+    private final class Counter { var comparisons = 0 }
 
-        struct Key: Hashable {
-            let id: Int
-            let counter: Counter
+    private struct CountedKey: Hashable {
+        let id: Int
+        let counter: Counter
 
-            static func == (lhs: Key, rhs: Key) -> Bool {
-                lhs.counter.comparisons += 1
-                return lhs.id == rhs.id
-            }
-
-            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        static func == (lhs: CountedKey, rhs: CountedKey) -> Bool {
+            lhs.counter.comparisons += 1
+            return lhs.id == rhs.id
         }
 
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
+
+    @Test func pairLookupBoundsWorkByTheSmallerIncidenceRow() throws {
         let counter = Counter()
-        let source = Key(id: 1, counter: counter)
-        let destination = Key(id: 2, counter: counter)
+        let keys = (0 ... 1_024).map { CountedKey(id: $0, counter: counter) }
+        let source = keys[0]
+        let destination = keys[1]
+        var graph = KeyedGraph<CountedKey, Void, Int>()
+        for key in keys { graph[key] = () }
+        for key in keys.dropFirst(2) { graph.addEdge(from: source, to: key, value: 0) }
+        let one = graph.addEdge(from: source, to: destination, value: 1)
+        graph.addEdge(from: destination, to: destination, value: 2)
+        let two = graph.addEdge(from: source, to: destination, value: 3)
+        let first = try #require(one)
+        let second = try #require(two)
+
+        counter.comparisons = 0
+        let earliest = graph.edge(from: source, to: destination)
+        let parallel = graph.edges(from: source, to: destination)
+        // Allow a short prefix and dictionary probes but no full scan of the hub.
+        #expect(counter.comparisons < 128)
+        #expect(earliest == first)
+        #expect(parallel == [first, second])
+        graph.remove(edge: first)
+        #expect(graph.edge(from: source, to: destination) == second)
+        graph.remove(vertex: destination)
+        #expect(graph.edge(from: source, to: destination) == nil)
+        #expect(graph.edges(from: source, to: destination).isEmpty)
+    }
+
+    @Test func pairLookupKeepsTheEarliestEdgeWhenBothRowsAreLong() throws {
+        var graph = KeyedGraph<Int, Void, Int>()
+        for key in 0 ... 256 { graph[key] = () }
+        for key in 1 ... 256 {
+            graph.addEdge(from: key, to: 0, value: key)
+            if key <= 128 { graph.addEdge(from: 0, to: key, value: key) }
+        }
+        let loop = graph.addEdge(from: 0, to: 0, value: 1)
+        let first = try #require(loop)
+        graph.addEdge(from: 0, to: 1, value: 2)
+        let another = graph.addEdge(from: 0, to: 0, value: 3)
+        let second = try #require(another)
+        #expect(graph.edge(from: 0, to: 0) == first)
+        #expect(graph.edges(from: 0, to: 0) == [first, second])
+        #expect(graph.edge(from: 0, to: 1) == graph.outgoingEdges(of: 0).first)
+    }
+
+    @Test(arguments: [false, true])
+    func vertexRemovalScansParallelEdgesLinearly(removeDestination: Bool) {
+        let counter = Counter()
+        let source = CountedKey(id: 1, counter: counter)
+        let destination = CountedKey(id: 2, counter: counter)
         let count = 512
-        var graph = KeyedGraph<Key, Void, Int>()
+        var graph = KeyedGraph<CountedKey, Void, Int>()
         graph[source] = ()
         graph[destination] = ()
         for value in 0 ..< count {
