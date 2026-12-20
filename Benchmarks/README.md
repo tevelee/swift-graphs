@@ -275,6 +275,12 @@ sorts them before filtering. Compare these cases at the same width:
 | `traversal` | Fresh cache | Count all visible outgoing edges |
 | `after-traversal` | Traverse the row | Find the last edge for the first time |
 | `repeated` | Find the last edge | Repeat the same lookup |
+| `advancing` | Traverse the row | Look up each visible destination in order |
+
+The `advancing` case extends the cached prefix one endpoint at a time.
+Compare its allocations with `after-traversal`, which reaches the same
+last edge in a single lookup. Both start with a materialized row.
+The longer sequence also scans earlier positions on each query.
 
 After timing, each sample checks every answer, the first visible edge
 for its destination, the complete outgoing order and exactly one source read.
