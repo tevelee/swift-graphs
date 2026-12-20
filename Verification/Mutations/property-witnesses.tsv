@@ -6,6 +6,10 @@ cancelled-count	strongDegreeDiscardsAnInterruptedFilterCount	-
 partial-undirected-degree	undirectedDegreesKeepOnlyCompleteCounts	-
 eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
+first-group	partitionLabelsMatchTheLastContainingGroup	-
+repeat-first-crossing	quotientRetainsEachCrossingIncidenceInOrder	-
+stop-at-unassigned-source	quotientRetainsEachCrossingIncidenceInOrder	-
+stop-at-unassigned-target	quotientRetainsEachCrossingIncidenceInOrder	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
 discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
 repeat-vertex-rules	chainedFiltersPreserveEachVisibleOccurrence	-
