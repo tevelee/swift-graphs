@@ -18,6 +18,11 @@ The comparison runs the Core, default and Full clients before comparing declarat
 
 The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
 
+Every compiler job checks that both executables finish with the requested
+configuration. For example, a Core comparison must end with `Core client passed`
+on both sides. A successful default build cannot stand in for Core. Set
+`CLIENT_RESULTS` to a directory to keep the logs when investigating a mismatch.
+
 The Core client requests an empty set of dependency traits. It exercises BFS,
 iterative deepening, graph properties and custom conformances without Pathfinding
 or Connectivity. It also checks the single-source search result type on
