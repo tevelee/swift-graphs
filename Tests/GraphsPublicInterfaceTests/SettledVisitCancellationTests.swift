@@ -139,3 +139,77 @@ extension SettledVisitCancellationTests {
         }.value
     }
 }
+
+extension SettledVisitCancellationTests {
+    enum Publication: CaseIterable, Sendable {
+        case tree, label, match
+    }
+
+    private final class Key: Hashable {
+        var onHash: (() -> Void)?
+        var onMatch: (() -> Void)?
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(ObjectIdentifier(self))
+            onHash?()
+        }
+
+        static func == (lhs: Key, rhs: Key) -> Bool {
+            guard lhs === rhs else { return false }
+            lhs.onMatch?()
+            return true
+        }
+    }
+
+    private struct KeyedVisit: SettledVisit {
+        let origin: Key
+        let currentVertex: Key
+        let read: () -> Int
+        var settledDistance: Int { read() }
+        var settledPredecessor: Int? { currentVertex === origin ? nil : 0 }
+        var originPredecessors: ((Key) -> Int?)? { { $0 === origin ? nil : 0 } }
+    }
+
+    @Test(arguments: Publication.allCases)
+    func interruptedPublicationDiscardsThePrefix(at step: Publication) async {
+        await Task {
+            let root = Key()
+            let end = Key()
+            var matched = false
+            var hashedEnd = false
+            let visits = [
+                KeyedVisit(origin: root, currentVertex: root) { 0 },
+                KeyedVisit(origin: root, currentVertex: end) {
+                    // Arm only after all fields have been read, before either dictionary write.
+                    root.onHash = {
+                        if step == .tree { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    end.onHash = {
+                        hashedEnd = true
+                        if step == .label { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    end.onMatch = {
+                        matched = true
+                        if step == .match { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    return 1
+                },
+            ]
+            let index = AlgorithmResults<KeyedVisit, Never> { _ in
+                AnyIterator(visits.makeIterator())
+            }.settledPaths()
+
+            #expect(index.distance(to: root) == 0)
+            let result = index.distance(to: end)
+            root.onHash = nil
+            end.onHash = nil
+            end.onMatch = nil
+            #expect(Task.isCancelled)
+            #expect(result == nil)
+            #expect(hashedEnd == (step != .tree))
+            #expect(matched == (step == .match))
+            #expect(!index.hasReached(root))
+            #expect(!index.hasReached(end))
+        }.value
+    }
+}
