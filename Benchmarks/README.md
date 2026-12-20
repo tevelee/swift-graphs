@@ -414,6 +414,23 @@ cancellation-enabled counterpart on the same chain. No task requests
 cancellation. Timing includes path reconstruction and excludes chain construction
 and checks on the returned vertices and edge count.
 
+### All-pairs cancellation overhead
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'AllPairs/Cancellation/.*'
+```
+
+Compare `ordinary` and `cancellable` within each algorithm. Both run in a
+task that completes normally. The difference measures the overhead of
+enabling cancellation, including the graph view and polling during the
+search. The cancellation scope opens before timing starts.
+
+Floyd–Warshall and Johnson use the same directed ring of 128 vertices.
+Each vertex has unit-cost edges to its next eight neighbors. Timing covers
+the all-pairs query. Afterward, each case checks all 16,384 distances
+against the forward separation around the ring divided by eight and
+rounded up.
+
 ### Distance rows on snapshots
 
 Each vertex links to the next one or eight vertices, stopping at the end of
