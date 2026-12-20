@@ -38,7 +38,7 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
     let graph: G
     let strategy: Strategy
     let sparse: Bool
-    let row: (Strategy, G.VertexDescriptor) -> Row
+    @usableFromInline let row: (Strategy, G.VertexDescriptor) -> Row
 
     @usableFromInline
     init(_ graph: G, using strategy: Strategy, sparse: Bool = false, row: @escaping (Strategy, G.VertexDescriptor) -> Row) {
@@ -50,28 +50,33 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
 
     @usableFromInline
     struct Iterator: IteratorProtocol {
-        typealias Vertex = G.VertexDescriptor
-        let rows: RowSources
-        var strategy: Strategy
-        var sources: G.Vertices.Iterator?
-        var listing: IndexingIterator<[Vertex]>?
-        let cancellation = GraphCancellation(G.self)
+        @usableFromInline typealias Vertex = G.VertexDescriptor
+        @usableFromInline let rows: RowSources
+        @usableFromInline var strategy: Strategy
+        @usableFromInline var sources: G.Vertices.Iterator?
+        @usableFromInline var listing: IndexingIterator<[Vertex]>?
+        @usableFromInline let cancellation = GraphCancellation(G.self)
 
+        // Bind the strategy once. Keep the per-row pull visible to clients
+        // so Swift can specialize the concrete vertex iterator.
         @usableFromInline
+        mutating func openSources() {
+            if rows.sparse, let streaming = strategy as? any StreamingRowStrategy, let shared = streaming.sharingIncidences() as? Strategy {
+                strategy = shared
+                sources = rows.graph.vertices().makeIterator()
+            } else if let bind = rowListingBinding(for: strategy, of: Vertex.self) {
+                let vertices = cancellation.collected(rows.graph.vertices())
+                strategy = bind(vertices)
+                listing = vertices.makeIterator()
+            } else {
+                sources = rows.graph.vertices().makeIterator()
+            }
+        }
+
+        @inlinable
         mutating func next() -> Row? {
             guard !cancellation.hasRunOut else { return nil }
-            if sources == nil && listing == nil {
-                if rows.sparse, let streaming = strategy as? any StreamingRowStrategy, let shared = streaming.sharingIncidences() as? Strategy {
-                    strategy = shared
-                    sources = rows.graph.vertices().makeIterator()
-                } else if let bind = rowListingBinding(for: strategy, of: Vertex.self) {
-                    let vertices = cancellation.collected(rows.graph.vertices())
-                    strategy = bind(vertices)
-                    listing = vertices.makeIterator()
-                } else {
-                    sources = rows.graph.vertices().makeIterator()
-                }
-            }
+            if sources == nil && listing == nil { openSources() }
             guard !cancellation.hasRunOut, let source = listing?.next() ?? sources?.next(), !cancellation.hasRunOut else { return nil }
             let result = rows.row(strategy, source)
             return cancellation.hasRunOut ? nil : result
