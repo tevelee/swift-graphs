@@ -14,10 +14,16 @@ case "$CLIENT_TRAITS" in
     default) expected="Default client passed" ;;
     full) expected="Full client passed" ;;
 esac
-results=${CLIENT_RESULTS:-"$work"}
+results=${CLIENT_RESULTS:-"$work/results"}
 mkdir -p "$results"
+# A failed retry must not pair new output with evidence from an earlier run.
+rm -f "$results/$CLIENT_TRAITS-release.log" "$results/$CLIENT_TRAITS-candidate.log"
+if [[ "$1" -ef "$2" ]]; then
+    echo "Use separate checkouts for the published release and candidate" >&2
+    exit 2
+fi
 run_client() {
-    local root="$work/$1" log="$results/$CLIENT_TRAITS-$1.log"
+    local root="$work/$1" log="$work/$CLIENT_TRAITS-$1.log"
     echo "Testing $1 ($CLIENT_TRAITS) against $2"
     mkdir "$root"
     ln -s "$(cd "$2" && pwd -P)" "$root/swift-graphs"
@@ -33,3 +39,5 @@ run_client() {
 }
 run_client release "$1"
 run_client candidate "$2"
+# The executable can print its completion marker and still exit unsuccessfully.
+mv "$work/$CLIENT_TRAITS-release.log" "$work/$CLIENT_TRAITS-candidate.log" "$results/"

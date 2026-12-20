@@ -21,7 +21,10 @@ The [client package](Client/Sources/Client) runs twice in isolated directories. 
 Every compiler job checks that both executables finish with the requested
 configuration. For example, a Core comparison must end with `Core client passed`
 on both sides. A successful default build cannot stand in for Core. Set
-`CLIENT_RESULTS` to a directory to keep the logs when investigating a mismatch.
+`CLIENT_RESULTS` to a directory to keep the logs from successful comparisons. Each run clears
+the previous pair for its configuration. Both packages must be in separate
+directories and both clients must exit successfully with the expected marker
+before the runner saves either log. Failed runs still print their output.
 
 The Core client requests an empty set of dependency traits. It exercises BFS,
 iterative deepening, graph properties and custom conformances without Pathfinding
