@@ -12,33 +12,15 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
     )
         -> AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>
     {
-        var distances: [Graph.VertexDescriptor: [Graph.VertexDescriptor: Cost<Weight>]] = [:]
-        var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor: Graph.EdgeDescriptor?]] = [:]
         // Consume a source only when its search can start. If the iterator cancels
         // at its end, observers still see all preceding searches in source order.
         let rows = RowSources(graph, using: base, sparse: true) { strategy, source in
             (source, strategy.shortestPaths(from: source, in: graph, observation: observation))
         }
-        for (source, row) in rows {
-            guard row.isComplete, !row.hasNegativeCycle, !graph.hasRunOut else { return .empty }
-            distances[source] = row.distances
-            predecessors[source] = row.predecessors
+        return .collecting(rows, fillUnreachable: base is any StreamingRowStrategy, cancellation: GraphCancellation(Graph.self)) { source, row in
+            guard row.isComplete, !row.hasNegativeCycle else { return nil }
+            return (source, (row.distances, row.predecessors))
         }
-        guard !graph.hasRunOut else { return .empty }
-        if base is any StreamingRowStrategy {
-            // The completed source list now names every unreachable destination too.
-            let vertices = Array(distances.keys)
-            let cancellation = GraphCancellation(Graph.self)
-            for source in vertices {
-                guard !cancellation.hasRunOut else { return .empty }
-                guard distances[source]?.count != vertices.count else { continue }
-                for destination in vertices {
-                    guard !cancellation.hasRunOut else { return .empty }
-                    if distances[source]?[destination] == nil { distances[source]?[destination] = .infinite }
-                }
-            }
-        }
-        return graph.hasRunOut ? .empty : .init(distances: distances, predecessors: predecessors)
     }
 }
 extension SingleSourceShortestPathAlgorithm {
