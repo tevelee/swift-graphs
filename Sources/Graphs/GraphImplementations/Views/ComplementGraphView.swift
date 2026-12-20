@@ -45,6 +45,7 @@ where
         while !cancellation.hasRunOut, let destination = destinations?.next() {
             if let edge = missingEdge(from: source, to: destination) { return edge }
         }
+        destinations = nil
         return nil
     }
 
@@ -113,6 +114,7 @@ extension ComplementGraphView: EdgeListGraph {
             @usableFromInline var inner: Base.Vertices.Iterator?
             @usableFromInline var currentSource: VertexDescriptor?
             @usableFromInline var replay: VertexReplay?
+            @usableFromInline var finished = false
 
             @inlinable
             init(graph: ComplementGraphView) {
@@ -139,18 +141,22 @@ extension ComplementGraphView: EdgeListGraph {
             @inlinable
             @inline(__always)
             public mutating func next() -> EdgeDescriptor? {
+                guard !finished else { return nil }
                 if !(Base.Vertices.self is any Collection.Type), replay != nil {
                     while !graph.cancellation.hasRunOut, let (source, destination) = replay?.next(from: &outer) {
                         if let edge = graph.missingEdge(from: source, to: destination) { return edge }
                     }
+                    finished = true
                     return nil
                 }
                 while true {
                     if let source = currentSource, let edge = graph.nextEdge(from: source, in: &inner) {
                         return edge
                     }
-                    inner = nil
-                    guard !graph.cancellation.hasRunOut, let source = outer.next() else { return nil }
+                    guard !graph.cancellation.hasRunOut, let source = outer.next(), !graph.cancellation.hasRunOut else {
+                        finished = true
+                        return nil
+                    }
                     currentSource = source
                     inner = vertices?.makeIterator() ?? graph.base.vertices().makeIterator()
                 }

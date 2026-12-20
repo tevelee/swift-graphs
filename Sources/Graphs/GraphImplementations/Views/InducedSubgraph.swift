@@ -185,6 +185,7 @@ extension InducedSubgraph: EdgeListGraph {
             private var row: FilteredGraphView<Base>.OutgoingEdges.Iterator?
             private let accept: ((EdgeDescriptor) -> Bool)?
             private var projected: IndexingIterator<[EdgeDescriptor]>?
+            private var finished = false
             private let cancellation = GraphCancellation(Base.self)
 
             fileprivate init(_ edges: Edges) {
@@ -213,6 +214,13 @@ extension InducedSubgraph: EdgeListGraph {
 
             /// Returns the next visible edge in base incidence order.
             public mutating func next() -> EdgeDescriptor? {
+                guard !finished else { return nil }
+                let edge = advance()
+                if edge == nil { finished = true }
+                return edge
+            }
+
+            private mutating func advance() -> EdgeDescriptor? {
                 if projected != nil { return cancellation.hasRunOut ? nil : projected?.next() }
                 while !cancellation.hasRunOut {
                     if let edge = row?.next() {
