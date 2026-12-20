@@ -379,6 +379,14 @@
     "tests": ["GraphsPublicInterfaceTests.DerivedAdjacencyCacheTests/aRetainedRowOutlivesTheInnerCache(neighborsFirst:invalidate:)"]
   },
   {
+    "id": "retain-evicted-incoming",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "let incomingEntry = incoming.isEmpty ? nil : remove(vertex,",
+    "after": "let incomingEntry = FAULT && outgoingEntry != nil || incoming.isEmpty ? nil : remove(vertex,",
+    "tests": ["GraphsPublicInterfaceTests.GraphCacheInvalidationTests/evictingAVertexReleasesItsRowsTogether(capacity:)"]
+  },
+  {
     "id": "skip-surviving-lookup",
     "family": "Graph views",
     "file": "GraphImplementations/Views/MemoizedGraph.swift",
