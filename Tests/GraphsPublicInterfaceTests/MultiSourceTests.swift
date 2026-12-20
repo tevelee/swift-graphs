@@ -247,3 +247,33 @@ struct NearestDistanceCancellationTests {
         }.value
     }
 }
+
+@MainActor
+@Test(arguments: [false, true])
+func interruptedNearestIteratorStaysFinished(duringVisit: Bool) async throws {
+    let graph = try InlineGraph(edges: [(0, 1), (2, 3)]).withTaskCancellation { $0 }
+    var interrupt = false
+    var examined: [Int] = []
+    let visits = graph.search(
+        fromAnyOf: [0, 2],
+        using: .bfs().observing(.vertexExamined) { vertex in
+            examined.append(vertex)
+            if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+        }
+    )
+    var iterator = visits.makeIterator()
+    #expect(iterator.next()?.currentVertex == 0)
+    await Task { @MainActor in
+        interrupt = duringVisit
+        if !duringVisit { withUnsafeCurrentTask { $0?.cancel() } }
+        #expect(iterator.next() == nil)
+        #expect(Task.isCancelled)
+        interrupt = false
+    }.value
+
+    // The parent task can start a fresh search, but cannot revive an exhausted iterator.
+    let before = examined
+    #expect(iterator.next() == nil)
+    #expect(examined == before)
+    #expect(visits.map(\.currentVertex) == [0, 2, 1, 3])
+}
