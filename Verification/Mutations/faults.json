@@ -160,6 +160,22 @@
     "tests": ["GraphsPublicInterfaceTests.PairedPredecessorTests/anotherSearchCanSaveTheReversedPaths(mode:)"]
   },
   {
+    "id": "unreversed-forward-edges",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/BidirectionalPath.swift",
+    "before": "edges.reverse()",
+    "after": "if !FAULT { edges.reverse() }",
+    "tests": ["GraphsPublicInterfaceTests.BidirectionalInterruptionTests/breadthFirstJoinRestoresForwardEdgeOrder"]
+  },
+  {
+    "id": "prepend-backward-edge",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/BidirectionalPath.swift",
+    "before": "let step = backward(current) {\n                edges.append(step.edge)",
+    "after": "let step = backward(current) {\n                if FAULT { edges.insert(step.edge, at: 0) } else { edges.append(step.edge) }",
+    "tests": ["GraphsPublicInterfaceTests.BidirectionalInterruptionTests/breadthFirstJoinUsesOnlyEndpointsReadDuringExpansion"]
+  },
+  {
     "id": "tentative-label",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",
