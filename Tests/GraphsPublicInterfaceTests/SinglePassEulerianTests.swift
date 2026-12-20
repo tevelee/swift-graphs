@@ -38,6 +38,48 @@ struct SinglePassEulerianTests {
     static var trail: Input { Input([(0, 1), (0, 1), (1, 0), (1, 2), (2, 2)]) }
     static var circuit: Input { Input([(0, 1), (1, 2), (2, 0), (2, 2)]) }
 
+    private final class Stop: Hashable {
+        var lateHashes = 0
+
+        static func == (lhs: Stop, rhs: Stop) -> Bool { lhs === rhs }
+        func hash(into hasher: inout Hasher) {
+            if Task.isCancelled { lateHashes += 1 }
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    private struct Circuit: BidirectionalGraph, VertexListGraph {
+        let stops = [Stop(), Stop(), Stop()]
+        func vertices() -> [Stop] { stops }
+        func outgoingEdges(of vertex: Stop) -> [Int] { [stops.firstIndex(of: vertex)!] }
+        func incomingEdges(of vertex: Stop) -> [Int] { [(stops.firstIndex(of: vertex)! + 2) % 3] }
+        func source(of edge: Int) -> Stop? { stops[edge] }
+        func destination(of edge: Int) -> Stop? { stops[(edge + 1) % 3] }
+    }
+
+    @Test(arguments: 1 ... 3)
+    func interruptedBreadthFirstCheckDoesNotHashTheVisitedPrefix(limit: Int) async {
+        await Task {
+            let input = Circuit()
+            var finished = 0
+            let result = try? input.withTaskCancellation { graph in
+                typealias View = CancellableGraphView<Circuit>
+                let strategy = TraversalBasedConnectedPropertyAlgorithm<View, BFSSearch<View>>.bfs().observing { event in
+                    if case .vertexFinished = event {
+                        finished += 1
+                        if finished == limit { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                }
+                let connected = graph.hasEulerianCycle(using: strategy)
+                #expect(!connected)
+                return connected
+            }
+            #expect(result == nil)
+            #expect(finished == limit)
+            #expect(input.stops.map(\.lateHashes) == [0, 0, 0])
+        }.value
+    }
+
     @Test func aDegreeMismatchSkipsTheRestOfTheListing() {
         let input = Input([(3, 0), (3, 2)])
         #expect(!input.hasEulerianPath())
@@ -70,6 +112,19 @@ struct SinglePassEulerianTests {
         #expect(examined == [0, 1, 2, 3, 4])
         #expect(graph.listings == 1)
         #expect(graph.outgoing == [3, 1, 0, 2])
+    }
+
+    @Test func repeatedDepthFirstEmissionsDoNotStandInForDistinctVertices() {
+        let order = DFSOrder<Input> { _, emit in
+            .init { event in
+                if case .vertexDiscovered = event { emit(0) }
+            }
+        }
+        let strategy = TraversalBasedConnectedPropertyAlgorithm<Input, DFSOrderedSearch<Input>>(
+            using: .dfs(order: order),
+            startingVertex: { _ in nil }
+        )
+        #expect(!Self.trail.hasEulerianPath(using: strategy))
     }
 
     @Test func depthFirstObserversKeepOriginalVerticesAndClassifyParallelEdges() {

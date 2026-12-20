@@ -35,22 +35,33 @@ extension BFSSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexL
     fileprivate func check(_ graph: Graph, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool? {
         guard policy == nil, !hasBudget else { return nil }
         guard let pass = EulerianPass(graph, closed: closed) else { return false }
-        let events = observation.map { downstream in
-            AlgorithmObservation<BreadthFirstSearch<EulerianPass<Graph>>.Event> { event in
-                guard !graph.hasRunOut else { return }
-                switch event {
-                    case .vertexDiscovered(let v): downstream.receive(.vertexDiscovered(v))
-                    case .vertexExamined(let v): downstream.receive(.vertexExamined(v))
-                    case .edgeExamined(let e): downstream.receive(.edgeExamined(e))
-                    case .treeEdgeTraversed(let e): downstream.receive(.treeEdgeTraversed(e))
-                    case .nonTreeEdgeTraversed(let e): downstream.receive(.nonTreeEdgeTraversed(e))
-                    case .grayTargetEdgeTraversed(let e): downstream.receive(.grayTargetEdgeTraversed(e))
-                    case .blackTargetEdgeTraversed(let e): downstream.receive(.blackTargetEdgeTraversed(e))
-                    case .vertexFinished(let v): downstream.receive(.vertexFinished(v))
-                }
+        let (start, _, count, _) = pass.endpoints
+        guard count > 1 else { return true }
+        guard let downstream = observation else {
+            let reached = pass.unweightedDistances(from: start)
+            return !graph.hasRunOut && reached.count == count
+        }
+
+        let events = AlgorithmObservation<BreadthFirstSearch<EulerianPass<Graph>>.Event> { event in
+            guard !graph.hasRunOut else { return }
+            switch event {
+                case .vertexDiscovered(let v): downstream.receive(.vertexDiscovered(v))
+                case .vertexExamined(let v): downstream.receive(.vertexExamined(v))
+                case .edgeExamined(let e): downstream.receive(.edgeExamined(e))
+                case .treeEdgeTraversed(let e): downstream.receive(.treeEdgeTraversed(e))
+                case .nonTreeEdgeTraversed(let e): downstream.receive(.nonTreeEdgeTraversed(e))
+                case .grayTargetEdgeTraversed(let e): downstream.receive(.grayTargetEdgeTraversed(e))
+                case .blackTargetEdgeTraversed(let e): downstream.receive(.blackTargetEdgeTraversed(e))
+                case .vertexFinished(let v): downstream.receive(.vertexFinished(v))
             }
         }
-        return pass.connected(using: BFSSearch<EulerianPass<Graph>>(), observation: events)
+        // Unrestricted BFS yields each vertex once. Forward events without
+        // retaining examined edges or hashing a cancelled prefix.
+        var visited = 0
+        for _ in BFSSearch<EulerianPass<Graph>>().search(from: start, in: pass, observation: events) {
+            visited += 1
+        }
+        return !graph.hasRunOut && visited == count
     }
 }
 
