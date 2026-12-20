@@ -65,7 +65,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline let readBinary: BinaryRowReader<Base>?
 
         @inlinable init(capacity: Int? = nil) {
-            if let capacity { recency = BoundedCache(capacity: capacity) }
+            if let capacity { precondition(capacity >= 0) }
             let paired = needsIncidenceCapture(Base.self)
             readSelection = capacity == 0 ? nil : selectionReader(for: Base.self)
             var binary: BinaryRowReader<Base>?
@@ -210,15 +210,45 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             if capacity != nil, !writing { updateRecency(of: vertex) }
         }
 
+        // Before the second distinct vertex, every row has the same key.
+        // Borrow it from the first nonempty dictionary, including a reader
+        // that stopped before producing a complete row.
+        private var soleVertex: Base.VertexDescriptor? {
+            if !outgoing.isEmpty { return outgoing.keys[outgoing.startIndex] }
+            if !incoming.isEmpty { return incoming.keys[incoming.startIndex] }
+            if !adjacent.isEmpty { return adjacent.keys[adjacent.startIndex] }
+            if !binary.isEmpty { return binary.keys[binary.startIndex] }
+            if !pending.isEmpty { return pending.keys[pending.startIndex] }
+            if !interrupted.isEmpty { return interrupted.keys[interrupted.startIndex] }
+            return nil
+        }
+
+        // Hashing or comparing either key can invalidate the cache. Build
+        // the order locally and publish it only to the original revision.
+        private func recordUse(of vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) -> Base.VertexDescriptor? {
+            var order: BoundedCache<Base.VertexDescriptor, Void>
+            if let existing = recency {
+                recency = nil
+                order = existing
+            } else {
+                guard let first = soleVertex, first != vertex, self.revision == revision else { return nil }
+                if capacity == 1 { return first }
+                order = BoundedCache(capacity: capacity)
+                order.insert((), for: first)
+                guard self.revision == revision else { return nil }
+            }
+            let expired = order.insert((), for: vertex)
+            if self.revision == revision { recency = order }
+            return expired
+        }
+
         @usableFromInline
         func updateRecency(of vertex: Base.VertexDescriptor) {
+            guard let capacity, capacity > 0 else { return }
             let revision = self.revision
             writing = true
-            var order: BoundedCache<Base.VertexDescriptor, Void>?
-            swap(&order, &recency)
-            let expired = order?.insert((), for: vertex)
+            let expired = recordUse(of: vertex, capacity: capacity, revision: revision)
             guard self.revision == revision else { return }
-            swap(&order, &recency)
             writing = false
             if let expired {
                 if !outgoing.isEmpty { store(nil, at: expired, in: \.outgoing, revision: revision) }
@@ -291,7 +321,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         cache.binary.removeAll()
         cache.pending.removeAll()
         cache.interrupted.removeAll()
-        if let capacity = cache.capacity { cache.recency = BoundedCache(capacity: capacity) }
+        if cache.capacity != nil { cache.recency = nil }
     }
 }
 

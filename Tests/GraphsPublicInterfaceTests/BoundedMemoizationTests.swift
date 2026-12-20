@@ -22,13 +22,17 @@ struct CacheRecencyTests {
     private final class Counter {
         var hashes = 0
         var onHash: (() -> Void)?
+        var onCompare: (() -> Void)?
     }
 
     private struct Key: Hashable {
         let id: Int
         let counter: Counter
 
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.counter.onCompare?()
+            return lhs.id == rhs.id
+        }
         func hash(into hasher: inout Hasher) {
             counter.hashes += 1
             counter.onHash?()
@@ -54,6 +58,39 @@ struct CacheRecencyTests {
         func rightEdge(of vertex: Key) -> Key? { nil }
         func source(of edge: Key) -> Key? { edge }
         func destination(of edge: Key) -> Key? { edge }
+    }
+
+    @Test func aNilVertexKeepsItsPlaceWhenTheSecondVertexArrives() {
+        var reads: [Int?] = []
+        let graph = LazyIncidenceGraph { (vertex: Int?) -> [Int?] in
+            reads.append(vertex)
+            return [vertex]
+        }.memoized(capacity: 2)
+        for key: Int? in [nil, nil, 1, nil, 2, nil, 1] {
+            #expect(graph.outDegree(of: key) == 1)
+        }
+        #expect(reads == [nil, 1, 2, 1])
+    }
+
+    @Test(arguments: [1, 2])
+    func comparingTheFirstTwoVerticesCanReplaceTheCache(capacity: Int) {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let graph = rows.memoized(capacity: capacity)
+        #expect(graph.leftEdge(of: keys[0]) == keys[0])
+        counter.onCompare = {
+            counter.onCompare = nil
+            graph.invalidate()
+            #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        }
+        // The incoming row and the binary row occupy separate dictionaries.
+        let incoming = graph.incomingEdges(of: keys[1])
+        #expect(counter.onCompare == nil)
+        #expect(incoming == [keys[1]])
+        #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        #expect(graph.incomingEdges(of: keys[1]) == [keys[1]])
+        #expect(rows.reads == [0, 1, 2, 1])
     }
 
     @Test(arguments: [1, 2, nil] as [Int?], [false, true])
