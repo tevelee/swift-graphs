@@ -2,6 +2,15 @@ import Benchmark
 import Graphs
 
 func registerConnectivityBenchmarks() {
+    Benchmark("Connectivity/Dominators/wide-1024-d256") { benchmark in
+        let graph = WideDominatorGraph()
+        let entry = WideDominatorGraph.Vertex(index: 0)
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(graph.dominatorTree(from: entry))
+        }
+    }
+
     // MARK: Connected components (DFS-based)
 
     Benchmark("Connectivity/ConnectedComponents/undirected-10k-d8") { benchmark in
@@ -77,4 +86,27 @@ func registerConnectivityBenchmarks() {
             blackHole(graph.hasEulerianCycle())
         }
     }
+}
+
+// Generate each row on demand so the stored input does not dominate peak memory.
+// Every vertex leads to the next 256 vertices around a ring of 1,024.
+private struct WideDominatorGraph: IncidenceGraph {
+    struct Vertex: Hashable {
+        let index: Int
+        let payload = SIMD16<UInt64>(repeating: 1)
+
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs.index == rhs.index }
+        func hash(into hasher: inout Hasher) { hasher.combine(index) }
+    }
+
+    typealias VertexDescriptor = Vertex
+    typealias EdgeDescriptor = Int
+
+    func outgoingEdges(of vertex: Vertex) -> Range<Int> {
+        let start = vertex.index * 256
+        return start ..< (start + 256)
+    }
+
+    func source(of edge: Int) -> Vertex? { Vertex(index: edge / 256) }
+    func destination(of edge: Int) -> Vertex? { Vertex(index: (edge / 256 + edge % 256 + 1) % 1024) }
 }
