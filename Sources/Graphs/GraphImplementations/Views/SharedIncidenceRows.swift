@@ -339,11 +339,16 @@ enum CachedRow<Vertex: Equatable, Edge> {
 // A materialized row has already checked membership. Keep endpoints in
 // row order so earlier parallel edges always win, even after a later match.
 @usableFromInline
-final class RowEndpoints<Vertex: Equatable, Edge> {
-    @usableFromInline let row: [Edge]
-    @usableFromInline var values: [Vertex?] = []
+struct RowEndpoints<Vertex: Equatable, Edge> {
+    // Copies of a queried row share one allocation. Only the header is used.
+    // The endpoint array grows with the prefix visited, even on a very long row.
+    @usableFromInline let storage: ManagedBuffer<(row: [Edge], values: [Vertex?]), Never>
 
-    @inlinable init(_ row: [Edge]) { self.row = row }
+    @inlinable init(_ row: [Edge]) {
+        storage = .create(minimumCapacity: 0) { _ in (row, []) }
+    }
+
+    @inlinable var row: [Edge] { storage.header.row }
 
     @inlinable @inline(__always)
     func firstMatch(
@@ -351,37 +356,34 @@ final class RowEndpoints<Vertex: Equatable, Edge> {
         cancellation: GraphCancellation,
         endpoint: (Edge) -> Vertex?
     ) -> Edge? {
-        let known = values
-        if !cancellation.enabled {
-            if let position = known.firstIndex(of: target) { return row[position] }
-        } else {
-            for position in known.indices {
+        let row = self.row
+        // Keep one shared prefix. Never hold a modifying access across an
+        // endpoint read or comparison, either of which can query this row.
+        return storage.withUnsafeMutablePointerToHeader { cache in
+            let start = cache.pointee.values.count
+            if !cancellation.enabled {
+                if let position = cache.pointee.values.firstIndex(of: target) { return row[position] }
+            } else {
+                for position in 0 ..< start {
+                    guard !cancellation.hasRunOut else { return nil }
+                    if cache.pointee.values[position] == target { return cancellation.hasRunOut ? nil : row[position] }
+                }
+            }
+            if start == row.count { return nil }
+            if start == 0 { cache.pointee.values.reserveCapacity(min(32, row.count)) }
+            for position in start ..< row.count {
                 guard !cancellation.hasRunOut else { return nil }
-                if known[position] == target { return cancellation.hasRunOut ? nil : row[position] }
+                let edge = row[position]
+                let vertex = position < cache.pointee.values.count ? cache.pointee.values[position] : endpoint(edge)
+                guard !cancellation.hasRunOut else { return nil }
+                let found = vertex == target
+                guard !cancellation.hasRunOut else { return nil }
+                // A nested lookup may have completed this endpoint and more.
+                if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }
+                if found { return edge }
             }
+            return nil
         }
-        let start = known.count
-        if start == row.count { return nil }
-        // A callback can query this same row. Publish only completed reads
-        // and leave a prefix extended by a nested query intact.
-        var pending: [Vertex?] = []
-        pending.reserveCapacity(min(16, row.count - start))
-        defer {
-            if values.count == start {
-                if start == 0 { values = pending } else { values.append(contentsOf: pending) }
-            }
-        }
-        for position in start ..< row.count {
-            guard !cancellation.hasRunOut else { return nil }
-            let edge = row[position]
-            let vertex = endpoint(edge)
-            guard !cancellation.hasRunOut else { return nil }
-            let found = vertex == target
-            guard !cancellation.hasRunOut else { return nil }
-            pending.append(vertex)
-            if found { return edge }
-        }
-        return nil
     }
 }
 
