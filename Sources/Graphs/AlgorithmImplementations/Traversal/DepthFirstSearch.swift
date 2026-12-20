@@ -462,6 +462,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
     /// An iterator for depth-first search.
     public struct Iterator {
+        @usableFromInline var finished = false
         @usableFromInline let source: Vertex
         @usableFromInline let shouldTraverse: ((TraversalCandidate) -> Bool)?
         @usableFromInline var forest: Forest
@@ -526,11 +527,13 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         /// Returns a snapshot when the next vertex finishes.
         @inlinable
         public mutating func next() -> Result? {
+            guard !finished else { return nil }
             while let step = advance() {
                 if case .finished(let vertex) = step {
                     return Result(source: source, currentVertex: vertex, visits: visits)
                 }
             }
+            finished = true
             return nil
         }
     }

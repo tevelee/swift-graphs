@@ -181,6 +181,7 @@
         /// the iterator to yield a previously examined vertex again. The iterator
         /// retains single-pass outgoing edges and reevaluates costs on every expansion.
         public struct Iterator {
+            @usableFromInline var finished = false
             @usableFromInline
             let graph: Graph
             @usableFromInline
@@ -237,7 +238,10 @@
 
             @inlinable
             public mutating func next() -> Result? {
-                advance(expandingGoal: true, until: { _ in true })
+                guard !finished else { return nil }
+                let visit = advance(expandingGoal: true, until: { _ in true })
+                if visit == nil { finished = true }
+                return visit
             }
 
             @inlinable

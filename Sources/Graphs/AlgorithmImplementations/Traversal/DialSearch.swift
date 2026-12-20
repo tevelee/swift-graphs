@@ -17,6 +17,7 @@
 
         /// The buckets, tentative costs and predecessor edges for one run.
         public struct Iterator: IteratorProtocol {
+            private var finished = false
             let search: DialSearch
             let observation: AlgorithmObservation<Event>?
             var frontier: BoundedFrontier<G.VertexDescriptor>
@@ -51,7 +52,10 @@
             }
 
             public mutating func next() -> Visit? {
-                advance(expandingGoal: true, matching: { _ in true })
+                guard !finished else { return nil }
+                let visit = advance(expandingGoal: true, matching: { _ in true })
+                if visit == nil { finished = true }
+                return visit
             }
 
             // Observers see a complete visit before the goal predicate runs.

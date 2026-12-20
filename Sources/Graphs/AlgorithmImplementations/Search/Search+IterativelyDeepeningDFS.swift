@@ -133,6 +133,7 @@ extension IterativelyDeepeningDFSSearchIterator: AlgorithmObservationSequence {
 public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorProtocol where Graph.VertexDescriptor: Hashable {
     public typealias Element = DepthFirstSearch<Graph>.Result
 
+    @usableFromInline var finished = false
     @usableFromInline var passes: IterativeDeepeningPasses<Graph>
     @usableFromInline var visitedVertices = Set<Graph.VertexDescriptor>()
 
@@ -156,11 +157,13 @@ public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorPr
 
     @inlinable
     public mutating func next() -> Element? {
+        guard !finished else { return nil }
         while let step = passes.advance() {
             if case .finished(let vertex) = step, visitedVertices.insert(vertex).inserted {
                 return .init(source: passes.current.source, currentVertex: vertex, visits: passes.current.visits)
             }
         }
+        finished = true
         return nil
     }
 }
