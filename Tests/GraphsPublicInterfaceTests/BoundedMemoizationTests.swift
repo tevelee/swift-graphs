@@ -494,7 +494,8 @@ struct CacheRecencyTests {
             _ = graph.outDegree(of: nil)
             for vertex in 1 ... capacity { _ = graph.outDegree(of: vertex) }
             _ = graph.outDegree(of: nil)
-            #expect(reads == [nil] + (1 ... capacity).map { Optional($0) } + [nil])
+            let evictingVertices = (1 ... capacity).map(Optional.some)
+            #expect(reads == [nil] + evictingVertices + [nil])
         }
     }
 }

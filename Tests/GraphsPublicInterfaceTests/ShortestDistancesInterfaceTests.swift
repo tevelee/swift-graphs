@@ -32,8 +32,9 @@ struct ShortestDistancesInterfaceTests {
         graph.search(from: 4, using: OneHopSearch().observing { seen.append($0) }).recordDepths(in: &distances)
         #expect([distances[4], distances[5], distances[6]] == [0, 1, nil])
         #expect(seen == [4, 5])
-        #expect(graph.search(from: 4, using: OneHopSearch()).first { $0.currentVertex == 5 }?.depth() == 1)
-        #expect(graph.search(from: 4, using: OneHopSearch()).first { $0.currentVertex == 6 }?.depth() == nil)
+        let visits = graph.search(from: 4, using: OneHopSearch())
+        #expect(visits.first { $0.currentVertex == 5 }?.depth() == 1)
+        #expect(visits.first { $0.currentVertex == 6 }?.depth() == nil)
     }
 
     @Test func cancelledDistanceScanStopsBeforeResolvingTheNextDestination() async {
