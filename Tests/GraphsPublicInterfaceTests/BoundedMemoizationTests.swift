@@ -36,28 +36,70 @@ struct CacheRecencyTests {
         }
     }
 
+    private final class Rows: BinaryIncidenceGraph, BidirectionalGraph, AdjacencyGraph {
+        typealias VertexDescriptor = Key
+        typealias EdgeDescriptor = Key
+        var reads: [Int] = []
+
+        func outgoingEdges(of vertex: Key) -> [Key] {
+            reads.append(vertex.id)
+            return [vertex]
+        }
+        func incomingEdges(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
+        func adjacentVertices(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
+        func leftEdge(of vertex: Key) -> Key? {
+            reads.append(vertex.id)
+            return vertex
+        }
+        func rightEdge(of vertex: Key) -> Key? { nil }
+        func source(of edge: Key) -> Key? { edge }
+        func destination(of edge: Key) -> Key? { edge }
+    }
+
+    @Test(arguments: [1, 2, nil] as [Int?])
+    func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?) {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let sorted = rows.orderingOutgoingEdges { $0.id < $1.id }
+        let graph = capacity.map { rows.memoized(capacity: $0) } ?? rows.memoized()
+        let ordered = capacity.map { sorted.memoized(capacity: $0) } ?? sorted.memoized()
+        let reversed = capacity.map { sorted.reversed().memoized(capacity: $0) } ?? sorted.reversed().memoized()
+        func invalidate() {
+            graph.invalidate()
+            ordered.invalidate()
+            reversed.invalidate()
+        }
+        let queries: [(Key) -> Key?] = [
+            { graph.outgoingEdges(of: $0).first },
+            { graph.incomingEdges(of: $0).first },
+            { graph.adjacentVertices(of: $0).first },
+            { graph.leftEdge(of: $0) },
+            { ordered.edge(from: $0, to: $0) },
+            { reversed.edge(from: $0, to: $0) },
+            { ordered.adjacentVertices(of: $0).first },
+        ]
+        for read in queries {
+            invalidate()
+            rows.reads = []
+            #expect(read(keys[0]) == keys[0])
+            counter.onHash = {
+                counter.onHash = nil
+                invalidate()
+                #expect(read(keys[2]) == keys[2])
+            }
+            #expect(read(keys[1]) == keys[1])
+            #expect(counter.onHash == nil)
+            // The replacement survives even at capacity one. The interrupted
+            // miss must be loaded again even when there was room for it.
+            #expect(read(keys[2]) == keys[2])
+            #expect(read(keys[1]) == keys[1])
+            #expect(rows.reads == [0, 2, 1, 1])
+        }
+    }
+
     @Test(arguments: [1, 2], [false, true])
     func aRowReadCanFinishWhenHashingItsKeyEvictsIt(hash: Int, invalidate: Bool) {
-        final class Rows: BinaryIncidenceGraph, BidirectionalGraph, AdjacencyGraph {
-            typealias VertexDescriptor = Key
-            typealias EdgeDescriptor = Key
-            var reads: [Int] = []
-
-            func outgoingEdges(of vertex: Key) -> [Key] {
-                reads.append(vertex.id)
-                return [vertex]
-            }
-            func incomingEdges(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
-            func adjacentVertices(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
-            func leftEdge(of vertex: Key) -> Key? {
-                reads.append(vertex.id)
-                return vertex
-            }
-            func rightEdge(of vertex: Key) -> Key? { nil }
-            func source(of edge: Key) -> Key? { edge }
-            func destination(of edge: Key) -> Key? { edge }
-        }
-
         let counter = Counter()
         let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
         let rows = Rows()

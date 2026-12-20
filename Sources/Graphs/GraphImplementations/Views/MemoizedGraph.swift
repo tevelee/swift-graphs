@@ -202,6 +202,14 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     @usableFromInline
     let cache: Cache
 
+    // Hashing or comparing a missing key can invalidate this cache. A
+    // nested read (for example, loading edges for adjacency) must then
+    // use its own storage so it cannot evict or refill the new entries.
+    @inlinable
+    func graphForMiss(since revision: UInt) -> Self {
+        revision == cache.revision ? self : Self(base)
+    }
+
     @inlinable
     func pendingProjection(at vertex: Base.VertexDescriptor, incoming: Bool) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         guard cache.capture.includes(incoming: incoming), cache.capacity != 0 else { return nil }
@@ -269,8 +277,9 @@ extension MemoizedGraph: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         if cache.cancellation.hasRunOut { return [] }
+        let revision = cache.revision
         if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
-        return loadOutgoingEdges(of: vertex)
+        return graphForMiss(since: revision).loadOutgoingEdges(of: vertex)
     }
 
     @inlinable
@@ -318,8 +327,8 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
     @inlinable
     public func incomingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         if cache.cancellation.hasRunOut { return [] }
-        if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
         let revision = cache.revision
+        if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
         let reader = pendingProjection(at: vertex, incoming: true)
         let edges: IncomingEdges =
             reader?(true, cache.cancellation) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges)
@@ -406,19 +415,19 @@ extension MemoizedGraph: AdjacencyGraph {
     @inlinable
     public func adjacentVertices(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor] {
         if cache.cancellation.hasRunOut { return [] }
+        let revision = cache.revision
         if let hit = cache.neighbors(of: vertex) { return hit }
         // Open the base's optional conformance on runtimes predating constrained existential casts.
         func neighbors<G: AdjacencyGraph>(_ graph: G) -> [VertexDescriptor]? {
             guard let query = vertex as? G.VertexDescriptor else { return nil }
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
-        let revision = cache.revision
         if !cache.projectsAdjacency, let graph = base as? any AdjacencyGraph, let neighbors = neighbors(graph) {
             return saveNeighbors(neighbors, of: vertex, revision: revision)
         }
         // Retain the edges before borrowing a projection. Each cache
         // can evict this vertex independently.
-        let row = outgoingEdges(of: vertex)
+        let row = graphForMiss(since: revision).outgoingEdges(of: vertex)
         guard !cache.cancellation.hasRunOut else { return [] }
         return resolveNeighbors(in: row, of: vertex, revision: revision)
     }
@@ -467,7 +476,9 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         } else {
             // Sorting materializes the entire row, but only the prefix up
             // to the first match needs endpoint reads.
-            guard let edges = orderedRow(at: vertex, incoming: lookup.usesIncomingRow), !cancellation.hasRunOut else { return nil }
+            guard let edges = graphForMiss(since: revision).orderedRow(at: vertex, incoming: lookup.usesIncomingRow),
+                !cancellation.hasRunOut
+            else { return nil }
             endpoints = RowEndpoints(edges)
             // A callback may have invalidated the cache during the sort.
             if revision == cache.revision {
@@ -542,8 +553,8 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// traversal. Other graphs can list the positions in a different order.
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         if cache.cancellation.hasRunOut { return (nil, nil) }
-        if let hit = cache.retained(cache.binary, at: vertex) { return hit }
         let revision = cache.revision
+        if let hit = cache.retained(cache.binary, at: vertex) { return hit }
         let pair = base.binaryEdges(of: vertex)
         if revision == cache.revision && cache.capacity != 0 && !cache.cancellation.hasRunOut {
             cache.touch(vertex)
