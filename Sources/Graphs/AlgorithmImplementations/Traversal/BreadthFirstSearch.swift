@@ -90,11 +90,19 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
         // Prefer the active root's own history. For a vertex only seen by another
         // root, read that root's entire chain, even if the two trees intersect.
+        @inlinable
+        func otherTree(
+            for destination: Vertex,
+            unless cancelled: @autoclosure () -> Bool = false
+        ) -> (root: Vertex, vertices: TreeDictionary<Vertex, Discovery>)? {
+            guard let forest, !cancelled(), vertices[destination] == nil,
+                !cancelled(), let root = forest.winners[destination], !cancelled()
+            else { return nil }
+            return (root, forest.rows[root] ?? vertices)
+        }
+
         @inlinable func tree(for destination: Vertex) -> TreeDictionary<Vertex, Discovery> {
-            if let forest, vertices[destination] == nil, let root = forest.winners[destination] {
-                return forest.rows[root] ?? vertices
-            }
-            return vertices
+            otherTree(for: destination)?.vertices ?? vertices
         }
 
         @inlinable subscript(vertex: Vertex) -> VertexPropertyValues {
@@ -580,16 +588,15 @@ extension BreadthFirstSearch.Result {
     @inlinable
     func withChain<Output>(
         to destination: Vertex,
+        in graph: some IncidenceGraph<Vertex, Edge>,
         _ body: (Vertex, (Vertex) -> Edge?) -> Output
     ) -> Output {
         switch storage {
             case .discoveries(let discoveries):
-                guard let forest = discoveries.forest else {
-                    return body(source) { discoveries.vertices[$0]?.predecessor }
+                if let other = discoveries.otherTree(for: destination, unless: graph.hasRunOut) {
+                    return body(other.root) { other.vertices[$0]?.predecessor }
                 }
-                let tree = discoveries.tree(for: destination)
-                let root = discoveries.vertices[destination] == nil ? forest.winners[destination] ?? source : source
-                return body(root) { tree[$0]?.predecessor }
+                return body(source) { discoveries.vertices[$0]?.predecessor }
             case .properties(let properties):
                 return body(source) { properties[$0][predecessorEdgeProperty] }
         }
@@ -603,7 +610,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The vertices to the destination, or an empty array if no valid route is available.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        withChain(to: destination) { root, predecessor in
+        withChain(to: destination, in: graph) { root, predecessor in
             graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor) { vertex, _ in vertex }
         }
     }
@@ -616,7 +623,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The edges to the destination, or an empty array if no valid route is available.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        withChain(to: destination) { root, predecessor in
+        withChain(to: destination, in: graph) { root, predecessor in
             graph.predecessorPath(from: root, to: destination, same: ==, predecessor: predecessor) { _, edge in edge }
         }
     }
@@ -629,7 +636,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The path to the destination, or an empty array if no valid route is available.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        withChain(to: destination) { root, predecessor in
+        withChain(to: destination, in: graph) { root, predecessor in
             graph.predecessorPath(from: root, to: destination, same: ==, predecessor: predecessor) { ($0, $1) }
         }
     }
