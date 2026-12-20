@@ -21,8 +21,35 @@ def fixture(generic):
     return source
 
 
+def frontend_instructions(stats):
+    # The key includes the module, input, target, output kind and optimization level.
+    counts = [value for key, value in stats.items()
+              if key.startswith("time.swift-frontend.") and key.endswith(".instr")]
+    return counts[0] if len(counts) == 1 and counts[0] else None
+
+
+def consume_build_stats(directory, *, clean):
+    modules = {}
+    for path in directory.glob("*-swift-frontend-*.json"):
+        module = path.name.split("-swift-frontend-", 1)[1].split("-", 1)[0]
+        counts = modules.setdefault(module, [])
+        counts.append(frontend_instructions(json.loads(path.read_text())))
+        path.unlink()
+    required = ("Client", "Graphs") if clean else ("Client",)
+    for module in required:
+        if module not in modules:
+            raise RuntimeError(f"No Swift frontend reports for {module} in {directory}")
+    return {
+        module: {"jobs": len(counts), "instructions": sum(counts) if None not in counts else None}
+        for module, counts in sorted(modules.items())
+    }
+
+
 def compiler_metrics(stats, sil):
     return {
+        "frontend_instructions": frontend_instructions(stats),
+        "semantic_instructions": stats.get("time.swift.perform-sema.instr"),
+        "sil_optimization_instructions": stats.get("time.swift.SIL optimization.instr"),
         "semantic_seconds": stats.get("time.swift.perform-sema.wall"),
         "constraint_scopes": stats.get("Sema.NumConstraintScopes"),
         "specialized_functions": sum(line.startswith("// specialized ") for line in sil.splitlines()),
@@ -64,12 +91,17 @@ let package = Package(
     subprocess.run(["swift", "package", "resolve"], cwd=directory, check=True)
 
 
-def measure(directory, configuration, client):
+def measure(directory, configuration, client, build_stats=False):
     source = directory / "Sources/Client/main.swift"
     build = ["swift", "build", "--disable-automatic-resolution", "-c", configuration]
     subprocess.run(["swift", "package", "clean"], cwd=directory, check=True)
     # SwiftPM can reorder trait defines when replanning a client-only edit.
     build_env = {**os.environ, **BUILD_ENV}
+    reports = []
+    if build_stats:
+        # Keep the compiler flags identical across edits to preserve incremental builds.
+        stats = Path(tempfile.mkdtemp(dir=directory))
+        build.extend(["-Xswiftc", "-stats-output-dir", "-Xswiftc", str(stats)])
     samples = []
     rebuilds = []
     for city in ["Paris", "Vienna", "Prague", "Budapest"]:
@@ -80,7 +112,10 @@ def measure(directory, configuration, client):
         if result.returncode:
             print(result.stdout)
             result.check_returncode()
-        if len(samples) > 1 and "Compiling Graphs " in result.stdout:
+        if build_stats:
+            reports.append(consume_build_stats(stats, clean=len(samples) == 1))
+        recompiled = "Compiling Graphs " in result.stdout or (build_stats and "Graphs" in reports[-1])
+        if len(samples) > 1 and recompiled:
             rebuilds.append(len(samples) - 1)
             print(f"  SwiftPM recompiled Graphs on edit {len(samples) - 1}", flush=True)
         client_run = subprocess.run([directory / ".build" / configuration / "Client"],
@@ -88,7 +123,10 @@ def measure(directory, configuration, client):
         station = client_run.stdout.strip()
         if station != city:
             raise RuntimeError(f"Expected client built for {city}, got {station!r} in {directory}")
-    return dict(build_seconds=samples, graphs_rebuilt_on_edits=rebuilds, **probe(directory, configuration))
+    result = dict(build_seconds=samples, graphs_rebuilt_on_edits=rebuilds, **probe(directory, configuration))
+    if build_stats:
+        result["build_frontends"] = reports
+    return result
 
 
 def main():
@@ -99,6 +137,7 @@ def main():
     traits.add_argument("--pathfinding-only", dest="trait", action="store_const", const="Pathfinding")
     traits.add_argument("--full", dest="trait", action="store_const", const="Full")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
+    parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
@@ -109,7 +148,7 @@ def main():
     print(version)
     client = fixture(args.generic)
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
-                  configuration=args.c, build_environment=BUILD_ENV, checkouts=[])
+                  configuration=args.c, build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
     print(f"{args.c} seconds, clean / first edit / next two edits", flush=True)
     with tempfile.TemporaryDirectory() as root:
         clients = {}
@@ -123,7 +162,7 @@ def main():
         for run in range(args.runs):
             for directory in (reversed(clients) if run % 2 else clients):
                 checkout, samples = clients[directory]
-                timings = measure(directory, args.c, client)
+                timings = measure(directory, args.c, client, args.build_stats)
                 samples.append(timings)
                 print(checkout, *(f"{value:.3f}" for value in timings["build_seconds"]), flush=True)
                 print({k: v for k, v in timings.items() if k != "build_seconds"}, flush=True)
