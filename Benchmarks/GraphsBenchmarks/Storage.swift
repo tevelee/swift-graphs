@@ -20,6 +20,8 @@ extension VertexProperties {
 }
 
 func registerStorageBenchmarks() {
+    registerMatrixRemovalBenchmarks()
+
     // The same number of incident edges can touch one row or many.
     for neighbors in [1, 4_096] {
         for incoming in [false, true] {
@@ -158,6 +160,24 @@ func registerStorageBenchmarks() {
             blackHole(graph)
         } setup: {
             (0 ..< 32_768).map { "station-\($0 % count)" }
+        }
+    }
+}
+
+private func registerMatrixRemovalBenchmarks() {
+    // Doubling the dimension quadruples the edge count in a full matrix.
+    for size in [32, 64, 128] {
+        Benchmark("Storage/AdjacencyMatrix/removeVertex/size=\(size)") { benchmark in
+            var graph = AdjacencyMatrix()
+            let vertices = (0 ..< size).map { _ in graph.addVertex() }
+            for source in vertices {
+                for destination in vertices { graph.addEdge(from: source, to: destination) }
+            }
+            benchmark.startMeasurement()
+            graph.remove(vertex: vertices[size / 2])
+            benchmark.stopMeasurement()
+            precondition(graph.vertexCount == size - 1 && graph.edgeCount == (size - 1) * (size - 1))
+            blackHole(graph)
         }
     }
 }

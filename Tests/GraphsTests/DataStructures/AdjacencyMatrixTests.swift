@@ -57,4 +57,60 @@ struct AdjacencyMatrixTests {
         g.remove(vertex: y)
         #expect(g.vertexCount == 1)
     }
+
+    @Test(arguments: [0, 1, 2, 3, 5])
+    func vertexRemovalPreservesEdgeOrderAndProperties(incidentCount: Int) {
+        var graph = AdjacencyMatrix()
+        let vertices = (0 ..< 5).map { _ in graph.addVertex() }
+        let removed = vertices[1]
+        graph[removed].label = "removed"
+        graph[vertices[2]].label = "kept"
+
+        // Interleave surviving edges with both directions and a loop.
+        let incident = [(2, 1), (1, 1), (1, 2), (4, 1), (1, 3)]
+        let surviving = [(3, 2), (0, 3), (2, 0), (3, 0), (0, 0)]
+        var kept: [AdjacencyMatrix.Edge] = []
+        var deleted: [AdjacencyMatrix.Edge] = []
+        for i in surviving.indices {
+            if i < incidentCount {
+                let (from, to) = incident[i]
+                let edge = graph.addEdge(from: vertices[from], to: vertices[to])!
+                graph[edge].label = "removed"
+                deleted.append(edge)
+            }
+            let (from, to) = surviving[i]
+            let edge = graph.addEdge(from: vertices[from], to: vertices[to])!
+            graph[edge].label = String(i)
+            kept.append(edge)
+        }
+
+        let original = graph
+        graph.remove(vertex: removed)
+        graph.remove(vertex: removed)
+        #expect(Array(graph.vertices()) == [vertices[0], vertices[2], vertices[3], vertices[4]])
+        #expect(Array(graph.edges()) == kept)
+        #expect(graph[removed].label.isEmpty)
+        #expect(graph[vertices[2]].label == "kept")
+        #expect(original[removed].label == "removed")
+        #expect(graph.edgeLookup[removed] == nil)
+        #expect(graph.edgeLookup.values.allSatisfy { !$0.isEmpty && $0[removed] == nil })
+        for edge in deleted {
+            #expect(graph.source(of: edge) == nil)
+            #expect(graph.destination(of: edge) == nil)
+            #expect(graph[edge].label.isEmpty)
+            #expect(original[edge].label == "removed")
+        }
+        for (i, edge) in kept.enumerated() {
+            let (from, to) = surviving[i]
+            #expect(graph.edge(from: vertices[from], to: vertices[to]) == edge)
+            #expect(graph[edge].label == String(i))
+        }
+        #expect(Array(graph.incomingEdges(of: vertices[0])) == [kept[4], kept[2], kept[3]])
+        #expect(Array(graph.outgoingEdges(of: vertices[3])) == [kept[3], kept[0]])
+
+        let replacement = graph.addVertex()
+        #expect(replacement != removed)
+        #expect(graph.inDegree(of: replacement) == 0)
+        #expect(graph.outDegree(of: replacement) == 0)
+    }
 }
