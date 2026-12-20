@@ -5,7 +5,7 @@
     /// Snapshots share the unchanged branches of the label table.
     @usableFromInline
     struct WeightedSearchLabels<Vertex: Hashable, Edge, Weight>: PropertyMap {
-        @usableFromInline var byVertex: TreeDictionary<Vertex, (distance: Weight, predecessor: Edge?)> = [:]
+        @usableFromInline var byVertex: TreeDictionary<Vertex, (distance: Weight, predecessor: Edge?)> = .init()
 
         @inlinable init() {}
 

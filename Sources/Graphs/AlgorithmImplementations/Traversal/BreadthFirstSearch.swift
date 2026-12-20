@@ -72,8 +72,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     /// Keep a tree per root, sharing unchanged branches with retained snapshots.
     @usableFromInline
     struct Forest {
-        @usableFromInline var winners: TreeDictionary<Vertex, Vertex> = [:]
-        @usableFromInline var rows: TreeDictionary<Vertex, TreeDictionary<Vertex, Discovery>> = [:]
+        @usableFromInline var winners: TreeDictionary<Vertex, Vertex> = .init()
+        @usableFromInline var rows: TreeDictionary<Vertex, TreeDictionary<Vertex, Discovery>> = .init()
         @usableFromInline var count = 0
 
         @usableFromInline init() {}
@@ -82,7 +82,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     /// Retained visits share the unchanged branches of the discovery table.
     @usableFromInline
     struct Discoveries: PropertyMap {
-        @usableFromInline var vertices: TreeDictionary<Vertex, Discovery> = [:]
+        @usableFromInline var vertices: TreeDictionary<Vertex, Discovery> = .init()
 
         @usableFromInline var forest: Forest?
 
@@ -273,7 +273,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline
         let shouldTraverse: ((TraversalCandidate) -> Bool)?
         @usableFromInline
-        var queue: Deque<Vertex> = []
+        var queue: Deque<Vertex> = .init()
 
         @usableFromInline var pendingOrigins: Deque<Vertex>?
         @usableFromInline var origins: [Vertex: Vertex]?

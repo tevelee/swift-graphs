@@ -86,7 +86,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             }
         }
 
-        @usableFromInline var vertices: TreeDictionary<Vertex, Record> = [:]
+        @usableFromInline var vertices: TreeDictionary<Vertex, Record> = .init()
 
         @inlinable init() {}
 
