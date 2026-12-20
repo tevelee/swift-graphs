@@ -59,7 +59,7 @@ extension DepthFirstSearch.Iterator where Graph.EdgeDescriptor: Equatable {
         }
         var rows = TreeRows<Graph.VertexDescriptor, Graph.EdgeDescriptor>()
         for (child, edge) in parents {
-            guard !graph.hasRunOut, let parent = graph.source(of: edge) else { return nil }
+            guard !graph.hasRunOut, let parent = graph.source(of: edge), !graph.hasRunOut else { return nil }
             rows.append(from: parent, to: child, via: edge)
         }
         return IndexedRootedTree(base: graph, root: source, rows: rows)

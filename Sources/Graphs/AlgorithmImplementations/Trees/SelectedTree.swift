@@ -25,17 +25,20 @@ extension IndexedRootedTree {
         component rows: TreeRows<VertexDescriptor, EdgeDescriptor>,
         matches: (@Sendable (EdgeDescriptor, EdgeDescriptor) -> Bool)? = nil
     ) {
+        let cancellation = GraphCancellation(Base.self)
+        guard !cancellation.hasRunOut else { return nil }
         var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
         storage.matches = matches
         var parent = 0
-        let cancellation = GraphCancellation(Base.self)
         while true {
             guard !cancellation.hasRunOut else { return nil }
             let offset = storage.nodes[parent].children.count
             let vertex = storage.order[parent]
-            if let row = rows.children[vertex], offset < row.count {
+            let row = rows.children[vertex]
+            guard !cancellation.hasRunOut else { return nil }
+            if let row, offset < row.count {
                 let (child, edge) = row[offset]
-                guard storage.positions[child] == nil else { return nil }
+                guard storage.positions[child] == nil, !cancellation.hasRunOut else { return nil }
                 storage.append(child, via: edge, to: parent)
                 parent = storage.order.count - 1
             } else {

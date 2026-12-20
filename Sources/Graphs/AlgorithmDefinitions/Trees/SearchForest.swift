@@ -17,21 +17,25 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equat
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
     ) -> IndexedRootedForest<Self>? where A.Graph == Self {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return nil }
         var rows: OrderedDictionary<VertexDescriptor, TreeRows<VertexDescriptor, EdgeDescriptor>> = [:]
         var origins: [VertexDescriptor: VertexDescriptor] = [:]
         for visit in search(fromAnyOf: sources, using: algorithm) {
             let vertex = visit.currentVertex
             let root = visit.origin
-            guard !hasRunOut, origins[vertex] == nil else { return nil }
+            guard !cancellation.hasRunOut, origins[vertex] == nil, !cancellation.hasRunOut else { return nil }
             if vertex == root {
                 guard visit.settledPredecessor == nil else { return nil }
                 rows[root] = TreeRows()
             } else {
-                guard let edge = visit.settledPredecessor, destination(of: edge) == vertex,
-                    let parent = source(of: edge), origins[parent] == root
+                guard let edge = visit.settledPredecessor,
+                    let parent = predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation),
+                    origins[parent] == root, !cancellation.hasRunOut
                 else { return nil }
                 rows[root]?.append(from: parent, to: vertex, via: edge)
             }
+            guard !cancellation.hasRunOut else { return nil }
             origins[vertex] = root
         }
 

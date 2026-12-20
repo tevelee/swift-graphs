@@ -11,23 +11,24 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Grap
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> IndexedRootedTree<Graph>? {
-        guard !graph.hasRunOut else { return nil }
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return nil }
         var rows = TreeRows<Graph.VertexDescriptor, Graph.EdgeDescriptor>()
         var started = false
         for visit in search(from: source, in: graph, observation: observation) {
-            guard !graph.hasRunOut, visit.origin == source else { return nil }
+            guard !cancellation.hasRunOut, visit.origin == source else { return nil }
             let vertex = visit.currentVertex
             if !started {
                 guard vertex == source, visit.settledPredecessor == nil else { return nil }
                 started = true
                 continue
             }
-            guard let edge = visit.settledPredecessor, graph.destination(of: edge) == vertex,
-                let parent = graph.source(of: edge)
+            guard let edge = visit.settledPredecessor,
+                let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation)
             else { return nil }
             rows.append(from: parent, to: vertex, via: edge)
         }
-        guard started, !graph.hasRunOut else { return nil }
+        guard started, !cancellation.hasRunOut else { return nil }
         return IndexedRootedTree(base: graph, root: source, rows: rows)
     }
 }
