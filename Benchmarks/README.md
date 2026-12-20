@@ -106,6 +106,24 @@ contains the commit IDs and four reports for ordinary and generic clients with
 default and full traits. Start with the two later edits and check for library
 rebuilds before investigating differences.
 
+## Planar drawing
+
+To isolate coordinate placement from planarity testing and embedding, compile
+the [rotation fixtures](PlanarDrawing/main.swift) with the drawing core.
+Each shape has 4,096 vertices. The probe checks every result against a warmup
+and reports median milliseconds across 15 drawings.
+
+```sh
+core=Sources/Graphs/AlgorithmImplementations/PlanarDrawing/PlanarDrawingCore.swift
+scratch=$(mktemp -d)
+swiftc -O -whole-module-optimization "$core" Benchmarks/PlanarDrawing/main.swift -o "$scratch/draw"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/draw"
+```
+
+For a comparison, compile the same fixture with the other checkout's core.
+Run both executables with `--coordinates` and compare the output with `cmp`
+to check every point in vertex order.
+
 ## What's covered
 
 The [algorithm reuse measurements](AlgorithmReuse.md) compare changes to DFS, BFS, disjoint sets, path reconstruction, coloring, vertex ordering and DAG routes in release builds on Swift 6.3.3.

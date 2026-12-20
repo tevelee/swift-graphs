@@ -121,6 +121,20 @@ struct PlanarDrawingTests {
 
     // MARK: - Tests
 
+    @Test func contourShiftsPreserveCoordinatesAcrossComponents() {
+        // A 3×3 grid, an isolate and a separate edge. Pin the internal
+        // tie order for this rotation when accumulating horizontal offsets.
+        let rotation = [
+            [1, 3], [2, 4, 0], [5, 1],
+            [0, 4, 6], [1, 5, 7, 3], [2, 8, 4],
+            [3, 7], [4, 8, 6], [5, 7],
+            [], [11], [10],
+        ]
+        let positions = PlanarDrawingCore.positions(rotation: rotation)
+        #expect(positions.map(\.x) == [0, 5, 7, 17, 13, 8, 11, 10, 9, 20, 10, 18])
+        #expect(positions.map(\.y) == [0, 4, 6, 2, 3, 5, 8, 7, 6, 0, 10, 1])
+    }
+
     @Test func triangleDrawingHasNoCrossings() throws {
         let graph = triangle()
         let drawing = try #require(graph.planarDrawing(using: .chrobakPayne()))
