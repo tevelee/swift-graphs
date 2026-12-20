@@ -158,11 +158,38 @@ extension KeyedGraph {
     }
 
     /// Removes an edge and its value. An edge that is not in the graph is ignored.
+    /// - Complexity: With unique storage, logarithmic search in each incidence row
+    ///   plus linear work in the number of entries following the removed edge on average.
     @inlinable
     public mutating func remove(edge: KeyedEdge<Key>) {
         guard edgeValues.removeValue(forKey: edge) != nil else { return }
-        storage[edge.source]?.outgoing.removeAll { $0 == edge }
-        storage[edge.destination]?.incoming.removeAll { $0 == edge }
+        guard let source = storage.index(forKey: edge.source),
+            let destination = storage.index(forKey: edge.destination)
+        else { preconditionFailure("Missing endpoint for a stored edge") }
+        Self.remove(edge, from: &storage.values[source].outgoing)
+        Self.remove(edge, from: &storage.values[destination].incoming)
+    }
+
+    // The value lookup validated both endpoints. Within this graph the ID is
+    // unique, and both rows stay in increasing ID order after removals.
+    @inlinable
+    static func remove(_ edge: KeyedEdge<Key>, from row: inout [KeyedEdge<Key>]) {
+        var low = 0
+        var high = row.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            let id = row[mid].id
+            if id == edge.id {
+                row.remove(at: mid)
+                return
+            }
+            if id < edge.id {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        preconditionFailure("Missing incidence for a stored edge")
     }
 
     /// Removes a vertex, its value, and every edge that touches it. A key that is not in the graph is ignored.
