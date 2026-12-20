@@ -378,3 +378,36 @@ extension GraphCacheInvalidationTests {
         #expect(base.reads == [1, 2, 1])
     }
 }
+
+extension GraphCacheInvalidationTests {
+    private final class Edge {
+        var onRelease: (() -> Void)?
+        deinit { onRelease?() }
+    }
+
+    private struct Loop: BidirectionalGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Edge
+
+        func outgoingEdges(of vertex: Int) -> [Edge] { [Edge()] }
+        func incomingEdges(of vertex: Int) -> [Edge] { [Edge()] }
+        func source(of edge: Edge) -> Int? { 1 }
+        func destination(of edge: Edge) -> Int? { 1 }
+    }
+
+    @Test(arguments: capacities)
+    func releasingAnOutgoingEdgeSeesFreshIncomingEdges(capacity: Int?) {
+        let base = Loop()
+        let graph = capacity.map { base.memoized(capacity: $0) } ?? base.memoized()
+        let old = graph.incomingEdges(of: 1)[0]
+        var replacement: Edge?
+        graph.outgoingEdges(of: 1)[0].onRelease = {
+            replacement = graph.incomingEdges(of: 1)[0]
+        }
+
+        graph.invalidate()
+
+        #expect(replacement !== old)
+        #expect(graph.incomingEdges(of: 1)[0] === replacement)
+    }
+}

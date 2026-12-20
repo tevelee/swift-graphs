@@ -313,6 +313,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     /// Any read already in progress may finish but cannot refill the cache.
     @inlinable
     public func invalidate() {
+        // Releasing an edge or vertex can call back into this graph. Keep
+        // every old row alive until those reads can see only the new revision.
+        let previous = (
+            cache.outgoing, cache.incoming, cache.adjacent, cache.binary,
+            cache.pending, cache.interrupted, cache.recency
+        )
         cache.rowVersion.revision &+= 1
         cache.writing = false
         cache.outgoing.removeAll()
@@ -322,6 +328,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         cache.pending.removeAll()
         cache.interrupted.removeAll()
         if cache.capacity != nil { cache.recency = nil }
+        withExtendedLifetime(previous) {}
     }
 }
 
