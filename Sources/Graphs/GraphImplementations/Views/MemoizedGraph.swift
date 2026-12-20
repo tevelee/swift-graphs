@@ -225,7 +225,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // Hashing or comparing either key can invalidate the cache. Build
         // the order locally and publish it only to the original revision.
-        private func recordUse(of vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) -> Base.VertexDescriptor? {
+        @usableFromInline
+        func recordUse(of vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) -> Base.VertexDescriptor? {
             var order: BoundedCache<Base.VertexDescriptor, Void>
             if let existing = recency {
                 recency = nil
@@ -247,8 +248,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return expired
         }
 
-        @inline(__always)
-        private func remove<Value>(
+        @inlinable @inline(__always)
+        func remove<Value>(
             _ vertex: Base.VertexDescriptor,
             revision: UInt,
             from path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>
@@ -263,7 +264,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // A removed key or edge can read another row from its deinitializer.
         // Keep both alive until every representation of the vertex is gone.
-        private func evictMultipleRows(_ vertex: Base.VertexDescriptor, revision: UInt) {
+        @inlinable
+        func evictMultipleRows(_ vertex: Base.VertexDescriptor, revision: UInt) {
             let outgoingEntry = outgoing.isEmpty ? nil : remove(vertex, revision: revision, from: \.outgoing)
             let incomingEntry = incoming.isEmpty ? nil : remove(vertex, revision: revision, from: \.incoming)
             if !adjacent.isEmpty || !binary.isEmpty || !pending.isEmpty || !interrupted.isEmpty {
@@ -273,8 +275,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             withExtendedLifetime(incomingEntry) {}
         }
 
-        @inline(never)
-        private func evictProjections(_ vertex: Base.VertexDescriptor, revision: UInt) {
+        @usableFromInline @inline(never)
+        func evictProjections(_ vertex: Base.VertexDescriptor, revision: UInt) {
             let adjacentEntry = adjacent.isEmpty ? nil : remove(vertex, revision: revision, from: \.adjacent)
             let binaryEntry = binary.isEmpty ? nil : remove(vertex, revision: revision, from: \.binary)
             let pendingEntry = pending.isEmpty ? nil : remove(vertex, revision: revision, from: \.pending)
@@ -285,7 +287,9 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             withExtendedLifetime(interruptedEntry) {}
         }
 
-        @usableFromInline
+        // Let clients specialize row removal for their descriptors. Keep the
+        // recency index and uncommon projection cleanup outside that path.
+        @inlinable
         func updateRecency(of vertex: Base.VertexDescriptor) {
             guard let capacity, capacity > 0 else { return }
             let revision = self.revision
@@ -296,8 +300,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // Release the recency index's copy of the key before allowing another
         // write. Its deinitializer can read the graph even when the row is empty.
-        @inline(never)
-        private func recordAndEvict(_ vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) {
+        @inlinable @inline(never)
+        func recordAndEvict(_ vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) {
             guard let expired = recordUse(of: vertex, capacity: capacity, revision: revision),
                 self.revision == revision
             else { return }
@@ -305,8 +309,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         }
 
         // Keep removal temporaries off the path that only refreshes recency.
-        @inline(never)
-        private func evictRows(_ expired: Base.VertexDescriptor, revision: UInt) {
+        @inlinable @inline(never)
+        func evictRows(_ expired: Base.VertexDescriptor, revision: UInt) {
             if incoming.isEmpty, adjacent.isEmpty, binary.isEmpty, pending.isEmpty, interrupted.isEmpty {
                 // A deinitializer may read a surviving row. Restore the dictionary
                 // before releasing either part of the entry. Avoid forming an
