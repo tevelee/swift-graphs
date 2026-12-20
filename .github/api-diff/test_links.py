@@ -59,6 +59,7 @@ class LinkTests(unittest.TestCase):
                     "location": {"uri": f"file:///{root.name}/Sources/Graphs/G.swift",
                                  "position": {"line": line - 1}},
                 })
+            (root / "baseline.json").write_text(json.dumps({"ABIRoot": {"children": []}}))
             (root / "Graphs.symbols.json").write_text(json.dumps({"symbols": symbols, "relationships": []}))
 
         with tempfile.TemporaryDirectory() as tmp:

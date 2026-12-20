@@ -70,16 +70,20 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check("full", [], [], [self.group], set())
 
-    def test_011_reviews_apply_independently(self):
-        reviews = reviews_for(COMPATIBILITY, "0.11.0")
-        clients = {group["client"] for group in reviews}
-        for group in reviews:
-            for trait in group["traits"]:
-                with self.subTest(trait=trait, client=group["client"]):
-                    edits, warnings = group["edits"], group["warnings"]
-                    self.assertFalse(check(trait, edits, warnings, reviews, clients))
-                    if warnings:
-                        self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
+    def test_published_reviews_apply_independently(self):
+        for register in sorted(COMPATIBILITY.glob("*.json")):
+            reviews = reviews_for(COMPATIBILITY, register.stem)
+            clients = {entry["client"] for entry in reviews}
+            for group in reviews:
+                client = group["client"]
+                for trait in group["traits"]:
+                    with self.subTest(tag=register.stem, trait=trait, client=client):
+                        edits, warnings = group["edits"], group["warnings"]
+                        self.assertFalse(check(trait, edits, warnings, reviews, clients))
+                        if warnings:
+                            self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
+                        if len(edits) > 1 and any(old for _, old, _ in edits[:-1]):
+                            self.assertTrue(check(trait, edits[:-1], warnings, reviews, clients))
 
     def test_full_only_client_is_not_required_in_default_build(self):
         self.assertFalse(check("default", [], [], [self.group], set()))
