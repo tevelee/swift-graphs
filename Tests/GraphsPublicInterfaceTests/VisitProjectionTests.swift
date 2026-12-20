@@ -12,6 +12,14 @@ struct VisitProjectionTests {
         #expect(input.sources == [3, 2, 1])
     }
 
+    @Test func aNilVertexIsStillPartOfTheRoute() throws {
+        let graph = InlineGraph<Int?, SimpleEdge<Int?>>(edges: [(nil, 1)])
+        let visit = try #require(graph.search(from: nil, using: .bfs()).first { $0.currentVertex == 1 })
+        #expect(visit.vertices(in: graph) == [nil, 1])
+        #expect(visit.edges(in: graph) == [SimpleEdge(source: nil, destination: 1)])
+        #expect(visit.path(in: graph).map(\.vertex) == [1])
+    }
+
     @Test func customVisitsDoNotRequireVertexEquality() {
         struct Visit: SearchTreeVisit, IncidenceGraph {
             struct Vertex { let id: Int }
@@ -40,8 +48,15 @@ struct VisitProjectionTests {
     private final class Snapshot: SearchTreeVisit {
         typealias Vertex = Int
         typealias Edge = Int
-        let source = 0
-        let currentVertex = 3
+        var onRead: (String) -> Void = { _ in }
+        var source: Int {
+            onRead("source")
+            return 0
+        }
+        var currentVertex: Int {
+            onRead("current")
+            return 3
+        }
         var reads = 0
         let limit = 32
         var incoming: [Int: Int] = [:]
@@ -53,6 +68,32 @@ struct VisitProjectionTests {
         func predecessor(of vertex: Int, in graph: some IncidenceGraph<Int, Int>) -> Int? {
             predecessorEdge(of: vertex).flatMap(graph.source)
         }
+    }
+
+    @Test(arguments: Projection.allCases, 0 ... 3)
+    func projectionReadsEachEndpointOnceAndStopsAtCancellation(projection: Projection, stop: Int) async throws {
+        try await Task {
+            let input = Chain()
+            let graph = try input.withTaskCancellation { $0 }
+            let snapshot = Snapshot()
+            snapshot.incoming = [3: 3, 2: 2, 1: 1]
+            var reads: [String] = []
+            snapshot.onRead = { field in
+                reads.append(field)
+                if reads.count == stop { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            if stop == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            let result = projection.read(snapshot, in: graph)
+            #expect(reads == Array(["source", "current"].prefix(stop)))
+            if stop < 3 {
+                #expect(result.isEmpty)
+                #expect(snapshot.reads == 0)
+                #expect(input.sources.isEmpty)
+            } else {
+                #expect(result == (projection == .vertices ? [0, 1, 2, 3] : [1, 2, 3]))
+                #expect(input.sources == [3, 2, 1])
+            }
+        }.value
     }
 
     @Test(arguments: Projection.allCases)
