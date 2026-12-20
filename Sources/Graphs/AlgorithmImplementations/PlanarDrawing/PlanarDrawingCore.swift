@@ -103,29 +103,19 @@ enum PlanarDrawingCore {
         let outerFace = triangulate(embedding)
         let ordering = canonicalOrdering(embedding, outerFace: outerFace)
 
-        var leftChild: [Int: Int?] = [:]
-        var rightChild: [Int: Int?] = [:]
-        var deltaX: [Int: Int] = [:]
-        var yCoord: [Int: Int] = [:]
+        // Vertices are dense rotation indices. Store horizontal offsets in
+        // the output until the tree walk converts them to absolute positions.
+        var positions = Array(repeating: (x: 0, y: 0), count: n)
+        var leftChild = [Int?](repeating: nil, count: n)
+        var rightChild = [Int?](repeating: nil, count: n)
 
         let v1 = ordering[0].vertex
         let v2 = ordering[1].vertex
         let v3 = ordering[2].vertex
-
-        deltaX[v1] = 0
-        yCoord[v1] = 0
         rightChild[v1] = v3
-        leftChild[v1] = Int?.none
-
-        deltaX[v2] = 1
-        yCoord[v2] = 0
-        rightChild[v2] = Int?.none
-        leftChild[v2] = Int?.none
-
-        deltaX[v3] = 1
-        yCoord[v3] = 1
         rightChild[v3] = v2
-        leftChild[v3] = Int?.none
+        positions[v2] = (1, 0)
+        positions[v3] = (1, 1)
 
         for k in 3 ..< ordering.count {
             let vk = ordering[k].vertex
@@ -136,52 +126,36 @@ enum PlanarDrawingCore {
             let wq1 = contour[contour.count - 2]
             let addsMultiTriangle = contour.count > 2
 
-            deltaX[wp1, default: 0] += 1
-            deltaX[wq, default: 0] += 1
+            positions[wp1].x += 1
+            positions[wq].x += 1
 
-            let deltaXWpWq = contour[1...].reduce(0) { $0 + deltaX[$1]! }
-
-            deltaX[vk] = (-yCoord[wp]! + deltaXWpWq + yCoord[wq]!) / 2
-            yCoord[vk] = (yCoord[wp]! + deltaXWpWq + yCoord[wq]!) / 2
-            deltaX[wq] = deltaXWpWq - deltaX[vk]!
-            if addsMultiTriangle {
-                deltaX[wp1]! -= deltaX[vk]!
-            }
+            let span = contour[1...].reduce(0) { $0 + positions[$1].x }
+            let offset = (-positions[wp].y + span + positions[wq].y) / 2
+            positions[vk] = (offset, (positions[wp].y + span + positions[wq].y) / 2)
+            positions[wq].x = span - offset
 
             rightChild[wp] = vk
             rightChild[vk] = wq
             if addsMultiTriangle {
+                positions[wp1].x -= offset
                 leftChild[vk] = wp1
-                rightChild[wq1] = Int?.none
-            } else {
-                leftChild[vk] = Int?.none
+                rightChild[wq1] = nil
             }
         }
 
-        // Accumulate absolute positions by walking the two binary trees.
-        var pos: [Int: (Int, Int)] = [:]
-        pos[v1] = (0, yCoord[v1]!)
         var remaining = [v1]
         while let parent = remaining.popLast() {
-            setPosition(parent, tree: leftChild, deltaX: deltaX, yCoord: yCoord, pos: &pos, remaining: &remaining)
-            setPosition(parent, tree: rightChild, deltaX: deltaX, yCoord: yCoord, pos: &pos, remaining: &remaining)
+            let x = positions[parent].x
+            if let left = leftChild[parent] {
+                positions[left].x += x
+                remaining.append(left)
+            }
+            if let right = rightChild[parent] {
+                positions[right].x += x
+                remaining.append(right)
+            }
         }
-
-        return (0 ..< n).map { pos[$0] ?? (0, 0) }
-    }
-
-    private static func setPosition(
-        _ parent: Int,
-        tree: [Int: Int?],
-        deltaX: [Int: Int],
-        yCoord: [Int: Int],
-        pos: inout [Int: (Int, Int)],
-        remaining: inout [Int]
-    ) {
-        guard let childOptional = tree[parent], let child = childOptional else { return }
-        let childX = pos[parent]!.0 + deltaX[child]!
-        pos[child] = (childX, yCoord[child]!)
-        remaining.append(child)
+        return positions
     }
 
     // MARK: - Triangulation
@@ -297,8 +271,8 @@ enum PlanarDrawingCore {
         // Break ties in reverse face traversal order, independent of hash seeds.
         var candidates = outerFace
 
-        var ccwNbr: [Int: Int] = [:]
-        var cwNbr: [Int: Int] = [:]
+        var ccwNbr = [Int?](repeating: nil, count: n)
+        var cwNbr = [Int?](repeating: nil, count: n)
 
         var prev = v2
         for idx in 2 ..< outerFace.count {
@@ -314,9 +288,7 @@ enum PlanarDrawingCore {
         }
 
         func isOuterFaceNbr(_ x: Int, _ y: Int) -> Bool {
-            if ccwNbr[x] == nil { return cwNbr[x] == y }
-            if cwNbr[x] == nil { return ccwNbr[x] == y }
-            return ccwNbr[x] == y || cwNbr[x] == y
+            ccwNbr[x] == y || cwNbr[x] == y
         }
         func isOnOuterFace(_ x: Int) -> Bool {
             !marked[x] && (ccwNbr[x] != nil || x == v1)
