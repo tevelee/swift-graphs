@@ -34,6 +34,7 @@ The working tree and the distributed library never contain the switches.
 | List saved edges in traversal order | Searching a saved selection again keeps its original edge order, even after sorting its outgoing rows. |
 | Discard paired rows when reversing a filter | Saving a second search through the reversed result preserves all shortest routes without reopening the original rows. |
 | Publish tentative costs on interruption | Only settled distances and predecessors remain. |
+| Keep a tentative predecessor on interruption | Pending vertices have no incoming edge in the saved row. |
 | Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
 | Keep only the first predecessor on tied longest paths | The critical subgraph includes every optimal edge and counts all tied routes. |
