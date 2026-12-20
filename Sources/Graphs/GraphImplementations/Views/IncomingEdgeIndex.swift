@@ -34,7 +34,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Returns the stored row in scan order, or an empty array for an absent vertex. Expected O(1).
     public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-        hasRunOut ? [] : incoming[vertex] ?? []
+        indexedValue(incoming[vertex] ?? [], or: [])
     }
 
     /// Adapts a cost defined on the original graph.

@@ -62,6 +62,14 @@ extension Graph {
     var hasRunOut: Bool {
         Task.isCancelled && GraphCancellation(Self.self).enabled
     }
+
+    // A buffered lookup can cancel inside a descriptor's hash or equality check.
+    @inlinable
+    func indexedValue<Value>(_ read: @autoclosure () -> Value, or empty: Value) -> Value {
+        guard !hasRunOut else { return empty }
+        let value = read()
+        return hasRunOut ? empty : value
+    }
 }
 
 /// Resolve the graph's opt-in once for an iterator that polls in its inner loop.
