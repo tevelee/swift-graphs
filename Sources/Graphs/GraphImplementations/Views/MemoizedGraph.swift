@@ -227,7 +227,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // the order locally and publish it only to the original revision.
         private func recordUse(of vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) -> Base.VertexDescriptor? {
             var order: BoundedCache<Base.VertexDescriptor, Void>
-            if let existing = recency.take() {
+            if let existing = recency {
+                recency = nil
                 order = existing
             } else {
                 guard let first = soleVertex, first != vertex, self.revision == revision else { return nil }
