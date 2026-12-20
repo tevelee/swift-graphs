@@ -332,3 +332,23 @@ extension OrderedEndpointTests {
         }
     }
 }
+
+extension OrderedEndpointTests {
+    @Test(arguments: [8, 128, 129])
+    func advancingIntegerTargetsKeepTheFirstMatchWhenOrderChanges(width: Int) throws {
+        let destinations = [Int.min, -3, 5, 2, 5, Int.max, 7, Int.max] + Array(8 ..< width)
+        let input = WeightedGraph<Int, Int> {
+            for (position, destination) in destinations.enumerated() {
+                (0, destination, position)
+            }
+        }
+        let graph = input.orderingOutgoingEdges { input[$0] < input[$1] }.memoized()
+        for target in [Int.min, -3, 5, 2, 5, 7, Int.max, 2] {
+            let edge = try #require(graph.edge(from: 0, to: target))
+            #expect(input[edge] == destinations.firstIndex(of: target))
+        }
+        #expect(graph.edge(from: 0, to: -1) == nil)
+        let maximum = try #require(graph.edge(from: 0, to: Int.max))
+        #expect(input[maximum] == 5)
+    }
+}
