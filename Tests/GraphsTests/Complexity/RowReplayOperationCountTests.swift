@@ -3,6 +3,24 @@ import Testing
 @testable import Graphs
 
 struct RowReplayOperationCountTests {
+    @Test(arguments: [1, 4, 12, 24])
+    func aPredecessorSelectionChecksEachRelevantEdgeOnce(layers: Int) throws {
+        // There are 2^layers optimal routes to the midpoint and as many more
+        // continuations. Only the first half belongs to its predecessor subgraph.
+        let graph = GraphFamily.diamonds.make(size: 2 * layers).graph
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let sources = graph.sources.count
+        let destinations = graph.destinations.count
+        let rows = graph.rows
+        let pulls = graph.edgePulls
+        let selection = try #require(saved.predecessorSubgraph(to: 3 * layers, in: graph))
+        let relevant = Array(0 ..< 4 * layers)
+        #expect(graph.sources.dropFirst(sources).sorted() == relevant)
+        #expect(graph.destinations.dropFirst(destinations).sorted() == relevant)
+        #expect(graph.rows == rows && graph.edgePulls == pulls)
+        #expect(Set(selection.vertices()) == Set(0 ... 3 * layers))
+    }
+
     @Test(arguments: [4, 16, 64])
     func aSavedSelectionListsOnlyTheRequestedPrefix(size: Int) throws {
         let input = GraphFamily.chain.make(size: size).graph

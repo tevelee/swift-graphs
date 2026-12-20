@@ -35,6 +35,62 @@ struct SavedRouteLookupTests {
         }.value
     }
 
+    @MainActor
+    @Test func cancellationDuringRootSelectionCannotPublishAView() async throws {
+        let root = Vertex()
+        let graph = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(root, root)])
+        let saved = graph.shortestPaths(from: root, using: .bfs().recordingAllPredecessors())
+        let view = try graph.withTaskCancellation { $0 }
+
+        // Measure the actual key callbacks, including the final membership check.
+        var reads = 0
+        root.onRead = { reads += 1 }
+        _ = try #require(saved.predecessorSubgraph(to: root, in: view))
+        let total = reads
+        try #require(total > 0)
+        for limit in 1 ... total {
+            await Task { @MainActor in
+                var count = 0
+                root.onRead = {
+                    count += 1
+                    if count == limit { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                let selected = saved.predecessorSubgraph(to: root, in: view)
+                root.onRead = nil
+                #expect(Task.isCancelled)
+                #expect(selected == nil, "Cancelled at key callback \(limit) of \(total)")
+            }.value
+        }
+        let fresh = try #require(saved.predecessorSubgraph(to: root, in: view))
+        #expect(Array(fresh.vertices()) == [root])
+    }
+
+    @Test func cancellationInAnEdgeHashSkipsTheParentLookup() async throws {
+        struct Link: EdgeProtocol, Hashable {
+            let source: Vertex
+            let destination: Vertex
+            let identity: Vertex
+
+            func hash(into hasher: inout Hasher) { hasher.combine(identity) }
+        }
+
+        try await Task {
+            let root = Vertex()
+            let end = Vertex()
+            let identity = Vertex()
+            var graph = InlineGraph<Vertex, Link>()
+            _ = graph.addEdge(Link(source: root, destination: end, identity: identity))
+            let saved = graph.shortestPaths(from: root, using: .bfs().recordingAllPredecessors())
+            let view = try graph.withTaskCancellation { $0 }
+            var lateReads = 0
+            identity.onRead = { withUnsafeCurrentTask { $0?.cancel() } }
+            root.onRead = { if Task.isCancelled { lateReads += 1 } }
+            let selected = saved.predecessorSubgraph(to: end, in: view)
+            #expect(Task.isCancelled && selected == nil)
+            #expect(lateReads == 0)
+        }.value
+    }
+
     @Test func cancelledQueriesSkipSavedKeys() async throws {
         try await Task {
             let root = Vertex()
@@ -51,6 +107,7 @@ struct SavedRouteLookupTests {
             withUnsafeCurrentTask { $0?.cancel() }
             #expect(single.path(to: end, in: view) == nil)
             #expect(saved.path(to: end, in: view) == nil)
+            #expect(saved.predecessorSubgraph(to: end, in: view) == nil)
             #expect(saved.allPaths(to: end, in: view).isEmpty)
             #expect(saved.paths(to: end, in: view).makeIterator().next() == nil)
             #expect(routes.makeIterator().next() == nil)
