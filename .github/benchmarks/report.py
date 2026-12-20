@@ -20,6 +20,7 @@ THRESHOLD = 10
 PAIRS = 8
 REQUIRED = 7
 METRICS = ("wallClock", "cpuTotal", "mallocCountTotal", "peakMemoryResident", "throughput")
+MEDIANS = {"ns": "p50", "cpu_ns": "cpu_ns", "peak_bytes": "peak_bytes", "allocations": "allocations"}
 
 
 @dataclass(frozen=True)
@@ -76,15 +77,9 @@ def read_samples(stream):
     return samples
 
 
-def medians(samples):
-    return {name: sample.p50 for name, sample in samples.items()}
-
-
-def first_pass(side, samples):
-    result = {f"{side}_ns": medians(samples)}
-    for metric in ("cpu_ns", "peak_bytes", "allocations"):
-        result[f"{side}_{metric}"] = {name: getattr(row, metric) for name, row in samples.items()}
-    return result
+def medians(side, samples):
+    return {f"{side}_{metric}": {name: getattr(row, field) for name, row in samples.items()}
+            for metric, field in MEDIANS.items()}
 
 
 def validate_baseline(data, values, check_threshold):
@@ -173,7 +168,7 @@ def compare(base, head, repeat, *, control=False):
     measured = [n for n in common if base[n].allocations is not None and head[n].allocations is not None]
     allocations = {n: [base[n].allocations, head[n].allocations] for n in measured
                    if base[n].allocations != head[n].allocations}
-    result = dict(control=control, threshold_percent=THRESHOLD, **first_pass("base", base), **first_pass("head", head),
+    result = dict(control=control, threshold_percent=THRESHOLD, **medians("base", base), **medians("head", head),
                   added=sorted(head.keys() - base.keys()), removed=sorted(base.keys() - head.keys()),
                   faster=faster, allocation_changes=allocations, allocation_cases=len(measured),
                   flagged=flagged, reproduced=[], separated=[])
@@ -184,7 +179,7 @@ def compare(base, head, repeat, *, control=False):
         if second_head.keys() != set(flagged) or second_base.keys() != set(flagged):
             raise ValueError("Repeat did not measure exactly the flagged cases")
         reproduced = [n for n in flagged if above_threshold(second_base[n].p50, second_head[n].p50)]
-        result.update(repeat_base_ns=medians(second_base), repeat_head_ns=medians(second_head),
+        result.update(**medians("repeat_base", second_base), **medians("repeat_head", second_head),
                       reproduced=reproduced,
                       separated=[n for n in reproduced if separated(base[n], head[n])
                                  and separated(second_base[n], second_head[n])])
@@ -208,7 +203,7 @@ def measure_one(root, name):
             samples = read_samples(stream)
         if samples.keys() != {name}:
             raise ValueError(f"Expected only {name} in paired measurement")
-        return samples[name].p50
+        return samples[name]
 
 
 def pair_hits(pairs):
@@ -223,7 +218,8 @@ def ranked(result):
 def check_pairs(result, measure, budget=600):
     """Use fresh processes for confirmation. Neither screening pass gets a vote."""
     deadline = time.monotonic() + budget
-    measurements = {}
+    for metric in MEDIANS:
+        result[f"pairs_{metric}"] = {}
     for name in ranked(result):
         if time.monotonic() >= deadline:
             break
@@ -231,11 +227,13 @@ def check_pairs(result, measure, budget=600):
         for i in range(PAIRS):
             order = ("base", "head") if i % 2 == 0 else ("head", "base")
             values = {side: measure(side, name) for side in order}
-            pairs.append([values["base"], values["head"]])
-        measurements[name] = pairs
-    consistent = [n for n, pairs in measurements.items() if pair_hits(pairs) >= REQUIRED]
-    result.update(pairs_ns=measurements, consistent=consistent,
-                  regressions=[] if result["control"] else consistent)
+            pairs.append((values["base"], values["head"]))
+        for metric, field in MEDIANS.items():
+            result[f"pairs_{metric}"][name] = [
+                [getattr(base, field), getattr(head, field)] for base, head in pairs
+            ]
+    consistent = [n for n, pairs in result["pairs_ns"].items() if pair_hits(pairs) >= REQUIRED]
+    result.update(consistent=consistent, regressions=[] if result["control"] else consistent)
 
 
 def summary(result):
@@ -320,7 +318,7 @@ def main():
         body = summary(report)
     else:
         head = run("head")
-        report = first_pass("head", head)
+        report = medians("head", head)
         body = f"## Benchmark baseline\n\nRecorded {len(head)} release benchmarks."
     (args.output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     (args.output / "summary.md").write_text(body + "\n")
