@@ -167,7 +167,7 @@
                 // so the set also rejects every stale entry for this vertex.
                 // Extraction settles the vertex, including for self-loops in its own row.
                 guard settled.insert(item.vertex).inserted else { continue }
-                return item
+                return configuration.cancellation.hasRunOut ? nil : item
             }
             return nil
         }
@@ -203,6 +203,7 @@
                             let origin = origins?[item.vertex] ?? source
                             origins?[next] = origin
                             queue.enqueue(.init(vertex: next, cost: .finite(value)))
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                         } else {
                             guard !cancellation.hasRunOut else { return }
