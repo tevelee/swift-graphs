@@ -87,12 +87,14 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // Check the opt-in before probing the other dictionary. Open the type
         // only for a hit so the compiler can specialize the whole row conversion.
         @inlinable
-        func oppositeRow(_ row: @autoclosure () -> [Base.EdgeDescriptor]?) -> [Base.EdgeDescriptor]? {
+        func oppositeRow(at vertex: Base.VertexDescriptor, fromIncoming: Bool) -> [Base.EdgeDescriptor]? {
             func reverse<G: ReversibleIncidenceRows>(_ type: G.Type, _ edges: [Base.EdgeDescriptor]) -> [Base.EdgeDescriptor]? {
                 guard let typed = edges as? [G.EdgeDescriptor] else { return nil }
                 return typed.map(\.opposite) as? [Base.EdgeDescriptor]
             }
-            guard sharesRows, let edges = row(), let type = Base.self as? any ReversibleIncidenceRows.Type else { return nil }
+            guard sharesRows else { return nil }
+            let rows = fromIncoming ? incoming : outgoing
+            guard let edges = rows[vertex]?.edges, let type = Base.self as? any ReversibleIncidenceRows.Type else { return nil }
             return reverse(type, edges)
         }
 
@@ -423,7 +425,7 @@ extension MemoizedGraph: IncidenceGraph {
         let reader = pendingProjection(at: vertex, incoming: false)
         let projected: OutgoingEdges? = cache.readBinary?(self, vertex) ?? reader?(false, cache.cancellation)
         let edges: OutgoingEdges =
-            projected ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
+            projected ?? cache.oppositeRow(at: vertex, fromIncoming: true)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: false) : nil)
             ?? (cache.cancellation.enabled && cache.projectsAdjacency ? checkedOutgoingRow(of: vertex) : Array(base.outgoingEdges(of: vertex)))
         guard !cache.cancellation.hasRunOut else {
@@ -475,7 +477,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         let reader = pendingProjection(at: vertex, incoming: true)
         let projected: IncomingEdges? = reader?(true, cache.cancellation)
         let edges: IncomingEdges =
-            projected ?? cache.oppositeRow(cache.outgoing[vertex]?.edges)
+            projected ?? cache.oppositeRow(at: vertex, fromIncoming: false)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: true) : nil)
             ?? Array(base.incomingEdges(of: vertex))
         guard !cache.cancellation.hasRunOut else {

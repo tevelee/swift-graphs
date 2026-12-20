@@ -168,6 +168,28 @@ struct CacheRecencyTests {
         #expect(rows.reads == [0, 1, 0])
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func flippingARowCanInvalidateDuringTheOppositeProbe(incoming: Bool, hit: Bool) {
+        let counter = Counter()
+        let query = Key(id: 0, counter: counter)
+        let warm = hit ? query : Key(id: 1, counter: counter)
+        let replacement = Key(id: 2, counter: counter)
+        let rows = Rows()
+        let graph = rows.undirected().memoized(capacity: 1)
+        let original = incoming ? graph.outgoingEdges(of: warm) : graph.incomingEdges(of: warm)
+        counter.onHash = {
+            counter.onHash = nil
+            graph.invalidate()
+            _ = graph.outgoingEdges(of: replacement)
+        }
+        let edges = incoming ? graph.incomingEdges(of: query) : graph.outgoingEdges(of: query)
+        #expect(counter.onHash == nil)
+        #expect(edges.map(\.base) == [query, query])
+        #expect(edges.map(\.flipped) == original.map { !$0.flipped })
+        #expect(graph.outgoingEdges(of: replacement).map(\.base) == [replacement, replacement])
+        #expect(rows.reads == (hit ? [0, 0, 2, 2] : [1, 1, 2, 2, 0, 0]))
+    }
+
     @Test(arguments: [1, 2, nil] as [Int?], [false, true])
     func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?, duringInsertion: Bool) {
         let counter = Counter()
