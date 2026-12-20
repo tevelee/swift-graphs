@@ -203,23 +203,30 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
         distance: (Element.SettledDistance) -> Weight,
         exhausted: (Iterator) -> Bool = { _ in true }
     ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
+        let cancellation = GraphCancellation(SearchedGraph.self)
         var distances = searchedGraph.infiniteDistances(listing: listing, as: Weight.self)
         // Creating the iterator can enqueue the root and announce its discovery.
-        guard !searchedGraph.hasRunOut else {
+        guard !cancellation.hasRunOut else {
             return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
         }
         var predecessors: [Element.Vertex: Element.Edge?] = [:]
         var iterator = makeIterator()
-        while let visit = iterator.next() {
-            distances[visit.currentVertex] = .finite(distance(visit.settledDistance))
-            predecessors[visit.currentVertex] = visit.settledPredecessor
+        while let visit = iterator.next(), !cancellation.hasRunOut {
+            // Both lookups can hash a client vertex. Finish reading the label before publishing either field.
+            let vertex = visit.currentVertex
+            let cost = distance(visit.settledDistance)
+            guard !cancellation.hasRunOut else { break }
+            let predecessor = visit.settledPredecessor
+            guard !cancellation.hasRunOut else { break }
+            distances[vertex] = .finite(cost)
+            predecessors[vertex] = predecessor
         }
         return .init(
             source: source,
             distances: distances,
             predecessors: predecessors,
             hasNegativeCycle: false,
-            isComplete: !searchedGraph.hasRunOut && exhausted(iterator)
+            isComplete: !cancellation.hasRunOut && exhausted(iterator)
         )
     }
 }

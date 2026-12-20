@@ -188,9 +188,11 @@
         ) -> Bool {
             var iterator = search(from: source, in: graph, observation: observation).makeIterator()
             while let visit = iterator.next() {
-                distances[visit.currentVertex] = visit.settledDistance
+                let distance = visit.settledDistance
+                guard !configuration.cancellation.hasRunOut else { return false }
+                distances[visit.currentVertex] = distance
             }
-            return !graph.hasRunOut && iterator.exhausted
+            return !configuration.cancellation.hasRunOut && iterator.exhausted
         }
     }
 
