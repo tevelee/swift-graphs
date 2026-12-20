@@ -97,9 +97,13 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     /// The clockwise neighbor order around each vertex.
     public let rotationSystem: [Vertex: [Vertex]]
 
-    /// For each vertex, the position of each neighbor in its rotation (for O(1) lookups).
+    /// Each row owns a contiguous range of half-edges. Adding the local
+    /// neighbor index to the row offset identifies one directed edge.
     @usableFromInline
-    let positions: [Vertex: [Vertex: Int]]
+    let positions: [Vertex: (offset: Int, indices: [Vertex: Int])]
+
+    @usableFromInline
+    let halfEdgeCount: Int
 
     /// Creates a planar embedding from a rotation system.
     ///
@@ -107,15 +111,18 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     @inlinable
     public init(rotationSystem: [Vertex: [Vertex]]) {
         self.rotationSystem = rotationSystem
-        var positions: [Vertex: [Vertex: Int]] = [:]
+        var positions: [Vertex: (offset: Int, indices: [Vertex: Int])] = [:]
         positions.reserveCapacity(rotationSystem.count)
+        var offset = 0
         for (vertex, neighbors) in rotationSystem {
             var map: [Vertex: Int] = [:]
             map.reserveCapacity(neighbors.count)
             for (index, neighbor) in neighbors.enumerated() { map[neighbor] = index }
-            positions[vertex] = map
+            positions[vertex] = (offset, map)
+            offset += neighbors.count
         }
         self.positions = positions
+        halfEdgeCount = offset
     }
 
     /// The number of vertices in the embedding.
@@ -124,9 +131,7 @@ public struct PlanarEmbedding<Vertex: Hashable> {
 
     /// The number of undirected edges in the embedding.
     @inlinable
-    public var edgeCount: Int {
-        rotationSystem.values.reduce(0) { $0 + $1.count } / 2
-    }
+    public var edgeCount: Int { halfEdgeCount / 2 }
 
     /// The clockwise neighbor order around `vertex`.
     @inlinable
@@ -158,22 +163,29 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     func walkFaces(_ query: FaceQuery) -> (faces: [[Vertex]], count: Int, longest: [Vertex])? {
         var faces: [[Vertex]] = []
         var longest: [Vertex] = []
-        var visited = Set<DirectedEdge<Vertex>>(minimumCapacity: edgeCount * 2)
+        var visited = Array(repeating: false, count: halfEdgeCount)
         var count = 0
         for (vertex, neighbors) in rotationSystem {
-            guard positions[vertex]?.count == neighbors.count else { return nil }
-            for neighbor in neighbors {
-                let start = DirectedEdge(from: vertex, to: neighbor)
-                guard visited.insert(start).inserted else { continue }
+            guard let row = positions[vertex], row.indices.count == neighbors.count else { return nil }
+            for (index, neighbor) in neighbors.enumerated() {
+                let start = row.offset + index
+                if visited[start] { continue }
                 var face: [Vertex] = []
                 var current = start
-                while true {
-                    if query != .count { face.append(current.from) }
-                    guard let next = nextFaceHalfEdge(current) else { return nil }
-                    current = next
-                    if current == start { break }
-                    guard visited.insert(current).inserted else { return nil }
-                }
+                var from = vertex
+                var to = neighbor
+                repeat {
+                    guard !visited[current], from != to, let next = positions[to],
+                        let reverse = next.indices[from], let rotation = rotationSystem[to]
+                    else { return nil }
+                    visited[current] = true
+                    if query != .count { face.append(from) }
+                    // Turn counterclockwise from the incoming half-edge.
+                    let outgoing = reverse == 0 ? rotation.count - 1 : reverse - 1
+                    current = next.offset + outgoing
+                    from = to
+                    to = rotation[outgoing]
+                } while current != start
                 count += 1
                 switch query {
                     case .all: faces.append(face)
@@ -198,38 +210,16 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     @inlinable
     public var isValid: Bool {
         for (vertex, neighbors) in rotationSystem {
-            guard positions[vertex]?.count == neighbors.count else { return false }
-            for neighbor in neighbors where neighbor == vertex || positions[neighbor]?[vertex] == nil {
+            guard positions[vertex]?.indices.count == neighbors.count else { return false }
+            for neighbor in neighbors where neighbor == vertex || positions[neighbor]?.indices[vertex] == nil {
                 return false
             }
         }
         return true
     }
-
-    /// Given the half-edge `(from -> to)`, returns the next half-edge `(to -> x)` along the
-    /// same face, where `x` is the neighbor counter-clockwise from `from` around `to`.
-    @inlinable
-    func nextFaceHalfEdge(_ edge: DirectedEdge<Vertex>) -> DirectedEdge<Vertex>? {
-        guard edge.from != edge.to, let rotation = rotationSystem[edge.to], let index = positions[edge.to]?[edge.from] else { return nil }
-        let ccwIndex = (index - 1 + rotation.count) % rotation.count
-        return DirectedEdge(from: edge.to, to: rotation[ccwIndex])
-    }
 }
 
 extension PlanarEmbedding: Sendable where Vertex: Sendable {}
-
-/// A directed half-edge used internally for face traversal.
-@usableFromInline
-struct DirectedEdge<Vertex: Hashable>: Hashable {
-    @usableFromInline var from: Vertex
-    @usableFromInline var to: Vertex
-    @inlinable init(from: Vertex, to: Vertex) {
-        self.from = from
-        self.to = to
-    }
-}
-
-extension DirectedEdge: Sendable where Vertex: Sendable {}
 
 /// A Kuratowski subgraph: a subdivision of K5 or K3,3 that certifies non-planarity
 /// (by Kuratowski's theorem, every non-planar graph contains one).

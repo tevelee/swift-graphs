@@ -29,6 +29,27 @@ struct StructureCustomizationTests {
         #expect(embedding.outerFace == faces.first)
     }
 
+    @Test func faceWalksCoverEachDirectionExactlyOnce() {
+        // Two triangles share the edge B–C. A pendant edge appears twice
+        // in one boundary, while the isolate contributes no half-edges.
+        let rows = ["A": ["B", "C"], "B": ["A", "D", "C"], "C": ["A", "B", "D"], "D": ["B", "E", "C"], "E": ["D"], "F": []]
+        let embedding = PlanarEmbedding(rotationSystem: rows)
+        let faces = embedding.faces()
+        #expect(embedding.edgeCount == 6)
+        #expect(embedding.faceCount == 3)
+        #expect(embedding.outerFace.count == 6)
+        #expect(faces.map(\.count).sorted() == [3, 3, 6])
+        var outgoing: [String: [String]] = [:]
+        for face in faces {
+            for index in face.indices {
+                outgoing[face[index], default: []].append(face[(index + 1) % face.count])
+            }
+        }
+        for (vertex, neighbors) in rows {
+            #expect(outgoing[vertex, default: []].sorted() == neighbors.sorted())
+        }
+    }
+
     @Test func savedAndObservedEmbeddings() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 4)])
         let rotation = try #require(graph.planarEmbedding().embedding)
