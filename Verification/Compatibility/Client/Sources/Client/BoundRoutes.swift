@@ -1,0 +1,35 @@
+import Graphs
+
+func boundRoutes() throws {
+    func check<G: IncidenceGraph & VertexListGraph>(_ graph: G)
+    where G.VertexDescriptor == Int, G.EdgeDescriptor: Equatable {
+        let saved: SingleSourceShortestPaths<Int, G.EdgeDescriptor, Int> = graph.shortestPaths(from: 0, using: .bfs())
+        let bound: BoundPaths<G, Int> = saved.bound(to: graph)
+        guard let route = bound.path(to: 2), let tree: IndexedRootedTree<G> = bound.tree(),
+            var copy: KeyedGraph<Int, Int, G.EdgeDescriptor> = bound.makePredecessorGraph()
+        else { preconditionFailure("Missing predecessor projection") }
+
+        precondition(route.vertices == [0, 1, 2])
+        precondition(tree.root == 0 && tree.depth(of: 2) == 2)
+        precondition(tree.path(to: 2)?.edges == route.edges)
+        precondition(copy[2] == 2 && copy[3] == nil)
+        let edges = zip(route.vertices, route.vertices.dropFirst()).map { source, destination in
+            copy[copy.edge(from: source, to: destination)!]
+        }
+        precondition(edges == route.edges)
+        let reached: Set<Int> = [0, 1, 2]
+        precondition(graph.reachableVertices(from: 0, using: .bfs()) == reached)
+        precondition(tree.reachableVertices(fromAnyOf: [0, 1, 0]) == reached)
+        precondition(copy.reachableVertices(fromAnyOf: [0, 1, 0], using: .bfs()) == reached)
+
+        copy.remove(vertex: 1)
+        precondition(copy.reachableVertices(from: 0) == [0])
+        precondition(tree.path(to: 2)?.edges == route.edges)
+        precondition(bound.path(to: 2)?.edges == route.edges)
+    }
+
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 3)])
+    check(graph)
+    try graph.withTaskCancellation { check($0) }
+    print("Verified \(#function)")
+}
