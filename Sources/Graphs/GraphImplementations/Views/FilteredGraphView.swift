@@ -107,6 +107,16 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
             let cancellation = GraphCancellation(Base.self)
 
             public mutating func next() -> Base.VertexDescriptor? {
+                // A cancelled predicate can leave the underlying cursor ready for another task.
+                guard let vertex = advance() else {
+                    retained = nil
+                    baseIterator = nil
+                    return nil
+                }
+                return vertex
+            }
+
+            private mutating func advance() -> Base.VertexDescriptor? {
                 while !cancellation.hasRunOut, let v = retained?.next() ?? baseIterator?.next(), !cancellation.hasRunOut {
                     if predicate(v) { return cancellation.hasRunOut ? nil : v }
                 }
@@ -159,11 +169,17 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
             let predicate: (EdgeDescriptor) -> Bool
             var projected: Replay<EdgeDescriptor>?
             var selection: Inputs.Selection?
+            let cancellation = GraphCancellation(Base.self)
 
             public mutating func next() -> EdgeDescriptor? {
-                while let edge = projected?.next() ?? baseIterator?.next() ?? selection?.next() {
-                    if predicate(edge) { return edge }
+                while !cancellation.hasRunOut, let edge = projected?.next() ?? baseIterator?.next() ?? selection?.next(),
+                    !cancellation.hasRunOut
+                {
+                    if predicate(edge), !cancellation.hasRunOut { return edge }
                 }
+                projected = nil
+                baseIterator = nil
+                selection = nil
                 return nil
             }
         }
@@ -318,6 +334,17 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
+                guard let edge = advance() else {
+                    prefix = nil
+                    retained = nil
+                    baseIterator = nil
+                    return nil
+                }
+                return edge
+            }
+
+            @inlinable
+            mutating func advance() -> Base.EdgeDescriptor? {
                 // Only nested selections need to pass an endpoint between
                 // iterators. A plain row can return each descriptor directly.
                 if readSelected != nil { return nextSelectedEdge() }
