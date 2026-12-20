@@ -210,6 +210,7 @@
                     let total = item.cost.addingNonnegative(other)
                     guard !cancellation.hasRunOut else { return empty }
                     if total < bestDistance {
+                        guard !cancellation.hasRunOut else { return empty }
                         bestDistance = total
                         meetingVertex = vertex
                         observation?.receive(.meetingFound(.init(vertex: vertex, distance: total)))
@@ -218,6 +219,7 @@
                     }
                 }
 
+                guard !cancellation.hasRunOut else { return empty }
                 if ahead {
                     explore(
                         graph.outgoingEdges(of: vertex),
@@ -241,28 +243,16 @@
                 }
             }
 
-            guard !cancellation.hasRunOut, let meetingVertex else { return empty }
-            var vertices = [meetingVertex]
-            var edges: [Edge] = []
-            var current = meetingVertex
-            while let step = forward[current]?.via {
-                guard !cancellation.hasRunOut else { return empty }
-                edges.append(step.edge)
-                vertices.append(step.vertex)
-                current = step.vertex
-            }
-            vertices.reverse()
-            edges.reverse()
-
-            current = meetingVertex
-            while let step = backward[current]?.via {
-                guard !cancellation.hasRunOut else { return empty }
-                edges.append(step.edge)
-                vertices.append(step.vertex)
-                current = step.vertex
-            }
-            guard !cancellation.hasRunOut else { return empty }
-            let path = Path(source: source, destination: destination, vertices: vertices, edges: edges)
+            guard !cancellation.hasRunOut, let meetingVertex,
+                let path = Path<Vertex, Edge>(
+                    from: source,
+                    to: destination,
+                    meetingAt: meetingVertex,
+                    cancellation: cancellation,
+                    forward: { forward[$0]?.via },
+                    backward: { backward[$0]?.via }
+                )
+            else { return empty }
             return Result(path: path, totalDistance: bestDistance, meetingVertex: meetingVertex)
         }
 
@@ -296,10 +286,14 @@
                 let candidate = item.cost.addingNonnegative(distance)
                 guard !cancellation.hasRunOut else { return }
                 if case .finite(let cost) = candidate, labels[next].map({ cost < $0.distance }) ?? true {
+                    guard !cancellation.hasRunOut else { return }
                     labels[next] = (cost, (item.vertex, edge))
+                    guard !cancellation.hasRunOut else { return }
                     queue.enqueue(PriorityItem(vertex: next, cost: candidate, direction: item.direction))
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeRelaxed(.init(edge: edge, direction: item.direction, newCost: cost)))
                 } else {
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeNotRelaxed(.init(edge: edge, direction: item.direction)))
                 }
             }

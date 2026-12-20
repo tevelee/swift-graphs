@@ -109,8 +109,9 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("ordering/smallestLast", "did not remove a minimum-degree vertex"):
             spec = ("VertexOrdering/SmallestLastVertexOrdering", "func removeIncidence", "Inspect degree updates preceding the observed removal.")
-        case ("path/bidirectional", "wrong vertex endpoints"):
-            spec = ("ShortestPath/BidirectionalDijkstra", "while let step = forward[current]?.via", "Inspect endpoint reconstruction on both halves.")
+        case ("path/bidirectional", "wrong vertex endpoints"), ("path/bidirectional", "path vertex/edge counts disagree"),
+            ("path/bidirectional", "edge does not join consecutive vertices"):
+            spec = ("ShortestPath/BidirectionalPath", "var vertices = [meeting]", "Check the order of vertices and edges on both sides of the meeting vertex.")
         case ("path/hierarchy", "incorrect distance"):
             spec = ("ShortestPath/ContractionHierarchyQuery", "public func shortestDistance(", "Trace the upward search on this ordered pair.")
         case ("path/hierarchy", "path costs differ"):
