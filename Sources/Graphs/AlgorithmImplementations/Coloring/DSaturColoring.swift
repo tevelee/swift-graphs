@@ -94,46 +94,50 @@
         ) -> ColoringSummary {
             let cancellation = GraphCancellation(Graph.self)
             let listing = cancellation.collected(graph.vertices())
-            let vertices = OrderedSet(tieBreak.map { cancellation.sorted(listing, by: $0) } ?? listing)
+            let vertices = tieBreak.map { cancellation.sorted(listing, by: $0) } ?? listing
             let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
-            var unavailable = IndexedPropertyMap<Int, Set<Color>>(count: vertices.count, repeating: [])
+            var pending: [Graph.VertexDescriptor: (index: Int, degree: Int, unavailable: Set<Color>)] = [:]
+            pending.reserveCapacity(vertices.count)
             var queue = Heap<VertexPriority>()
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { break }
+                guard pending[vertex] == nil else { continue }
+                let degree = adjacency[vertex, default: []].count
+                pending[vertex] = (index, degree, [])
                 colors[vertex] = nil
                 guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
                 // The queue takes the minimum, so prefer larger degrees on equal saturation.
-                queue.insert(.init(index: index, degree: -adjacency[vertex, default: []].count))
+                queue.insert(.init(index: index, degree: -degree))
             }
 
-            var assigned = 0
             var count = 0
             var proper = true
-            while assigned < vertices.count, !cancellation.hasRunOut, let entry = queue.popMin() {
+            while !pending.isEmpty, !cancellation.hasRunOut, let entry = queue.popMin() {
                 let vertex = vertices[entry.index]
                 guard !cancellation.hasRunOut else { break }
-                guard colors[vertex] == nil, !cancellation.hasRunOut else { continue }
-                if assigned > 0, let observation {
+                // Removing the saturation set also invalidates older queue entries.
+                guard let state = pending.removeValue(forKey: vertex), !cancellation.hasRunOut else { continue }
+                if count > 0, let observation {
                     observation.receive(.vertexExamined(vertex))
                     cancellation.forEach(edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
                 }
 
                 guard !cancellation.hasRunOut else { break }
-                let color = unavailable[entry.index].firstAvailableColor()
+                let color = state.unavailable.firstAvailableColor()
                 colors[vertex] = color
                 guard !cancellation.hasRunOut else { break }
-                assigned += 1
                 count = max(count, color.integerValue + 1)
                 observation?.receive(.colorAssigned(vertex: vertex, color: color))
 
                 for neighbor in adjacency[vertex, default: []] {
                     guard !cancellation.hasRunOut else { break }
                     if neighbor == vertex { proper = false }
-                    guard colors[neighbor] == nil, let index = vertices.firstIndex(of: neighbor),
-                        unavailable[index].insert(color).inserted
+                    guard let slot = pending.index(forKey: neighbor),
+                        pending.values[slot].unavailable.insert(color).inserted
                     else { continue }
-                    queue.insert(.init(index: index, degree: -adjacency[neighbor, default: []].count, saturation: unavailable[index].count))
+                    let next = pending[slot].value
+                    queue.insert(.init(index: next.index, degree: -next.degree, saturation: next.unavailable.count))
                 }
             }
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
