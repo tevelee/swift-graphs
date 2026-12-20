@@ -5,7 +5,13 @@ struct SearchProjectionTests {
     private final class Vertex: Hashable {
         var lateHashes = 0
 
-        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+        var cancelOnMatch = false
+
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool {
+            guard lhs === rhs else { return false }
+            if lhs.cancelOnMatch { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }
         func hash(into hasher: inout Hasher) {
             if Task.isCancelled { lateHashes += 1 }
             hasher.combine(ObjectIdentifier(self))
@@ -63,6 +69,23 @@ struct SearchProjectionTests {
             #expect(input.reads == Array(["destination", "destination", "source"].prefix(limit)))
             #expect(count == (limit > 3 ? 2 : nil))
             #expect(input.start.lateHashes == 0)
+            #expect(input.end.lateHashes == 0)
+        }.value
+    }
+
+    @Test func interruptedChildLookupDoesNotIndexTheChild() async throws {
+        try await Task {
+            let input = Link()
+            let graph = try input.withTaskCancellation { $0 }
+            let tree = graph.searchTree(
+                from: input.start,
+                using: .bfs().observing { event in
+                    // After the leaf finishes, the tree builder looks up the root's children.
+                    if case .vertexFinished(let vertex) = event, vertex === input.end { input.start.cancelOnMatch = true }
+                }
+            )
+            #expect(Task.isCancelled)
+            #expect(tree == nil)
             #expect(input.end.lateHashes == 0)
         }.value
     }
