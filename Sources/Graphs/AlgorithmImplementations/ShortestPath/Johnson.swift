@@ -196,7 +196,7 @@
             // polls to 64 captured edges, even when none improves a distance.
             let simple = Weight.self == Double.self || Weight.self == Float.self || Weight.self == Int.self || Weight.self == UInt.self
             let pollMask = simple ? 63 : 0
-            return AllPairsShortestPaths(vertices: vertices) { i, source in
+            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
                 guard !cancellation.hasRunOut else { return nil }

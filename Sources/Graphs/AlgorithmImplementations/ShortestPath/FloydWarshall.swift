@@ -248,7 +248,7 @@
                 observation?.receive(.intermediateVertexCompleted(k))
             }
 
-            return AllPairsShortestPaths(vertices: vertices) { i, _ in
+            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, _ in
                 row(from: i, vertices: vertices, distances: distances[i], last: last[i], arcs: arcs, cancellation: cancellation, observation: observation)
             }
         }

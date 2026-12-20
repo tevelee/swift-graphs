@@ -72,7 +72,7 @@
             await Task {
                 let vertices = ["s", "t"]
                 var entries: [Int] = []
-                let table = Table(vertices: vertices) { source, _ in
+                let table = Table(vertices: vertices, cancellation: .init(enabled: true)) { source, _ in
                     Table.recomputedRow(
                         from: source,
                         vertices: vertices,
