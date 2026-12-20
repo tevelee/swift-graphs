@@ -21,6 +21,7 @@ import Testing
 struct CacheRecencyTests {
     private final class Counter {
         var hashes = 0
+        var onHash: (() -> Void)?
     }
 
     private struct Key: Hashable {
@@ -30,7 +31,60 @@ struct CacheRecencyTests {
         static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
         func hash(into hasher: inout Hasher) {
             counter.hashes += 1
+            counter.onHash?()
             hasher.combine(id)
+        }
+    }
+
+    @Test(arguments: [1, 2], [false, true])
+    func aRowReadCanFinishWhenHashingItsKeyEvictsIt(hash: Int, invalidate: Bool) {
+        final class Rows: BinaryIncidenceGraph, BidirectionalGraph, AdjacencyGraph {
+            typealias VertexDescriptor = Key
+            typealias EdgeDescriptor = Key
+            var reads: [Int] = []
+
+            func outgoingEdges(of vertex: Key) -> [Key] {
+                reads.append(vertex.id)
+                return [vertex]
+            }
+            func incomingEdges(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
+            func adjacentVertices(of vertex: Key) -> [Key] { outgoingEdges(of: vertex) }
+            func leftEdge(of vertex: Key) -> Key? {
+                reads.append(vertex.id)
+                return vertex
+            }
+            func rightEdge(of vertex: Key) -> Key? { nil }
+            func source(of edge: Key) -> Key? { edge }
+            func destination(of edge: Key) -> Key? { edge }
+        }
+
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let graph = rows.memoized(capacity: 2)
+        let queries: [(Key) -> Key?] = [
+            { graph.outgoingEdges(of: $0).first },
+            { graph.incomingEdges(of: $0).first },
+            { graph.adjacentVertices(of: $0).first },
+            { graph.leftEdge(of: $0) },
+        ]
+        for read in queries {
+            graph.invalidate()
+            rows.reads = []
+            #expect(read(keys[0]) == keys[0])
+            #expect(read(keys[1]) == keys[1])
+            counter.hashes = 0
+            counter.onHash = {
+                guard counter.hashes == hash else { return }
+                counter.onHash = nil
+                if invalidate { graph.invalidate() }
+                _ = read(keys[2])
+            }
+            #expect(read(keys[0]) == keys[0])
+            #expect(counter.onHash == nil)
+            #expect(read(keys[2]) == keys[2])
+            #expect(read(keys[0]) == keys[0])
+            #expect(rows.reads == [0, 1, 2, 0])
         }
     }
 
