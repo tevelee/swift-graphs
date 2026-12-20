@@ -34,6 +34,14 @@ filtering, inducing, reversing, ordering and memoizing an undirected view.
 The caller uses the original road weights to verify lookup order and matches
 parallel and reciprocal edges by identity before and after cache invalidation.
 
+[Factory references](Client/Sources/Client/FactoryReferences.swift) saves
+`DijkstraSearch<Network, Weight>.dijkstra` as a function without specifying a
+type. The same function creates a unit-cost search and a stored-cost search
+with different answers. The client binds other factory references without
+argument labels, including adapters for traversals, tied paths and all pairs.
+For Dial, 0–1 BFS and routing, it calls the saved functions with explicit
+weights to catch a change in the inferred argument list.
+
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
 multi-source visits start and which root owns each route. With Pathfinding

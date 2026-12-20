@@ -95,6 +95,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
         where
             Self == RepeatedSingleSource<DijkstraSearch<G, Nonnegative<G.Payload>>>,

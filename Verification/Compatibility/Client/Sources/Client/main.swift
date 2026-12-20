@@ -173,6 +173,9 @@ func derivedProperties() {
 customGraph()
 try customBinaryGraph()
 searchFactories()
+#if !CORE
+    factoryReferences()
+#endif
 observedRoutes()
 observedDistances()
 dagAndDeepeningFactories()

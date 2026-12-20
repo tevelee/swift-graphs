@@ -12,6 +12,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         @inlinable
         public static func floydWarshall<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == FloydWarshallAllPairs<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {

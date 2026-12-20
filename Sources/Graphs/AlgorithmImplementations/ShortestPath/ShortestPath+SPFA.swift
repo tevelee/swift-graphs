@@ -8,6 +8,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         public static func spfa<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == SPFAShortestPath<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
@@ -53,6 +54,7 @@
         ) -> SPFAShortestPath<G, W> where Self == RepeatedSingleSource<SPFAShortestPath<G, W>>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> SPFAShortestPath<G, G.Payload>
         where Self == RepeatedSingleSource<SPFAShortestPath<G, G.Payload>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
@@ -79,6 +81,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         @inlinable
         public static func spfa<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == SPFAShortestPath<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
