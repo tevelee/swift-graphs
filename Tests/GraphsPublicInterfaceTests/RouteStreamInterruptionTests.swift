@@ -6,6 +6,55 @@
         typealias Input = WeightedGraph<Int, UInt>
         typealias View = CancellableGraphView<Input>
 
+        private struct Vertex: Hashable {
+            let id: Int
+            var compare: ((Int) -> Void)?
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.compare?(rhs.id)
+                rhs.compare?(lhs.id)
+                return lhs.id == rhs.id
+            }
+
+            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        }
+
+        @Test(arguments: [false, true], [1, 2])
+        func interruptedRefinement(repairing: Bool, cancelAt: Int) async throws {
+            try await Task {
+                typealias Network = WeightedGraph<Vertex, UInt>
+                let start = Vertex(id: 0)
+                let via = Vertex(id: 1)
+                let end = Vertex(id: 2)
+                let input = Network {
+                    (start, via, 1)
+                    (via, end, 10)
+                    (start, end, 6)
+                }
+                let graph = try input.withTaskCancellation { $0 }
+                var refining = false
+                let goal = Vertex(id: 2) { id in
+                    if refining && id == cancelAt { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                // The inflated search takes the direct edge. Refinement examines the detour
+                // before certifying the original route without offering another goal label.
+                let estimate = Heuristic<CancellableGraphView<Network>, UInt> { vertex, _ in vertex.id == 1 ? 4 : 0 }
+                let results =
+                    repairing
+                    ? graph.pathSolutions(from: start, to: goal, using: .araStar(weight: .value, heuristic: estimate))
+                    : graph.pathSolutions(from: start, to: goal, using: .anytimeAStar(weight: .value, heuristic: estimate))
+                var visits: [Int] = []
+                let iterator = results.observing(.vertexExamined) { visits.append($0.id) }.makeIterator()
+                let first = try #require(iterator.next())
+                #expect(first.cost == 6 && !first.isOptimal)
+                refining = true
+                #expect(iterator.next() == nil)
+                #expect(Task.isCancelled)
+                #expect(visits == (cancelAt == 1 ? [0] : [0, 1]))
+                #expect(iterator.next() == nil)
+            }.value
+        }
+
         @Test func cancelledGoalDoesNotPublishAParetoRoute() async {
             await Task {
                 let input = Input {
