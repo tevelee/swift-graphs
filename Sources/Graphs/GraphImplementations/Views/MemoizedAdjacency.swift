@@ -63,7 +63,11 @@ extension MemoizedGraph.Cache {
     // A copy can always resolve its own endpoints, even for non-Equatable edges.
     @inlinable
     func retains(_ edges: [Base.EdgeDescriptor], at vertex: Base.VertexDescriptor) -> Bool {
-        guard let current = outgoing[vertex]?.edges, current.count == edges.count else { return false }
+        // Hashing or comparing the vertex can clear the live dictionary.
+        // An older row must not replace the entry installed by that callback.
+        let revision = self.revision
+        let rows = outgoing
+        guard let current = rows[vertex]?.edges, revision == self.revision, current.count == edges.count else { return false }
         return current.withUnsafeBufferPointer { stored in
             edges.withUnsafeBufferPointer { $0.baseAddress == stored.baseAddress }
         }

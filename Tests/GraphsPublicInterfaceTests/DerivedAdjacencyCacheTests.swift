@@ -62,6 +62,54 @@ struct DerivedAdjacencyCacheTests {
         #expect(input.destinations == [0, 1, 2, 3])
     }
 
+    @Test(arguments: [1, 2])
+    func checkingTheRetainedRowCanInvalidateItsProjection(capacity: Int) {
+        final class Input: IncidenceGraph {
+            struct Key: Hashable {
+                let id: Int
+                let input: Input
+
+                static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+                func hash(into hasher: inout Hasher) {
+                    input.onHash?()
+                    hasher.combine(id)
+                }
+            }
+
+            typealias VertexDescriptor = Key
+            typealias EdgeDescriptor = Key
+            var onHash: (() -> Void)?
+            var afterDestination: (() -> Void)?
+            var reads: [Int] = []
+
+            func outgoingEdges(of vertex: Key) -> [Key] {
+                reads.append(vertex.id)
+                return [vertex]
+            }
+            func source(of edge: Key) -> Key? { edge }
+            func destination(of edge: Key) -> Key? {
+                onHash = afterDestination
+                afterDestination = nil
+                return edge
+            }
+        }
+
+        let input = Input()
+        let graph = input.memoized(capacity: capacity)
+        let first = Input.Key(id: 1, input: input)
+        let replacement = Input.Key(id: 2, input: input)
+        input.afterDestination = {
+            input.onHash = nil
+            graph.invalidate()
+            #expect(graph.outgoingEdges(of: replacement) == [replacement])
+        }
+        #expect(graph.adjacentVertices(of: first) == [first])
+        #expect(input.reads == [1, 2])
+        #expect(graph.outgoingEdges(of: replacement) == [replacement])
+        #expect(graph.adjacentVertices(of: first) == [first])
+        #expect(input.reads == [1, 2, 1])
+    }
+
     private enum Label: VertexProperty { static let defaultValue = 0 }
 
     @Test(arguments: [false, true], [false, true])
