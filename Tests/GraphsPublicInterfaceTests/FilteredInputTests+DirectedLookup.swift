@@ -641,3 +641,52 @@ extension FilteredInputTests {
         #expect(input.reads == 2)
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test(arguments: [1, 2, nil] as [Int?])
+    func invalidatingAnIncomingMissPreventsSavingItsCancelledCursor(capacity: Int?) async throws {
+        final class Loops: BidirectionalGraph {
+            typealias VertexDescriptor = LookupVertex
+            typealias EdgeDescriptor = LookupVertex
+            var reads: [LookupVertex] = []
+
+            func outgoingEdges(of vertex: LookupVertex) -> [LookupVertex] { [vertex] }
+            func incomingEdges(of vertex: LookupVertex) -> [LookupVertex] {
+                reads.append(vertex)
+                return [vertex]
+            }
+            func source(of edge: LookupVertex) -> LookupVertex? { edge }
+            func destination(of edge: LookupVertex) -> LookupVertex? { edge }
+        }
+
+        let input = Loops()
+        var interrupt = true
+        let warm = LookupVertex()
+        let query = LookupVertex()
+        let replacement = LookupVertex()
+        let graph = try input.withTaskCancellation { base in
+            let filtered = base.filterEdges { edge in
+                if interrupt, edge === query { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }
+            return capacity.map { filtered.memoized(capacity: $0) } ?? filtered.memoized()
+        }
+
+        #expect(graph.incomingEdges(of: warm) == [warm])
+        query.onHash = {
+            query.onHash = nil
+            graph.invalidate()
+            #expect(graph.incomingEdges(of: replacement) == [replacement])
+        }
+        await Task { @MainActor in
+            #expect(graph.incomingEdges(of: query).isEmpty)
+        }.value
+        interrupt = false
+        #expect(query.onHash == nil)
+        #expect(graph.incomingEdges(of: replacement) == [replacement])
+        #expect(input.reads == [warm, replacement, query])
+        #expect(graph.incomingEdges(of: query) == [query])
+        #expect(input.reads == [warm, replacement, query, query])
+    }
+}
