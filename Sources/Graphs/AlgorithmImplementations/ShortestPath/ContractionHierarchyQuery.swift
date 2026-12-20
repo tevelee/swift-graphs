@@ -38,7 +38,7 @@
         ///   outgoing rows to choose the cheapest original edges for shortcut segments.
         /// - Returns: The shortest path in terms of original graph edges, or `nil` if unreachable or cancelled.
         public func shortestPath(from source: Vertex, to destination: Vertex) -> Path<Vertex, Edge>? {
-            guard !input.cancellation.hasRunOut else { return nil }
+            guard isComplete, !input.cancellation.hasRunOut else { return nil }
             guard source != destination else {
                 guard !input.cancellation.hasRunOut else { return nil }
                 return Path(source: source, destination: destination, vertices: [source], edges: [])
@@ -63,7 +63,7 @@
         ///
         /// - Returns: The minimum cost, or `nil` if unreachable or cancelled.
         public func shortestDistance(from source: Vertex, to destination: Vertex) -> Weight? {
-            guard !input.cancellation.hasRunOut else { return nil }
+            guard isComplete, !input.cancellation.hasRunOut else { return nil }
             guard source != destination else {
                 guard !input.cancellation.hasRunOut else { return nil }
                 let zero = Weight.zero
