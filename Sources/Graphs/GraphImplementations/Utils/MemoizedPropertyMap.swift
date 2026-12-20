@@ -5,8 +5,11 @@ import OrderedCollections
 /// A bounded cache keeps keys in order of last use. Updating that order takes expected amortized constant time.
 public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Base.Key: Hashable {
     @usableFromInline let base: Base
-    private var unbounded: OrderedDictionary<Base.Key, Base.Value> = [:]
-    private var bounded: BoundedCache<Base.Key, Base.Value>?
+    @usableFromInline var unbounded: OrderedDictionary<Base.Key, Base.Value> = [:]
+    @usableFromInline var bounded: BoundedCache<Base.Key, Base.Value>?
+
+    // A nested read or invalidation can move a retained key to another slot.
+    @usableFromInline var version: UInt = 0
 
     // One slot per synchronous miss. Invalidating a pending key clears
     // its slot. A nested read gets its own slot even for the same key.
@@ -27,15 +30,32 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
         return value
     }
 
-    @usableFromInline
+    @inlinable
     func cachedValue(for key: Base.Key) -> Base.Value? {
-        if bounded != nil { return bounded?.value(for: key) }
-        return unbounded[key]
+        guard bounded != nil else {
+            let values = unbounded
+            return values[key]
+        }
+        let start = version
+        guard let hit = bounded?.entry(for: key) else { return nil }
+        if let index = hit.index {
+            if version == start {
+                bounded?.touch(at: index)
+            } else {
+                // Relocate a surviving key once. Another callback can change
+                // the slots on every comparison.
+                let current = version
+                let positions = bounded?.positions
+                if let slot = positions?[key], version == current { bounded?.touch(at: slot) }
+            }
+        }
+        return hit.value
     }
 
     @usableFromInline
     func store(_ value: Base.Value, for key: Base.Key) {
         if bounded != nil {
+            version &+= 1
             bounded?.insert(value, for: key)
         } else {
             unbounded.updateValue(value, forKey: key)
@@ -46,6 +66,7 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
     /// An active read of this key can finish but cannot refill the cache.
     public func invalidate(_ key: Base.Key) {
         for index in pending.indices where pending[index] == .some(key) { pending[index] = nil }
+        version &+= 1
         if bounded != nil { bounded?.remove(key) } else { unbounded.removeValue(forKey: key) }
     }
 
@@ -53,6 +74,7 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
     /// Only reads started after this call can populate the cache again.
     public func invalidate() {
         for index in pending.indices { pending[index] = nil }
+        version &+= 1
         bounded?.removeAll()
         unbounded.removeAll()
     }
