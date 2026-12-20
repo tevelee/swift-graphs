@@ -112,8 +112,8 @@
                         guard !cancellation.hasRunOut else { return nil }
                         accepted[vertex, default: []].append(vector)
                         observation?.receive(.vertexExamined(vertex))
-                        guard !cancellation.hasRunOut else { return nil }
-                        if vertex == destination {
+                        guard let atGoal = cancellation.checkedRead(vertex == destination) else { return nil }
+                        if atGoal {
                             let path = label.path(from: source, in: history)
                             return ParetoRoute(path: path, costs: project(vector))
                         }

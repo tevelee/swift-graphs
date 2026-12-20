@@ -55,6 +55,32 @@
             }.value
         }
 
+        @Test(arguments: [false, true], [false, true])
+        func cancelledParetoComparison(typed: Bool, optedIn: Bool) async throws {
+            try await Task {
+                let start = Vertex(id: 0)
+                let end = Vertex(id: 1)
+                let input = WeightedGraph<Vertex, UInt> { (start, end, 1) }
+                let goal = Vertex(id: 1) { id in
+                    if id == end.id { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                func routes<G: IncidenceGraph>(in graph: G) -> [[UInt]] where G.VertexDescriptor == Vertex {
+                    if typed {
+                        let strategy = TypedMultiObjectiveDijkstra<G, UInt>.multiObjectiveDijkstra(
+                            initial: 0,
+                            extending: { cost, _ in cost + 1 },
+                            dominates: { $0 <= $1 }
+                        )
+                        return graph.paretoPaths(from: start, to: goal, using: strategy).map { [$0.costs] }
+                    }
+                    return graph.paretoPaths(from: start, to: goal, using: .multiObjectiveDijkstra(minimizing: .unit, .unit)).map(\.costs)
+                }
+                let costs = try optedIn ? routes(in: input.withTaskCancellation { $0 }) : routes(in: input)
+                #expect(Task.isCancelled)
+                #expect(costs == (optedIn ? [] : typed ? [[1]] : [[1, 1]]))
+            }.value
+        }
+
         @Test func cancelledGoalDoesNotPublishAParetoRoute() async {
             await Task {
                 let input = Input {
