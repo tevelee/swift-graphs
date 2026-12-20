@@ -60,6 +60,52 @@ struct CacheRecencyTests {
         func destination(of edge: Key) -> Key? { edge }
     }
 
+    enum Probe: CaseIterable, Sendable { case insertion, hash, comparison }
+
+    @MainActor
+    @Test(arguments: [1, 2, nil] as [Int?], Probe.allCases)
+    func cancellingAKeyProbeDiscardsTheRowAndDegree(capacity: Int?, probe: Probe) async throws {
+        let counter = Counter()
+        let key = Key(id: 0, counter: counter)
+        let rows = Rows()
+
+        func check<G: BinaryIncidenceGraph & BidirectionalGraph & AdjacencyGraph>(
+            _ graph: MemoizedGraph<G>,
+            checked: Bool
+        ) async where G.VertexDescriptor == Key, G.EdgeDescriptor == Key {
+            let reads: [(String, () -> Int)] = [
+                ("outgoingEdges", { graph.outgoingEdges(of: key).count }),
+                ("incomingEdges", { graph.incomingEdges(of: key).count }),
+                ("outDegree", { graph.outDegree(of: key) }),
+                ("inDegree", { graph.inDegree(of: key) }),
+                ("adjacentVertices", { graph.adjacentVertices(of: key).count }),
+                ("leftEdge", { graph.leftEdge(of: key) == nil ? 0 : 1 }),
+            ]
+            for (name, read) in reads {
+                graph.invalidate()
+                rows.reads = []
+                if probe != .insertion { #expect(read() == 1) }
+                await Task { @MainActor in
+                    func cancel() { withUnsafeCurrentTask { $0?.cancel() } }
+                    if probe == .comparison { counter.onCompare = cancel } else { counter.onHash = cancel }
+                    let value = read()
+                    counter.onHash = nil
+                    counter.onCompare = nil
+                    #expect(Task.isCancelled)
+                    #expect(value == (checked ? 0 : 1), "\(name), checked = \(checked)")
+                }.value
+                #expect(read() == 1)
+                #expect(rows.reads == [0])
+            }
+        }
+
+        let checked = try rows.withTaskCancellation { base in
+            capacity.map { base.memoized(capacity: $0) } ?? base.memoized()
+        }
+        await check(checked, checked: true)
+        await check(capacity.map { rows.memoized(capacity: $0) } ?? rows.memoized(), checked: false)
+    }
+
     @Test func aNilVertexKeepsItsPlaceWhenTheSecondVertexArrives() {
         var reads: [Int?] = []
         let graph = LazyIncidenceGraph { (vertex: Int?) -> [Int?] in

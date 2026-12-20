@@ -157,6 +157,15 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             rows[vertex] != nil
         }
 
+        // A key can cancel the task during a hit or while storing a complete
+        // row. Suppress the result for this caller without losing the row.
+        @inlinable @inline(__always)
+        func readRow<Value>(or empty: Value, _ read: (UInt) -> Value) -> Value {
+            guard !cancellation.hasRunOut else { return empty }
+            let value = read(revision)
+            return cancellation.hasRunOut ? empty : value
+        }
+
         // A vertex hash or comparison can invalidate this cache or evict
         // a row. Finish the read from a snapshot. Only refresh a vertex
         // that is still in the recency order after the key callbacks.
@@ -411,10 +420,10 @@ extension MemoizedGraph: IncidenceGraph {
 
     @inlinable
     public func outgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        if cache.cancellation.hasRunOut { return [] }
-        let revision = cache.revision
-        if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
-        return loadOutgoingEdges(of: vertex, revision: revision)
+        cache.readRow(or: []) { revision in
+            if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
+            return loadOutgoingEdges(of: vertex, revision: revision)
+        }
     }
 
     @inlinable
@@ -464,10 +473,10 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
 
     @inlinable
     public func incomingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        if cache.cancellation.hasRunOut { return [] }
-        let revision = cache.revision
-        if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
-        return loadIncomingEdges(of: vertex, revision: revision)
+        cache.readRow(or: []) { revision in
+            if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
+            return loadIncomingEdges(of: vertex, revision: revision)
+        }
     }
 
     @inlinable
@@ -562,9 +571,14 @@ extension MemoizedGraph: AdjacencyGraph {
     /// Each cache retains the row used to derive its neighbors, even if an inner cache later evicts that row.
     @inlinable
     public func adjacentVertices(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor] {
-        if cache.cancellation.hasRunOut { return [] }
-        let revision = cache.revision
-        if let hit = cache.neighbors(of: vertex) { return hit }
+        cache.readRow(or: []) { revision in
+            if let hit = cache.neighbors(of: vertex) { return hit }
+            return loadNeighbors(of: vertex, revision: revision)
+        }
+    }
+
+    @inlinable
+    func loadNeighbors(of vertex: VertexDescriptor, revision: UInt) -> [VertexDescriptor] {
         // Open the base's optional conformance on runtimes predating constrained existential casts.
         func neighbors<G: AdjacencyGraph>(_ graph: G) -> [VertexDescriptor]? {
             guard let query = vertex as? G.VertexDescriptor else { return nil }
@@ -714,10 +728,10 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// traversal. Other graphs can list the positions in a different order.
     @inlinable
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
-        if cache.cancellation.hasRunOut { return (nil, nil) }
-        let revision = cache.revision
-        if let hit = cache.retained(cache.binary, at: vertex) { return hit }
-        return loadBinaryEdges(of: vertex, revision: revision)
+        cache.readRow(or: (nil, nil)) { revision in
+            if let hit = cache.retained(cache.binary, at: vertex) { return hit }
+            return loadBinaryEdges(of: vertex, revision: revision)
+        }
     }
 
     @inlinable
