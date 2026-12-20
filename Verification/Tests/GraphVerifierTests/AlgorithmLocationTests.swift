@@ -9,7 +9,9 @@ struct AlgorithmLocationTests {
     @Test(arguments: [
         ("path/astarAdmissible", "path costs differ", "AStar"),
         ("path/astarUntilAny", "path costs differ", "AStar"),
-        ("path/bidirectional", "wrong vertex endpoints", "BidirectionalDijkstra"),
+        ("path/bidirectional", "wrong vertex endpoints", "BidirectionalPath"),
+        ("path/bidirectional", "path vertex/edge counts disagree", "BidirectionalPath"),
+        ("path/bidirectional", "edge does not join consecutive vertices", "BidirectionalPath"),
         ("path/hierarchy", "incorrect distance", "ContractionHierarchyQuery"),
         ("path/hierarchy", "path costs differ", "ContractionHierarchyPreprocessing"),
         ("path/savedBellmanFord", "saved path accepted a different source", "SingleSourceShortestPath"),
