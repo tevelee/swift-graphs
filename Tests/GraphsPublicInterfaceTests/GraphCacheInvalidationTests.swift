@@ -433,3 +433,34 @@ extension GraphCacheInvalidationTests {
         #expect(graph.incomingEdges(of: 1)[0] !== old)
     }
 }
+
+extension GraphCacheInvalidationTests {
+    private final class Vertex: Hashable {
+        let id: Int
+        var onRelease: (() -> Void)?
+
+        init(_ id: Int) { self.id = id }
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs.id == rhs.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        deinit { onRelease?() }
+    }
+
+    @Test(arguments: [1, 2, 3])
+    func releasingAnEvictedKeyCannotDisplaceAnotherResident(capacity: Int) {
+        var reads: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Vertex) -> [Vertex] in
+            reads.append(vertex.id)
+            return []
+        }.memoized(capacity: capacity)
+
+        do {
+            let first = Vertex(1)
+            first.onRelease = { _ = graph.outgoingEdges(of: Vertex(1)) }
+            _ = graph.outgoingEdges(of: first)
+        }
+        let residents = (2 ... capacity + 1).map(Vertex.init)
+        for vertex in residents { _ = graph.outgoingEdges(of: vertex) }
+        for vertex in residents { _ = graph.outgoingEdges(of: vertex) }
+        #expect(reads == [1] + residents.map(\.id) + [1])
+    }
+}

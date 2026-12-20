@@ -196,13 +196,22 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         ) {
             guard self.revision == revision, !writing else { return }
             writing = true
+            setRow(value, at: vertex, in: path, revision: revision)
+            if self.revision == revision { writing = false }
+        }
+
+        // Called only while a write or an eviction owns this revision.
+        @inlinable @inline(__always)
+        func setRow<Value>(
+            _ value: Value?,
+            at vertex: Base.VertexDescriptor,
+            in path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>,
+            revision: UInt
+        ) {
             var rows: [Base.VertexDescriptor: Value] = [:]
             swap(&rows, &self[keyPath: path])
             rows[vertex] = value
-            if self.revision == revision {
-                swap(&rows, &self[keyPath: path])
-                writing = false
-            }
+            if self.revision == revision { swap(&rows, &self[keyPath: path]) }
         }
 
         @inlinable
@@ -276,18 +285,23 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             guard let capacity, capacity > 0 else { return }
             let revision = self.revision
             writing = true
-            let expired = recordUse(of: vertex, capacity: capacity, revision: revision)
-            guard self.revision == revision else { return }
-            writing = false
-            guard let expired else { return }
+            recordAndEvict(vertex, capacity: capacity, revision: revision)
+            if self.revision == revision { writing = false }
+        }
+
+        // Release the recency index's copy of the key before allowing another
+        // write. Its deinitializer can read the graph even when the row is empty.
+        @inline(never)
+        private func recordAndEvict(_ vertex: Base.VertexDescriptor, capacity: Int, revision: UInt) {
+            guard let expired = recordUse(of: vertex, capacity: capacity, revision: revision),
+                self.revision == revision
+            else { return }
             if incoming.isEmpty, adjacent.isEmpty, binary.isEmpty, pending.isEmpty, interrupted.isEmpty {
                 // A plain outgoing row has no other representation to detach.
-                store(nil, at: expired, in: \.outgoing, revision: revision)
-                return
+                setRow(nil, at: expired, in: \.outgoing, revision: revision)
+            } else {
+                evict(expired, revision: revision)
             }
-            writing = true
-            evict(expired, revision: revision)
-            if self.revision == revision { writing = false }
         }
     }
 
