@@ -34,6 +34,11 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     @usableFromInline
     var _base: Base
 
+    // Replacing the base cannot change its type. Resolve the ordering rule
+    // once instead of testing protocol conformance on every insertion.
+    @usableFromInline
+    let usesBinaryOrder = Base.self is any BinaryEdgeStorage.Type
+
     /// The wrapped storage. Explicit edits rebuild the incidence caches.
     ///
     /// Mutating through this wrapper's edge operations updates caches incrementally.
@@ -69,7 +74,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
                 rows[destination, default: Row()].incoming.updateOrAppend(edge)
             }
         }
-        if Base.self is any BinaryEdgeStorage.Type {
+        if usesBinaryOrder {
             for (source, row) in rows where !row.outgoing.isEmpty {
                 rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
             }
@@ -137,7 +142,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
             removeCachedEdge(removed.edge, from: removed.source, to: removed.destination)
         }
         // Inorder traversal requires left before right, even when the right edge was inserted first.
-        if Base.self is any BinaryEdgeStorage.Type {
+        if usesBinaryOrder {
             rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
         } else {
             rows[source, default: Row()].outgoing.updateOrAppend(insertion.edge)
