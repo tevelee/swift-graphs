@@ -111,6 +111,7 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
         struct Iterator: IteratorProtocol {
             @usableFromInline let steps: Steps
             @usableFromInline var row: Base.OutgoingEdges.Iterator
+            @usableFromInline var finished = false
 
             @inlinable
             init(steps: Steps) {
@@ -123,8 +124,13 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
                 // A checked row protects its own pulls. Even then, destination
                 // lookup and the outer transition can independently cancel.
                 if !steps.cancellation.enabled { return advance(checkIterator: false, checkCallbacks: false) }
-                if steps.needsIteratorChecks { return advance(checkIterator: true, checkCallbacks: true) }
-                return advance(checkIterator: false, checkCallbacks: true)
+                guard !finished else { return nil }
+                let step =
+                    steps.needsIteratorChecks
+                    ? advance(checkIterator: true, checkCallbacks: true)
+                    : advance(checkIterator: false, checkCallbacks: true)
+                if step == nil { finished = true }
+                return step
             }
 
             // Inline the constant flags so ordinary rows pay no per-edge polling cost.
