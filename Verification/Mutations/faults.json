@@ -182,8 +182,18 @@
     "before": "distances[entry.vertex] = nil",
     "after": "if !FAULT { distances[entry.vertex] = nil }",
     "tests": [
-      "GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete",
       "GraphsPublicInterfaceTests.DijkstraLabelReadsTests/rollbackSkipsSupersededOffersForSettledVertices"
+    ]
+  },
+  {
+    "id": "tentative-predecessor",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",
+    "before": "onDiscard(entry.vertex)",
+    "after": "if !FAULT { onDiscard(entry.vertex) }",
+    "tests": [
+      "GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete",
+      "GraphsPublicInterfaceTests.SavedRowCompletionTests/cancellingDijkstraDiscardsPendingLabels"
     ]
   },
   {

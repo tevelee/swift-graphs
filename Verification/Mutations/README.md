@@ -36,6 +36,7 @@ The working tree and the distributed library never contain the switches.
 | Leave forward edges in predecessor order | A chain with several forward steps keeps the edges in travel order. |
 | Prepend a backward edge to the route | Each backward step follows the meeting vertex and connects consecutive vertices. |
 | Publish tentative costs on interruption | Only settled distances and predecessors remain. |
+| Keep a tentative predecessor on interruption | Pending vertices have no incoming edge in the saved row. |
 | Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
 | Keep only the first predecessor on tied longest paths | The critical subgraph includes every optimal edge and counts all tied routes. |
