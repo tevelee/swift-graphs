@@ -28,6 +28,43 @@ import Testing
             }
         }
 
+        private final class Visits {
+            var hashed: Set<Int> = []
+        }
+
+        private struct Stop: Hashable {
+            let id: Int
+            let visits: Visits
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                visits.hashed.insert(id)
+                hasher.combine(id)
+            }
+        }
+
+        @Test(arguments: [16, 64, 256], [false, true])
+        func separateRoundedCostsPreserveUpwardQueries(length: Int, mixed: Bool) {
+            let visits = Visits()
+            func stop(_ id: Int) -> Stop { Stop(id: id, visits: visits) }
+            let graph = WeightedGraph<Stop, Double> {
+                for i in 0 ..< length { (stop(i), stop(i + 1), 0.25) }
+                if mixed {
+                    (stop(-1), stop(-2), Double(1 << 53))
+                    (stop(-2), stop(-3), 1)
+                }
+            }
+            // Contract from the center out. Only the endpoints and their
+            // immediate neighbors are needed for a distance-only query.
+            let hierarchy = graph.contractionHierarchy(
+                weight: .nonnegative(.value),
+                vertexRank: { abs(2 * $0.id - length) }
+            )
+            visits.hashed.removeAll()
+            #expect(hierarchy.shortestDistance(from: stop(0), to: stop(length)) == Double(length) / 4)
+            #expect(visits.hashed.count <= 4)
+        }
+
         @Test func currentSnapshotsReuseShortcutCosts() {
             let graph = WeightedGraph<Int, UInt> {
                 (0, 1, 1)
