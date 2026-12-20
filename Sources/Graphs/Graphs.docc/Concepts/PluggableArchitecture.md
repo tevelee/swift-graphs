@@ -30,10 +30,10 @@ Swift Graphs uses generics to allow component substitution:
 
 ```swift
 struct StorageBackedAdjacencyList<
-    VertexStore: VertexStorage,              // Pluggable ✅
-    EdgeStore: EdgeStorage,                   // Pluggable ✅
-    VertexPropertyStore: MutablePropertyMap,  // Pluggable ✅
-    EdgePropertyStore: MutablePropertyMap     // Pluggable ✅
+    VertexStore: VertexStorage,
+    EdgeStore: EdgeStorage<VertexStore.Vertex>,
+    VertexPropertyStore: MutablePropertyMap<VertexStore.Vertex, VertexPropertyValues>,
+    EdgePropertyStore: MutablePropertyMap<EdgeStore.Edge, EdgePropertyValues>
 >
 ```
 
@@ -97,7 +97,7 @@ struct OrderedVertexStorage: VertexStorage {
 The `EdgeStorage` protocol defines how edges are stored:
 
 ```swift
-protocol EdgeStorage {
+protocol EdgeStorage<Vertex> {
     associatedtype Vertex: Hashable
     associatedtype Edge: Hashable
     associatedtype Edges: Sequence<Edge>

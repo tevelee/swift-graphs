@@ -10,9 +10,9 @@ counterpart is generic over storage:
 ```swift
 public struct StorageBackedAdjacencyList<
     VertexStore: VertexStorage,
-    EdgeStore: EdgeStorage,
-    VertexPropertyStore: MutablePropertyMap,
-    EdgePropertyStore: MutablePropertyMap
+    EdgeStore: EdgeStorage<VertexStore.Vertex>,
+    VertexPropertyStore: MutablePropertyMap<VertexStore.Vertex, VertexPropertyValues>,
+    EdgePropertyStore: MutablePropertyMap<EdgeStore.Edge, EdgePropertyValues>
 >
 ```
 

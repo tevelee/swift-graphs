@@ -52,7 +52,7 @@ struct EdgeStorageCompositionTests {
     }
 
     @Test func cachedAndUncachedClientStoresPreserveOrderAndReusedDescriptors() throws {
-        func exercise<S: EdgeStorage>(_ storage: S) throws where S.Vertex == OrderedVertexStorage.Vertex, S.Edge == Int {
+        func exercise<S: EdgeStorage<OrderedVertexStorage.Vertex>>(_ storage: S) throws where S.Edge == Int {
             var graph = StorageBackedAdjacencyList(edgeStorage: storage)
             let a = graph.addVertex()
             let b = graph.addVertex()
