@@ -432,6 +432,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             guard !cancellation.hasRunOut else { return }
 
             var currentDiscovery = discoveries.vertices[current]!
+            guard !cancellation.hasRunOut else { return }
             let nextDepth = currentDiscovery.depth + 1
             func scan(_ edges: some Sequence<Edge>) {
                 for edge in edges {
@@ -442,9 +443,11 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                     guard let destination = graph.destination(of: edge) else { continue }
 
                     guard !cancellation.hasRunOut else { return }
-                    let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
+                    let discovery = discoveries.vertices[destination]
+                    guard !cancellation.hasRunOut else { return }
+                    let destinationColor: Color = discovery?.color ?? .white
 
-                    if destinationColor == .white || (recordingTies && discoveries.vertices[destination]?.depth == nextDepth) {
+                    if destinationColor == .white || (recordingTies && discovery?.depth == nextDepth) {
                         let allowed =
                             shouldTraverse?(
                                 .init(
@@ -462,7 +465,9 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                         case .white:
                             // Tree edge - first time discovering this vertex
                             recordDiscovery(destination, from: origin)
+                            guard !cancellation.hasRunOut else { return }
                             discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.vertexDiscovered(destination))
                             guard !cancellation.hasRunOut else { return }
                             queue.enqueue(destination)
@@ -492,6 +497,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             guard !cancellation.hasRunOut else { return }
             currentDiscovery.color = .black
             discoveries.vertices[current] = currentDiscovery
+            guard !cancellation.hasRunOut else { return }
             observation?.receive(.vertexFinished(current))
 
         }

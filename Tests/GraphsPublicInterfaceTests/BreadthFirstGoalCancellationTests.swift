@@ -119,3 +119,38 @@ extension BreadthFirstGoalCancellationTests {
         }.value
     }
 }
+
+extension BreadthFirstGoalCancellationTests {
+    private final class Vertex: Hashable {
+        var onHash: (() -> Void)?
+
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(ObjectIdentifier(self))
+            onHash?()
+        }
+    }
+
+    @Test func cancelledColorLookupSkipsTraversalPolicy() async throws {
+        try await Task {
+            let source = Vertex()
+            let target = Vertex()
+            let input = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(source, target)])
+            let graph = try input.withTaskCancellation { $0 }
+            var traversals = 0
+            let distance = graph.shortestDistance(
+                from: source,
+                to: target,
+                using: .bfs().allowingTraversal { _, _ in
+                    traversals += 1
+                    return true
+                }.observing(.edgeExamined) { _ in
+                    target.onHash = { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            )
+            #expect(Task.isCancelled && distance == nil)
+            #expect(traversals == 0)
+        }.value
+    }
+}
