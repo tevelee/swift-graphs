@@ -34,8 +34,10 @@ extension BidirectionalGraph {
 extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// Restricts the unchanged graph to saved optimal predecessors leading to this destination.
     /// Returns nil for incomplete results, an unreachable target, or a predecessor edge
-    /// that cannot be resolved as incoming to its recorded vertex. Runs in linear time
-    /// in the visited region without enumerating paths. Zero-cost cycles remain
+    /// that cannot be resolved as incoming to its recorded vertex. Cancellation
+    /// through a cancellable graph also returns nil. Construction takes linear time
+    /// in the visited region and checks each saved predecessor edge there once
+    /// without enumerating paths. Zero-cost cycles remain
     /// visible except at the source, which has no saved incoming edges. The view
     /// may include edges that occur only on walks with repeated vertices.
     ///
@@ -44,20 +46,21 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// input between directions, the result also preserves its incoming order.
     /// For manually constructed results the original graph must supply those inputs.
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
-        guard isComplete, case .finite = distances[destination] else { return nil }
+        let cancellation = GraphCancellation(G.self)
+        guard isComplete, !cancellation.hasRunOut, case .finite = distances[destination], !cancellation.hasRunOut else { return nil }
         var vertices: Set<Vertex> = [destination]
         var edges = Set<Edge>()
-        let cancellation = GraphCancellation(G.self)
         var pending = [destination]
         while let vertex = pending.popLast() {
             if cancellation.hasRunOut { return nil }
             for edge in predecessors[vertex] ?? [] {
                 guard let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation) else { return nil }
                 edges.insert(edge)
+                guard !cancellation.hasRunOut else { return nil }
                 if vertices.insert(parent).inserted { pending.append(parent) }
             }
         }
-        guard vertices.contains(source) else { return nil }
+        guard cancellation.checkedRead(vertices.contains(source)) == true else { return nil }
         var view = FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
         if let listing {
             let inputs = FilteredGraphView<G>.Inputs()
