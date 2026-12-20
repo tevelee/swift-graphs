@@ -97,11 +97,7 @@ extension KeyedGraph {
         get { storage[key]?.value }
         set {
             guard let newValue else { return remove(vertex: key) }
-            if storage[key] == nil {
-                storage[key] = Vertex(value: newValue)
-            } else {
-                storage[key]?.value = newValue
-            }
+            storage[key, default: Vertex(value: newValue)].value = newValue
         }
     }
 
@@ -149,11 +145,13 @@ extension KeyedGraph {
     @discardableResult
     @inlinable
     public mutating func addEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key>? {
-        guard contains(vertex: source), contains(vertex: destination) else { return nil }
+        guard let sourceIndex = storage.index(forKey: source),
+            let destinationIndex = storage.index(forKey: destination)
+        else { return nil }
         let edge = KeyedEdge(source: source, destination: destination, id: nextEdgeID)
         nextEdgeID += 1
-        storage[source]?.outgoing.append(edge)
-        storage[destination]?.incoming.append(edge)
+        storage.values[sourceIndex].outgoing.append(edge)
+        storage.values[destinationIndex].incoming.append(edge)
         edgeValues[edge] = value
         return edge
     }
