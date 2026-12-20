@@ -75,6 +75,18 @@ func registerConnectivityBenchmarks() {
         }
     }
 
+    for (name, target) in [("ring", 0), ("triangle", 9_997), ("path", -1)] {
+        Benchmark("Connectivity/FindCycle/\(name)-10k") { benchmark in
+            var arcs = (1 ..< 10_000).map { ($0 - 1, $0) }
+            if target >= 0 { arcs.append((9_999, target)) }
+            let graph = InlineGraph(edges: arcs)
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                blackHole(graph.findCycle())
+            }
+        }
+    }
+
     Benchmark("Connectivity/EulerianCycle/ring-10k") { benchmark in
         var graph = BenchGraph()
         let vertices = (0 ..< 10_000).map { _ in graph.addVertex() }

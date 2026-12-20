@@ -27,12 +27,20 @@
                 }
             }
             guard let closing, let start = active.lastIndex(where: { $0.vertex == closing.target }) else { return nil }
-            return Path(
-                source: closing.target,
-                destination: closing.target,
-                vertices: active[start...].map(\.vertex) + [closing.target],
-                edges: active[(start + 1)...].compactMap(\.edge) + [closing.edge]
-            )
+            let length = active.count - start
+            var vertices: [VertexDescriptor] = []
+            var edges: [EdgeDescriptor] = []
+            vertices.reserveCapacity(length + 1)
+            edges.reserveCapacity(length)
+            vertices.append(active[start].vertex)
+            // The edge entering the first vertex belongs to the prefix, not the cycle.
+            for step in active[(start + 1)...] {
+                vertices.append(step.vertex)
+                if let edge = step.edge { edges.append(edge) }
+            }
+            vertices.append(closing.target)
+            edges.append(closing.edge)
+            return Path(source: closing.target, destination: closing.target, vertices: vertices, edges: edges)
         }
     }
 #endif
