@@ -124,6 +124,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
+| `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
@@ -146,6 +147,24 @@ vertices into 1, 100 or 10,000 equal groups. Setup builds the nested arrays
 and checks every membership separately from the timed construction. Compare
 allocation counts across the cases to spot costs that grow with the number
 of groups even when the number of vertices stays fixed.
+
+### Breadth-first goal queries
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'BFSGoals/.*'
+```
+
+Each query follows a chain of 4,000 steps. One or eight parallel edges
+connect consecutive vertices. Extra edges increase the number of repeated
+lookups while the shortest distance stays fixed. The discovery case stops
+at the first edge reaching the goal. The observed case examines the goal
+and counts all 4,001 visits.
+
+Ordinary and cancellable queries both run inside a task. No case requests
+cancellation. Compare the same mode and edge count across revisions to
+measure the cost of checking for interruption. Each sample verifies the
+distance and the expected observer count after timing.
 
 ### State expansion
 
