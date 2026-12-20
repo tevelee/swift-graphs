@@ -71,3 +71,42 @@ extension EdgeListGraph {
         Edges.self is any Collection.Type || Edges.self is any RepeatableEdges.Type
     }
 }
+
+// An array already holds the whole row. Retain it once, even when the
+// producer is single-pass, and evaluate predicates only up to the match.
+@usableFromInline
+protocol ArrayRowFilter: IncidenceGraph where VertexDescriptor: Hashable {
+    func arrayReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
+}
+
+extension FilteredGraphView: ArrayRowFilter where VertexDescriptor: Hashable, Base.OutgoingEdges == [Base.EdgeDescriptor] {
+    @usableFromInline
+    func orderedInput(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        materializesOrderedRows(Base.self) ? directedRowReader(base, at: vertex) : nil
+    }
+
+    @inlinable
+    func arrayReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        guard inputs == nil, !cancellation.enabled else { return nil }
+        var view = self
+        view.inputs = Inputs()
+        if let read = orderedInput(at: vertex) {
+            // Preserve the reader across a cancelled sort and retry.
+            view.inputs?.prefix = { _, _, policy in
+                let row = read(false, policy)
+                return { index in index < row.count ? row[index] : nil }
+            }
+        } else {
+            var saved: [EdgeDescriptor]?
+            view.inputs?.prefix = { vertex, _, _ in
+                let row = saved ?? base.outgoingEdges(of: vertex)
+                saved = row
+                return { index in index < row.count ? row[index] : nil }
+            }
+        }
+        return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
+            if cancellation.enabled { return Array(view.checkedView().outgoingEdges(of: vertex)) }
+            return Array(view.outgoingEdges(of: vertex))
+        }
+    }
+}
