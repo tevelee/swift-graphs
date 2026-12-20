@@ -16,9 +16,11 @@
 
             // Forward half: source → meetingVertex
             buildForwardEdges(to: meetingVertex, from: source, pred: fwdPred, into: &edges)
+            guard !input.cancellation.hasRunOut else { return nil }
 
             // Backward half: meetingVertex → destination
             buildBackwardEdges(from: meetingVertex, to: destination, pred: bwdPred, into: &edges)
+            guard !input.cancellation.hasRunOut else { return nil }
 
             // The two upward searches can overlap inside unpacked shortcuts.
             // Any loop on a shortest nonnegative route has zero cost.
@@ -26,11 +28,13 @@
             var positions = [source: 0]
             var route: [Edge] = []
             for offset in edges {
+                guard !input.cancellation.hasRunOut else { return nil }
                 let arc = input.arcs[offset]
                 guard arc.source == vertices.last, !input.cancellation.hasRunOut else { return nil }
                 let next = arc.target
                 if let index = positions[next] {
                     while route.count > index {
+                        guard !input.cancellation.hasRunOut else { return nil }
                         positions[vertices.removeLast()] = nil
                         route.removeLast()
                     }
@@ -40,7 +44,8 @@
                     route.append(arc.edge)
                 }
             }
-            guard vertices.last == destination else { return nil }
+            // Descriptor equality itself can cancel the current task.
+            guard !input.cancellation.hasRunOut, vertices.last == destination, !input.cancellation.hasRunOut else { return nil }
             return Path(source: source, destination: destination, vertices: vertices, edges: route)
         }
 
@@ -56,8 +61,8 @@
             // Collect the forward chain by walking back from meetingVertex to source
             var chain: [CHEdge] = []
             var v = current
-            while v != source {
-                guard let chEdge = pred[v] else { break }
+            while !input.cancellation.hasRunOut, v != source {
+                guard !input.cancellation.hasRunOut, let chEdge = pred[v] else { return }
                 chain.append(chEdge)
                 switch chEdge {
                     case .original(let e):
@@ -68,6 +73,7 @@
             }
             // Reverse chain to get source→meetingVertex order, then unpack each
             for chEdge in chain.reversed() {
+                guard !input.cancellation.hasRunOut else { return }
                 switch chEdge {
                     case .original(let e):
                         result.append(e)
@@ -87,8 +93,8 @@
             into result: inout [Int]
         ) {
             var v = current
-            while v != destination {
-                guard let chEdge = pred[v] else { break }
+            while !input.cancellation.hasRunOut, v != destination {
+                guard !input.cancellation.hasRunOut, let chEdge = pred[v] else { return }
                 switch chEdge {
                     case .original(let e):
                         result.append(e)

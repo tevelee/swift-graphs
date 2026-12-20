@@ -168,10 +168,13 @@
 
             func cheapestArc(from source: Vertex, to target: Vertex) -> Int? {
                 var best: Int?
-                for i in outgoing[source, default: []] where arcs[i].target == target {
+                guard !cancellation.hasRunOut else { return nil }
+                for i in outgoing[source, default: []] {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard arcs[i].target == target, !cancellation.hasRunOut else { continue }
                     if best.map({ arcs[i].cost < arcs[$0].cost }) ?? true { best = i }
                 }
-                return best
+                return cancellation.hasRunOut ? nil : best
             }
         }
 

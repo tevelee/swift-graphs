@@ -36,9 +36,11 @@
         ///   for the forward fallback, up to all original outgoing arcs. Each
         ///   improvement adds a priority queue entry. Unpacking also scans the stored
         ///   outgoing rows to choose the cheapest original edges for shortcut segments.
-        /// - Returns: The shortest path in terms of original graph edges, or `nil` if unreachable.
+        /// - Returns: The shortest path in terms of original graph edges, or `nil` if unreachable or cancelled.
         public func shortestPath(from source: Vertex, to destination: Vertex) -> Path<Vertex, Edge>? {
+            guard !input.cancellation.hasRunOut else { return nil }
             guard source != destination else {
+                guard !input.cancellation.hasRunOut else { return nil }
                 return Path(source: source, destination: destination, vertices: [source], edges: [])
             }
 
@@ -59,9 +61,14 @@
         /// Faster than `shortestPath(from:to:)` when only the distance is needed: skips predecessor
         /// map allocation and shortcut unpacking.
         ///
-        /// - Returns: The minimum cost, or `nil` if `destination` is unreachable from `source`.
+        /// - Returns: The minimum cost, or `nil` if unreachable or cancelled.
         public func shortestDistance(from source: Vertex, to destination: Vertex) -> Weight? {
-            guard source != destination else { return Weight.zero }
+            guard !input.cancellation.hasRunOut else { return nil }
+            guard source != destination else {
+                guard !input.cancellation.hasRunOut else { return nil }
+                let zero = Weight.zero
+                return input.cancellation.hasRunOut ? nil : zero
+            }
 
             var forward: [Vertex: CHEdge]?
             var backward: [Vertex: CHEdge]?
@@ -76,7 +83,9 @@
             forward: inout [Vertex: CHEdge]?,
             backward: inout [Vertex: CHEdge]?
         ) -> (vertex: Vertex, cost: Weight)? {
+            guard !input.cancellation.hasRunOut else { return nil }
             let forwardOnly = input.requiresForward(from: source)
+            guard !input.cancellation.hasRunOut else { return nil }
             var forwardCosts = [source: Weight.zero]
             var backwardCosts = [destination: Weight.zero]
             var queue = PriorityQueue<CHQueryItem>()
@@ -87,21 +96,23 @@
             var best: (vertex: Vertex, cost: Weight)?
 
             while !input.cancellation.hasRunOut, let item = queue.dequeue() {
+                guard !input.cancellation.hasRunOut else { return nil }
                 if let best, item.cost >= best.cost { break }
                 let vertex = item.vertex
                 // Only strict improvements enter the queue, so discarding stale entries
                 // settles each vertex at most once in each direction.
                 let current = item.isForward ? forwardCosts[vertex] : backwardCosts[vertex]
-                guard current == item.cost else { continue }
+                guard current == item.cost, !input.cancellation.hasRunOut else { continue }
                 if forwardOnly, vertex == destination {
                     return input.cancellation.hasRunOut ? nil : (vertex, item.cost)
                 }
                 let other = item.isForward ? backwardCosts[vertex] : forwardCosts[vertex]
-                if let other, case .finite(let total) = Cost.finite(item.cost).addingNonnegative(other),
-                    best.map({ total < $0.cost }) ?? true
+                if let other, !input.cancellation.hasRunOut, case .finite(let total) = Cost.finite(item.cost).addingNonnegative(other),
+                    !input.cancellation.hasRunOut, best.map({ total < $0.cost }) ?? true
                 {
                     best = (vertex, total)
                 }
+                guard !input.cancellation.hasRunOut else { return nil }
                 if item.isForward {
                     expand(item, forwardOnly: forwardOnly, costs: &forwardCosts, predecessors: &forward, queue: &queue)
                 } else {
@@ -122,30 +133,39 @@
             let level = forwardOnly ? nil : vertexLevel[vertex, default: -1]
             func relax(_ next: Vertex, weight: @autoclosure () -> Weight, edge: @autoclosure () -> CHEdge) {
                 if let level, vertexLevel[next, default: -1] <= level { return }
-                guard
+                guard !input.cancellation.hasRunOut,
                     case .finite(let cost) = Cost.finite(item.cost).addingNonnegative(weight()),
-                    costs[next].map({ cost < $0 }) ?? true
+                    !input.cancellation.hasRunOut, costs[next].map({ cost < $0 }) ?? true,
+                    !input.cancellation.hasRunOut
                 else { return }
                 costs[next] = cost
+                guard !input.cancellation.hasRunOut else { return }
                 predecessors?[next] = edge()
+                guard !input.cancellation.hasRunOut else { return }
                 queue.enqueue(.init(cost: cost, vertex: next, isForward: item.isForward))
             }
 
+            guard !input.cancellation.hasRunOut else { return }
             if item.isForward {
                 for index in input.outgoing[vertex, default: []] {
+                    guard !input.cancellation.hasRunOut else { return }
                     let arc = input.arcs[index]
                     relax(arc.target, weight: arc.cost, edge: .original(index))
                 }
-                guard !forwardOnly else { return }
+                guard !forwardOnly, !input.cancellation.hasRunOut else { return }
                 for shortcut in shortcuts[vertex, default: []] {
+                    guard !input.cancellation.hasRunOut else { return }
                     relax(shortcut.target, weight: shortcut.weight, edge: .shortcut(from: vertex, shortcut))
                 }
             } else {
                 for index in input.incoming[vertex, default: []] {
+                    guard !input.cancellation.hasRunOut else { return }
                     let arc = input.arcs[index]
                     relax(arc.source, weight: arc.cost, edge: .original(index))
                 }
+                guard !input.cancellation.hasRunOut else { return }
                 for shortcut in shortcutsByTarget[vertex, default: []] {
+                    guard !input.cancellation.hasRunOut else { return }
                     relax(
                         shortcut.source,
                         weight: shortcut.weight,
