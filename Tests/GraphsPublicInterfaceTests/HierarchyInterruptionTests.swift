@@ -52,6 +52,7 @@
             var keepShortcutProbes = false
             var interruptAddition = false
             var interruptComparison = false
+            var minimumComparedAmount = 0
         }
 
         private struct Toll: AdditiveArithmetic, Comparable {
@@ -61,7 +62,7 @@
             static var zero: Self { Self(amount: 0, probe: nil) }
             static func == (lhs: Self, rhs: Self) -> Bool { lhs.amount == rhs.amount }
             static func < (lhs: Self, rhs: Self) -> Bool {
-                if let probe = lhs.probe, rhs.probe != nil, probe.interruptComparison {
+                if let probe = lhs.probe, rhs.probe != nil, probe.interruptComparison, lhs.amount >= probe.minimumComparedAmount {
                     probe.comparisons += 1
                     withUnsafeCurrentTask { $0?.cancel() }
                 }
@@ -78,6 +79,60 @@
             static func - (lhs: Self, rhs: Self) -> Self {
                 Self(amount: lhs.amount - rhs.amount, probe: nil)
             }
+        }
+
+        @Test func ordinaryPreparationFinishesWhenShortcutPricingCancelsTheTask() async {
+            await Task {
+                let graph = WeightedGraph<Int, Int> {
+                    (0, 1, 1)
+                    (1, 2, 1)
+                    (0, 2, 3)
+                }
+                let probe = Probe()
+                probe.interruptAddition = true
+                let hierarchy = graph.contractionHierarchy(
+                    weight: .init { edge, _ in Nonnegative(Toll(amount: graph[edge], probe: probe)) },
+                    vertexRank: { $0 == 1 ? -1 : $0 }
+                )
+                #expect(Task.isCancelled)
+                #expect(hierarchy.shortestPath(from: 0, to: 2)?.vertices == [0, 1, 2])
+                #expect(hierarchy.shortestDistance(from: 0, to: 2)?.amount == 2)
+            }.value
+        }
+
+        enum PreparationStep: CaseIterable {
+            case parallelEdges, shortcutCost, witnessBound, witnessRow
+        }
+
+        @Test(arguments: PreparationStep.allCases, [false, true])
+        func stopDuringPreparation(step: PreparationStep, automatic: Bool) async throws {
+            try await Task {
+                // Score vertex 1 first. In the witness case the alternative
+                // edges leave 0 directly and never pass through 1.
+                let graph = WeightedGraph<Int, Int>(vertices: [1, 0]) {
+                    if step == .witnessRow { (1, 2, 1) }
+                    (0, 1, 1)
+                    for i in 2 ... 65 {
+                        (step == .witnessRow ? 0 : 1, step == .parallelEdges ? 2 : i, 1)
+                    }
+                }
+                let probe = Probe()
+                probe.interruptAddition = step == .shortcutCost || step == .witnessRow
+                probe.interruptComparison = !probe.interruptAddition
+                probe.keepShortcutProbes = step == .witnessBound
+                probe.minimumComparedAmount = step == .witnessBound ? 2 : 1
+                let view = try graph.withTaskCancellation { $0 }
+                let rank: ((Int) -> Int)? = automatic ? nil : { $0 == 1 ? -1 : $0 }
+                _ = view.contractionHierarchy(
+                    weight: .init { edge, _ in
+                        let observed = step != .witnessRow || graph.source(of: edge) == 0 && graph.destination(of: edge) != 1
+                        return Nonnegative(Toll(amount: 1, probe: observed ? probe : nil))
+                    },
+                    vertexRank: rank
+                )
+                #expect(Task.isCancelled)
+                #expect(probe.additions + probe.comparisons == 1)
+            }.value
         }
 
         @Test(arguments: [false, true], [false, true])

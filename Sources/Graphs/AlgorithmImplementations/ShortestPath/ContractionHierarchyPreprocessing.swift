@@ -211,7 +211,7 @@
         /// - Returns: A dictionary mapping each reachable target to its cost from `source`.
         static func witnessSearch(
             from source: Vertex,
-            to targets: Set<Vertex>,
+            to targets: some Collection<Vertex>,
             excluding excluded: Vertex,
             vertexLevel: [Vertex: Int] = [:],
             maxCost: Weight,
@@ -219,23 +219,25 @@
             in input: Input,
             additionalEdges: [Vertex: [Shortcut]]
         ) -> [Vertex: Weight] {
-            guard !targets.isEmpty else { return [:] }
+            let cancellation = input.cancellation
+            guard !cancellation.hasRunOut, !targets.isEmpty else { return [:] }
 
             var fewestHops: [Vertex: Int] = [:]
             var queue = PriorityQueue<WitnessItem>()
             queue.enqueue(WitnessItem(cost: Weight.zero, vertex: source, hops: 0))
             var found: [Vertex: Weight] = [:]
 
-            while !input.cancellation.hasRunOut, let item = queue.dequeue() {
+            while !cancellation.hasRunOut, let item = queue.dequeue() {
                 let v = item.vertex
                 let d = item.cost
 
-                guard v != excluded, vertexLevel[v] == nil else { continue }
+                guard !cancellation.hasRunOut, v != excluded, vertexLevel[v] == nil else { continue }
                 // The queue visits prefixes in cost order. A later one can still
                 // improve a witness if it leaves more hops for the suffix.
-                guard d <= maxCost, item.hops < fewestHops[v, default: .max] else { continue }
+                guard !cancellation.hasRunOut, d <= maxCost, !cancellation.hasRunOut, item.hops < fewestHops[v, default: .max] else { continue }
                 fewestHops[v] = item.hops
 
+                guard !cancellation.hasRunOut else { return [:] }
                 if targets.contains(v) && found[v] == nil {
                     found[v] = d
                     if found.count == targets.count { break }
@@ -245,34 +247,45 @@
 
                 let hops = item.hops + 1
                 func enqueue(_ next: Vertex, cost: @autoclosure () -> Weight) {
-                    guard next != excluded, vertexLevel[next] == nil, hops < fewestHops[next, default: .max],
-                        case .finite(let total) = Cost.finite(d).addingNonnegative(cost()), total <= maxCost
+                    guard next != excluded, vertexLevel[next] == nil, hops < fewestHops[next, default: .max], !cancellation.hasRunOut,
+                        case .finite(let total) = Cost.finite(d).addingNonnegative(cost()), !cancellation.hasRunOut, total <= maxCost, !cancellation.hasRunOut
                     else { return }
                     queue.enqueue(.init(cost: total, vertex: next, hops: hops))
                 }
-                for index in input.outgoing[v, default: []] {
+                cancellation.forEach(input.outgoing[v, default: []]) { index in
                     let arc = input.arcs[index]
                     enqueue(arc.target, cost: arc.cost)
                 }
-                for shortcut in additionalEdges[v, default: []] {
+                cancellation.forEach(additionalEdges[v, default: []]) { shortcut in
                     enqueue(shortcut.target, cost: shortcut.weight)
                 }
             }
 
-            return found
+            return cancellation.hasRunOut ? [:] : found
         }
 
         // MARK: - Preprocessing Internals
 
         // A shortcut and its witness bound must both fit in the distance type.
-        private static func shortcutCosts(from source: Vertex, incoming: Weight, successors: [Vertex: Weight]) -> [Vertex: Weight] {
+        private static func shortcutCosts(
+            from source: Vertex,
+            incoming: Weight,
+            successors: [Vertex: Weight],
+            cancellation: GraphCancellation
+        ) -> (costs: [Vertex: Weight], maximum: Weight)? {
             var costs: [Vertex: Weight] = [:]
-            for (target, outgoing) in successors where target != source {
-                if case .finite(let cost) = Cost.finite(incoming).addingNonnegative(outgoing) {
-                    costs[target] = cost
-                }
+            var maximum: Weight?
+            cancellation.forEach(successors) { target, outgoing in
+                guard target != source, !cancellation.hasRunOut,
+                    case .finite(let cost) = Cost.finite(incoming).addingNonnegative(outgoing),
+                    !cancellation.hasRunOut
+                else { return }
+                if maximum.map({ $0 < cost }) ?? true { maximum = cost }
+                guard !cancellation.hasRunOut else { return }
+                costs[target] = cost
             }
-            return costs
+            guard !cancellation.hasRunOut, let maximum else { return nil }
+            return (costs, maximum)
         }
 
         /// Mutable only while choosing the contraction order and adding shortcuts.
@@ -296,12 +309,15 @@
 
                 // No witness search for this vertex can see another candidate from the same batch.
                 for (source, shortcut) in pending {
+                    guard !input.cancellation.hasRunOut else { return nil }
                     let key = Pair(source, shortcut.target)
-                    if let existing = shortcutLookup[key], existing.weight <= shortcut.weight { continue }
+                    if let existing = shortcutLookup[key], !input.cancellation.hasRunOut, existing.weight <= shortcut.weight { continue }
+                    guard !input.cancellation.hasRunOut else { return nil }
                     shortcuts[source, default: []].append(shortcut)
                     shortcutLookup[key] = shortcut
                     shortcutsByTarget[shortcut.target, default: []].append(IncomingShortcut(source: source, weight: shortcut.weight, via: vertex))
                 }
+                guard !input.cancellation.hasRunOut else { return nil }
                 vertexLevel[vertex] = vertexLevel.count
                 return nil
             }
@@ -310,35 +326,49 @@
             // Initial queue scoring counts candidates without retaining them.
             // At contraction time, keep the same candidates for insertion.
             func evaluateContraction(of v: Vertex, requiredShortcut: (Vertex, Shortcut) -> Void = { _, _ in }) -> Int {
-                var predMap: [Vertex: Weight] = [:]
-                for index in input.incoming[v, default: []] {
-                    let arc = input.arcs[index]
-                    guard vertexLevel[arc.source] == nil else { continue }
-                    predMap[arc.source] = min(predMap[arc.source] ?? arc.cost, arc.cost)
+                let cancellation = input.cancellation
+                func record(_ neighbor: Vertex, _ cost: Weight, in costs: inout [Vertex: Weight]) {
+                    guard vertexLevel[neighbor] == nil, !cancellation.hasRunOut else { return }
+                    if let previous = costs[neighbor] {
+                        guard !cancellation.hasRunOut, cost < previous else { return }
+                    }
+                    guard !cancellation.hasRunOut else { return }
+                    costs[neighbor] = cost
                 }
-                for sc in shortcutsByTarget[v, default: []] {
-                    guard vertexLevel[sc.source] == nil else { continue }
-                    predMap[sc.source] = predMap[sc.source].map { Swift.min($0, sc.weight) } ?? sc.weight
+
+                var predMap: [Vertex: Weight] = [:]
+                cancellation.forEach(input.incoming[v, default: []]) { index in
+                    let arc = input.arcs[index]
+                    record(arc.source, arc.cost, in: &predMap)
+                }
+                cancellation.forEach(shortcutsByTarget[v, default: []]) { shortcut in
+                    record(shortcut.source, shortcut.weight, in: &predMap)
                 }
 
                 var succMap: [Vertex: Weight] = [:]
-                for index in input.outgoing[v, default: []] {
+                cancellation.forEach(input.outgoing[v, default: []]) { index in
                     let arc = input.arcs[index]
-                    guard vertexLevel[arc.target] == nil else { continue }
-                    succMap[arc.target] = min(succMap[arc.target] ?? arc.cost, arc.cost)
+                    record(arc.target, arc.cost, in: &succMap)
                 }
-                for sc in shortcuts[v, default: []] {
-                    guard vertexLevel[sc.target] == nil else { continue }
-                    succMap[sc.target] = succMap[sc.target].map { Swift.min($0, sc.weight) } ?? sc.weight
+                cancellation.forEach(shortcuts[v, default: []]) { shortcut in
+                    record(shortcut.target, shortcut.weight, in: &succMap)
                 }
 
                 var shortcutsAdded = 0
-                for (u, uvWeight) in predMap {
-                    let candidates = shortcutCosts(from: u, incoming: uvWeight, successors: succMap)
-                    guard let maxCost = candidates.values.max() else { continue }
+                cancellation.forEach(predMap) { u, uvWeight in
+                    guard
+                        let (candidates, maxCost) = shortcutCosts(
+                            from: u,
+                            incoming: uvWeight,
+                            successors: succMap,
+                            cancellation: cancellation
+                        )
+                    else { return }
+                    // The dictionary keys already support membership checks.
+                    // Avoid rehashing a full target set before the first witness.
                     let witnesses = witnessSearch(
                         from: u,
-                        to: Set(candidates.keys),
+                        to: candidates.keys,
                         excluding: v,
                         vertexLevel: vertexLevel,
                         maxCost: maxCost,
@@ -346,9 +376,9 @@
                         in: input,
                         additionalEdges: shortcuts
                     )
-                    for (w, shortcutCost) in candidates {
+                    cancellation.forEach(candidates) { w, shortcutCost in
                         let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
-                        guard !witnessed else { continue }
+                        guard !witnessed, !cancellation.hasRunOut else { return }
                         shortcutsAdded += 1
                         requiredShortcut(u, Shortcut(target: w, weight: shortcutCost, via: v))
                     }
@@ -395,6 +425,7 @@
                 for v in input.vertices {
                     guard !input.cancellation.hasRunOut else { break }
                     let imp = preparation.evaluateContraction(of: v)
+                    guard !input.cancellation.hasRunOut else { break }
                     queue.enqueue(ImportanceEntry(importance: imp, vertex: v))
                 }
 
