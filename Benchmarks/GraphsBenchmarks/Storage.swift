@@ -178,7 +178,7 @@ private func registerIncidenceBenchmarks() {
         registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
     }
 
-    Benchmark("Storage/CacheInOutEdges/binary/parents=8192") { benchmark, store in
+    Benchmark("Storage/CacheInOutEdges/binary/parents=8192") { (benchmark: Benchmark, store: BinaryEdgeStore<Int>) in
         benchmark.startMeasurement()
         let cached = store.cacheInOutEdges()
         benchmark.stopMeasurement()
