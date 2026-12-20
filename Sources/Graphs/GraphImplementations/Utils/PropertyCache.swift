@@ -98,6 +98,11 @@ struct PropertyCache<Key: Hashable, Value> {
     }
 
     @usableFromInline
+    mutating func invalidateProbe() {
+        version &+= 1
+    }
+
+    @usableFromInline
     mutating func remove(at index: Int) -> Entry {
         let removed = entries[index]
         version &+= 1
