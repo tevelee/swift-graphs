@@ -100,7 +100,7 @@
         }
 
         @usableFromInline
-        typealias Arc = (source: Int, edge: (original: Edge, cost: Weight), destination: Int)
+        typealias Arc = AllPairsShortestPaths<Vertex, Edge, Weight>.CapturedArc
 
         // No single edge may improve the row, and every finite label must be
         // realized by a chain of tight predecessor edges rooted at the source.
@@ -156,27 +156,17 @@
                 return cancellation.hasRunOut ? nil : (costs, predecessors)
             }
 
-            guard !cancellation.hasRunOut else { return nil }
-            var labels = RelaxationLabels<Int, Weight>()
-            for j in vertices.indices { labels.costs[j] = j == i ? .finite(.zero) : .infinite }
-            let cycle = labels.relax(
-                cancellation: cancellation,
-                vertexCount: vertices.count,
+            return AllPairsShortestPaths<Vertex, Edge, Weight>.recomputedRow(
+                from: i,
+                vertices: vertices,
                 along: arcs,
-                weight: { $0.cost },
-                relaxed: { arc, target, _ in predecessors[vertices[target]] = arc.original }
-            )
-            guard cycle == nil, !cancellation.hasRunOut else { return nil }
-            var costs: [Vertex: Cost<Weight>] = [:]
-            for j in vertices.indices {
-                guard !cancellation.hasRunOut else { return nil }
-                let cost = labels.costs[j] ?? .infinite
-                costs[vertices[j]] = cost
-                if let observation, cost != (distances[j]?.cost ?? .infinite) {
-                    observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: cost)))
+                cancellation: cancellation,
+                emit: { j, cost in
+                    if let observation, cost != (distances[j]?.cost ?? .infinite) {
+                        observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: cost)))
+                    }
                 }
-            }
-            return cancellation.hasRunOut ? nil : (costs, predecessors)
+            )
         }
 
         /// Computes shortest paths between all pairs of vertices.
