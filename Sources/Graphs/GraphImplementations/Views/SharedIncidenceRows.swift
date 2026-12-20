@@ -348,10 +348,11 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
     // The endpoint array grows with the prefix visited, even on a very long row.
     // Remember a first match, never just the last endpoint visited. The
     // prefix can also contain later parallel edges with the same target.
-    @usableFromInline let storage: ManagedBuffer<(row: [Edge], values: [Vertex?], match: Int?), Never>
+    // A negative position means no match has been recorded.
+    @usableFromInline let storage: ManagedBuffer<(row: [Edge], values: [Vertex?], match: Int), Never>
 
     @inlinable init(_ row: [Edge]) {
-        storage = .create(minimumCapacity: 0) { _ in (row, [], nil) }
+        storage = .create(minimumCapacity: 0) { _ in (row, [], -1) }
     }
 
     @inlinable var row: [Edge] { storage.header.row }
@@ -379,7 +380,8 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
             if !cancellation.enabled {
                 // The comparison can reenter this row and change the hint.
                 // Keep the original position until the comparison returns.
-                if let match = cache.pointee.match, cache.pointee.values[match] == target { return cache.pointee.row[match] }
+                let match = cache.pointee.match
+                if match >= 0, cache.pointee.values[match] == target { return cache.pointee.row[match] }
                 if let position = cache.pointee.values.firstIndex(of: target) {
                     cache.pointee.match = position
                     return cache.pointee.row[position]
@@ -406,13 +408,11 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
                 // A nested lookup may have completed this endpoint and more.
                 if position == cache.pointee.values.count {
                     cache.pointee.values.append(vertex)
+                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }
                 } else {
                     uninterrupted = false
                 }
-                if found {
-                    if !cancellation.enabled, uninterrupted { cache.pointee.match = position }
-                    return edge
-                }
+                if found { return edge }
             }
             return nil
         }
