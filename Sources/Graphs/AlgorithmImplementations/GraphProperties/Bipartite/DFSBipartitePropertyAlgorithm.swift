@@ -67,7 +67,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         guard !graph.hasRunOut else { return false }
         if graph.isUndirected {
             return color(
-                WeakIncidenceGraph(graph),
+                SymmetricIncidences(graph),
                 roots: graph.vertices(),
                 vertex: { $0 },
                 edge: { $0 },
@@ -75,7 +75,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
                 assign: assign
             )
         }
-        guard let index = WeakIncidenceIndex(graph, retainingEdges: observation != nil) else { return false }
+        guard let index = WeakIncidenceIndex(graph, symmetric: false, retainingEdges: observation != nil) else { return false }
         return color(
             index,
             roots: index.members.indices,

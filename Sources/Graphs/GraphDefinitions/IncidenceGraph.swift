@@ -161,29 +161,6 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         return cancellation.hasRunOut ? [:] : neighbors
     }
 
-    /// Incoming incidences needed to visit both endpoints of a directed edge.
-    /// Undirected graphs already supply both orientations through outgoingEdges.
-    @inlinable
-    func incomingIncidencesForWeakTraversal() -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
-        guard !hasRunOut, !isUndirected else { return [:] }
-        return incomingIncidencesForWeakTraversal(over: vertices())
-    }
-
-    @inlinable
-    func incomingIncidencesForWeakTraversal(
-        over vertices: some Sequence<VertexDescriptor>
-    ) -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
-        var incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] = [:]
-        let cancellation = GraphCancellation(Self.self)
-        cancellation.forEach(vertices) { vertex in
-            forEachDestination(from: vertex, cancellation: cancellation) { edge, neighbor in
-                guard neighbor != vertex else { return }
-                incoming[neighbor, default: []].append((edge, vertex))
-            }
-        }
-        return cancellation.hasRunOut ? [:] : incoming
-    }
-
     /// Indexes incoming neighbors for algorithms that also accept outgoing-only graphs.
     @inlinable
     func predecessorIndex() -> [VertexDescriptor: [VertexDescriptor]] {

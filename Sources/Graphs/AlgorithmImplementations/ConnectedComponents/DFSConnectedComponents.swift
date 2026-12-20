@@ -60,14 +60,14 @@
         func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             if graph.isUndirected {
                 return componentIterator(
-                    in: WeakIncidenceGraph(graph),
+                    in: SymmetricIncidences(graph),
                     vertices: graph.vertices(),
                     vertex: { $0 },
                     edge: { $0 },
                     observation: observation
                 )
             }
-            guard let index = WeakIncidenceIndex(graph, retainingEdges: observation != nil) else { return AnyIterator { nil } }
+            guard let index = WeakIncidenceIndex(graph, symmetric: false, retainingEdges: observation != nil) else { return AnyIterator { nil } }
             return componentIterator(
                 in: index,
                 vertices: index.members.indices,

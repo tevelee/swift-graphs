@@ -54,6 +54,30 @@ import Testing
             #expect(checks <= 2 * size)
         }
 
+        // A filtered undirected graph can scan every pair to answer the symmetry
+        // query. Each orientation can be checked once for symmetry, once
+        // while listing the row and once when resolving its destination.
+        @Test(arguments: [2, 64], [false, true])
+        func weakTraversalsCheckSymmetryOnce(size: Int, split: Bool) {
+            var graph = WeightedGraph<Int, Int>()
+            for vertex in 0 ... size { graph[vertex] = () }
+            for vertex in 1 ... size { graph.addEdge(from: 0, to: vertex, value: vertex) }
+            let last = Array(graph.edges()).last
+            var checks = 0
+            let view = graph.undirected().filterEdges { edge in
+                checks += 1
+                return !split || edge.base != last || edge.flipped
+            }
+            #expect(view.connectedComponents().componentCount == 1)
+            #expect(checks <= 6 * size)
+            checks = 0
+            #expect(view.isBipartite(using: .dfs()))
+            #expect(checks <= 6 * size)
+            checks = 0
+            #expect(view.articulationPoints().cutVertices == [0])
+            #expect(checks <= 6 * size)
+        }
+
         // Kosaraju needs one pass in each direction. Tarjan needs only the forward pass.
         @Test(arguments: GraphFamily.allCases, [1, 16])
         func strongComponentsUseLinearPasses(_ family: GraphFamily, size: Int) {

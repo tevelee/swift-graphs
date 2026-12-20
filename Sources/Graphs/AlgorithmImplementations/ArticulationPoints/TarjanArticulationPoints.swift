@@ -99,7 +99,7 @@
         ) -> ArticulationPointsResult<Vertex, Edge> {
             if graph.isUndirected {
                 return analyze(
-                    WeakIncidenceGraph(graph),
+                    SymmetricIncidences(graph),
                     roots: graph.vertices(),
                     vertex: { $0 },
                     edge: { $0 },
@@ -107,7 +107,7 @@
                     observation: observation
                 )
             }
-            guard var index = WeakIncidenceIndex(graph, retainingEdges: true) else {
+            guard var index = WeakIncidenceIndex(graph, symmetric: false, retainingEdges: true) else {
                 return .init(cutVertices: [], bridges: [])
             }
             index.pairReciprocalArcs()

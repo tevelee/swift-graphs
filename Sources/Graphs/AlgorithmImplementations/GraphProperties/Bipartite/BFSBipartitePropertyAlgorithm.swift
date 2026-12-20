@@ -65,7 +65,9 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         assign: (Vertex, BipartitePartition) -> Void
     ) -> Bool {
         let cancellation = GraphCancellation(Graph.self)
-        guard !cancellation.hasRunOut, let index = WeakIncidenceIndex(graph, retainingEdges: observation != nil) else { return false }
+        guard !cancellation.hasRunOut, let index = WeakIncidenceIndex(graph, symmetric: graph.isUndirected, retainingEdges: observation != nil) else {
+            return false
+        }
         let members = index.members
         let edges = index.edges
         let successorStart = index.successorStart
