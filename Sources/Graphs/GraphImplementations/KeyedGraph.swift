@@ -105,23 +105,19 @@ extension KeyedGraph {
     /// The value stored on an edge.
     ///
     /// - Precondition: The edge belongs to the graph. Use ``contains(edge:)`` for a descriptor whose edge may have been removed.
-    @inlinable
     public subscript(edge: KeyedEdge<Key>) -> EdgeValue {
-        get {
+        @inlinable get {
             guard let value = edgeValues[edge] else { preconditionFailure("The edge is not in the graph") }
             return value
         }
-        set {
+        @inlinable set {
             precondition(edgeValues[edge] != nil, "The edge is not in the graph")
             edgeValues[edge] = newValue
         }
-    }
-
-    // Repeated reductions need exclusive access to the stored value. A get/set
-    // round trip would keep a second reference to a growing array on every append.
-    mutating func modifyValue(of edge: KeyedEdge<Key>, _ update: (inout EdgeValue) -> Void) {
-        guard let index = edgeValues.index(forKey: edge) else { preconditionFailure("The edge is not in the graph") }
-        update(&edgeValues.values[index])
+        _modify {
+            guard let index = edgeValues.index(forKey: edge) else { preconditionFailure("The edge is not in the graph") }
+            yield &edgeValues.values[index]
+        }
     }
 
     /// Returns whether the graph has a vertex with the given key.
