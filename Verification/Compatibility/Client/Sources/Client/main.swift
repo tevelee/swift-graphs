@@ -170,6 +170,7 @@ func derivedProperties() {
     print("Verified \(#function)")
 }
 
+adjacencyStorage()
 customGraph()
 try customBinaryGraph()
 searchFactories()
