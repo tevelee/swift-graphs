@@ -136,3 +136,37 @@ extension IndexedReadCancellationTests {
         #expect(Array(forest.edges()).count == 2)
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    extension IndexedReadCancellationTests {
+        @MainActor
+        @Test(arguments: Stop.allCases)
+        func spanningResults(stop: Stop) async throws {
+            let a = Vertex()
+            let b = Vertex()
+            // Small ordered dictionaries can use comparisons alone. Exercise
+            // both hashing and equality with a larger spanning result.
+            let vertices = [a, b] + (0 ..< 40).map { _ in Vertex() }
+            let graph = WeightedGraph<Vertex, Int> {
+                for (u, v) in zip(vertices, vertices.dropFirst()) { (u, v, 1) }
+            }.undirected()
+            let checked = try graph.withTaskCancellation { $0 }
+            let tree = try #require(checked.minimumSpanningTree(weight: .value))
+            let forest = checked.minimumSpanningForest(weight: .value)
+            await check(
+                [
+                    ("tree membership", { tree.contains(vertex: a) ? 1 : 0 }),
+                    ("forest membership", { forest.contains(vertex: b) ? 1 : 0 }),
+                ],
+                vertices: [a, b],
+                stop: stop,
+                checked: true
+            )
+            await verify(tree, from: a, to: b, stop: stop, checked: true)
+            await verify(forest, from: b, to: a, stop: stop, checked: true)
+            let plain = try #require(graph.minimumSpanningTree(weight: .value))
+            await verify(plain, from: a, to: b, stop: stop, checked: false)
+            await verify(graph.minimumSpanningForest(weight: .value), from: b, to: a, stop: stop, checked: false)
+        }
+    }
+#endif
