@@ -16,6 +16,39 @@ struct InlineGraphNeighborsTests {
         #expect(graph.edgeCount == 4)
     }
 
+    @Test func appendedSinksDoNotBecomeSourcesDuringTableGrowth() {
+        let vertices = [3, 1, 3, 2]
+        var queried: [Int] = []
+        let graph = InlineGraph(vertices: AnyIterator(vertices.makeIterator())) { source in
+            queried.append(source)
+            return AnyIterator((source == 3 ? Array(4 ..< 1_028) : [1, source, 4]).makeIterator())
+        }
+        #expect(queried == [3, 1, 2])
+        #expect(Array(graph.vertices()) == [3, 1, 2] + Array(4 ..< 1_028))
+        #expect(Array(graph.successors(of: 3)) == Array(4 ..< 1_028))
+        #expect(Array(graph.successors(of: 1)) == [1, 1, 4])
+        #expect(Array(graph.successors(of: 2)) == [1, 2, 4])
+    }
+
+    @Test func storingIsolatedRowsDoesNotRehashTheirSources() {
+        final class Key: Hashable {
+            var hashes = 0
+            static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        let vertices = (0 ..< 128).map { _ in Key() }
+        let graph = InlineGraph(vertices: vertices) { source -> [Key] in
+            source.hashes = 0
+            return []
+        }
+        #expect(graph.vertexCount == vertices.count)
+        #expect(vertices.allSatisfy { $0.hashes == 0 })
+    }
+
     @Test func emptyVertexListDoesNotCallNeighbors() {
         let graph = InlineGraph(vertices: [Int]()) { vertex in
             Issue.record("Unexpected vertex \(vertex)")
