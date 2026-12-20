@@ -108,9 +108,7 @@ extension InlineGraph where Edge: Equatable {
         @inlinable
         public mutating func remove(edge: consuming Edge) {
             guard let index = adjacency.index(forKey: edge.source) else { return }
-            adjacency.values[index].removeAll { $0 == edge }
-            // Release the backing buffer when the last descriptor is gone.
-            if adjacency.values[index].isEmpty { adjacency.values[index] = [] }
+            Self.removeEdges(from: &adjacency.values[index]) { $0 == edge }
         }
     #else
         /// Removes every occurrence of this edge descriptor from the graph.
@@ -119,9 +117,7 @@ extension InlineGraph where Edge: Equatable {
         @inlinable
         public mutating func remove(edge: Edge) {
             guard let index = adjacency.index(forKey: edge.source) else { return }
-            adjacency.values[index].removeAll { $0 == edge }
-            // Release the backing buffer when the last descriptor is gone.
-            if adjacency.values[index].isEmpty { adjacency.values[index] = [] }
+            Self.removeEdges(from: &adjacency.values[index]) { $0 == edge }
         }
     #endif
 }
@@ -260,6 +256,18 @@ extension InlineGraph: EdgeListGraph {
 }
 
 extension InlineGraph {
+    @inlinable
+    static func removeEdges(from row: inout [Edge], where matches: (Edge) -> Bool) {
+        guard !row.isEmpty else { return }
+        if row.count == 1 {
+            if matches(row[0]) { row = [] }
+            return
+        }
+        row.removeAll(where: matches)
+        // Removing the final occurrence should release the backing buffer.
+        if row.isEmpty { row = [] }
+    }
+
     /// Adds a specific vertex to the graph.
     ///
     /// If the vertex already exists, this operation has no effect.
@@ -285,7 +293,7 @@ extension InlineGraph {
         public mutating func remove(vertex: consuming Vertex) {
             guard adjacency.removeValue(forKey: vertex) != nil else { return }
             for index in adjacency.values.indices {
-                adjacency.values[index].removeAll { $0.destination == vertex }
+                Self.removeEdges(from: &adjacency.values[index]) { $0.destination == vertex }
             }
         }
     #else
@@ -298,7 +306,7 @@ extension InlineGraph {
         public mutating func remove(vertex: Vertex) {
             guard adjacency.removeValue(forKey: vertex) != nil else { return }
             for index in adjacency.values.indices {
-                adjacency.values[index].removeAll { $0.destination == vertex }
+                Self.removeEdges(from: &adjacency.values[index]) { $0.destination == vertex }
             }
         }
     #endif
