@@ -471,11 +471,15 @@ extension FilteredInputTests {
         let first = LookupVertex()
         let source = LookupVertex()
         let other = LookupVertex()
+        // The second hash belongs to the recency index. Give it two
+        // vertices, keeping one slot free for the nested miss when needed.
+        let spare = !full && hash == 2 ? LookupVertex() : nil
         var reads: [LookupVertex] = []
         let graph = LazyIncidenceGraph { (vertex: LookupVertex) in
             reads.append(vertex)
             return [vertex]
-        }.filterEdges { _ in true }.memoized(capacity: 2)
+        }.filterEdges { _ in true }.memoized(capacity: spare == nil ? 2 : 3)
+        if let spare { #expect(graph.outDegree(of: spare) == 1) }
         if full { #expect(graph.outDegree(of: first) == 1) }
         #expect(graph.outDegree(of: source) == 1)
         source.hashes = 0
@@ -486,9 +490,12 @@ extension FilteredInputTests {
         }
 
         #expect(graph.edge(from: source, to: source)?.destination === source)
+        #expect(source.onHash == nil)
+        if let spare { #expect(graph.outDegree(of: spare) == 1) }
         #expect(graph.outDegree(of: first) == 1)
         #expect(graph.outDegree(of: source) == 1)
-        #expect(reads == (full ? [first, source, other, first] : [source, other, first]))
+        let initial = spare.map { [$0] } ?? (full ? [first] : [])
+        #expect(reads == initial + [source, other, first])
     }
 
     @Test(arguments: [1, 2], [false, true])
@@ -509,6 +516,7 @@ extension FilteredInputTests {
         let source = LookupVertex()
         let other = LookupVertex()
         let graph = input.orderingOutgoingEdges { _, _ in false }.memoized(capacity: 2)
+        if hash == 2 { #expect(graph.outDegree(of: LookupVertex()) == 1) }
         #expect(graph.outDegree(of: source) == 1)
         source.hashes = 0
         source.onHash = {
@@ -522,6 +530,7 @@ extension FilteredInputTests {
         }
 
         #expect(graph.edge(from: source, to: source) === source)
+        #expect(source.onHash == nil)
         #expect(graph.edge(from: source, to: source) === source)
         #expect(input.destinations == 1)
     }
