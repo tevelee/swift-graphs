@@ -12,6 +12,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
         where Self == UniformCostSearchAlgorithm<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
@@ -242,6 +243,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>
         where
             Self == RepeatedSingleSource<UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>>,
@@ -260,6 +262,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>
         where
             Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, Nonnegative<G.Payload>>,

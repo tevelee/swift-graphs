@@ -10,6 +10,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func aStar<G: IncidenceGraph & EdgeValuedGraph>(
             heuristic: Heuristic<G, G.Payload>
         ) -> AStarSearch<G, Nonnegative<G.Payload>, G.Payload, G.Payload>
@@ -32,6 +33,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func aStar<G: IncidenceGraph & EdgeValuedGraph, H: AdditiveArithmetic, F: Comparable>(
             heuristic: Heuristic<G, H>,
             calculateTotalCost: @escaping (G.Payload, H) -> F
@@ -49,6 +51,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
         where Self == SearchTraversal<DijkstraSearch<G, Nonnegative<G.Payload>>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value))
@@ -63,6 +66,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>
         where
             Self == SearchTraversal<UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>>,

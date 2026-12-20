@@ -30,6 +30,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         public static func widest<G: EdgeValuedGraph>() -> Self where Self == BottleneckPath<G, G.Payload> {
             .init(weight: .value, maximize: true)
         }
@@ -40,6 +41,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         public static func minimax<G: EdgeValuedGraph>() -> Self where Self == BottleneckPath<G, G.Payload> {
             .init(weight: .value, maximize: false)
         }

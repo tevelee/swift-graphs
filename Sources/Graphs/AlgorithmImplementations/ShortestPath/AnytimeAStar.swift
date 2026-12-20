@@ -12,6 +12,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
         where Self == AnytimeAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             precondition(initialInflation >= 1)
@@ -29,6 +30,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
         where Self == AnytimeRepairingAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             precondition(initialInflation >= 1)
