@@ -15,6 +15,38 @@
             }
         }
 
+        private struct Vertex: Hashable {
+            let id: Int
+            let probe: Probe
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+            func hash(into hasher: inout Hasher) {
+                hasher.combine(id)
+                guard probe.armed, id != 0 else { return }
+                if id == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                if id > 1 { probe.lateEvents += 1 }
+            }
+        }
+
+        @Test func numericRowsStopBeforeHashingAnotherDestination() async {
+            await Task {
+                let probe = Probe()
+                let vertices = (0 ... 256).map { Vertex(id: $0, probe: probe) }
+                let graph = InlineGraph(edges: vertices.dropFirst().map { (vertices[0], $0) })
+                _ = try? graph.withTaskCancellation { view in
+                    let result = view.shortestPathsForAllPairs(
+                        using: .johnson(weight: .uniform(1.0)).observing { event in
+                            if case .dijkstraStarted(let source) = event, source.id == 0 { probe.armed = true }
+                        }
+                    )
+                    #expect(result.distances.isEmpty && result.predecessors.isEmpty)
+                }
+                #expect(Task.isCancelled)
+                #expect(probe.lateEvents == 0)
+            }.value
+        }
+
         private struct Distance: Comparable, AdditiveArithmetic {
             let value: Int
             let probe: Probe?
