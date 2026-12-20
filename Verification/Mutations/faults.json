@@ -27,8 +27,8 @@
     "id": "cancelled-count",
     "family": "Graph views",
     "file": "GraphImplementations/Views/Cancellation.swift",
-    "before": "return hasRunOut ? nil : count",
-    "after": "return hasRunOut && !FAULT ? nil : count",
+    "before": "checkedRead(read())",
+    "after": "FAULT ? (hasRunOut ? nil : read()) : checkedRead(read())",
     "tests": ["GraphsPublicInterfaceTests.CountCancellationTests/countsDiscardTheCancellingReadAndSkipLaterGetters(stop:)"]
   },
   {

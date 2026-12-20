@@ -79,7 +79,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Weight? {
-            firstGoal(from: source, until: isGoal, in: graph, observation: observation)?.currentDistance()
+            guard let goal = firstGoal(from: source, until: isGoal, in: graph, observation: observation) else { return nil }
+            return configuration.cancellation.checkedRead(goal.currentDistance())
         }
     }
 

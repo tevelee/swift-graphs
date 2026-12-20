@@ -77,11 +77,14 @@
                         }
                     )
                 else { return nil }
-                return Visit(
-                    origin: origins?[entry.vertex] ?? search.source,
-                    currentVertex: entry.vertex,
-                    settledDistance: entry.distance,
-                    settledPredecessor: predecessors[entry.vertex]
+                let origin = origins?[entry.vertex] ?? search.source
+                return frontier.cancellation.checkedRead(
+                    Visit(
+                        origin: origin,
+                        currentVertex: entry.vertex,
+                        settledDistance: entry.distance,
+                        settledPredecessor: predecessors[entry.vertex]
+                    )
                 )
             }
         }

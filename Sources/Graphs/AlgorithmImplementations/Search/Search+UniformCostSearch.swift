@@ -101,7 +101,10 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Weight? {
-            configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: true, observation: observation)?.currentDistance()
+            guard let goal = configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: true, observation: observation) else {
+                return nil
+            }
+            return configuration.cancellation.checkedRead(goal.currentDistance())
         }
 
         /// Reconstructs a path to the first matching settled vertex.

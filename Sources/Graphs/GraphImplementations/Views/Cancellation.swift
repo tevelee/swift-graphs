@@ -89,9 +89,14 @@ struct GraphCancellation: Sendable {
     /// A count can open a single-pass row or run a user-supplied getter.
     /// Keep a legitimate zero distinct from a read interrupted by cancellation.
     @inlinable func readCount(_ read: @autoclosure () -> Int) -> Int? {
+        checkedRead(read())
+    }
+
+    /// Reading a result can invoke client code, including a vertex's hash function.
+    @inlinable func checkedRead<Value>(_ read: @autoclosure () -> Value) -> Value? {
         guard !hasRunOut else { return nil }
-        let count = read()
-        return hasRunOut ? nil : count
+        let value = read()
+        return hasRunOut ? nil : value
     }
 
     /// A cancelled second read also discards the first contribution.
