@@ -139,29 +139,35 @@
         }
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
-        public func distance() -> W.Distance? {
+        public func distance() -> W.Distance? { repairedRank()?.cost }
+
+        private func repairedRank() -> Rank? {
             guard !cancellation.hasRunOut else { return nil }
-            if let retainedRows { return distance(in: retainedRows) }
-            return distance(in: graph)
+            if let retainedRows { return repairedRank(in: retainedRows) }
+            return repairedRank(in: graph)
         }
 
-        private func distance<Input: BidirectionalGraph>(in rows: Input) -> W.Distance?
+        private func repairedRank<Input: BidirectionalGraph>(in rows: Input) -> Rank?
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             if !precision.requiresForward { repair(in: rows) }
-            if precision.requiresForward { return forwardRoute(in: rows)?.cost }
-            return distances[start]?.cost
+            guard !cancellation.hasRunOut else { return nil }
+            if precision.requiresForward {
+                guard let route = forwardRoute(in: rows) else { return nil }
+                return Rank(cost: route.cost, hops: route.path.edges.count)
+            }
+            let rank = distances[start]
+            return cancellation.hasRunOut ? nil : rank
         }
 
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
-            guard distance() != nil else { return nil }
+            guard let rank = repairedRank() else { return nil }
             if precision.requiresForward { return forwardResult?.route?.path }
-            guard let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
             var edges: [Edge] = []
             var vertex = start
             while vertex != goal {
-                guard edges.count < hops, !cancellation.hasRunOut else { return nil }
+                guard edges.count < rank.hops, !cancellation.hasRunOut else { return nil }
                 guard let edge = lookahead[vertex]?.successor, let next = graph.destination(of: edge) else { return nil }
                 edges.append(edge)
                 vertices.append(next)
@@ -174,8 +180,11 @@
         // Floating-point addition can round differently when edges are summed from
         // the goal. Accumulate in travel order, including for overridden costs.
         private func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> ForwardRoute? {
-            guard !cancellation.hasRunOut else { return nil }
-            if changed.isEmpty, let cached = forwardResult, cached.source == start { return cached.route }
+            if changed.isEmpty, let cached = forwardResult {
+                let matches = cached.source == start
+                guard !cancellation.hasRunOut else { return nil }
+                if matches { return cached.route }
+            }
             forwardResult = nil
             changed.removeAll()
             let open = rows.filterEdges { [overrides] in overrides[$0] != .infinite }
@@ -188,6 +197,7 @@
                 if visit.currentVertex == goal {
                     guard !cancellation.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
                     let route = (path, visit.currentDistance())
+                    guard !cancellation.hasRunOut else { return nil }
                     forwardResult = (start, route)
                     return route
                 }
