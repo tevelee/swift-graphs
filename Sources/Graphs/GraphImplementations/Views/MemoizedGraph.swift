@@ -247,7 +247,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
                 guard self.revision == revision else { return nil }
             }
             let expired = order.insert((), for: vertex)
-            if self.revision == revision { recency = order }
+            if self.revision == revision {
+                recency = order
+                // Binary positions and adjacency can reuse a recency slot
+                // without changing either incidence dictionary.
+                if expired != nil { rowVersion.change &+= 1 }
+            }
             return expired
         }
 
