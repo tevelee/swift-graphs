@@ -242,6 +242,35 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return expired
         }
 
+        // A removed key or edge can read another row from its deinitializer.
+        // Keep both alive until every representation of the vertex is gone.
+        private func evict(_ vertex: Base.VertexDescriptor, revision: UInt) {
+            @inline(__always)
+            func remove<Value>(
+                from path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>
+            ) -> (key: Base.VertexDescriptor, value: Value)? {
+                guard self.revision == revision else { return nil }
+                var rows: [Base.VertexDescriptor: Value] = [:]
+                swap(&rows, &self[keyPath: path])
+                let removed = rows.index(forKey: vertex).map { rows.remove(at: $0) }
+                if self.revision == revision { swap(&rows, &self[keyPath: path]) }
+                return removed
+            }
+
+            let outgoingEntry = outgoing.isEmpty ? nil : remove(from: \.outgoing)
+            let incomingEntry = incoming.isEmpty ? nil : remove(from: \.incoming)
+            let adjacentEntry = adjacent.isEmpty ? nil : remove(from: \.adjacent)
+            let binaryEntry = binary.isEmpty ? nil : remove(from: \.binary)
+            let pendingEntry = pending.isEmpty ? nil : remove(from: \.pending)
+            let interruptedEntry = interrupted.isEmpty ? nil : remove(from: \.interrupted)
+            withExtendedLifetime(outgoingEntry) {}
+            withExtendedLifetime(incomingEntry) {}
+            withExtendedLifetime(adjacentEntry) {}
+            withExtendedLifetime(binaryEntry) {}
+            withExtendedLifetime(pendingEntry) {}
+            withExtendedLifetime(interruptedEntry) {}
+        }
+
         @usableFromInline
         func updateRecency(of vertex: Base.VertexDescriptor) {
             guard let capacity, capacity > 0 else { return }
@@ -250,14 +279,15 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             let expired = recordUse(of: vertex, capacity: capacity, revision: revision)
             guard self.revision == revision else { return }
             writing = false
-            if let expired {
-                if !outgoing.isEmpty { store(nil, at: expired, in: \.outgoing, revision: revision) }
-                if !incoming.isEmpty { store(nil, at: expired, in: \.incoming, revision: revision) }
-                if !adjacent.isEmpty { store(nil, at: expired, in: \.adjacent, revision: revision) }
-                if !binary.isEmpty { store(nil, at: expired, in: \.binary, revision: revision) }
-                if !pending.isEmpty { store(nil, at: expired, in: \.pending, revision: revision) }
-                if !interrupted.isEmpty { store(nil, at: expired, in: \.interrupted, revision: revision) }
+            guard let expired else { return }
+            if incoming.isEmpty, adjacent.isEmpty, binary.isEmpty, pending.isEmpty, interrupted.isEmpty {
+                // A plain outgoing row has no other representation to detach.
+                store(nil, at: expired, in: \.outgoing, revision: revision)
+                return
             }
+            writing = true
+            evict(expired, revision: revision)
+            if self.revision == revision { writing = false }
         }
     }
 

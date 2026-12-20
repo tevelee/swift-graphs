@@ -381,6 +381,9 @@ extension GraphCacheInvalidationTests {
 
 extension GraphCacheInvalidationTests {
     private final class Edge {
+        let vertex: Int
+        init(_ vertex: Int) { self.vertex = vertex }
+
         var onRelease: (() -> Void)?
         deinit { onRelease?() }
     }
@@ -389,10 +392,10 @@ extension GraphCacheInvalidationTests {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Edge
 
-        func outgoingEdges(of vertex: Int) -> [Edge] { [Edge()] }
-        func incomingEdges(of vertex: Int) -> [Edge] { [Edge()] }
-        func source(of edge: Edge) -> Int? { 1 }
-        func destination(of edge: Edge) -> Int? { 1 }
+        func outgoingEdges(of vertex: Int) -> [Edge] { [Edge(vertex)] }
+        func incomingEdges(of vertex: Int) -> [Edge] { [Edge(vertex)] }
+        func source(of edge: Edge) -> Int? { edge.vertex }
+        func destination(of edge: Edge) -> Int? { edge.vertex }
     }
 
     @Test(arguments: capacities)
@@ -409,5 +412,24 @@ extension GraphCacheInvalidationTests {
 
         #expect(replacement !== old)
         #expect(graph.incomingEdges(of: 1)[0] === replacement)
+    }
+
+    @Test(arguments: [1, 2, 3])
+    func evictingAVertexReleasesItsRowsTogether(capacity: Int) {
+        let graph = Loop().memoized(capacity: capacity)
+        let old = graph.incomingEdges(of: 1)[0]
+        var observed: Edge?
+        graph.outgoingEdges(of: 1)[0].onRelease = {
+            observed = graph.incomingEdges(of: 1)[0]
+        }
+
+        let residents = (2 ... capacity + 1).map { graph.outgoingEdges(of: $0)[0] }
+
+        #expect(observed != nil)
+        #expect(observed !== old)
+        for edge in residents {
+            #expect(graph.outgoingEdges(of: edge.vertex)[0] === edge)
+        }
+        #expect(graph.incomingEdges(of: 1)[0] !== old)
     }
 }
