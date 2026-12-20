@@ -101,9 +101,17 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             guard !interrupted else { break }
             let distance = visit.settledDistance
             guard !interrupted else { break }
-            if let predecessors { trees[origin] = predecessors }
+            // Hashing either key and comparing the destination can run client code.
+            if let predecessors {
+                trees[origin] = predecessors
+                guard !interrupted else { break }
+            }
             labels[vertex] = (distance, edge, origin)
-            if vertex == key { return distance }
+            guard !interrupted else { break }
+            if vertex == key {
+                guard !interrupted else { break }
+                return distance
+            }
         }
 
         iterator = nil
