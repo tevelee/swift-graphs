@@ -89,6 +89,21 @@ func registerTraversalBenchmarks() {
     registerGridDistances("endpoints", using: endpointPolicy)
     registerGridDistances("context", using: contextualPolicy)
 
+    Benchmark("Traversal/Grid/successors") { _ in
+        var checksum = 0
+        for vertex in grid.vertices() {
+            for next in grid.successors(of: vertex) { checksum += next.x }
+        }
+        blackHole(checksum)
+    }
+    Benchmark("Traversal/Grid/predecessors") { _ in
+        var checksum = 0
+        for vertex in grid.vertices() {
+            for previous in grid.predecessors(of: vertex) { checksum += previous.x }
+        }
+        blackHole(checksum)
+    }
+
     // MARK: DFS
 
     Benchmark("Traversal/DFS/sparse-10k-d8") { benchmark in
