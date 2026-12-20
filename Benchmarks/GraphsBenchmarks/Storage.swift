@@ -19,6 +19,10 @@ extension VertexProperties {
     }
 }
 
+private enum StorageHistory: VertexProperty, EdgeProperty {
+    static let defaultValue: [Int] = []
+}
+
 func registerStorageBenchmarks() {
     registerMatrixRemovalBenchmarks()
 
@@ -116,6 +120,24 @@ func registerStorageBenchmarks() {
             graph.remove(edge: edge)
             benchmark.stopMeasurement()
             precondition(graph.outDegree(of: 0) == size - size / distinct)
+            blackHole(graph)
+        }
+    }
+
+    for count in [1_024, 8_192] {
+        Benchmark("Storage/BipartiteAdjacencyList/appendProperties/count=\(count)") { benchmark in
+            var graph = BipartiteAdjacencyList()
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            let edge = graph.addEdge(from: left, to: right)!
+            benchmark.startMeasurement()
+            for index in 0 ..< count {
+                graph[left][StorageHistory.self].append(index)
+                graph[edge][StorageHistory.self].append(-index)
+            }
+            benchmark.stopMeasurement()
+            precondition(graph[left][StorageHistory.self].count == count)
+            precondition(graph[edge][StorageHistory.self].count == count)
             blackHole(graph)
         }
     }

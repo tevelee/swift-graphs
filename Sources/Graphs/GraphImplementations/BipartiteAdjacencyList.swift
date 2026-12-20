@@ -170,17 +170,34 @@
         public typealias VertexProperties = VertexPropertyValues
         public typealias EdgeProperties = EdgePropertyValues
 
-        @inlinable
-        public subscript(vertex: VertexDescriptor) -> VertexProperties {
-            get { vertexPropertyStorage[vertex] }
-            set { vertexPropertyStorage[vertex] = newValue }
-        }
+        // Use the same compiler fallback as DictionaryPropertyMap.
+        #if compiler(>=6.2)
+            @inlinable
+            public subscript(vertex: VertexDescriptor) -> VertexProperties {
+                set { vertexPropertyStorage[vertex] = newValue }
+                _read { yield vertexPropertyStorage[vertex] }
+                _modify { yield &vertexPropertyStorage[vertex] }
+            }
 
-        @inlinable
-        public subscript(edge: EdgeDescriptor) -> EdgeProperties {
-            get { edgePropertyStorage[edge] }
-            set { edgePropertyStorage[edge] = newValue }
-        }
+            @inlinable
+            public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+                set { edgePropertyStorage[edge] = newValue }
+                _read { yield edgePropertyStorage[edge] }
+                _modify { yield &edgePropertyStorage[edge] }
+            }
+        #else
+            @inlinable
+            public subscript(vertex: VertexDescriptor) -> VertexProperties {
+                get { vertexPropertyStorage[vertex] }
+                set { vertexPropertyStorage[vertex] = newValue }
+            }
+
+            @inlinable
+            public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+                get { edgePropertyStorage[edge] }
+                set { edgePropertyStorage[edge] = newValue }
+            }
+        #endif
     }
 
     extension StorageBackedBipartiteAdjacencyList: MutablePropertyGraph {}
