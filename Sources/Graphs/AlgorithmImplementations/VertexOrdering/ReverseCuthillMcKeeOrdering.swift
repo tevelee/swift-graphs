@@ -107,24 +107,20 @@
 
             var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var ordering: [Graph.VertexDescriptor] = []
+            ordering.reserveCapacity(vertices.count)
             for root in vertices.indices {
                 while visited[root] == nil {
                     guard !cancellation.hasRunOut else { return [] }
-                    var found = SparsePropertyMap<Int, Int>()
-                    var start = root
-                    breadthFirstDistances(
-                        fromAnyOf: CollectionOfOne(root),
-                        storingIn: &found,
-                        entries: { neighbors[rows[$0]] },
-                        project: { $0 },
-                        cancellation: cancellation,
-                        allowingStep: { _, next in visited[next] == nil },
-                        onExamination: { vertex in
-                            if rows[vertex].count < rows[start].count { start = vertex }
-                            return !cancellation.hasRunOut
-                        }
+                    // Row construction is complete. Reuse its marks to record
+                    // the positions visited while choosing the component start.
+                    let start = cuthillMcKeeStart(
+                        from: root,
+                        rows: rows,
+                        neighbors: neighbors,
+                        visited: &visited,
+                        component: &seenInRow,
+                        cancellation: cancellation
                     )
-
                     guard !cancellation.hasRunOut else { return [] }
                     observation?.receive(.componentStarted(vertices[start]))
                     breadthFirstDistances(
@@ -152,6 +148,39 @@
             guard !cancellation.hasRunOut else { return [] }
             return ordering.reversed()
         }
+    }
+
+    // Keep this integer-only traversal separate from the generic ordering pass.
+    @usableFromInline @inline(never)
+    func cuthillMcKeeStart(
+        from root: Int,
+        rows: [Range<Int>],
+        neighbors: [Int],
+        visited: inout IndexedPropertyMap<Int, Int?>,
+        component: inout [Int],
+        cancellation: GraphCancellation
+    ) -> Int {
+        guard !rows[root].isEmpty else { return root }
+        var count = 0
+        var start = root
+        breadthFirstDistances(
+            fromAnyOf: CollectionOfOne(root),
+            storingIn: &visited,
+            entries: { neighbors[rows[$0]] },
+            project: { $0 },
+            cancellation: cancellation,
+            onExamination: { vertex in
+                component[count] = vertex
+                count += 1
+                if rows[vertex].count < rows[start].count { start = vertex }
+                return !cancellation.hasRunOut
+            }
+        )
+        guard !cancellation.hasRunOut else { return root }
+        // Undo only the exploratory visits. Earlier components must stay
+        // marked even if the two incidence directions disagree.
+        for index in 0 ..< count { visited[component[index]] = nil }
+        return start
     }
 
 #endif

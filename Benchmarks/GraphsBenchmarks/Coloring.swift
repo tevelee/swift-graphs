@@ -61,6 +61,22 @@ func registerColoringBenchmarks() {
         }
     }
 
+    // Vary the number of minimum-degree searches at a fixed vertex count.
+    for size in [1, 2, 16, 8_192] {
+        Benchmark("Ordering/ReverseCuthillMcKee/pathSize=\(size)") { benchmark in
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 8_192).map { _ in graph.addVertex() }
+            for index in vertices.indices where index % size != 0 {
+                graph.addEdge(from: vertices[index - 1], to: vertices[index])
+            }
+            benchmark.startMeasurement()
+            let order = graph.orderVertices(using: .reverseCuthillMcKee())
+            benchmark.stopMeasurement()
+            precondition(order.orderedVertices.elementsEqual(vertices.reversed()))
+            blackHole(order)
+        }
+    }
+
     Benchmark("Coloring/SequentialRCM/undirected-2k-d12") { benchmark in
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
