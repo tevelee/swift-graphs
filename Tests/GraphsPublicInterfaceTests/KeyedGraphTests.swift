@@ -212,6 +212,31 @@ struct KeyedGraphTests {
         #expect(graph.edges(from: source, to: destination).isEmpty)
     }
 
+    @Test func firstEdgeLookupSkipsIncomingEdgesOlderThanTheSourceRow() throws {
+        let counter = Counter()
+        let keys = (0 ... 3).map { CountedKey(id: $0, counter: counter) }
+        let source = keys[0]
+        let destination = keys[1]
+        var graph = KeyedGraph<CountedKey, Void, Int>()
+        for key in keys { graph[key] = () }
+        for i in 0 ..< 1_024 { graph.addEdge(from: keys[2], to: destination, value: i) }
+        for i in 0 ..< 8 { graph.addEdge(from: source, to: keys[3], value: i) }
+        let edge = graph.addEdge(from: source, to: destination, value: 1)
+        let first = try #require(edge)
+        let parallel = graph.addEdge(from: source, to: destination, value: 2)
+        let second = try #require(parallel)
+        for i in 0 ..< 1_040 { graph.addEdge(from: source, to: keys[3], value: i) }
+
+        counter.comparisons = 0
+        let result = graph.edge(from: source, to: destination)
+        #expect(counter.comparisons < 64)
+        #expect(result == first)
+        graph.remove(edge: first)
+        #expect(graph.edge(from: source, to: destination) == second)
+        graph.remove(edge: second)
+        #expect(graph.edge(from: source, to: destination) == nil)
+    }
+
     @Test func pairLookupKeepsTheEarliestEdgeWhenBothRowsAreLong() throws {
         var graph = KeyedGraph<Int, Void, Int>()
         for key in 0 ... 256 { graph[key] = () }

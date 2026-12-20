@@ -305,7 +305,20 @@ extension KeyedGraph: EdgeLookupGraph {
         if let match = prefix.first(where: { $0.destination == destination }) { return match }
         let remaining = outgoing.dropFirst(prefix.count)
         if let incoming = shorterIncomingRow(to: destination, than: remaining.count) {
-            return incoming.first { $0.source == source }
+            // Both rows follow insertion order. Older incoming edges cannot match.
+            var low = 0
+            if incoming.count > 64, let first = remaining.first {
+                var high = incoming.count
+                while low < high {
+                    let mid = low + (high - low) / 2
+                    if incoming[mid].id < first.id {
+                        low = mid + 1
+                    } else {
+                        high = mid
+                    }
+                }
+            }
+            return incoming[low...].first { $0.source == source }
         }
         return remaining.first { $0.destination == destination }
     }
