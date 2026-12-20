@@ -101,8 +101,13 @@
                 degrees[entry.index] = nil
                 ordering.append(vertexToRemove)
 
+                // Rows still contain earlier removals. Once all live incidences
+                // have been processed, the rest cannot change another degree.
+                guard minDegree > 0, ordering.count < vertices.count else { continue }
+                var remaining = minDegree
                 func removeIncidence(at neighbor: Graph.VertexDescriptor) {
                     guard !cancellation.hasRunOut, let index = vertices.firstIndex(of: neighbor), let oldDegree = degrees[index] else { return }
+                    remaining -= 1
                     let newDegree = oldDegree - 1
                     degrees[index] = newDegree
                     queue.enqueue(.init(index: index, degree: newDegree))
@@ -110,11 +115,13 @@
                 }
                 for neighbor in graph.successors(of: vertexToRemove) {
                     removeIncidence(at: neighbor)
+                    if remaining == 0 { break }
                 }
                 guard !cancellation.hasRunOut else { return [] }
-                if !isUndirected {
+                if !isUndirected && remaining > 0 {
                     for neighbor in graph.predecessors(of: vertexToRemove) {
                         removeIncidence(at: neighbor)
+                        if remaining == 0 { break }
                     }
                 }
             }

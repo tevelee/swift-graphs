@@ -45,6 +45,22 @@ func registerColoringBenchmarks() {
         }
     }
 
+    // In path order, each removal updates at most one remaining neighbor.
+    for size in [1, 2, 4_096] {
+        Benchmark("Coloring/SmallestLast/pathSize=\(size)") { benchmark in
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 4_096).map { _ in graph.addVertex() }
+            for index in vertices.indices where index % size != 0 {
+                graph.addEdge(from: vertices[index - 1], to: vertices[index])
+            }
+            benchmark.startMeasurement()
+            let order = graph.orderVertices(using: .smallestLastVertex())
+            benchmark.stopMeasurement()
+            precondition(order.orderedVertices.elementsEqual(vertices.reversed()))
+            blackHole(order)
+        }
+    }
+
     Benchmark("Coloring/SmallestLast/undirected-2k-d12") { benchmark in
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
