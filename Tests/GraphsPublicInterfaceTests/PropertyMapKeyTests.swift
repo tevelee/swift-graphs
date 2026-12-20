@@ -91,12 +91,22 @@ extension PropertyMapKeyTests {
         #expect(reads == 2)
     }
 
+    @Test(arguments: [nil, 65, Int.max] as [Int?])
+    func growingTheCacheDoesNotRehashStoredKeys(capacity: Int?) {
+        let map = ComputedPropertyMap { (key: Key) in key.id }.memoized(capacity: capacity)
+        for id in 0 ..< 80 {
+            let action = Action()
+            #expect(map[Key(id: id, action: action)] == id)
+            action.onHash = { Issue.record("Rehashed stored key \(id)") }
+        }
+    }
+
     private struct Collision: Hashable {
         let id: Int
         func hash(into hasher: inout Hasher) { hasher.combine(0) }
     }
 
-    @Test(arguments: [nil, 1, 2, 4] as [Int?])
+    @Test(arguments: [nil, 1, 2, 4, 17, 65] as [Int?])
     func collidingKeysKeepIndependentValuesAndAges(capacity: Int?) {
         var reads: [Int] = []
         let map = ComputedPropertyMap { (key: Collision) -> Int? in
@@ -106,8 +116,9 @@ extension PropertyMapKeyTests {
 
         var order: [Int] = []
         var expected: [Int] = []
-        for removed in 0 ..< 6 {
-            for id in [0, 1, 2, 3, 0, 2, 4, 5, 1, 3] {
+        let keys = Array(0 ..< 80)
+        for removed in [0, 1, 40, 79, 78, 42] {
+            for id in keys + [0, 2, 4, 5, 1, 3] + keys.reversed() {
                 if !order.contains(id) { expected.append(id) }
                 order.removeAll { $0 == id }
                 order.append(id)
