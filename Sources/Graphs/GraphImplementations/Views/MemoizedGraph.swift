@@ -229,7 +229,7 @@ extension MemoizedGraph: IncidenceGraph {
         let edges: OutgoingEdges =
             projected ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: false) : nil)
-            ?? Array(base.outgoingEdges(of: vertex))
+            ?? (cache.cancellation.enabled && cache.projectsAdjacency ? checkedOutgoingRow(of: vertex) : Array(base.outgoingEdges(of: vertex)))
         guard !cache.cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []
@@ -342,14 +342,15 @@ extension MemoizedGraph: AdjacencyGraph {
         let vertices: [VertexDescriptor]
         if cache.projectsAdjacency, let inner = base as? any CachedAdjacency {
             func retained<G: CachedAdjacency>(_ graph: G) -> [VertexDescriptor]? {
-                guard let query = vertex as? G.VertexDescriptor else { return nil }
-                return graph.retainedNeighbors(of: query, checked: cache.cancellation.enabled) as? [VertexDescriptor]
+                // Cast the array as a whole. An element-wise cast can copy the row.
+                guard let query = vertex as? G.VertexDescriptor, let edges = (row as Any) as? [G.EdgeDescriptor] else { return nil }
+                return graph.retainedNeighbors(of: query, matching: edges, checked: cache.cancellation.enabled) as? [VertexDescriptor]
             }
             vertices = retained(inner) ?? projectedNeighbors(in: row)
         } else {
             vertices = projectedNeighbors(in: row)
         }
-        return saveNeighbors(vertices, of: vertex, revision: revision)
+        return saveNeighbors(vertices, of: vertex, revision: revision, derivedFrom: row)
     }
 
     /// Caches the base graph's adjacency sequence, including its order and multiplicity.
@@ -376,9 +377,16 @@ extension MemoizedGraph: AdjacencyGraph {
     }
 
     @inlinable
-    func saveNeighbors(_ vertices: [VertexDescriptor], of vertex: VertexDescriptor, revision: UInt) -> [VertexDescriptor] {
+    func saveNeighbors(
+        _ vertices: [VertexDescriptor],
+        of vertex: VertexDescriptor,
+        revision: UInt,
+        derivedFrom row: [EdgeDescriptor]? = nil
+    ) -> [VertexDescriptor] {
         guard !cache.cancellation.hasRunOut else { return [] }
         if revision == cache.revision && cache.capacity != 0 {
+            // An endpoint callback can evict and reload the vertex while we resolve the row.
+            if let row, cache.capacity != nil, !cache.retains(row, at: vertex) { return vertices }
             cache.touch(vertex)
             cache.adjacent[vertex] = vertices
         }

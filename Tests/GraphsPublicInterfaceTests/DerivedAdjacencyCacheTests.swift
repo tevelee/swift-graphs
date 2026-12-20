@@ -5,6 +5,7 @@ struct DerivedAdjacencyCacheTests {
     final class Input: IncidenceGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
+        var order = [0, 1, 2, 3]
         var singlePass = false
         var missingDestination: Int?
         var rows: [Int] = []
@@ -14,7 +15,7 @@ struct DerivedAdjacencyCacheTests {
         func outgoingEdges(of vertex: Int) -> [Int] {
             defer { rows.append(vertex) }
             if singlePass && rows.contains(vertex) { return [] }
-            return vertex == 0 ? [0, 1, 2, 3] : []
+            return vertex == 0 ? order : []
         }
         func outDegree(of vertex: Int) -> Int { vertex == 0 ? 4 : 0 }
         func source(of edge: Int) -> Int? { 0 }
@@ -63,6 +64,44 @@ struct DerivedAdjacencyCacheTests {
 
     private enum Label: VertexProperty { static let defaultValue = 0 }
 
+    @Test(arguments: [false, true], [false, true])
+    func aReloadedInnerRowCannotChangeTheOuterOrder(warm: Bool, invalidate: Bool) {
+        let input = Input()
+        let inner = input.memoized(capacity: 1)
+        let outer = inner.withVertexProperty(for: Label.self) { vertex, _ in vertex }.memoized()
+        #expect(outer.outgoingEdges(of: 0) == [0, 1, 2, 3])
+
+        if invalidate { inner.invalidate() } else { _ = inner.outDegree(of: 1) }
+        // The graph is unchanged. The producer lists the same incidences in a different order.
+        input.order.reverse()
+        #expect(inner.outgoingEdges(of: 0) == [3, 2, 1, 0])
+        if warm { #expect(inner.adjacentVertices(of: 0) == [0, 2, 1, 2]) }
+
+        #expect(outer.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(inner.adjacentVertices(of: 0) == [0, 2, 1, 2])
+        #expect(outer.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(input.rows == (invalidate ? [0, 0] : [0, 1, 0]))
+        #expect(input.destinations.count == 8)
+    }
+
+    @Test(arguments: [false, true])
+    func evictionWhileResolvingCannotAttachNeighborsToAReplacementRow(refill: Bool) {
+        let input = Input()
+        let graph = input.memoized(capacity: 1)
+        input.onDestination = {
+            input.onDestination = nil
+            _ = graph.outDegree(of: 1)
+            input.order.reverse()
+            if refill { _ = graph.outDegree(of: 0) }
+        }
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        if !refill { #expect(graph.outDegree(of: 1) == 0) }
+        #expect(graph.outgoingEdges(of: 0) == [3, 2, 1, 0])
+        #expect(graph.adjacentVertices(of: 0) == [0, 2, 1, 2])
+        #expect(input.rows == [0, 1, 0])
+        #expect(input.destinations == [0, 1, 2, 3, 3, 2, 1, 0])
+    }
+
     @Test(arguments: [true, false])
     func nestedCachesShareTheResolvedRowThroughProperties(warm: Bool) {
         let input = Input()
@@ -78,10 +117,25 @@ struct DerivedAdjacencyCacheTests {
         #expect(input.destinations == [0, 1, 2, 3])
     }
 
-    @MainActor
-    @Test func aCheckedProjectionStopsAtTheCancellingEndpoint() async throws {
+    @Test func aCheckedViewReusesCompletedNeighborsForTheSameRow() throws {
         let input = Input()
         input.singlePass = true
+        let inner = input.memoized(capacity: 1)
+        #expect(inner.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        try inner.withTaskCancellation { checked in
+            let outer = checked.memoized()
+            #expect(outer.outgoingEdges(of: 0) == [0, 1, 2, 3])
+            #expect(outer.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        }
+        #expect(input.rows == [0])
+        #expect(input.destinations == [0, 1, 2, 3])
+    }
+
+    @MainActor
+    @Test(arguments: [false, true])
+    func aCheckedProjectionStopsAtTheCancellingEndpoint(reload: Bool) async throws {
+        let input = Input()
+        input.singlePass = !reload
         let inner = input.memoized(capacity: 1)
         let graph = try inner.withTaskCancellation { $0.memoized() }
         input.onDestination = {
@@ -94,9 +148,13 @@ struct DerivedAdjacencyCacheTests {
         }.value
         #expect(input.destinations == [0])
         inner.invalidate()
+        if reload {
+            input.order.reverse()
+            #expect(inner.adjacentVertices(of: 0) == [0, 2, 1, 2])
+        }
         #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
-        #expect(input.rows == [0])
-        #expect(input.destinations == [0, 0, 1, 2, 3])
+        #expect(input.rows == (reload ? [0, 0] : [0]))
+        #expect(input.destinations == (reload ? [0, 3, 2, 1, 0, 0, 1, 2, 3] : [0, 0, 1, 2, 3]))
     }
 
     @Test(arguments: [false, true])
