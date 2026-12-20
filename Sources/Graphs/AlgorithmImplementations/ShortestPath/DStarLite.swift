@@ -134,13 +134,22 @@
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
         public func setCost(_ cost: W?, for edge: Edge) {
             overrides[edge] = cost.map { .finite($0.distance) } ?? .infinite
-            if let source = graph.source(of: edge) { changed.insert(source) }
+            invalidateRoutes(using: edge)
         }
 
         /// Discards an override and returns to the original edge cost.
         public func restoreCost(for edge: Edge) {
             overrides[edge] = nil
-            if let source = graph.source(of: edge) { changed.insert(source) }
+            invalidateRoutes(using: edge)
+        }
+
+        private func invalidateRoutes(using edge: Edge) {
+            if !cancellation.hasRunOut, let source = graph.source(of: edge) {
+                changed.insert(source)
+            } else if cancellation.hasRunOut {
+                // A cancelled view may hide the endpoint. Keep the edit and rebuild on the next query.
+                resetRepair()
+            }
         }
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
