@@ -431,6 +431,27 @@ the all-pairs query. Afterward, each case checks all 16,384 distances
 against the forward separation around the ring divided by eight and
 rounded up.
 
+### Building all-pairs tables with repeated BFS
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'AllPairs/RepeatedBFS/.*'
+```
+
+Each graph has 128 vertices and 128 directed edges. The cycle length
+determines how many destinations a search reaches, including its source.
+
+| Cycle length | Cycles | Reachable pairs | Unreachable pairs |
+| ---: | ---: | ---: | ---: |
+| 1 | 128 | 128 | 16,256 |
+| 8 | 16 | 1,024 | 15,360 |
+| 128 | 1 | 16,384 | 0 |
+
+Timing covers all 128 searches and storage of distances and predecessors.
+The self-loop case spends little time traversing edges and exercises the
+work of filling unreachable entries. The single cycle requires a full
+traversal from every source. After timing, each case checks every distance
+and reconstructs a longest shortest path from each source.
+
 ### Distance rows on snapshots
 
 Each vertex links to the next one or eight vertices, stopping at the end of
