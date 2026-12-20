@@ -33,6 +33,8 @@ The working tree and the distributed library never contain the switches.
 | Discard the outgoing rows of a saved predecessor subgraph | Every optimal edge leading to the requested target stays visible without reopening the source. |
 | List saved edges in traversal order | Searching a saved selection again keeps its original edge order, even after sorting its outgoing rows. |
 | Discard paired rows when reversing a filter | Saving a second search through the reversed result preserves all shortest routes without reopening the original rows. |
+| Leave forward edges in predecessor order | A chain with several forward steps keeps the edges in travel order. |
+| Prepend a backward edge to the route | Each backward step follows the meeting vertex and connects consecutive vertices. |
 | Publish tentative costs on interruption | Only settled distances and predecessors remain. |
 | Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
@@ -71,6 +73,11 @@ The working tree and the distributed library never contain the switches.
 | Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
 | Discard the rows captured by transitive reduction | The view exposes the cover edges without reopening a single-pass source. |
 | Publish a search row after cancellation | Distance and saved path iterators expose only the rows completed before cancellation. |
+
+The [bidirectional checks](../../Tests/GraphsPropertyTests/ExhaustiveProperties.swift)
+compare BFS and unit-cost Dijkstra with hop counts computed from the input arcs
+for every source and destination. Reordering edges preserves the total cost,
+so the checks also verify each original edge against its two vertices.
 
 The [row check](../../Tests/GraphsPropertyTests/RowCancellationProperties.swift)
 counts reachable vertices from each source using the input arcs. Their cumulative

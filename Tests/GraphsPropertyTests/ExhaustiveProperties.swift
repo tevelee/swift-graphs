@@ -405,6 +405,30 @@ struct ExhaustiveRepresentationChecks {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Suite(.replaySeed)
     struct ExhaustivePathChecks {
+        @Test func bidirectionalJoinsPreserveEachStep() {
+            everyGraph(SmallGraphs.simple + SmallGraphs.multi, "bidirectional joins") { spec in
+                let built = Built(spec)
+                for s in spec.vertices {
+                    let hops = spec.hops(from: s)
+                    let source = built.vertices[s]
+                    for t in spec.vertices {
+                        let target = built.vertices[t]
+                        let paths = [
+                            ("BFS", built.graph.shortestPath(from: source, to: target, using: .bidirectionalBFS())),
+                            ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .uniform(UInt(1))))),
+                        ]
+                        for (name, path) in paths {
+                            guard path?.edges.count == hops[t] else { return "\(name) \(s)→\(t) hop count" }
+                            if let path, let issue = built.walkProblem(path, from: s, to: t) {
+                                return "\(name) \(s)→\(t) via \(path.edges.map(built.id)): \(issue)"
+                            }
+                        }
+                    }
+                }
+                return nil
+            }
+        }
+
         @Test func predecessorViewsMatchOptimalWalks() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "predecessor subgraphs") { spec in
                 for source in spec.vertices {

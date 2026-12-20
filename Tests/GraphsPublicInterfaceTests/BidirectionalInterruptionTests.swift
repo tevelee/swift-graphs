@@ -3,6 +3,13 @@
     import Testing
 
     struct BidirectionalInterruptionTests {
+        @Test func breadthFirstJoinRestoresForwardEdgeOrder() {
+            let graph = Network()
+            let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalBFS())
+            #expect(path?.vertices == [0, 1, 2, 3])
+            #expect(path?.edges == [0, 2, 3])
+        }
+
         @Test func breadthFirstJoinUsesOnlyEndpointsReadDuringExpansion() {
             let graph = Network()
             graph.arcs.append((0, 5, 1))
