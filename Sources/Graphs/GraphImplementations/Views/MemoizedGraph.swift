@@ -472,6 +472,9 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
 
     @inlinable
     func loadIncomingEdges(of vertex: Base.VertexDescriptor, revision: UInt) -> [Base.EdgeDescriptor] {
+        // A key callback may have cleared the cache. An interrupted read
+        // must not install its cursor in the replacement cache.
+        if revision != cache.revision { return Self(base).incomingEdges(of: vertex) }
         let reader = pendingProjection(at: vertex, incoming: true)
         let projected: IncomingEdges? = reader?(true, cache.cancellation)
         let edges: IncomingEdges =
