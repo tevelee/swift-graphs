@@ -18,6 +18,14 @@ import Testing
     #expect(communities.vertexToCommunity == strong.vertexToComponent)
 }
 
+@Test func partitionUsesTheLastAssignmentAcrossEmptyGroups() {
+    let groups = [[], [3, 5], [], [7, 3], []]
+    let partition = VertexPartition(groups: groups)
+    #expect(partition.groups == groups)
+    #expect(partition.vertexToGroup == [3: 3, 5: 1, 7: 3])
+    #expect(partition.group(containing: 3) == [7, 3])
+}
+
 @Test func quotientKeepsCrossingEdgesAndIsolatedGroups() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2), (2, 0), (2, 3)])
     let communities = CommunityDetectionResult(communities: [[0, 1], [], [2]])
