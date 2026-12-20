@@ -107,16 +107,13 @@ extension IncidenceGraph {
         }
     }
 
-    /// The map records the first discovery. Brandes also needs every edge between
-    /// consecutive BFS levels, including parallel edges to an already discovered vertex.
+    /// Records a distance on first discovery, optionally stopping at the first goal.
     @inlinable
     @discardableResult
     func recordDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn distances: inout Map,
-        allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
-        onDiscovery: (VertexDescriptor, Int) -> Void = { _, _ in },
-        onNextLevelEdge: (VertexDescriptor, VertexDescriptor) -> Void = { _, _ in },
+        allowingStep: ((VertexDescriptor, VertexDescriptor) -> Bool)? = nil,
         until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
     ) -> Int? {
         breadthFirstDistances(
@@ -126,8 +123,6 @@ extension IncidenceGraph {
             project: { destination(of: $0) },
             cancellation: GraphCancellation(Self.self),
             allowingStep: allowingStep,
-            onDiscovery: onDiscovery,
-            onNextLevelEdge: onNextLevelEdge,
             until: reachedDestination
         )
     }
@@ -135,7 +130,8 @@ extension IncidenceGraph {
 
 /// Project outgoing edges or precomputed neighbors inside the loop to avoid
 /// allocating a lazy adapter per vertex. The distance map tracks discoveries
-/// and can span several connected components.
+/// and can span several connected components. Examination, discovery and level-edge hooks
+/// return false to stop. Only installed hooks need to poll around their callbacks.
 @inlinable
 @discardableResult
 func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Vertex, Int?>>(
@@ -144,22 +140,12 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
     entries: (Vertex) -> Entries,
     project: (Entries.Element) -> Vertex?,
     cancellation: GraphCancellation,
-    allowingStep: (Vertex, Vertex) -> Bool = { _, _ in true },
-    onDiscovery: (Vertex, Int) -> Void = { _, _ in },
-    onExamination: (Vertex) -> Void = { _ in },
-    onNextLevelEdge: (Vertex, Vertex) -> Void = { _, _ in },
+    allowingStep: ((Vertex, Vertex) -> Bool)? = nil,
+    onDiscovery: (Vertex, Int) -> Bool = { _, _ in true },
+    onExamination: (Vertex) -> Bool = { _ in true },
+    onNextLevelEdge: (Vertex, Vertex) -> Bool = { _, _ in true },
     until reachedDestination: (Vertex) -> Bool = { _ in false }
 ) -> Int? {
-    // A caller-owned map and both discovery callbacks can interrupt the same step.
-    func recordDiscovery(_ next: Vertex, from vertex: Vertex, at distance: Int) -> Bool {
-        distances[next] = distance
-        guard !cancellation.hasRunOut else { return false }
-        onDiscovery(next, distance)
-        guard !cancellation.hasRunOut else { return false }
-        onNextLevelEdge(vertex, next)
-        return !cancellation.hasRunOut
-    }
-
     var frontier = Deque<(Vertex, Int)>()
     for source in sources {
         if cancellation.hasRunOut { return nil }
@@ -171,21 +157,23 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
         frontier.append((source, 0))
     }
     while !cancellation.hasRunOut, let (vertex, depth) = frontier.popFirst() {
-        onExamination(vertex)
-        if cancellation.hasRunOut { return nil }
+        guard onExamination(vertex) else { return nil }
         let distance = depth + 1
         for entry in entries(vertex) {
             if cancellation.hasRunOut { return nil }
             guard let next = project(entry) else { continue }
             if cancellation.hasRunOut { return nil }
-            let known = distances[next]
-            guard !cancellation.hasRunOut else { return nil }
-            if let known {
-                if known == distance { onNextLevelEdge(vertex, next) }
+            if let known = distances[next] {
+                if known == distance, !onNextLevelEdge(vertex, next) { return nil }
                 continue
             }
-            guard allowingStep(vertex, next) else { continue }
-            guard !cancellation.hasRunOut, recordDiscovery(next, from: vertex, at: distance) else { return nil }
+            guard !cancellation.hasRunOut else { return nil }
+            if let allowingStep {
+                guard allowingStep(vertex, next) else { continue }
+                guard !cancellation.hasRunOut else { return nil }
+            }
+            distances[next] = distance
+            guard !cancellation.hasRunOut, onDiscovery(next, distance), onNextLevelEdge(vertex, next) else { return nil }
             if reachedDestination(next) { return cancellation.hasRunOut ? nil : distance }
             frontier.append((next, distance))
         }
@@ -225,14 +213,14 @@ extension BFSSearch: ShortestDistanceAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Int? {
-        func distance(allowingStep: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Int? {
+        func distance(allowingStep: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)? = nil) -> Int? {
             var distances = SparsePropertyMap<Graph.VertexDescriptor, Int>()
             return graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allowingStep, until: isGoal)
         }
 
         if observation == nil && !hasBudget {
             switch policy {
-                case nil: return distance { _, _ in true }
+                case nil: return distance()
                 case .endpoints(let allows): return distance(allowingStep: allows)
                 case .contextual: break
             }
@@ -282,7 +270,7 @@ extension BFSSearch: ShortestDistancesAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         if observation == nil && !hasBudget {
-            func record(allowingStep: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Bool {
+            func record(allowingStep: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)? = nil) -> Bool {
                 if let rows, SearchRows<Graph>.needsReplay {
                     let cancellation = GraphCancellation(Graph.self)
                     breadthFirstDistances(
@@ -300,7 +288,7 @@ extension BFSSearch: ShortestDistancesAlgorithm {
             }
 
             switch policy {
-                case nil: return record { _, _ in true }
+                case nil: return record()
                 case .endpoints(let allows): return record(allowingStep: allows)
                 case .contextual: break
             }

@@ -121,6 +121,7 @@
                         allowingStep: { _, next in visited[next] == nil },
                         onExamination: { vertex in
                             if rows[vertex].count < rows[start].count { start = vertex }
+                            return !cancellation.hasRunOut
                         }
                     )
 
@@ -136,12 +137,14 @@
                         cancellation: cancellation,
                         onDiscovery: { vertex, _ in
                             observation?.receive(.vertexEnqueued(vertex: vertices[vertex], degree: rows[vertex].count))
+                            return !cancellation.hasRunOut
                         },
                         onExamination: { vertex in
                             ordering.append(vertices[vertex])
                             observation?.receive(.vertexExamined(vertices[vertex]))
-                            guard !cancellation.hasRunOut else { return }
+                            guard !cancellation.hasRunOut else { return false }
                             observation?.receive(.vertexDequeued(vertices[vertex]))
+                            return !cancellation.hasRunOut
                         }
                     )
                 }
