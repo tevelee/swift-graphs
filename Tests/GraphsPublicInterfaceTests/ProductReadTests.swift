@@ -3,6 +3,7 @@ import Testing
 
 struct ProductReadTests {
     private final class Trace {
+        var resume: (() -> Bool)?
         let stop: Int?
         var calls: [String] = []
         init(stop: Int? = nil) { self.stop = stop }
@@ -53,10 +54,15 @@ struct ProductReadTests {
         trace: Trace
     ) where L.VertexDescriptor == Int, R.VertexDescriptor == Int {
         func drain<G: BidirectionalGraph>(_ graph: G) where G.VertexDescriptor == Pair<Int, Int> {
+            func read<S: Sequence>(_ values: S) {
+                var iterator = values.makeIterator()
+                while iterator.next() != nil { trace.read("emitted") }
+                if trace.stop != nil { trace.resume = { iterator.next() != nil } }
+            }
             if incoming {
-                for _ in graph.incomingEdges(of: .init(1, 1)) { trace.read("emitted") }
+                read(graph.incomingEdges(of: .init(1, 1)))
             } else {
-                for _ in graph.outgoingEdges(of: .init(0, 0)) { trace.read("emitted") }
+                read(graph.outgoingEdges(of: .init(0, 0)))
             }
         }
         switch kind {
@@ -80,6 +86,7 @@ struct ProductReadTests {
         }
     }
 
+    @MainActor
     @Test(arguments: ProductCancellationTests.Kind.allCases, [true, false])
     func cancellationEndsTheCurrentStep(_ kind: ProductCancellationTests.Kind, incoming: Bool) async throws {
         for left in [true, false] {
@@ -88,13 +95,16 @@ struct ProductReadTests {
             let expected = baseline.calls
             #expect(expected.contains("emitted"))
             for stop in 1 ... expected.count {
-                await Task {
-                    let trace = Trace(stop: stop)
+                let trace = Trace(stop: stop)
+                defer { trace.resume = nil }
+                await Task<Void, Never> { @MainActor in
                     #expect(throws: CancellationError.self) {
                         try Self.run(kind, incoming: incoming, left: left, trace: trace)
                     }
-                    #expect(trace.calls == Array(expected.prefix(stop)))
                 }.value
+                // A request from the parent task must neither yield an edge nor read another factor.
+                #expect(trace.resume?() == false)
+                #expect(trace.calls == Array(expected.prefix(stop)))
             }
         }
     }
