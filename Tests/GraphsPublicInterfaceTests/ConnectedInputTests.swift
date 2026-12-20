@@ -55,6 +55,93 @@ struct ConnectedInputTests {
         #expect(!Input(edges).isConnected(using: .traversing(using: RootOnly(), startingVertex: 0)))
     }
 
+    private final class Probe: Hashable {
+        var cancel = false
+        var hashes = 0
+
+        static func == (lhs: Probe, rhs: Probe) -> Bool { lhs === rhs }
+
+        func hash(into hasher: inout Hasher) {
+            hashes += 1
+            if cancel { withUnsafeCurrentTask { $0?.cancel() } }
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    private typealias Network = InlineGraph<Probe, SimpleEdge<Probe>>
+
+    private struct Recorded: TraversalAlgorithm {
+        typealias Graph = CancellableGraphView<Network>
+        typealias Event = Never
+
+        let visits: [Probe]
+        let interrupt: Bool
+
+        func traverse(from source: Probe, in graph: Graph, observation: AlgorithmObservation<Never>?) -> TraversalResult<Probe, SimpleEdge<Probe>> {
+            if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+            return .init(vertices: visits, edges: [])
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func interruptedRootedTraversalCannotReportConnectivity(duringHash: Bool) async {
+        await Task {
+            let jobs = (0 ..< 16).map { _ in Probe() }
+            let graph = Network(vertices: jobs) { _ in [] }
+            let recorded = Recorded(visits: jobs, interrupt: !duringHash)
+            for job in jobs {
+                job.hashes = 0
+                job.cancel = duringHash
+            }
+            let result = try? graph.withTaskCancellation { view in
+                let connected = view.isConnected(using: .traversing(using: recorded, startingVertex: jobs[0]))
+                #expect(!connected)
+                return connected
+            }
+            #expect(result == nil)
+            let hashes = jobs.reduce(0) { $0 + $1.hashes }
+            #expect(hashes == (duringHash ? 1 : 0))
+        }.value
+    }
+
+    @Test func repeatedVisitsDoNotProveConnectivity() throws {
+        let jobs = (0 ..< 3).map { _ in Probe() }
+        let graph = Network(vertices: jobs) { _ in [] }
+        let recorded = Recorded(visits: [jobs[0], jobs[0], jobs[1]], interrupt: false)
+        try graph.withTaskCancellation { view in
+            #expect(!view.isConnected(using: .traversing(using: recorded, startingVertex: jobs[0])))
+        }
+    }
+
+    @Test func breadthFirstConnectivityKeepsRowOrderAndObservation() {
+        let edges = [(0, 2), (0, 1), (0, 2), (1, 0)]
+        let observed = Input(edges)
+        var examined: [Int] = []
+        let strategy = TraversalBasedConnectedPropertyAlgorithm<Input, BFSSearch<Input>>.bfs().observing { event in
+            if case .edgeExamined(let edge) = event { examined.append(edge) }
+        }
+        #expect(observed.isConnected(using: strategy))
+        #expect(examined == [0, 1, 2, 3])
+        let plain = Input(edges)
+        #expect(plain.isConnected(using: .bfs()))
+        #expect(plain.opened == [0, 2, 1])
+        #expect(plain.opened == observed.opened)
+    }
+
+    @Test func rootedBreadthFirstConnectivityNeedsOnlyDistanceScanHashing() {
+        let jobs = (0 ..< 128).map { _ in Probe() }
+        let graph = Network(vertices: jobs) { job in job === jobs[0] ? Array(jobs.dropFirst()) : [] }
+        for job in jobs { job.hashes = 0 }
+        let distances = graph.unweightedDistances(from: jobs[0])
+        let scan = jobs.reduce(0) { $0 + $1.hashes }
+        #expect(distances.count == jobs.count)
+        for job in jobs { job.hashes = 0 }
+        let connected = graph.isConnected(using: .bfs().startingAt(jobs[0]))
+        let hashes = jobs.reduce(0) { $0 + $1.hashes }
+        #expect(connected)
+        #expect(hashes <= scan)
+    }
+
     @Test(arguments: [true, false])
     func weakConnectivityMatchesAllThreeVertexCuts(filtered: Bool) {
         for mask in 0 ..< 512 {
