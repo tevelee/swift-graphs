@@ -192,6 +192,10 @@
                 guard !cancellation.hasRunOut else { return .empty }
                 unreachable[vertex] = .infinite
             }
+            // Built-in arithmetic cannot cancel the task. Bound the work between
+            // polls to 64 captured edges, even when none improves a distance.
+            let simple = Weight.self == Double.self || Weight.self == Float.self || Weight.self == Int.self || Weight.self == UInt.self
+            let pollMask = simple ? 63 : 0
             return AllPairsShortestPaths(vertices: vertices) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
@@ -213,16 +217,18 @@
                     guard !settled[u], let distance = best[u] else { continue }
                     settled[u] = true
                     distances[vertices[u]] = distance.cost
-                    for (_, (edge, cost), v) in arcs[rows[u] ..< rows[u + 1]] {
-                        // Captured rows no longer pass through the cancellable graph view.
-                        guard !cancellation.hasRunOut else { return nil }
+                    for index in rows[u] ..< rows[u + 1] {
+                        if index & pollMask == pollMask, cancellation.hasRunOut { return nil }
+                        let (_, (edge, cost), v) = arcs[index]
                         let offer = distance + Distance(cost)
-                        guard !cancellation.hasRunOut else { return nil }
+                        if !simple, cancellation.hasRunOut { return nil }
                         if let previous = best[v], previous <= offer { continue }
                         if settled[v] {
                             needsRepair = true
                             break search
                         }
+                        // Updating the predecessor can invoke a caller's vertex hash.
+                        guard !cancellation.hasRunOut else { return nil }
                         best[v] = offer
                         predecessors[vertices[v]] = edge
                         frontier.insert(v, at: offer - offsets[v])
