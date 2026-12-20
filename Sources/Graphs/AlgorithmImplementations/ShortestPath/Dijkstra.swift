@@ -140,6 +140,7 @@
         }
 
         public struct Iterator: IteratorProtocol {
+            @usableFromInline var finished = false
             @usableFromInline
             var state: WeightedSearchState<Graph, EdgeWeight>
             @usableFromInline
@@ -174,7 +175,11 @@
 
             @inlinable
             mutating func next(skippingSettledDestinations: Bool) -> Result? {
-                guard let vertex = state.next(skippingSettledDestinations: skippingSettledDestinations, observation: observation) else { return nil }
+                guard !finished else { return nil }
+                guard let vertex = state.next(skippingSettledDestinations: skippingSettledDestinations, observation: observation) else {
+                    finished = true
+                    return nil
+                }
                 return Result(source: state.origins?[vertex] ?? state.source, currentVertex: vertex, labels: state.labels)
             }
         }

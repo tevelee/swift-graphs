@@ -255,6 +255,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
     /// An iterator for breadth-first search.
     public struct Iterator {
+        @usableFromInline var finished = false
         @usableFromInline
         let graph: Graph
         @usableFromInline
@@ -406,7 +407,10 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
         public mutating func next() -> Result? {
-            advance(recordingTies: false, onNextLevelEdge: { _, _, _ in })
+            guard !finished else { return nil }
+            let visit = advance(recordingTies: false, onNextLevelEdge: { _, _, _ in })
+            if visit == nil { finished = true }
+            return visit
         }
 
         @inlinable
