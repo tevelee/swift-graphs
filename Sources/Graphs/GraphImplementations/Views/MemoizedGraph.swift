@@ -140,14 +140,18 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @inlinable
         func retainInput(_ reader: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>?, at vertex: Base.VertexDescriptor, revision: UInt) {
             guard let reader, revision == self.revision, capacity != 0 else { return }
-            if pending[vertex] != nil {
-                touch(vertex)
-                return
-            }
-            if capture.includes(incoming: false), outgoing[vertex] != nil { return }
-            if capture.includes(incoming: true), incoming[vertex] != nil { return }
+            if retained(pending, at: vertex) != nil { return }
+            if capture.includes(incoming: false), hasRow(outgoing, at: vertex) { return }
+            if capture.includes(incoming: true), hasRow(incoming, at: vertex) { return }
+            guard revision == self.revision else { return }
             touch(vertex)
             pending[vertex] = reader
+        }
+
+        // Probe by value so key callbacks can replace the live dictionary.
+        @inlinable
+        func hasRow(_ rows: [Base.VertexDescriptor: Row], at vertex: Base.VertexDescriptor) -> Bool {
+            rows[vertex] != nil
         }
 
         // A vertex hash or comparison can invalidate this cache or evict
@@ -201,7 +205,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     @inlinable
     func pendingProjection(at vertex: Base.VertexDescriptor, incoming: Bool) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         guard cache.capture.includes(incoming: incoming), cache.capacity != 0 else { return nil }
-        return cache.pending[vertex] ?? projection(at: vertex)
+        let pending = cache.pending
+        return pending[vertex] ?? projection(at: vertex)
     }
 
     // Keep the concrete filter visible to the optimizer across both a cold
@@ -444,16 +449,15 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         guard !cancellation.hasRunOut else { return nil }
         let vertex = lookup.usesIncomingRow ? destination : source
         let target = lookup.usesIncomingRow ? source : destination
+        let revision = cache.revision
         let endpoints: RowEndpoints<VertexDescriptor, EdgeDescriptor>
         if let hit = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
             endpoints = hit
         } else if lookup.isLazy {
-            if let find = cache.pending[vertex]?.lookup {
-                if cache.capacity != nil { cache.touch(vertex) }
+            if let find = cache.retained(cache.pending, at: vertex)?.lookup {
                 let match = find(target, cancellation)
                 return cancellation.hasRunOut ? nil : match
             }
-            let revision = cache.revision
             guard let reader = projection(at: vertex), let find = reader.lookup else {
                 return base.edge(from: source, to: destination)
             }
@@ -463,7 +467,6 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         } else {
             // Sorting materializes the entire row, but only the prefix up
             // to the first match needs endpoint reads.
-            let revision = cache.revision
             guard let edges = orderedRow(at: vertex, incoming: lookup.usesIncomingRow), !cancellation.hasRunOut else { return nil }
             endpoints = RowEndpoints(edges)
             // A callback may have invalidated the cache during the sort.

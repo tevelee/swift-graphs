@@ -384,6 +384,37 @@ extension FilteredInputTests {
         }
     }
 
+    @Test(arguments: [1, 2, nil] as [Int?], [false, true])
+    func invalidatingAPartialRowDuringHashingKeepsTheReplacement(capacity: Int?, traverse: Bool) {
+        for hit in [false, true] {
+            let source = LookupVertex()
+            let other = LookupVertex()
+            let initial = hit ? source : LookupVertex()
+            var reads: [LookupVertex] = []
+            let input = LazyIncidenceGraph { (vertex: LookupVertex) in
+                reads.append(vertex)
+                return [vertex]
+            }.filterEdges { _ in true }
+            let graph = capacity.map { input.memoized(capacity: $0) } ?? input.memoized()
+            #expect(graph.edge(from: initial, to: initial)?.destination === initial)
+            source.onHash = {
+                source.onHash = nil
+                graph.invalidate()
+                #expect(graph.edge(from: other, to: other)?.destination === other)
+            }
+
+            if traverse {
+                #expect(graph.outDegree(of: source) == 1)
+            } else {
+                #expect(graph.edge(from: source, to: source)?.destination === source)
+            }
+            #expect(source.onHash == nil)
+            #expect(graph.edge(from: other, to: other)?.destination === other)
+            #expect(graph.edge(from: source, to: source)?.destination === source)
+            #expect(reads == (hit ? [initial, other, source] : [initial, other, source, source]))
+        }
+    }
+
     @Test(arguments: [false, true], [false, true])
     func aRowLookupCanFinishAfterItsKeyReplacesTheCache(duringHash: Bool, invalidate: Bool) {
         let source = LookupVertex()
