@@ -15,15 +15,18 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     }
 
     private var predecessorRoot: Base.VertexDescriptor? {
-        guard isComplete, !paths.hasNegativeCycle, let root = paths.source,
-            paths.predecessors[root, default: nil] == nil
+        guard isComplete, !paths.hasNegativeCycle, let root = paths.source, !graph.hasRunOut,
+            paths.predecessors[root, default: nil] == nil, !graph.hasRunOut
         else { return nil }
         return root
     }
 
-    private func predecessor(of vertex: Base.VertexDescriptor) -> (parent: Base.VertexDescriptor, edge: Base.EdgeDescriptor)? {
-        guard let edge = paths.predecessors[vertex, default: nil], graph.destination(of: edge) == vertex,
-            let parent = graph.source(of: edge)
+    private func predecessor(
+        of vertex: Base.VertexDescriptor,
+        cancellation: GraphCancellation
+    ) -> (parent: Base.VertexDescriptor, edge: Base.EdgeDescriptor)? {
+        guard !cancellation.hasRunOut, let edge = paths.predecessors[vertex, default: nil],
+            let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation)
         else { return nil }
         return (parent, edge)
     }
@@ -48,20 +51,28 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
         guard let source = predecessorRoot else { return nil }
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
+        let cancellation = GraphCancellation(Base.self)
         var listed = 0
-        for vertex in graph.vertices() {
-            guard !graph.hasRunOut else { return nil }
-            guard case .finite(let weight) = paths.distances[vertex] else { continue }
+        cancellation.forEach(graph.vertices()) { vertex in
+            guard case .finite(let weight) = paths.distances[vertex], !cancellation.hasRunOut else { return }
             result[vertex] = weight
             listed += 1
         }
         guard listed == result.vertexCount, coversReachableVertices(listed), result.contains(vertex: source) else { return nil }
-        for vertex in result.vertices() where vertex != source {
-            guard !graph.hasRunOut, let (parent, edge) = predecessor(of: vertex),
+        for vertex in result.vertices() {
+            guard !cancellation.hasRunOut else { return nil }
+            if vertex == source { continue }
+            guard let (parent, edge) = predecessor(of: vertex, cancellation: cancellation),
                 result.addEdge(from: parent, to: vertex, value: edge) != nil
             else { return nil }
         }
-        guard !graph.hasRunOut, result.reachableVertices(from: source).count == result.vertexCount, !graph.hasRunOut else { return nil }
+        // The new keyed graph does not inherit the original graph's cancellation policy.
+        guard !cancellation.hasRunOut else { return nil }
+        let count =
+            cancellation.enabled
+            ? CancellableGraphView(base: result).reachableVertices(from: source).count
+            : result.reachableVertices(from: source).count
+        guard !cancellation.hasRunOut, count == result.vertexCount else { return nil }
         return result
     }
 }
@@ -93,19 +104,21 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
     public func tree() -> IndexedRootedTree<Base>? {
         guard let root = predecessorRoot else { return nil }
         var rows = TreeRows<Base.VertexDescriptor, Base.EdgeDescriptor>()
+        let cancellation = GraphCancellation(Base.self)
         var found = false
         for vertex in graph.vertices() {
-            guard !graph.hasRunOut else { return nil }
+            guard !cancellation.hasRunOut else { return nil }
             guard case .finite = paths.distances[vertex] else { continue }
+            guard !cancellation.hasRunOut else { return nil }
             if vertex == root {
                 guard !found else { return nil }
                 found = true
                 continue
             }
-            guard let (parent, edge) = predecessor(of: vertex) else { return nil }
+            guard let (parent, edge) = predecessor(of: vertex, cancellation: cancellation) else { return nil }
             rows.append(from: parent, to: vertex, via: edge)
         }
-        guard found, let tree = IndexedRootedTree(base: graph, root: root, rows: rows),
+        guard found, !cancellation.hasRunOut, let tree = IndexedRootedTree(base: graph, root: root, rows: rows),
             coversReachableVertices(tree.vertexCount)
         else { return nil }
         return tree
