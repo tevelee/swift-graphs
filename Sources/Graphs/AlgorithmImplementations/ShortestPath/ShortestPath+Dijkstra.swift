@@ -135,17 +135,23 @@
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
             var distances = graph.infiniteDistances(listing: rows?.vertices, as: Weight.self)
-            var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [source: nil]
+            var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
             var reached = SparsePropertyMap<Graph.VertexDescriptor, Weight>()
-            let complete = search(from: source, in: graph, storingIn: &reached, observation: observation) { vertex, edge in
-                predecessors[vertex] = edge
-            }
-            if !complete {
-                predecessors = predecessors.filter { reached[$0.key] != nil }
-            }
-            for (vertex, distance) in reached.values {
-                distances[vertex] = .finite(distance)
-            }
+            // Only a live heap entry can finalize a cost. Avoid rehashing the entire
+            // settled prefix after the last observation or an interruption.
+            let complete = search(
+                from: source,
+                in: graph,
+                storingIn: &reached,
+                observation: observation,
+                onSettlement: { vertex, distance in
+                    // The source settles before the first relaxation, unless the budget is zero.
+                    if predecessors.isEmpty { predecessors[vertex] = .some(nil) }
+                    distances[vertex] = .finite(distance)
+                },
+                onDiscard: { predecessors[$0] = nil },
+                onRelaxation: { vertex, edge in predecessors[vertex] = edge }
+            )
             return SingleSourceShortestPaths(
                 source: source,
                 distances: distances,
@@ -208,6 +214,8 @@
             in graph: Graph,
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?,
+            onSettlement: (Graph.VertexDescriptor, Weight) -> Void = { _, _ in },
+            onDiscard: (Graph.VertexDescriptor) -> Void = { _ in },
             onRelaxation: (Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
         ) -> Bool {
             let cancellation = GraphCancellation(Graph.self)
@@ -234,9 +242,12 @@
                         // A map read can cancel after pop. The entry is still tentative,
                         // but finish can only clear entries that remain in the heap.
                         distances[entry.vertex] = nil
+                        onDiscard(entry.vertex)
                         break
                     }
                     _ = budget.take()
+                    onSettlement(entry.vertex, entry.distance)
+                    guard !cancellation.hasRunOut else { break }
                     observation?.receive(.vertexExamined(entry.vertex))
                     frontier.relax(
                         along: edges(entry.vertex),
@@ -250,6 +261,7 @@
                         replacing: { staleEntries += 1 },
                         improved: { edge, next, cost in
                             onRelaxation(next, edge)
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
                         },
                         unchanged: { edge, _, _ in observation?.receive(.edgeNotRelaxed(edge)) }
@@ -259,7 +271,7 @@
                 }
 
                 if frontier.count == staleEntries { return !cancellation.hasRunOut }
-                frontier.discardPending(in: &distances, staleEntries: staleEntries)
+                frontier.discardPending(in: &distances, staleEntries: staleEntries, onDiscard: onDiscard)
                 return false
             }
 
