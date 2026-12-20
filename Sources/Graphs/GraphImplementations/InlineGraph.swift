@@ -159,6 +159,15 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
         for pair in edges { addEdge(from: pair.source, to: pair.destination) }
     }
 
+    @inlinable
+    mutating func registerVertices(_ vertices: some Sequence<Vertex>) {
+        // New graphs own their storage. Register each source in one lookup
+        // without replacing the first representative of an equal key.
+        for vertex in vertices {
+            adjacency.updateValue(forKey: vertex, default: []) { _ in }
+        }
+    }
+
     /// Builds a directed graph from vertices and their outgoing neighbors.
     ///
     /// Each distinct input vertex is queried once in its original order, including isolated vertices.
@@ -169,9 +178,7 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
         neighbors: (Vertices.Element) throws -> Neighbors
     ) rethrows where Vertices.Element == Vertex, Neighbors.Element == Vertex {
         self.init()
-        for vertex in vertices where adjacency.index(forKey: vertex) == nil {
-            adjacency.updateValue([], forKey: vertex)
-        }
+        registerVertices(vertices)
         // New sinks append after the original rows. Keep only the initial
         // index range so inserting a sink does not copy the keys.
         for index in 0 ..< adjacency.count {
