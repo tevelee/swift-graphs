@@ -80,6 +80,30 @@
     "tests": ["GraphsTests.ProductOperationCountTests/aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size:)"]
   },
   {
+    "id": "stale-weak-label",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/ConnectedComponents/WeakComponentLabels.swift",
+    "before": "labels[vertex] = nil",
+    "after": "if !FAULT { labels[vertex] = nil }",
+    "tests": ["GraphsPublicInterfaceTests.WeakLabelInputTests/bothOverloadsLabelInListingOrder(bidirectional:)"]
+  },
+  {
+    "id": "one-based-weak-label",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/ConnectedComponents/WeakComponentLabels.swift",
+    "before": "labels[vertex] = label",
+    "after": "labels[vertex] = FAULT ? label + 1 : label",
+    "tests": ["GraphsPublicInterfaceTests.WeakLabelInputTests/bothOverloadsLabelInListingOrder(bidirectional:)"]
+  },
+  {
+    "id": "ignore-finished-target",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/StronglyConnectedComponents/Tarjan.swift",
+    "before": "case .finished(let index):",
+    "after": "case .finished(let index): if FAULT { continue }",
+    "tests": ["GraphsPublicInterfaceTests.finishedSiblingStillConnectsTheStrongComponent"]
+  },
+  {
     "id": "first-group",
     "family": "Connectivity",
     "file": "AlgorithmDefinitions/VertexPartition.swift",
