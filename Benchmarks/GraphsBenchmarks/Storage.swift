@@ -59,6 +59,34 @@ func registerStorageBenchmarks() {
             }
         }
     }
+
+    // Keep the number of writes fixed while varying how often keys repeat.
+    for count in [32, 32_768] {
+        Benchmark("Storage/KeyedGraph/setVertex/keys=\(count)") { benchmark, keys in
+            var graph = KeyedGraph<String, Int, Int>()
+            benchmark.startMeasurement()
+            for (index, key) in keys.enumerated() { graph[key] = index }
+            benchmark.stopMeasurement()
+            precondition(graph.vertexCount == count && graph[keys[0]] == keys.count - count)
+            blackHole(graph)
+        } setup: {
+            (0 ..< 32_768).map { "station-\($0 % count)" }
+        }
+
+        Benchmark("Storage/KeyedGraph/addEdge/keys=\(count)") { benchmark, keys in
+            var graph = KeyedGraph<String, Int, Int>()
+            for key in keys.prefix(count) { graph[key] = 0 }
+            benchmark.startMeasurement()
+            for index in keys.indices {
+                graph.addEdge(from: keys[index], to: keys[(index + 1) % count], value: index)
+            }
+            benchmark.stopMeasurement()
+            precondition(graph.edgeCount == keys.count && graph.inDegree(of: keys[0]) == keys.count / count)
+            blackHole(graph)
+        } setup: {
+            (0 ..< 32_768).map { "station-\($0 % count)" }
+        }
+    }
 }
 
 private func registerStorage<Store: EdgeStorage & Sendable>(

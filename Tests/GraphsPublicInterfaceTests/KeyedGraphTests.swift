@@ -46,6 +46,61 @@ struct KeyedGraphTests {
         #expect(modules.vertexCount == 4)
     }
 
+    @Test func updatingVerticesAndAddingEdgesReuseKeyLookups() {
+        final class Key: Hashable {
+            var hashes = 0
+
+            static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
+
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        let keys = (0 ..< 128).map { _ in Key() }
+        var graph = KeyedGraph<Key, Int, Int>()
+        for key in keys { graph[key] = 0 }
+
+        let source = keys[17]
+        let destination = keys[91]
+        source.hashes = 0
+        graph[source] = 1
+        #expect(source.hashes <= 1)
+
+        source.hashes = 0
+        destination.hashes = 0
+        graph.addEdge(from: source, to: destination, value: 2)
+        #expect(source.hashes <= 1)
+        #expect(destination.hashes <= 1)
+        #expect(graph[source] == 1)
+        #expect(graph.outgoingEdges(of: source) == graph.incomingEdges(of: destination))
+        #expect(graph.edgeCount == 1)
+    }
+
+    @Test func addingLoopsAndParallelEdgesKeepsBothRowsIndependentOfCopies() throws {
+        var graph = KeyedGraph<Int, String, Int>()
+        graph[1] = "one"
+        graph[2] = "two"
+        let firstEdge = graph.addEdge(from: 1, to: 2, value: 10)
+        let first = try #require(firstEdge)
+        let original = graph
+
+        let loopEdge = graph.addEdge(from: 1, to: 1, value: 20)
+        let loop = try #require(loopEdge)
+        let secondEdge = graph.addEdge(from: 1, to: 2, value: 30)
+        let second = try #require(secondEdge)
+        graph[1] = "updated"
+        #expect(graph.outgoingEdges(of: 1) == [first, loop, second])
+        #expect(graph.incomingEdges(of: 1) == [loop])
+        #expect(graph.incomingEdges(of: 2) == [first, second])
+        #expect(graph.edges().map { graph[$0] } == [10, 20, 30])
+        #expect(original[1] == "one")
+        #expect(original.edges() == [first])
+        #expect(original.incomingEdges(of: 1).isEmpty)
+        #expect(original.incomingEdges(of: 2) == [first])
+    }
+
     @Test func removingAVertexRemovesItsEdgesOnBothSides() {
         var modules = sample()
         modules["UI"] = nil
