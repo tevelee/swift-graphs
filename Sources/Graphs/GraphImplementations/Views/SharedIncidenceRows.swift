@@ -213,23 +213,31 @@ extension MemoizedGraph {
         func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool, forLookup: Bool = false) -> Cache.Row? {
             if let saved = isIncoming ? incoming[vertex] : outgoing[vertex] { return saved }
             guard cache.revision == revision else { return nil }
+            // A key callback can clear or replace the inner cache. Capture
+            // the opposite row and its cursor before the first live probe.
+            // Leave the lookup row free to install its endpoint index.
+            let opposite = isIncoming ? cache.outgoing : cache.incoming
+            let readers = cache.pending
             let hit: Cache.Row?
             if forLookup {
                 hit = cache.lookupEndpoints(at: vertex, incoming: isIncoming).map { .queried($0) }
             } else {
-                hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]
+                let rows = isIncoming ? cache.incoming : cache.outgoing
+                hit = rows[vertex]
             }
             // The opposite direction may already have consumed the only
             // input, even on a miss. Keep it across inner eviction.
-            if let row = isIncoming ? hit : cache.incoming[vertex] { incoming[vertex] = row }
-            if let row = isIncoming ? cache.outgoing[vertex] : hit { outgoing[vertex] = row }
-            if cache.capture == .paired, let reader = cache.pending[vertex] { pending[vertex] = reader }
+            let other = opposite[vertex]
+            if let row = isIncoming ? hit : other { incoming[vertex] = row }
+            if let row = isIncoming ? other : hit { outgoing[vertex] = row }
+            if cache.capture == .paired, let reader = readers[vertex] { pending[vertex] = reader }
             return hit
         }
 
         func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
-            if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
+            let readers = cache.pending
+            if cache.revision == revision, let reader = readers[vertex] { return reader }
             if let reader = cache.readSelection?(base, vertex) { return reader }
             return makeReader(vertex)
         }

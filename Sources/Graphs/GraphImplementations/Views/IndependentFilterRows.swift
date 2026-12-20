@@ -55,6 +55,12 @@ extension FilterLookup {
 }
 
 extension MemoizedGraph {
+    // A key callback can clear the live dictionary while a retry finds its cursor.
+    func interruptedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        let readers = cache.interrupted
+        return readers.isEmpty ? nil : readers[vertex]
+    }
+
     // The usual pending reader belongs to the direction used for endpoint
     // lookup. The other row only needs a cursor if a predicate or comparator cancels.
     @usableFromInline
@@ -65,7 +71,7 @@ extension MemoizedGraph {
         else { return nil }
 
         let revision = cache.revision
-        let saved = cache.interrupted.isEmpty ? nil : cache.interrupted[vertex]
+        let saved = interruptedReader(at: vertex)
         // A checked outer view may have interrupted this row even when
         // the next call comes directly through an unchecked inner cache.
         guard saved != nil || lookup.cancellation.enabled else { return nil }
