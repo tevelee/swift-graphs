@@ -30,7 +30,8 @@ extension MemoizedGraph: ForwardingSelectedRows, SelectedRowListing where Base: 
         // An outer cache must warm this cache too. Share the cursor before
         // sorting so invalidation during a callback still drops the entry.
         let revision = cache.revision
-        let reader = cache.pending[vertex] ?? base.selectedReader(at: vertex)
+        let pending = cache.pending
+        let reader = pending[vertex] ?? base.selectedReader(at: vertex)
         cache.retainInput(reader, at: vertex, revision: revision)
         return reader
     }
@@ -82,7 +83,8 @@ extension MemoizedGraph {
     private func listingRow(at vertex: VertexDescriptor) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
         if let read = cache.readSelection {
             let revision = cache.revision
-            let reader = cache.pending[vertex] ?? read(base, vertex)
+            let pending = cache.pending
+            let reader = pending[vertex] ?? read(base, vertex)
             cache.retainInput(reader, at: vertex, revision: revision)
             if let listing = reader?.listing { return listing(cache.cancellation) }
         }
@@ -109,8 +111,10 @@ extension MemoizedGraph {
         let inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>()
         inputs.prefix = { vertex, _, _ in
             if forTraversal && cache.keepsListing { return streamIncidences(outgoingEdges(of: vertex)) }
-            if cache.keepsListing || cache.outgoing[vertex] == nil {
-                let revision = cache.revision
+            // The key can invalidate during the first probe. Read from a
+            // snapshot and keep the original revision for the whole miss.
+            let revision = cache.revision
+            if cache.keepsListing || !cache.hasRow(cache.outgoing, at: vertex) {
                 if let reader = pendingProjection(at: vertex, incoming: false),
                     let next = reader.startListing?(cache.cancellation)
                 {
@@ -118,7 +122,7 @@ extension MemoizedGraph {
                     return next
                 }
             }
-            return streamIncidences(listingRow(at: vertex))
+            return streamIncidences(graphForMiss(since: revision).listingRow(at: vertex))
         }
         return inputs
     }

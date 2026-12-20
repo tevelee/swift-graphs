@@ -434,7 +434,7 @@ extension MemoizedGraph: IncidenceGraph {
             cache.touch(vertex)
             cache.store(.plain(edges), at: vertex, in: \.outgoing, revision: revision)
             if let reader {
-                let keep = cache.keepsListing || (cache.capture == .paired && cache.incoming[vertex] == nil)
+                let keep = cache.keepsListing || (cache.capture == .paired && !cache.hasRow(cache.incoming, at: vertex))
                 cache.store(keep ? reader : nil, at: vertex, in: \.pending, revision: revision)
             }
         }
@@ -489,7 +489,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             cache.touch(vertex)
             cache.store(.plain(edges), at: vertex, in: \.incoming, revision: revision)
             if let reader {
-                let keep = cache.keepsListing || (cache.capture == .paired && cache.outgoing[vertex] == nil)
+                let keep = cache.keepsListing || (cache.capture == .paired && !cache.hasRow(cache.outgoing, at: vertex))
                 cache.store(keep ? reader : nil, at: vertex, in: \.pending, revision: revision)
             }
         }

@@ -222,8 +222,8 @@
     "id": "drain-selected-row",
     "family": "Graph views",
     "file": "GraphImplementations/Views/CachedSelection.swift",
-    "before": "if cache.keepsListing || cache.outgoing[vertex] == nil {",
-    "after": "if !FAULT && (cache.keepsListing || cache.outgoing[vertex] == nil) {",
+    "before": "if cache.keepsListing || !cache.hasRow(cache.outgoing, at: vertex) {",
+    "after": "if !FAULT && (cache.keepsListing || !cache.hasRow(cache.outgoing, at: vertex)) {",
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/listingResumesAfterAnInterleavedLookup(sorted:)"]
   },
   {
