@@ -201,19 +201,20 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
         while true {
             if let step = current.advance() { return step }
             guard !current.forest.cancellation.hasRunOut,
-                let bound = current.forest.depthBound, bound.encounteredCutoff,
+                current.forest.depthBound?.encounteredCutoff == true,
                 depth < (maxDepth ?? .max)
             else { return nil }
 
             depth += 1
-            current = .init(
-                graph: current.forest.graph,
-                source: current.source,
-                observation: current.forest.observation,
-                shouldTraverse: current.shouldTraverse,
-                depthBound: .init(depth, rows: bound.rows),
-                recordsResults: current.recordsResults
-            )
+            // The completed pass drained the stack and all replay cursors. Keep
+            // their storage and the shared input rows, but start a fresh DFS tree.
+            current.forest.visits.values.removeAll(keepingCapacity: true)
+            current.forest.depthBound?.depths.values.removeAll(keepingCapacity: true)
+            current.forest.depthBound?.limit = depth
+            current.forest.depthBound?.encounteredCutoff = false
+            current.forest.time = 0
+            current.visits = .init()
+            _ = current.forest.startTree(at: current.source)
         }
     }
 }

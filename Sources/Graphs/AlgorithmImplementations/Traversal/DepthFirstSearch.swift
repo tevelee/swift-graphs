@@ -279,7 +279,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         /// more depth for its descendants. Unbounded forests need no depth table.
         @usableFromInline
         struct DepthBound {
-            @usableFromInline let limit: UInt
+            @usableFromInline var limit: UInt
             @usableFromInline var depths = SparsePropertyMap<Vertex, UInt>()
             @usableFromInline var encounteredCutoff = false
 
