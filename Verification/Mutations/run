@@ -181,8 +181,9 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         package = Path(directory)
         instrument(package, faults)
-        subprocess.run(["swift", "build", *TEST_FLAGS, "--build-tests",
-                        "-Xswiftc", "-warnings-as-errors"], cwd=package, check=True)
+        # No debugger or source index consumes this disposable Swift Testing bundle.
+        subprocess.run(["swift", "build", *TEST_FLAGS, "--build-tests", "--disable-index-store",
+                        "-Xswiftc", "-gnone", "-Xswiftc", "-warnings-as-errors"], cwd=package, check=True)
         run(package, "control", sorted({test for fault in faults for test in fault["tests"]}))
         if args.property_witnesses:
             listing = subprocess.check_output(["swift", "test", *TEST_FLAGS, "--skip-build", "list"],
