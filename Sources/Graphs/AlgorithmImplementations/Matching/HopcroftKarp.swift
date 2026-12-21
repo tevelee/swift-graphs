@@ -101,6 +101,7 @@
             var partners = SparsePropertyMap<Vertex, Vertex>()
             let result = solve(in: graph, partners: &partners, observation: observation)
             var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
+            pairs.reserveCapacity(result.size)
             for (left, edge) in zip(result.left, result.edges) {
                 if let edge, let right = partners[left] { pairs.append((left, right, edge)) }
             }
@@ -129,7 +130,12 @@
             while !search.cancellation.hasRunOut {
                 iteration += 1
                 observation?.receive(.iterationStarted(iteration))
-                guard search.buildLayers(partners: partners, observation: observation) else { break }
+                guard !search.cancellation.hasRunOut, size < search.left.count else { break }
+                if iteration == 1 {
+                    guard search.firstLayer(observation: observation) else { break }
+                } else if !search.buildLayers(partners: partners, observation: observation) {
+                    break
+                }
                 for root in search.left.indices {
                     guard !search.cancellation.hasRunOut else { break }
                     guard search.depth[root] == 0 else { continue }
@@ -165,18 +171,40 @@
                 self.left = left
                 let index = VertexOrdering(orderedVertices: left).vertexPositions
                 self.index = index
+                var hasCandidates = false
                 var candidates = Array(repeating: [Candidate](), count: left.count)
                 graph.forEachMatchingCandidate(
                     leftIndex: index,
                     visit: { partners[$0] = nil },
                     candidate: { i, right, edge, reversed in
+                        hasCandidates = true
                         candidates[i].append(Candidate(edge: edge, right: right, reversed: reversed))
                     }
                 )
+                if hasCandidates { shortest = 1 }
                 self.candidates = candidates
                 matchedEdges = Array(repeating: nil, count: left.count)
                 depth = []
                 cursor = []
+            }
+
+            // Initially every vertex is free. Any candidate gives a shortest path of
+            // length one, so only observers need a complete scan of the first layer.
+            mutating func firstLayer(observation: AlgorithmObservation<Event>?) -> Bool {
+                if let observation {
+                    for i in left.indices {
+                        guard !cancellation.hasRunOut else { return false }
+                        observation.receive(.vertexExamined(left[i]))
+                        for candidate in candidates[i] {
+                            guard !cancellation.hasRunOut else { return false }
+                            observation.receive(.edgeExamined(candidate.edge))
+                        }
+                    }
+                }
+                guard !cancellation.hasRunOut, shortest == 1 else { return false }
+                depth = Array(repeating: 0, count: left.count)
+                cursor = Array(repeating: 0, count: left.count)
+                return true
             }
 
             mutating func buildLayers(partners: some PropertyMap<Vertex, Vertex?>, observation: AlgorithmObservation<Event>?) -> Bool {
@@ -232,7 +260,9 @@
                     }
                     let candidate = candidates[i][cursor[i]]
                     cursor[i] += 1
-                    if let partner = partners[candidate.right], let next = index[partner] {
+                    if let partner = partners[candidate.right] {
+                        // Following a matched right vertex would require another layer.
+                        guard depth[i] + 1 < shortest, !cancellation.hasRunOut, let next = index[partner] else { continue }
                         if depth[next] == depth[i] + 1 { path.append(next) }
                     } else if depth[i] + 1 == shortest {
                         return applyPath(partners: &partners, observation: observation)

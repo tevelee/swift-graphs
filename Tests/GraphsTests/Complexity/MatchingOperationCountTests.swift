@@ -58,6 +58,42 @@
             #expect(partners.reads.allSatisfy { jobs.partition(of: $0) == .right })
         }
 
+        @Test(arguments: [1, 32])
+        func freeFirstChoicesNeedAtMostOnePartnerReadPerRoot(size: Int) throws {
+            // Every row starts with a different free job, followed by all other jobs.
+            let graph = InlineGraph(vertices: 0 ..< (2 * size)) { worker -> [Int] in
+                guard worker < size else { return [] }
+                return (0 ..< size).map { size + (worker + $0) % size }
+            }
+            let jobs = try #require(graph.bipartiteView(partition: { $0 < size ? .left : .right }))
+            var partners = CountedMap<Int?>(nil)
+            let count = jobs.maximumMatching(storingPartnersIn: &partners)
+            #expect(count == size)
+            #expect(partners.reads.count <= size)
+
+            var visited: [Int] = []
+            var examined: [SimpleEdge<Int>] = []
+            var phases: [Int] = []
+            var observed = CountedMap<Int?>(nil)
+            let observedCount = jobs.maximumMatching(
+                storingPartnersIn: &observed,
+                using: .hopcroftKarp().observing { event in
+                    switch event {
+                        case .iterationStarted(let phase): phases.append(phase)
+                        case .vertexExamined(let vertex): visited.append(vertex)
+                        case .edgeExamined(let edge): examined.append(edge)
+                        default: break
+                    }
+                }
+            )
+            #expect(observedCount == size)
+            #expect(observed.reads.count <= size)
+            #expect(observed.values == partners.values)
+            #expect(phases == [1, 2])
+            #expect(visited == Array(0 ..< size))
+            #expect(examined == (0 ..< size).flatMap { graph.outgoingEdges(of: $0) })
+        }
+
         @Test func outputClearsIsolatesAndWritesBothDirectionsWithoutRelisting() {
             func check(_ algorithm: some MatchingAlgorithm<Jobs>) {
                 let jobs = Jobs()
