@@ -279,7 +279,7 @@
 
             // Reuse the counts as cursors. Only skip a prefix known to be occupied:
             // a free candidate rejected by one source may still match the next source.
-            var occupiedPrefix = sizes
+            var occupiedPrefix = consume sizes
 
             var forward = Array(repeating: -1, count: left.vertices.count)
             var reverse = forward
