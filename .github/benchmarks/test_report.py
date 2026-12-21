@@ -18,6 +18,30 @@ def samples(values):
 
 
 class BenchmarkReportTests(unittest.TestCase):
+    def test_only_first_pass_builds_and_exports_use_the_same_release_tool(self):
+        for side in ("base", "head"):
+            package = Path(side) / "Benchmarks"
+            products = package / ".build/release"
+            cases = ["A+", "B(2)"]
+            initial, export = report.baseline_commands(package, "first", cases, repeat=False)
+            repeat, second_export = report.baseline_commands(package, "again", cases, repeat=True)
+            self.assertEqual(initial[:4], ["swift", "package", "--package-path", str(package)])
+            self.assertIn("--disable-automatic-resolution", initial)
+            self.assertEqual(initial[initial.index("--benchmark-build-configuration") + 1], "release")
+            self.assertEqual(repeat[repeat.index("--benchmark-executable-paths") + 1],
+                             str(products / "GraphsBenchmarks"))
+            for command, operation, name in [(export, "read", "first"), (repeat, "update", "again"),
+                                              (second_export, "read", "again")]:
+                self.assertEqual(command[0], str(products / "BenchmarkTool"))
+                self.assertEqual(command[command.index("--baseline-storage-path") + 1], str(package))
+                self.assertEqual(command[command.index("--baseline-operation") + 1], operation)
+                self.assertEqual(command[command.index("--baseline") + 1], name)
+            for command, option in [(initial, "--metric"), (repeat, "--metrics")]:
+                self.assertEqual(command[command.index("--filter") + 1], r"A\+|B\(2\)")
+                self.assertEqual(command[command.index("--time-units") + 1], "nanoseconds")
+                self.assertEqual([command[i + 1] for i, flag in enumerate(command) if flag == option],
+                                 list(report.METRICS))
+
     def test_focused_run_requires_every_requested_case(self):
         with tempfile.TemporaryDirectory() as output:
             argv = ["report.py", "--head", ".", "--output", output, "--case", "A+", "--case", "B"]

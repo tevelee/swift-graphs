@@ -665,6 +665,9 @@ Each benchmark inherits a 10% relative threshold on median wall time.
 CI collects wall time, CPU time, allocation count, peak resident memory and
 throughput on both revisions. Only shared names with a median **more than
 10% slower** trigger a repeat. The repeat measures head first, then base.
+SwiftPM builds each revision on the first pass. Repeats launch the same
+Release executable in a fresh process. The reporter uses that revision’s
+BenchmarkTool to export each saved baseline without invoking SwiftPM again.
 The summary counts both directions on the first pass. Each shared case has
 equal weight in the median change and median absolute change. Allocation
 counts are compared separately and missing counts are marked unavailable.
