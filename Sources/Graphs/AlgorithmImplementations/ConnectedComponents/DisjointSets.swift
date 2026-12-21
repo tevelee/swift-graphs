@@ -13,8 +13,25 @@
             let capacity = vertices.underestimatedCount
             self.vertices.reserveCapacity(capacity)
             indices.reserveCapacity(capacity)
-            forest.parents.reserveCapacity(capacity)
-            for vertex in vertices { insert(vertex) }
+            func register(_ index: inout Int?, at position: Int) -> Bool {
+                guard index == nil else { return false }
+                index = position
+                return true
+            }
+            // Graph listings normally contain distinct vertices. Register them in one
+            // lookup each and initialize the singleton forest in one allocation.
+            var iterator = vertices.makeIterator()
+            while let vertex = iterator.next() {
+                guard register(&indices[vertex], at: self.vertices.count) else {
+                    // For repeated inputs, insert can skip mutation on a duplicate.
+                    forest = DisjointSetForest(count: self.vertices.count)
+                    forest.parents.reserveCapacity(capacity)
+                    while let remaining = iterator.next() { insert(remaining) }
+                    return
+                }
+                self.vertices.append(vertex)
+            }
+            forest = DisjointSetForest(count: self.vertices.count)
         }
 
         @inlinable public var componentCount: Int { forest.numberOfComponents }
