@@ -121,6 +121,29 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
         algorithm.shortestPaths(from: source, in: self)
     }
+
+    /// Saves the routes with the fewest edges from one source, for repeated queries.
+    ///
+    /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
+    /// Use `unweightedDistances(from:)` for the numbers of edges alone.
+    @inlinable
+    public func shortestPaths(from source: VertexDescriptor) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Int> {
+        shortestPaths(from: source, using: .bfs())
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        /// Saves the cheapest routes from one source using Dijkstra, for repeated queries.
+        ///
+        /// Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``. For negative weights, pass a strategy such as
+        /// `.bellmanFord(weight:)` to `shortestPaths(from:using:)`.
+        @inlinable
+        public func shortestPaths<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight.Distance> {
+            shortestPaths(from: source, using: .dijkstra(weight: weight))
+        }
+    #endif
 }
 
 extension ObservedAlgorithm: SingleSourceShortestPathAlgorithm

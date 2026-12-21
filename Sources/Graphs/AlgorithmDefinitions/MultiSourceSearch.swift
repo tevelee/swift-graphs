@@ -80,6 +80,32 @@ extension IncidenceGraph {
     }
 }
 
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns a path with the fewest edges from any of the sources, or nil if none reaches the destination.
+    ///
+    /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
+    /// The path starts at the source that it uses.
+    public func shortestPath(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor
+    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        shortestPath(fromAnyOf: sources, to: destination, using: .bfs())
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        /// Returns the cheapest path from any of the sources using Dijkstra, or nil if none reaches the destination.
+        ///
+        /// The path starts at the source that it uses. Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``.
+        public func shortestPath<Weight: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+            shortestPath(fromAnyOf: sources, to: destination, using: .dijkstra(weight: weight))
+        }
+    #endif
+}
+
 extension ObservedAlgorithm: MultiSourceSearchAlgorithm where Base: MultiSourceSearchAlgorithm {
     /// Carries the observer into each independent iteration.
     public func search(

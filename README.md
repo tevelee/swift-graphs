@@ -391,7 +391,7 @@ For several trips from San Francisco, save the search result and reconstruct eac
 
 ```swift
 // Reuse a search or preprocess the network
-let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra())
+let fromSF = roads.shortestPaths(from: "SF", weight: miles)
 let distances = roads.shortestDistances(from: "SF", using: .dijkstra())
 if let trip = fromSF.path(to: "Phoenix", in: roads) {
     print(trip.vertices)  // ["SF", "LA", "San Diego", "Phoenix"]

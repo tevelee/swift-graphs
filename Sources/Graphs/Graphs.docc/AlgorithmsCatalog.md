@@ -255,7 +255,7 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 ### Nearest sources and tied routes
 
-A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, use `shortestPath(fromAnyOf:to:using:)` or `shortestDistance(fromAnyOf:to:using:)`. For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map to `shortestDistances(fromAnyOf:storingIn:using:)` to choose where to store the costs.
+A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. Pass `using:` for another strategy, or use `shortestDistance(fromAnyOf:to:using:)` for the cost alone. For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map to `shortestDistances(fromAnyOf:storingIn:using:)` to choose where to store the costs.
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
@@ -342,9 +342,9 @@ Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The d
 On a graph with a vertex list, use `shortestPaths` when you also need the routes. BFS, Dijkstra and Dial save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
 
 ```swift
-let fewestRides = routes.shortestPaths(from: depot, using: .bfs())
+let fewestRides = routes.shortestPaths(from: depot)
 let stations = fewestRides.path(to: school, in: routes)?.vertices
-let saved = routes.shortestPaths(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
+let saved = routes.shortestPaths(from: depot, weight: .nonnegative(travelTime))
 let route = saved.path(to: school, in: routes)
 ```
 
