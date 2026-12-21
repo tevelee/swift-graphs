@@ -97,9 +97,13 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     /// The clockwise neighbor order around each vertex.
     public let rotationSystem: [Vertex: [Vertex]]
 
-    /// For each vertex, the position of each neighbor in its rotation (for O(1) lookups).
+    /// Each row owns a contiguous range of half-edges. Adding the local
+    /// neighbor index to the row offset identifies one directed edge.
     @usableFromInline
-    let positions: [Vertex: [Vertex: Int]]
+    let positions: [Vertex: (offset: Int, indices: [Vertex: Int])]
+
+    @usableFromInline
+    let halfEdgeCount: Int
 
     /// Creates a planar embedding from a rotation system.
     ///
@@ -107,15 +111,18 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     @inlinable
     public init(rotationSystem: [Vertex: [Vertex]]) {
         self.rotationSystem = rotationSystem
-        var positions: [Vertex: [Vertex: Int]] = [:]
+        var positions: [Vertex: (offset: Int, indices: [Vertex: Int])] = [:]
         positions.reserveCapacity(rotationSystem.count)
+        var offset = 0
         for (vertex, neighbors) in rotationSystem {
             var map: [Vertex: Int] = [:]
             map.reserveCapacity(neighbors.count)
             for (index, neighbor) in neighbors.enumerated() { map[neighbor] = index }
-            positions[vertex] = map
+            positions[vertex] = (offset, map)
+            offset += neighbors.count
         }
         self.positions = positions
+        halfEdgeCount = offset
     }
 
     /// The number of vertices in the embedding.
@@ -124,9 +131,7 @@ public struct PlanarEmbedding<Vertex: Hashable> {
 
     /// The number of undirected edges in the embedding.
     @inlinable
-    public var edgeCount: Int {
-        rotationSystem.values.reduce(0) { $0 + $1.count } / 2
-    }
+    public var edgeCount: Int { halfEdgeCount / 2 }
 
     /// The clockwise neighbor order around `vertex`.
     @inlinable
@@ -134,85 +139,87 @@ public struct PlanarEmbedding<Vertex: Hashable> {
         rotationSystem[vertex] ?? []
     }
 
-    /// The faces of the embedding, each as a cyclic list of vertices on its boundary
-    /// (including the outer face).
+    /// The boundary walks of the embedding, including each component's outer face.
+    /// Isolated vertices contribute no walks. Returns an empty array if the rotation
+    /// fails the structural checks described by ``isValid``.
     @inlinable
-    public func faces() -> [[Vertex]] {
+    public func faces() -> [[Vertex]] { walkFaces(.all)?.faces ?? [] }
+
+    /// The number of faces in the embedding, or zero for a malformed rotation.
+    @inlinable
+    public var faceCount: Int { walkFaces(.count)?.count ?? 0 }
+
+    /// The first longest boundary returned by ``faces()``, or an empty array
+    /// when there are no boundaries or the rotation is malformed.
+    @inlinable
+    public var outerFace: [Vertex] { walkFaces(.longest)?.longest ?? [] }
+
+    @usableFromInline
+    enum FaceQuery { case all, count, longest }
+
+    /// A valid rotation partitions the directed edges into closed walks.
+    /// Discard partial results if a walk cannot return to its starting edge.
+    @inlinable
+    func walkFaces(_ query: FaceQuery) -> (faces: [[Vertex]], count: Int, longest: [Vertex])? {
         var faces: [[Vertex]] = []
-        var visited: Set<DirectedEdge<Vertex>> = []
+        var longest: [Vertex] = []
+        var visited = Array(repeating: false, count: halfEdgeCount)
+        var count = 0
         for (vertex, neighbors) in rotationSystem {
-            for neighbor in neighbors {
-                let start = DirectedEdge(from: vertex, to: neighbor)
-                guard !visited.contains(start) else { continue }
+            guard let row = positions[vertex], row.indices.count == neighbors.count else { return nil }
+            for (index, neighbor) in neighbors.enumerated() {
+                let start = row.offset + index
+                if visited[start] { continue }
                 var face: [Vertex] = []
                 var current = start
+                var from = vertex
+                var to = neighbor
                 repeat {
-                    visited.insert(current)
-                    face.append(current.from)
-                    current = nextFaceHalfEdge(current)
+                    guard !visited[current], from != to, let next = positions[to],
+                        let reverse = next.indices[from], let rotation = rotationSystem[to]
+                    else { return nil }
+                    visited[current] = true
+                    if query != .count { face.append(from) }
+                    // Turn counterclockwise from the incoming half-edge.
+                    let outgoing = reverse == 0 ? rotation.count - 1 : reverse - 1
+                    current = next.offset + outgoing
+                    from = to
+                    to = rotation[outgoing]
                 } while current != start
-                faces.append(face)
+                count += 1
+                switch query {
+                    case .all: faces.append(face)
+                    case .longest: if face.count > longest.count { longest = face }
+                    case .count: break
+                }
             }
         }
-        return faces
+        return (faces, count, longest)
     }
 
-    /// The number of faces in the embedding.
-    @inlinable
-    public var faceCount: Int { faces().count }
-
-    /// The outer (unbounded) face — the longest face in a planar embedding of
-    /// a connected graph. Returns an empty array for the empty graph.
-    @inlinable
-    public var outerFace: [Vertex] {
-        faces().max(by: { $0.count < $1.count }) ?? []
-    }
-
-    /// The Euler characteristic `V - E + F`. Equals 2 for a connected planar graph.
+    /// The Euler characteristic `V - E + F`. Each connected planar component
+    /// with an edge contributes two, and each isolated vertex contributes one.
     @inlinable
     public var eulerCharacteristic: Int {
         vertexCount - edgeCount + faceCount
     }
 
-    /// Whether the rotation system is a valid undirected embedding: every neighbor relation
-    /// is symmetric.
+    /// Whether the rotation describes a simple undirected graph. Neighbors
+    /// must be distinct, different from the vertex, and listed reciprocally.
+    /// This structural check does not test the genus of the rotation.
     @inlinable
     public var isValid: Bool {
         for (vertex, neighbors) in rotationSystem {
-            for neighbor in neighbors where positions[neighbor]?[vertex] == nil {
+            guard positions[vertex]?.indices.count == neighbors.count else { return false }
+            for neighbor in neighbors where neighbor == vertex || positions[neighbor]?.indices[vertex] == nil {
                 return false
             }
         }
         return true
     }
-
-    /// Given the half-edge `(from -> to)`, returns the next half-edge `(to -> x)` along the
-    /// same face, where `x` is the neighbor counter-clockwise from `from` around `to`.
-    @usableFromInline
-    func nextFaceHalfEdge(_ edge: DirectedEdge<Vertex>) -> DirectedEdge<Vertex> {
-        let rotation = rotationSystem[edge.to] ?? []
-        guard !rotation.isEmpty, let index = positions[edge.to]?[edge.from] else {
-            return edge
-        }
-        let ccwIndex = (index - 1 + rotation.count) % rotation.count
-        return DirectedEdge(from: edge.to, to: rotation[ccwIndex])
-    }
 }
 
 extension PlanarEmbedding: Sendable where Vertex: Sendable {}
-
-/// A directed half-edge used internally for face traversal.
-@usableFromInline
-struct DirectedEdge<Vertex: Hashable>: Hashable {
-    @usableFromInline var from: Vertex
-    @usableFromInline var to: Vertex
-    @inlinable init(from: Vertex, to: Vertex) {
-        self.from = from
-        self.to = to
-    }
-}
-
-extension DirectedEdge: Sendable where Vertex: Sendable {}
 
 /// A Kuratowski subgraph: a subdivision of K5 or K3,3 that certifies non-planarity
 /// (by Kuratowski's theorem, every non-planar graph contains one).
