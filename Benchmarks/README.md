@@ -167,6 +167,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
+| `JSON.swift` | JSON serialization | Integer, string, optional string and mixed properties |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
@@ -185,6 +186,19 @@ vertices into 1, 100 or 10,000 equal groups. Setup builds the nested arrays
 and checks every membership separately from the timed construction. Compare
 allocation counts across the cases to spot costs that grow with the number
 of groups even when the number of vertices stays fixed.
+
+### JSON properties
+
+`Serialization/JSON/.*` measures compact JSON reads and writes separately
+on a directed cycle with 1,024 vertices and 1,024 edges. Both domains
+use the same selection. Compare the integer control with strings, present
+optional strings and all three together. The labels include Unicode text
+and the notes include escaped quotes.
+
+Setup reads all three properties back to check both stored values and
+defaults for omitted properties. Each timed read starts with an empty
+graph. After timing, reads check every endpoint and value, and writes
+compare UTF-8 bytes with the validated document.
 
 ### Breadth-first goal queries
 
