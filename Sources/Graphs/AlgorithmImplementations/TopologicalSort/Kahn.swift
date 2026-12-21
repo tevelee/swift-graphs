@@ -133,14 +133,32 @@
         @inlinable func readyGenerations(in graph: Graph) -> AlgorithmResults<[Vertex], Event> {
             AlgorithmResults { observation in
                 var state = Generations(graph: graph, observation: observation)
-                let positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                var positions: [Vertex: Int] = [:]
                 return AnyIterator {
                     guard let range = state.advance() else {
                         if observation != nil { _ = state.remainingCycle() }
                         return nil
                     }
+                    // Roots already follow the vertex listing. A path never needs an index.
+                    if range.lowerBound == 0 || range.count == 1 { return Array(state.order[range]) }
+
                     // Successors may become ready in edge order. Match topologicalGenerations().
-                    return state.order[range].sorted { positions[$0, default: .max] < positions[$1, default: .max] }
+                    let cancellation = state.cancellation
+                    if positions.isEmpty {
+                        positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                        guard !cancellation.hasRunOut else { return nil }
+                    }
+                    if !cancellation.enabled {
+                        return state.order[range].sorted { [positions] in
+                            positions[$0, default: .max] < positions[$1, default: .max]
+                        }
+                    }
+                    var batch = Array(state.order[range])
+                    cancellation.sort(&batch) { [positions] in
+                        let left = positions[$0, default: .max]
+                        return !cancellation.hasRunOut && left < positions[$1, default: .max]
+                    }
+                    return cancellation.hasRunOut ? nil : batch
                 }
             }
         }
