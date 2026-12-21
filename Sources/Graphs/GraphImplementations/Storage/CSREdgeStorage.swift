@@ -52,18 +52,17 @@
 
         @usableFromInline var blocks: [RowBlock] = []
         @usableFromInline var slots = EdgeSlots<Vertex>()
-        @usableFromInline var alive: OrderedSet<Int> = []
-        @usableFromInline var incomingBuckets: [Vertex: OrderedSet<Int>] = [:]
+        @usableFromInline var alive: OrderedSet<Edge> = []
+        @usableFromInline var incomingBuckets: [Vertex: OrderedSet<Edge>] = [:]
 
         @inlinable
         public var edgeCount: Int { alive.count }
 
+        /// Returns a copy-on-write snapshot in insertion order.
+        /// - Complexity: O(1) on average. A later mutation can copy the shared storage.
         @inlinable
         public func edges() -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
-            result.reserveCapacity(alive.count)
-            for id in alive { result.updateOrAppend(Edge(id: id)) }
-            return result
+            alive
         }
 
         @inlinable
@@ -87,15 +86,11 @@
             return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity).count
         }
 
+        /// Returns a copy-on-write snapshot in insertion order.
+        /// - Complexity: O(1) on average. A later mutation can copy the shared storage.
         @inlinable
         public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            guard let bucket = incomingBuckets[vertex] else { return [] }
-            var result: OrderedSet<Edge> = []
-            result.reserveCapacity(bucket.count)
-            for edgeId in bucket {
-                result.updateOrAppend(Edge(id: edgeId))
-            }
-            return result
+            incomingBuckets[vertex] ?? []
         }
 
         @inlinable
@@ -103,7 +98,7 @@
             incomingBuckets[vertex]?.count ?? 0
         }
 
-        @usableFromInline
+        @inlinable
         mutating func ensureIndex(for vertex: Vertex) -> Int {
             if let existingIndex = vertexIndex[vertex] { return existingIndex }
             // Reuse a vacant row without moving other rows or changing their edge order.
@@ -119,14 +114,14 @@
 
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
-            let edgeId = slots.insert(from: source, to: destination)
-            alive.updateOrAppend(edgeId)
+            let edge = Edge(id: slots.insert(from: source, to: destination))
+            alive.append(edge)
 
             let sourceIndex = ensureIndex(for: source)
-            blocks[sourceIndex / RowBlock.capacity].append(edgeId, to: sourceIndex % RowBlock.capacity)
-            incomingBuckets[destination, default: []].updateOrAppend(edgeId)
+            blocks[sourceIndex / RowBlock.capacity].append(edge.id, to: sourceIndex % RowBlock.capacity)
+            incomingBuckets[destination, default: []].append(edge)
 
-            return Edge(id: edgeId)
+            return edge
         }
 
         /// Inserts an edge without evicting any live edges.
@@ -154,11 +149,11 @@
                 }
             }
 
-            incomingBuckets[previous.destination, default: []].remove(edge.id)
+            incomingBuckets[previous.destination, default: []].remove(edge)
             if incomingBuckets[previous.destination]?.isEmpty == true {
                 incomingBuckets.removeValue(forKey: previous.destination)
             }
-            alive.remove(edge.id)
+            alive.remove(edge)
             return previous
         }
     }

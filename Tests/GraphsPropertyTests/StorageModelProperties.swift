@@ -123,7 +123,8 @@ struct StorageModelProperties {
     #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
         @Test func csrStorageMatchesTheModel() async {
             await propertyCheck(count: iterations, input: Step.sequences) {
-                compare("CSR", StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()), simple: false, $0)
+                compare("CSR", StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage()), simple: false, $0)
+                compare("Cached CSR", StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()), simple: false, $0)
             }
         }
 
