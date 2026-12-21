@@ -37,6 +37,11 @@ or Connectivity. It also checks the single-source search result type on
 `DisabledAlgorithm`. That conformance exists only when Pathfinding is disabled,
 so a build that accidentally enables the defaults fails this check.
 
+[Adjacency storage](Client/Sources/Client/AdjacencyStorage.swift) passes the
+indexed ordered store through a generic `EdgeStorage` constraint and assigns
+the result to both `AdjacencyList` and its explicit four-store type. It checks
+that removing a vertex leaves the original incoming row intact in a copy.
+
 The [custom binary graph](Client/Sources/Client/CustomGraph.swift) supplies
 left and right edges separately. An in-order traversal through a cancellable
 view checks that a right-only root still comes before its descendants.
@@ -123,6 +128,8 @@ The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived pr
 The [0.12.0 register](0.12.0.json) covers the priority changes to the explicit
 Dial and 0–1 BFS factories for all pairs. Both keep their original argument
 lists when saved alongside the new stored-value overloads. The review requires
-`factoryReferences()` in both default and Full comparisons.
+`factoryReferences()` in both default and Full comparisons. The register also
+covers the primary associated type of `EdgeStorage` and the new spelling of
+`AdjacencyList`. Both require `adjacencyStorage()` in all three configurations.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

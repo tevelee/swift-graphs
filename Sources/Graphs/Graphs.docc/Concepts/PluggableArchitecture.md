@@ -30,10 +30,10 @@ Swift Graphs uses generics to allow component substitution:
 
 ```swift
 struct StorageBackedAdjacencyList<
-    VertexStore: VertexStorage,              // Pluggable ✅
-    EdgeStore: EdgeStorage,                   // Pluggable ✅
-    VertexPropertyStore: MutablePropertyMap,  // Pluggable ✅
-    EdgePropertyStore: MutablePropertyMap     // Pluggable ✅
+    VertexStore: VertexStorage,
+    EdgeStore: EdgeStorage<VertexStore.Vertex>,
+    VertexPropertyStore: MutablePropertyMap<VertexStore.Vertex, VertexPropertyValues>,
+    EdgePropertyStore: MutablePropertyMap<EdgeStore.Edge, EdgePropertyValues>
 >
 ```
 
@@ -97,7 +97,7 @@ struct OrderedVertexStorage: VertexStorage {
 The `EdgeStorage` protocol defines how edges are stored:
 
 ```swift
-protocol EdgeStorage {
+protocol EdgeStorage<Vertex> {
     associatedtype Vertex: Hashable
     associatedtype Edge: Hashable
     associatedtype Edges: Sequence<Edge>
@@ -121,50 +121,27 @@ protocol EdgeStorage {
 
 ### Built-In Edge Storage Implementations
 
-#### `OrderedEdgeStorage`
-
-Sequential edge IDs with adjacency lists:
-
-```swift
-struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
-    typealias Edge = Int
-    
-    private var nextID: Int = 0
-    private var adjacency: [Vertex: [Edge]] = [:]
-    private var edgeData: [Edge: (Vertex, Vertex)] = [:]
-}
-```
-
-**Characteristics:**
-- Edges are `Int` (0, 1, 2, ...)
-- O(1) edge creation
-- O(degree) neighbor lookup
-
-#### `CacheInOutEdges` (Wrapper)
-
-Adds incoming edge tracking:
+An ``OrderedEdgeStorage`` maps each edge descriptor to its endpoints.
+Listing a vertex’s incoming or outgoing edges scans the whole table.
+``IndexedOrderedEdgeStorage`` also keeps both incidence rows for each vertex
+that has edges. It provides expected constant-time row lookup.
 
 ```swift
-struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
-    var base: Base
-    private var incomingCache: [Vertex: [Edge]] = [:]
-}
+var roads = IndexedOrderedEdgeStorage<Int>()
+let road = roads.addEdge(from: 1, to: 2)
+precondition(roads.outgoingEdges(of: 1).first == road)
 ```
 
-**Usage:**
+Use ``EdgeStorage/cacheInOutEdges()`` to build the same indexes over an
+existing store. The wrapper keeps the underlying edge descriptors and
+updates the affected rows when you add or remove an edge.
 
 ```swift
-// Start with basic edge storage
-let basic = OrderedEdgeStorage<Int>()
-
-// Wrap to add incoming edge tracking
-let bidirectional = basic.cacheInOutEdges()
-
-// Use as normal
-var graph = StorageBackedAdjacencyList(edgeStorage: bidirectional)
+var roads = OrderedEdgeStorage<Int>()
+let road = roads.addEdge(from: 1, to: 2)
+let indexed = roads.cacheInOutEdges()
+precondition(indexed.incomingEdges(of: 2).first == road)
 ```
-
-**Pattern:** Wrap storage to add capabilities (Decorator pattern).
 
 ### Custom Storage Backends
 
@@ -412,12 +389,7 @@ Same interface, different storage:
 
 ```swift
 // Development: Fast in-memory graph
-typealias DevGraph = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    OrderedEdgeStorage<Int>.CacheInOutEdges,
-    DictionaryPropertyMap<Int, VertexPropertyValues>,
-    DictionaryPropertyMap<Int, EdgePropertyValues>
->
+typealias DevGraph = AdjacencyList
 
 // Production: Persistent database-backed graph
 typealias ProdGraph = StorageBackedAdjacencyList<
@@ -449,11 +421,6 @@ let large = StorageBackedAdjacencyList(
     edgeStorage: DatabaseEdgeStorage(db),
     vertexPropertyStorage: DatabaseVertexPropertyStorage(db),
     edgePropertyStorage: DatabaseEdgePropertyStorage(db)
-)
-
-// Bidirectional algorithms - cached incoming edges
-let bidirectional = StorageBackedAdjacencyList(
-    edgeStorage: OrderedEdgeStorage().cacheInOutEdges()
 )
 ```
 
@@ -510,40 +477,17 @@ let graph = StorageBackedAdjacencyList(
 
 ## Common Patterns
 
-### Factory Methods
+### Choosing the edge store
 
-Convenient constructors for common configurations:
-
-```swift
-extension StorageBackedAdjacencyList where
-    VertexStore == OrderedVertexStorage,
-    EdgeStore == CacheInOutEdges<OrderedEdgeStorage<Int>>
-{
-    /// Create bidirectional adjacency list
-    static func bidirectional() -> Self {
-        Self(edgeStorage: OrderedEdgeStorage().cacheInOutEdges())
-    }
-}
-
-// Usage
-let graph = AdjacencyList.bidirectional()
-```
-
-### Type Aliases
-
-Simplify common combinations:
+``AdjacencyListWithEdges`` lets the compiler infer the edge store from the
+initializer. With the `SpecializedStorage` trait, a binary store also supplies
+positional child operations.
 
 ```swift
-/// Standard undirected graph
-typealias UndirectedGraph = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<Int>>,
-    DictionaryPropertyMap<Int, VertexPropertyValues>,
-    DictionaryPropertyMap<Int, EdgePropertyValues>
->
-
-// Usage
-var graph = UndirectedGraph()
+var tree = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
+let root = tree.addVertex()
+let child = tree.addVertex()
+tree.setLeftNeighbor(of: root, to: child)
 ```
 
 ## Design Guidelines

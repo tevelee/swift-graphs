@@ -183,7 +183,7 @@ Without a weight, `shortestPath` uses breadth-first search. Pass a nonnegative c
 ```swift
 if let fastest {
     print(fastest.vertices.joined(separator: " → "))  // Center → Junction → Airport
-    print(fastest.edges.reduce(0) { $0 + $1.minutes })  // 25
+    print(fastest.total(using: trips.edgeMap(\.minutes)))  // 25
 }
 ```
 

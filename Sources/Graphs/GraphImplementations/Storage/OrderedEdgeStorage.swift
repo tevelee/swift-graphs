@@ -8,11 +8,24 @@ extension EdgeStorage {
     }
 }
 
-/// An edge storage implementation using an ordered dictionary.
+/// Insertion-ordered edges indexed by source and destination.
 ///
-/// This implementation maintains edges in insertion order and provides
-/// efficient lookup and iteration. It's commonly used as the default
-/// edge storage for adjacency list graphs.
+/// This is the edge storage of ``AdjacencyList``. Getting either incidence row
+/// takes expected O(1) time. Iterating it takes time proportional to its degree.
+public typealias IndexedOrderedEdgeStorage<Vertex: Hashable> = CacheInOutEdges<OrderedEdgeStorage<Vertex>>
+
+extension CacheInOutEdges {
+    /// Creates empty, insertion-ordered storage with both incidence indexes.
+    @inlinable
+    public init<V>() where Base == OrderedEdgeStorage<V> {
+        self.init(base: .ordered())
+    }
+}
+
+/// Insertion-ordered edges with expected O(1) endpoint lookup by descriptor.
+///
+/// Each incidence or degree query scans all live edges. Use
+/// ``IndexedOrderedEdgeStorage`` for repeated queries by vertex.
 public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// An edge in the ordered edge storage.
     public struct Edge: Identifiable, Hashable {

@@ -12,7 +12,7 @@
     }
 
     let stations = ["West", "East"]
-    let fastest = DijkstraSearch<WeightedGraph<String, UInt>, UInt>(weight: .value)
+    let fastest = roads.searchStrategy(.dijkstra())
 
     // One destination
     let trip = roads.shortestPath(fromAnyOf: stations, to: "School", using: fastest)

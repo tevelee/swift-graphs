@@ -1,4 +1,19 @@
 extension IncidenceGraph {
+    /// Infers the graph type when saving a search strategy for later calls.
+    ///
+    /// ```swift
+    /// let nearby = roads.searchStrategy(.bfs().withinHops(2))
+    /// let visits = roads.search(from: home, using: nearby)
+    /// ```
+    ///
+    /// Returns the strategy unchanged, without starting a search. You can apply it
+    /// to any graph of this type. To share progress across destinations, use
+    /// `settledPaths()` on a search instead.
+    @inlinable
+    public func searchStrategy<Strategy: SearchAlgorithm<Self>>(_ strategy: Strategy) -> Strategy {
+        strategy
+    }
+
     /// Returns lazy visits. Each iterator starts a new search.
     ///
     /// To share progress across destinations, call `settledPaths()` on a BFS, Dijkstra or uniform-cost search.

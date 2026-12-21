@@ -10,14 +10,16 @@ Swift Graphs separates **graph structure** (connectivity) from **graph data** (a
 
 | What you need | Start here |
 | --- | --- |
+| Read a typed key directly | `streets[edge][Minutes.self]` |
 | Read one field once | `streets[edge].minutes` |
-| Minimize that field on an adjacency list | `weight: .property(\.minutes)` |
-| Share one field across several operations | `streets.edgeMap(of: \.minutes)` or `graph.vertexMap(of: \.population)` |
+| Minimize a property on an adjacency list | `weight: .property(Minutes.self)` or `weight: .property(\.minutes)` |
+| Share one property across several operations | `streets.edgeMap(of: Minutes.self)` or `graph.vertexMap(of: \.population)` |
 | Compute a value from a descriptor | `graph.edgeMap { … }` or `graph.vertexMap { … }` |
 | Use an existing cost definition as a map | `graph.costs(cost)` |
+| Read or update an existing dictionary | `distances.propertyMap` or `&distances.propertyMap` |
 | Keep editable values outside the graph | `graph.makeVertexMap(default:)` or `graph.makeEdgeMap(default:)` |
 
-A key-path map captures the graph value at creation. Recreate it after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
+Maps made from property keys and key paths capture the graph value at creation. Recreate them after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
 
 ## Sharing property values across actors
 
@@ -87,6 +89,7 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 | A field on the edge itself | `.edge(\.minutes)` | `.nonnegativeEdge(\.minutes)` |
 | The numeric edge value in a keyed graph | `.value` | `.nonnegative(.value)` |
 | A field of a keyed edge record | `.value(\.minutes)` | `.nonnegativeValue(\.minutes)` |
+| An edge property key | `.property(Minutes.self)` | `.nonnegativeProperty(Minutes.self)` |
 | A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegativeProperty(\.minutes)` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
@@ -143,6 +146,25 @@ map by value also returns a populated map of its concrete type. Use
 when you need a writable dictionary-backed property map. `.sparse()` starts
 with `nil` for every key. Use `.sparse(default:)` when a different algorithm
 calls for another default.
+
+If you already own a dictionary, pass its `propertyMap` by reference.
+For a distance query, start with an empty dictionary so every vertex reads
+as `nil`. The search writes only the stops it reaches.
+
+```swift
+let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
+var hops: [String: Int] = [:]
+routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
+precondition(hops["School"] == 2)
+
+let saved = hops.propertyMap
+hops.removeAll(keepingCapacity: true)
+precondition(saved["School"] == 2)
+```
+
+A ``SparsePropertyMap`` follows dictionary subscript rules. Assigning `nil`
+removes an entry. When the dictionary stores optional values, assigning
+`.some(nil)` keeps the key and records a nil value.
 
 For edge costs supplied by the caller, a native dictionary can specify just the
 exceptions to a common cost. Here the express link costs 9 and each local link
@@ -386,13 +408,18 @@ graph[city][IsCapital.self] = true
 
 ### Edge Properties
 
-Extend ``EdgePropertyValues`` to give typed edge properties dot syntax. Here, `.property(\.minutes)` tells Dijkstra which value to minimize. The resulting path gives you the edges in order, so you can read each street’s `.name` to print directions.
+Pass a key directly to read a property. For example, `graph.vertexMap(of: Population.self)`
+maps each city to its population. For edges, `.property(Minutes.self)` tells Dijkstra
+which value to minimize. The path then supplies the edges in travel order for
+`streets.edgeMap(of: Name.self)`.
 
 Run `swift run EdgeMinutes` with the default traits. The fastest route follows Oak Lane and Park Walk. The last street uses the one-minute default, so the walk takes four minutes.
 
 @Snippet(path: "Graphs/Snippets/EdgeMinutes")
 
-The computed properties use the same storage as the keys. For example, setting `streets[edge].minutes = 3` updates the value you read with `streets[edge][Minutes.self]`.
+If you also define a computed property for dot syntax, both readers use the same
+storage. For example, a `minutes` getter that reads `self[Minutes.self]` lets you
+write `.property(\.minutes)` as well.
 
 ### Generate field accessors
 

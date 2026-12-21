@@ -1,7 +1,7 @@
 extension SingleSourceShortestPaths {
     /// Reads saved distances. An unlisted vertex returns nil, distinct from a recorded infinite cost.
     public var distanceMap: some PropertyMap<Vertex, Cost<Weight>?> {
-        SparsePropertyMap(distances)
+        distances.propertyMap
     }
     /// Reads predecessor edges. The root and unreachable vertices have no predecessor.
     public var predecessorMap: some PropertyMap<Vertex, Edge?> {
