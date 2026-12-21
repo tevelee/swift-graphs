@@ -158,7 +158,7 @@
                 }
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
+                    guard let end = graph.destination(of: edge), !cancellation.hasRunOut, let j = indices[end] else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     if let observation {
                         observation.receive(.edgeExamined(edge))
@@ -196,13 +196,30 @@
             // polls to 64 captured edges, even when none improves a distance.
             let simple = Weight.self == Double.self || Weight.self == Float.self || Weight.self == Int.self || Weight.self == UInt.self
             let pollMask = simple ? 63 : 0
+            // Only entries in reached belong to this source. A first offer always
+            // overwrites any incoming arc left by an earlier source.
+            var incoming = Array(repeating: 0, count: vertices.count)
+            var reached: [Int] = []
+
+            func materialize(from source: Vertex, labels: IndexedPropertyMap<Int, Distance?>) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
+                var distances = unreachable
+                distances[source] = .finite(.zero)
+                guard !cancellation.hasRunOut else { return nil }
+                var predecessors = [Vertex: Edge?](minimumCapacity: reached.count)
+                for v in reached {
+                    guard !cancellation.hasRunOut, let distance = labels[v] else { return nil }
+                    distances[vertices[v]] = distance.cost
+                    guard !cancellation.hasRunOut else { return nil }
+                    predecessors[vertices[v]] = arcs[incoming[v]].edge.original
+                }
+                return (distances, predecessors)
+            }
+
             return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
                 guard !cancellation.hasRunOut else { return nil }
-                var distances = unreachable
-                distances[source] = .finite(.zero)
-                var predecessors: [Vertex: Edge?] = [:]
+                reached.removeAll(keepingCapacity: true)
                 var best = IndexedPropertyMap<Int, Distance?>(count: vertices.count, repeating: nil)
                 var frontier = HeapFrontier<Int, Distance>()
                 best[i] = .zero
@@ -216,40 +233,40 @@
                 search: while !cancellation.hasRunOut, let (u, _) = frontier.pop() {
                     guard !settled[u], let distance = best[u] else { continue }
                     settled[u] = true
-                    distances[vertices[u]] = distance.cost
                     for index in rows[u] ..< rows[u + 1] {
                         if index & pollMask == pollMask, cancellation.hasRunOut { return nil }
-                        let (_, (edge, cost), v) = arcs[index]
+                        let (_, (_, cost), v) = arcs[index]
                         let offer = distance + Distance(cost)
                         if !simple, cancellation.hasRunOut { return nil }
-                        if let previous = best[v], previous <= offer { continue }
+                        if let previous = best[v] {
+                            if previous <= offer { continue }
+                        } else {
+                            reached.append(v)
+                        }
                         if settled[v] {
                             needsRepair = true
                             break search
                         }
-                        // Updating the predecessor can invoke a caller's vertex hash.
                         guard !cancellation.hasRunOut else { return nil }
                         best[v] = offer
-                        predecessors[vertices[v]] = edge
+                        incoming[v] = index
                         frontier.insert(v, at: offer - offsets[v])
                     }
                 }
-                if needsRepair {
-                    guard
-                        let repaired = AllPairsShortestPaths<Vertex, Edge, Weight>.recomputedRow(
-                            from: i,
-                            vertices: vertices,
-                            along: arcs,
-                            cancellation: cancellation,
-                            negativeCycle: { observation?.receive(.negativeCycleDetected) }
-                        )
-                    else { return nil }
-                    (distances, predecessors) = repaired
-                }
                 guard !cancellation.hasRunOut else { return nil }
+                let row =
+                    needsRepair
+                    ? AllPairsShortestPaths<Vertex, Edge, Weight>.recomputedRow(
+                        from: i,
+                        vertices: vertices,
+                        along: arcs,
+                        cancellation: cancellation,
+                        negativeCycle: { observation?.receive(.negativeCycleDetected) }
+                    )
+                    : materialize(from: source, labels: best)
+                guard let row, !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
-                guard !cancellation.hasRunOut else { return nil }
-                return (distances, predecessors)
+                return cancellation.hasRunOut ? nil : row
             }
         }
     }
