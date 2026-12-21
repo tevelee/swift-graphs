@@ -16,6 +16,7 @@ Swift Graphs separates **graph structure** (connectivity) from **graph data** (a
 | Share one property across several operations | `streets.edgeMap(of: Minutes.self)` or `graph.vertexMap(of: \.population)` |
 | Compute a value from a descriptor | `graph.edgeMap { … }` or `graph.vertexMap { … }` |
 | Use an existing cost definition as a map | `graph.costs(cost)` |
+| Read or update an existing dictionary | `distances.propertyMap` or `&distances.propertyMap` |
 | Keep editable values outside the graph | `graph.makeVertexMap(default:)` or `graph.makeEdgeMap(default:)` |
 
 Maps made from property keys and key paths capture the graph value at creation. Recreate them after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
@@ -145,6 +146,25 @@ map by value also returns a populated map of its concrete type. Use
 when you need a writable dictionary-backed property map. `.sparse()` starts
 with `nil` for every key. Use `.sparse(default:)` when a different algorithm
 calls for another default.
+
+If you already own a dictionary, pass its `propertyMap` by reference.
+For a distance query, start with an empty dictionary so every vertex reads
+as `nil`. The search writes only the stops it reaches.
+
+```swift
+let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
+var hops: [String: Int] = [:]
+routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
+precondition(hops["School"] == 2)
+
+let saved = hops.propertyMap
+hops.removeAll(keepingCapacity: true)
+precondition(saved["School"] == 2)
+```
+
+A ``SparsePropertyMap`` follows dictionary subscript rules. Assigning `nil`
+removes an entry. When the dictionary stores optional values, assigning
+`.some(nil)` keeps the key and records a nil value.
 
 For edge costs supplied by the caller, a native dictionary can specify just the
 exceptions to a common cost. Here the express link costs 9 and each local link
