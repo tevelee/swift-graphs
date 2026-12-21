@@ -328,8 +328,8 @@
     "id": "prefer-heavier-link",
     "family": "Minimum spanning forest",
     "file": "AlgorithmImplementations/MinimumSpanningTree/Boruvka.swift",
-    "before": "if a.weight == b.weight { return tieBreak?(a.edge, b.edge) ?? false }",
-    "after": "if a.weight == b.weight || (FAULT && tieBreak != nil) { return tieBreak?(a.edge, b.edge) ?? false }",
+    "before": "return cancellation.prefersSpanningEdge(a.edge, weight: a.weight, over: b.edge, weight: b.weight, breakingTiesBy: tieBreak)",
+    "after": "if FAULT, let tieBreak { return tieBreak(a.edge, b.edge) }\n                    return cancellation.prefersSpanningEdge(a.edge, weight: a.weight, over: b.edge, weight: b.weight, breakingTiesBy: tieBreak)",
     "tests": ["GraphsPublicInterfaceTests.OrderingCustomizationTests/aTieBreakerCannotOverrideALighterParallelLink"]
   },
   {

@@ -76,6 +76,99 @@
             }
         }
 
+        enum Operation: CaseIterable, Sendable {
+            case equality, less, addition
+        }
+
+        private final class Checks {
+            var stop: Operation?
+            var equalities = 0
+            var lateCalls = 0
+
+            func record(_ operation: Operation) {
+                if Task.isCancelled { lateCalls += 1 }
+                if operation == .equality { equalities += 1 }
+                if stop == operation { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+
+        private struct Weight: Comparable, AdditiveArithmetic {
+            let value: Int
+            let checks: Checks?
+            static var zero: Self { Self(value: 0, checks: nil) }
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.checks?.record(.equality)
+                return lhs.value == rhs.value
+            }
+
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                lhs.checks?.record(.less)
+                return lhs.value < rhs.value
+            }
+
+            static func + (lhs: Self, rhs: Self) -> Self {
+                rhs.checks?.record(.addition)
+                return Self(value: lhs.value + rhs.value, checks: rhs.checks)
+            }
+
+            static func - (lhs: Self, rhs: Self) -> Self {
+                Self(value: lhs.value - rhs.value, checks: lhs.checks)
+            }
+        }
+
+        private func select(_ strategy: Strategy, in graph: View, checks: Checks) -> Int {
+            let cost = CostDefinition<View, Weight> { edge, view in
+                Weight(value: view.base.links[edge / 2].2, checks: checks)
+            }
+            func precedes(_ a: Int, _ b: Int) -> Bool {
+                if Task.isCancelled { checks.lateCalls += 1 }
+                return a < b
+            }
+            func observe(_ event: MinimumSpanningTreeEvent<Int, Int, Weight>) {
+                if Task.isCancelled { checks.lateCalls += 1 }
+            }
+            switch strategy {
+                case .kruskal:
+                    var algorithm = Kruskal(edgeWeight: cost)
+                    if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
+                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
+                case .boruvka:
+                    var algorithm = Boruvka(edgeWeight: cost)
+                    if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
+                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
+                case .prim:
+                    var algorithm = Prim(edgeWeight: cost)
+                    if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
+                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
+            }
+        }
+
+        @Test(arguments: Strategy.allCases)
+        func defaultOrderSkipsWeightEquality(_ strategy: Strategy) throws {
+            let checks = Checks()
+            let total = try Input(parallelCount: 16).withTaskCancellation { graph in
+                select(strategy, in: graph, checks: checks)
+            }
+            #expect(total == 4)
+            #expect(checks.equalities == 0)
+        }
+
+        @Test(arguments: Strategy.allCases, Operation.allCases)
+        func cancellingWeightStopsComparisonsAndEvents(_ strategy: Strategy, _ operation: Operation) async {
+            await Task {
+                let checks = Checks()
+                checks.stop = operation
+                #expect(throws: CancellationError.self) {
+                    try Input(parallelCount: 16).withTaskCancellation { graph in
+                        let total = select(strategy, in: graph, checks: checks)
+                        #expect(total == 0)
+                    }
+                }
+                #expect(checks.lateCalls == 0)
+            }.value
+        }
+
         @Test func ordinaryGraphsKeepSelectingEdgesInACancelledTask() async {
             await Task {
                 withUnsafeCurrentTask { $0?.cancel() }

@@ -69,16 +69,15 @@
                 self.observation = observation
                 components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
                 var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight)
-                let cancellable = cancellation.enabled
-                do {
-                    try sorted.sort { first, second in
-                        if cancellable { try Task.checkCancellation() }
-                        if first.weight == second.weight { return strategy.tieBreak?(first.edge, second.edge) ?? false }
-                        return first.weight < second.weight
-                    }
-                } catch {
-                    // Sorting can stop with an arbitrary prefix. Never iterate it.
-                    sorted.removeAll()
+                let check = cancellation
+                check.sort(&sorted) { first, second in
+                    check.prefersSpanningEdge(
+                        first.edge,
+                        weight: first.weight,
+                        over: second.edge,
+                        weight: second.weight,
+                        breakingTiesBy: strategy.tieBreak
+                    )
                 }
                 edges = sorted.makeIterator()
             }

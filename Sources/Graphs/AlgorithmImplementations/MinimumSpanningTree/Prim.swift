@@ -31,11 +31,11 @@
             let edge: Edge
             @usableFromInline
             let destination: Vertex
-            @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
+            @usableFromInline let precedes: ((PriorityItem, PriorityItem) -> Bool)?
 
             @inlinable
-            init(weight: Weight, edge: Edge, destination: Vertex, tieBreak: ((Edge, Edge) -> Bool)?) {
-                self.tieBreak = tieBreak
+            init(weight: Weight, edge: Edge, destination: Vertex, precedes: ((PriorityItem, PriorityItem) -> Bool)?) {
+                self.precedes = precedes
                 self.weight = weight
                 self.edge = edge
                 self.destination = destination
@@ -107,7 +107,7 @@
             @usableFromInline let graph: Graph
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let edgeWeight: CostDefinition<Graph, Weight>
-            @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
+            @usableFromInline let precedes: ((PriorityItem, PriorityItem) -> Bool)?
             @usableFromInline var vertexCount: Int?
             @usableFromInline enum State { case queued, selected }
             @usableFromInline var state: [Vertex: State] = [:]
@@ -120,11 +120,22 @@
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
-                // A heap operation may compare several pairs before returning.
-                if cancellation.enabled, let precedes = strategy.tieBreak {
-                    tieBreak = { !Task.isCancelled && precedes($0, $1) }
+                // A heap operation can compare multiple pairs after a weight cancels.
+                let check = cancellation
+                let tieBreak = strategy.tieBreak
+                if check.enabled || tieBreak != nil {
+                    precedes = { first, second in
+                        guard !check.hasRunOut else { return false }
+                        return check.prefersSpanningEdge(
+                            first.edge,
+                            weight: first.weight,
+                            over: second.edge,
+                            weight: second.weight,
+                            breakingTiesBy: tieBreak
+                        )
+                    }
                 } else {
-                    tieBreak = strategy.tieBreak
+                    precedes = nil
                 }
                 guard !cancellation.hasRunOut else { return }
                 // A separate vertexCount query can exhaust a single-pass listing.
@@ -195,7 +206,7 @@
                             guard !cancellation.hasRunOut else { return nil }
                             let weight = edgeWeight.costToExplore(edge, graph)
                             guard !cancellation.hasRunOut else { return nil }
-                            queue.insert(PriorityItem(weight: weight, edge: edge, destination: destination, tieBreak: tieBreak))
+                            queue.insert(PriorityItem(weight: weight, edge: edge, destination: destination, precedes: precedes))
                         }
                     }
                     guard !cancellation.hasRunOut, vertices.count != vertexCount else { return nil }
@@ -244,13 +255,12 @@
     extension Prim.PriorityItem: Comparable {
         @inlinable
         static func < (lhs: Self, rhs: Self) -> Bool {
-            if lhs.weight == rhs.weight { return lhs.tieBreak?(lhs.edge, rhs.edge) ?? false }
-            return lhs.weight < rhs.weight
+            lhs.precedes?(lhs, rhs) ?? (lhs.weight < rhs.weight)
         }
 
         @inlinable
         static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.weight == rhs.weight && !(lhs < rhs) && !(rhs < lhs)
+            !(lhs < rhs) && !(rhs < lhs)
         }
     }
 #endif
