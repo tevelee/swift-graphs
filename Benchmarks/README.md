@@ -214,6 +214,7 @@ Benchmarks are grouped by algorithm family. Names follow
 
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
+| `AStarRows.swift` | A* outgoing rows | Ordinary and cancellable searches on stored graphs |
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
 | `BidirectionalPrecision.swift` | Bidirectional Dijkstra | Exact fractions, rounding and integer controls |
 | `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, contraction hierarchies, D* Lite, LPA*, Pareto paths |
@@ -887,6 +888,25 @@ forms one community, so the expected modularity is 1 − 1/512.
 Wall time and allocation counts cover detection and result construction.
 Fixture setup and checks of modularity, ordered groups, the membership index
 and the observed move count run outside the measured interval.
+
+### A* outgoing rows
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'ShortestPath/AStar/rows/.*'
+```
+
+Compare wall time and allocation counts for each case across revisions.
+Both variants run inside a task. The cancellable variant checks for
+cancellation throughout the search. The task runs to completion.
+
+All edges cost one and the heuristic is zero. The chain has 4,096 steps.
+The fan adds direct edges from the source to every intermediate vertex,
+so the unique shortest route takes two steps. The dense graph has 192
+steps and edges from each nonterminal vertex to every earlier vertex.
+This increases the number of edges scanned while preserving the route.
+Graph construction and checks of the vertex sequence and edge count run
+outside the measured interval.
 
 ### IDA* search contours
 
