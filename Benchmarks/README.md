@@ -232,6 +232,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
+| `MinimumCut.swift`      | Global minimum cuts                 | Stoer–Wagner, phase observation         |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `JSON.swift` | JSON serialization | Integer, string, optional string and mixed properties |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
@@ -385,6 +386,28 @@ One source offers 16,384 edges in descending cost order to 1, 16 or 16,384
 destinations. A budget of one rolls back every tentative distance. The larger
 budget settles every reachable vertex. With one destination the heap then holds
 16,383 superseded offers. With distinct destinations there are none.
+
+### Global minimum cuts
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'MinimumCut/.*'
+```
+
+Each stored edge represents one unit-weight link in an undirected view.
+The 160-vertex cases exercise different numbers of ties during candidate
+selection. Isolates have cut weight zero, the path and star have weight one,
+and the cycle has weight two. Compare the path with its observed counterpart
+to measure the cost of counting every Stoer–Wagner event.
+
+The 96-vertex complete graph has cut weight 95. Two cliques of 48 vertices
+joined by three parallel links have cut weight three because splitting either
+clique costs at least 47. Together these cases exercise dense adjacency updates
+and parallel links during contraction.
+
+Wall time and allocations cover the minimum-cut query. Fixture setup and checks
+of the cut weight, both partitions, ordered crossing edges and observed event
+count run outside the timer.
 
 ### Routing
 
