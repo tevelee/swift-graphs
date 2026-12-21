@@ -112,7 +112,7 @@
 
         enum Network: CaseIterable {
             case singleEdge, parallelPaths, unmetDemand, noPath, zeroCapacity, sameTerminal
-            case transportation, diamond, bottleneck, edgeLookup, unusedRoute, zeroDemand, exactCapacity
+            case transportation, diamond, bottleneck, edgeLookup, unusedRoute, zeroDemand, exactCapacity, sharedExit
         }
 
         @Test(arguments: Network.allCases)
@@ -174,6 +174,21 @@
                     try checkParallelPaths(demand: 3, cheap: 3, expensive: 0, cost: 6, expensiveUnitCost: 100)
                 case .zeroDemand:
                     try checkParallelPaths(demand: 0, cheap: 0, expensive: 0, cost: 0)
+                case .sharedExit:
+                    // The detour through b improves the first distance to a. The next search
+                    // must reach a directly, then the saturated exit makes t unreachable.
+                    try check(
+                        [
+                            Arc(from: "s", to: "a", capacity: 1, unitCost: 9, expectedFlow: 1),
+                            Arc(from: "s", to: "b", capacity: 1, unitCost: 1, expectedFlow: 1),
+                            Arc(from: "b", to: "a", capacity: 1, unitCost: 1, expectedFlow: 1),
+                            Arc(from: "a", to: "t", capacity: 2, unitCost: 0, expectedFlow: 2),
+                        ],
+                        demand: 3,
+                        flow: 2,
+                        cost: 11,
+                        feasible: false
+                    )
                 case .exactCapacity:
                     try checkParallelPaths(demand: 6, cheap: 3, expensive: 3, cost: 24)
             }

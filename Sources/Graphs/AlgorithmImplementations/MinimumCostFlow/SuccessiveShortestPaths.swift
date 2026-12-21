@@ -180,7 +180,7 @@
             var costs: [Value] = []
             costs.reserveCapacity(network.originals.count)
             var edgeFlows: [Edge: Value] = [:]
-            if cancellation.enabled { edgeFlows.reserveCapacity(network.originals.count) }
+            edgeFlows.reserveCapacity(network.originals.count)
             for edge in network.originals {
                 guard !cancellation.hasRunOut else { break }
                 costs.append(unitCost.costToExplore(edge, graph))
@@ -189,10 +189,23 @@
             }
             var totalFlow = Value.zero
             var totalCost = Value.zero
+            var distances: [Value?] = []
+            var parents: [Int] = []
+            var queued: [Bool] = []
+            var queue: Deque<Int> = []
 
             while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
-                guard !cancellation.hasRunOut, let path = network.cheapestAugmentingPath(costs: costs) else { break }
+                guard !cancellation.hasRunOut else { break }
+                guard
+                    let path = network.cheapestAugmentingPath(
+                        costs: costs,
+                        distances: &distances,
+                        parents: &parents,
+                        queued: &queued,
+                        queue: &queue
+                    )
+                else { break }
                 let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
 
                 observation?.receive(
@@ -231,11 +244,23 @@
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
         @inlinable
-        func cheapestAugmentingPath(costs: [Flow]) -> (arcs: [Int], bottleneck: Flow, unitCost: Flow)? {
-            var distances = [Flow?](repeating: nil, count: vertices.count)
-            var parents = Array(repeating: -1, count: vertices.count)
-            var queued = Array(repeating: false, count: vertices.count)
-            var queue: Deque<Int> = [source]
+        func cheapestAugmentingPath(
+            costs: [Flow],
+            distances: inout [Flow?],
+            parents: inout [Int],
+            queued: inout [Bool],
+            queue: inout Deque<Int>
+        ) -> (arcs: [Int], bottleneck: Flow, unitCost: Flow)? {
+            if distances.isEmpty {
+                distances = Array(repeating: nil, count: vertices.count)
+                parents = Array(repeating: -1, count: vertices.count)
+                queued = Array(repeating: false, count: vertices.count)
+            } else {
+                // A completed search drains the queue and clears every queued flag.
+                // Only vertices reached again can contribute a parent to the next path.
+                for vertex in distances.indices { distances[vertex] = nil }
+            }
+            queue.append(source)
             distances[source] = .zero
             queued[source] = true
 
