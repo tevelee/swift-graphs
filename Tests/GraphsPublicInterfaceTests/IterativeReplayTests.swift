@@ -55,6 +55,39 @@ struct IterativeReplayTests {
         #expect(input.pulled == [0, 1, 2, 3])
     }
 
+    @Test func copiedIteratorsAndEarlierResultsKeepTheirOwnPassState() throws {
+        let input = Input()
+        var iterator = input.search(from: 0, using: .iterativelyDeepeningDFS()).makeIterator()
+        let rootResult = iterator.next()
+        let root = try #require(rootResult)
+        let firstResult = iterator.next()
+        let first = try #require(firstResult)
+        var copy = iterator
+
+        let sharedResult = iterator.next()
+        let shared = try #require(sharedResult)
+        let leafResult = iterator.next()
+        let leaf = try #require(leafResult)
+        #expect(iterator.next() == nil)
+        #expect(copy.next()?.currentVertex == 2)
+        #expect(copy.next()?.vertices(to: 3, in: input) == [0, 2, 3])
+        #expect(copy.next() == nil)
+
+        // The root's clock restarts on every pass. A retained result only knows
+        // about discoveries and finishes up to the point when it was yielded.
+        #expect(root.finishTime(of: 0) == .finished(2))
+        #expect(root.depth(of: 1) == nil)
+        #expect(first.discoveryTime(of: 0) == .discovered(1))
+        #expect(first.finishTime(of: 1) == .finished(3))
+        #expect(first.depth(of: 2) == nil)
+        #expect(shared.depth(of: 2) == 1)
+        #expect(shared.depth(of: 3) == nil)
+        #expect(leaf.discoveryTime(of: 0) == .discovered(1))
+        #expect(leaf.vertices(to: 3, in: input) == [0, 2, 3])
+        #expect(input.opened == [0, 1, 2, 3])
+        #expect(input.pulled == [0, 1, 2, 3])
+    }
+
     @Test func cancellingDuringReplayStopsBeforeTheNextExamination() async {
         await Task {
             let input = Input()
