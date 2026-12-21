@@ -4,7 +4,7 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
-Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on macOS. The command enables `GRAPHS_COMPLETION_TESTS=1` for the verification package, builds Graphs with the Full trait and runs [the completion snapshots](Tests/GraphCompletionTests/). Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
+Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on macOS. The command sets `GRAPHS_COMPLETION_TESTS=only` to build Graphs with the Full trait and run [the completion snapshots](Tests/GraphCompletionTests/) without compiling the standalone verifier. To run both suites together, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
 
 The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift) place `1️⃣` after the dot in a client’s `using:` argument. Each snapshot lists the full signatures of the static methods SourceKit suggests, including overloads. Comments identify the declaring protocols when different scopes offer the same name and argument labels. For example, `dijkstra` belongs in the shortest path list and must stay out of the minimum spanning tree list.
 

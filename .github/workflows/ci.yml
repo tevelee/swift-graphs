@@ -138,6 +138,19 @@ jobs:
       - uses: ./.github/actions/setup-xcode
         with:
           xcode-version: "26.4"
+      - name: Check completion target selection
+        working-directory: Verification
+        shell: bash
+        run: |
+          unset GRAPHS_COMPLETION_TESTS
+          swift package dump-package > "$RUNNER_TEMP/ordinary.json"
+          GRAPHS_COMPLETION_TESTS=only swift package dump-package > "$RUNNER_TEMP/isolated.json"
+          GRAPHS_COMPLETION_TESTS=1 swift package dump-package > "$RUNNER_TEMP/combined.json"
+          jq -se '
+            (.[0].targets | map(.name) | contains(["GraphVerifier"]) and (contains(["GraphCompletionTests"]) | not)) and
+            (.[1].targets | map(.name) == ["GraphCompletionTests"]) and
+            ((.[2].targets | sort_by(.name)) == (.[0].targets + .[1].targets | sort_by(.name)))
+          ' "$RUNNER_TEMP/ordinary.json" "$RUNNER_TEMP/isolated.json" "$RUNNER_TEMP/combined.json"
       - run: Verification/check-algorithm-completions
 
   test-macos:
