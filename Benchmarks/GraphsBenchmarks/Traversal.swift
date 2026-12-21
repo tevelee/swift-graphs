@@ -3,6 +3,16 @@ import OrderedCollections
 import Graphs
 
 func registerTraversalBenchmarks() {
+    let room = GridGraph(width: 256, height: 256)
+    let start = GridGraph.Vertex(x: 0, y: 0)
+    let endCell = GridGraph.Vertex(x: 255, y: 255)
+    Benchmark("Traversal/BFS/fresh-map/point") { _ in
+        blackHole(room.unweightedDistance(from: start, to: endCell, storingIn: room.vertexMap(repeating: nil)))
+    }
+    Benchmark("Traversal/BFS/fresh-map/all") { _ in
+        blackHole(room.unweightedDistances(from: start, storingIn: room.vertexMap(repeating: nil)))
+    }
+
     // MARK: BFS
 
     let counting = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 2, maxDuration: .seconds(1), maxIterations: 20)
