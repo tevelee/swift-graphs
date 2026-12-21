@@ -4,300 +4,63 @@
 
     struct TopologicalSortTests {
 
-        // MARK: - Core Behavior (Kahn)
+        enum Fixture: CaseIterable, Sendable {
+            case empty, single, chain, diamond, disconnected, parallel, cycle, selfLoop
 
-        @Test func kahnSortsLinearChain() {
+            var input: (count: Int, edges: [(Int, Int)]) {
+                switch self {
+                    case .empty: (0, [])
+                    case .single: (1, [])
+                    case .chain: (3, [(0, 1), (1, 2)])
+                    case .diamond: (5, [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4)])
+                    case .disconnected: (4, [(0, 1), (2, 3)])
+                    case .parallel: (3, [(0, 1), (0, 1), (1, 2)])
+                    case .cycle: (3, [(0, 1), (1, 2), (2, 0)])
+                    case .selfLoop: (2, [(0, 1), (0, 0)])
+                }
+            }
+        }
+
+        @Test(arguments: Fixture.allCases)
+        func ordersAndCycles(fixture: Fixture) throws {
+            let (count, edges) = fixture.input
             var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            // Create a DAG: A -> B -> C
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices == [a, b, c])
-        }
-
-        @Test func kahnSortsComplexDAG() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            let e = graph.addVertex()
-            // Create a complex DAG
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: e)
-
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices.count == 5)
-
-            // A should come before B and C
-            let aIndex = result.sortedVertices.firstIndex(of: a)!
-            let bIndex = result.sortedVertices.firstIndex(of: b)!
-            let cIndex = result.sortedVertices.firstIndex(of: c)!
-            #expect(aIndex < bIndex)
-            #expect(aIndex < cIndex)
-
-            // B and C should come before D
-            let dIndex = result.sortedVertices.firstIndex(of: d)!
-            #expect(bIndex < dIndex)
-            #expect(cIndex < dIndex)
-
-            // D should come before E
-            let eIndex = result.sortedVertices.firstIndex(of: e)!
-            #expect(dIndex < eIndex)
-        }
-
-        @Test func kahnDetectsCycle() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            // Create a cycle: A -> B -> C -> A
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(!result.isValid)
-            #expect(result.hasCycle)
-            #expect(result.sortedVertices.count < 3)  // Not all vertices processed
-            #expect(!result.cycleVertices.isEmpty)
-        }
-
-        @Test func kahnHandlesEmptyGraph() {
-            let graph = AdjacencyList()
-
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices.isEmpty)
-        }
-
-        @Test func kahnHandlesSingleVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices == [a])
-        }
-
-        @Test func kahnHandlesDisconnectedComponents() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            // Two disconnected DAGs
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: c, to: d)
-
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices == [a, c, b, d])
-        }
-
-        // MARK: - Core Behavior (DFS)
-
-        @Test func dfsSortsLinearChain() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            // Create a DAG: A -> B -> C
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices == [a, b, c])
-        }
-
-        @Test func dfsSortsComplexDAG() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            let e = graph.addVertex()
-            // Create a complex DAG
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: e)
-
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices.count == 5)
-
-            // A should come before B and C
-            let aIndex = result.sortedVertices.firstIndex(of: a)!
-            let bIndex = result.sortedVertices.firstIndex(of: b)!
-            let cIndex = result.sortedVertices.firstIndex(of: c)!
-            #expect(aIndex < bIndex)
-            #expect(aIndex < cIndex)
-
-            // B and C should come before D
-            let dIndex = result.sortedVertices.firstIndex(of: d)!
-            #expect(bIndex < dIndex)
-            #expect(cIndex < dIndex)
-
-            // D should come before E
-            let eIndex = result.sortedVertices.firstIndex(of: e)!
-            #expect(dIndex < eIndex)
-        }
-
-        @Test func dfsDetectsCycle() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            // Create a cycle: A -> B -> C -> A
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(!result.isValid)
-            #expect(result.hasCycle)
-            #expect(!result.cycleVertices.isEmpty)
-        }
-
-        @Test func dfsHandlesEmptyGraph() {
-            let graph = AdjacencyList()
-
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices.isEmpty)
-        }
-
-        @Test func dfsHandlesSingleVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices == [a])
-        }
-
-        @Test func dfsHandlesDisconnectedComponents() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            // Two disconnected DAGs
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: c, to: d)
-
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(result.isValid)
-            #expect(!result.hasCycle)
-            #expect(result.sortedVertices == [c, d, a, b])
-        }
-
-        // MARK: - Algorithm Comparison
-
-        @Test func kahnAndDFSProduceSameVertexSet() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            let e = graph.addVertex()
-            // Create a complex DAG
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: e)
-
-            let kahn = Kahn<AdjacencyList>()
-            let kahnResult = kahn.topologicalSort(in: graph, observation: nil)
-
-            let dfs = DFSTopologicalSort<AdjacencyList>()
-            let dfsResult = dfs.topologicalSort(in: graph, observation: nil)
-
-            // Both should be valid
-            #expect(kahnResult.isValid)
-            #expect(dfsResult.isValid)
-
-            // Both should have the same number of vertices
-            #expect(kahnResult.sortedVertices.count == dfsResult.sortedVertices.count)
-
-            // Both should contain all vertices
-            #expect(Set(kahnResult.sortedVertices) == Set(dfsResult.sortedVertices))
-
-            // Both should have the same validity
-            #expect(kahnResult.hasCycle == dfsResult.hasCycle)
-        }
-
-        // MARK: - API Convenience
-
-        @Test func graphExtensionUsesKahn() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            let result = graph.topologicalSort(using: .kahn())
-
-            #expect(result.isValid)
-            #expect(result.sortedVertices == [a, b, c])
-        }
-
-        @Test func graphExtensionUsesDFS() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            let result = graph.topologicalSort(using: .dfs())
-
-            #expect(result.isValid)
-            #expect(result.sortedVertices == [a, b, c])
+            let vertices = (0 ..< count).map { _ in graph.addVertex() }
+            for (source, target) in edges {
+                graph.addEdge(from: vertices[source], to: vertices[target])
+            }
+
+            let kahn = graph.topologicalSort(using: .kahn())
+            let dfs = graph.topologicalSort(using: .dfs())
+            if fixture == .diamond {
+                #expect(Kahn<AdjacencyList>().topologicalSort(in: graph, observation: nil) == kahn)
+                #expect(DFSTopologicalSort<AdjacencyList>().topologicalSort(in: graph, observation: nil) == dfs)
+            }
+            if fixture == .disconnected {
+                #expect(kahn.sortedVertices == [vertices[0], vertices[2], vertices[1], vertices[3]])
+                #expect(dfs.sortedVertices == [vertices[2], vertices[3], vertices[0], vertices[1]])
+            }
+            let cyclic = fixture == .cycle || fixture == .selfLoop
+            if cyclic { #expect(kahn.sortedVertices.isEmpty) }
+            for (name, result) in [("Kahn", kahn), ("DFS", dfs)] {
+                #expect(result.hasCycle == cyclic, "\(name)")
+                #expect(result.isValid == !cyclic, "\(name)")
+                if cyclic {
+                    let expected = fixture == .selfLoop ? [vertices[0]] : vertices
+                    #expect(Set(result.cycleVertices) == Set(expected), "\(name)")
+                    continue
+                }
+
+                #expect(result.cycleVertices.isEmpty, "\(name)")
+                let order = result.sortedVertices
+                #expect(order.count == count, "\(name)")
+                #expect(Set(order) == Set(vertices), "\(name)")
+                for (source, target) in edges {
+                    let from = try #require(order.firstIndex(of: vertices[source]), "\(name)")
+                    let to = try #require(order.firstIndex(of: vertices[target]), "\(name)")
+                    #expect(from < to, "\(name) edge \(source) → \(target)")
+                }
+            }
         }
 
         // MARK: - Observation Support
@@ -609,60 +372,6 @@
             #endif
         }
 
-        // MARK: - Edge Cases
-
-        /// A self-loop (a → a) creates a cycle, so topological sort must report `hasCycle`.
-        ///
-        /// A self-loop is definitionally a cycle of length 1. Neither Kahn nor DFS can produce
-        /// a valid topological order when a self-loop is present.
-        @Test func selfLoopCausesHasCycle() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: a)  // self-loop
-
-            let kahnResult = graph.topologicalSort(using: .kahn())
-            let dfsResult = graph.topologicalSort(using: .dfs())
-
-            #expect(kahnResult.hasCycle, "Kahn must detect the self-loop as a cycle")
-            #expect(!kahnResult.isValid, "Kahn result must be invalid when a self-loop exists")
-            #expect(dfsResult.hasCycle, "DFS must detect the self-loop as a cycle")
-            #expect(!dfsResult.isValid, "DFS result must be invalid when a self-loop exists")
-        }
-
-        /// Topological sort on a DAG with parallel edges must still produce a valid ordering.
-        ///
-        /// Parallel edges don't create cycles — they just add redundant edges. Both Kahn
-        /// and DFS must handle them without reporting false cycles or crashing.
-        @Test func parallelEdgesInDAGProduceValidOrder() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: b)  // parallel edge
-            graph.addEdge(from: b, to: c)
-
-            let kahnResult = graph.topologicalSort(using: .kahn())
-            let dfsResult = graph.topologicalSort(using: .dfs())
-
-            #expect(kahnResult.isValid, "Kahn must produce a valid sort for a DAG with parallel edges")
-            #expect(!kahnResult.hasCycle)
-
-            #expect(dfsResult.isValid, "DFS must produce a valid sort for a DAG with parallel edges")
-            #expect(!dfsResult.hasCycle)
-
-            // Both must contain all 3 vertices
-            #expect(Set(kahnResult.sortedVertices) == Set([a, b, c]))
-            #expect(Set(dfsResult.sortedVertices) == Set([a, b, c]))
-
-            // a must come before b, and b before c
-            let kahnIdx = { kahnResult.sortedVertices.firstIndex(of: $0)! }
-            #expect(kahnIdx(a) < kahnIdx(b))
-            #expect(kahnIdx(b) < kahnIdx(c))
-        }
-
         // MARK: - Result API Coverage
 
         /// `topologicalSort()` no-argument convenience should use the default algorithm (DFS).
@@ -682,21 +391,6 @@
             let bIdx = result.sortedVertices.firstIndex(of: b)!
             let cIdx = result.sortedVertices.firstIndex(of: c)!
             #expect(aIdx < bIdx && bIdx < cIdx)
-        }
-
-        /// `cycleVertices` is populated when a cycle is detected.
-        @Test func cycleVerticesReportedOnCyclicGraph() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)  // back-edge
-
-            let result = graph.topologicalSort(using: .dfs())
-            #expect(result.hasCycle)
-            #expect(!result.cycleVertices.isEmpty, "cycleVertices must be non-empty when a cycle is detected")
         }
 
         // MARK: - Reported cycle
@@ -735,6 +429,21 @@
             #expect(observed.allSatisfy { Set($0) == ["x", "y"] })
         }
 
+        /// Keep the longest prefixes in which every dependency precedes its dependent.
+        private func longestSchedules(_ edges: [(source: Int, destination: Int)]) -> [[Int]] {
+            let permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+            let prefixes = permutations.map { order in
+                var prefix: [Int] = []
+                for vertex in order {
+                    if edges.contains(where: { $0.destination == vertex && !prefix.contains($0.source) }) { break }
+                    prefix.append(vertex)
+                }
+                return prefix
+            }
+            let length = prefixes.map(\.count).max()
+            return prefixes.filter { $0.count == length }
+        }
+
         /// Covers every directed graph on three vertices, including loops.
         @Test func everySmallGraphReportsACycleExactlyWhenItHasOne() {
             let pairs = (0 ..< 3).flatMap { source in (0 ..< 3).map { (source: source, destination: $0) } }
@@ -743,10 +452,24 @@
                 let graph = InlineGraph(vertices: 0 ..< 3) { vertex in
                     edges.filter { $0.source == vertex }.map(\.destination)
                 }
-                let cyclic = graph.isCyclic()
-                for cycle in reportedCycles(in: graph) {
-                    let isExpected = cyclic ? isCycle(cycle, in: graph) : cycle.isEmpty
-                    #expect(isExpected, "reported \(cycle) for edges \(edges)")
+                let schedules = longestSchedules(edges)
+                let cyclic = schedules.first?.count != 3
+                let kahn = graph.topologicalSort(using: .kahn())
+                let dfs = graph.topologicalSort(using: .dfs())
+                let ascending = graph.topologicalSort(using: .kahn().prioritizing(by: <))
+                let descending = graph.topologicalSort(using: .kahn().prioritizing(by: >))
+
+                // The permutations are in lexicographic order, including their equal-length prefixes.
+                #expect(graph.isCyclic() == cyclic, "mask \(mask)")
+                #expect(schedules.contains(kahn.sortedVertices), "Kahn, mask \(mask)")
+                #expect(ascending.sortedVertices == schedules.first, "ascending, mask \(mask)")
+                #expect(descending.sortedVertices == schedules.last, "descending, mask \(mask)")
+                if !cyclic { #expect(schedules.contains(dfs.sortedVertices), "DFS, mask \(mask)") }
+                for (name, result) in [("DFS", dfs), ("Kahn", kahn), ("ascending", ascending), ("descending", descending)] {
+                    let cycle = result.cycleVertices
+                    let valid = cyclic ? isCycle(cycle, in: graph) : cycle.isEmpty
+                    #expect(result.hasCycle == cyclic, "\(name), mask \(mask)")
+                    #expect(valid, "\(name) reported \(cycle) for edges \(edges)")
                 }
             }
         }
