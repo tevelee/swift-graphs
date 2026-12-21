@@ -41,6 +41,7 @@ let benchmarks: @Sendable () -> Void = {
     registerTopologicalSortBenchmarks()
     registerColoringBenchmarks()
     registerCentralityBenchmarks()
+    registerHubRemovalBenchmarks()
     registerStorageBenchmarks()
     registerFilteredRowBenchmarks()
     registerFilteredLookupBenchmarks()
