@@ -22,6 +22,29 @@ func registerColoringBenchmarks() {
         }
     }
 
+    // Each assignment adds a new unavailable color to every uncolored vertex.
+    for indexed in [false, true] {
+        let output = indexed ? "indexed" : "result"
+        Benchmark("Coloring/DSatur/clique-160/\(output)") { benchmark in
+            var graph = WeightedGraph<Int, Int>()
+            for i in 0 ..< 160 { graph[i] = () }
+            for i in 0 ..< 160 {
+                for j in (i + 1) ..< 160 { graph.addEdge(from: i, to: j, value: 1) }
+            }
+            var colors = IndexedPropertyMap<Int, Int?>(count: 160, repeating: nil)
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                if indexed {
+                    blackHole(graph.colorGraph(storingIn: &colors, using: .dsatur()))
+                } else {
+                    blackHole(graph.colorGraph(using: .dsatur()))
+                }
+            }
+            benchmark.stopMeasurement()
+            blackHole(colors)
+        }
+    }
+
     Benchmark("Coloring/WelshPowell/undirected-2k-d12") { benchmark in
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
