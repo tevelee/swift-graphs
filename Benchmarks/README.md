@@ -306,6 +306,25 @@ cancellation. Compare the same mode and edge count across revisions to
 measure the cost of checking for interruption. Each sample verifies the
 distance and the expected observer count after timing.
 
+### Breadth-first search from two roots
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'BFSForest/.*'
+```
+
+Both graphs have 4,096 vertices. In `disjoint`, each root starts its own
+chain of 2,048 vertices. In `shared-tail`, both roots lead to the same
+chain of 4,094 vertices. Each sample collects the visited vertices and
+checks the entire order after timing. Graph construction is outside the
+measurement.
+
+Both policies accept every edge offered to them. The endpoint policy can
+share one discovery table. The contextual policy keeps a tree per root
+because it can inspect the route so far. On the shared tail it expands
+each chain vertex twice while yielding it once. Compare wall time and
+allocations for the same shape and policy across revisions.
+
 ### State expansion
 
 ```sh
