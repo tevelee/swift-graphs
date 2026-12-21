@@ -184,6 +184,9 @@
         // Open the storage capability once per search, outside the vertex loop.
         @inlinable
         func contiguousOutgoingRows() -> ((VertexDescriptor) -> ArraySlice<EdgeDescriptor>)? {
+            // Array rows already expose contiguous storage. Let specialization
+            // discard the alternative traversal before opening the capability.
+            if OutgoingEdges.self == [EdgeDescriptor].self { return nil }
             guard Self.self is any ContiguousOutgoingRows.Type, let rows = self as? any ContiguousOutgoingRows else { return nil }
             func open<G: ContiguousOutgoingRows>(_ graph: G) -> ((VertexDescriptor) -> ArraySlice<EdgeDescriptor>)? {
                 graph.outgoingRow(of:) as? (VertexDescriptor) -> ArraySlice<EdgeDescriptor>
