@@ -53,13 +53,13 @@ import Testing
 
         @Test func coordinateSlotsReleaseRetiredEndpoints() {
             checkRetirement(COOEdgeStorage())
-            checkRetirement(COOEdgeStorage().cacheInOutEdges())
+            checkRetirement(COOEdgeStorage().indexed())
             checkOptionalEndpoints(COOEdgeStorage())
         }
 
         @Test func compressedRowsReleaseRetiredEndpoints() {
             checkRetirement(CSREdgeStorage())
-            checkRetirement(CSREdgeStorage().cacheInOutEdges())
+            checkRetirement(CSREdgeStorage().indexed())
             checkOptionalEndpoints(CSREdgeStorage())
         }
     }

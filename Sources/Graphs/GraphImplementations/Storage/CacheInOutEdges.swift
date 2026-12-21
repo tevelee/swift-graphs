@@ -1,12 +1,11 @@
 import OrderedCollections
 
 extension EdgeStorage {
-    /// Creates a caching wrapper that provides expected O(1) access to incoming and outgoing edges.
-    ///
-    /// - Returns: A cached edge storage wrapper around this storage
+    /// Indexes both incidence directions of this edge store. Use ``indexed()`` instead.
+    @available(*, deprecated, renamed: "indexed()")
     @inlinable
     public func cacheInOutEdges() -> CacheInOutEdges<Self> {
-        CacheInOutEdges(base: self)
+        indexed()
     }
 }
 

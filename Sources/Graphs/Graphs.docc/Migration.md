@@ -144,6 +144,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` are available in core. |
 | Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |
 | `DFSOrder` with a `SharedBuffer` | Call the supplied closure as `emit(vertex)`. Keep any state for your custom order inside its observation factory. |
+| `cacheInOutEdges()` | Use `indexed()`. It returns the same store. The old name still compiles with a warning. |
 | Array stack methods and public queue helpers | Use `append` and `popLast` for a stack. Keep queue or heap storage in the client that owns it. |
 
 Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettledDestinations()`. It skips policy checks, weight reads and relaxation events for edges into settled vertices. See <doc:ObservingAlgorithms>.

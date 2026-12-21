@@ -64,7 +64,7 @@
             let storage = Once()
             var graph = StorageBackedAdjacencyList(
                 vertexStorage: storage,
-                edgeStorage: OrderedEdgeStorage<Int>().cacheInOutEdges(),
+                edgeStorage: OrderedEdgeStorage<Int>().indexed(),
                 vertexPropertyStorage: DictionaryPropertyMap(defaultValue: VertexPropertyValues()),
                 edgePropertyStorage: DictionaryPropertyMap(defaultValue: EdgePropertyValues())
             )

@@ -13,8 +13,8 @@ import VerificationModel
             for defaulted in [false, true] {
                 let fixture = ClientFixture(parallel: parallel, reverseOrder: reverseOrder, defaulted: defaulted)
                 checked += try fixture.check(AdjacencyList())
-                checked += try fixture.check(StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()))
-                checked += try fixture.check(StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()))
+                checked += try fixture.check(StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().indexed()))
+                checked += try fixture.check(StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().indexed()))
                 if !parallel { checked += try fixture.check(AdjacencyMatrix()) }
             }
         }

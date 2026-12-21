@@ -49,7 +49,7 @@ struct GraphSnapshotTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
         @Test func cachedCoordinateStorageKeepsSnapshotAcrossMutation() async {
-            var store = COOEdgeStorage<Int>().cacheInOutEdges()
+            var store = COOEdgeStorage<Int>().indexed()
             let edge = store.addEdge(from: 0, to: 1)
             let snapshot = Snapshot(store)
             store.remove(edge: edge)

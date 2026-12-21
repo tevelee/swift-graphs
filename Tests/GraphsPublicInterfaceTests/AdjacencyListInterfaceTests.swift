@@ -28,7 +28,7 @@ struct AdjacencyListInterfaceTests {
         #expect(Array(graph.outgoingEdges(of: a)) == [edge])
         #expect(Array(graph.incomingEdges(of: b)) == [edge])
 
-        let explicit: AdjacencyList = StorageBackedAdjacencyList(edgeStorage: OrderedEdgeStorage().cacheInOutEdges())
+        let explicit: AdjacencyList = StorageBackedAdjacencyList(edgeStorage: OrderedEdgeStorage().indexed())
         #expect(explicit.edgeCount == 0)
     }
 

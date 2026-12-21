@@ -48,7 +48,7 @@ struct EdgeStorageCompositionTests {
         let toB: ArraySlice<Int> = incoming(store, at: b)
         #expect(fromA == [edge])
         #expect(Array(toB) == fromA)
-        #expect(Array(incoming(store.cacheInOutEdges(), at: b)) == fromA)
+        #expect(Array(incoming(store.indexed(), at: b)) == fromA)
     }
 
     @Test func cachedAndUncachedClientStoresPreserveOrderAndReusedDescriptors() throws {
@@ -77,11 +77,11 @@ struct EdgeStorageCompositionTests {
         }
 
         try exercise(ArrayEdgeStore())
-        try exercise(ArrayEdgeStore().cacheInOutEdges())
+        try exercise(ArrayEdgeStore().indexed())
     }
 
     @Test func retiringCachedVerticesPreservesSurvivingRowsAndSnapshots() {
-        var store = OrderedEdgeStorage<Int>().cacheInOutEdges()
+        var store = OrderedEdgeStorage<Int>().indexed()
         let loops = (0 ..< 128).map { store.addEdge(from: $0, to: $0) }
         let first = store.addEdge(from: 127, to: 125)
         let second = store.addEdge(from: 127, to: 125)
@@ -107,7 +107,7 @@ struct EdgeStorageCompositionTests {
         var storage = ArrayEdgeStore()
         let first = storage.addEdge(from: a, to: b)
         let loop = storage.addEdge(from: b, to: b)
-        let cached = storage.cacheInOutEdges()
+        let cached = storage.indexed()
         let all: [Int] = cached.edges()
         #expect(all == [first, loop])
         #expect(Array(cached.incomingEdges(of: b)) == all)
