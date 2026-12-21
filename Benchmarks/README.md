@@ -220,6 +220,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
 | `GraphML.swift` | GraphML import | Structure and property reads with unused keys |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
+| `Isomorphism.swift` | Exact graph isomorphism | Candidate scans, late backtracking and color refinement |
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `DOTReader.swift` | DOT input | Path with inherited defaults at two nesting depths |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
@@ -394,6 +395,29 @@ gives a forest weight of 141,186.34276481258. The connected fixture adds a
 chain through every vertex. Its links cost 101 each, above every original
 weight. A minimum spanning tree therefore adds exactly 86 such links to a
 minimum forest. Fixture construction and result checks run outside the timer.
+
+### Isomorphism search
+
+Run the candidate search cases with this filter.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Isomorphism/.*'
+```
+
+VF2 compares a graph with itself at 256 and 2,048 vertices. All vertices
+have the same degree. A vertex predicate keeps the search active even
+when vertex-list order already gives a structural match. Compare isolated
+vertices with a directed cycle to see the cost of checking neighbors.
+The `wl` and `enhanced` cases run the same 2,048-vertex cycle through
+Weisfeiler–Lehman and its enhanced variant.
+
+The `backtrack` case uses isolated vertices. The penultimate vertex may
+take either remaining target, but the last vertex needs the penultimate
+target. The search must undo its first choice and swap the final pair.
+After timing, each case checks every mapped vertex and counts predicate
+calls. The expected count of one per vertex plus two for backtracking
+describes the workload under the current search order. Revisit this
+check if candidate ordering changes.
 
 ### DAG label propagation
 
