@@ -16,6 +16,14 @@ classify = runner["classify"]
 
 
 class ReplayTests(unittest.TestCase):
+    def test_only_macos_skips_indexing_for_test_discovery(self):
+        for platform in ("linux", "darwin", "win32"):
+            with self.subTest(platform=platform), patch("sys.platform", platform):
+                command = runner["build_command"]()
+                self.assertEqual("--disable-index-store" in command, platform == "darwin")
+                self.assertIn("-gnone", command)
+                self.assertIn("-warnings-as-errors", command)
+
     def test_linux_runs_each_switch_and_seed_in_a_fresh_environment(self):
         with tempfile.TemporaryDirectory() as directory:
             package = Path(directory)
