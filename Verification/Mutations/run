@@ -4,12 +4,14 @@
 import argparse
 import base64
 import csv
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -94,21 +96,46 @@ def seeded_failure(messages):
     return True
 
 
+@lru_cache(maxsize=1)
+def replay_command(package):
+    """Resolve the built Swift Testing runner once. Keep each replay in its own process."""
+    product = package / ".build/debug/GraphsPackageTests.xctest"
+    flags = ("--testing-library", "swift-testing")
+    if sys.platform == "linux" and product.is_file() and os.access(product, os.X_OK):
+        return (product, *flags), {}
+    bundle = product / "Contents/MacOS/GraphsPackageTests"
+    if sys.platform == "darwin" and bundle.is_file() and shutil.which("xcrun"):
+        def xcrun(*args):
+            return Path(subprocess.check_output(["xcrun", *args], text=True).strip())
+
+        try:
+            helper = xcrun("-f", "swift").parent.parent / "libexec/swift/pm/swiftpm-testing-helper"
+            developer = xcrun("--show-sdk-platform-path") / "Developer"
+        except subprocess.CalledProcessError:
+            helper = None
+        if helper and helper.is_file() and os.access(helper, os.X_OK):
+            return (helper, "--test-bundle-path", bundle, bundle, *flags), {
+                "DYLD_FRAMEWORK_PATH": str(developer / "Library/Frameworks"),
+                "DYLD_LIBRARY_PATH": str(developer / "usr/lib"),
+            }
+    return ("swift", "test", *TEST_FLAGS, "--skip-build"), {}
+
+
 def run(package, name, tests, *, witness=None, seed=None):
     root = package / "results"
     if witness:
         root = root / "properties" / witness
     report = root / name / "tests.xml"
     report.parent.mkdir(parents=True)
-    env = dict(os.environ)
+    command, runtime = replay_command(package)
+    env = dict(os.environ, **runtime)
     env.pop(SWITCH, None)
     env.pop("PROPERTY_SEED", None)
     if seed:
         env["PROPERTY_SEED"] = seed
     if name != "control":
         env[SWITCH] = name
-    result = subprocess.run(["swift", "test", *TEST_FLAGS, "--skip-build",
-                             "--filter", test_pattern(tests), "--xunit-output", str(report)],
+    result = subprocess.run([*command, "--filter", test_pattern(tests), "--xunit-output", str(report)],
                             cwd=package, env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, timeout=120)
     return classify(report.parent, name, tests, result, seeded=seed is not None)
