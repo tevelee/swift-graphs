@@ -94,6 +94,37 @@ struct AllPairsStorageCancellationTests {
         }.value
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        private struct CancellingEdge: VertexListGraph, IncidenceGraph {
+            // Enough vertices to exercise the hashed descriptor index.
+            let listed = (0 ..< 128).map { _ in Vertex() }
+            var vertexCount: Int { listed.count }
+            func vertices() -> [Vertex] { listed }
+            func outgoingEdges(of vertex: Vertex) -> [Int] { vertex === listed[0] ? [0] : [] }
+            func source(of edge: Int) -> Vertex? { listed[0] }
+
+            func destination(of edge: Int) -> Vertex? {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return listed[1]
+            }
+        }
+
+        @Test func floydWarshallStopsBeforeIndexingACancelledDestination() async throws {
+            try await Task {
+                let graph = CancellingEdge()
+                var lateHashes = 0
+                graph.listed[1].onHash = {
+                    if Task.isCancelled { lateHashes += 1 }
+                }
+                let view = try graph.withTaskCancellation { $0 }
+                let table = view.shortestPathsForAllPairs(using: .floydWarshall(weight: .uniform(1)))
+                #expect(Task.isCancelled)
+                #expect(table.distances.isEmpty && table.predecessors.isEmpty)
+                #expect(lateHashes == 0)
+            }.value
+        }
+    #endif
+
     private struct Isolates: VertexListGraph, IncidenceGraph {
         let listed: [Vertex]
         let didFinish: () -> Void
