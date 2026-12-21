@@ -60,10 +60,13 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
             return AnyIterator {
                 guard !finished else { return nil }
                 while !cancellation.hasRunOut {
-                    while let vertex = pending.popFirst() {
-                        if emitted?.insert(vertex).inserted ?? true { return vertex }
+                    guard let vertex = pending.popFirst() else {
+                        guard iterator.advance() != nil else { break }
+                        continue
                     }
-                    guard iterator.advance() != nil else { break }
+                    guard let inserted = emitted?.insert(vertex).inserted else { return vertex }
+                    guard !cancellation.hasRunOut else { break }
+                    if inserted { return vertex }
                 }
                 finished = true
                 return nil
