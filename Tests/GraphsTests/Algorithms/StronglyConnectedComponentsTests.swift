@@ -4,196 +4,85 @@
 
     struct StronglyConnectedComponentsTests {
 
-        // MARK: - Core Behavior
-
-        @Test func tarjanFindsStronglyConnectedVertices() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            // Create a cycle: A -> B -> C -> A
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-
-            let tarjan = Tarjan(on: graph)
-            let result = tarjan.stronglyConnectedComponents(observation: nil)
-
-            // Should have one SCC containing all three vertices
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 3)
-        }
-
-        @Test func kosarajuFindsStronglyConnectedVertices() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            // Create a cycle: A -> B -> C -> A
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-
-            let kosaraju = Kosaraju(on: graph)
-            let result = kosaraju.stronglyConnectedComponents(observation: nil)
-
-            // Should have one SCC containing all three vertices
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 3)
-        }
-
-        @Test func tarjanHandlesDisconnectedGraph() {
-            var graph = AdjacencyList()
-
-            graph.addVertex { $0.label = "A" }
-            graph.addVertex { $0.label = "B" }
-            graph.addVertex { $0.label = "C" }
-
-            // No edges - each vertex is its own SCC
-            let tarjan = Tarjan(on: graph)
-            let result = tarjan.stronglyConnectedComponents(observation: nil)
-
-            // Each vertex should be its own SCC
-            #expect(result.componentCount == 3)
-
-            for component in result.components {
-                #expect(component.count == 1)
+        @Test func bothPartitionsMatchMutualReachabilityForEveryThreeVertexDigraph() {
+            for mask in 0 ..< 512 {
+                var arcs: [(Int, Int)] = []
+                for bit in 0 ..< 9 where mask & (1 << bit) != 0 {
+                    arcs.append((bit / 3, bit % 3))
+                }
+                checkPartitions(count: 3, arcs: arcs, name: "arc mask \(mask)")
             }
         }
 
-        @Test func kosarajuHandlesDisconnectedGraph() {
-            var graph = AdjacencyList()
+        @Test func strongComponentsAcrossOneWayBridgesAndIsolates() {
+            checkPartitions(count: 0, arcs: [], name: "empty")
+            checkPartitions(count: 4, arcs: [(0, 1), (1, 2), (2, 0)], name: "cycle and isolate")
+            checkPartitions(
+                count: 6,
+                arcs: [(0, 1), (1, 0), (2, 3), (3, 4), (4, 2), (0, 2), (2, 5)],
+                name: "two cycles followed by a sink"
+            )
+            checkPartitions(
+                count: 4,
+                arcs: [(0, 2), (2, 0), (1, 3), (3, 1), (2, 3), (2, 3)],
+                name: "interleaved pairs with parallel bridges"
+            )
+        }
 
-            graph.addVertex { $0.label = "A" }
-            graph.addVertex { $0.label = "B" }
-            graph.addVertex { $0.label = "C" }
-
-            // No edges - each vertex is its own SCC
-            let kosaraju = Kosaraju(on: graph)
-            let result = kosaraju.stronglyConnectedComponents(observation: nil)
-
-            // Each vertex should be its own SCC
-            #expect(result.componentCount == 3)
-
-            for component in result.components {
-                #expect(component.count == 1)
+        private func checkPartitions(count: Int, arcs: [(Int, Int)], name: String) {
+            // Derive mutual reachability from the input arcs, independently of
+            // each backend's edge listing and either algorithm's component IDs.
+            let indices = 0 ..< count
+            var reachable = indices.map { source in indices.map { $0 == source } }
+            for (from, to) in arcs { reachable[from][to] = true }
+            for via in indices {
+                for source in indices where reachable[source][via] {
+                    for target in indices where reachable[via][target] {
+                        reachable[source][target] = true
+                    }
+                }
             }
-        }
 
-        @Test func tarjanFindsMultipleSCCs() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-            let f = graph.addVertex { $0.label = "F" }
-
-            // First SCC: A -> B -> A
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-
-            // Second SCC: C -> D -> E -> C
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: e)
-            graph.addEdge(from: e, to: c)
-
-            // Third SCC: F (single vertex)
-            // No edges for F
-
-            // Connect SCCs
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: c, to: f)
-
-            let tarjan = Tarjan(on: graph)
-            let result = tarjan.stronglyConnectedComponents(observation: nil)
-
-            // Should have three SCCs
-            #expect(result.componentCount == 3)
-
-            // Find components by size
-            let singleVertexComponent = result.components.first { $0.count == 1 }!
-            let twoVertexComponent = result.components.first { $0.count == 2 }!
-            let threeVertexComponent = result.components.first { $0.count == 3 }!
-
-            // Verify component sizes
-            #expect(singleVertexComponent.count == 1)
-            #expect(twoVertexComponent.count == 2)
-            #expect(threeVertexComponent.count == 3)
-        }
-
-        @Test func kosarajuFindsMultipleSCCs() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-            let f = graph.addVertex { $0.label = "F" }
-
-            // First SCC: A -> B -> A
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-
-            // Second SCC: C -> D -> E -> C
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: e)
-            graph.addEdge(from: e, to: c)
-
-            // Third SCC: F (single vertex)
-            // No edges for F
-
-            // Connect SCCs
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: c, to: f)
-
-            let kosaraju = Kosaraju(on: graph)
-            let result = kosaraju.stronglyConnectedComponents(observation: nil)
-
-            // Should have three SCCs
-            #expect(result.componentCount == 3)
-
-            // Find components by size
-            let singleVertexComponent = result.components.first { $0.count == 1 }!
-            let twoVertexComponent = result.components.first { $0.count == 2 }!
-            let threeVertexComponent = result.components.first { $0.count == 3 }!
-
-            // Verify component sizes
-            #expect(singleVertexComponent.count == 1)
-            #expect(twoVertexComponent.count == 2)
-            #expect(threeVertexComponent.count == 3)
-        }
-
-        // MARK: - Algorithm Comparison
-
-        @Test func tarjanAndKosarajuAgreeOnComponentCount_allBackends() {
             func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
             where
                 G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
                 G.VertexDescriptor: Hashable
             {
-                // Two SCCs: {A,B,C} cycle and {D} isolated
-                let a = graph.addVertex { $0.label = "A" }
-                let b = graph.addVertex { $0.label = "B" }
-                let c = graph.addVertex { $0.label = "C" }
-                _ = graph.addVertex { $0.label = "D" }
-                graph.addEdge(from: a, to: b)
-                graph.addEdge(from: b, to: c)
-                graph.addEdge(from: c, to: a)
+                let vertices = indices.map { _ in graph.addVertex() }
+                for (from, to) in arcs {
+                    graph.addEdge(from: vertices[from], to: vertices[to])
+                }
+                let expected = vertices.indices.map { source in
+                    Set(indices.filter { reachable[source][$0] && reachable[$0][source] }.map { vertices[$0] })
+                }
+                let groups = Set(expected)
 
-                let tarjanResult = graph.stronglyConnectedComponents(using: .tarjan())
-                let kosarajuResult = graph.stronglyConnectedComponents(using: .kosaraju())
+                func verify(_ result: StronglyConnectedComponentsResult<G.VertexDescriptor>, _ strategy: String) {
+                    let context = "\(name), \(backend), \(strategy)"
+                    let actual = Set(result.components.map { Set($0) })
+                    #expect(actual == groups, "\(context)")
+                    #expect(result.componentCount == groups.count, "\(context)")
+                    #expect(result.components.joined().count == count, "\(context)")
+                    for (index, group) in result.components.enumerated() {
+                        for vertex in group {
+                            #expect(result.componentIndex(for: vertex) == index, "\(context)")
+                            #expect(result.component(containing: vertex) == group, "\(context)")
+                        }
+                    }
+                    for source in indices {
+                        for target in indices {
+                            let same = result.areInSameComponent(vertices[source], vertices[target])
+                            #expect(same == expected[source].contains(vertices[target]), "\(context), pair \(source), \(target)")
+                        }
+                    }
+                }
 
-                #expect(tarjanResult.componentCount == 2, "[\(backend)] Tarjan: 2 SCCs")
-                #expect(kosarajuResult.componentCount == 2, "[\(backend)] Kosaraju: 2 SCCs")
-                #expect(tarjanResult.componentCount == kosarajuResult.componentCount, "[\(backend)] both must agree")
+                verify(Tarjan(on: graph).stronglyConnectedComponents(observation: nil), "Tarjan")
+                verify(Kosaraju(on: graph).stronglyConnectedComponents(observation: nil), "Kosaraju")
+                verify(graph.stronglyConnectedComponents(using: .tarjan()), "tarjan()")
+                verify(graph.stronglyConnectedComponents(using: .kosaraju()), "kosaraju()")
             }
+
             var g1 = AdjacencyList()
             check(&g1, "default")
             var g4 = AdjacencyMatrix()
@@ -352,64 +241,6 @@
 
         // MARK: - Result API Coverage
 
-        /// `areInSameComponent` returns true iff two vertices belong to the same SCC.
-        @Test func areInSameComponentAPI() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            // Cycle a→b→c→a (one SCC) plus isolated d
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-            let d = graph.addVertex { $0.label = "D" }
-
-            let result = graph.stronglyConnectedComponents(using: .tarjan())
-            #expect(result.areInSameComponent(a, b), "a and b share the cycle SCC")
-            #expect(result.areInSameComponent(b, c), "b and c share the cycle SCC")
-            #expect(!result.areInSameComponent(a, d), "d is isolated from the cycle SCC")
-        }
-
-        /// `componentIndex(for:)` returns the correct index for each vertex.
-        @Test func componentIndexForVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            // c is isolated
-
-            let result = graph.stronglyConnectedComponents(using: .tarjan())
-            let idxA = result.componentIndex(for: a)
-            let idxB = result.componentIndex(for: b)
-            let idxC = result.componentIndex(for: c)
-
-            #expect(idxA != nil && idxB != nil && idxC != nil)
-            #expect(idxA == idxB, "a and b form one SCC")
-            #expect(idxA != idxC, "c is in a separate SCC")
-        }
-
-        /// `component(containing:)` returns the full SCC for the given vertex.
-        @Test func componentContainingVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)  // {a,b} form one SCC
-            // c is isolated
-
-            let result = graph.stronglyConnectedComponents(using: .tarjan())
-            let compA = result.component(containing: a)
-            let compC = result.component(containing: c)
-
-            #expect(compA != nil)
-            #expect(compA?.count == 2, "{a,b} SCC has 2 vertices")
-            #expect(compA?.contains(a) == true && compA?.contains(b) == true)
-            #expect(compC?.count == 1, "c is its own SCC")
-        }
-
         /// `stronglyConnectedComponents()` no-argument convenience uses Kosaraju by default.
         @Test func noArgConvenienceUsesDefaultAlgorithm() {
             var graph = AdjacencyList()
@@ -471,35 +302,6 @@
             // Hashable: can be stored in a Set
             let set: Set = [r1, r2]
             #expect(set.count == 1, "two equal SCC results hash to the same bucket")
-        }
-
-        @Test func bothPartitionsMatchMutualReachabilityForEveryThreeVertexDigraph() {
-            let arcs = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
-            for mask in 0 ..< (1 << arcs.count) {
-                var graph = AdjacencyList()
-                let vertices = (0 ..< 3).map { _ in graph.addVertex() }
-                var reachable = vertices.indices.map { source in vertices.indices.map { $0 == source } }
-                for (bit, arc) in arcs.enumerated() where mask & (1 << bit) != 0 {
-                    graph.addEdge(from: vertices[arc.0], to: vertices[arc.1])
-                    reachable[arc.0][arc.1] = true
-                }
-                for via in vertices.indices {
-                    for source in vertices.indices where reachable[source][via] {
-                        for target in vertices.indices where reachable[via][target] {
-                            reachable[source][target] = true
-                        }
-                    }
-                }
-                for partition in [graph.stronglyConnectedComponents(using: .kosaraju()), graph.stronglyConnectedComponents(using: .tarjan())] {
-                    #expect(partition.components.flatMap { $0 }.count == vertices.count)
-                    for source in vertices.indices {
-                        for target in vertices.indices {
-                            let expected = reachable[source][target] && reachable[target][source]
-                            #expect(partition.areInSameComponent(vertices[source], vertices[target]) == expected, "arc mask \(mask)")
-                        }
-                    }
-                }
-            }
         }
 
         @Test func kosarajuExaminesEachEdgeOncePerPassAcrossOverlappingRoots() {
