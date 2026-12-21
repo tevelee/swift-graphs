@@ -61,8 +61,21 @@ esac
 cd "$root"
 filter=GraphsPropertyTests
 if "$paths"; then filter='GraphsPropertyTests.*(GraphChecksTests|ShortestPathProperties|PathEnumerationProperties|DistanceCertificates|ExhaustivePathChecks)'; fi
-GRAPHS_PROPERTY_TESTS=1 PROPERTY_ITERATIONS=${PROPERTY_ITERATIONS:-$iterations} \
-    swift test -Xswiftc -warnings-as-errors --enable-all-traits --filter "$filter"
+(
+    export GRAPHS_PROPERTY_TESTS=only
+    export PROPERTY_ITERATIONS="${PROPERTY_ITERATIONS:-$iterations}"
+    # A test filter alone still builds every suite and links every snippet.
+    set -- -Xswiftc -warnings-as-errors --enable-all-traits
+    swift build --product GraphsPackageTests "$@"
+    reports=$(mktemp -d)
+    trap 'rm -rf "$reports"' EXIT
+    swift test --xunit-output "$reports/tests.xml" --skip-build "$@" --filter "$filter"
+    # SwiftPM can write Swift Testing cases to a separate XML file.
+    if ! grep -q '<testcase ' "$reports"/*.xml; then
+        echo "No graph property tests ran." >&2
+        exit 1
+    fi
+)
 if [ "$runner" = properties ]; then exit 0; fi
 
 if [ "$runner" = all ]; then

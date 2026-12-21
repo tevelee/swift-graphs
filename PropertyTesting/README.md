@@ -4,7 +4,7 @@ The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. With 
 
 ## One launcher for verification
 
-See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The launcher and `PropertyTesting/check-traits` set `GRAPHS_PROPERTY_TESTS=1` automatically. The launcher also enables all traits.
+See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The launcher uses `GRAPHS_PROPERTY_TESTS=only` and all traits to build the property test bundle without the other test suites or snippet executables. `PropertyTesting/check-traits` uses `GRAPHS_PROPERTY_TESTS=1` to include the ordinary suites.
 
 [GraphGen and Built](../Tests/GraphsPropertyTests/Support/GraphSpec.swift) turn random choices into a `GraphSpec`, construct a library graph and map its descriptors back to input IDs. [ShortestPathProperties](../Tests/GraphsPropertyTests/ShortestPathProperties.swift) passes both generated queries and [shared examples](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) through the same check. [GraphChecks](../Tests/GraphChecks/README.md) validates each result. The property test reports the discrepancy to Swift Testing so PropertyBased can shrink the failing input.
 
