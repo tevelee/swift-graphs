@@ -62,298 +62,93 @@
             #expect(ballast.count == 10)
         }
 
-        @Test func unionFindFindsConnectedVertices() {
-            var graph = AdjacencyList()
+        struct Fixture: Sendable, CustomStringConvertible {
+            let description: String
+            let edges: [(Int, Int)]
+            let groups: [[Int]]
 
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            // Create a connected component: A - B - C
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            let unionFind = UnionFindConnectedComponents(on: graph)
-            let result = unionFind.connectedComponents(observation: nil)
-
-            // Should have one connected component containing all three vertices
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 3)
+            static let examples: [Fixture] = [
+                Fixture(description: "empty", edges: [], groups: []),
+                Fixture(description: "singleton", edges: [], groups: [[0]]),
+                Fixture(description: "loop", edges: [(0, 0)], groups: [[0]]),
+                Fixture(description: "loop and isolate", edges: [(0, 0)], groups: [[0], [1]]),
+                Fixture(description: "one edge", edges: [(0, 1)], groups: [[0, 1]]),
+                Fixture(description: "path", edges: [(0, 1), (1, 2)], groups: [[0, 1, 2]]),
+                Fixture(description: "two pairs", edges: [(0, 1), (2, 3)], groups: [[0, 1], [2, 3]]),
+                Fixture(description: "interleaved pairs", edges: [(2, 0), (3, 1)], groups: [[0, 2], [1, 3]]),
+                Fixture(description: "pair and isolate", edges: [(0, 1), (1, 0)], groups: [[0, 1], [2]]),
+                Fixture(
+                    description: "two reciprocal pairs and isolate",
+                    edges: [(0, 1), (1, 0), (2, 3), (3, 2)],
+                    groups: [[0, 1], [2, 3], [4]]
+                ),
+                Fixture(
+                    description: "three sizes",
+                    edges: [(0, 1), (1, 2), (3, 4)],
+                    groups: [[0, 1, 2], [3, 4], [5]]
+                ),
+                Fixture(
+                    description: "parallel edges in both directions",
+                    edges: [(0, 1), (0, 1), (1, 0), (1, 0)],
+                    groups: [[0, 1]]
+                ),
+            ]
         }
 
-        @Test func dfsFindsConnectedVertices() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            // Create a connected component: A - B - C
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            let dfs = DFSConnectedComponents(on: graph)
-            let result = dfs.connectedComponents(observation: nil)
-
-            // Should have one connected component containing all three vertices
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 3)
+        enum Strategy: CaseIterable, Sendable {
+            case dfs, unionFind
         }
 
-        @Test func unionFindSeparatesDisconnectedComponents() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Create two disconnected components: A - B and C - D
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: c, to: d)
-
-            let unionFind = UnionFindConnectedComponents(on: graph)
-            let result = unionFind.connectedComponents(observation: nil)
-
-            // Should have two connected components
-            #expect(result.componentCount == 2)
-
-            // Each component should have 2 vertices
-            for component in result.components {
-                #expect(component.count == 2)
-            }
-        }
-
-        @Test func dfsSeparatesDisconnectedComponents() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Create two disconnected components: A - B and C - D
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: c, to: d)
-
-            let dfs = DFSConnectedComponents(on: graph)
-            let result = dfs.connectedComponents(observation: nil)
-
-            // Should have two connected components
-            #expect(result.componentCount == 2)
-
-            // Each component should have 2 vertices
-            for component in result.components {
-                #expect(component.count == 2)
-            }
-        }
-
-        @Test func unionFindFindsMultipleComponents() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-            graph.addVertex { $0.label = "F" }
-
-            // Component 1: A - B - C
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            // Component 2: D - E
-            graph.addEdge(from: d, to: e)
-
-            // Component 3: F (single vertex)
-            // No edges for F
-
-            let unionFind = UnionFindConnectedComponents(on: graph)
-            let result = unionFind.connectedComponents(observation: nil)
-
-            // Should have three connected components
-            #expect(result.componentCount == 3)
-
-            // Find components by size
-            let singleVertexComponent = result.components.first { $0.count == 1 }!
-            let twoVertexComponent = result.components.first { $0.count == 2 }!
-            let threeVertexComponent = result.components.first { $0.count == 3 }!
-
-            // Verify component sizes
-            #expect(singleVertexComponent.count == 1)
-            #expect(twoVertexComponent.count == 2)
-            #expect(threeVertexComponent.count == 3)
-        }
-
-        @Test func dfsFindsMultipleComponents() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-            graph.addVertex { $0.label = "F" }
-
-            // Component 1: A - B - C
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-
-            // Component 2: D - E
-            graph.addEdge(from: d, to: e)
-
-            // Component 3: F (single vertex)
-            // No edges for F
-
-            let dfs = DFSConnectedComponents(on: graph)
-            let result = dfs.connectedComponents(observation: nil)
-
-            // Should have three connected components
-            #expect(result.componentCount == 3)
-
-            // Find components by size
-            let singleVertexComponent = result.components.first { $0.count == 1 }!
-            let twoVertexComponent = result.components.first { $0.count == 2 }!
-            let threeVertexComponent = result.components.first { $0.count == 3 }!
-
-            // Verify component sizes
-            #expect(singleVertexComponent.count == 1)
-            #expect(twoVertexComponent.count == 2)
-            #expect(threeVertexComponent.count == 3)
-        }
-
-        @Test func unionFindHandlesSingleVertex() {
-            var graph = AdjacencyList()
-
-            graph.addVertex { $0.label = "A" }
-
-            let unionFind = UnionFindConnectedComponents(on: graph)
-            let result = unionFind.connectedComponents(observation: nil)
-
-            // Should have one connected component with one vertex
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 1)
-        }
-
-        @Test func dfsHandlesSingleVertex() {
-            var graph = AdjacencyList()
-
-            graph.addVertex { $0.label = "A" }
-
-            let dfs = DFSConnectedComponents(on: graph)
-            let result = dfs.connectedComponents(observation: nil)
-
-            // Should have one connected component with one vertex
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 1)
-        }
-
-        @Test func unionFindUnobservedDirectCall() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-
-            graph.addEdge(from: a, to: b)
-
-            let unionFind = UnionFindConnectedComponents(on: graph)
-            let result = unionFind.connectedComponents(observation: nil)
-
-            // Basic functionality test
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 2)
-        }
-
-        @Test func dfsUnobservedDirectCall() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-
-            graph.addEdge(from: a, to: b)
-
-            let dfs = DFSConnectedComponents(on: graph)
-            let result = dfs.connectedComponents(observation: nil)
-
-            // Basic functionality test
-            #expect(result.componentCount == 1)
-            #expect(result.components[0].count == 2)
-        }
-
-        @Test func unionFindResultsAreConsistent() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: c, to: d)
-
-            let unionFind = UnionFindConnectedComponents(on: graph)
-            let result1 = unionFind.connectedComponents(observation: nil)
-            let result2 = unionFind.connectedComponents(observation: nil)
-
-            // Results should be consistent across multiple runs
-            #expect(result1.componentCount == result2.componentCount)
-
-            // Each component should have the same size
-            let sizes1 = result1.components.map(\.count).sorted()
-            let sizes2 = result2.components.map(\.count).sorted()
-            #expect(sizes1 == sizes2)
-        }
-
-        @Test func dfsResultsAreConsistent() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: c, to: d)
-
-            let dfs = DFSConnectedComponents(on: graph)
-            let result1 = dfs.connectedComponents(observation: nil)
-            let result2 = dfs.connectedComponents(observation: nil)
-
-            // Results should be consistent across multiple runs
-            #expect(result1.componentCount == result2.componentCount)
-
-            // Each component should have the same size
-            let sizes1 = result1.components.map(\.count).sorted()
-            let sizes2 = result2.components.map(\.count).sorted()
-            #expect(sizes1 == sizes2)
-        }
-
-        // MARK: - Multi-Backend Coverage
-
-        @Test func componentCountAndSizes_allBackends() {
+        @Test(arguments: Fixture.examples, Strategy.allCases)
+        func weakPartitionsAndLookups(fixture: Fixture, strategy: Strategy) {
             func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
             where
                 G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
                 G.VertexDescriptor: Hashable
             {
-                let a = graph.addVertex { $0.label = "A" }
-                let b = graph.addVertex { $0.label = "B" }
-                let c = graph.addVertex { $0.label = "C" }
-                let d = graph.addVertex { $0.label = "D" }
-                _ = graph.addVertex { $0.label = "E" }  // isolated vertex
-                graph.addEdge(from: a, to: b)
-                graph.addEdge(from: b, to: a)
-                graph.addEdge(from: c, to: d)
-                graph.addEdge(from: d, to: c)
-                // e is isolated
+                let vertices = fixture.groups.joined().map { _ in graph.addVertex() }
+                for (from, to) in fixture.edges {
+                    graph.addEdge(from: vertices[from], to: vertices[to])
+                }
 
-                let dfsResult = graph.connectedComponents(using: .dfs())
-                let ufResult = graph.connectedComponents(using: .unionFind())
+                let direct: ConnectedComponentsResult<G.VertexDescriptor>
+                let repeated: ConnectedComponentsResult<G.VertexDescriptor>
+                let result: ConnectedComponentsResult<G.VertexDescriptor>
+                switch strategy {
+                    case .dfs:
+                        let dfs = DFSConnectedComponents(on: graph)
+                        direct = dfs.connectedComponents(observation: nil)
+                        repeated = dfs.connectedComponents(observation: nil)
+                        result = graph.connectedComponents(using: .dfs())
+                    case .unionFind:
+                        let unionFind = UnionFindConnectedComponents(on: graph)
+                        direct = unionFind.connectedComponents(observation: nil)
+                        repeated = unionFind.connectedComponents(observation: nil)
+                        result = graph.connectedComponents(using: .unionFind())
+                }
 
-                #expect(dfsResult.componentCount == 3, "[\(backend)] DFS: expected 3 components")
-                #expect(ufResult.componentCount == 3, "[\(backend)] UnionFind: expected 3 components")
-                #expect(dfsResult.componentCount == ufResult.componentCount, "[\(backend)] both algorithms must agree")
+                // Compare membership independently of traversal order. Also check
+                // multiplicity so a repeated vertex cannot disappear into a set.
+                let expected = Set(fixture.groups.map { group in Set(group.map { vertices[$0] }) })
+                for partition in [direct, repeated, result] {
+                    let actual = partition.components
+                    #expect(partition.componentCount == expected.count, "\(backend)")
+                    #expect(actual.joined().count == vertices.count, "\(backend)")
+                    let membership = Set(actual.map { Set($0) })
+                    #expect(membership == expected, "\(backend)")
+                }
+
+                for (index, group) in result.components.enumerated() {
+                    for vertex in group {
+                        #expect(result.componentIndex(for: vertex) == index, "\(backend)")
+                        #expect(result.component(containing: vertex) == group, "\(backend)")
+                        for other in vertices {
+                            #expect(result.areInSameComponent(vertex, other) == group.contains(other), "\(backend)")
+                        }
+                    }
+                }
             }
+
             var g1 = AdjacencyList()
             check(&g1, "default")
             var g4 = AdjacencyMatrix()
@@ -436,120 +231,6 @@
             #expect(discovered1 == discovered2)
             #expect(examEdge1 == examEdge2)
             #expect(components1 == components2)
-        }
-
-        // MARK: - Edge Cases
-
-        /// A vertex with a self-loop (a → a) must form a single component by itself.
-        ///
-        /// The self-loop doesn't connect `a` to any other vertex, so if `a` is isolated
-        /// (no other edges to other vertices), it is its own component. Both DFS and
-        /// UnionFind must handle self-loops without revisiting or crashing.
-        @Test func selfLoopVertexFormsItsOwnComponent() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            graph.addEdge(from: a, to: a)  // self-loop — a is still isolated from b
-            // No edge connecting a and b
-
-            let dfsResult = graph.connectedComponents(using: .dfs())
-            let ufResult = graph.connectedComponents(using: .unionFind())
-
-            #expect(
-                dfsResult.componentCount == 2,
-                "A self-looped vertex with no other edges forms its own component (2 components: {a} and {b})"
-            )
-            #expect(
-                ufResult.componentCount == 2,
-                "UnionFind: a self-looped vertex with no other edges forms its own component"
-            )
-            #expect(
-                !dfsResult.areInSameComponent(a, b),
-                "a and b must be in separate components despite a's self-loop"
-            )
-        }
-
-        /// A single vertex with a self-loop forms exactly one component.
-        @Test func singleVertexWithSelfLoopIsOneComponent() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            graph.addEdge(from: a, to: a)  // self-loop
-
-            let dfsResult = graph.connectedComponents(using: .dfs())
-            let ufResult = graph.connectedComponents(using: .unionFind())
-
-            #expect(
-                dfsResult.componentCount == 1,
-                "A single vertex with a self-loop is still exactly 1 component"
-            )
-            #expect(
-                ufResult.componentCount == 1,
-                "UnionFind: single vertex with self-loop is 1 component"
-            )
-        }
-
-        /// Parallel directed edges a → b and b → a must not inflate the component count.
-        ///
-        /// Two vertices mutually connected (even via parallel edges) form a single component.
-        @Test func parallelEdgesDoNotInflateComponentCount() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: b)  // parallel edge
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: a)  // parallel reverse edge
-
-            let dfsResult = graph.connectedComponents(using: .dfs())
-            let ufResult = graph.connectedComponents(using: .unionFind())
-
-            #expect(dfsResult.componentCount == 1, "Parallel edges must not inflate DFS component count")
-            #expect(ufResult.componentCount == 1, "Parallel edges must not inflate UnionFind component count")
-            #expect(dfsResult.areInSameComponent(a, b), "a and b must be in the same component")
-        }
-
-        // MARK: - Result API Coverage
-
-        /// `component(containing:)` returns the full component for a given vertex.
-        @Test func componentContaining() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            // c is isolated
-
-            let result = graph.connectedComponents(using: .dfs())
-            let compA = result.component(containing: a)
-            let compC = result.component(containing: c)
-
-            #expect(compA != nil, "component(containing:) must return non-nil for a present vertex")
-            #expect(compA?.count == 2, "a and b share a component of size 2")
-            #expect(compA?.contains(a) == true)
-            #expect(compA?.contains(b) == true)
-            #expect(compC?.count == 1, "c is isolated — its component has size 1")
-        }
-
-        /// `componentIndex(for:)` returns the index of the component containing a vertex.
-        @Test func componentIndexForVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-
-            let result = graph.connectedComponents(using: .dfs())
-            let idxA = result.componentIndex(for: a)
-            let idxB = result.componentIndex(for: b)
-            let idxC = result.componentIndex(for: c)
-
-            #expect(idxA != nil)
-            #expect(idxB != nil)
-            #expect(idxC != nil)
-            #expect(idxA == idxB, "a and b are in the same component")
-            #expect(idxA != idxC, "c is in a different component")
         }
 
         /// `connectedComponents()` no-argument convenience uses DFS internally.
