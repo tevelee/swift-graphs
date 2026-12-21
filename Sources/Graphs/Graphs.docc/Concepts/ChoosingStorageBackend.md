@@ -28,11 +28,12 @@ These names specialize the same ``StorageBackedAdjacencyList``. For example,
 Indexing preserves the underlying store's descriptors and their reuse rules.
 The default list already has both indexes.
 
-When a function uses a concrete graph, its nested types keep the signature
-in sync with the chosen store.
+When a function uses a concrete graph, its nested vertex and edge types keep
+the signature in sync with the chosen store. ``PathIn`` names the matching path
+and works with every graph type.
 
 ```swift
-func route(in roads: Routes, from start: Routes.Vertex, to end: Routes.Vertex) -> Routes.Path? {
+func route(in roads: Routes, from start: Routes.Vertex, to end: Routes.Vertex) -> PathIn<Routes>? {
     roads.shortestPath(from: start, to: end)
 }
 ```

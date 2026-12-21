@@ -52,7 +52,7 @@ struct AdjacencyListStorageTests {
 
     @Test func aNamedRouteUsesTheSelectedStoresDescriptors() throws {
         typealias Roads = AdjacencyList
-        func route(in roads: Roads, from a: Roads.Vertex, to b: Roads.Vertex) -> Roads.Path? {
+        func route(in roads: Roads, from a: Roads.Vertex, to b: Roads.Vertex) -> PathIn<Roads>? {
             roads.shortestPath(from: a, to: b)
         }
         var roads = Roads()
@@ -95,7 +95,7 @@ struct AdjacencyListStorageTests {
                 let seller: Market.Vertex = graph.addVertex(to: .left)
                 let buyer = graph.addVertex(to: .right)
                 let edge: Market.Edge? = graph.addEdge(from: seller, to: buyer)
-                let path: Market.Path? = graph.shortestPath(from: seller, to: buyer)
+                let path: PathIn<Market>? = graph.shortestPath(from: seller, to: buyer)
                 #expect(path?.edges.first == edge)
                 #expect(path?.vertices == [seller, buyer])
             }

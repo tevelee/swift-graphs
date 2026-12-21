@@ -34,4 +34,17 @@ public struct Path<Vertex, Edge> {
     }
 }
 
+/// A path through a particular graph type, using that graph's vertex and edge descriptors.
+///
+/// Use it in a signature that names a concrete graph, a graph view or a generic parameter.
+///
+/// ```swift
+/// typealias Roads = WeightedGraph<String, UInt>
+///
+/// func commute(in roads: Roads) -> PathIn<Roads>? {
+///     roads.shortestPath(from: "Home", to: "Office", weight: .value)
+/// }
+/// ```
+public typealias PathIn<G: Graph> = Path<G.VertexDescriptor, G.EdgeDescriptor>
+
 extension Path: Sendable where Vertex: Sendable, Edge: Sendable {}
