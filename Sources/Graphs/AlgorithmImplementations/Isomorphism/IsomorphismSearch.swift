@@ -267,20 +267,18 @@
         ) -> [Vertex: Vertex]? {
             let cancellation = left.cancellation
             var candidates = Array(repeating: [Int](), count: classCount)
-            var sizes = Array(repeating: 0, count: classCount)
+            // Count each left class, then reuse the same storage for its occupied prefix.
+            var occupiedPrefix = Array(repeating: 0, count: classCount)
             for i in rightColors.indices {
                 candidates[rightColors[i]].append(i)
-                sizes[leftColors[i]] += 1
+                occupiedPrefix[leftColors[i]] += 1
             }
-            for color in sizes.indices {
-                guard sizes[color] == candidates[color].count else { return nil }
-                sizes[color] = 0
+            for color in occupiedPrefix.indices {
+                guard occupiedPrefix[color] == candidates[color].count else { return nil }
+                occupiedPrefix[color] = 0
             }
 
-            // Reuse the counts as cursors. Only skip a prefix known to be occupied:
-            // a free candidate rejected by one source may still match the next source.
-            var occupiedPrefix = consume sizes
-
+            // Only skip a prefix known to be occupied. A target rejected by one source may match the next.
             var forward = Array(repeating: -1, count: left.vertices.count)
             var reverse = forward
 
