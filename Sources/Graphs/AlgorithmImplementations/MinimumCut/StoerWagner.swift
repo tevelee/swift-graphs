@@ -184,7 +184,12 @@
                 observation?.receive(.phaseStarted(phase))
 
                 guard !cancellation.hasRunOut,
-                    let (s, t, cutOfPhaseWeight) = minimumCutPhase(contracted: &contracted, cancellation: cancellation, observation: observation)
+                    let (s, t, cutOfPhaseWeight) = minimumCutPhase(
+                        vertices: allVertices,
+                        contracted: contracted,
+                        cancellation: cancellation,
+                        observation: observation
+                    )
                 else { return nil }
 
                 observation?.receive(.phaseCompleted(.init(phase: phase, cutWeight: cutOfPhaseWeight)))
@@ -289,63 +294,60 @@
         /// Returns the last two vertices (s, t) in the ordering and the cut-of-the-phase weight.
         @inlinable
         func minimumCutPhase(
-            contracted: inout ContractedGraph,
+            vertices: [Vertex],
+            contracted: ContractedGraph,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
         ) -> (s: Vertex, t: Vertex, cutWeight: Weight)? {
-            let active = contracted.activeVertices
-            var inOrdering = Set<Vertex>()
-
-            // Set and dictionary order follow storage addresses, so the earliest vertex in the list decides ties.
-            func precedes(_ lhs: Vertex, _ rhs: Vertex) -> Bool {
-                contracted.rank[lhs, default: .max] < contracted.rank[rhs, default: .max]
-            }
-
-            // Start with the earliest active vertex
-            let current = active.min(by: precedes)!
-            inOrdering.insert(current)
-            observation?.receive(.vertexAdded(.init(vertex: current, weight: Weight.zero)))
+            // The first listed vertex always starts the phase. Only the last
+            // vertex is removed by contraction, so the first stays active.
+            let current = vertices[0]
+            observation?.receive(.vertexAdded(.init(vertex: current, weight: .zero)))
             guard !cancellation.hasRunOut else { return nil }
 
-            // Track connectivity of each vertex to the already-ordered set
-            var connectivity: [Vertex: Weight] = [:]
-            for vertex in active where vertex != current {
-                connectivity[vertex] = contracted.adjacency[current]?[vertex] ?? Weight.zero
+            // Keep the remaining candidates contiguous. Their original ranks
+            // break ties without hashing vertex descriptors in the inner scan.
+            var candidates: [(rank: Int, weight: Weight)] = []
+            candidates.reserveCapacity(contracted.activeVertices.count - 1)
+            var position = [Int?](repeating: nil, count: vertices.count)
+            let initial = contracted.adjacency[current]
+            for vertex in contracted.activeVertices where vertex != current {
+                guard !cancellation.hasRunOut else { return nil }
+                guard let rank = contracted.rank[vertex], !cancellation.hasRunOut else { return nil }
+                position[rank] = candidates.count
+                candidates.append((rank, initial?[vertex] ?? .zero))
             }
 
             var s = current
             var t = current
             var cutOfPhaseWeight = Weight.zero
-
-            while inOrdering.count < active.count {
+            while !candidates.isEmpty {
                 guard !cancellation.hasRunOut else { return nil }
-                // Find the vertex outside the ordering with maximum connectivity
-                var bestVertex: Vertex?
-                var bestWeight = Weight.zero
-                var first = true
-
-                for (vertex, weight) in connectivity
-                where first || weight > bestWeight || (weight == bestWeight && precedes(vertex, bestVertex!)) {
-                    bestVertex = vertex
-                    bestWeight = weight
-                    first = false
+                var best = 0
+                for i in 1 ..< candidates.count {
+                    let weight = candidates[i].weight
+                    if weight > candidates[best].weight || (weight == candidates[best].weight && candidates[i].rank < candidates[best].rank) {
+                        best = i
+                    }
                 }
-
-                guard let next = bestVertex else { break }
+                guard !cancellation.hasRunOut else { return nil }
+                candidates.swapAt(best, candidates.count - 1)
+                let next = candidates.removeLast()
+                position[next.rank] = nil
+                if best < candidates.count { position[candidates[best].rank] = best }
 
                 s = t
-                t = next
-                cutOfPhaseWeight = bestWeight
-
-                inOrdering.insert(next)
-                connectivity[next] = nil
-                observation?.receive(.vertexAdded(.init(vertex: next, weight: bestWeight)))
+                t = vertices[next.rank]
+                cutOfPhaseWeight = next.weight
+                observation?.receive(.vertexAdded(.init(vertex: t, weight: next.weight)))
                 guard !cancellation.hasRunOut else { return nil }
-
-                // Update connectivity for remaining vertices
-                if let neighbors = contracted.adjacency[next] {
-                    for (neighbor, weight) in neighbors where connectivity[neighbor] != nil {
-                        connectivity[neighbor] = (connectivity[neighbor] ?? Weight.zero) + weight
+                if !candidates.isEmpty, let neighbors = contracted.adjacency[t] {
+                    for (neighbor, weight) in neighbors {
+                        guard !cancellation.hasRunOut else { return nil }
+                        guard let rank = contracted.rank[neighbor], !cancellation.hasRunOut else { return nil }
+                        if let i = position[rank] {
+                            candidates[i].weight += weight
+                        }
                     }
                 }
             }
