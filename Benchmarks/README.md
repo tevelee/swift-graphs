@@ -215,6 +215,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
+| `BidirectionalPrecision.swift` | Bidirectional Dijkstra | Exact fractions, rounding and integer controls |
 | `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, contraction hierarchies, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `Communities.swift`     | Community detection                 | Louvain, link strengths and move observation |
@@ -448,6 +449,30 @@ The chain and isolated cases keep the vertex count fixed while changing
 how many rows contain arcs. In the dense case, one unit travels directly
 and 62 more travel through distinct intermediate vertices. The wide case
 exercises repeated pushes in a single Dinic blocking flow.
+
+### Bidirectional Dijkstra precision
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'ShortestPath/BidirectionalDijkstra/precision/.*'
+```
+
+Compare wall time and allocations for the same case across revisions.
+The `double` and `float` cases use exactly representable steps of 0.25.
+The `rounded` case uses 0.1 in `Double` to exercise the switch to forward
+search when regrouping additions could change the distance. The `integer`
+control uses unit costs and skips floating-point precision checks.
+
+| Shape | Graph | Expected route |
+| --- | --- | --- |
+| `chain` | 4,096 forward edges | The entire chain |
+| `dense` | 192 forward edges plus edges from each nonterminal vertex to every earlier vertex | The entire chain |
+| `fan` | 2,048 forward edges plus shortcuts from 0 to vertices 1 through 2,047 | 0 → 2,047 → 2,048 |
+
+Each sample times one query including path reconstruction. Graph and
+search setup happen before timing. After timing, each sample checks the
+vertices, original edge descriptors and total distance. The expected cost
+uses repeated addition in travel order to preserve rounding.
 
 ### Dijkstra distance maps
 
