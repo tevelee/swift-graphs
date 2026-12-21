@@ -541,10 +541,12 @@
             let vertices = Array(graph.vertices())
             let edges = Array(graph.edges())
             func check<F: PropertyDeserializationFormat>(_ text: String, using format: F) throws where F.G == AdjacencyList {
-                let error = try #require(throws: SerializationError.self) {
+                do {
                     try formatter.read(text, using: format, into: &graph, edgeProperties: [Distance.self])
+                    Issue.record("Expected an invalid distance")
+                } catch SerializationError.invalidFormat(let detail) {
+                    #expect(detail.contains(Distance.name))
                 }
-                #expect(error.description.contains(Distance.name))
                 #expect(Array(graph.vertices()) == vertices)
                 #expect(Array(graph.edges()) == edges)
                 #expect(graph.vertices().map { graph[$0].city } == ["Budapest", "Vienna"])
