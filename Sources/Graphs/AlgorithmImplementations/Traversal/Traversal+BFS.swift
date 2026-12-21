@@ -22,6 +22,43 @@ extension BFSSearch: TraversalAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-        traversal().traverse(from: source, in: graph, observation: observation)
+        // Preserve the full event stream, replay cursor, budgets and snapshot policies.
+        // Plain traversals need only the examined vertices and edges.
+        if observation == nil, !hasBudget, rows == nil {
+            switch policy {
+                case nil: return collect(from: source, in: graph, allowingStep: nil)
+                case .endpoints(let allows): return collect(from: source, in: graph, allowingStep: allows)
+                case .contextual: break
+            }
+        }
+        return traversal().traverse(from: source, in: graph, observation: observation)
+    }
+
+    @usableFromInline
+    func collect(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        allowingStep: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
+    ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
+        var distances = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+        var vertices: [Graph.VertexDescriptor] = []
+        var edges: [Graph.EdgeDescriptor] = []
+        breadthFirstDistances(
+            fromAnyOf: CollectionOfOne(source),
+            storingIn: &distances,
+            entries: { graph.outgoingEdges(of: $0) },
+            project: { edge in
+                // Examination precedes destination lookup and policy rejection.
+                edges.append(edge)
+                return graph.destination(of: edge)
+            },
+            cancellation: GraphCancellation(Graph.self),
+            allowingStep: allowingStep,
+            onExamination: { vertex in
+                vertices.append(vertex)
+                return true
+            }
+        )
+        return TraversalResult(vertices: vertices, edges: edges)
     }
 }
