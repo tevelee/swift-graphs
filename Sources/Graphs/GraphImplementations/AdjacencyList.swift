@@ -92,6 +92,16 @@ extension StorageBackedAdjacencyList: Graph {
     public typealias VertexDescriptor = VertexStore.Vertex
     public typealias EdgeDescriptor = EdgeStore.Edge
 }
+
+extension StorageBackedAdjacencyList {
+    /// A vertex descriptor in this list.
+    public typealias Vertex = VertexDescriptor
+    /// An edge descriptor in this list.
+    public typealias Edge = EdgeDescriptor
+    /// A path using this list's vertex and edge descriptors.
+    public typealias Path = Graphs.Path<VertexDescriptor, EdgeDescriptor>
+}
+
 extension StorageBackedAdjacencyList: IncidenceGraph {
     public typealias OutgoingEdges = EdgeStore.OutgoingEdges
 

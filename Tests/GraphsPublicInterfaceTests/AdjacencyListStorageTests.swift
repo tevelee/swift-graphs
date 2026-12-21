@@ -2,6 +2,19 @@ import Graphs
 import Testing
 
 struct AdjacencyListStorageTests {
+    @Test func aNamedRouteUsesTheSelectedStoresDescriptors() throws {
+        typealias Roads = AdjacencyList
+        func route(in roads: Roads, from a: Roads.Vertex, to b: Roads.Vertex) -> Roads.Path? {
+            roads.shortestPath(from: a, to: b)
+        }
+        var roads = Roads()
+        let home = roads.addVertex()
+        let park = roads.addVertex()
+        let insertion = roads.addEdge(from: home, to: park)
+        let edge: Roads.Edge = try #require(insertion)
+        #expect(route(in: roads, from: home, to: park)?.edges == [edge])
+    }
+
     @Test func unqualifiedInitializersStillInferTheDefaultGraph() {
         let first = AdjacencyList()
         let second = AdjacencyListWithEdges()

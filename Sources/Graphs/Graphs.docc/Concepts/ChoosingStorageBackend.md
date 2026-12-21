@@ -28,6 +28,15 @@ These names specialize the same ``StorageBackedAdjacencyList``. For example,
 Indexing preserves the underlying store's descriptors and their reuse rules.
 The default list already has both indexes.
 
+When a function uses a concrete graph, its nested types keep the signature
+in sync with the chosen store.
+
+```swift
+func route(in roads: Routes, from start: Routes.Vertex, to end: Routes.Vertex) -> Routes.Path? {
+    roads.shortestPath(from: start, to: end)
+}
+```
+
 For a custom edge store, use ``AdjacencyListWithEdges``. The property maps
 use the corresponding vertex and edge descriptors as keys.
 
