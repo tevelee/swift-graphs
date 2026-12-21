@@ -143,6 +143,7 @@
                 return (CentralityRows(graph.reversed(), index: index), [], 1 - Double.leastNormalMagnitude.exponent)
             }
             var offsets = [0]
+            offsets.reserveCapacity(index.descriptors.count + 1)
             var neighbors: [Int] = []
             var weights: [Double] = []
             var smallest = Double.infinity
@@ -151,13 +152,20 @@
                 guard !cancellation.hasRunOut else { return nil }
                 for edge in graph.incomingEdges(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let source = graph.source(of: edge), let position = index[source] else { continue }
+                    guard let source = graph.source(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let position = index[source] else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     let value = strength.strength(of: edge, in: graph)
                     guard !cancellation.hasRunOut else { return nil }
                     guard value > 0 else { continue }
+                    // Equal positive strengths all normalize to one. Materialize
+                    // the earlier weights only when a distinct strength appears.
+                    if weights.isEmpty, largest > 0, value != largest {
+                        weights = Array(repeating: largest, count: neighbors.count)
+                    }
+                    if !weights.isEmpty { weights.append(value) }
                     neighbors.append(position)
-                    weights.append(value)
                     smallest = min(smallest, value)
                     largest = max(largest, value)
                 }
@@ -165,6 +173,7 @@
             }
             let rows = CentralityRows(offsets: offsets, neighbors: neighbors)
             guard largest > 0 else { return (rows, weights, .max) }
+            if weights.isEmpty { return (rows, [], 1 - Double.leastNormalMagnitude.exponent) }
 
             // Supported scores start at one and can at most halve with each shift.
             // Every spare exponent bit buys another step with normal products.
