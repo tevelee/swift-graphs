@@ -37,6 +37,16 @@
         private var scopes: [Scope] = []
         private var subgraphs: [String: Scope] = [:]
 
+        // Cache only the active defaults. Named subgraphs store their local
+        // declarations and can reopen under a different set of outer defaults.
+        private var cachedVertexDefaults: [String: SerializedValue]?
+        private var cachedEdgeDefaults: [String: SerializedValue]?
+
+        private mutating func invalidateDefaults(for scope: Scope) {
+            if !scope.vertexDefaults.isEmpty { cachedVertexDefaults = nil }
+            if !scope.edgeDefaults.isEmpty { cachedEdgeDefaults = nil }
+        }
+
         /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text does not follow the grammar.
         init(parsing text: String) throws {
             var scanner = DOTScanner(text)
@@ -71,6 +81,7 @@
                 return
             } else if !isEdgeOpen, scanner.skip("}") {
                 let closed = scopes.removeLast()
+                invalidateDefaults(for: closed)
                 if let name = closed.name { subgraphs[name] = closed }
                 if !scopes.isEmpty { try finishSide(closed.vertices, isSubgraph: true, scanner: &scanner) }
             } else if let name = try scanner.name() {
@@ -78,12 +89,16 @@
                     case "subgraph":
                         let name = try scanner.name()?.text
                         guard scanner.skip("{") else { throw scanner.error("A subgraph has no '{ … }' body") }
-                        scopes.append(name.flatMap { subgraphs[$0] } ?? Scope(name: name))
+                        let opened = name.flatMap { subgraphs[$0] } ?? Scope(name: name)
+                        invalidateDefaults(for: opened)
+                        scopes.append(opened)
                     case "graph" where !isEdgeOpen:
                         _ = try scanner.attributes(required: true)
                     case "node" where !isEdgeOpen:
+                        cachedVertexDefaults = nil
                         scopes[scopes.count - 1].vertexDefaults.merge(try scanner.attributes(required: true)) { $1 }
                     case "edge" where !isEdgeOpen:
+                        cachedEdgeDefaults = nil
                         scopes[scopes.count - 1].edgeDefaults.merge(try scanner.attributes(required: true)) { $1 }
                     case .some:
                         throw scanner.error("'\(name.text)' is a keyword")
@@ -110,14 +125,23 @@
             }
             if let position = positions[name] { return position }
             positions[name] = vertices.count
-            vertices.append(scopes.reduce(into: [:]) { $0.merge($1.vertexDefaults) { $1 } })
+            let defaults = cachedVertexDefaults ?? scopes.reduce(into: [:]) { $0.merge($1.vertexDefaults) { $1 } }
+            cachedVertexDefaults = defaults
+            vertices.append(defaults)
             return vertices.count - 1
         }
 
         /// Adds one side to the open statement, and completes the statement unless an edge operator follows.
         private mutating func finishSide(_ side: OrderedSet<Int>, isSubgraph: Bool, scanner: inout DOTScanner) throws {
             let scope = scopes.count - 1
-            scopes[scope].vertices.formUnion(side)
+            // Only a subgraph can become a side of an edge statement.
+            if scope > 0 {
+                if scopes[scope].vertices.isEmpty {
+                    scopes[scope].vertices = side
+                } else {
+                    scopes[scope].vertices.formUnion(side)
+                }
+            }
             scopes[scope].statement.append(side)
             if try scanner.skipEdgeOperator(directed: isDirected) { return }
 
@@ -129,11 +153,15 @@
                 if !isSubgraph { for vertex in side { vertices[vertex].merge(attributes) { $1 } } }
                 return
             }
-            let defaults = scopes.reduce(into: [:]) { $0.merge($1.edgeDefaults) { $1 } }
+            let defaults = cachedEdgeDefaults ?? scopes.reduce(into: [:]) { $0.merge($1.edgeDefaults) { $1 } }
+            cachedEdgeDefaults = defaults
+            // All new edges share the statement's values. A repeated strict
+            // edge takes only explicit attributes, preserving its old defaults.
+            let initial = attributes.isEmpty ? defaults : defaults.merging(attributes) { $1 }
             // Each vertex on one side connects to each vertex on the next.
             for (sources, destinations) in zip(statement, statement.dropFirst()) {
                 for source in sources {
-                    for destination in destinations { addEdge(from: source, to: destination, attributes, defaults: defaults) }
+                    for destination in destinations { addEdge(from: source, to: destination, attributes, initial: initial) }
                 }
             }
         }
@@ -142,7 +170,7 @@
             from source: Int,
             to destination: Int,
             _ attributes: [String: SerializedValue],
-            defaults: [String: SerializedValue]
+            initial: [String: SerializedValue]
         ) {
             if isStrict {
                 let ends = isDirected ? [source, destination] : [min(source, destination), max(source, destination)]
@@ -152,7 +180,7 @@
                 }
                 strictEdges[ends] = edges.count
             }
-            edges.append(Edge(source: source, destination: destination, attributes: defaults.merging(attributes) { $1 }))
+            edges.append(Edge(source: source, destination: destination, attributes: initial))
         }
     }
 

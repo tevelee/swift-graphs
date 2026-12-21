@@ -191,6 +191,41 @@
             )
         }
 
+        @Test func reopenedSubgraphsCombineLocalDefaultsWithCurrentOuterDefaults() throws {
+            try expect(
+                """
+                digraph {
+                  node [color=red] edge [label=x]
+                  subgraph nodes { node [color=blue] a -> b }
+                  subgraph links { edge [label=y] c -> a }
+                  node [color=green] edge [label=z]
+                  d -> a
+                  subgraph nodes { e -> a }
+                  subgraph links { f -> e }
+                  g -> f
+                }
+                """,
+                vertices: ["a blue", "b blue", "c red", "d green", "e blue", "f green", "g green"],
+                edges: ["a>b x", "c>a y", "d>a z", "e>a z", "f>e y", "g>f z"]
+            )
+        }
+
+        @Test func strictEdgeGroupsOnlyApplyNewDefaultsToNewEdges() throws {
+            try expect(
+                """
+                strict digraph {
+                  edge [label=first]
+                  a -> b
+                  edge [label=second]
+                  {a c} -> {b d}
+                  c -> b [label=explicit]
+                }
+                """,
+                vertices: ["a", "b", "c", "d"],
+                edges: ["a>b first", "a>d second", "c>b explicit", "c>d second"]
+            )
+        }
+
         @Test func strictGraphsKeepOneEdgeBetweenTwoVertices() throws {
             let edges = "a EDGE b [label=x]; a EDGE b [label=y]; b EDGE a; a EDGE a; a EDGE a"
             try expect("strict digraph { \(edges.replacingOccurrences(of: "EDGE", with: "->")) }", vertices: ["a", "b"], edges: ["a>a", "a>b y", "b>a"])
