@@ -147,6 +147,11 @@
         private var dataKey: String?
         private var openKey: (id: String, domain: String, key: Key)?
         private var text = ""
+        private let readsProperties: Bool
+
+        init(readsProperties: Bool) {
+            self.readsProperties = readsProperties
+        }
 
         // The writer also supports GraphML without a namespace.
         private static func isGraphML(_ namespace: String?) -> Bool {
@@ -178,14 +183,14 @@
                     }
                     element = .edge(edges.count)
                     edges.append((source, target, [:]))
-                case "key":
+                case "key" where readsProperties:
                     if let id = attributeDict["id"] {
                         openKey = (id, attributeDict["for"] ?? "all", Key(name: attributeDict["attr.name"] ?? id))
                     }
-                case "data":
+                case "data" where readsProperties:
                     dataKey = attributeDict["key"]
                     text = ""
-                case "default":
+                case "default" where readsProperties:
                     text = ""
                 default:
                     break
@@ -193,11 +198,11 @@
         }
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
-            text += string
+            if dataKey != nil || openKey != nil { text += string }
         }
 
         func parser(_ parser: XMLParser, foundCDATA block: Data) {
-            text += String(data: block, encoding: .utf8) ?? ""
+            if dataKey != nil || openKey != nil { text += String(data: block, encoding: .utf8) ?? "" }
         }
 
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
@@ -231,15 +236,23 @@
             }
         }
 
-        /// The values of an element by property name, including the defaults of keys it has no value for.
+        /// Resolve defaults after parsing, since key declarations can follow the graph.
+        func defaults(for keys: [String: Key]) -> [String: SerializedValue] {
+            keys.values.reduce(into: [:]) { result, key in
+                if let value = key.defaultValue { result[key.name] = .text(value) }
+            }
+        }
+
+        /// Keep explicit values separate so an override never copies the shared defaults.
         func properties(_ values: Values, keys: [String: Key]) -> [String: SerializedValue] {
             var properties: [String: SerializedValue] = [:]
-            for key in keys.values {
-                if let value = key.defaultValue { properties[key.name] = .text(value) }
-            }
             // Some files use raw property names without key declarations.
-            for (id, value) in values where keys[id] != nil || !declaredKeys.contains(id) {
-                properties[keys[id]?.name ?? id] = .text(value)
+            for (id, value) in values {
+                if let key = keys[id] {
+                    properties[key.name] = .text(value)
+                } else if !declaredKeys.contains(id) {
+                    properties[id] = .text(value)
+                }
             }
             return properties
         }
@@ -252,18 +265,20 @@
         /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
         /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            try read(data, into: &graph, addedVertex: { _, _, _ in }, addedEdge: { _, _, _ in })
+            try read(data, into: &graph)
         }
+
+        private typealias Properties = [String: SerializedValue]
 
         /// Adds the vertices and edges in `data`, handing over the stored properties of each one after adding it.
         private func read(
             _ data: Data,
             into graph: inout G,
-            addedVertex: (inout G, G.VertexDescriptor, [String: SerializedValue]) throws -> Void,
-            addedEdge: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
+            addedVertex: ((inout G, G.VertexDescriptor, Properties, Properties) throws -> Void)? = nil,
+            addedEdge: ((inout G, G.EdgeDescriptor, Properties, Properties) throws -> Void)? = nil
         ) throws {
             let parser = XMLParser(data: data)
-            let delegate = GraphMLParserDelegate()
+            let delegate = GraphMLParserDelegate(readsProperties: addedVertex != nil || addedEdge != nil)
             parser.shouldProcessNamespaces = true
             parser.delegate = delegate
             guard parser.parse() else {
@@ -274,11 +289,13 @@
             if let error = delegate.error { throw error }
 
             try validateVertexIDs(delegate.nodes.lazy.map(\.id))
+            let nodeDefaults = addedVertex == nil ? [:] : delegate.defaults(for: delegate.nodeKeys)
+            let edgeDefaults = addedEdge == nil ? [:] : delegate.defaults(for: delegate.edgeKeys)
             var idMap: [String: G.VertexDescriptor] = [:]
             for node in delegate.nodes {
                 let vertex = graph.addVertex()
                 idMap[node.id] = vertex
-                try addedVertex(&graph, vertex, delegate.properties(node.values, keys: delegate.nodeKeys))
+                try addedVertex?(&graph, vertex, delegate.properties(node.values, keys: delegate.nodeKeys), nodeDefaults)
             }
             for edge in delegate.edges {
                 guard let source = idMap[edge.source] else {
@@ -288,7 +305,7 @@
                     throw SerializationError.unknownVertexReference(edge.target)
                 }
                 if let descriptor = graph.addEdge(from: source, to: target) {
-                    try addedEdge(&graph, descriptor, delegate.properties(edge.values, keys: delegate.edgeKeys))
+                    try addedEdge?(&graph, descriptor, delegate.properties(edge.values, keys: delegate.edgeKeys), edgeDefaults)
                 }
             }
         }
@@ -311,8 +328,16 @@
             try read(
                 data,
                 into: &graph,
-                addedVertex: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
-                addedEdge: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+                addedVertex: vertexProperties.isEmpty
+                    ? nil
+                    : { graph, vertex, values, defaults in
+                        try graph[vertex].read(vertexProperties, from: values, defaults: defaults)
+                    },
+                addedEdge: edgeProperties.isEmpty
+                    ? nil
+                    : { graph, edge, values, defaults in
+                        try graph[edge].read(edgeProperties, from: values, defaults: defaults)
+                    }
             )
         }
     }
