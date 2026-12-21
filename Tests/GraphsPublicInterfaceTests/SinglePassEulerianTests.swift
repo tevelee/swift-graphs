@@ -39,11 +39,13 @@ struct SinglePassEulerianTests {
     static var circuit: Input { Input([(0, 1), (1, 2), (2, 0), (2, 2)]) }
 
     private final class Stop: Hashable {
+        var cancelOnHash = false
         var lateHashes = 0
 
         static func == (lhs: Stop, rhs: Stop) -> Bool { lhs === rhs }
         func hash(into hasher: inout Hasher) {
             if Task.isCancelled { lateHashes += 1 }
+            if cancelOnHash { withUnsafeCurrentTask { $0?.cancel() } }
             hasher.combine(ObjectIdentifier(self))
         }
     }
@@ -78,6 +80,38 @@ struct SinglePassEulerianTests {
             #expect(finished == limit)
             #expect(input.stops.map(\.lateHashes) == [0, 0, 0])
         }.value
+    }
+
+    @Test(arguments: [false, true])
+    func depthFirstMembershipAfterTheLastFinish(custom: Bool) async throws {
+        try await Task {
+            let input = Circuit()
+            var finishes = 0
+            let graph = try input.withTaskCancellation { $0 }
+            typealias View = CancellableGraphView<Circuit>
+            typealias Check = TraversalBasedConnectedPropertyAlgorithm<View, DFSOrderedSearch<View>>
+            let check: Check = custom ? .init(using: .dfs(order: .postorder), startingVertex: { _ in nil }) : .dfs()
+            let observed = check.observing { event in
+                if case .vertexFinished = event {
+                    finishes += 1
+                    if finishes == input.stops.count {
+                        for stop in input.stops { stop.cancelOnHash = true }
+                    }
+                }
+            }
+            let connected = graph.hasEulerianCycle(using: observed)
+            #expect(finishes == 3)
+            #expect(connected == !custom)
+            #expect(Task.isCancelled == custom)
+            #expect(input.stops.map(\.lateHashes) == [0, 0, 0])
+        }.value
+    }
+
+    @Test func depthFirstCheckDoesNotCountSeparateCyclesTogether() {
+        let input = Input([(0, 1), (1, 0), (2, 2)])
+        #expect(!input.hasEulerianCycle(using: .dfs()))
+        #expect(input.listings == 1)
+        #expect(input.outgoing == [3, 1, 0, 2])
     }
 
     @Test func aDegreeMismatchSkipsTheRestOfTheListing() {
