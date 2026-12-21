@@ -248,6 +248,53 @@
             #expect(graph.edges().map { graph[$0][Value.self] } == [3])
         }
 
+        @Test func graphMLOverridesDoNotChangeSharedDefaults() throws {
+            enum Value: VertexProperty, EdgeProperty { static let defaultValue = 0 }
+            let text = """
+                <graphml>
+                  <graph edgedefault="directed">
+                    <node id="a"><data key="v"><![CDATA[1]]></data></node>
+                    <node id="b"/>
+                    <node id="c"><data key="Value">3</data></node>
+                    <edge source="a" target="b"><data key="e">4</data></edge>
+                    <edge source="b" target="c"/>
+                  </graph>
+                  <key id="v" for="node" attr.name="Value"><default>2</default></key>
+                  <key id="e" for="edge" attr.name="Value"><default><![CDATA[5]]></default></key>
+                </graphml>
+                """
+            let formatter = GraphFormatter()
+            for nodes in [false, true] {
+                for edges in [false, true] {
+                    var graph = AdjacencyList()
+                    try formatter.read(
+                        text,
+                        using: .graphML(),
+                        into: &graph,
+                        vertexProperties: nodes ? [Value.self] : [],
+                        edgeProperties: edges ? [Value.self] : []
+                    )
+                    #expect(graph.vertices().map { graph[$0][Value.self] } == (nodes ? [1, 2, 3] : [0, 0, 0]))
+                    #expect(graph.edges().map { graph[$0][Value.self] } == (edges ? [4, 5] : [0, 0]))
+                }
+            }
+        }
+
+        @Test func graphMLDecodesOnlyTheSelectedValue() throws {
+            let text = """
+                <graphml>
+                  <key id="km" for="edge" attr.name="distance in km"><default>invalid</default></key>
+                  <graph edgedefault="directed">
+                    <node id="a"/>
+                    <edge source="a" target="a"><data key="km">8</data></edge>
+                  </graph>
+                </graphml>
+                """
+            var graph = AdjacencyList()
+            try GraphFormatter().read(text, using: .graphML(), into: &graph, edgeProperties: [Distance.self])
+            #expect(graph.edges().map { graph[$0].distance } == [8])
+        }
+
         @Test func graphMLDefaultsAndLateKeysApply() throws {
             let text = """
                 <graphml>
