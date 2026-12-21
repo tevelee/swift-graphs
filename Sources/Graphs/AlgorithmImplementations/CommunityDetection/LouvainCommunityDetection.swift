@@ -273,10 +273,7 @@
             } while improved
             guard !cancellation.hasRunOut else { return .init(communities: []) }
 
-            // Dictionary order follows storage addresses, so communities are listed by their first vertex instead.
-            let members = Dictionary(grouping: vertices.indices) { membership[$0] }
-            let groups = members.values.sorted { $0[0] < $1[0] }
-            return CommunityDetectionResult(communities: groups.map { $0.map { vertices[$0] } }, modularity: modularity)
+            return CommunityDetectionResult(vertices: vertices, membership: membership, modularity: modularity, cancellation: cancellation)
         }
     }
 

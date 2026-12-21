@@ -17,6 +17,30 @@ public struct VertexPartition<Vertex: Hashable> {
         }
         vertexToGroup = indices
     }
+
+    /// Membership labels are positions in the original vertex list. Assign
+    /// compact group numbers on first encounter, preserving both orders.
+    @inlinable
+    init?(vertices: [Vertex], membership: [Int], cancellation: GraphCancellation) {
+        var groupForLabel = [Int?](repeating: nil, count: vertices.count)
+        var groups: [[Vertex]] = []
+        var indices = [Vertex: Int](minimumCapacity: vertices.count)
+        for i in vertices.indices {
+            guard !cancellation.hasRunOut else { return nil }
+            let label = membership[i]
+            let group = groupForLabel[label] ?? groups.count
+            if group == groups.count {
+                groupForLabel[label] = group
+                groups.append([])
+            }
+            groups[group].append(vertices[i])
+            indices[vertices[i]] = group
+        }
+        guard !cancellation.hasRunOut else { return nil }
+        self.groups = groups
+        vertexToGroup = indices
+    }
+
     /// Returns nil for an unassigned vertex.
     public func groupIndex(for vertex: Vertex) -> Int? { vertexToGroup[vertex] }
 
