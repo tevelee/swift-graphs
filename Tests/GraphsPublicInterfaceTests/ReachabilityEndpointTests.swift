@@ -3,10 +3,12 @@ import Testing
 
 struct ReachabilityEndpointTests {
     private final class Vertex: Hashable {
+        var hashes = 0
         var lateHashes = 0
 
         static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
         func hash(into hasher: inout Hasher) {
+            hashes += 1
             if Task.isCancelled { lateHashes += 1 }
             hasher.combine(ObjectIdentifier(self))
         }
@@ -30,6 +32,23 @@ struct ReachabilityEndpointTests {
             if reads.count == limit { withUnsafeCurrentTask { $0?.cancel() } }
             return stops[edge == 0 ? 1 : 2]
         }
+    }
+
+    private struct EmptyTraversal: TraversalAlgorithm {
+        typealias Graph = Triangle
+        typealias Event = Never
+
+        func traverse(from source: Vertex, in graph: Triangle, observation: AlgorithmObservation<Never>?) -> TraversalResult<Vertex, Int> {
+            .init(vertices: [], edges: [])
+        }
+    }
+
+    @Test func aSingleSourceDoesNotNeedDeduplication() {
+        let graph = Triangle()
+        let start = graph.stops[0]
+        let reached = graph.reachableVertices(from: start, using: EmptyTraversal())
+        #expect(reached.isEmpty)
+        #expect(start.hashes == 0)
     }
 
     @Test(arguments: 1 ... 4)
