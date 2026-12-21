@@ -146,6 +146,8 @@ Run `Verification/verify --only condensation --only quotient --examples 1500 --s
 
 Mutual reachability determines the strong components. The verifier then uses the chosen strategy’s group indices to check the keys and members. The partition scenario instead assigns ranks modulo two to four groups, leaving the last group empty and the corresponding vertices unassigned. Quotients can have cycles.
 
+Component discovery reads every vertex’s outgoing row. When the groups are already known and fewer than two are nonempty, no edge can cross. The verifier then requires zero vertex listings and zero row reads.
+
 The verifier sorts input edges by source rank and original position. It checks which edges cross groups, their order within each group pair, and the incoming and outgoing rows. The reduction must initialize one value per ordered pair and visit each crossing edge once in incidence order. Repeated links keep distinct input IDs.
 
 ### Stateful and bounded checks

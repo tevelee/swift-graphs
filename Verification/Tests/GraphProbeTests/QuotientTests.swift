@@ -85,3 +85,35 @@ func quotientContractsDetectDamagedResults(_ id: String) throws {
         #expect(fields["visits"] == json([1, 2, 0]))
     }
 }
+
+@Test(arguments: ["condensation/default", "condensation/tarjan", "condensation/kosaraju", "quotient/partition"])
+func singleGroupOnlyReadsRowsForDiscovery(_ id: String) throws {
+    let registry = try ScenarioRegistry(graphScenarios())
+    let scenario = try #require(registry[id])
+    let graph = Input(count: 1, edges: [], order: [0], source: nil, target: nil, parameter: 0)
+    let input = try JSON(encoding: graph)
+    let worker = try graphWorkers().operation(scenario.workerOperation)
+    let output = try JSONDecoder().decode(JSON.self, from: worker.response(encoded(input)))
+    #expect(try scenario.violation(input, output) == nil)
+    guard case .object(let fields) = output else {
+        Issue.record("Missing quotient observations")
+        return
+    }
+    for section in ["direct", "reduced"] {
+        let discovery = section == "direct" && id != "quotient/partition"
+        guard case .object(var snapshot) = fields[section] else {
+            Issue.record("Missing quotient snapshot")
+            return
+        }
+        var changed = fields
+        snapshot["forward"] = discovery ? .array([]) : json([0])
+        changed[section] = .object(snapshot)
+        #expect(try scenario.violation(input, .object(changed))?.rule == "invalid quotient row reads")
+        if !discovery {
+            snapshot["forward"] = .array([])
+            snapshot["listings"] = .integer(1)
+            changed[section] = .object(snapshot)
+            #expect(try scenario.violation(input, .object(changed))?.rule == "unnecessary quotient vertex scan")
+        }
+    }
+}
