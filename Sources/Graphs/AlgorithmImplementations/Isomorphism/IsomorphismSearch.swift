@@ -272,7 +272,14 @@
                 candidates[rightColors[i]].append(i)
                 sizes[leftColors[i]] += 1
             }
-            guard sizes.indices.allSatisfy({ sizes[$0] == candidates[$0].count }) else { return nil }
+            for color in sizes.indices {
+                guard sizes[color] == candidates[color].count else { return nil }
+                sizes[color] = 0
+            }
+
+            // Reuse the counts as cursors. Only skip a prefix known to be occupied:
+            // a free candidate rejected by one source may still match the next source.
+            var occupiedPrefix = sizes
 
             var forward = Array(repeating: -1, count: left.vertices.count)
             var reverse = forward
@@ -284,8 +291,10 @@
             while source < forward.count {
                 guard !cancellation.hasRunOut else { return nil }
                 let vertex = left.vertices[source]
-                let choices = candidates[leftColors[source]]
-                guard nextCandidate[source] < choices.count else {
+                let color = leftColors[source]
+                let choices = candidates[color]
+                let offset = max(nextCandidate[source], occupiedPrefix[color])
+                guard offset < choices.count else {
                     // Every candidate failed, so the vertex before this one tries its next candidate.
                     nextCandidate[source] = 0
                     guard source > 0 else { return nil }
@@ -293,12 +302,17 @@
                     let target = forward[source]
                     forward[source] = -1
                     reverse[target] = -1
+                    let restoredColor = leftColors[source]
+                    occupiedPrefix[restoredColor] = min(occupiedPrefix[restoredColor], nextCandidate[source] - 1)
                     observation?.receive(.mappingBacktracked(.init(first: left.vertices[source], second: right.vertices[target])))
                     continue
                 }
-                let target = choices[nextCandidate[source]]
-                nextCandidate[source] += 1
-                guard reverse[target] < 0 else { continue }
+                let target = choices[offset]
+                nextCandidate[source] = offset + 1
+                guard reverse[target] < 0 else {
+                    if offset == occupiedPrefix[color] { occupiedPrefix[color] += 1 }
+                    continue
+                }
                 observation?.receive(.mappingTried(.init(first: vertex, second: right.vertices[target])))
                 guard !cancellation.hasRunOut, rules.vertex?(vertex, right.vertices[target]) != false, !cancellation.hasRunOut,
                     preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
@@ -311,6 +325,7 @@
                 guard !cancellation.hasRunOut else { return nil }
                 forward[source] = target
                 reverse[target] = source
+                if offset == occupiedPrefix[color] { occupiedPrefix[color] += 1 }
                 source += 1
                 if source < forward.count { observation?.receive(.vertexExamined(left.vertices[source])) }
             }
