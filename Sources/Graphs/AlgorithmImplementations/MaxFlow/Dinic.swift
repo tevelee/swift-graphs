@@ -201,7 +201,7 @@
                 while head < queue.count, !cancellation.hasRunOut {
                     let vertex = queue[head]
                     if vertex == network.sink { break }
-                    for arc in network.outgoing[vertex] {
+                    for arc in network.outgoingArcs(of: vertex) {
                         guard !cancellation.hasRunOut else { break }
                         if let observation {
                             observation.receive(.edgeExamined(.init(edge: network.originals[arc / 2], residualCapacity: network.capacity[arc])))
@@ -219,15 +219,15 @@
                 guard !cancellation.hasRunOut, levels[network.sink] >= 0 else { break }
                 observation?.receive(.blockingFlowSearchStarted)
                 if network.source == network.sink { break }
-                var current = Array(repeating: 0, count: levels.count)
+                var current = network.offsets
                 // Finds one path to the sink along increasing levels and fills it. Returns zero when none is left.
                 func pushPath() -> Flow {
                     var path: [Int] = []
                     var vertex = network.source
                     while vertex != network.sink {
                         guard !cancellation.hasRunOut else { return .zero }
-                        if current[vertex] < network.outgoing[vertex].count {
-                            let arc = network.outgoing[vertex][current[vertex]]
+                        if current[vertex] < network.offsets[vertex + 1] {
+                            let arc = network.arcs[current[vertex]]
                             let next = network.destination[arc]
                             if network.capacity[arc] > .zero && levels[next] == levels[vertex] + 1 {
                                 path.append(arc)
