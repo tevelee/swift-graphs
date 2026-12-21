@@ -107,7 +107,7 @@
             guard var traversal = Components(graph: graph, observation: observation) else { return .init(components: []) }
             var groups: [[Vertex]] = []
             while let group = traversal.next() { groups.append(group) }
-            return .init(components: traversal.cancellation.hasRunOut ? [] : groups)
+            return .init(components: groups, cancellation: traversal.cancellation)
         }
 
         /// A concrete iterator keeps the DFS stacks local to the traversal. Only

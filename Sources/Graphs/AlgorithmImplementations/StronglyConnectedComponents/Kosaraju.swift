@@ -105,7 +105,7 @@
                 observation?.receive(.componentFinished(component))
             }
 
-            return StronglyConnectedComponentsResult(components: secondPass.cancellation.hasRunOut ? [] : components)
+            return StronglyConnectedComponentsResult(components: components, cancellation: secondPass.cancellation)
         }
     }
 #endif

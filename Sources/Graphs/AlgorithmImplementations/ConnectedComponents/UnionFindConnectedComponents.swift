@@ -87,7 +87,7 @@
                 observation?.receive(.componentFinished(component))
             }
 
-            return ConnectedComponentsResult(components: cancellation.hasRunOut ? [] : result)
+            return ConnectedComponentsResult(components: result, cancellation: cancellation)
         }
     }
 

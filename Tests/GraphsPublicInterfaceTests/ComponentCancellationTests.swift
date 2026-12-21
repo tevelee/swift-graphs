@@ -16,6 +16,83 @@
             }
         }
 
+        private final class Vertex: Hashable {
+            var onHash: (() -> Void)?
+
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                hasher.combine(ObjectIdentifier(self))
+                onHash?()
+            }
+        }
+
+        private struct Isolates: BidirectionalGraph, VertexListGraph {
+            let listed = (0 ..< 32).map { _ in Vertex() }
+            var vertexCount: Int { listed.count }
+            func vertices() -> [Vertex] { listed }
+            func outgoingEdges(of vertex: Vertex) -> [Int] { [] }
+            func incomingEdges(of vertex: Vertex) -> [Int] { [] }
+            func source(of edge: Int) -> Vertex? { nil }
+            func destination(of edge: Int) -> Vertex? { nil }
+        }
+
+        enum Indexing: CaseIterable, Sendable {
+            case depthFirst, unionFind, tarjan, kosaraju, tarjanCondensation, kosarajuCondensation
+        }
+
+        @Test(arguments: Indexing.allCases, [false, true])
+        func cancellationDuringComponentIndexing(_ method: Indexing, last: Bool) async throws {
+            try await Task {
+                let input = Isolates()
+                let graph = try input.withTaskCancellation { $0 }
+                var finished: [Vertex] = []
+                var lateHashes = 0
+                func finish(_ group: [Vertex]) {
+                    finished.append(contentsOf: group)
+                    guard finished.count == input.vertexCount else { return }
+                    // Strong components can finish in reverse vertex order.
+                    let stop = last ? finished.count - 1 : 0
+                    for (i, vertex) in finished.enumerated() {
+                        vertex.onHash = {
+                            if i == stop {
+                                withUnsafeCurrentTask { $0?.cancel() }
+                            } else if Task.isCancelled {
+                                lateHashes += 1
+                            }
+                        }
+                    }
+                }
+
+                func check(_ partition: VertexPartition<Vertex>) {
+                    #expect(partition.groups.isEmpty && partition.vertexToGroup.isEmpty)
+                }
+                typealias View = CancellableGraphView<Isolates>
+                let tarjan = TarjanStronglyConnectedComponentsAlgorithm<View>().observing(Tarjan<View>.EventCases.componentFinished, finish)
+                let kosaraju = KosarajuStronglyConnectedComponentsAlgorithm<View>().observing(Kosaraju<View>.EventCases.componentFinished, finish)
+                switch method {
+                    case .depthFirst:
+                        let strategy = DFSConnectedComponentsAlgorithm<View>().observing(DFSConnectedComponents<View>.EventCases.componentFinished, finish)
+                        check(graph.connectedComponents(using: strategy).partition)
+                    case .unionFind:
+                        let strategy = UnionFindConnectedComponentsAlgorithm<View>().observing(
+                            UnionFindConnectedComponents<View>.EventCases.componentFinished,
+                            finish
+                        )
+                        check(graph.connectedComponents(using: strategy).partition)
+                    case .tarjan: check(graph.stronglyConnectedComponents(using: tarjan).partition)
+                    case .kosaraju: check(graph.stronglyConnectedComponents(using: kosaraju).partition)
+                    case .tarjanCondensation: #expect(graph.condensation(using: tarjan).vertexCount == 0)
+                    case .kosarajuCondensation: #expect(graph.condensation(using: kosaraju).vertexCount == 0)
+                }
+                #expect(finished.count == input.vertexCount)
+                #expect(Task.isCancelled)
+                #expect(lateHashes == 0)
+                for vertex in finished { vertex.onHash = nil }
+                // A plain partition does not opt into task cancellation.
+                #expect(VertexPartition(groups: [finished]).vertexToGroup.count == input.vertexCount)
+            }.value
+        }
+
         @Test func interruptedUndirectedEndpointDoesNotReportAnEdge() async {
             await Task {
                 var examined = 0

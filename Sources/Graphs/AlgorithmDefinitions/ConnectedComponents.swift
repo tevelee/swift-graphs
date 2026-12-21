@@ -80,6 +80,11 @@ public struct ConnectedComponentsResult<Vertex: Hashable> {
         partition = VertexPartition(groups: components)
     }
 
+    @usableFromInline
+    init(components: [[Vertex]], cancellation: GraphCancellation) {
+        partition = VertexPartition(groups: components, cancellation: cancellation)
+    }
+
     /// Returns the component index for the given vertex.
     public func componentIndex(for vertex: Vertex) -> Int? {
         partition.groupIndex(for: vertex)
