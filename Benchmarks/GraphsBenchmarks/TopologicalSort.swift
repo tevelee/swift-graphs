@@ -14,6 +14,16 @@ func registerTopologicalSortBenchmarks() {
         }
     }
 
+    Benchmark("TopologicalSort/PrioritizedKahn/DAG-10k-d8") { benchmark in
+        let (graph, vertices) = makeDAG(n: 10_000, avgDegree: 8)
+        let rank = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+        let strategy = Kahn<BenchGraph>().prioritizing { rank[$0]! < rank[$1]! }
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(graph.topologicalSort(using: strategy))
+        }
+    }
+
     Benchmark("TopologicalSort/DFS/DAG-10k-d8") { benchmark in
         let (graph, _) = makeDAG(n: 10_000, avgDegree: 8)
         benchmark.startMeasurement()

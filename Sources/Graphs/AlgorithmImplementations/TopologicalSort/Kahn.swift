@@ -29,12 +29,17 @@
             for index in start ..< order.count {
                 guard !hasRunOut else { return }
                 forEachSuccessor(order[index]) { successor in
-                    let remaining = inDegree[successor] - 1
-                    inDegree[successor] = remaining
-                    if remaining == 0 { order.append(successor) }
+                    if releaseDependency(&inDegree[successor]) { order.append(successor) }
                 }
             }
         }
+    }
+
+    /// Decrement and check the same entry before ending the mutable subscript access.
+    @inlinable
+    func releaseDependency(_ remaining: inout Int) -> Bool {
+        remaining -= 1
+        return remaining == 0
     }
 
     /// Kahn's algorithm for topological sorting.
@@ -257,6 +262,9 @@
                     ready.enqueue(Ready(vertex: vertex, position: position, cancellation: cancellation, precedes: precedes))
                     position += 1
                 }
+                func updateLevel(_ level: inout Int, from predecessorLevel: Int) {
+                    level = max(level, predecessorLevel + 1)
+                }
                 for vertex in order {
                     guard !cancellation.hasRunOut else { break }
                     enqueue(vertex)
@@ -265,11 +273,10 @@
                 while !cancellation.hasRunOut, let item = ready.dequeue(), !cancellation.hasRunOut {
                     let vertex = item.vertex
                     order.append(vertex)
-                    let nextLevel = levels[vertex] + 1
+                    let level = levels[vertex]
                     Self.release(vertex, rows: rows, cancellation: cancellation, observation: observation) { successor in
-                        levels[successor] = max(levels[successor], nextLevel)
-                        inDegree[successor] -= 1
-                        if inDegree[successor] == 0 { enqueue(successor) }
+                        updateLevel(&levels[successor], from: level)
+                        if releaseDependency(&inDegree[successor]) { enqueue(successor) }
                     }
                 }
                 var result = TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
