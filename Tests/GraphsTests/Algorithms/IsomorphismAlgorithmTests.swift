@@ -6,43 +6,16 @@
 
         // MARK: - Test Graphs
 
-        func createSimpleGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-
-            return graph
+        private func createSimpleGraph() -> AdjacencyList {
+            createCycleGraph(vertices: ["A", "B", "C"])
         }
 
-        func createIsomorphicGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-            let x = graph.addVertex { $0.label = "X" }
-            let y = graph.addVertex { $0.label = "Y" }
-            let z = graph.addVertex { $0.label = "Z" }
-
-            graph.addEdge(from: x, to: y)
-            graph.addEdge(from: y, to: z)
-            graph.addEdge(from: z, to: x)
-
-            return graph
+        private func createIsomorphicGraph() -> AdjacencyList {
+            createCycleGraph(vertices: ["X", "Y", "Z"])
         }
 
-        func createNonIsomorphicGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-            let p = graph.addVertex { $0.label = "P" }
-            let q = graph.addVertex { $0.label = "Q" }
-            let r = graph.addVertex { $0.label = "R" }
-
-            graph.addEdge(from: p, to: q)
-            graph.addEdge(from: q, to: r)
-            // Missing the third edge to make it non-isomorphic
-
-            return graph
+        private func createNonIsomorphicGraph() -> AdjacencyList {
+            createPathGraph(vertices: ["P", "Q", "R"])
         }
 
         func createPathGraph(vertices: [String]) -> AdjacencyList {
@@ -142,179 +115,86 @@
             #expect(fan.undirected().isIsomorphic(to: inward.undirected()))
         }
 
-        // MARK: - Core Behavior (VF2)
-
-        @Test func vf2DetectsIsomorphicGraphs() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createIsomorphicGraph()
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(vf2.areIsomorphic(graph1, graph2))
-
-            let mapping = vf2.findIsomorphism(graph1, graph2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 3)
+        enum Strategy: CaseIterable {
+            case vf2, weisfeilerLehman, enhancedWeisfeilerLehman
         }
 
-        @Test func vf2RejectsNonIsomorphicGraphs() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createNonIsomorphicGraph()
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(!vf2.areIsomorphic(graph1, graph2))
-
-            let mapping = vf2.findIsomorphism(graph1, graph2)
-            #expect(mapping == nil)
+        enum Example: CaseIterable {
+            case relabeled, missingEdge, sameGraph, differentSizes, path, cycle
+            case empty, singleton, disconnected, differentComponents, parallel
         }
 
-        @Test func vf2DetectsSameGraph() {
-            let graph = createSimpleGraph()
-            let vf2 = VF2Isomorphism<AdjacencyList>()
+        private func pair(_ example: Example) -> (AdjacencyList, AdjacencyList, Bool) {
+            func make(_ labels: [String], _ arcs: [(Int, Int)]) -> AdjacencyList {
+                var graph = AdjacencyList()
+                let vertices = labels.map { label in graph.addVertex { $0.label = label } }
+                for (from, to) in arcs { graph.addEdge(from: vertices[from], to: vertices[to]) }
+                return graph
+            }
 
-            #expect(vf2.areIsomorphic(graph, graph))
-
-            let mapping = vf2.findIsomorphism(graph, graph)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 3)
+            switch example {
+                case .relabeled:
+                    return (createSimpleGraph(), createIsomorphicGraph(), true)
+                case .missingEdge:
+                    return (createSimpleGraph(), createNonIsomorphicGraph(), false)
+                case .sameGraph:
+                    let graph = createSimpleGraph()
+                    return (graph, graph, true)
+                case .differentSizes:
+                    return (createSimpleGraph(), createPathGraph(vertices: ["A", "B"]), false)
+                case .path:
+                    return (createPathGraph(vertices: ["A", "B", "C", "D"]), createPathGraph(vertices: ["W", "X", "Y", "Z"]), true)
+                case .cycle:
+                    return (createCycleGraph(vertices: ["A", "B", "C", "D"]), createCycleGraph(vertices: ["W", "X", "Y", "Z"]), true)
+                case .empty:
+                    return (AdjacencyList(), AdjacencyList(), true)
+                case .singleton:
+                    return (make(["A"], []), make(["B"], []), true)
+                case .disconnected:
+                    let arcs = [(0, 1), (2, 3)]
+                    return (make(["A1", "B1", "C1", "D1"], arcs), make(["A2", "B2", "C2", "D2"], arcs), true)
+                case .differentComponents:
+                    // Identical degrees, but a directed four-cycle cannot map onto two disjoint two-cycles.
+                    let labels = ["A", "B", "C", "D"]
+                    return (createCycleGraph(vertices: labels), make(labels, [(0, 1), (1, 0), (2, 3), (3, 2)]), false)
+                case .parallel:
+                    let left = make(["A", "B"], [(0, 0), (0, 1), (0, 1)])
+                    let right = make(["X", "Y"], [(1, 0), (1, 0), (1, 1)])
+                    return (left, right, true)
+            }
         }
 
-        @Test func vf2RejectsDifferentSizes() {
-            let graph1 = createSimpleGraph()  // 3 vertices
-            let graph2 = createPathGraph(vertices: ["A", "B"])  // 2 vertices
+        @Test(arguments: Strategy.allCases, Example.allCases)
+        func decisionsAndMappingsAgree(strategy: Strategy, example: Example) throws {
+            let (left, right, expected) = pair(example)
+            func check(_ algorithm: some IsomorphismAlgorithm<AdjacencyList>) throws {
+                #expect(algorithm.areIsomorphic(left, right) == expected)
+                let result = algorithm.findIsomorphism(left, right)
+                guard expected else {
+                    #expect(result == nil)
+                    return
+                }
+                let mapping = try #require(result)
+                #expect(Set(mapping.keys) == Set(left.vertices()))
+                #expect(Set(mapping.values) == Set(right.vertices()))
 
-            let vf2 = VF2Isomorphism<AdjacencyList>()
+                // A bijection must preserve the direction and multiplicity of every edge, including loops.
+                for source in left.vertices() {
+                    let mappedSource = try #require(mapping[source])
+                    for target in left.vertices() {
+                        let mappedTarget = try #require(mapping[target])
+                        let count = left.edges().filter { left.source(of: $0) == source && left.destination(of: $0) == target }.count
+                        let mappedCount = right.edges().filter { right.source(of: $0) == mappedSource && right.destination(of: $0) == mappedTarget }.count
+                        #expect(count == mappedCount)
+                    }
+                }
+            }
 
-            #expect(!vf2.areIsomorphic(graph1, graph2))
-            #expect(vf2.findIsomorphism(graph1, graph2) == nil)
-        }
-
-        @Test func vf2PathGraphs() {
-            let path1 = createPathGraph(vertices: ["A", "B", "C", "D"])
-            let path2 = createPathGraph(vertices: ["W", "X", "Y", "Z"])
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(vf2.areIsomorphic(path1, path2))
-
-            let mapping = vf2.findIsomorphism(path1, path2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 4)
-        }
-
-        @Test func vf2CycleGraphs() {
-            let cycle1 = createCycleGraph(vertices: ["A", "B", "C", "D"])
-            let cycle2 = createCycleGraph(vertices: ["W", "X", "Y", "Z"])
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(vf2.areIsomorphic(cycle1, cycle2))
-
-            let mapping = vf2.findIsomorphism(cycle1, cycle2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 4)
-        }
-
-        // MARK: - Core Behavior (Weisfeiler-Lehman)
-
-        @Test func weisfeilerLehmanDetectsIsomorphicGraphs() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createIsomorphicGraph()
-
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(wl.areIsomorphic(graph1, graph2))
-
-            let mapping = wl.findIsomorphism(graph1, graph2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 3)
-        }
-
-        @Test func weisfeilerLehmanRejectsNonIsomorphicGraphs() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createNonIsomorphicGraph()
-
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(!wl.areIsomorphic(graph1, graph2))
-
-            let mapping = wl.findIsomorphism(graph1, graph2)
-            #expect(mapping == nil)
-        }
-
-        @Test func weisfeilerLehmanDetectsSameGraph() {
-            let graph = createSimpleGraph()
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(wl.areIsomorphic(graph, graph))
-
-            let mapping = wl.findIsomorphism(graph, graph)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 3)
-        }
-
-        @Test func weisfeilerLehmanRejectsDifferentSizes() {
-            let graph1 = createSimpleGraph()  // 3 vertices
-            let graph2 = createPathGraph(vertices: ["A", "B"])  // 2 vertices
-
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(!wl.areIsomorphic(graph1, graph2))
-            #expect(wl.findIsomorphism(graph1, graph2) == nil)
-        }
-
-        @Test func weisfeilerLehmanPathGraphs() {
-            let path1 = createPathGraph(vertices: ["A", "B", "C", "D"])
-            let path2 = createPathGraph(vertices: ["W", "X", "Y", "Z"])
-
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(wl.areIsomorphic(path1, path2))
-
-            let mapping = wl.findIsomorphism(path1, path2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 4)
-        }
-
-        @Test func weisfeilerLehmanCycleGraphs() {
-            let cycle1 = createCycleGraph(vertices: ["A", "B", "C", "D"])
-            let cycle2 = createCycleGraph(vertices: ["W", "X", "Y", "Z"])
-
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(wl.areIsomorphic(cycle1, cycle2))
-
-            let mapping = wl.findIsomorphism(cycle1, cycle2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 4)
-        }
-
-        // MARK: - Core Behavior (Enhanced Weisfeiler-Lehman)
-
-        @Test func enhancedWeisfeilerLehmanDetectsIsomorphicGraphs() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createIsomorphicGraph()
-
-            let enhancedWL = EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(enhancedWL.areIsomorphic(graph1, graph2))
-
-            let mapping = enhancedWL.findIsomorphism(graph1, graph2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 3)
-        }
-
-        @Test func enhancedWeisfeilerLehmanRejectsNonIsomorphicGraphs() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createNonIsomorphicGraph()
-
-            let enhancedWL = EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>()
-
-            #expect(!enhancedWL.areIsomorphic(graph1, graph2))
-
-            let mapping = enhancedWL.findIsomorphism(graph1, graph2)
-            #expect(mapping == nil)
+            switch strategy {
+                case .vf2: try check(VF2Isomorphism<AdjacencyList>())
+                case .weisfeilerLehman: try check(WeisfeilerLehmanIsomorphism<AdjacencyList>())
+                case .enhancedWeisfeilerLehman: try check(EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>())
+            }
         }
 
         // MARK: - API Convenience
@@ -345,21 +225,6 @@
             #expect(mapping2 == nil)
         }
 
-        @Test func mappingDistinguishesMissingAndCompleteIsomorphisms() {
-            let graph1 = createSimpleGraph()
-            let graph2 = createIsomorphicGraph()
-            let graph3 = createNonIsomorphicGraph()
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            let result1 = graph1.findIsomorphism(to: graph2, using: vf2)
-            #expect(result1 != nil)
-            #expect(result1?.count == 3)
-
-            let result2 = graph1.findIsomorphism(to: graph3, using: vf2)
-            #expect(result2 == nil)
-        }
-
         // MARK: - Algorithm Selection
 
         @Test func algorithmSelection() {
@@ -371,60 +236,6 @@
 
             #expect(graph1.isIsomorphic(to: graph2, using: vf2))
             #expect(graph1.isIsomorphic(to: graph2, using: wl))
-        }
-
-        // MARK: - Edge Cases
-
-        @Test func emptyGraphs() {
-            let empty1 = AdjacencyList()
-            let empty2 = AdjacencyList()
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(vf2.areIsomorphic(empty1, empty2))
-            #expect(vf2.findIsomorphism(empty1, empty2) != nil)
-        }
-
-        @Test func singleVertexGraphs() {
-            var graph1 = AdjacencyList()
-            graph1.addVertex { $0.label = "A" }
-
-            var graph2 = AdjacencyList()
-            graph2.addVertex { $0.label = "B" }
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(vf2.areIsomorphic(graph1, graph2))
-            let mapping = vf2.findIsomorphism(graph1, graph2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 1)
-        }
-
-        @Test func disconnectedGraphs() {
-            var graph1 = AdjacencyList()
-            let a1 = graph1.addVertex { $0.label = "A1" }
-            let b1 = graph1.addVertex { $0.label = "B1" }
-            let c1 = graph1.addVertex { $0.label = "C1" }
-            let d1 = graph1.addVertex { $0.label = "D1" }
-
-            graph1.addEdge(from: a1, to: b1)
-            graph1.addEdge(from: c1, to: d1)
-
-            var graph2 = AdjacencyList()
-            let a2 = graph2.addVertex { $0.label = "A2" }
-            let b2 = graph2.addVertex { $0.label = "B2" }
-            let c2 = graph2.addVertex { $0.label = "C2" }
-            let d2 = graph2.addVertex { $0.label = "D2" }
-
-            graph2.addEdge(from: a2, to: b2)
-            graph2.addEdge(from: c2, to: d2)
-
-            let vf2 = VF2Isomorphism<AdjacencyList>()
-
-            #expect(vf2.areIsomorphic(graph1, graph2))
-            let mapping = vf2.findIsomorphism(graph1, graph2)
-            #expect(mapping != nil)
-            #expect(mapping?.count == 4)
         }
 
         // MARK: - Observation Support
