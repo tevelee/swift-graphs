@@ -306,8 +306,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline var budget = SearchBudget()
         @usableFromInline var time: UInt = 0
 
-        // Eager traversal retains examined rows in output order. Only offsets
-        // survive descent so appending a child row never copies the parent.
+        // Keep offsets into the eager result so appending a child row never copies the parent.
         @usableFromInline var traversalEdges: [Edge] = []
         @usableFromInline var traversalRows: [Range<Int>]?
 
@@ -317,8 +316,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             self.observation = observation
         }
 
-        // Whole-graph passes can size the visit map from their existing
-        // root listing. A zero estimate is common for single-pass sources.
+        // Use the existing root count estimate, which can be zero for single-pass sources.
         @inlinable
         mutating func reserveVisitCapacity(_ count: Int) {
             if count > 0 { visits.values.reserveCapacity(count) }
@@ -433,10 +431,10 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         }
 
         @inlinable
-        mutating func finishCurrentVertex() -> Step? {
+        mutating func finishCurrentVertex(classifyEdges: Bool) -> Step? {
             let frame = stack.removeLast()
             time += 1
-            visits[frame.vertex] = .finished(discoveryTime: frame.discoveryTime)
+            if classifyEdges { visits[frame.vertex] = .finished(discoveryTime: frame.discoveryTime) }
             guard !cancellation.hasRunOut else { return nil }
             observation?.receive(.vertexFinished(frame.vertex))
             return cancellation.hasRunOut ? nil : .finished(frame.vertex)
@@ -444,6 +442,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
         @inlinable
         mutating func advance(
+            classifyEdges: Bool = true,
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
             // A cross edge leads to a completed subtree. Pass the target discovery time.
             onCrossEdge: (UInt) -> Void = { _ in },
@@ -466,15 +465,14 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 let nextEdge = nextEdge(at: index)
                 // Cancellation can also make an unfinished iterator return nil.
                 guard !cancellation.hasRunOut else { return nil }
-                guard let edge = nextEdge else { return finishCurrentVertex() }
-                // Internal consumers may stop at an incidence before descending or
-                // resuming the parent. Event observers still see adjacency batches.
+                guard let edge = nextEdge else { return finishCurrentVertex(classifyEdges: classifyEdges) }
+                // Consumers can stop at one incidence. Observers still see whole rows.
                 onIncidence(vertex, edge)
                 if stop(edge) || cancellation.hasRunOut { return nil }
                 let destination = graph.destination(of: edge)
                 guard !cancellation.hasRunOut, !untilEndpoint(vertex, edge, destination) else { return nil }
-                guard let destination else { continue }
-                let visit = visits[destination]
+                guard let destination, classifyEdges || !visits.values.keys.contains(destination) else { continue }
+                let visit = classifyEdges ? visits[destination] : nil
                 guard !cancellation.hasRunOut else { return nil }
                 switch visit {
                     case nil:
@@ -550,17 +548,19 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
         @inlinable
         mutating func advance() -> Forest.Step? {
+            // Without events or reopening, only the snapshot map needs finish times.
+            let classifyEdges = forest.observation != nil || forest.depthBound != nil
             let step: Forest.Step?
             if let shouldTraverse {
                 // Capture only the result metadata for the policy, never the active cursor stack.
                 let source = self.source
                 let map = visits
-                step = forest.advance { from, to, edge in
+                step = forest.advance(classifyEdges: classifyEdges) { from, to, edge in
                     let context = Result(source: source, currentVertex: from, visits: map)
                     return shouldTraverse(.init(from: from, to: to, via: edge, context: context))
                 }
             } else {
-                step = forest.advance { _, _, _ in true }
+                step = forest.advance(classifyEdges: classifyEdges) { _, _, _ in true }
             }
             guard recordsResults else { return step }
             switch step {

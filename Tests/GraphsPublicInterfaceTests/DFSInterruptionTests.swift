@@ -179,6 +179,34 @@ struct DFSInterruptionTests {
         }.value
     }
 
+    @Test(arguments: [false, true])
+    func cancelledMembershipCheckStopsUnobservedDFS(selfLoop: Bool) async {
+        await Task {
+            let root = Vertex()
+            let target = selfLoop ? root : Vertex()
+            let input = LazyIncidenceGraph { (_: Vertex) -> [Vertex] in
+                target.cancelOnHash = true
+                return [target]
+            }
+            var policies = 0
+            let completed = try? input.withTaskCancellation { graph in
+                let visits = graph.search(
+                    from: root,
+                    using: .dfs().allowingTraversal { _ in
+                        policies += 1
+                        return true
+                    }
+                )
+                var iterator = visits.makeIterator()
+                #expect(iterator.next() == nil)
+                #expect(iterator.next() == nil)
+                return true
+            }
+            #expect(completed == nil)
+            #expect(policies == 0)
+        }.value
+    }
+
     @Test func cancelledDestinationLookupSkipsTheTraversalPolicy() async {
         await Task {
             let root = Vertex()

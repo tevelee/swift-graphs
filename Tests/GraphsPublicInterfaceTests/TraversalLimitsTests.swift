@@ -10,6 +10,34 @@ import Testing
     #expect(graph.shortestDistances(from: 0, using: .bfs().withinHops(0)) == [0: 0])
 }
 
+@Test func lazyDFSRemembersFinishedVerticesWithoutAnObserver() throws {
+    // The first branch returns to an active vertex. The second reaches the
+    // already finished first branch before discovering its own child.
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 0), (2, 1), (2, 3)])
+    var candidates: [Int] = []
+    let visits = Array(
+        graph.search(
+            from: 0,
+            using: .dfs().allowingTraversal { step in
+                candidates.append(step.to)
+                if step.to == 2 {
+                    #expect(step.context.finishTime(of: 1) == .finished(3))
+                    #expect(step.context.finishTime(of: 0) == .undiscovered)
+                }
+                return true
+            }
+        )
+    )
+
+    #expect(candidates == [1, 2, 3])
+    #expect(visits.map(\.currentVertex) == [1, 3, 2, 0])
+    let first = try #require(visits.first)
+    let last = try #require(visits.last)
+    #expect(first.discoveryTime(of: 2) == .undiscovered)
+    #expect(last.finishTime(of: 1) == .finished(3))
+    #expect(last.finishTime(of: 0) == .finished(8))
+}
+
 @Test func reusablePoliciesPreserveOrderAndSource() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 1), (2, 3)])
     let rules: (Int, Int) -> Bool = { from, to in from != 0 || to != 1 }
