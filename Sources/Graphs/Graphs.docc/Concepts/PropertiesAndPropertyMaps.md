@@ -788,7 +788,7 @@ try formatter.read(
 ```
 
 - Only listed properties are saved. One that is missing from a file keeps its default value.
-- JSON and GraphML check vertex IDs and edge endpoints before adding anything. A property decoding error can still leave part of the graph appended.
+- JSON and GraphML check vertex IDs and edge endpoints before adding anything. If a requested property fails to decode, the JSON, GraphML and DOT readers remove the vertices and edges added by that read. The graph may still advance its descriptor counters.
 - The reading graph creates its own descriptors. Store an identifier as a property if you need to find a vertex again.
 - A property is saved under its type name. Conform it to ``SerializableProperty`` to declare another `name`, which also keeps files readable after you rename the type.
 - GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.

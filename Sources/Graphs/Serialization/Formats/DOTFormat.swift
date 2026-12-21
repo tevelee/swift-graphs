@@ -263,15 +263,11 @@
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
             let document = try DOTDocument(parsing: text)
-            var vertices: [G.VertexDescriptor] = []
-            for attributes in document.vertices {
-                let vertex = graph.addVertex()
-                vertices.append(vertex)
-                try vertexAttributes(&graph, vertex, attributes)
-            }
-            for edge in document.edges {
-                guard let added = graph.addEdge(from: vertices[edge.source], to: vertices[edge.destination]) else { continue }
-                try edgeAttributes(&graph, added, edge.attributes)
+            try appendVertices(document.vertices, to: &graph, addedVertex: vertexAttributes) { graph, vertices in
+                for edge in document.edges {
+                    guard let added = graph.addEdge(from: vertices[edge.source], to: vertices[edge.destination]) else { continue }
+                    try edgeAttributes(&graph, added, edge.attributes)
+                }
             }
         }
     }
