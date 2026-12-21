@@ -624,6 +624,25 @@ The longer sequence also scans earlier positions on each query.
 After timing, each sample checks every answer, the first visible edge
 for its destination, the complete outgoing order and exactly one source read.
 
+### Bipartite matching layers
+
+Use `--filter 'Matching/Layers/.*'` to measure wall time and allocations
+for eight Hopcroft–Karp cases. The size in each name is the number of
+vertices on **each** side. Graph construction, indexed partner map setup
+and checks of the returned partners run outside measurement.
+
+- `isolates` and `pairs` give each of 1,200 workers zero or one eligible job.
+- `distinctFirst` and `sharedFirst` use the same complete 144 × 144 graph.
+  Rotating each row gives every worker a different first choice. Identical
+  rows make later workers search past already matched jobs. Either case
+  accepts any perfect matching with reciprocal partners.
+- `reroute` gives each worker the corresponding job and the next one.
+  The last worker can take only the first job, forcing every earlier worker
+  to move. `observedReroute` checks that the longest augmenting path
+  contains 2,399 edges.
+- The `-indexed` variants of `distinctFirst` and `reroute` write partners
+  to an indexed property map and run the same checks as the result API.
+
 ### Ordered endpoint lookup
 
 ```sh
