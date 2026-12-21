@@ -46,20 +46,67 @@ struct KeyedGraphTests {
         #expect(modules.vertexCount == 4)
     }
 
-    @Test func updatingVerticesAndAddingEdgesReuseKeyLookups() {
-        final class Key: Hashable {
-            var hashes = 0
+    private final class ProbeKey: Hashable {
+        var hashes = 0
+        var comparisons = 0
 
-            static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
-
-            func hash(into hasher: inout Hasher) {
-                hashes += 1
-                hasher.combine(ObjectIdentifier(self))
-            }
+        static func == (lhs: ProbeKey, rhs: ProbeKey) -> Bool {
+            lhs.comparisons += 1
+            return lhs === rhs
         }
 
-        let keys = (0 ..< 128).map { _ in Key() }
-        var graph = KeyedGraph<Key, Int, Int>()
+        func hash(into hasher: inout Hasher) {
+            hashes += 1
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    @Test func removingParallelEdgesDoesNotCompareEveryEndpoint() {
+        let source = ProbeKey()
+        let destination = ProbeKey()
+        var graph = KeyedGraph<ProbeKey, Void, Int>()
+        graph[source] = ()
+        graph[destination] = ()
+        for value in 0 ..< 512 {
+            graph.addEdge(from: source, to: destination, value: value)
+        }
+        let edges = graph.outgoingEdges(of: source)
+        let copy = graph
+        source.comparisons = 0
+        destination.comparisons = 0
+        for index in stride(from: 1, to: edges.count, by: 2) {
+            graph.remove(edge: edges[index])
+        }
+        // Allow dictionary probes, but no endpoint comparisons across entire rows.
+        #expect(source.comparisons + destination.comparisons < 16 * edges.count)
+        let survivors = stride(from: 0, to: edges.count, by: 2).map { edges[$0] }
+        #expect(graph.outgoingEdges(of: source) == survivors)
+        #expect(graph.incomingEdges(of: destination) == survivors)
+        #expect(copy.outgoingEdges(of: source) == edges)
+        #expect(copy.incomingEdges(of: destination) == edges)
+    }
+
+    @Test func removingAnEdgeFromAnotherGraphChecksEndpointsBeforeItsID() throws {
+        var graph = KeyedGraph<Int, Void, Int>()
+        graph[0] = ()
+        graph[1] = ()
+        var other = graph
+        let local = graph.addEdge(from: 0, to: 0, value: 1)
+        let foreign = other.addEdge(from: 0, to: 1, value: 2)
+        let loop = try #require(local)
+        let edge = try #require(foreign)
+        graph.remove(edge: edge)
+        #expect(graph.contains(edge: loop))
+        #expect(graph.outgoingEdges(of: 0) == [loop])
+        #expect(graph.incomingEdges(of: 0) == [loop])
+        graph.remove(edge: loop)
+        #expect(graph.outDegree(of: 0) == 0)
+        #expect(graph.inDegree(of: 0) == 0)
+    }
+
+    @Test func updatingVerticesAndAddingEdgesReuseKeyLookups() {
+        let keys = (0 ..< 128).map { _ in ProbeKey() }
+        var graph = KeyedGraph<ProbeKey, Int, Int>()
         for key in keys { graph[key] = 0 }
 
         let source = keys[17]

@@ -41,6 +41,8 @@ func registerStorageBenchmarks() {
         }
     }
 
+    registerKeyedEdgeRemovalBenchmarks()
+
     // Hold the edge count fixed to isolate the cost of indexing distinct labels.
     for labels in [64, 65_536] {
         Benchmark("Storage/InlineGraph/pairs/labels=\(labels),edges=65536") { benchmark, input in
