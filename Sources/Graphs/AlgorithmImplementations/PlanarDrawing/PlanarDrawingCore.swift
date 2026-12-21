@@ -5,63 +5,76 @@
 /// `PlanarEmbedding`, restricted to `Int` vertex indices.
 final class MutablePlanarRotation {
     let n: Int
-    private var cwLink: [[Int: Int]]
-    private var ccwLink: [[Int: Int]]
+
+    private struct Links {
+        var cw: Int
+        var ccw: Int
+        var visited = false
+    }
+
+    private var links: [[Int: Links]]
     private var firstNbr: [Int]
 
     /// Builds a mutable embedding from a clockwise rotation system over indices `0..<n`.
     init(rotation: [[Int]]) {
         n = rotation.count
-        cwLink = Array(repeating: [:], count: n)
-        ccwLink = Array(repeating: [:], count: n)
+        links = Array(repeating: [:], count: n)
         firstNbr = Array(repeating: -1, count: n)
         for v in 0 ..< n {
             let order = rotation[v]
             let degree = order.count
             guard degree > 0 else { continue }
+            links[v].reserveCapacity(degree)
             firstNbr[v] = order[0]
             for i in 0 ..< degree {
-                cwLink[v][order[i]] = order[(i + 1) % degree]
-                ccwLink[v][order[i]] = order[(i - 1 + degree) % degree]
+                links[v][order[i]] = Links(cw: order[(i + 1) % degree], ccw: order[(i + degree - 1) % degree])
             }
         }
     }
 
-    func hasEdge(_ v: Int, _ w: Int) -> Bool { cwLink[v][w] != nil }
+    func hasEdge(_ v: Int, _ w: Int) -> Bool { links[v][w] != nil }
 
-    func ccw(_ v: Int, _ w: Int) -> Int { ccwLink[v][w]! }
+    func ccw(_ v: Int, _ w: Int) -> Int { links[v][w]!.ccw }
+
+    /// The two directions may border different faces. Keep the mark on the half-edge
+    /// so inserting a diagonal preserves the marks of its neighbors.
+    @discardableResult
+    func visit(_ v: Int, _ w: Int) -> Bool {
+        guard !links[v][w]!.visited else { return false }
+        links[v][w]!.visited = true
+        return true
+    }
 
     /// The clockwise-ordered neighbors of `v`.
     func neighborsCW(_ v: Int) -> [Int] {
         guard firstNbr[v] != -1 else { return [] }
         var result: [Int] = []
+        result.reserveCapacity(links[v].count)
         let start = firstNbr[v]
         var current = start
         repeat {
             result.append(current)
-            current = cwLink[v][current]!
+            current = links[v][current]!.cw
         } while current != start
         return result
     }
 
     /// The next half-edge along the face to the left of `(v -> w)`.
     func nextFaceHalfEdge(_ v: Int, _ w: Int) -> (Int, Int) {
-        (w, ccwLink[w][v]!)
+        (w, ccw(w, v))
     }
 
     /// Inserts the half-edge `start -> end` clockwise next to `start -> reference`.
     func addHalfEdgeCW(_ start: Int, _ end: Int, _ reference: Int?) {
         guard let r = reference else {
-            cwLink[start][end] = end
-            ccwLink[start][end] = end
+            links[start][end] = Links(cw: end, ccw: end)
             firstNbr[start] = end
             return
         }
-        let cwReference = cwLink[start][r]!
-        cwLink[start][r] = end
-        cwLink[start][end] = cwReference
-        ccwLink[start][cwReference] = end
-        ccwLink[start][end] = r
+        let next = links[start][r]!.cw
+        links[start][r]!.cw = end
+        links[start][next]!.ccw = end
+        links[start][end] = Links(cw: next, ccw: r)
     }
 
     /// Inserts the half-edge `start -> end` counter-clockwise next to `start -> reference`.
@@ -70,7 +83,7 @@ final class MutablePlanarRotation {
             addHalfEdgeCW(start, end, nil)
             return
         }
-        addHalfEdgeCW(start, end, ccwLink[start][r]!)
+        addHalfEdgeCW(start, end, ccw(start, r))
         if r == firstNbr[start] { firstNbr[start] = end }
     }
 
@@ -167,32 +180,30 @@ enum PlanarDrawingCore {
             embedding.connectComponents(componentReps[i], componentReps[i + 1])
         }
 
-        var outerFace: [Int] = []
-        var faces: [[Int]] = []
-        var visited = Set<Int>()  // packed half-edge keys
-        let n = embedding.n
-        func key(_ a: Int, _ b: Int) -> Int { a * n + b }
-
-        for v in 0 ..< n {
+        // A starting half-edge is enough to walk each face again. Keep the
+        // first longest face for the outside and triangulate it last.
+        var faces: [(Int, Int)] = []
+        var outer = 0
+        var longest = 0
+        var lastFace = Array(repeating: -1, count: embedding.n)
+        for v in 0 ..< embedding.n {
             for w in embedding.neighborsCW(v) {
-                let face = makeBiconnected(embedding, v, w, &visited, key)
-                if !face.isEmpty {
-                    faces.append(face)
-                    if face.count > outerFace.count { outerFace = face }
+                guard embedding.visit(v, w) else { continue }
+                let size = makeBiconnected(embedding, v, w, face: faces.count, lastFace: &lastFace)
+                if size > longest {
+                    longest = size
+                    outer = faces.count
                 }
+                faces.append((v, w))
             }
         }
 
-        for face in faces where face != outerFace {
-            triangulateFace(embedding, face[0], face[1])
+        for index in faces.indices where index != outer {
+            triangulateFace(embedding, faces[index].0, faces[index].1)
         }
-        // Also triangulate the outer face for a fully-triangulated drawing.
-        triangulateFace(embedding, outerFace[0], outerFace[1])
-
-        let a = outerFace[0]
-        let b = outerFace[1]
-        let c = embedding.ccw(b, a)
-        return [a, b, c]
+        let (a, b) = faces[outer]
+        triangulateFace(embedding, a, b)
+        return [a, b, embedding.ccw(b, a)]
     }
 
     private static func triangulateFace(_ embedding: MutablePlanarRotation, _ start1: Int, _ start2: Int) {
@@ -222,37 +233,34 @@ enum PlanarDrawingCore {
         _ embedding: MutablePlanarRotation,
         _ startingNode: Int,
         _ outgoingNode: Int,
-        _ visited: inout Set<Int>,
-        _ key: (Int, Int) -> Int
-    ) -> [Int] {
-        if visited.contains(key(startingNode, outgoingNode)) { return [] }
-        visited.insert(key(startingNode, outgoingNode))
-
+        face: Int,
+        lastFace: inout [Int]
+    ) -> Int {
         var v1 = startingNode
         var v2 = outgoingNode
-        var faceList = [startingNode]
-        var faceSet: Set<Int> = [startingNode]
+        var size = 1
+        lastFace[startingNode] = face
         var (_, v3) = embedding.nextFaceHalfEdge(v1, v2)
 
         while v2 != startingNode || v3 != outgoingNode {
             if v1 == v2 { break }  // invalid half-edge guard
-            if faceSet.contains(v2) {
+            if lastFace[v2] == face {
                 embedding.addHalfEdgeCW(v1, v3, v2)
                 embedding.addHalfEdgeCCW(v3, v1, v2)
-                visited.insert(key(v2, v3))
-                visited.insert(key(v3, v1))
+                embedding.visit(v2, v3)
+                embedding.visit(v3, v1)
                 v2 = v1
             } else {
-                faceSet.insert(v2)
-                faceList.append(v2)
+                lastFace[v2] = face
+                size += 1
             }
             v1 = v2
             let next = embedding.nextFaceHalfEdge(v2, v3)
             v2 = v3
             v3 = next.1
-            visited.insert(key(v1, v2))
+            embedding.visit(v1, v2)
         }
-        return faceList
+        return size
     }
 
     // MARK: - Canonical ordering
@@ -268,6 +276,7 @@ enum PlanarDrawingCore {
         let v2 = outerFace[1]
         var chords = Array(repeating: 0, count: n)
         var marked = Array(repeating: false, count: n)
+        var exposedBy = Array(repeating: -1, count: n)
         // Break ties in reverse face traversal order, independent of hash seeds.
         var candidates = outerFace
 
@@ -349,15 +358,14 @@ enum PlanarDrawingCore {
                     candidates.append(w)
                 }
             } else {
-                // Interior nodes are freshly added to the outer face; compute chord counts.
                 let interior = wpWq.dropFirst().dropLast()
-                let newFaceNodes = Set(interior)
+                // Both endpoints of a chord exposed together count it in their own scans.
+                for w in interior { exposedBy[w] = v }
                 for w in interior {
                     candidates.append(w)
-                    for candidate in embedding.neighborsCW(w) {
-                        guard isOnOuterFace(candidate) && !isOuterFaceNbr(w, candidate) else { continue }
+                    for candidate in embedding.neighborsCW(w) where isOnOuterFace(candidate) && !isOuterFaceNbr(w, candidate) {
                         chords[w] += 1
-                        if !newFaceNodes.contains(candidate) {
+                        if exposedBy[candidate] != v {
                             chords[candidate] += 1
                         }
                     }
