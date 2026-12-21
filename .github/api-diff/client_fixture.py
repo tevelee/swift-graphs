@@ -3,7 +3,7 @@
 
 def client_log(trait):
     names = [
-        "adjacencyStorage", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "savedTies",
+        "adjacencyStorage", "labeledEdges", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "savedTies",
         "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "composedViews",
         "memoizedRows", "boundRoutes", "visitProperties", "derivedProperties",
     ]

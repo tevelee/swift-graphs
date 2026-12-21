@@ -53,6 +53,40 @@ struct BulkLabelTests {
         #expect(graph.edges().map { graph[$0][Line.self] } == [0, 1, 2, 3, 4, 5, 6])
     }
 
+    @Test func everyFormReturnsTheVertexOfEachLabel() {
+        var list = AdjacencyList()
+        let first = list.addEdges(providing: \.station, edges: [(8, 1), (1, nil), (8, 1)])
+        #expect(first.count == 3)
+        #expect(first.allSatisfy { label, vertex in list[vertex].station == label })
+
+        // The returned vertices connect a later edge to the same stations.
+        if let source = first[nil], let destination = first[8] {
+            list.addEdge(from: source, to: destination)
+        }
+        #expect(list.vertexCount == 3)
+        #expect(list.edgeCount == 4)
+
+        let built = list.addEdges(providing: \.station) { (8, 2) }
+        #expect(built[8] != first[8])
+        #expect(Set(built.keys) == [8, 2])
+
+        let configured = list.addEdges(providing: \.station, edges: [(5, 6, { $0[Line.self] = 7 })])
+        #expect(configured[5].map { list.outgoingEdges(of: $0).map { list[$0][Line.self] } } == [7])
+
+        var matrix = AdjacencyMatrix()
+        let stations = matrix.addEdges(providing: \.station) {
+            (source: 3, destination: 4, configure: { (properties: inout EdgePropertyValues) in properties[Line.self] = 1 })
+        }
+        #expect(stations.allSatisfy { label, vertex in matrix[vertex].station == label })
+    }
+
+    @Test func anEmptyBatchReturnsNoVertices() {
+        var graph = AdjacencyList()
+        let none: [(source: Int?, destination: Int?)] = []
+        #expect(graph.addEdges(providing: \.station, edges: none).isEmpty)
+        #expect(graph.vertexCount == 0)
+    }
+
     @Test func aNilDescriptorIsRegisteredOnceAndRejectedEdgesSkipConfiguration() {
         struct Network: MutablePropertyGraph {
             typealias VertexDescriptor = Int?

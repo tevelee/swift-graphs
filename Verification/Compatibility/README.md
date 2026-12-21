@@ -42,6 +42,10 @@ indexed ordered store through a generic `EdgeStorage` constraint and assigns
 the result to both `AdjacencyList` and its explicit four-store type. It checks
 that removing a vertex leaves the original incoming row intact in a copy.
 
+[Labeled edges](Client/Sources/Client/LabeledEdges.swift) adds batches of
+named modules as statements and inside a closure that returns nothing. Both
+keep compiling now that `addEdges(providing:edges:)` returns the vertices.
+
 The [custom binary graph](Client/Sources/Client/CustomGraph.swift) supplies
 left and right edges separately. An in-order traversal through a cancellable
 view checks that a right-only root still comes before its descendants.

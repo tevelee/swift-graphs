@@ -78,17 +78,20 @@ extension MutablePropertyGraph {
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
     ///   - edges: An array of tuples specifying source and destination labels for each edge
+    /// - Returns: The vertex created for each distinct label. Use it to connect later edges to the same vertices.
+    @discardableResult
     @inlinable
     public mutating func addEdges<V: Hashable>(
         providing property: WritableKeyPath<VertexProperties, V>,
         edges: [(source: V, destination: V)]
-    ) {
+    ) -> [V: VertexDescriptor] {
         let labelToVertex = addLabeledVertices(providing: property, edges: edges) { $0 }
         for (sourceLabel, destinationLabel) in edges {
             let source = labelToVertex[sourceLabel]!
             let destination = labelToVertex[destinationLabel]!
             addEdge(from: source, to: destination)
         }
+        return labelToVertex
     }
 
     /// Adds multiple edges to the graph by creating vertices from labels using a result builder.
@@ -98,12 +101,14 @@ extension MutablePropertyGraph {
     ///
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
-    ///   - edges: A closure building edges using the `-->` operator
+    ///   - edges: A closure that lists the source and destination labels of each edge
+    /// - Returns: The vertex created for each distinct label. Use it to connect later edges to the same vertices.
+    @discardableResult
     @inlinable
     public mutating func addEdges<V: Hashable>(
         providing property: WritableKeyPath<VertexProperties, V>,
         @ArrayBuilder<(source: V, destination: V)> edges: () -> [(source: V, destination: V)]
-    ) {
+    ) -> [V: VertexDescriptor] {
         addEdges(providing: property, edges: edges())
     }
 }
@@ -117,17 +122,20 @@ extension MutablePropertyGraph {
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
     ///   - edges: An array of tuples specifying source label, destination label, and a configuration closure for each edge
+    /// - Returns: The vertex created for each distinct label. Use it to connect later edges to the same vertices.
+    @discardableResult
     @inlinable
     public mutating func addEdges<V: Hashable>(
         providing property: WritableKeyPath<VertexProperties, V>,
         edges: [(source: V, destination: V, configure: (inout EdgeProperties) -> Void)]
-    ) {
+    ) -> [V: VertexDescriptor] {
         let labelToVertex = addLabeledVertices(providing: property, edges: edges) { ($0.source, $0.destination) }
         for (sourceLabel, destinationLabel, configure) in edges {
             let source = labelToVertex[sourceLabel]!
             let destination = labelToVertex[destinationLabel]!
             addEdge(from: source, to: destination, configure: configure)
         }
+        return labelToVertex
     }
 
     /// Adds multiple edges to the graph by creating vertices from labels, with edge property configuration using a result builder.
@@ -137,14 +145,16 @@ extension MutablePropertyGraph {
     ///
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
-    ///   - edges: A closure building edges using the `-->` and `|` operators
+    ///   - edges: A closure that lists the source label, destination label and configuration closure of each edge
+    /// - Returns: The vertex created for each distinct label. Use it to connect later edges to the same vertices.
+    @discardableResult
     @inlinable
     public mutating func addEdges<V: Hashable>(
         providing property: WritableKeyPath<VertexProperties, V>,
         @ArrayBuilder<(source: V, destination: V, configure: (inout EdgeProperties) -> Void)> edges: () -> [(
             source: V, destination: V, configure: (inout EdgeProperties) -> Void
         )]
-    ) {
+    ) -> [V: VertexDescriptor] {
         addEdges(providing: property, edges: edges())
     }
 }

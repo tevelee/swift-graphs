@@ -171,6 +171,7 @@ func derivedProperties() {
 }
 
 adjacencyStorage()
+labeledEdges()
 customGraph()
 try customBinaryGraph()
 searchFactories()

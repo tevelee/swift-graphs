@@ -21,6 +21,20 @@ Swift Graphs separates **graph structure** (connectivity) from **graph data** (a
 
 Maps made from property keys and key paths capture the graph value at creation. Recreate them after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
 
+## Name vertices as you add edges
+
+An adjacency list creates its own vertex descriptors. When your data names each vertex, pass the property that stores the name. Each call creates one vertex per distinct name and returns them, so you can connect later edges to the same vertices.
+
+```swift
+var modules = AdjacencyList()
+let vertices = modules.addEdges(providing: \.name, edges: [("App", "Core"), ("App", "UI")])
+if let ui = vertices["UI"], let core = vertices["Core"] {
+    modules.addEdge(from: ui, to: core)
+}
+```
+
+A second call does not look up names from the first one. It creates a new vertex for every name it mentions. If the names are the identity of your vertices, use a ``KeyedGraph``.
+
 ## Sharing property values across actors
 
 On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and the default adjacency list's vertex and edge property bags conform to `Sendable`. Sharing a graph across actors relies on every stored value satisfying that requirement.
