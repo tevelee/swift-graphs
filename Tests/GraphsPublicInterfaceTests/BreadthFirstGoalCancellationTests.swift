@@ -154,3 +154,60 @@ extension BreadthFirstGoalCancellationTests {
         }.value
     }
 }
+
+extension BreadthFirstGoalCancellationTests {
+    enum Interruption: CaseIterable, Sendable {
+        case examination, discovery, finish
+    }
+
+    @Test(arguments: Interruption.allCases)
+    func interruptedExpansionDoesNotYieldAVisit(_ interruption: Interruption) async throws {
+        try await Task {
+            typealias Input = InlineGraph<Int, SimpleEdge<Int>>
+            let graph = Input(edges: [(0, 1), (1, 2)])
+            let view = try graph.withTaskCancellation { $0 }
+            let observed = BFSSearch<CancellableGraphView<Input>>().observing { event in
+                switch (interruption, event) {
+                    case (.examination, .vertexExamined(1)), (.discovery, .vertexDiscovered(2)), (.finish, .vertexFinished(1)):
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    default: break
+                }
+            }
+            var iterator = view.search(from: 0, using: observed).makeIterator()
+            let first = iterator.next()
+            #expect(first?.currentVertex == 0)
+            let interrupted = iterator.next()
+            #expect(Task.isCancelled && interrupted == nil)
+            #expect(iterator.next() == nil)
+            #expect(graph.search(from: 0, using: .bfs()).map(\.currentVertex) == [0, 1, 2])
+        }.value
+    }
+
+    @Test(arguments: [false, true])
+    func interruptedOriginLookupSkipsExamination(separateRoots: Bool) async throws {
+        try await Task {
+            typealias Input = InlineGraph<Vertex, SimpleEdge<Vertex>>
+            let first = Vertex()
+            let second = Vertex()
+            let input = Input(edges: [(first, second)])
+            let view = try input.withTaskCancellation { $0 }
+            var examined: [Vertex] = []
+            let strategy = BFSSearch<CancellableGraphView<Input>>()
+            let observe: (Vertex) -> Void = { examined.append($0) }
+            let roots = [first, second]
+            func check<S: Sequence>(_ visits: S) {
+                var iterator = visits.makeIterator()
+                _ = iterator.next()
+                second.onHash = { withUnsafeCurrentTask { $0?.cancel() } }
+                let interrupted = iterator.next()
+                #expect(Task.isCancelled && interrupted == nil)
+                #expect(examined == [first])
+            }
+            if separateRoots {
+                check(view.search(fromAnyOf: roots, using: strategy.allowingTraversal { _ in true }.observing(.vertexExamined, observe)))
+            } else {
+                check(view.search(fromAnyOf: roots, using: strategy.observing(.vertexExamined, observe)))
+            }
+        }.value
+    }
+}

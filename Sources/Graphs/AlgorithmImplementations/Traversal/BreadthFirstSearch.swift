@@ -425,21 +425,33 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Result? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.popFirst() {
                 let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
-                if let forest = discoveries.forest {
-                    discoveries.vertices = forest.rows[origin]!
+                let cancellation = GraphCancellation(Graph.self)
+                // Keep the active tree in one place during expansion so writes can
+                // reuse its storage unless a caller retained an earlier snapshot.
+                if let active = discoveries.forest?.rows.updateValue(.init(), forKey: origin) {
+                    discoveries.vertices = active
                 }
-                expand(current, from: origin, recordingTies: recordingTies, onNextLevelEdge: onNextLevelEdge)
+                guard !cancellation.hasRunOut else { return nil }
+                expand(current, from: origin, cancellation: cancellation, recordingTies: recordingTies, onNextLevelEdge: onNextLevelEdge)
+                guard !cancellation.hasRunOut else { return nil }
                 if discoveries.forest != nil {
                     discoveries.forest?.rows[origin] = discoveries.vertices
+                    guard !cancellation.hasRunOut else { return nil }
                     guard discoveries.forest?.winners[current] == origin else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
                 }
                 return Result(source: origin, currentVertex: current, discoveries: discoveries)
             }
             return nil
         }
 
-        @inlinable mutating func expand(_ current: Vertex, from origin: Vertex, recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) {
-            let cancellation = GraphCancellation(Graph.self)
+        @inlinable mutating func expand(
+            _ current: Vertex,
+            from origin: Vertex,
+            cancellation: GraphCancellation,
+            recordingTies: Bool,
+            onNextLevelEdge: (Vertex, Vertex, Edge) -> Void
+        ) {
             observation?.receive(.vertexExamined(current))
             guard !cancellation.hasRunOut else { return }
 
