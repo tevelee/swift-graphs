@@ -31,6 +31,41 @@
             func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
         }
 
+        private struct Vertex: Hashable {
+            let id: Int
+            let onHash: () -> Void
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                onHash()
+                hasher.combine(id)
+            }
+        }
+
+        @Test func tiedPhaseUsesVertexOrderWithoutQuadraticHashing() {
+            var hashes = 0
+            let vertices = (0 ..< 96).reversed().map { id in Vertex(id: id) { hashes += 1 } }
+            let graph = InlineGraph(vertices: vertices) { _ in [Vertex]() }
+            var order: [Int] = []
+            var phaseHashes = 0
+            let result = graph.minimumCut(
+                using: .stoerWagner(weight: .uniform(1)).observing { event in
+                    switch event {
+                        case .phaseStarted(0): hashes = 0
+                        case .vertexAdded(let addition):
+                            if order.count < vertices.count { order.append(addition.vertex.id) }
+                        case .phaseCompleted(let completion):
+                            if completion.phase == 0 { phaseHashes = hashes }
+                        default: break
+                    }
+                }
+            )
+            #expect(result?.cutWeight == 0)
+            #expect(order == vertices.map(\.id))
+            // Allow several lookups per vertex, but none per pair of tied candidates.
+            #expect(phaseHashes <= 8 * vertices.count)
+        }
+
         @Test func bothIncidencesIdentifyEachCutLinkWithoutReopeningRows() throws {
             let graph = Input()
             let cut = try #require(graph.minimumCut(weight: .uniform(1)))
