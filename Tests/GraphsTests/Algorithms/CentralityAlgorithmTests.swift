@@ -6,44 +6,76 @@
 
         // MARK: - Test Graphs
 
-        func createEmptyGraph() -> AdjacencyList {
-            AdjacencyList()
-        }
+        enum SymmetricGraph: CaseIterable {
+            case empty, singleton, pair, square, clique, directedTriangle, directedSquare
 
-        func createSingleVertexGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-            _ = graph.addVertex()
-            return graph
-        }
-
-        func createCompleteGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-            let vertices = (0 ..< 4).map { _ in graph.addVertex() }
-            for i in 0 ..< vertices.count {
-                for j in (i + 1) ..< vertices.count {
-                    graph.addEdge(from: vertices[i], to: vertices[j])
-                    graph.addEdge(from: vertices[j], to: vertices[i])
+            // Each vertex has the same scores. On a directed cycle each vertex lies on
+            // 1 + ... + (n - 2) shortest paths. On the bidirectional square it shares
+            // two ordered pairs equally with the opposite vertex.
+            var scores: (count: Int, degree: Double, betweenness: Double, closeness: Double) {
+                switch self {
+                    case .empty: (0, 0, 0, 0)
+                    case .singleton: (1, 0, 0, 0)
+                    case .pair: (2, 1, 0, 1)
+                    case .square: (4, 2, 1, 0.75)
+                    case .clique: (4, 3, 0, 1)
+                    case .directedTriangle: (3, 1, 1, 2.0 / 3)
+                    case .directedSquare: (4, 1, 3, 0.5)
                 }
             }
-            return graph
+
+            func populate<G: TestablePropertyGraph>(_ graph: inout G) -> [G.VertexDescriptor] {
+                let vertices = (0 ..< scores.count).map { _ in graph.addVertex() }
+                for i in vertices.indices {
+                    switch self {
+                        case .empty, .singleton: break
+                        case .clique:
+                            for j in vertices.indices where i != j {
+                                graph.addEdge(from: vertices[i], to: vertices[j])
+                            }
+                        case .pair, .square, .directedTriangle, .directedSquare:
+                            let next = vertices[(i + 1) % vertices.count]
+                            graph.addEdge(from: vertices[i], to: next)
+                            if self == .square { graph.addEdge(from: next, to: vertices[i]) }
+                    }
+                }
+                return vertices
+            }
         }
 
-        func createCycleGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            // Bidirectional edges for undirected cycle
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-            graph.addEdge(from: d, to: a)
-            graph.addEdge(from: a, to: d)
-            return graph
+        @Test(arguments: SymmetricGraph.allCases)
+        func symmetricScores(fixture: SymmetricGraph) {
+            let (count, degree, betweenness, closeness) = fixture.scores
+            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String) where G.VertexDescriptor: Hashable {
+                let vertices = fixture.populate(&graph)
+                func verify(_ result: CentralityResult<G.VertexDescriptor>, _ expected: Double, _ measure: String) {
+                    let context = "\(backend), \(measure)"
+                    #expect(Set(result.values.keys) == Set(vertices), "\(context)")
+                    for (vertex, value) in result.values {
+                        #expect(abs(value - expected) < 1e-12, "\(context), \(vertex): \(value) expected \(expected)")
+                    }
+                }
+
+                verify(graph.centrality(using: .degree(normalized: false)), degree, "degree")
+                verify(graph.centrality(using: .degree()), degree > 0 ? 1 : 0, "normalized degree")
+                verify(graph.centrality(using: .betweenness(normalized: false)), betweenness, "betweenness")
+                let pairs = Double((count - 1) * (count - 2))
+                verify(graph.centrality(using: .betweenness()), count > 2 ? betweenness / pairs : 0, "normalized betweenness")
+                verify(graph.centrality(using: .closeness()), closeness, "closeness")
+                verify(graph.centrality(using: .pageRank()), count > 0 ? 1 / Double(count) : 0, "PageRank")
+                verify(graph.centrality(using: .eigenvector()), 1, "eigenvector")
+            }
+
+            var list = AdjacencyList()
+            check(&list, "list")
+            var matrix = AdjacencyMatrix()
+            check(&matrix, "matrix")
+            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+                var csr = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                check(&csr, "CSR")
+                var coo = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                check(&coo, "COO")
+            #endif
         }
 
         func createPathGraph() -> AdjacencyList {
@@ -71,19 +103,6 @@
         }
 
         // MARK: - Core Behavior (Degree)
-
-        @Test func degreeCentralityEmptyGraph() {
-            let graph = createEmptyGraph()
-            let result = graph.centrality(using: .degree())
-            #expect(result.values.isEmpty)
-        }
-
-        @Test func degreeCentralitySingleVertex() {
-            let graph = createSingleVertexGraph()
-            let result = graph.centrality(using: .degree())
-            let vertex = Array(graph.vertices())[0]
-            #expect(result.centrality(for: vertex) == 0.0)
-        }
 
         @Test func degreeCentralityStarGraph() {
             var graph = AdjacencyList()
@@ -182,31 +201,6 @@
 
         // MARK: - Core Behavior (PageRank)
 
-        @Test func pageRankEmptyGraph() {
-            let graph = createEmptyGraph()
-            let result = graph.centrality(using: .pageRank())
-            #expect(result.values.isEmpty)
-        }
-
-        @Test func pageRankSingleVertex() {
-            let graph = createSingleVertexGraph()
-            let result = graph.centrality(using: .pageRank())
-            let vertex = Array(graph.vertices())[0]
-            #expect(result.centrality(for: vertex) == 1.0)
-        }
-
-        @Test func pageRankCycleGraph() {
-            let graph = createCycleGraph()
-            let result = graph.centrality(using: .pageRank())
-
-            // In a cycle, all vertices should have similar PageRank
-            let values = Array(result.values.values)
-            let firstValue = values[0]
-            for value in values {
-                #expect(abs(Double(value) - Double(firstValue)) < 0.1)
-            }
-        }
-
         @Test func pageRankStarGraph() {
             var graph = AdjacencyList()
             let center = graph.addVertex()
@@ -221,52 +215,6 @@
 
             // Center should have higher PageRank due to incoming links
             #expect(result.centrality(for: center) > result.centrality(for: leaves[0]))
-        }
-
-        @Test func pageRankConvergence() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: a)
-
-            var iterations = 0
-            typealias Cases = PageRankCentrality<AdjacencyList>.EventCases
-            let algorithm = PageRankCentralityAlgorithm<AdjacencyList>(dampingFactor: 0.85, maxIterations: 100, tolerance: 1e-6)
-                .observing(Cases.iterationStarted) { iteration in
-                    iterations = iteration
-                }
-            _ = algorithm.centrality(in: graph, observation: nil)
-            #expect(iterations < 100)  // Should converge before max iterations
-        }
-
-        @Test func pageRankObservation() {
-            var startCount = 0
-            var endCount = 0
-
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: a)
-
-            typealias Cases = PageRankCentrality<AdjacencyList>.EventCases
-            let algorithm = PageRankCentralityAlgorithm<AdjacencyList>()
-                .observing(Cases.iterationStarted) { _ in startCount += 1 }
-                .observing(Cases.iterationFinished) { _ in endCount += 1 }
-            _ = algorithm.centrality(in: graph, observation: nil)
-
-            #expect(startCount > 0)
-            #expect(endCount > 0)
-            #expect(startCount == endCount)
         }
 
         @Test func pageRankSumProperty() {
@@ -306,19 +254,6 @@
         }
 
         // MARK: - Core Behavior (Betweenness)
-
-        @Test func betweennessEmptyGraph() {
-            let graph = createEmptyGraph()
-            let result = graph.centrality(using: .betweenness())
-            #expect(result.values.isEmpty)
-        }
-
-        @Test func betweennessSingleVertex() {
-            let graph = createSingleVertexGraph()
-            let result = graph.centrality(using: .betweenness())
-            let vertex = Array(graph.vertices())[0]
-            #expect(result.centrality(for: vertex) == 0.0)
-        }
 
         @Test func betweennessPathGraph() {
             let graph = createPathGraph()
@@ -466,19 +401,6 @@
 
         // MARK: - Core Behavior (Closeness)
 
-        @Test func closenessEmptyGraph() {
-            let graph = createEmptyGraph()
-            let result = graph.centrality(using: .closeness())
-            #expect(result.values.isEmpty)
-        }
-
-        @Test func closenessSingleVertex() {
-            let graph = createSingleVertexGraph()
-            let result = graph.centrality(using: .closeness())
-            let vertex = Array(graph.vertices())[0]
-            #expect(result.centrality(for: vertex) == 0.0)
-        }
-
         @Test func closenessStarGraph() {
             var graph = AdjacencyList()
             let center = graph.addVertex()
@@ -569,19 +491,6 @@
 
         // MARK: - Core Behavior (Eigenvector)
 
-        @Test func eigenvectorEmptyGraph() {
-            let graph = AdjacencyList()
-            let result = graph.centrality(using: .eigenvector())
-            #expect(result.values.isEmpty)
-        }
-
-        @Test func eigenvectorSingleVertex() {
-            var graph = AdjacencyList()
-            let vertex = graph.addVertex()
-            let result = graph.centrality(using: .eigenvector())
-            #expect(result.centrality(for: vertex) == 1.0)
-        }
-
         @Test(arguments: [2, 5, 100])
         func eigenvectorStarGraph(leafCount: Int) {
             var graph = AdjacencyList()
@@ -617,59 +526,6 @@
             let result = graph.centrality(using: algorithm)
             #expect(steps == 0)
             #expect(result.values == [a: 1, b: 1])
-        }
-
-        @Test func eigenvectorConvergence() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            let d = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-            graph.addEdge(from: d, to: a)
-            graph.addEdge(from: a, to: d)
-
-            var iterations = 0
-            typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
-            let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
-                .observing(Cases.iterationStarted) { iteration in
-                    iterations = iteration
-                }
-            _ = algorithm.centrality(in: graph, observation: nil)
-            #expect(iterations < 100)
-        }
-
-        @Test func eigenvectorObservation() {
-            var startCount = 0
-            var endCount = 0
-            var convergedCount = 0
-
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-
-            typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
-            let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>()
-                .observing(Cases.iterationStarted) { _ in startCount += 1 }
-                .observing(Cases.iterationFinished) { _ in endCount += 1 }
-                .observing(Cases.converged) { _ in convergedCount += 1 }
-            _ = algorithm.centrality(in: graph, observation: nil)
-
-            #expect(startCount > 0)
-            #expect(endCount > 0)
-            #expect(startCount == endCount)
-            // Convergence callback may or may not be called depending on tolerance
-            #expect(convergedCount >= 0)
         }
 
         // MARK: - Result Utilities
@@ -867,185 +723,65 @@
             #expect(compDist1 == compDist2)
         }
 
-        /// Exercises all three eigenvector-centrality events through an ordered observation chain.
-        ///
-        /// Graph: directed 3-cycle A→B→C→A. All vertices have identical incoming-edge weights,
-        /// so the power iteration converges after a single step (all centralities stay at 1.0).
-        /// `startIteration` fires once per power-iteration step; `endIteration` fires once per step;
-        /// `converge` fires exactly once when convergence is reached.
-        /// Both observation groups must see identical event counts.
-        @Test func eigenvectorComposedObservationsReceiveAllEvents() {
+        private enum Step: Equatable {
+            typealias Scores = [AdjacencyList.VertexDescriptor: Double]
+            case started(Int)
+            case finished(Int, Scores)
+            case converged(Int, Scores)
+        }
+
+        @Test(arguments: [SymmetricGraph.directedTriangle, .directedSquare, .square])
+        func uniformScoresConvergeInOneIteration(fixture: SymmetricGraph) {
             var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            // Directed 3-cycle: A→B→C→A — strongly connected, converges in 1 iteration
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
+            _ = fixture.populate(&graph)
 
-            var startIter1 = 0
-            var startIter2 = 0
-            var endIter1 = 0
-            var endIter2 = 0
-            var converge1 = 0
-            var converge2 = 0
+            do {
+                typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
+                var first: [Step] = []
+                var second: [Step] = []
+                let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
+                    .observing(Cases.iterationStarted) { first.append(.started($0)) }
+                    .observing(Cases.iterationFinished) { first.append(.finished($0.iteration, $0.values)) }
+                    .observing(Cases.converged) { first.append(.converged($0.iteration, $0.values)) }
+                    .observing(Cases.iterationStarted) { second.append(.started($0)) }
+                    .observing(Cases.iterationFinished) { second.append(.finished($0.iteration, $0.values)) }
+                    .observing(Cases.converged) { second.append(.converged($0.iteration, $0.values)) }
+                let scores = graph.centrality(using: algorithm).values
+                #expect(first == [.started(0), .finished(0, scores), .converged(0, scores)])
+                #expect(second == first)
+            }
 
+            do {
+                typealias Cases = PageRankCentrality<AdjacencyList>.EventCases
+                var first: [Step] = []
+                var second: [Step] = []
+                let algorithm = PageRankCentralityAlgorithm<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
+                    .observing(Cases.iterationStarted) { first.append(.started($0)) }
+                    .observing(Cases.iterationFinished) { first.append(.finished($0.iteration, $0.values)) }
+                    .observing(Cases.converged) { first.append(.converged($0.iteration, $0.values)) }
+                    .observing(Cases.iterationStarted) { second.append(.started($0)) }
+                    .observing(Cases.iterationFinished) { second.append(.finished($0.iteration, $0.values)) }
+                    .observing(Cases.converged) { second.append(.converged($0.iteration, $0.values)) }
+                let scores = graph.centrality(using: algorithm).values
+                #expect(first == [.started(0), .finished(0, scores), .converged(0, scores)])
+                #expect(second == first)
+            }
+        }
+
+        @Test func eigenvectorPathConvergesOverMultipleIterations() {
             typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
+            var starts: [Int] = []
+            var finishes: [Int] = []
+            var convergence: [Step] = []
             let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>()
-                .observing(Cases.iterationStarted) { _ in startIter1 += 1 }
-                .observing(Cases.iterationFinished) { _ in endIter1 += 1 }
-                .observing(Cases.converged) { _ in converge1 += 1 }
-                .observing(Cases.iterationStarted) { _ in startIter2 += 1 }
-                .observing(Cases.iterationFinished) { _ in endIter2 += 1 }
-                .observing(Cases.converged) { _ in converge2 += 1 }
-            _ = graph.centrality(using: algorithm)
-
-            #expect(startIter1 >= 1, "startIteration fires once per power-iteration step")
-            #expect(startIter2 >= 1)
-            #expect(endIter1 >= 1, "endIteration fires once per power-iteration step")
-            #expect(endIter2 >= 1)
-            #expect(converge1 == 1, "converge fires exactly once when convergence is reached")
-            #expect(converge2 == 1)
-            // startIteration and endIteration must fire the same number of times as each other
-            #expect(startIter1 == endIter1)
-            // Both ordered observation groups must see identical event counts.
-            #expect(startIter1 == startIter2)
-            #expect(endIter1 == endIter2)
-            #expect(converge1 == converge2)
-        }
-
-        /// Exercises all three PageRank events through an ordered observation chain.
-        ///
-        /// Graph: directed triangle A→B→C→A — converges quickly.
-        /// `startIteration` fires once per iteration step; `endIteration` fires once per step;
-        /// `converge` fires exactly once when convergence is reached.
-        /// Both observation groups must see identical event counts.
-        @Test func pageRankComposedObservationsReceiveAllEvents() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: a)
-
-            var startIter1 = 0
-            var startIter2 = 0
-            var endIter1 = 0
-            var endIter2 = 0
-            var converge1 = 0
-            var converge2 = 0
-
-            typealias Cases = PageRankCentrality<AdjacencyList>.EventCases
-            let algorithm = PageRankCentralityAlgorithm<AdjacencyList>()
-                .observing(Cases.iterationStarted) { _ in startIter1 += 1 }
-                .observing(Cases.iterationFinished) { _ in endIter1 += 1 }
-                .observing(Cases.converged) { _ in converge1 += 1 }
-                .observing(Cases.iterationStarted) { _ in startIter2 += 1 }
-                .observing(Cases.iterationFinished) { _ in endIter2 += 1 }
-                .observing(Cases.converged) { _ in converge2 += 1 }
-            _ = graph.centrality(using: algorithm)
-
-            #expect(startIter1 >= 1, "startIteration fires once per PageRank iteration")
-            #expect(startIter2 >= 1)
-            #expect(endIter1 >= 1, "endIteration fires once per PageRank iteration")
-            #expect(endIter2 >= 1)
-            #expect(converge1 == 1, "converge fires exactly once when PageRank converges")
-            #expect(converge2 == 1)
-            // startIteration and endIteration must fire the same number of times
-            #expect(startIter1 == endIter1)
-            // Both ordered observation groups must see identical event counts.
-            #expect(startIter1 == startIter2)
-            #expect(endIter1 == endIter2)
-            #expect(converge1 == converge2)
-        }
-
-        // MARK: - Edge Cases
-
-        @Test func completeGraphCentrality() {
-            let graph = createCompleteGraph()
-            let result = graph.centrality(using: .degree())
-
-            // In complete graph, all vertices should have same degree
-            let values = Array(result.values.values)
-            let firstValue = values[0]
-            for value in values {
-                #expect(abs(Double(value) - Double(firstValue)) < 0.001)
-            }
-        }
-
-        @Test func completeGraphAllMeasures() {
-            let graph = createCompleteGraph()  // K4 (4 vertices, complete graph)
-            let vertices = Array(graph.vertices())
-
-            // Degree: all should have degree 3 (K4 has degree 3 for each vertex)
-            let degreeResult = graph.centrality(using: .degree(normalized: false))
-            for vertex in vertices {
-                #expect(degreeResult.centrality(for: vertex) == 3.0)
-            }
-
-            // Betweenness: in complete graph, no vertex is on shortest path
-            // between others (all paths are direct), so all should be 0
-            let betweennessResult = graph.centrality(using: .betweenness(normalized: false))
-            for vertex in vertices {
-                #expect(betweennessResult.centrality(for: vertex) == 0.0)
-            }
-
-            // Closeness: all vertices should have same closeness (distance 1 to all others)
-            let closenessResult = graph.centrality(using: .closeness())
-            let firstCloseness = closenessResult.centrality(for: vertices[0])
-            for vertex in vertices {
-                let closeness = closenessResult.centrality(for: vertex)
-                #expect(abs(closeness - firstCloseness) < 0.001)
-            }
-
-            // PageRank: all should be approximately equal
-            let pagerankResult = graph.centrality(using: .pageRank())
-            let firstPR = pagerankResult.centrality(for: vertices[0])
-            for vertex in vertices {
-                let pr = pagerankResult.centrality(for: vertex)
-                #expect(abs(pr - firstPR) < 0.1)
-            }
-
-            // PageRank should sum to ~1.0
-            let pagerankSum = pagerankResult.values.values.reduce(0.0, +)
-            #expect(abs(pagerankSum - 1.0) < 0.01)
-        }
-
-        @Test func cycleGraphCentrality() {
-            let graph = createCycleGraph()
-            let result = graph.centrality(using: .degree())
-
-            // In cycle, all vertices should have same degree
-            let values = Array(result.values.values)
-            let firstValue = values[0]
-            for value in values {
-                #expect(abs(Double(value) - Double(firstValue)) < 0.001)
-            }
-        }
-
-        @Test func cycleGraphSymmetry() {
-            let graph = createCycleGraph()
-            let vertices = Array(graph.vertices())
-
-            // Degree: all should have degree 2
-            let degreeResult = graph.centrality(using: .degree(normalized: false))
-            for vertex in vertices {
-                #expect(degreeResult.centrality(for: vertex) == 2.0)
-            }
-
-            // PageRank: all should be approximately equal
-            let pagerankResult = graph.centrality(using: .pageRank())
-            let firstPR = pagerankResult.centrality(for: vertices[0])
-            for vertex in vertices {
-                let pr = pagerankResult.centrality(for: vertex)
-                #expect(abs(pr - firstPR) < 0.1)
-            }
-
-            // PageRank should sum to ~1.0
-            let sum = pagerankResult.values.values.reduce(0.0, +)
-            #expect(abs(sum - 1.0) < 0.01)
+                .observing(Cases.iterationStarted) { starts.append($0) }
+                .observing(Cases.iterationFinished) { finishes.append($0.iteration) }
+                .observing(Cases.converged) { convergence.append(.converged($0.iteration, $0.values)) }
+            let scores = algorithm.centrality(in: createPathGraph(), observation: nil).values
+            #expect(starts.count > 1)
+            #expect(starts == Array(0 ..< starts.count))
+            #expect(finishes == starts)
+            #expect(convergence == [.converged(starts.count - 1, scores)])
         }
 
         @Test func normalizationFormula() throws {
@@ -1089,28 +825,5 @@
             #expect(result.normalizedCentrality(for: b) == 0.0)
         }
 
-        @Test func twoVertexGraph() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-
-            // Degree: both should have degree 1
-            let degreeResult = graph.centrality(using: .degree(normalized: false))
-            #expect(degreeResult.centrality(for: a) == 1.0)
-            #expect(degreeResult.centrality(for: b) == 1.0)
-
-            // Betweenness: both should be 0 (no intermediate paths)
-            let betweennessResult = graph.centrality(using: .betweenness(normalized: false))
-            #expect(betweennessResult.centrality(for: a) == 0.0)
-            #expect(betweennessResult.centrality(for: b) == 0.0)
-
-            // Closeness: both should have same closeness
-            let closenessResult = graph.centrality(using: .closeness())
-            let closenessA = closenessResult.centrality(for: a)
-            let closenessB = closenessResult.centrality(for: b)
-            #expect(abs(closenessA - closenessB) < 0.001)
-        }
     }
 #endif
