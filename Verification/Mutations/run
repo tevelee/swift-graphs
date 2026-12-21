@@ -165,6 +165,13 @@ def classify(directory, name, tests, result, *, seeded=False):
     return sorted(expected[failed] for failed in failures)
 
 
+def build_command():
+    # Linux SwiftPM reads the index store during test discovery, even without XCTest.
+    index_flags = ["--disable-index-store"] if sys.platform == "darwin" else []
+    return ["swift", "build", *TEST_FLAGS, "--build-tests", *index_flags,
+            "-Xswiftc", "-gnone", "-Xswiftc", "-warnings-as-errors"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="save JSON results for comparison")
@@ -181,8 +188,7 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         package = Path(directory)
         instrument(package, faults)
-        subprocess.run(["swift", "build", *TEST_FLAGS, "--build-tests",
-                        "-Xswiftc", "-warnings-as-errors"], cwd=package, check=True)
+        subprocess.run(build_command(), cwd=package, check=True)
         run(package, "control", sorted({test for fault in faults for test in fault["tests"]}))
         if args.property_witnesses:
             listing = subprocess.check_output(["swift", "test", *TEST_FLAGS, "--skip-build", "list"],
