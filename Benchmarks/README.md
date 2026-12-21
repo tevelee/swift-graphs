@@ -347,9 +347,11 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 Compare wall time and allocations for the same case across revisions.
 The `cross` graph has 256 children of one root. Each child links to every
 earlier sibling, giving 32,640 cross edges. Those routes reach depth two.
-At limits one and two, none can improve a finished depth because the
-candidate is already at or beyond the limit. At limit ten, the search
-must check the previous depth. The observed cases count every cross edge.
+At limits one and two, the candidate is already at or beyond the limit.
+At limit ten, the configured limit alone cannot rule out reopening. The
+deepest visit is still at depth one, so no cross edge offers a shorter
+route. Compare the three limits to see whether a looser bound adds work.
+The observed cases count every cross edge.
 
 The `branches` graph has 2,048 three-edge paths from one root. DFS visits
 all paths before taking direct shortcuts to their middle vertices. At
