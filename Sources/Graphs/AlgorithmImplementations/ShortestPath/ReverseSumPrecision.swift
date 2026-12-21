@@ -9,10 +9,13 @@
     struct ReverseSumPrecision {
         @usableFromInline init() {}
         @usableFromInline var requiresForward = false
-        private var smallestBit = Int.max
-        private var largestSpacing = Int.min
+        @usableFromInline var smallestBit = Int.max
+        @usableFromInline var largestSpacing = Int.min
 
-        private mutating func accepts<T: BinaryFloatingPoint>(_ edge: T, total: Any) -> Bool {
+        // Keep both checks visible to the optimizer so concrete client searches
+        // can specialize the floating-point casts in the relaxation loop.
+        @inlinable
+        mutating func accepts<T: BinaryFloatingPoint>(_ edge: T, total: Any) -> Bool {
             guard let sum = total as? T, sum.isFinite else { return false }
             if edge > 0 {
                 smallestBit = min(smallestBit, Int(edge.exponent) - edge.significandWidth)
@@ -21,7 +24,7 @@
             return largestSpacing <= smallestBit
         }
 
-        @usableFromInline
+        @inlinable
         mutating func record<Weight>(_ value: Weight, total: Cost<Weight>) {
             guard !requiresForward else { return }
             guard case .finite(let sum) = total, let edge = value as? any BinaryFloatingPoint,
