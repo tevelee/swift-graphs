@@ -59,7 +59,7 @@ Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Ea
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
 
-Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. Incoming edges are indexed. Use `.value(\.minutes)` to read a field of an edge record. For signed data, see <doc:PropertiesAndPropertyMaps>.
+Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. `GraphFormatter` saves and restores the keys and records, as described in <doc:PropertiesAndPropertyMaps#Saving-Keys-and-Stored-Values>. Incoming edges are indexed. Use `.value(\.minutes)` to read a field of an edge record. For signed data, see <doc:PropertiesAndPropertyMaps>.
 
 ## When the graph owns the identifiers
 

@@ -35,6 +35,7 @@
     ///
     /// The DOT format is a plain text graph description language used by Graphviz.
     /// It supports both directed and undirected graphs with various attributes.
+    /// Values that the graph itself stores, such as the weights of a ``WeightedGraph``, are saved in a `value` attribute.
     ///
     /// Example usage:
     /// ```swift
@@ -101,6 +102,7 @@
             edgeValues: (G.EdgeDescriptor) -> [String: String]
         ) throws -> Data {
             var lines: [String] = []
+            let stored = StoredValues(of: graph)
 
             // Graph declaration
             let strictKeyword = strict ? "strict " : ""
@@ -130,6 +132,7 @@
             for vertex in graph.vertices() {
                 let id = vertexIdentifier(vertex)
                 var attributes = vertexValues(vertex)
+                if let value = stored.vertex?(vertex) { attributes[storedValueName] = serializedText(of: value) }
                 if let vertexStyle { attributes.merge(vertexStyle(vertex)) { _, value in value } }
 
                 if attributes.isEmpty {
@@ -151,6 +154,7 @@
                 let sourceId = vertexIdentifier(source)
                 let destinationId = vertexIdentifier(destination)
                 var attributes = edgeValues(edge)
+                if let value = stored.edge?(edge) { attributes[storedValueName] = serializedText(of: value) }
                 if let edgeStyle { attributes.merge(edgeStyle(edge)) { _, value in value } }
 
                 if attributes.isEmpty {
@@ -272,6 +276,29 @@
         }
     }
 
+    extension DOTFormat: KeyedDeserializationFormat {
+        /// Reconstructs a ``KeyedGraph`` from DOT text.
+        ///
+        /// Names become keys, and `value` attributes become the stored values. DOT stores text, so a value is readable when
+        /// its type is `LosslessStringConvertible` or is coded as its description. Use ``JSONFormat`` for structured values.
+        public func deserialize<Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
+            _ data: Data,
+            into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
+        ) throws {
+            guard let text = String(data: data, encoding: .utf8) else {
+                throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
+            }
+            let document = try DOTDocument(parsing: text)
+            let names = document.vertexNames
+            try graph.add(
+                vertices: zip(names, document.vertices).map { SerializedVertex(id: $0, value: $1[storedValueName]) },
+                edges: document.edges.map {
+                    SerializedEdge(source: names[$0.source], destination: names[$0.destination], value: $0.attributes[storedValueName])
+                }
+            )
+        }
+    }
+
     extension DOTFormat: PropertyDeserializationFormat where G: MutableGraph & MutablePropertyGraph {
         /// Reconstructs a graph and its properties from DOT text.
         ///
@@ -301,8 +328,18 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
-            let vertices = try NamedProperties(vertexProperties, domain: "vertex") { $0 as? any VertexProperty.Type }
-            let edges = try NamedProperties(edgeProperties, domain: "edge") { $0 as? any EdgeProperty.Type }
+            // A property with the name of the stored value would replace it in the attribute list.
+            let stored = StoredValues(of: graph)
+            let vertices = try NamedProperties(
+                vertexProperties,
+                domain: "vertex",
+                reservedName: stored.vertex == nil ? nil : storedValueName
+            ) { $0 as? any VertexProperty.Type }
+            let edges = try NamedProperties(
+                edgeProperties,
+                domain: "edge",
+                reservedName: stored.edge == nil ? nil : storedValueName
+            ) { $0 as? any EdgeProperty.Type }
             return try render(
                 graph,
                 vertexValues: { vertex in

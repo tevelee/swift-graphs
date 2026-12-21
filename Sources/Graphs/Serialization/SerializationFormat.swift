@@ -104,6 +104,28 @@
         }
     }
 
+    /// A protocol for formats that restore a ``KeyedGraph``, including its keys and the values it stores.
+    ///
+    /// Other graphs assign their own descriptors while reading. A keyed graph keeps the identifiers in the file as its keys,
+    /// so its key type has to be `LosslessStringConvertible`, with a description that equals its
+    /// ``SerializableDescriptor/serializedIdentifier``. `String` and `Int` are.
+    public protocol KeyedDeserializationFormat: SerializationFormat {
+        /// Reads a graph from `data`, adding its vertices and edges with their values into `graph`.
+        ///
+        /// A vertex that is already in the graph keeps its edges and takes the value in the file.
+        /// Nothing is read for a `Void` value, and a missing `Optional` value is `nil`.
+        ///
+        /// - Parameters:
+        ///   - data: The serialized representation to read.
+        ///   - graph: The graph to populate. Existing contents are preserved.
+        /// - Throws: ``SerializationError`` if the data is malformed, or if a key or value is missing or does not fit its type.
+        ///   `graph` is unchanged then.
+        func deserialize<Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
+            _ data: Data,
+            into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
+        ) throws
+    }
+
     /// A protocol for deserialization formats that restore the properties of vertices and edges.
     ///
     /// This is the inverse of ``PropertySerializationFormat``. Pass the same property types for reading as for writing.

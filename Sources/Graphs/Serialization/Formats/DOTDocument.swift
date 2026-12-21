@@ -17,6 +17,13 @@
         private(set) var vertices: [[String: SerializedValue]] = []
         private(set) var edges: [Edge] = []
 
+        /// The name of each vertex, in the order of ``vertices``.
+        var vertexNames: [String] {
+            var names = Array(repeating: "", count: vertices.count)
+            for (name, position) in positions { names[position] = name }
+            return names
+        }
+
         private var positions: [String: Int] = [:]
         private var isStrict = false
         private var isDirected = true
