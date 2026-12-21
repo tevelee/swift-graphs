@@ -27,6 +27,50 @@
             #expect(reduced.reachableVertices(from: "a") == ["a", "b"])
         }
 
+        private final class Arc: EdgeProtocol, Hashable {
+            let source: Int
+            let target: Int
+            var reads = 0
+
+            init(_ source: Int, _ target: Int) {
+                self.source = source
+                self.target = target
+            }
+
+            var destination: Int {
+                reads += 1
+                return target
+            }
+
+            static func == (lhs: Arc, rhs: Arc) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+        }
+
+        @Test func pathDestinationsAreReadOnlyDuringTheSort() throws {
+            let edges = (0 ..< 128).map { Arc($0, $0 + 1) }
+            let graph = InlineGraph(edges: edges)
+            for edge in edges { edge.reads = 0 }
+            let reduced = try #require(graph.transitiveReduction())
+            #expect(edges.allSatisfy { $0.reads == 1 })
+            #expect(Array(reduced.edges()) == edges)
+        }
+
+        @Test func interleavedParallelGroupsKeepOnlyTheFirstEssentialDescriptors() throws {
+            let first = Arc(0, 1)
+            let second = Arc(0, 2)
+            let redundant = Arc(0, 3)
+            let onward = Arc(1, 3)
+            let graph = InlineGraph(edges: [
+                redundant, second, first, Arc(0, 1), Arc(0, 2), redundant, first, second, Arc(0, 3), onward,
+            ])
+            let expected = [second, first, first, second, onward]
+            let reduced = try #require(graph.transitiveReduction())
+            #expect(Array(reduced.edges()) == expected)
+            let prioritized = graph.topologicalSort(using: .kahn().prioritizing(by: >))
+            let cached = try #require(prioritized.transitiveReduction(in: graph))
+            #expect(Array(cached.edges()) == expected)
+        }
+
         @Test func cyclicGraphsHaveNoUniqueReduction() {
             #expect(InlineGraph(edges: [("a", "b"), ("b", "a")]).transitiveReduction() == nil)
         }
