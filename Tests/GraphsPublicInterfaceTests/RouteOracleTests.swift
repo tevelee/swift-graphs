@@ -84,7 +84,9 @@
             }
             visit(0, 1, 0, 0, 0)
             let routes = graph.agentSchedules(for: [(0, 1), (1, 0)], using: .conflictBasedSearch(maximumSteps: 3))
-            #expect(routes?.reduce(0) { $0 + $1.count - 1 } == best, "mask \(mask)")
+            // Swift 6.0 intermittently exceeds its type-checking limit when #expect contains this sum.
+            let total = routes?.reduce(0) { (sum: Int, route: [Int]) in sum + route.count - 1 }
+            #expect(total == best, "mask \(mask)")
         }
     }
 #endif

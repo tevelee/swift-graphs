@@ -3,8 +3,13 @@ name: Release Drafter
 on:
   push:
     branches: [main]
+  # On a PR, the action only dry-runs, and it fails if the PR merges before it
+  # reads the merge ref. Run it only when the configuration changes.
   pull_request:
     types: [opened, reopened, synchronize]
+    paths:
+      - ".github/release-drafter.yml"
+      - ".github/workflows/release-drafter.yml"
 
 permissions:
   contents: write
