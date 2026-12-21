@@ -10,7 +10,7 @@
             to destination: Vertex,
             meetingVertex: Vertex,
             fwdPred: [Vertex: CHEdge],
-            bwdPred: [Vertex: CHEdge]
+            bwdPred: [Vertex: CHEdge]?
         ) -> Path<Vertex, Edge>? {
             var edges: [Int] = []
 
@@ -18,28 +18,36 @@
             buildForwardEdges(to: meetingVertex, from: source, pred: fwdPred, into: &edges)
             guard !input.cancellation.hasRunOut else { return nil }
 
-            // Backward half: meetingVertex → destination
-            buildBackwardEdges(from: meetingVertex, to: destination, pred: bwdPred, into: &edges)
-            guard !input.cancellation.hasRunOut else { return nil }
+            // Only the two upward searches can overlap inside unpacked shortcuts.
+            // Forward-only queries follow original arcs with strict improvements.
+            var positions: [Vertex: Int]?
+            if let bwdPred {
+                buildBackwardEdges(from: meetingVertex, to: destination, pred: bwdPred, into: &edges)
+                guard !input.cancellation.hasRunOut else { return nil }
+                positions = Dictionary(minimumCapacity: edges.count + 1)
+                positions?[source] = 0
+            }
 
-            // The two upward searches can overlap inside unpacked shortcuts.
-            // Any loop on a shortest nonnegative route has zero cost.
             var vertices = [source]
-            var positions = [source: 0]
+            vertices.reserveCapacity(edges.count + 1)
             var route: [Edge] = []
+            route.reserveCapacity(edges.count)
             for offset in edges {
                 guard !input.cancellation.hasRunOut else { return nil }
                 let arc = input.arcs[offset]
                 guard arc.source == vertices.last, !input.cancellation.hasRunOut else { return nil }
                 let next = arc.target
-                if let index = positions[next] {
+                if let index = positions?.updateValue(vertices.count, forKey: next) {
+                    guard !input.cancellation.hasRunOut else { return nil }
+                    // Erase the zero-cost loop and retain the first occurrence.
+                    positions?[next] = index
                     while route.count > index {
                         guard !input.cancellation.hasRunOut else { return nil }
-                        positions[vertices.removeLast()] = nil
+                        let removed = vertices.removeLast()
+                        positions?[removed] = nil
                         route.removeLast()
                     }
                 } else {
-                    positions[next] = vertices.count
                     vertices.append(next)
                     route.append(arc.edge)
                 }

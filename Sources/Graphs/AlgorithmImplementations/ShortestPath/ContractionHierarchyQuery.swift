@@ -53,7 +53,7 @@
                 to: destination,
                 meetingVertex: meeting.vertex,
                 fwdPred: forward ?? [:],
-                bwdPred: backward ?? [:]
+                bwdPred: backward
             )
         }
 
@@ -93,6 +93,8 @@
             // When costs must be added in travel order there is no second
             // frontier or meeting to track. The first minimum at the goal wins.
             if forwardOnly {
+                // Nil tells path reconstruction there is no backward half to unpack.
+                backward = nil
                 while !input.cancellation.hasRunOut, let item = queue.popMin() {
                     guard !input.cancellation.hasRunOut else { return nil }
                     if item.vertex == destination {
