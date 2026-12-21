@@ -1,6 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SERIALIZATION
     import Foundation
 
+    /// Only native strings may bypass custom Codable implementations and Foundation bridging.
+    func isJSONString(_ type: Any.Type) -> Bool {
+        if type is String.Type { return true }
+        return type is String?.Type
+    }
+
     /// A property value as a file stores it.
     enum SerializedValue {
         /// A value in a format without types, such as GraphML or DOT.
@@ -14,6 +20,12 @@
         ///   and ``SerializationError/invalidFormat(_:)`` when the stored value does not fit it.
         func value<Property: GraphProperty>(of property: Property.Type) throws -> Property.Value {
             if case .text(let text) = self, let value = Self.parse(text, as: Property.Value.self) { return value }
+            // JSONSerialization already unescaped the string. Leave null and type mismatches to JSONDecoder.
+            if case .json(let object) = self, isJSONString(Property.Value.self),
+                let value = object as? Property.Value
+            {
+                return value
+            }
             guard let type = Property.Value.self as? any Decodable.Type else {
                 throw SerializationError.unsupportedPropertyType("\(property)")
             }

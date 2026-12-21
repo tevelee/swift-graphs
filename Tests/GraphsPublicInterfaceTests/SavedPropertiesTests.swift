@@ -88,6 +88,29 @@
         private let expectedVertices = ["Budapest, no note", "Vienna, via \"Győr\""]
         private let expectedEdges = ["Budapest → Vienna: 243.5"]
 
+        @Test func jsonStringsPreserveEscapesAndDistinguishNullFromMissing() throws {
+            enum Caption: VertexProperty { static let defaultValue: String? = "missing" }
+            let saved = #"""
+                {"vertices":[
+                  {"id":"a","properties":{"Caption":"null"}},
+                  {"id":"b","properties":{"Caption":null}},
+                  {"id":"c","properties":{}},
+                  {"id":"d","properties":{"Caption":"\u0000\n\"\\🍏"}},
+                  {"id":"e","properties":{"Caption":""}}
+                ]}
+                """#
+            let formatter = GraphFormatter()
+            var graph = AdjacencyList()
+            try formatter.read(saved, using: .json(), into: &graph, vertexProperties: [Caption.self])
+            let expected: [String?] = ["null", nil, "missing", "\0\n\"\\🍏", ""]
+            #expect(graph.vertices().map { graph[$0][Caption.self] } == expected)
+
+            let output = try formatter.string(from: graph, using: .json(), vertexProperties: [Caption.self])
+            var copy = AdjacencyList()
+            try formatter.read(output, using: .json(), into: &copy, vertexProperties: [Caption.self])
+            #expect(copy.vertices().map { copy[$0][Caption.self] } == expected)
+        }
+
         @Test func jsonRestoresProperties() throws {
             let saved = try GraphFormatter().string(
                 from: cities(),
@@ -413,8 +436,10 @@
                     return "\(error)"
                 }
             }
-            let text = #"{"vertices": [{"id": "a", "properties": {"Large": "many", "Opaque": 1, "Flag": 1}}]}"#
+            let text = #"{"vertices": [{"id": "a", "properties": {"Large": "many", "Opaque": 1, "Flag": 1, "City": false, "Note": 7}}]}"#
             #expect(message(text, Large.self)?.contains("Large") == true)
+            #expect(message(text, City.self)?.contains("City") == true)
+            #expect(message(text, Note.self)?.contains("Note") == true)
             #expect(message(text, Flag.self)?.contains("Flag") == true)
             #expect(message(text, Opaque.self) == "Property type 'Opaque' is not Codable")
 
