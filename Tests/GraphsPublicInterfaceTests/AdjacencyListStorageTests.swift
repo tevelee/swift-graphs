@@ -2,6 +2,39 @@ import Graphs
 import Testing
 
 struct AdjacencyListStorageTests {
+    private struct Stops: VertexStorage {
+        var ids: Set<Int> = []
+        var next = 0
+        var vertexCount: Int { ids.count }
+        func vertices() -> Set<Int> { ids }
+        func contains(_ vertex: Int) -> Bool { ids.contains(vertex) }
+        mutating func addVertex() -> Int {
+            ids.insert(next)
+            defer { next += 1 }
+            return next
+        }
+        mutating func remove(vertex: Int) { ids.remove(vertex) }
+    }
+
+    private enum Name: VertexProperty { static let defaultValue = "" }
+    private enum Minutes: EdgeProperty { static let defaultValue = 1 }
+
+    @Test func pairedStoresInferPropertyMapsAndKeepExistingEdges() {
+        var stops = Stops()
+        let a = stops.addVertex()
+        let b = stops.addVertex()
+        var edges = OrderedEdgeStorage<Int>()
+        let edge = edges.addEdge(from: a, to: b)
+        var routes = StorageBackedAdjacencyList(vertexStorage: stops, edgeStorage: edges)
+        routes[a][Name.self] = "Home"
+        routes[edge][Minutes.self] = 4
+        let saved: AdjacencyListWithStores<Stops, OrderedEdgeStorage<Int>> = routes
+        #expect(saved[a][Name.self] == "Home")
+        #expect(saved[b][Name.self].isEmpty)
+        #expect(saved[edge][Minutes.self] == 4)
+        #expect(saved.destination(of: edge) == b)
+    }
+
     @Test func aNamedRouteUsesTheSelectedStoresDescriptors() throws {
         typealias Roads = AdjacencyList
         func route(in roads: Roads, from a: Roads.Vertex, to b: Roads.Vertex) -> Roads.Path? {

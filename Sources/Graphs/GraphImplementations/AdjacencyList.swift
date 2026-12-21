@@ -45,6 +45,14 @@ public struct StorageBackedAdjacencyList<
     }
 }
 
+/// An adjacency list with caller-selected stores and dictionary property maps
+/// keyed by each store's descriptors.
+public typealias AdjacencyListWithStores<Vertices: VertexStorage, Edges: EdgeStorage<Vertices.Vertex>> = StorageBackedAdjacencyList<
+    Vertices, Edges,
+    DictionaryPropertyMap<Vertices.Vertex, VertexPropertyValues>,
+    DictionaryPropertyMap<Edges.Edge, EdgePropertyValues>
+>
+
 /// An adjacency list with caller-selected edge storage, ordered vertices and
 /// dictionary property maps keyed by the corresponding descriptors.
 public typealias AdjacencyListWithEdges<Store: EdgeStorage<OrderedVertexStorage.Vertex>> = StorageBackedAdjacencyList<
@@ -79,8 +87,21 @@ where
     /// - Parameter edgeStorage: The edge storage to use.
     @inlinable
     public init(edgeStorage: EdgeStore) {
+        self.init(vertexStorage: .ordered(), edgeStorage: edgeStorage)
+    }
+}
+
+extension StorageBackedAdjacencyList
+where
+    VertexPropertyStore == DictionaryPropertyMap<VertexStore.Vertex, VertexPropertyValues>,
+    EdgePropertyStore == DictionaryPropertyMap<EdgeStore.Edge, EdgePropertyValues>
+{
+    /// Uses the supplied stores and starts with empty dictionary property maps.
+    /// Every endpoint in the edge store must be present in the vertex store.
+    @inlinable
+    public init(vertexStorage: VertexStore, edgeStorage: EdgeStore) {
         self.init(
-            vertexStorage: OrderedVertexStorage(),
+            vertexStorage: vertexStorage,
             edgeStorage: edgeStorage,
             vertexPropertyStorage: .init(defaultValue: .init()),
             edgePropertyStorage: .init(defaultValue: .init())

@@ -345,22 +345,13 @@ let path = graph.shortestPath(from: a, to: b, using: BidirectionalDijkstra(weigh
 ### Custom Graph with Custom Storage
 
 ```swift
-// Custom sparse graph using database storage
-typealias DatabaseGraph = StorageBackedAdjacencyList<
-    DatabaseVertexStorage,           // Custom vertex storage
-    OrderedEdgeStorage<UUID>,         // Standard edge storage (but with UUIDs)
-    DictionaryPropertyMap<UUID, VertexPropertyValues>,
-    DictionaryPropertyMap<Int, EdgePropertyValues>
->
+typealias DatabaseGraph = AdjacencyListWithStores<DatabaseVertexStorage, OrderedEdgeStorage<UUID>>
 
 let graph = DatabaseGraph(
     vertexStorage: DatabaseVertexStorage(database: myDB),
-    edgeStorage: OrderedEdgeStorage<UUID>(),
-    vertexPropertyStorage: DictionaryPropertyMap(defaultValue: .init()),
-    edgePropertyStorage: DictionaryPropertyMap(defaultValue: .init())
+    edgeStorage: .ordered()
 )
 
-// Works with all algorithms!
 let path = graph.shortestPath(from: uuid1, to: uuid2, using: .dijkstra(weight: .unit))
 ```
 
