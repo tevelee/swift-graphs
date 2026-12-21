@@ -126,6 +126,7 @@
                 }
 
                 // Deliver events as the row arrives, so interruption never pulls its suffix.
+                guard !cancellation.hasRunOut else { return }
                 let start = arcs.count
                 var edges = graph.outgoingEdges(of: vertex).makeIterator()
                 while !cancellation.hasRunOut, let edge = edges.next() {
@@ -167,12 +168,13 @@
             enqueues[source] = (true, 1)
 
             let rows = listing ?? Listing()
+            rows.ranges.reserveCapacity(vertexCount)
             var hasNegativeCycle = false
             while !cancellation.hasRunOut, let vertex = queue.popFirst() {
                 enqueues[vertex].pending = false
                 guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
-                guard !cancellation.hasRunOut, var start = labels.distance(to: vertex) else { break }
+                guard !cancellation.hasRunOut, var start = labels.distance(to: vertex), !cancellation.hasRunOut else { break }
 
                 rows.examine(from: vertex, in: graph, cancellation: cancellation) { edge, destination in
                     observation?.receive(.edgeExamined(edge))
