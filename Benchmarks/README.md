@@ -217,6 +217,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
 | `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, contraction hierarchies, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
+| `Communities.swift`     | Community detection                 | Louvain, link strengths and move observation |
 | `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
 | `GraphML.swift` | GraphML import | Structure and property reads with unused keys |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
@@ -740,6 +741,28 @@ Timing excludes graph construction, cache creation and warm-cache priming.
 Compare `cold` with `uncached` for the cost of the whole batch including the
 first two searches. The `warm` case measures lookups only. With `lru-1`,
 each switch evicts the source needed next.
+
+### Louvain community detection
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Communities/Louvain/.*'
+```
+
+These undirected graphs have 4,096 vertices except for the complete graph,
+which has 320. Compare the isolates with the hub to measure the cost of
+returning many singleton communities versus one large group. The path and
+the ring with eight parallel links per step both produce consecutive pairs
+in the supplied vertex order. The complete graph exercises dense rows.
+
+Three cases use the same 512 disjoint cliques of eight vertices. Compare
+`cliques` with `weightedCliques` to measure weighted scoring at unit strength
+and with `observedCliques` to measure counting vertex moves. Each clique
+forms one community, so the expected modularity is 1 − 1/512.
+
+Wall time and allocation counts cover detection and result construction.
+Fixture setup and checks of modularity, ordered groups, the membership index
+and the observed move count run outside the measured interval.
 
 ### IDA* search contours
 
