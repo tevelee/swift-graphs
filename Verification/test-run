@@ -7,18 +7,34 @@ mkdir "$fixture/Verification" "$fixture/Fuzzing"
 cp "$(dirname "$0")/run" "$fixture/Verification/"
 cp "$(dirname "$0")/verify" "$fixture/launcher"
 cd "$fixture"
-unset GRAPHS_PROPERTY_TESTS
+unset GRAPHS_PROPERTY_TESTS PROPERTY_ITERATIONS TEST_RESULT
 export PATH="$fixture:$PATH"
 for command in swift Verification/verify Fuzzing/run; do
     cat > "$command" <<'STUB'
 #!/bin/sh
 if [ -n "${GRAPHS_PROPERTY_TESTS:-}" ]; then printf 'GRAPHS_PROPERTY_TESTS=%s ' "$GRAPHS_PROPERTY_TESTS"; fi
+if [ "$1" = test ]; then
+    [ "$2" = --xunit-output ] || exit 11
+    case "${TEST_RESULT:-pass}" in
+        empty) echo '<testsuite/>' > "$3" ;;
+        fail) exit 12 ;;
+        pass) echo '<testcase name="example"/>' > "${3%.xml}-swift-testing.xml" ;;
+    esac
+    shift 3
+    set -- test "$@"
+    printf 'PROPERTY_ITERATIONS=%s ' "$PROPERTY_ITERATIONS"
+fi
 echo "$(basename "$0") $*"
 STUB
     chmod +x "$command"
 done
-test "$(Verification/run --profile quick)" = "GRAPHS_PROPERTY_TESTS=1 swift test -Xswiftc -warnings-as-errors --enable-all-traits --filter GraphsPropertyTests
+test "$(Verification/run --profile quick)" = "GRAPHS_PROPERTY_TESTS=only swift build --product GraphsPackageTests -Xswiftc -warnings-as-errors --enable-all-traits
+GRAPHS_PROPERTY_TESTS=only PROPERTY_ITERATIONS=8 swift test --skip-build -Xswiftc -warnings-as-errors --enable-all-traits --filter GraphsPropertyTests
 verify --profile quick"
+test "$(PROPERTY_ITERATIONS=17 Verification/run --runner properties --profile ci --only shortest-paths | tail -1)" = "GRAPHS_PROPERTY_TESTS=only PROPERTY_ITERATIONS=17 swift test --skip-build -Xswiftc -warnings-as-errors --enable-all-traits --filter GraphsPropertyTests.*(GraphChecksTests|ShortestPathProperties|PathEnumerationProperties|DistanceCertificates|ExhaustivePathChecks)"
+if TEST_RESULT=empty Verification/run --profile quick >output 2>error; then exit 1; fi
+grep -q 'No graph property tests ran' error
+if TEST_RESULT=fail Verification/run --profile quick >output; then exit 1; else test "$?" = 12; fi
 test "$(Verification/run --replay 'cases/a b.json')" = "verify --replay cases/a b.json"
 test "$(Verification/run --runner fuzz FuzzReaders --replay seed)" = "run FuzzReaders --replay seed"
 test "$(Verification/run --profile ci --only shortest-paths | tail -1)" = "verify --profile ci --only path --only paths --only distance"

@@ -100,7 +100,11 @@ if generatingDocs {
     )
 }
 
-if ProcessInfo.processInfo.environment["GRAPHS_PROPERTY_TESTS"] == "1" {
+let propertyTests = ProcessInfo.processInfo.environment["GRAPHS_PROPERTY_TESTS"]
+if propertyTests == "only" {
+    package.targets.removeAll { $0.type == .test }
+}
+if propertyTests == "1" || propertyTests == "only" {
     package.dependencies.append(
         .package(url: "https://github.com/x-sheep/swift-property-based.git", from: "2.1.0")
     )
