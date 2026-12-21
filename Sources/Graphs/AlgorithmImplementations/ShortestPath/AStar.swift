@@ -235,6 +235,7 @@
                 let priority = calculateTotalCost(cost, estimate)
                 guard !configuration.cancellation.hasRunOut else { return }
                 openPriorities[vertex] = priority
+                guard !configuration.cancellation.hasRunOut else { return }
                 queue.insert(.init(vertex: vertex, totalCost: priority))
             }
 
@@ -270,9 +271,11 @@
                 guard configuration.expansions.take() else { return nil }
                 let cancellation = configuration.cancellation
                 while !cancellation.hasRunOut, let popped = queue.popMin() {
+                    // Heap comparisons and vertex hashing can both run caller code.
+                    guard !cancellation.hasRunOut else { return nil }
                     // Closed vertices and superseded offers have no matching priority.
                     guard let index = openPriorities.index(forKey: popped.vertex),
-                        openPriorities[index].value == popped.totalCost
+                        !cancellation.hasRunOut, openPriorities[index].value == popped.totalCost
                     else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     openPriorities.remove(at: index)
