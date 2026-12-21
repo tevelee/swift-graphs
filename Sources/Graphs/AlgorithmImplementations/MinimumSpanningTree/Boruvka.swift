@@ -63,8 +63,7 @@
                     guard let current else { return true }
                     let a = allEdges[index]
                     let b = allEdges[current]
-                    if a.weight == b.weight { return tieBreak?(a.edge, b.edge) ?? false }
-                    return a.weight < b.weight
+                    return cancellation.prefersSpanningEdge(a.edge, weight: a.weight, over: b.edge, weight: b.weight, breakingTiesBy: tieBreak)
                 }
                 for (index, item) in allEdges.enumerated() {
                     guard !cancellation.hasRunOut else { break rounds }
@@ -93,6 +92,7 @@
                     components.forest.joinRoots(source, destination)
                     mstEdges.append(item.edge)
                     totalWeight += item.weight
+                    guard !cancellation.hasRunOut else { break rounds }
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))
                     guard !cancellation.hasRunOut else { break rounds }
                     observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
