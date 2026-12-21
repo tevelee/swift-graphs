@@ -231,8 +231,7 @@
         public mutating func move(vertex: VertexDescriptor, to newPartition: BipartitePartition) {
             guard let partition = vertexPartitions[vertex], partition != newPartition else { return }
             // Every neighbor is in the new partition, so each incident edge would join one partition.
-            let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
-            for edge in incident { remove(edge: edge) }
+            edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
             vertexPartitions[vertex] = newPartition
         }
 
@@ -245,9 +244,7 @@
         #if swift(>=6.2)
             @inlinable
             public mutating func remove(vertex: consuming VertexDescriptor) {
-                // Remove all edges connected to this vertex
-                let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
-                for edge in incident { remove(edge: edge) }
+                edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
                 edgeStorage.removeIsolatedVertex(vertex)
 
                 vertexPartitions.removeValue(forKey: vertex)
@@ -257,9 +254,7 @@
         #else
             @inlinable
             public mutating func remove(vertex: VertexDescriptor) {
-                // Remove all edges connected to this vertex
-                let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
-                for edge in incident { remove(edge: edge) }
+                edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
                 edgeStorage.removeIsolatedVertex(vertex)
 
                 vertexPartitions.removeValue(forKey: vertex)
