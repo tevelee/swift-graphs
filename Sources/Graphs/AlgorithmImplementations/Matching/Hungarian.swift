@@ -88,6 +88,7 @@
                 guard !search.cancellation.hasRunOut else { break }
                 search.match(person, observation: observation)
             }
+            guard !search.cancellation.hasRunOut else { return .empty }
             return MatchingResult(pairs: search.pairs, left: search.left, in: graph)
         }
     }

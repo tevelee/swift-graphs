@@ -124,15 +124,26 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 }
 
 extension MatchingResult {
+    @usableFromInline
+    static var empty: Self { .init(pairs: [], left: [], right: []) }
+
     /// Creates the result of matching the given pairs of left and right vertices.
     @usableFromInline
     init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: some Sequence<Vertex>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
-        let left = Set(left)
-        let right = Set(graph.rightPartition())
-        // Cancellation can truncate either partition after pairs were selected.
-        // Discard those pairs before checking membership in the captured vertex set.
-        self.init(pairs: graph.hasRunOut ? [] : pairs, left: left, right: right)
+        let cancellation = GraphCancellation(Graph.self)
+        guard cancellation.enabled else {
+            self.init(pairs: pairs, left: Set(left), right: Set(graph.rightPartition()))
+            return
+        }
+        // Hashing a vertex can cancel even when the partition is already buffered.
+        guard let left = try? Self.distinctVertices(left, cancellation: cancellation),
+            let right = try? Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
+        else {
+            self = .empty
+            return
+        }
+        self.init(pairs: pairs, left: left, right: right)
     }
 
     private init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
