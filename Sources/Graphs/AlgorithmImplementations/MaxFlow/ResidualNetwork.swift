@@ -166,7 +166,7 @@
         func depthFirstParents(discovered: (Edge, Flow, Vertex, Int) -> Void) -> [Int] {
             var parent = Array(repeating: -1, count: vertices.count)
             parent[source] = -2
-            var stack = [(vertex: source, next: offsets[source])]
+            var stack: [(vertex: Int, next: Int)] = [(source, offsets[source])]
             while let frame = stack.last, frame.vertex != sink, !cancellation.hasRunOut {
                 guard frame.next < offsets[frame.vertex + 1] else {
                     stack.removeLast()
