@@ -18,7 +18,7 @@
         )
         print(dependents?["Core"]?.sorted() ?? [])  // ["App", "Core", "Network", "UI"]
 
-        var ready = DictionaryPropertyMap<String, Int>(defaultValue: 0)
+        var ready = dag.makeVertexMap(default: 0)
         ready["Core"] = 5
         let complete = dag.propagate(
             storingIn: &ready,

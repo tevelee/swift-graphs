@@ -11,43 +11,31 @@
         static let defaultValue = "Unnamed street"
     }
 
-    extension EdgePropertyValues {
-        var name: String {
-            get { self[Name.self] }
-            set { self[Name.self] = newValue }
-        }
-
-        var minutes: UInt {
-            get { self[Minutes.self] }
-            set { self[Minutes.self] = newValue }
-        }
-    }
-
     var streets = AdjacencyList()
     let home = streets.addVertex()
     let park = streets.addVertex()
     let school = streets.addVertex()
 
     streets.addEdge(from: home, to: school) {
-        $0.name = "High Street"
-        $0.minutes = 8
+        $0[Name.self] = "High Street"
+        $0[Minutes.self] = 8
     }
     streets.addEdge(from: home, to: park) {
-        $0.name = "Oak Lane"
-        $0.minutes = 3
+        $0[Name.self] = "Oak Lane"
+        $0[Minutes.self] = 3
     }
-    streets.addEdge(from: park, to: school) { $0.name = "Park Walk" }
+    streets.addEdge(from: park, to: school) { $0[Name.self] = "Park Walk" }
 
-    let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
+    let route = streets.shortestPath(from: home, to: school, weight: .property(Minutes.self))
     if let route {
-        let names = route.edges.map(streets.edgeMap(of: \.name))
-        let minutes = route.total(using: streets.edgeMap(of: \.minutes))
+        let names = route.edges.map(streets.edgeMap(of: Name.self))
+        let minutes = route.total(using: streets.edgeMap(of: Minutes.self))
         print(names.joined(separator: " → "))  // Oak Lane → Park Walk
         print(minutes)  // 4
     }
     // snippet.hide
-    precondition(route?.total(using: streets.edgeMap(of: \.minutes)) == 4)
-    precondition(route?.edges.map(streets.edgeMap(of: \.name)) == ["Oak Lane", "Park Walk"])
+    precondition(route?.total(using: streets.edgeMap(of: Minutes.self)) == 4)
+    precondition(route?.edges.map(streets.edgeMap(of: Name.self)) == ["Oak Lane", "Park Walk"])
     precondition(route?.edges.map { streets[$0][Name.self] } == ["Oak Lane", "Park Walk"])
     precondition(route?.edges.map { streets[$0][Minutes.self] } == [3, 1])
 #endif

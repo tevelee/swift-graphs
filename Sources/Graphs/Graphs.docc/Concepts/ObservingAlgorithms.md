@@ -133,7 +133,7 @@ let result = graph.traverse(
 A caller can also configure a search after attaching an observer. The returned search keeps the handler and the original search can still be reused with its original policy.
 
 ```swift
-let observed = BFSSearch<AdjacencyList>()
+let observed = graph.searchStrategy(.bfs())
     .observing(.vertexDiscovered) { print($0) }
 let restricted = observed.configuring { search in
     search.allowing { _, to in to != blockedVertex }
@@ -147,6 +147,8 @@ semantics. Evaluation stops at the first `false` result.
 ### Reusing endpoint policies
 
 Use `.allowing` or `.disallowing` with a closure that receives the current vertex and proposed destination. A rejected step leaves other routes to the same destination available. The initial source can still be visited even when it is excluded as a destination.
+
+When you save a strategy in a local variable, `roads.searchStrategy(.bfs())` lets Swift infer the graph type. You can reuse the strategy for traversal and shortest paths. Each call starts its own search.
 
 Run `swift run SearchLimits` to apply the same road closure to three searches. The weighted example uses the Pathfinding trait.
 

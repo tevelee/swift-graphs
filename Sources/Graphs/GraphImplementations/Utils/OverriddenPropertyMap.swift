@@ -38,6 +38,6 @@ extension PropertyMap where Key: Hashable {
     /// A missing key falls back to this map. A present key with a nil value overrides it with nil.
     @inlinable
     public func overriding(_ overrides: [Key: Value]) -> some PropertyMap<Key, Value> {
-        overriding(SparsePropertyMap(overrides))
+        overriding(overrides.propertyMap)
     }
 }
