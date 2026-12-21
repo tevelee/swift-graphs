@@ -37,6 +37,22 @@ func route(in roads: Routes, from start: Routes.Vertex, to end: Routes.Vertex) -
 }
 ```
 
+### Choosing stores at construction
+
+Use `with` when you already have a store or want to compose one. Swift
+infers the vertex descriptor and both property maps. The following two lists
+have the same type.
+
+```swift
+let rows = AdjacencyList.CSR.Indexed()
+let other: Routes = AdjacencyList.with(edges: .indexed(.csr()))
+```
+
+Use `AdjacencyList.with(vertices: stops)` to keep indexed ordered edges
+with a custom vertex store. Pass both stores to `AdjacencyList.with(vertices: stops, edges: links)`
+when loading an existing graph. Every endpoint in `links` must belong to `stops`.
+Name that combination with `AdjacencyListWithStores<StopStore, LinkStore>`.
+
 For a custom edge store, use ``AdjacencyListWithEdges``. The property maps
 use the corresponding vertex and edge descriptors as keys.
 
@@ -144,7 +160,7 @@ precondition(roads.incomingEdges(of: "Harbor").first == road)
 A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
 
 ```swift
-var graph = AdjacencyListWithEdges(edgeStorage: ArrayEdgeStore().cacheInOutEdges())
+var graph = AdjacencyList.with(edges: .indexed(ArrayEdgeStore()))
 let a = graph.addVertex()
 let b = graph.addVertex()
 graph.addEdge(from: a, to: b)

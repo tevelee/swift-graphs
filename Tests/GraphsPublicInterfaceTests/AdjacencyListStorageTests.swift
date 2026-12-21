@@ -35,6 +35,21 @@ struct AdjacencyListStorageTests {
         #expect(saved.destination(of: edge) == b)
     }
 
+    @Test func factoriesInferBothDefaultAndCustomVertexTypes() {
+        let ordered: AdjacencyList = .with(edges: .indexed(.ordered()))
+        #expect(ordered.edgeCount == 0)
+        var stops = Stops()
+        let a = stops.addVertex()
+        var routes = AdjacencyList.with(vertices: stops)
+        let b: Int = routes.addVertex()
+        routes.addEdge(from: a, to: b)
+        #expect(routes.inDegree(of: b) == 1)
+        var simple = AdjacencyList.with(vertices: stops, edges: .ordered())
+        let c = simple.addVertex()
+        simple.addEdge(from: a, to: c)
+        #expect(simple.shortestPath(from: a, to: c)?.vertices == [a, c])
+    }
+
     @Test func aNamedRouteUsesTheSelectedStoresDescriptors() throws {
         typealias Roads = AdjacencyList
         func route(in roads: Roads, from a: Roads.Vertex, to b: Roads.Vertex) -> Roads.Path? {
@@ -57,6 +72,22 @@ struct AdjacencyListStorageTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+        @Test func factoriesComposeWithIndexesAndPreserveConcreteTypes() {
+            let rows: AdjacencyList.CSR = AdjacencyList.with(edges: .csr())
+            let slots: AdjacencyList.COO.Indexed = AdjacencyList.with(edges: .indexed(.coo()))
+            #expect(rows.vertexCount == 0 && slots.vertexCount == 0)
+            var graph = AdjacencyList.with(vertices: Stops(), edges: .indexed(.csr()))
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            #expect(graph.inDegree(of: b) == 1)
+            var tree = AdjacencyList.with(edges: .indexed(.binary()))
+            let parent = tree.addVertex()
+            let child = tree.addVertex()
+            tree.setLeftNeighbor(of: parent, to: child)
+            #expect(tree.leftNeighbor(of: parent) == child)
+        }
+
         @Test func namedStoresPreserveTheUnderlyingGraphTypes() {
             let rows: AdjacencyListWithEdges<CSREdgeStorage<AdjacencyList.VertexDescriptor>> = AdjacencyList.CSR()
             let slots: AdjacencyListWithEdges<COOEdgeStorage<AdjacencyList.VertexDescriptor>> = AdjacencyList.COO()

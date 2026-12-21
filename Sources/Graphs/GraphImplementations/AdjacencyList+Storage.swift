@@ -15,6 +15,26 @@ extension OrderedEdgeStorage: DefaultInitializableEdgeStorage {}
     extension COOEdgeStorage: DefaultInitializableEdgeStorage {}
     extension BinaryEdgeStore: DefaultInitializableEdgeStorage {}
 
+    extension EdgeStorage {
+        /// Creates empty compressed sparse rows.
+        @inlinable
+        public static func csr<V>() -> Self where Self == CSREdgeStorage<V> {
+            .init()
+        }
+
+        /// Creates an empty coordinate list.
+        @inlinable
+        public static func coo<V>() -> Self where Self == COOEdgeStorage<V> {
+            .init()
+        }
+
+        /// Creates empty storage with left and right child positions.
+        @inlinable
+        public static func binary<V>() -> Self where Self == BinaryEdgeStore<V> {
+            .init()
+        }
+    }
+
     extension AdjacencyList {
         /// An adjacency list with compressed sparse rows.
         public typealias CSR = AdjacencyListWithEdges<CSREdgeStorage<VertexDescriptor>>
@@ -49,5 +69,32 @@ where
     @inlinable
     public init<Base: DefaultInitializableEdgeStorage>() where EdgeStore == CacheInOutEdges<Base> {
         self.init(edgeStorage: Base().cacheInOutEdges())
+    }
+}
+
+extension EdgeStorage {
+    /// Indexes both incidence directions of the supplied edge store.
+    @inlinable
+    public static func indexed<Base: EdgeStorage>(_ base: Base) -> Self where Self == CacheInOutEdges<Base> {
+        base.cacheInOutEdges()
+    }
+}
+
+extension AdjacencyList {
+    /// Creates a list with the selected stores and dictionary property maps.
+    /// Omit `vertices` to start with empty ordered vertices and an empty edge store.
+    /// Each endpoint in `edges` must belong to `vertices`.
+    @inlinable
+    public static func with<V: VertexStorage, E: EdgeStorage<V.Vertex>>(
+        vertices: V = OrderedVertexStorage(),
+        edges: E
+    ) -> AdjacencyListWithStores<V, E> {
+        .init(vertexStorage: vertices, edgeStorage: edges)
+    }
+
+    /// Uses the supplied vertices with empty, indexed, insertion-ordered edges.
+    @inlinable
+    public static func with<V: VertexStorage>(vertices: V) -> AdjacencyListWithStores<V, IndexedOrderedEdgeStorage<V.Vertex>> {
+        .init(vertexStorage: vertices, edgeStorage: .init())
     }
 }
