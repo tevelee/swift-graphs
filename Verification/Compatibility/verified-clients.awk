@@ -3,7 +3,7 @@ BEGIN {
     expected = toupper(substr(trait, 1, 1)) substr(trait, 2) " client passed"
     required = "adjacencyStorage customGraph customBinaryGraph searchFactories observedRoutes observedDistances savedTies"
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts"
-    required = required " composedViews memoizedRows boundRoutes visitProperties derivedProperties"
+    required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties"
     if (trait != "core") required = required " factoryReferences"
     if (trait == "full") required = required " tourFactories observedFlows"
     split(required, names)

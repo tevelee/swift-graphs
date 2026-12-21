@@ -131,5 +131,7 @@ lists when saved alongside the new stored-value overloads. The review requires
 `factoryReferences()` in both default and Full comparisons. The register also
 covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`. Both require `adjacencyStorage()` in all three configurations.
+The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
+which encodes graphs directly and inside a codable owner.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.
