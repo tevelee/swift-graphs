@@ -412,6 +412,21 @@
             }
         }
 
+        @Test(arguments: [1, 7, 16, 33])
+        func attachmentCandidatePositionsIncludeIsolates(count: Int) throws {
+            var weights = AttachmentWeights(capacity: count)
+            var remaining = Array(0 ..< count)
+            var rng = SeededRandomNumberGenerator(seed: 71)
+            // Exhaust the positive weights first, then draw uniformly from the isolates.
+            for i in remaining { weights.insert(i, degree: i % 3) }
+            while !remaining.isEmpty {
+                let (position, candidateIndex) = weights.draw(using: &rng)
+                let expected = try #require(remaining.firstIndex(of: position))
+                #expect(candidateIndex == expected)
+                remaining.remove(at: expected)
+            }
+        }
+
         /// A new vertex attaches to distinct earlier vertices. Found by `barabasiAlbertAttachesEachVertexToDistinctEarlierVertices`.
         @Test func barabasiAlbertAttachesToDistinctVertices() {
             for seed: UInt64 in 0 ..< 20 {

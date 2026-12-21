@@ -115,12 +115,12 @@
                 var candidates: [Vertex] = observation == nil ? [] : vertices
                 selected.removeAll(keepingCapacity: true)
                 for _ in 0 ..< attempts {
-                    let position = weights.draw(using: &generator)
+                    let (position, candidateIndex) = weights.draw(using: &generator)
                     selected.append(position)
                     let target = vertices[position]
                     if let observation {
                         observation.receive(.targetSelected(target, candidates: candidates))
-                        candidates.removeAll { $0 == target }
+                        if selected.count < attempts { candidates.remove(at: candidateIndex) }
                     }
                     guard graph.addEdge(from: newVertex, to: target) != nil else { continue }
                     observation?.receive(.edgeAdded(source: newVertex, destination: target))
@@ -164,21 +164,25 @@
         }
 
         @usableFromInline
-        mutating func draw<RNG: RandomNumberGenerator>(using generator: inout RNG) -> Int {
+        mutating func draw<RNG: RandomNumberGenerator>(using generator: inout RNG) -> (position: Int, candidateIndex: Int) {
             let uniform = tree[1].degree == 0
             let total = uniform ? tree[1].count : tree[1].degree
             var rank = Int.random(in: 0 ..< total, using: &generator)
+            // The degree rank selects a leaf. Count available leaves skipped
+            // on right turns to locate it in the observer's candidate list.
+            var candidateIndex = 0
             var node = 1
             while node < firstLeaf {
                 node *= 2
                 let left = uniform ? tree[node].count : tree[node].degree
                 if rank >= left {
+                    candidateIndex += tree[node].count
                     rank -= left
                     node += 1
                 }
             }
             update(node, to: Total())
-            return node - firstLeaf
+            return (node - firstLeaf, candidateIndex)
         }
 
         private mutating func update(_ leaf: Int, to value: Total) {
