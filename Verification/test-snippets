@@ -51,8 +51,8 @@ Running Alpha
 Alpha output
 Running Beta
 Beta output"
-grep -qx 'build --traits Full --disable-index-store -Xswiftc -warnings-as-errors' commands
-grep -qx 'run --traits Routing --disable-index-store -Xswiftc -warnings-as-errors AdvancedRouting' commands
+grep -qx 'build --traits Full --disable-index-store -debug-info-format none -Xswiftc -warnings-as-errors' commands
+grep -qx 'run --traits Routing --disable-index-store -debug-info-format none -Xswiftc -warnings-as-errors AdvancedRouting' commands
 
 for scenario in failure full narrow; do
     if scenario="$scenario" ./check-snippets > log 2>&1; then

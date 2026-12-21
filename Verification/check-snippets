@@ -8,8 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
-# These executables do not need a compiler index for test discovery.
-FLAGS = ["--disable-index-store", "-Xswiftc", "-warnings-as-errors"]
+# These checks run the snippets with debug assertions but need neither
+# test discovery indexes nor debugger symbols for each executable.
+FLAGS = ["--disable-index-store", "-debug-info-format", "none", "-Xswiftc", "-warnings-as-errors"]
 # Stable trait flag order lets SwiftPM reuse Graphs between matching builds.
 BUILD_ENV = {**os.environ, "SWIFT_DETERMINISTIC_HASHING": "1"}
 
