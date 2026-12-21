@@ -553,6 +553,23 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
   cannot establish that the entire graph is acyclic.
 
 
+## Vertex partitions and quotient graphs
+
+Run the eight cases with `--filter 'Partitions/.*'`. Each reports wall
+time and allocation count for 10,000 vertices.
+
+- `Index` builds the reverse index for one group, 100 equal contiguous
+  groups or 10,000 singleton groups. The member arrays already exist.
+- `Reduce` reuses each partition on a directed ring with two edges per
+  step. One group discards every edge. With multiple groups, each group
+  contributes exactly two edges to the next group, reduced to one count.
+- `Collect` assigns successive vertices cyclically to two or 100 groups.
+  All 20,000 edges cross groups. Each output edge retains either 10,000
+  or 200 original descriptors, exercising repeated appends.
+
+Graph construction and result checks run outside measurement. The checks
+cover reverse membership, quotient counts and original incidence order.
+
 ## Counting minimum-hop routes
 
 `Traversal/ShortestPathCount` compares a 4,000-edge chain with a graph
