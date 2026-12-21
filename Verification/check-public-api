@@ -92,6 +92,15 @@ import Graphs
 typealias Network = WeightedGraph<Int, Int>
 let graph = Network { (0, 1, -2) }
 '
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "SpecializedStorage" trait' check_client 'import Graphs' '_ = AdjacencyList()' \
+        '_ = AdjacencyList.CSR()' '_ = AdjacencyList.COO()' '_ = AdjacencyList.Binary()' \
+        '_ = AdjacencyList.with(edges: .csr())' '_ = AdjacencyList.with(edges: .coo().indexed())' '_ = AdjacencyList.with(edges: .binary())'
+else
+    check_client 'import Graphs' '_ = AdjacencyList.CSR.Indexed()' \
+        '_ = AdjacencyList.CSR.Indexed.Indexed()' '_ = AdjacencyList.Indexed()'
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
         '_ = graph.shortestPath(from: 0, to: 1)' \

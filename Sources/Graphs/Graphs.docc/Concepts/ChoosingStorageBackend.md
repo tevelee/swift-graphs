@@ -12,18 +12,64 @@ dictionaries.
 var graph = AdjacencyList()
 ```
 
-To select just the edge store, use ``AdjacencyListWithEdges``. The property maps
-use the corresponding vertex and edge descriptors as keys. For example, with
-the `SpecializedStorage` trait, you can name a graph that uses compressed rows.
+With the `SpecializedStorage` trait, choose a named variant for compressed
+rows, coordinate lists or binary child positions. Append `Indexed` to maintain
+incoming and outgoing incidence indexes as you edit the graph.
 
 ```swift
-typealias Routes = AdjacencyListWithEdges<CSREdgeStorage<AdjacencyList.VertexDescriptor>>
-var routes: Routes = .init(edgeStorage: .init())
+typealias Routes = AdjacencyList.CSR.Indexed
+var routes = Routes()
+var links = AdjacencyList.COO()
+var tree = AdjacencyList.Binary()
 ```
+
+These names specialize the same ``StorageBackedAdjacencyList``. For example,
+`AdjacencyList.CSR` is `AdjacencyListWithEdges<CSREdgeStorage<AdjacencyList.VertexDescriptor>>`.
+Indexing preserves the underlying store's descriptors and their reuse rules.
+The default list already has both indexes.
+
+When a function uses a concrete graph, its nested vertex and edge types keep
+the signature in sync with the chosen store. ``PathIn`` names the matching path
+and works with every graph type.
+
+```swift
+func route(in roads: Routes, from start: Routes.Vertex, to end: Routes.Vertex) -> PathIn<Routes>? {
+    roads.shortestPath(from: start, to: end)
+}
+```
+
+### Choosing stores at construction
+
+Use `with` when you already have a store or want to compose one. Swift
+infers the vertex descriptor and both property maps. Append `.indexed()` to
+an edge store to maintain both incidence indexes. The following two lists have
+the same type.
+
+```swift
+let rows = AdjacencyList.CSR.Indexed()
+let other: Routes = AdjacencyList.with(vertices: .ordered(), edges: .csr().indexed())
+```
+
+Omit `vertices` to start with empty ordered vertices.
+Use `AdjacencyList.with(vertices: stops)` to keep indexed ordered edges
+with a custom vertex store. Pass both stores to `AdjacencyList.with(vertices: stops, edges: links)`
+when loading an existing graph. Every endpoint in `links` must belong to `stops`.
+Name that combination with `AdjacencyListWithStores<StopStore, LinkStore>`.
+
+For a custom edge store, use ``AdjacencyListWithEdges``. The property maps
+use the corresponding vertex and edge descriptors as keys.
 
 The edge-only initializer creates an empty vertex store, so start with an
 empty edge store. Use ``StorageBackedAdjacencyList`` to supply matching
 prepopulated stores, custom vertex descriptors or custom property maps.
+
+### Bipartite lists
+
+With the `BipartiteGraph` trait, `BipartiteAdjacencyList()` keeps its ordered
+edge store. Use `BipartiteAdjacencyList.with(edges: .ordered().indexed())`
+to add incidence indexes. With `SpecializedStorage` enabled as well, choose
+`.csr()` or `.coo().indexed()` in the same call. Start with an empty store
+and add each vertex to its partition before adding edges.
 
 ## Vertex storage
 
@@ -125,7 +171,7 @@ precondition(roads.incomingEdges(of: "Harbor").first == road)
 A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
 
 ```swift
-var graph = AdjacencyListWithEdges(edgeStorage: ArrayEdgeStore().cacheInOutEdges())
+var graph = AdjacencyList.with(edges: ArrayEdgeStore().indexed())
 let a = graph.addVertex()
 let b = graph.addVertex()
 graph.addEdge(from: a, to: b)

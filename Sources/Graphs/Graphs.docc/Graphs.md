@@ -250,6 +250,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 ### Supporting Types
 
 - ``Path``
+- ``PathIn``
 - ``CostDefinition``
 - ``NonnegativeWeight``
 - ``Nonnegative``

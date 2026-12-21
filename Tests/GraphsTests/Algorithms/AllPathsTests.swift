@@ -111,9 +111,9 @@
             var g4 = AdjacencyMatrix()
             check(&g4, "Matrix")
             #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                var g2 = AdjacencyList.CSR.Indexed()
                 check(&g2, "CSR")
-                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                var g3 = AdjacencyList.COO.Indexed()
                 check(&g3, "COO")
             #endif
         }
@@ -135,9 +135,9 @@
             var g4 = AdjacencyMatrix()
             check(&g4, "Matrix")
             #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                var g2 = AdjacencyList.CSR.Indexed()
                 check(&g2, "CSR")
-                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                var g3 = AdjacencyList.COO.Indexed()
                 check(&g3, "COO")
             #endif
         }
@@ -161,9 +161,9 @@
             var g4 = AdjacencyMatrix()
             check(&g4, "Matrix")
             #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                var g2 = AdjacencyList.CSR.Indexed()
                 check(&g2, "CSR")
-                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                var g3 = AdjacencyList.COO.Indexed()
                 check(&g3, "COO")
             #endif
         }

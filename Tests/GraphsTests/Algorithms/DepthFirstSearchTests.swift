@@ -194,8 +194,8 @@ struct DepthFirstSearchTests {
         check(AdjacencyList(), "List")
         check(AdjacencyMatrix(), "Matrix")
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-            check(StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()), "CSR")
-            check(StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()), "COO")
+            check(AdjacencyList.CSR.Indexed(), "CSR")
+            check(AdjacencyList.COO.Indexed(), "COO")
         #endif
     }
 
