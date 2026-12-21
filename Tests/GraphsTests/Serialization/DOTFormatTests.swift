@@ -331,6 +331,18 @@
             #expect(result == expected)
         }
 
+        @Test func graphNamesDistinguishNumbersFromQuotedText() throws {
+            let formatter = GraphFormatter()
+            let graph = AdjacencyList()
+            let bare = ["a0", "_", "node2", "0", "00", "-0", ".5", "-.5", "1.", "-12.30"]
+            let quoted = ["", "-", ".", "-.", "+1", "--1", "1..", ".1.2", "3-4", "1e2", "٣", "a\u{301}", "DiGraph"]
+            for name in bare + quoted {
+                let expected = bare.contains(name) ? name : "\"" + name + "\""
+                let text = try formatter.string(from: graph, using: .dot(directed: true, graphName: name))
+                #expect(text == "digraph \(expected) {\n}")
+            }
+        }
+
         /// Names that are neither plain DOT identifiers nor numbers are quoted, so each reads back as one vertex.
         @Test func quotesNamesThatAreNotPlainIdentifiers() throws {
             let names = ["", " ", "\t", "node", "Graph", "a->b", "a--b", "[a]", "{", "x=y", "1a", "v0", "-2.5", "_x"]
