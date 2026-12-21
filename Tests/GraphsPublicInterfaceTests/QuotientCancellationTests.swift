@@ -33,8 +33,12 @@ struct QuotientCancellationTests {
         }
     }
 
-    @Test(arguments: [true, false])
-    func cancellingEndpointStopsBeforeNextRead(atSource: Bool) async throws {
+    enum EndpointRead: CaseIterable {
+        case sourceHash, destination, destinationHash
+    }
+
+    @Test(arguments: EndpointRead.allCases)
+    func cancellingEndpointStopsBeforeNextRead(during read: EndpointRead) async throws {
         try await Task {
             let graph = Input()
             let groups = VertexPartition(groups: [[graph.start], [graph.end]])
@@ -44,19 +48,23 @@ struct QuotientCancellationTests {
                 if Task.isCancelled { lateHashes += 1 }
             }
             let cancel: () -> Void = { withUnsafeCurrentTask { $0?.cancel() } }
-            if atSource {
-                graph.start.onHash = cancel
-            } else {
-                graph.onDestination = cancel
+            switch read {
+                case .sourceHash: graph.start.onHash = cancel
+                case .destination: graph.onDestination = cancel
+                case .destinationHash: graph.end.onHash = cancel
             }
             var calls = 0
-            let result = view.quotient(by: groups, initialEdgeValue: 0) { count, _ in
+            func initialValue() -> Int {
+                calls += 1
+                return 0
+            }
+            let result = view.quotient(by: groups, initialEdgeValue: initialValue()) { count, _ in
                 calls += 1
                 count += 1
             }
             #expect(Task.isCancelled)
             #expect(result.vertexCount == 0 && result.edgeCount == 0)
-            #expect(graph.rows == (atSource ? 0 : 1))
+            #expect(graph.rows == (read == .sourceHash ? 0 : 1))
             #expect(lateHashes == 0)
             #expect(calls == 0)
         }.value

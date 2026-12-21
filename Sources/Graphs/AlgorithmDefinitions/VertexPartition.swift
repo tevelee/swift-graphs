@@ -86,6 +86,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     /// Reduces crossing edges in incidence order, separately for each ordered pair of groups.
     /// The initial value is evaluated once per pair. Internal and unassigned edges are omitted.
+    @inlinable
     public func quotient<Value>(
         by partition: VertexPartition<VertexDescriptor>,
         initialEdgeValue: @autoclosure () -> Value,
@@ -94,7 +95,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         quotient(by: partition, over: vertices(), outgoing: outgoingEdges, initialEdgeValue: initialEdgeValue, accumulate: accumulate)
     }
 
-    @usableFromInline
+    @inlinable
     func quotient<Value>(
         by partition: VertexPartition<VertexDescriptor>,
         over vertices: @autoclosure () -> some Sequence<VertexDescriptor>,
@@ -103,41 +104,69 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         accumulate: (inout Value, EdgeDescriptor) -> Void
     ) -> KeyedGraph<Int, [VertexDescriptor], Value> {
         let cancellation = GraphCancellation(Self.self)
-        guard !cancellation.hasRunOut else { return .init() }
-        var condensed = KeyedGraph<Int, [VertexDescriptor], Value>(minimumVertexCapacity: partition.groups.count)
-        var nonemptyGroups = 0
-        for key in partition.groups.indices {
-            guard !cancellation.hasRunOut else { return .init() }
-            let members = partition.groups[key]
-            if !members.isEmpty { nonemptyGroups += 1 }
-            condensed[key] = members
-        }
-
-        // A crossing needs two nonempty groups. Leave single-pass inputs untouched otherwise.
-        guard !cancellation.hasRunOut else { return .init() }
-        guard nonemptyGroups > 1 else { return condensed }
+        guard var builder = VertexPartition<VertexDescriptor>.QuotientBuilder<Value>(partition, cancellation: cancellation) else { return .init() }
+        guard builder.hasPossibleCrossings else { return builder.condensed }
         let component = partition.vertexToGroup
-        var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
         var roots = vertices().makeIterator()
         while !cancellation.hasRunOut, let vertex = roots.next() {
             guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut else { continue }
             var row = outgoing(vertex).makeIterator()
             while !cancellation.hasRunOut, let edge = row.next() {
                 guard !cancellation.hasRunOut, let end = destination(of: edge), !cancellation.hasRunOut,
-                    let destination = component[end], source != destination, !cancellation.hasRunOut
+                    let destination = component[end], source != destination
                 else { continue }
+                builder.append(edge, from: source, to: destination, initialEdgeValue: initialEdgeValue, accumulate: accumulate)
+            }
+        }
+        return cancellation.hasRunOut ? .init() : builder.condensed
+    }
+}
+
+extension VertexPartition {
+    // Only the input scan needs to specialize to the client's graph and iterators.
+    @usableFromInline
+    struct QuotientBuilder<Value> {
+        @usableFromInline var condensed: KeyedGraph<Int, [Vertex], Value>
+        @usableFromInline let hasPossibleCrossings: Bool
+        private var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
+        private let cancellation: GraphCancellation
+
+        @usableFromInline
+        init?(_ partition: VertexPartition, cancellation: GraphCancellation) {
+            guard !cancellation.hasRunOut else { return nil }
+            var nonemptyGroups = 0
+            self.cancellation = cancellation
+            condensed = .init(minimumVertexCapacity: partition.groups.count)
+            for key in partition.groups.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                let members = partition.groups[key]
+                if !members.isEmpty { nonemptyGroups += 1 }
+                condensed[key] = members
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            hasPossibleCrossings = nonemptyGroups > 1
+        }
+
+        @usableFromInline
+        mutating func append<Edge>(
+            _ edge: Edge,
+            from source: Int,
+            to destination: Int,
+            initialEdgeValue: () -> Value,
+            accumulate: (inout Value, Edge) -> Void
+        ) {
+            if !cancellation.hasRunOut {
                 let endpoints = Pair(source, destination)
                 if let connection = connections[endpoints] {
                     accumulate(&condensed[connection], edge)
                 } else {
                     var value = initialEdgeValue()
-                    guard !cancellation.hasRunOut else { return .init() }
+                    guard !cancellation.hasRunOut else { return }
                     accumulate(&value, edge)
-                    guard !cancellation.hasRunOut else { return .init() }
+                    guard !cancellation.hasRunOut else { return }
                     connections[endpoints] = condensed.addEdge(from: source, to: destination, value: value)
                 }
             }
         }
-        return cancellation.hasRunOut ? .init() : condensed
     }
 }
