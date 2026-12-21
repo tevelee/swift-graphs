@@ -136,6 +136,12 @@ The laws run against the adjacency list and matrix, and against the reversed, un
 
 The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner.
 
+[Planarity checks](../Tests/GraphsPropertyTests/ExhaustivePlanarityChecks.swift) enumerate all 1,100 labeled simple graphs through five vertices. Each input includes loops and both orientations of each edge to exercise the simple projection. The checker traces the rotations independently, compares face counts and checks Euler's formula per component. For a nonplanar answer it verifies a subdivision of K₅ or K₃,₃ in the input. The full sweep includes six vertices, covering 33,868 graphs with 698 nonplanar cases. Failures report the vertex count and a mask where bit `u * (u - 1) / 2 + v` selects edge `(u, v)` for `u > v`.
+
+```sh
+GRAPHS_PROPERTY_TESTS=1 EXHAUSTIVE=full swift test --filter ExhaustivePlanarityChecks
+```
+
 [Single-pass tree checks](../Tests/GraphsPropertyTests/ExhaustiveSinglePassTreeChecks.swift) cover labeled graphs with loops and parallel edges. They try forward and reverse vertex order with stored counts and with counts computed by consuming the listings. The default query, DFS, BFS and single-pass DFS must agree without reopening any listing. This covers 597 graphs by default and 23,864 in full.
 
 A nonempty tree must have exactly one fewer edge than vertices. Given that edge count, the directed graph is a tree if some vertex reaches every vertex. The undirected view is a tree if it is connected. The checks compute reachability and weak components directly from the input arcs.
