@@ -233,6 +233,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Eigenvector, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
+| `HubRemoval.swift` | High-degree vertex edits | Star and parallel edge removal, bipartite partition moves |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 | `StorageDegrees.swift`  | Uncached degree queries             | COO in- and out-degree, binary in-degree |
 
@@ -505,6 +506,15 @@ row only measures single queries. After timing, each sample checks the
 answers, the first edge, the complete order and one read of the source.
 
 ### Storage controls
+
+`Storage/Hub/.*` measures a single vertex removal or bipartite partition
+move. A star touches a different neighbor per edge. Parallel edges touch
+one neighbor. Both alternate direction and leave a separate path intact,
+so rebuilding the index must visit distinct surviving rows. Compare 511
+and 512 incident edges with equal numbers of survivors, then hold the
+incident count at 512 and increase the survivors to 513. Check allocations
+alongside time. Construction and checks of survivor order and incidence
+run outside the measurement.
 
 `PropertyMap/Predecessors/.*` appends 8,192 source vertices to a
 `DictionaryPropertyMap` with either one destination or 256 destinations.
