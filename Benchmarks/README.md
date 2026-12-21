@@ -224,6 +224,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
+| `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
@@ -237,6 +238,26 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Random graph generation
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Generation/.*'
+```
+
+Each sample starts with an empty adjacency list and resets SplitMix64 to seed
+42. Only the call to append the graph is timed. The checks afterward verify
+vertex and edge counts and reject loops and repeated unordered pairs.
+
+- Barabási–Albert compares the same graph with and without an observer that
+  counts the candidates reported at each draw. The three workloads request
+  one, four or 120 targets per new vertex, capped by the number of earlier
+  vertices. The observed cases check the total as the candidate lists shrink.
+- Watts–Strogatz builds a ring without rewiring, then exercises 20% and 100%
+  rewiring on equal-sized sparse rings. The dense case leaves just one
+  unconnected neighbor per vertex before rewiring. Compare allocation counts
+  as well as time to see the cost of checking pairs.
 
 ### Partition indexing
 
