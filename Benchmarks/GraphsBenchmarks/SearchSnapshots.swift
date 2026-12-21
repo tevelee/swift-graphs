@@ -6,6 +6,8 @@ func registerSearchSnapshotBenchmarks() {
     let weight = CostDefinition<GridGraph, UInt>.uniform(1)
     let configuration = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 15)
 
+    registerBreadthFirstForestBenchmarks(configuration: configuration)
+
     for count in [1_000, 4_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
         let dijkstra = Dijkstra(on: corridor, from: source, edgeWeight: .nonnegative(weight))
@@ -79,4 +81,44 @@ private func keepPreviousVisit<S: Sequence>(_ visits: S) {
         previous = next
     }
     blackHole(previous)
+}
+
+private func registerBreadthFirstForestBenchmarks(configuration: Benchmark.Configuration) {
+    for sharedTail in [false, true] {
+        var input = AdjacencyList()
+        let vertices = (0 ..< 4_096).map { _ in input.addVertex() }
+        let roots = Array(vertices.prefix(2))
+        if sharedTail {
+            for root in roots {
+                input.addEdge(from: root, to: vertices[2])
+            }
+            for index in 3 ..< vertices.count {
+                input.addEdge(from: vertices[index - 1], to: vertices[index])
+            }
+        } else {
+            // Alternating the two chains keeps BFS visit order identical in both fixtures.
+            for index in 2 ..< vertices.count {
+                input.addEdge(from: vertices[index - 2], to: vertices[index])
+            }
+        }
+
+        let graph = input
+        let shape = sharedTail ? "shared-tail" : "disjoint"
+        let strategy = BFSSearch<AdjacencyList>()
+        let endpoints = strategy.allowingTraversal { _, _ in true }
+        let contextual = strategy.allowingTraversal { _ in true }
+
+        Benchmark("BFSForest/\(shape)/endpoints", configuration: configuration) { benchmark in
+            benchmark.startMeasurement()
+            let order = graph.search(fromAnyOf: roots, using: endpoints).map(\.currentVertex)
+            benchmark.stopMeasurement()
+            precondition(order == vertices)
+        }
+        Benchmark("BFSForest/\(shape)/contextual", configuration: configuration) { benchmark in
+            benchmark.startMeasurement()
+            let order = graph.search(fromAnyOf: roots, using: contextual).map(\.currentVertex)
+            benchmark.stopMeasurement()
+            precondition(order == vertices)
+        }
+    }
 }
