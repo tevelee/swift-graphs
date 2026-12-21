@@ -74,9 +74,14 @@ revisions. Shared compiler caches can stay warm between builds.
 For the same client with all optional capabilities, add `--full`. Use
 `--generic` to append [a generic route query](Compilation/Generic.swift)
 that infers the strategy and cost from the graph and checks its answer against
-the concrete call. Compare the same fixture on each revision.
+the concrete call. With `--full`, add `--ranking` to compile and run
+[weighted PageRank and eigenvector queries](Compilation/Ranking.swift).
+The client checks one step of each calculation. Compare the same fixture on
+each revision. To isolate the extra client work on one revision, compare
+`--full` with `--full --ranking` and inspect the Client instruction counts.
 
 ```sh
+python3 Benchmarks/Compilation/measure.py -c release --full --ranking --build-stats --output ranking.json /path/to/baseline .
 python3 Benchmarks/Compilation/measure.py -c release --generic --output default.json /path/to/baseline .
 python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
 ```

@@ -21,6 +21,10 @@ def fixture(generic):
     return source
 
 
+def with_ranking(source):
+    return source + "\n" + Path(__file__).with_name("Ranking.swift").read_text()
+
+
 def frontend_instructions(stats):
     # The key includes the module, input, target, output kind and optimization level.
     counts = [value for key, value in stats.items()
@@ -138,9 +142,12 @@ def main():
     traits.add_argument("--full", dest="trait", action="store_const", const="Full")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
+    parser.add_argument("--ranking", action="store_true", help="Also compile weighted ranking queries (requires --full)")
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
+    if args.ranking and args.trait != "Full":
+        parser.error("--ranking requires --full to enable Analysis alongside Pathfinding")
     if args.runs < 1:
         parser.error("--runs must be positive")
 
@@ -150,6 +157,9 @@ def main():
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
                   configuration=args.c, build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
     print(f"{args.c} seconds, clean / first edit / next two edits", flush=True)
+    report["ranking"] = args.ranking
+    if args.ranking:
+        client = with_ranking(client)
     with tempfile.TemporaryDirectory() as root:
         clients = {}
         for index, checkout in enumerate(args.checkouts):
