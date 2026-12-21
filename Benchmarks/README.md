@@ -435,6 +435,22 @@ The final depths of 16,383 and 8,192 are checked after timing. The
 [operation counts](../Verification/Overview.md#deterministic-work-bounds) cover row
 reads and updates independently of machine speed.
 
+### Reverse Cuthill–McKee on hubs
+
+Both trees have 4,096 vertices and 4,095 edges. In `hubs=1`, the center of
+a star has 4,095 neighbors of equal degree. In `hubs=1024`, each hub in a
+chain has three leaves. The next hub appears before those leaves in the
+outgoing edges, so the traversal must move the leaves ahead of it while
+preserving their insertion order.
+
+Compare elapsed time and allocation counts for each tree across revisions.
+The benchmark times one ordering and checks the full vertex sequence after
+measurement.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Ordering/ReverseCuthillMcKee/hubs=.*'
+```
+
 ### Filtered incidence rows
 
 Each sample checks whether a fresh edge filter exposes both incidences, then
