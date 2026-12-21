@@ -3,133 +3,99 @@ import Testing
 @testable import Graphs
 
 struct DepthLimitedSearchTests {
-    @Test func depthLimitedDFS_PrunesBeyondLimit() {
-        var graph = AdjacencyList()
-        let root = graph.addVertex()
-        let a = graph.addVertex()
-        let b = graph.addVertex()
-        let x = graph.addVertex()
-        let y = graph.addVertex()
+    static let fixtures: [[[Int]]] = [
+        [[1, 2], [3], [4], [], []],
+        [[1], [2], [3], []],
+        [[0, 1], []],
+        [[1, 2], [3], [3], [0], []],
+        // Reach 3 at depths three, two and one. Each improvement can extend the suffix.
+        [[1, 2, 3], [2], [3], [4], [5], [6], []],
+        [[1, 3], [2], [0, 3], [4], [1]],
+    ]
 
-        let ra = graph.addEdge(from: root, to: a)!
-        let rb = graph.addEdge(from: root, to: b)!
-        graph.addEdge(from: a, to: x)
-        graph.addEdge(from: b, to: y)
+    @Test(arguments: fixtures)
+    func reopeningMatchesRecursiveDFS(rows: [[Int]]) throws {
+        func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String) throws
+        where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Equatable {
+            let vertices = rows.map { _ in graph.addVertex() }
+            // Run once without a policy, then veto each edge in isolation.
+            var choices: [G.EdgeDescriptor?] = [nil]
+            var edges = Array(repeating: [G.EdgeDescriptor](), count: rows.count)
+            for source in rows.indices {
+                for target in rows[source] {
+                    let inserted = graph.addEdge(from: vertices[source], to: vertices[target])
+                    let edge = try #require(inserted)
+                    edges[source].append(edge)
+                    choices.append(edge)
+                }
+            }
 
-        let result = graph.traverse(from: root, using: .dfs().withinDepth(1, revisiting: .whenShallower))
+            for blocked in choices {
+                for limit in [0, 1, 2, 3, 4, 5, 100] {
+                    var best = Array(repeating: Int.max, count: rows.count)
+                    var preorder: [G.VertexDescriptor] = []
+                    var treeEdges: [G.EdgeDescriptor] = []
+                    func visit(_ vertex: Int, at depth: Int) {
+                        if best[vertex] == .max { preorder.append(vertices[vertex]) }
+                        best[vertex] = depth
+                        guard depth < limit else { return }
+                        for (index, child) in rows[vertex].enumerated() where depth + 1 < best[child] {
+                            let edge = edges[vertex][index]
+                            if edge == blocked { continue }
+                            treeEdges.append(edge)
+                            visit(child, at: depth + 1)
+                        }
+                    }
+                    visit(0, at: 0)
 
-        // Only root and its immediate children should be discovered; deeper nodes pruned
-        #expect(result.vertices == [root, a, b])
-        #expect(result.edges == [ra, rb])
-    }
-
-    @Test func depthLimitedDFS_WithZeroLimit_VisitsOnlySource() {
-        var graph = AdjacencyList()
-        let root = graph.addVertex()
-        let a = graph.addVertex()
-        let b = graph.addVertex()
-        graph.addEdge(from: root, to: a)
-        graph.addEdge(from: root, to: b)
-
-        let result = graph.traverse(from: root, using: .dfs().withinDepth(0, revisiting: .whenShallower))
-
-        #expect(result.vertices == [root])
-        #expect(result.edges.isEmpty)
-    }
-
-    @Test func depthLimitedDFS_LargeLimit_VisitsAllReachable() {
-        var graph = AdjacencyList()
-        let root = graph.addVertex()
-        let a = graph.addVertex()
-        let b = graph.addVertex()
-        let c = graph.addVertex()
-        graph.addEdge(from: root, to: a)
-        graph.addEdge(from: a, to: b)
-        graph.addEdge(from: b, to: c)
-
-        // Limit larger than graph depth should visit everything reachable
-        let result = graph.traverse(from: root, using: .dfs().withinDepth(100, revisiting: .whenShallower))
-
-        #expect(result.vertices.count == 4, "Large depth limit should visit all reachable vertices")
-        #expect(Set(result.vertices) == Set([root, a, b, c]))
-    }
-
-    @Test func depthLimitedDFS_SelfLoop_DoesNotInfiniteLoop() {
-        var graph = AdjacencyList()
-        let a = graph.addVertex()
-        let b = graph.addVertex()
-        graph.addEdge(from: a, to: a)  // self-loop
-        graph.addEdge(from: a, to: b)
-
-        let result = graph.traverse(from: a, using: .dfs().withinDepth(5, revisiting: .whenShallower))
-
-        #expect(result.vertices.count == 2, "Self-loop must not cause infinite traversal")
-        #expect(Set(result.vertices) == Set([a, b]))
-    }
-
-    // MARK: - Multi-Backend Coverage
-
-    @Test func prunesBeyondLimit_allBackends() {
-        func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
-        where
-            G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
-            G.VertexDescriptor: Hashable
-        {
-            let root = graph.addVertex { $0.label = "root" }
-            let l1 = graph.addVertex { $0.label = "l1" }
-            let l2 = graph.addVertex { $0.label = "l2" }
-            let l3 = graph.addVertex { $0.label = "l3" }
-            graph.addEdge(from: root, to: l1)
-            graph.addEdge(from: l1, to: l2)
-            graph.addEdge(from: l2, to: l3)
-
-            let result = graph.traverse(from: root, using: .dfs().withinDepth(2, revisiting: .whenShallower))
-            #expect(result.vertices.count == 3, "[\(backend)] depth-2 limit visits root, l1, l2 but not l3")
-            #expect(!result.vertices.contains(l3), "[\(backend)] l3 at depth 3 must be pruned")
+                    var strategy: DFSOrderedSearch<G> = .dfs().withinDepth(UInt(limit), revisiting: .whenShallower)
+                    if let blocked { strategy = strategy.allowingTraversal { $0.via != blocked } }
+                    let result = graph.traverse(from: vertices[0], using: strategy)
+                    let context: Comment = "\(backend), limit \(limit), veto \(String(describing: blocked))"
+                    #expect(result.vertices == preorder, context)
+                    #expect(result.edges == treeEdges, context)
+                }
+            }
         }
-        var g1 = AdjacencyList()
-        check(&g1, "default")
-        var g4 = AdjacencyMatrix()
-        check(&g4, "Matrix")
+
+        var list = AdjacencyList()
+        var matrix = AdjacencyMatrix()
+        try check(&list, "List")
+        try check(&matrix, "Matrix")
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-            var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-            check(&g2, "CSR")
-            var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-            check(&g3, "COO")
+            var csr = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+            var coo = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+            try check(&csr, "CSR")
+            try check(&coo, "COO")
         #endif
     }
 
-    // MARK: - Observation Support
-
-    /// Bounded DFS forwards its observation.
-    /// Two composed observation groups must each receive `vertexDiscovered` for every vertex
-    /// reached within the depth limit and `treeEdgeTraversed` for every tree edge traversed.
     @Test func composedObservationsReceiveAllEvents() {
-        var graph = AdjacencyList()
-        let root = graph.addVertex { $0.label = "root" }
-        let a = graph.addVertex { $0.label = "a" }
-        let b = graph.addVertex { $0.label = "b" }
-        graph.addEdge(from: root, to: a)
-        graph.addEdge(from: a, to: b)
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
+        typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
+        typealias Cases = DepthFirstSearch<Graph>.EventCases
+        var first: [Int] = []
+        var second: [Int] = []
+        var firstEdges: [SimpleEdge<Int>] = []
+        var secondEdges: [SimpleEdge<Int>] = []
+        let observed = DFSOrderedSearch<Graph>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
+            .observing(Cases.vertexDiscovered) { first.append($0) }
+            .observing(Cases.treeEdgeTraversed) { firstEdges.append($0) }
+            .observing(Cases.vertexDiscovered) { second.append($0) }
+            .observing(Cases.treeEdgeTraversed) { secondEdges.append($0) }
+        let result = observed.traverse(from: 0, in: graph, observation: nil)
 
-        var discovered1 = 0
-        var discovered2 = 0
-        var treeEdges1 = 0
-        var treeEdges2 = 0
-
-        typealias Cases = DepthFirstSearch<AdjacencyList>.EventCases
-        let observed = DFSOrderedSearch<AdjacencyList>(order: .preorder).withinDepth(10, revisiting: .whenShallower)
-            .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
-            .observing(Cases.treeEdgeTraversed) { _ in treeEdges1 += 1 }
-            .observing(Cases.vertexDiscovered) { _ in discovered2 += 1 }
-            .observing(Cases.treeEdgeTraversed) { _ in treeEdges2 += 1 }
-        _ = observed.traverse(from: root, in: graph, observation: nil)
-
-        #expect(discovered1 == 3, "all 3 vertices in chain root→a→b must be discovered")
-        #expect(discovered2 == 3)
-        #expect(treeEdges1 == 2, "chain root→a→b has exactly 2 tree edges")
-        #expect(treeEdges2 == 2)
-        #expect(discovered1 == discovered2, "both observation groups receive identical vertexDiscovered events")
-        #expect(treeEdges1 == treeEdges2, "both observation groups receive identical treeEdgeTraversed events")
+        // The second discovery of 2 unlocks 3. Only the result suppresses repeated vertices.
+        let expected = [0, 1, 2, 2, 3]
+        let edges: [SimpleEdge<Int>] = [
+            .init(source: 0, destination: 1), .init(source: 1, destination: 2),
+            .init(source: 0, destination: 2), .init(source: 2, destination: 3),
+        ]
+        #expect(first == expected)
+        #expect(second == expected)
+        #expect(firstEdges == edges)
+        #expect(secondEdges == edges)
+        #expect(result.vertices == [0, 1, 2, 3])
+        #expect(result.edges == edges)
     }
 }
