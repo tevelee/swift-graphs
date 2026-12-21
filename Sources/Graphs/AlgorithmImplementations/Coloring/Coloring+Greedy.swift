@@ -95,6 +95,7 @@
         func greedyColor<Color: IntegerBasedColor, Neighbors: Collection<VertexDescriptor>>(
             in order: [VertexDescriptor],
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>,
+            sameVertex: ((VertexDescriptor, VertexDescriptor) -> Bool)? = nil,
             neighbors: (VertexDescriptor) -> Neighbors,
             assigned: (VertexDescriptor, Color) -> Void
         ) -> ColoringSummary {
@@ -108,7 +109,11 @@
                 guard !cancellation.hasRunOut else { break }
                 var unavailable: Set<Color> = []
                 cancellation.forEach(adjacent) { neighbor in
-                    if let color = colors[neighbor] { unavailable.insert(color) }
+                    if let color = colors[neighbor] {
+                        unavailable.insert(color)
+                    } else if proper && sameVertex?(vertex, neighbor) == true {
+                        proper = false
+                    }
                 }
                 guard !cancellation.hasRunOut else { break }
                 let color = unavailable.firstAvailableColor()
@@ -116,8 +121,9 @@
                 guard !cancellation.hasRunOut else { break }
                 assigned(vertex, color)
                 count = max(count, color.integerValue + 1)
-                // After assignment, only a self-loop can lead to this color.
-                if proper && adjacent.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { proper = false }
+                // Without descriptor equality, a loop is visible through the map
+                // only after the new color has been written.
+                if sameVertex == nil && proper && adjacent.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { proper = false }
             }
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }
