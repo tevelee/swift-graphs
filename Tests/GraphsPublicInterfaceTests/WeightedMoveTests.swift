@@ -3,6 +3,29 @@
     import Testing
 
     struct WeightedMoveTests {
+        @Test(arguments: [false, true])
+        func tiedLinksAndRepeatedNeighborsUseOnlyTheCurrentVertex(reversed: Bool) {
+            var graph = KeyedGraph<Int, Int, Double>(vertices: 0 ..< 6, key: { $0 })
+            var arcs: [(Int, Int, Double)] = [
+                (0, 2, 3), (0, 1, 0.5), (0, 1, 0.5), (1, 0, 2),
+                (3, 0, 1), (3, 5, 2), (4, 4, 1),
+            ]
+            if reversed { arcs.reverse() }
+            for (u, v, weight) in arcs { graph.addEdge(from: u, to: v, value: weight) }
+
+            var moves: [[Int]] = []
+            let result = graph.detectCommunities(
+                using: .louvain(resolution: 0).weighted(by: .value).observing { event in
+                    if case .vertexMoved(let vertex, let community) = event { moves.append([vertex, community]) }
+                }
+            )
+            // At vertex 0 the parallel and reverse arcs to 1 tie the link to 2.
+            // At vertex 3 that same community contributes only the unit link to 0.
+            #expect(moves == [[0, 1], [2, 1], [3, 5]])
+            #expect(result.communities == [[0, 1, 2], [3, 5], [4]])
+            #expect(result.modularity == 0.9)
+        }
+
         @Test(arguments: [Double(1).nextDown, 1, Double(1).nextUp], [false, true])
         func proportionalRowsRespectTheResolutionBoundary(resolution: Double, transposed: Bool) {
             var graph = KeyedGraph<Int, Int, Double>(vertices: 0 ..< 2, key: { $0 })

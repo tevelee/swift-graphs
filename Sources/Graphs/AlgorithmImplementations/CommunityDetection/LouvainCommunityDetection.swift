@@ -187,6 +187,10 @@
             var membership = Array(vertices.indices)
             var outVolume = outgoing.strength
             var inVolume = incoming.strength
+            // Community IDs are original vertex positions. Reset only the slots
+            // used by this vertex, including links that scaled down to zero.
+            var links = [Double?](repeating: nil, count: vertices.count)
+            var candidates: [Int] = []
             var phase = 0
             var modularity = 0.0
             var improved: Bool
@@ -201,15 +205,21 @@
                     let outDegree = outgoing.strength[v]
                     let inDegree = incoming.strength[v]
                     // Self-loops are internal both before and after a move.
-                    var links: [Int: Double] = [:]
-                    for (w, value) in outgoing.rows[v] where w != v { links[membership[w], default: 0] += value }
-                    for (w, value) in incoming.rows[v] where w != v { links[membership[w], default: 0] += value }
+                    func accumulate(_ row: [(Int, Double)]) {
+                        for (w, value) in row where w != v {
+                            let community = membership[w]
+                            if links[community] == nil { candidates.append(community) }
+                            links[community] = (links[community] ?? 0) + value
+                        }
+                    }
+                    accumulate(outgoing.rows[v])
+                    accumulate(incoming.rows[v])
                     outVolume[home] -= outDegree
                     inVolume[home] -= inDegree
 
                     // The change in Q times m² is the difference of the two insertion scores.
                     func insertionScore(_ community: Int) -> Double {
-                        let weight = links[community, default: 0]
+                        let weight = links[community] ?? 0
                         if strength == nil {
                             return weight * m - resolution * (outDegree * inVolume[community] + inDegree * outVolume[community])
                         }
@@ -225,13 +235,15 @@
                     }
                     var best = home
                     var bestScore = insertionScore(home)
-                    for candidate in links.keys {
+                    for candidate in candidates {
                         let score = insertionScore(candidate)
+                        links[candidate] = nil
                         if score > bestScore || (score == bestScore && best != home && candidate < best) {
                             best = candidate
                             bestScore = score
                         }
                     }
+                    candidates.removeAll(keepingCapacity: true)
                     outVolume[best] += outDegree
                     inVolume[best] += inDegree
                     if best != home {
