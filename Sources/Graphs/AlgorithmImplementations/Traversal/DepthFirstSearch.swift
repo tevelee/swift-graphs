@@ -322,7 +322,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         /// Starts an unvisited root after the previous tree has finished.
         @inlinable
         mutating func startTree(at root: Vertex) -> Bool {
-            guard visits[root] == nil else { return false }
+            guard visits[root] == nil, !cancellation.hasRunOut else { return false }
             pendingRoot = root
             return true
         }
@@ -337,8 +337,13 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             var frame = DFSFrame(vertex: vertex, isFirstVisit: true, depth: depth)
             frame.discoveryTime = time
             stack.append(frame)
+            // Vertex hashing and equality can run caller code during a map access.
             visits[vertex] = .active
-            depthBound?.depths[vertex] = depth
+            guard !cancellation.hasRunOut else { return nil }
+            if depthBound != nil {
+                depthBound?.depths[vertex] = depth
+                guard !cancellation.hasRunOut else { return nil }
+            }
             observation?.receive(.vertexDiscovered(vertex))
             guard !cancellation.hasRunOut else { return nil }
             observation?.receive(.vertexExamined(vertex))
@@ -396,6 +401,16 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         }
 
         @inlinable
+        mutating func finishCurrentVertex() -> Step? {
+            let frame = stack.removeLast()
+            time += 1
+            visits[frame.vertex] = .finished(discoveryTime: frame.discoveryTime)
+            guard !cancellation.hasRunOut else { return nil }
+            observation?.receive(.vertexFinished(frame.vertex))
+            return cancellation.hasRunOut ? nil : .finished(frame.vertex)
+        }
+
+        @inlinable
         mutating func advance(
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
             // A cross edge leads to a completed subtree. Pass the target discovery time.
@@ -419,12 +434,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 let nextEdge = nextEdge(at: index)
                 // Cancellation can also make an unfinished iterator return nil.
                 guard !cancellation.hasRunOut else { return nil }
-                guard let edge = nextEdge else {
-                    time += 1
-                    visits[vertex] = .finished(discoveryTime: stack.removeLast().discoveryTime)
-                    observation?.receive(.vertexFinished(vertex))
-                    return cancellation.hasRunOut ? nil : .finished(vertex)
-                }
+                guard let edge = nextEdge else { return finishCurrentVertex() }
                 // Internal consumers may stop at an incidence before descending or
                 // resuming the parent. Event observers still see adjacency batches.
                 onIncidence(vertex, edge)
@@ -432,7 +442,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 let destination = graph.destination(of: edge)
                 guard !cancellation.hasRunOut, !untilEndpoint(vertex, edge, destination) else { return nil }
                 guard let destination else { continue }
-                switch visits[destination] {
+                let visit = visits[destination]
+                guard !cancellation.hasRunOut else { return nil }
+                switch visit {
                     case nil:
                         if let limit = depthBound?.limit, UInt(stack.count) > limit {
                             depthBound?.encounteredCutoff = true
@@ -447,7 +459,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
-                        if let previousDepth = depthBound?.depths[destination], UInt(stack.count) < previousDepth {
+                        let previousDepth = depthBound?.depths[destination]
+                        guard !cancellation.hasRunOut else { return nil }
+                        if let previousDepth, UInt(stack.count) < previousDepth {
                             guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
                             observation?.receive(.treeEdgeTraversed(edge))
                             return discover(destination, via: edge)
@@ -525,7 +539,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 case nil:
                     break
             }
-            return step
+            return forest.cancellation.hasRunOut ? nil : step
         }
 
         /// Returns a snapshot when the next vertex finishes.
