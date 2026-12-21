@@ -28,6 +28,30 @@
             }
         }
 
+        @Test(arguments: [true, false])
+        func cancellationAtTheLastParallelEdgeStopsBeforeReassignment(accepted: Bool) async {
+            await Task {
+                var comparisons = 0
+                let result = try? Input().withTaskCancellation { graph in
+                    let mapping = graph.findIsomorphism(
+                        to: graph,
+                        using: .vf2().matchingEdges { left, right in
+                            comparisons += 1
+                            if left == 2 && right == 2 {
+                                withUnsafeCurrentTask { $0?.cancel() }
+                                return accepted
+                            }
+                            return left == right
+                        }
+                    )
+                    #expect(mapping == nil)
+                    return mapping != nil
+                }
+                #expect(result == nil)
+                #expect(comparisons == 3)
+            }.value
+        }
+
         @Test(arguments: ["before", "row", "examined", "tried", "vertex", "edge", "found"])
         func stopsBeforeFurtherReadsPredicatesOrMappingEvents(stop: String) async {
             await Task {

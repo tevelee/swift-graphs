@@ -350,14 +350,28 @@
             guard left.count == right.count else { return false }
             guard !cancellation.hasRunOut else { return false }
             if left.count == 1 { return matches(left[0], right[0]) }
+            // In matching incidence order, each compatible pair already has a distinct partner.
+            // If a later pair fails, earlier matches must still be available for reassignment.
+            var prefix = 0
+            while prefix < left.count {
+                guard !cancellation.hasRunOut else { return false }
+                guard matches(left[prefix], right[prefix]) else { break }
+                prefix += 1
+            }
+            guard !cancellation.hasRunOut else { return false }
+            if prefix == left.count { return true }
+
             var owner = Array(repeating: -1, count: left.count)
+            for i in 0 ..< prefix { owner[i] = i }
             var assigned = owner
-            for root in left.indices {
+            for root in prefix ..< left.count {
                 var parent = Array(repeating: -1, count: right.count)
                 var pending = [root]
                 var free = -1
                 while free < 0, let index = pending.popLast() {
                     for j in right.indices where parent[j] < 0 {
+                        // This pair stopped the initial scan.
+                        if index == prefix && j == prefix { continue }
                         guard !cancellation.hasRunOut else { return false }
                         guard matches(left[index], right[j]) else { continue }
                         parent[j] = index
