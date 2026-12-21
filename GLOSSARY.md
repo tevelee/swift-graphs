@@ -137,7 +137,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 ### Paths and distances
 
-**Path**. An ordered sequence of **vertices** and the **edges** taken between them, including the source and destination vertices. Two paths can visit the same vertices and still differ in their choice of **parallel edges**.
+**Path**. An ordered sequence of **vertices** and the **edges** taken between them, including the source and destination vertices. Two paths can visit the same vertices and still differ in their choice of **parallel edges**. Such paths are not equal.
 
 **Simple path**. A **path** that visits each of its **vertices** at most once. A limit on path length counts edges, so a simple path of length two visits three vertices.
 

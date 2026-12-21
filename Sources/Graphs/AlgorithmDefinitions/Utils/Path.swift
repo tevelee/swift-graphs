@@ -48,3 +48,8 @@ public struct Path<Vertex, Edge> {
 public typealias PathIn<G: Graph> = Path<G.VertexDescriptor, G.EdgeDescriptor>
 
 extension Path: Sendable where Vertex: Sendable, Edge: Sendable {}
+
+/// Two paths are equal when they visit the same vertices along the same edges. Routes over different parallel edges differ,
+/// even though their vertices match. Compare ``vertices`` when the choice of edge does not matter.
+extension Path: Equatable where Vertex: Equatable, Edge: Equatable {}
+extension Path: Hashable where Vertex: Hashable, Edge: Hashable {}
