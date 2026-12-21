@@ -11,8 +11,8 @@
     "id": "priority-predecessor",
     "family": "Connectivity",
     "file": "AlgorithmImplementations/TopologicalSort/Kahn.swift",
-    "before": "levels[successor] = max(levels[successor], nextLevel)",
-    "after": "levels[successor] = FAULT ? nextLevel : max(levels[successor], nextLevel)",
+    "before": "level = max(level, predecessorLevel + 1)",
+    "after": "level = FAULT ? predecessorLevel + 1 : max(level, predecessorLevel + 1)",
     "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
   },
   {
