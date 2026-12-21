@@ -22,7 +22,7 @@
 
     if let fastest {
         print(fastest.vertices.joined(separator: " → "))  // Center → Junction → Airport
-        print(fastest.edges.reduce(0) { $0 + $1.minutes })  // 25
+        print(fastest.total(using: trips.edgeMap(\.minutes)))  // 25
     }
 
     let weekend = trips.filterVertices { $0 != "Junction" }
@@ -43,11 +43,13 @@
     precondition(fewest?.vertices == ["Center", "Airport"])
     precondition(fastest?.vertices == ["Center", "Junction", "Airport"])
     precondition(cheapest?.vertices == ["Center", "Harbor", "Airport"])
-    precondition(fewest?.edges.reduce(0) { $0 + $1.minutes } == 45)
-    precondition(fewest?.edges.reduce(0) { $0 + $1.fare } == 8)
-    precondition(fastest?.edges.reduce(0) { $0 + $1.minutes } == 25)
-    precondition(fastest?.edges.reduce(0) { $0 + $1.fare } == 12)
-    precondition(cheapest?.edges.reduce(0) { $0 + $1.minutes } == 55)
-    precondition(cheapest?.edges.reduce(0) { $0 + $1.fare } == 4)
+    let travelTime = trips.edgeMap(\.minutes)
+    let fares = trips.edgeMap(\.fare)
+    precondition(fewest?.total(using: travelTime) == 45)
+    precondition(fewest?.total(using: fares) == 8)
+    precondition(fastest?.total(using: travelTime) == 25)
+    precondition(fastest?.total(using: fares) == 12)
+    precondition(cheapest?.total(using: travelTime) == 55)
+    precondition(cheapest?.total(using: fares) == 4)
     precondition(minutes == 45)
 #endif

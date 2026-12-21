@@ -79,6 +79,12 @@ extension CostDefinition where Cost == UInt {
 }
 
 extension CostDefinition where Graph: EdgePropertyGraph {
+    /// Reads the edge property identified by the key from the graph being queried.
+    @inlinable
+    public static func property<P: EdgeProperty>(_ key: P.Type) -> Self where Cost == P.Value {
+        .property { $0[key] }
+    }
+
     /// Creates a cost definition that extracts the cost from edge properties.
     ///
     /// - Parameter extract: A function that extracts the cost from edge properties
@@ -101,6 +107,13 @@ extension CostDefinition {
 }
 
 extension CostDefinition where Graph: EdgePropertyGraph {
+    /// Reads a nonnegative edge cost by property key.
+    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
+    @inlinable
+    public static func nonnegativeProperty<P: EdgeProperty>(_ key: P.Type) -> Self where Cost == Nonnegative<P.Value> {
+        .nonnegative(.property(key))
+    }
+
     /// Reads a nonnegative cost from the graph's edge properties.
     /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
     @inlinable
