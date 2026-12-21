@@ -522,6 +522,63 @@
             #expect(structure.edgeCount == 1)
         }
 
+        @Test func failedPropertyReadsRemoveOnlyTheImportedVerticesAndEdges() throws {
+            let formatter = GraphFormatter()
+            let json = """
+                {"vertices":[{"id":"a"},{"id":"b"}],"edges":[
+                  {"source":"a","target":"b","properties":{"distance in km":2}},
+                  {"source":"b","target":"b","properties":{"distance in km":"bad"}}]}
+                """
+            let xml = """
+                <graphml><graph edgedefault="directed">
+                  <node id="a"/><node id="b"/>
+                  <edge source="a" target="b"><data key="km">2</data></edge>
+                  <edge source="b" target="b"><data key="km">bad</data></edge>
+                </graph><key id="km" for="edge" attr.name="distance in km"/></graphml>
+                """
+            let dot = #"digraph { a -> b ["distance in km"=2]; b -> b ["distance in km"=bad] }"#
+            var graph = cities()
+            let vertices = Array(graph.vertices())
+            let edges = Array(graph.edges())
+            func check<F: PropertyDeserializationFormat>(_ text: String, using format: F) throws where F.G == AdjacencyList {
+                let error = try #require(throws: SerializationError.self) {
+                    try formatter.read(text, using: format, into: &graph, edgeProperties: [Distance.self])
+                }
+                #expect(error.description.contains(Distance.name))
+                #expect(Array(graph.vertices()) == vertices)
+                #expect(Array(graph.edges()) == edges)
+                #expect(graph.vertices().map { graph[$0].city } == ["Budapest", "Vienna"])
+                #expect(graph.edges().map { graph[$0].distance } == [243.5])
+            }
+            try check(json, using: .json())
+            try check(xml, using: .graphML())
+            try check(dot, using: .dot())
+        }
+
+        @Test func vertexFailurePreservesExistingMatrixContents() throws {
+            var graph = AdjacencyMatrix()
+            let existing = graph.addVertex { $0.city = "Budapest" }
+            let added = graph.addEdge(from: existing, to: existing)
+            let loop = try #require(added)
+            let text = #"digraph { a [Population=12]; b [Population=bad] }"#
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(text, using: .dot(), into: &graph, vertexProperties: [Population.self])
+            }
+            #expect(Array(graph.vertices()) == [existing])
+            #expect(Array(graph.edges()) == [loop])
+            #expect(graph[existing].city == "Budapest")
+        }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+            @Test func rejectedEdgesDoNotDecodeProperties() throws {
+                var graph = BipartiteAdjacencyList()
+                let text = #"digraph { a -> b ["distance in km"=bad] }"#
+                try GraphFormatter().read(text, using: .dot(), into: &graph, edgeProperties: [Distance.self])
+                #expect(graph.vertexCount == 2)
+                #expect(graph.edgeCount == 0)
+            }
+        #endif
+
         @Test func valuesThatCannotBeReadAreReported() throws {
             func message(_ text: String, _ property: any GraphProperty.Type) -> String? {
                 var graph = AdjacencyList()

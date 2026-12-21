@@ -71,17 +71,35 @@
                 resolved.append((from, to))
             }
 
+            try appendVertices(vertices, to: &graph, addedVertex: addedVertex) { graph, descriptors in
+                for (index, pair) in resolved.enumerated() {
+                    if let descriptor = graph.addEdge(from: descriptors[pair.source], to: descriptors[pair.target]) {
+                        try addedEdge(&graph, descriptor, edges[index])
+                    }
+                }
+            }
+        }
+
+        /// All endpoints refer to positions in this batch. If a property fails to decode,
+        /// removing these vertices also removes all edges added by this read.
+        func appendVertices<Vertex>(
+            _ vertices: [Vertex],
+            to graph: inout G,
+            addedVertex: (inout G, G.VertexDescriptor, Vertex) throws -> Void,
+            addEdges: (inout G, [G.VertexDescriptor]) throws -> Void
+        ) rethrows {
             var descriptors: [G.VertexDescriptor] = []
             descriptors.reserveCapacity(vertices.count)
-            for vertex in vertices {
-                let descriptor = graph.addVertex()
-                descriptors.append(descriptor)
-                try addedVertex(&graph, descriptor, vertex)
-            }
-            for (index, pair) in resolved.enumerated() {
-                if let descriptor = graph.addEdge(from: descriptors[pair.source], to: descriptors[pair.target]) {
-                    try addedEdge(&graph, descriptor, edges[index])
+            do {
+                for vertex in vertices {
+                    let descriptor = graph.addVertex()
+                    descriptors.append(descriptor)
+                    try addedVertex(&graph, descriptor, vertex)
                 }
+                try addEdges(&graph, descriptors)
+            } catch {
+                for vertex in descriptors.reversed() { graph.remove(vertex: vertex) }
+                throw error
             }
         }
     }
