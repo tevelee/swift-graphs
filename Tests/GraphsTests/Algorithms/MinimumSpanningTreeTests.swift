@@ -75,9 +75,9 @@
                 try check(&matrix, "matrix")
             }
             #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var csr = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                var csr = AdjacencyList.CSR.Indexed()
                 try check(&csr, "CSR")
-                var coo = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                var coo = AdjacencyList.COO.Indexed()
                 try check(&coo, "COO")
             #endif
         }

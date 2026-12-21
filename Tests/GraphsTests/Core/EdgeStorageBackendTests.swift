@@ -39,7 +39,7 @@
         }
 
         @Test func cooAdjacencyList_basic() {
-            var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.COO.Indexed()
 
             let u = g.addVertex()
             let v = g.addVertex()
@@ -148,7 +148,7 @@
         }
 
         @Test func csrAdjacencyList_basic() {
-            var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.CSR.Indexed()
 
             let a = g.addVertex()
             let b = g.addVertex()
@@ -169,7 +169,7 @@
         // MARK: - Edge removal
 
         @Test func cooAdjacencyList_edgeRemoval() {
-            var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.COO.Indexed()
             let u = g.addVertex()
             let v = g.addVertex()
             let w = g.addVertex()
@@ -184,7 +184,7 @@
         }
 
         @Test func csrAdjacencyList_edgeRemoval() {
-            var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.CSR.Indexed()
             let a = g.addVertex()
             let b = g.addVertex()
             let c = g.addVertex()
@@ -203,7 +203,7 @@
         // MARK: - BFS on COO/CSR backends
 
         @Test func cooAdjacencyList_bfsReachesAllVertices() {
-            var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.COO.Indexed()
             let a = g.addVertex()
             let b = g.addVertex()
             let c = g.addVertex()
@@ -215,7 +215,7 @@
         }
 
         @Test func csrAdjacencyList_bfsReachesAllVertices() {
-            var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.CSR.Indexed()
             let a = g.addVertex()
             let b = g.addVertex()
             let c = g.addVertex()
@@ -230,7 +230,7 @@
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             @Test func cooAdjacencyList_dijkstraFindsShortestPath() {
-                var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                var g = AdjacencyList.COO.Indexed()
                 let a = g.addVertex()
                 let b = g.addVertex()
                 let c = g.addVertex()
@@ -246,7 +246,7 @@
             }
 
             @Test func csrAdjacencyList_dijkstraFindsShortestPath() {
-                var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                var g = AdjacencyList.CSR.Indexed()
                 let a = g.addVertex()
                 let b = g.addVertex()
                 let c = g.addVertex()
@@ -264,7 +264,7 @@
         // MARK: - Full edge enumeration
 
         @Test func cooAdjacencyList_edgesEnumeration() {
-            var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.COO.Indexed()
             let a = g.addVertex()
             let b = g.addVertex()
             let c = g.addVertex()
@@ -283,7 +283,7 @@
         }
 
         @Test func csrAdjacencyList_edgesEnumeration() {
-            var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+            var g = AdjacencyList.CSR.Indexed()
             let a = g.addVertex()
             let b = g.addVertex()
             let c = g.addVertex()

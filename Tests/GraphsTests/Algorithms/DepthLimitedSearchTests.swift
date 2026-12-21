@@ -63,8 +63,8 @@ struct DepthLimitedSearchTests {
         try check(&list, "List")
         try check(&matrix, "Matrix")
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-            var csr = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-            var coo = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+            var csr = AdjacencyList.CSR.Indexed()
+            var coo = AdjacencyList.COO.Indexed()
             try check(&csr, "CSR")
             try check(&coo, "COO")
         #endif

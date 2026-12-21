@@ -116,12 +116,7 @@ struct EdgeStorageCompositionTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
         @Test func bipartiteGraphForwardsTheStoresOwnIncidenceTypes() {
-            var graph = StorageBackedBipartiteAdjacencyList(
-                vertexStorage: OrderedVertexStorage(),
-                edgeStorage: ArrayEdgeStore(),
-                vertexPropertyStorage: DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
-                edgePropertyStorage: DictionaryPropertyMap<Int, EdgePropertyValues>(defaultValue: .init())
-            )
+            var graph = BipartiteAdjacencyList.with(edges: ArrayEdgeStore())
             let left = graph.addVertex(to: .left)
             let right = graph.addVertex(to: .right)
             graph.addEdge(from: left, to: right)

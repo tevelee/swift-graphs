@@ -102,9 +102,7 @@ struct EdgeMutationLifetimeTests {
     @Test func vertexRetirementReleasesItsCachedDescriptor() {
         var graph = StorageBackedAdjacencyList(
             vertexStorage: ReferenceVertexStorage(),
-            edgeStorage: OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges(),
-            vertexPropertyStorage: DictionaryPropertyMap<ReferenceVertex, VertexPropertyValues>(defaultValue: .init()),
-            edgePropertyStorage: DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
+            edgeStorage: OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
         )
         let source = graph.addVertex()
         weak var retired: ReferenceVertex?
@@ -380,9 +378,7 @@ struct EdgeMutationLifetimeTests {
             func check<S: EdgeStorage>(_ store: S) where S.Vertex == ReferenceVertex {
                 var graph = StorageBackedAdjacencyList(
                     vertexStorage: ReferenceVertexStorage(),
-                    edgeStorage: store,
-                    vertexPropertyStorage: DictionaryPropertyMap<ReferenceVertex, VertexPropertyValues>(defaultValue: .init()),
-                    edgePropertyStorage: DictionaryPropertyMap<S.Edge, EdgePropertyValues>(defaultValue: .init())
+                    edgeStorage: store
                 ).withVertexProperty(for: Degree.self) { vertex, base in base.outDegree(of: vertex) }
                 let source = graph.addVertex()
                 weak var removed: ReferenceVertex?
