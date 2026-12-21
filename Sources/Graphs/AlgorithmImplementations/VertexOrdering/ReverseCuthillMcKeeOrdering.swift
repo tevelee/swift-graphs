@@ -108,6 +108,7 @@
             var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var ordering: [Graph.VertexDescriptor] = []
             ordering.reserveCapacity(vertices.count)
+            var sortedNeighbors: [Int] = []
             for root in vertices.indices {
                 while visited[root] == nil {
                     guard !cancellation.hasRunOut else { return [] }
@@ -127,7 +128,7 @@
                         fromAnyOf: CollectionOfOne(start),
                         storingIn: &visited,
                         entries: { vertex in
-                            neighbors[rows[vertex]].sorted { rows[$0].count < rows[$1].count }
+                            cuthillMcKeeNeighbors(neighbors[rows[vertex]], rows: rows, scratch: &sortedNeighbors)
                         },
                         project: { $0 },
                         cancellation: cancellation,
@@ -148,6 +149,29 @@
             guard !cancellation.hasRunOut else { return [] }
             return ordering.reversed()
         }
+    }
+
+    // The exploratory search uses incidence order. Only the ordering pass
+    // needs a stable degree sort, and it consumes each row before the next.
+    @usableFromInline @inline(never)
+    func cuthillMcKeeNeighbors(
+        _ row: ArraySlice<Int>,
+        rows: [Range<Int>],
+        scratch: inout [Int]
+    ) -> ArraySlice<Int> {
+        guard row.count > 1 else { return row }
+        var previous = 0
+        for next in row {
+            let degree = rows[next].count
+            if degree < previous {
+                scratch.removeAll(keepingCapacity: true)
+                scratch.append(contentsOf: row)
+                scratch.sort { rows[$0].count < rows[$1].count }
+                return scratch[...]
+            }
+            previous = degree
+        }
+        return row
     }
 
     // Keep this integer-only traversal separate from the generic ordering pass.
