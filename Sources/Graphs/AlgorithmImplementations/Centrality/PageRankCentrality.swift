@@ -1,6 +1,44 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     import OrderedCollections
 
+    // Graph access specializes at the call site. The numeric rows are the
+    // same for every graph, so their implementation stays in the library.
+    @usableFromInline
+    struct WeightedPageRankLinks {
+        @usableFromInline var offsets = [0]
+        @usableFromInline var destinations: [Int] = []
+        @usableFromInline var probabilities: [Double] = []
+        private var largest = 0.0
+
+        @usableFromInline
+        init(vertexCount: Int) {
+            offsets.reserveCapacity(vertexCount + 1)
+        }
+
+        @usableFromInline
+        mutating func append(_ destination: Int, strength: Double) {
+            guard strength > 0 else { return }
+            destinations.append(destination)
+            probabilities.append(strength)
+            largest = max(largest, strength)
+        }
+
+        @usableFromInline
+        mutating func finishRow() {
+            let row = offsets[offsets.count - 1] ..< probabilities.count
+            offsets.append(probabilities.count)
+            guard !row.isEmpty else { return }
+            // Scale before summing, even when two finite strengths would overflow.
+            var sum = 0.0
+            for i in row {
+                probabilities[i] /= largest
+                sum += probabilities[i]
+            }
+            for i in row { probabilities[i] /= sum }
+            largest = 0
+        }
+    }
+
     /// PageRank centrality algorithm implementation.
     ///
     /// PageRank measures the importance of vertices based on the structure of incoming links.
@@ -149,8 +187,12 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            var scores = DictionaryPropertyMap<Graph.VertexDescriptor, Double>(defaultValue: 0)
-            _ = compute(storingIn: &scores, observation: observation)
+            let index = graph.centralityIndex()
+            var scores = DictionaryPropertyMap<Graph.VertexDescriptor, Double>(
+                Dictionary(minimumCapacity: index.descriptors.count),
+                defaultValue: 0
+            )
+            _ = compute(index: index, storingIn: &scores, observation: observation)
             return CentralityResult(values: scores.values)
         }
 
@@ -160,7 +202,15 @@
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> PageRankConvergence {
-            let index = graph.centralityIndex()
+            compute(index: graph.centralityIndex(), storingIn: &scores, observation: observation)
+        }
+
+        @inlinable
+        func compute(
+            index: DescriptorIndex<Graph.VertexDescriptor>,
+            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
+            observation: AlgorithmObservation<Event>?
+        ) -> PageRankConvergence {
             let vertices = index.descriptors
             let weight = vertices.isEmpty ? 0 : 1 / Double(vertices.count)
             return compute(
@@ -180,37 +230,20 @@
                 return (rows.offsets, rows.neighbors, [])
             }
             // Index links once. Each parallel link carries its own share of the source's rank.
-            var offsets = [0]
-            offsets.reserveCapacity(index.descriptors.count + 1)
-            var destinations: [Int] = []
-            var probabilities: [Double] = []
+            var links = WeightedPageRankLinks(vertexCount: index.descriptors.count)
             for vertex in index.descriptors {
                 guard !cancellation.hasRunOut else { return nil }
-                let start = probabilities.count
-                var largest = 0.0
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let neighbor = graph.destination(of: edge) else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     guard let i = index[neighbor] else { continue }
                     guard !cancellation.hasRunOut else { return nil }
-                    let value = strength.strength(of: edge, in: graph)
-                    guard value > 0 else { continue }
-                    destinations.append(i)
-                    probabilities.append(value)
-                    largest = max(largest, value)
+                    links.append(i, strength: strength.strength(of: edge, in: graph))
                 }
                 guard !cancellation.hasRunOut else { return nil }
-                // Scale before summing, even when two finite strengths would overflow.
-                let row = start ..< probabilities.count
-                var sum = 0.0
-                for i in row {
-                    probabilities[i] /= largest
-                    sum += probabilities[i]
-                }
-                for i in row { probabilities[i] /= sum }
-                offsets.append(destinations.count)
+                links.finishRow()
             }
-            return (offsets, destinations, probabilities)
+            return (links.offsets, links.destinations, links.probabilities)
         }
 
         @inlinable
