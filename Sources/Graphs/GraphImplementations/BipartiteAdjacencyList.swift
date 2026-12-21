@@ -7,17 +7,10 @@
     /// ensuring that edges only connect vertices from different partitions.
     public struct StorageBackedBipartiteAdjacencyList<
         VertexStore: VertexStorage,
-        EdgeStore: EdgeStorage,
-        VertexPropertyStore: MutablePropertyMap,
-        EdgePropertyStore: MutablePropertyMap
-    >
-    where
-        EdgeStore.Vertex == VertexStore.Vertex,
-        VertexPropertyStore.Key == VertexStore.Vertex,
-        VertexPropertyStore.Value == VertexPropertyValues,
-        EdgePropertyStore.Key == EdgeStore.Edge,
-        EdgePropertyStore.Value == EdgePropertyValues
-    {
+        EdgeStore: EdgeStorage<VertexStore.Vertex>,
+        VertexPropertyStore: MutablePropertyMap<VertexStore.Vertex, VertexPropertyValues>,
+        EdgePropertyStore: MutablePropertyMap<EdgeStore.Edge, EdgePropertyValues>
+    > {
         @usableFromInline
         var vertexStorage: VertexStore
         @usableFromInline

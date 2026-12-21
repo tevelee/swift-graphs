@@ -8,7 +8,7 @@ extension InlineGraph: IndependentListCounts {}
 extension KeyedGraph: IndependentListCounts {}
 extension AdjacencyMatrix: IndependentListCounts {}
 extension StorageBackedAdjacencyList: IndependentListCounts
-where VertexStore == OrderedVertexStorage, EdgeStore == CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>> {}
+where VertexStore == OrderedVertexStorage, EdgeStore == IndexedOrderedEdgeStorage<OrderedVertexStorage.Vertex> {}
 
 extension ReversedGraphView: IndependentListCounts where Base: IndependentListCounts {}
 extension UndirectedGraphView: IndependentListCounts where Base: IndependentListCounts {}

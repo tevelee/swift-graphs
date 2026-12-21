@@ -18,6 +18,20 @@
             #expect(rebuilt.inDegree(of: 2) == 1)
         }
 
+        @Test func genericWrappingPreservesBinaryOrderAfterChangingTheBase() throws {
+            func index<S: EdgeStorage>(_ store: S) -> CacheInOutEdges<S> {
+                store.cacheInOutEdges()
+            }
+
+            var cached = index(BinaryEdgeStore<Int>())
+            let insertion = cached.base.setChild(of: 0, at: .right, to: 2)
+            let right = try #require(insertion).edge
+            let left = cached.addEdge(from: 0, to: 1)
+            #expect(Array(cached.outgoingEdges(of: 0)) == [left, right])
+            #expect(Array(cached.incomingEdges(of: 2)) == [right])
+            #expect(cached.outgoingEdges(of: 2).isEmpty)
+        }
+
         @Test func explicitPositionsSurviveReplacementAndRejectedChildren() throws {
             func exercise<S: BinaryEdgeStorage>(_ storage: S) throws where S.Vertex == OrderedVertexStorage.Vertex {
                 var graph = StorageBackedAdjacencyList(edgeStorage: storage)
