@@ -210,7 +210,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results-macos-swift-${{ matrix.swift }}${{ matrix.traits && format('-{0}', matrix.traits) || '' }}
-          path: /tmp/test-results-${{ matrix.swift }}.xml
+          # SwiftPM can write separate xUnit reports for each test library.
+          path: |
+            /tmp/test-results-${{ matrix.swift }}.xml
+            /tmp/test-results-${{ matrix.swift }}-*.xml
           retention-days: 7
 
   test-linux:
