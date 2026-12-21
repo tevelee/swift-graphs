@@ -283,6 +283,21 @@ extension FilteredGraphView: IncidenceGraph {
         public func makeIterator() -> Iterator {
             Iterator(self)
         }
+
+        @inlinable @inline(__always)
+        static func accepts(
+            _ edge: EdgeDescriptor,
+            in base: Base,
+            edgeOk: (EdgeDescriptor) -> Bool,
+            vertexOk: ((VertexDescriptor) -> Bool)?,
+            cancellation: GraphCancellation
+        ) -> Bool {
+            guard edgeOk(edge), !cancellation.hasRunOut else { return false }
+            guard let vertexOk else { return true }
+            guard let destination = base.destination(of: edge), !cancellation.hasRunOut else { return false }
+            return vertexOk(destination) && !cancellation.hasRunOut
+        }
+
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             var baseIterator: Base.OutgoingEdges.Iterator?
@@ -348,11 +363,10 @@ extension FilteredGraphView: IncidenceGraph {
                 // Only nested selections need to pass an endpoint between
                 // iterators. A plain row can return each descriptor directly.
                 if readSelected != nil { return nextSelectedEdge() }
-                while let e = nextInput() {
-                    guard edgeOk(e), !cancellation.hasRunOut else { continue }
-                    guard let vertexOk else { return e }
-                    guard let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut else { continue }
-                    return e
+                while let edge = nextInput() {
+                    if OutgoingEdges.accepts(edge, in: base, edgeOk: edgeOk, vertexOk: vertexOk, cancellation: cancellation) {
+                        return edge
+                    }
                 }
                 return nil
             }
@@ -754,7 +768,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                 let checked = view.checkedView()
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
-            return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))
+            return incoming ? Array(view.incomingEdges(of: vertex)) : view.outgoingEdges(of: vertex).collected()
         }.streaming(view, at: vertex)
     }
 }

@@ -60,3 +60,23 @@ struct IncidencePrefixes<Vertex: Hashable, Iterator: IteratorProtocol> {
         }
     }
 }
+
+extension FilteredGraphView.OutgoingEdges {
+    // The paired cursor already owns the raw row. A full, uninterrupted
+    // read can drain it without selecting an input again for each edge.
+    func collected() -> [Base.EdgeDescriptor] {
+        let policy = GraphCancellation(Base.self)
+        guard !policy.enabled, let prefix = inputs?.prefix else { return Array(self) }
+        guard includesSource else { return [] }
+        let read = prefix(vertex, incoming, policy)
+        var edges: [Base.EdgeDescriptor] = []
+        var position = 0
+        while let edge = read(position) {
+            position += 1
+            if Self.accepts(edge, in: base, edgeOk: edgeOk, vertexOk: vertexOk, cancellation: GraphCancellation(enabled: false)) {
+                edges.append(edge)
+            }
+        }
+        return edges
+    }
+}

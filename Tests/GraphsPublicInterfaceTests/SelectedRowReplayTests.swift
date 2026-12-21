@@ -168,6 +168,32 @@ struct SelectedRowReplayTests {
         #expect(cached.edgeCount == 3)
     }
 
+    @Test func sortedFillChecksEachPairedIncidenceInInputOrder() {
+        var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 3, key: { $0 })
+        base.addEdge(from: 0, to: 1, value: 0)
+        base.addEdge(from: 0, to: 3, value: 1)
+        base.addEdge(from: 0, to: 1, value: 2)
+        base.addEdge(from: 2, to: 0, value: 3)
+        base.addEdge(from: 2, to: 0, value: 4)
+        var inspected: [Int] = []
+        let cached = base.undirected().filterEdges { edge in
+            let value = base[edge.base]
+            inspected.append(value)
+            return value != 3
+        }.induced(by: [0, 1, 2]).orderingOutgoingEdges { base[$0.base] > base[$1.base] }.memoized()
+
+        for _ in 0 ..< 2 {
+            inspected = []
+            #expect(cached.outDegree(of: 3) == 0)
+            #expect(inspected.isEmpty)
+            #expect(cached.outDegree(of: 0) == 3)
+            #expect(cached.outgoingEdges(of: 0).map { base[$0.base] } == [4, 2, 0])
+            #expect(inspected == [0, 1, 2, 3, 4])
+            #expect(cached.incomingEdges(of: 0).map { base[$0.base] } == [0, 2, 4])
+            cached.invalidate()
+        }
+    }
+
     @Test func sortedPairedRowsPreserveAnEarlierListingWhenRefilled() {
         var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
         base.addEdge(from: 0, to: 1, value: 0)
