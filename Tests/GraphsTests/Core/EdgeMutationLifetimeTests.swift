@@ -238,6 +238,27 @@ struct EdgeMutationLifetimeTests {
         #expect(Array(storage.incomingEdges(of: 5)) == [replacementEdge])
     }
 
+    @Test func retiringAVertexPreservesBothDirectionsAtSurvivingVertices() {
+        var store = IndexedOrderedEdgeStorage<Int>()
+        let first = store.addEdge(from: 1, to: 2)
+        let removed = store.addEdge(from: 2, to: 0)
+        let loop = store.addEdge(from: 2, to: 2)
+        let parallel = store.addEdge(from: 1, to: 2)
+        let reverse = store.addEdge(from: 2, to: 1)
+        let snapshot = store
+
+        store.remove(edge: removed)
+        store.removeIsolatedVertex(0)
+        let replacement = store.addEdge(from: 0, to: 2)
+
+        #expect(Array(store.incomingEdges(of: 2)) == [first, loop, parallel, replacement])
+        #expect(Array(store.outgoingEdges(of: 2)) == [loop, reverse])
+        #expect(Array(store.outgoingEdges(of: 0)) == [replacement])
+        #expect(store.incomingEdges(of: 0).isEmpty)
+        #expect(Array(snapshot.incomingEdges(of: 0)) == [removed])
+        #expect(Array(snapshot.outgoingEdges(of: 2)) == [removed, loop, reverse])
+    }
+
     @Test func cachedMutationPreservesSurvivorOrderDuringChurn() {
         var storage = OrderedEdgeStorage<Int>().cacheInOutEdges()
         let first = storage.addEdge(from: 1, to: 2)

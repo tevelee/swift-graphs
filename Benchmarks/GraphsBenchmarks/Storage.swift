@@ -1,13 +1,6 @@
 import Benchmark
 import Graphs
 
-private typealias StorageGraph<Store: EdgeStorage> = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    Store,
-    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<Store.Edge, EdgePropertyValues>
-> where Store.Vertex == OrderedVertexStorage.Vertex
-
 private enum StorageLabel: VertexProperty {
     static let defaultValue = 0
 }
@@ -55,7 +48,7 @@ func registerStorageBenchmarks() {
         }
 
         Benchmark("Storage/BulkLabels/COO/labels=\(labels),edges=65536") { benchmark, input in
-            var graph = StorageGraph(edgeStorage: COOEdgeStorage())
+            var graph = AdjacencyListWithEdges(edgeStorage: COOEdgeStorage())
             benchmark.startMeasurement()
             graph.addEdges(providing: \.storageLabel, edges: input)
             benchmark.stopMeasurement()
@@ -89,7 +82,7 @@ func registerStorageBenchmarks() {
         if n == 1_000 {
             registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
         }
-        registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
+        registerStorage("Ordered+CacheInOut", n: n) { IndexedOrderedEdgeStorage() }
         registerStorage("CSR-native", n: n) { CSREdgeStorage() }
         registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
     }
@@ -199,8 +192,8 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         }
     }
 
-    func build(_ edges: [(Int, Int, Double)]) -> (StorageGraph<Store>, BenchVertex) {
-        var graph = StorageGraph(edgeStorage: makeStore())
+    func build(_ edges: [(Int, Int, Double)]) -> (AdjacencyListWithEdges<Store>, BenchVertex) {
+        var graph = AdjacencyListWithEdges(edgeStorage: makeStore())
         let vertices = (0 ..< n).map { _ in graph.addVertex() }
         for (source, destination, weight) in edges {
             graph.addEdge(from: vertices[source], to: vertices[destination]) { $0.weight = weight }
@@ -212,7 +205,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<StorageGraph<Store>, Nonnegative<Double>>.Result?
+            var last: Dijkstra<AdjacencyListWithEdges<Store>, Nonnegative<Double>>.Result?
             for visit in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = visit
             }
@@ -251,7 +244,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
             (source, destination, { (properties: inout EdgePropertyValues) in properties.weight = weight })
         }
         benchmark.startMeasurement()
-        var graph = StorageGraph(edgeStorage: makeStore())
+        var graph = AdjacencyListWithEdges(edgeStorage: makeStore())
         graph.addEdges(providing: \.storageLabel, edges: input)
         benchmark.stopMeasurement()
         precondition(graph.edgeCount == edges.count)
