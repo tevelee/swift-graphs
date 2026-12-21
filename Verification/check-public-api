@@ -4,28 +4,49 @@ set -euo pipefail
 
 flags=("$@")
 failed=0
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
 check_client() {
-    local setup=$1 supported=$2 expression diagnostic
+    local setup=$1 supported=$2 expression diagnostic count index status
+    local -a pids
     shift 2
 
     # A missing module or broken setup must fail the control.
     swiftc -typecheck "${flags[@]}" - <<< "$setup
 $supported"
 
-    for expression in "$@"; do
-        if diagnostic=$(swiftc -typecheck "${flags[@]}" - 2>&1 <<< "$setup
-$expression"); then
-            echo "Unexpectedly compiled $expression" >&2
-            failed=1
-        elif [[ $? -ne 1 || "$diagnostic" != *"error:"* ]]; then
-            echo "Unexpected compiler failure for $expression" >&2
-            echo "$diagnostic" >&2
-            failed=1
-        elif [[ -n ${expected_diagnostic:-} && "$diagnostic" != *"$expected_diagnostic"* ]]; then
-            echo "Missing '$expected_diagnostic' for $expression" >&2
-            echo "$diagnostic" >&2
-            failed=1
-        fi
+    # Keep one compiler per expression so a failure cannot mask a valid call.
+    # Wait by PID in source order, including on the macOS system Bash (no wait -n).
+    while (( $# )); do
+        count=0
+        for expression in "$@"; do
+            swiftc -typecheck "${flags[@]}" - >"$work/$count" 2>&1 <<< "$setup
+$expression" &
+            pids[count]=$!
+            count=$((count + 1))
+            if (( count == 4 )); then break; fi
+        done
+
+        for ((index = 0; index < count; index++)); do
+            expression=$1
+            shift
+            status=0
+            wait "${pids[index]}" || status=$?
+            diagnostic=$(<"$work/$index")
+            if (( status == 0 )); then
+                echo "Unexpectedly compiled $expression" >&2
+                failed=1
+            elif [[ $status != 1 || "$diagnostic" != *"error:"* ]]; then
+                echo "Unexpected compiler failure for $expression" >&2
+                echo "$diagnostic" >&2
+                failed=1
+            elif [[ -n ${expected_diagnostic:-} && "$diagnostic" != *"$expected_diagnostic"* ]]; then
+                echo "Missing '$expected_diagnostic' for $expression" >&2
+                echo "$diagnostic" >&2
+                failed=1
+            fi
+        done
     done
 }
 
@@ -263,16 +284,13 @@ fi
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     # Clients can implement and run the protocol directly. Only the graph operation needs the trait.
     check_trait() {
-        local trait=$1 strategy=$2 operation=$3 diagnostic
+        local trait=$1 strategy=$2 operation=$3
         local setup="import Graphs
-typealias Network = InlineGraph<Int, SimpleEdge<Int>>
-func run(_ graph: Network, using algorithm: some $strategy<Network>)"
-        swiftc -typecheck "${flags[@]}" - <<< "$setup { _ = algorithm.$operation(in: graph) }"
-        if diagnostic=$(swiftc -typecheck "${flags[@]}" - 2>&1 <<< "$setup { _ = graph.$operation(using: algorithm) }") ||
-            [[ "$diagnostic" != *"Enable the \"$trait\" trait"* ]]; then
-            echo "Expected $operation to require $trait. $diagnostic" >&2
-            failed=1
-        fi
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>"
+        local signature="func run(_ graph: Network, using algorithm: some $strategy<Network>)"
+        expected_diagnostic="Enable the \"$trait\" trait" check_client "$setup" \
+            "$signature { _ = algorithm.$operation(in: graph) }" \
+            "$signature { _ = graph.$operation(using: algorithm) }"
     }
     check_trait Analysis CentralityAlgorithm centrality
     check_trait Advanced CliqueDetectionAlgorithm findCliques

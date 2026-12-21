@@ -1,0 +1,50 @@
+#!/bin/bash
+# Inject mixed compiler outcomes into the four isolated GridGraph probes.
+set -euo pipefail
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+export PATH="$fixture:$PATH" CHECK_GRID_TRAITS=1
+checker="$(dirname "$0")/check-public-api"
+
+cat > "$fixture/swiftc" <<'STUB'
+#!/bin/bash
+set -eu
+[[ $* == *TraitMessagesTests.swift ]] && exit 0
+[[ $2 == -I && $3 == 'a path' && $4 == - ]] || exit 7
+source=$(cat)
+if [[ $source == *'.bfs()'* ]]; then
+    [[ $scenario != control ]] || exit 9
+    exit 0
+fi
+expected='error: is unavailable: Enable the "Pathfinding" trait'
+if [[ $scenario == mixed ]]; then
+    case "$source" in
+        *'jumpPointSearch(blocked:'*) exit 0 ;;
+        *'thetaStar(blocked:'*) echo 'error: unrelated' >&2; exit 1 ;;
+        *'jumpPointSearch {'*) echo "$expected" >&2; exit 70 ;;
+        *'thetaStar {'*) echo 'warning only' >&2; exit 1 ;;
+    esac
+fi
+echo "$expected" >&2
+exit 1
+STUB
+chmod +x "$fixture/swiftc"
+
+scenario=valid "$checker" -I 'a path'
+status=0
+scenario=control "$checker" -I 'a path' || status=$?
+test "$status" = 9
+
+status=0
+scenario=mixed "$checker" -I 'a path' 2>"$fixture/errors" || status=$?
+test "$status" = 1
+# Each outcome must be attributed to its own call, in declaration order.
+diff -u - "$fixture/errors" <<'EXPECTED'
+Unexpectedly compiled _ = grid.shortestPath(from: start, to: end, using: .jumpPointSearch(blocked: blocked))
+Missing 'is unavailable: Enable the "Pathfinding" trait' for _ = grid.waypoints(from: start, to: end, using: .thetaStar(blocked: blocked))
+error: unrelated
+Unexpected compiler failure for _ = grid.shortestPath(from: start, to: end, using: .jumpPointSearch { blocked($0) }.observing(.vertexExamined) { _ in })
+error: is unavailable: Enable the "Pathfinding" trait
+Unexpected compiler failure for _ = grid.waypoints(from: start, to: end, using: .thetaStar { blocked($0) }.observing(.vertexExamined) { _ in })
+warning only
+EXPECTED
