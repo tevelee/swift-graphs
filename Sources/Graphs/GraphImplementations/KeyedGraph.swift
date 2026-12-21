@@ -105,23 +105,19 @@ extension KeyedGraph {
     /// The value stored on an edge.
     ///
     /// - Precondition: The edge belongs to the graph. Use ``contains(edge:)`` for a descriptor whose edge may have been removed.
-    @inlinable
     public subscript(edge: KeyedEdge<Key>) -> EdgeValue {
-        get {
+        @inlinable get {
             guard let value = edgeValues[edge] else { preconditionFailure("The edge is not in the graph") }
             return value
         }
-        set {
+        @inlinable set {
             precondition(edgeValues[edge] != nil, "The edge is not in the graph")
             edgeValues[edge] = newValue
         }
-    }
-
-    // Repeated reductions need exclusive access to the stored value. A get/set
-    // round trip would keep a second reference to a growing array on every append.
-    mutating func modifyValue(of edge: KeyedEdge<Key>, _ update: (inout EdgeValue) -> Void) {
-        guard let index = edgeValues.index(forKey: edge) else { preconditionFailure("The edge is not in the graph") }
-        update(&edgeValues.values[index])
+        _modify {
+            guard let index = edgeValues.index(forKey: edge) else { preconditionFailure("The edge is not in the graph") }
+            yield &edgeValues.values[index]
+        }
     }
 
     /// Returns whether the graph has a vertex with the given key.
@@ -158,11 +154,38 @@ extension KeyedGraph {
     }
 
     /// Removes an edge and its value. An edge that is not in the graph is ignored.
+    /// - Complexity: With unique storage, logarithmic search in each incidence row
+    ///   plus linear work in the number of entries following the removed edge on average.
     @inlinable
     public mutating func remove(edge: KeyedEdge<Key>) {
         guard edgeValues.removeValue(forKey: edge) != nil else { return }
-        storage[edge.source]?.outgoing.removeAll { $0 == edge }
-        storage[edge.destination]?.incoming.removeAll { $0 == edge }
+        guard let source = storage.index(forKey: edge.source),
+            let destination = storage.index(forKey: edge.destination)
+        else { preconditionFailure("Missing endpoint for a stored edge") }
+        Self.remove(edge, from: &storage.values[source].outgoing)
+        Self.remove(edge, from: &storage.values[destination].incoming)
+    }
+
+    // The value lookup validated both endpoints. Within this graph the ID is
+    // unique, and both rows stay in increasing ID order after removals.
+    @inlinable
+    static func remove(_ edge: KeyedEdge<Key>, from row: inout [KeyedEdge<Key>]) {
+        var low = 0
+        var high = row.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            let id = row[mid].id
+            if id == edge.id {
+                row.remove(at: mid)
+                return
+            }
+            if id < edge.id {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        preconditionFailure("Missing incidence for a stored edge")
     }
 
     /// Removes a vertex, its value, and every edge that touches it. A key that is not in the graph is ignored.
@@ -194,9 +217,23 @@ extension KeyedGraph {
     }
 
     /// Returns every edge from one vertex to another, in insertion order.
+    /// - Complexity: O(1 + min(out-degree of source, in-degree of destination)) on average.
     @inlinable
     public func edges(from source: Key, to destination: Key) -> [KeyedEdge<Key>] {
-        outgoingEdges(of: source).filter { $0.destination == destination }
+        let outgoing = outgoingEdges(of: source)
+        if let incoming = shorterIncomingRow(to: destination, than: outgoing.count) {
+            return incoming.filter { $0.source == source }
+        }
+        return outgoing.filter { $0.destination == destination }
+    }
+
+    // Both rows keep insertion order, including parallel edges. Avoid a second
+    // dictionary lookup when the outgoing row is already short.
+    @inlinable
+    func shorterIncomingRow(to destination: Key, than count: Int) -> [KeyedEdge<Key>]? {
+        guard count > 64 else { return nil }
+        let incoming = incomingEdges(of: destination)
+        return incoming.count < count ? incoming : nil
     }
 }
 
@@ -282,9 +319,31 @@ extension KeyedGraph: AdjacencyGraph {}
 
 extension KeyedGraph: EdgeLookupGraph {
     /// Returns the earliest added edge between two vertices, or `nil` when none connects them.
+    /// - Complexity: O(1 + min(out-degree of source, in-degree of destination)) on average.
     @inlinable
     public func edge(from source: Key, to destination: Key) -> KeyedEdge<Key>? {
-        outgoingEdges(of: source).first { $0.destination == destination }
+        let outgoing = outgoingEdges(of: source)
+        // A match near the front needs only the source lookup.
+        let prefix = outgoing.prefix(8)
+        if let match = prefix.first(where: { $0.destination == destination }) { return match }
+        let remaining = outgoing.dropFirst(prefix.count)
+        if let incoming = shorterIncomingRow(to: destination, than: remaining.count) {
+            // Both rows follow insertion order. Older incoming edges cannot match.
+            var low = 0
+            if incoming.count > 64, let first = remaining.first {
+                var high = incoming.count
+                while low < high {
+                    let mid = low + (high - low) / 2
+                    if incoming[mid].id < first.id {
+                        low = mid + 1
+                    } else {
+                        high = mid
+                    }
+                }
+            }
+            return incoming[low...].first { $0.source == source }
+        }
+        return remaining.first { $0.destination == destination }
     }
 }
 

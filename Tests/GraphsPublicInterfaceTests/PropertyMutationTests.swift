@@ -70,6 +70,26 @@ struct PropertyMutationTests {
             let vertex = graph.addVertex()
             let inserted = graph.addEdge(from: vertex, to: vertex)
             let edge = try #require(inserted)
+            checkPropertyCopies(in: &graph, vertex: vertex, edge: edge)
+        }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+            @Test func bipartitePropertiesOnlyCopyWhenDetachingFromASnapshot() throws {
+                var graph = BipartiteAdjacencyList()
+                let left = graph.addVertex(to: .left)
+                let right = graph.addVertex(to: .right)
+                let inserted = graph.addEdge(from: left, to: right)
+                let edge = try #require(inserted)
+                checkPropertyCopies(in: &graph, vertex: left, edge: edge)
+                #expect(graph[right][History.self].values.isEmpty)
+            }
+        #endif
+
+        private func checkPropertyCopies<G: MutablePropertyGraph>(
+            in graph: inout G,
+            vertex: G.VertexDescriptor,
+            edge: G.EdgeDescriptor
+        ) {
             for i in 0 ..< 32 {
                 graph[vertex][History.self].append(i)
                 graph[edge][History.self].append(-i)
@@ -83,10 +103,12 @@ struct PropertyMutationTests {
             #expect(snapshot[edge][History.self].copies == 0)
             #expect(graph[vertex][History.self].copies == 1)
             #expect(graph[edge][History.self].copies == 1)
+            let originalEdgeValues: [Int] = (0 ..< 32).map { -$0 }
+            let updatedEdgeValues: [Int] = (0 ..< 64).map { -$0 }
             #expect(snapshot[vertex][History.self].values == Array(0 ..< 32))
-            #expect(snapshot[edge][History.self].values == (0 ..< 32).map { -$0 })
+            #expect(snapshot[edge][History.self].values == originalEdgeValues)
             #expect(graph[vertex][History.self].values == Array(0 ..< 64))
-            #expect(graph[edge][History.self].values == (0 ..< 64).map { -$0 })
+            #expect(graph[edge][History.self].values == updatedEdgeValues)
         }
     #endif
 }

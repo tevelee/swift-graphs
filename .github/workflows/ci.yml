@@ -10,6 +10,7 @@ on:
       - "Verification/Package.swift"
       - "Verification/Tests/GraphCompletionTests/**"
       - "Verification/check-public-api"
+      - "Verification/test-public-api"
       - "Verification/check-strategy-families"
       - "Package*.swift"
       - ".swiftlint.yml"
@@ -68,7 +69,7 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          changed build '^(Sources/|Tests/|Verification/check-(public-api|strategy-families)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
+          changed build '^(Sources/|Tests/|Verification/(check-(public-api|strategy-families)|test-public-api)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/GraphCompletionTests/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
@@ -137,6 +138,19 @@ jobs:
       - uses: ./.github/actions/setup-xcode
         with:
           xcode-version: "26.4"
+      - name: Check completion target selection
+        working-directory: Verification
+        shell: bash
+        run: |
+          unset GRAPHS_COMPLETION_TESTS
+          swift package dump-package > "$RUNNER_TEMP/ordinary.json"
+          GRAPHS_COMPLETION_TESTS=only swift package dump-package > "$RUNNER_TEMP/isolated.json"
+          GRAPHS_COMPLETION_TESTS=1 swift package dump-package > "$RUNNER_TEMP/combined.json"
+          jq -se '
+            (.[0].targets | map(.name) | contains(["GraphVerifier"]) and (contains(["GraphCompletionTests"]) | not)) and
+            (.[1].targets | map(.name) == ["GraphCompletionTests"]) and
+            ((.[2].targets | sort_by(.name)) == (.[0].targets + .[1].targets | sort_by(.name)))
+          ' "$RUNNER_TEMP/ordinary.json" "$RUNNER_TEMP/isolated.json" "$RUNNER_TEMP/combined.json"
       - run: Verification/check-algorithm-completions
 
   test-macos:
@@ -261,6 +275,9 @@ jobs:
         env:
           GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
+      - name: Test compiler failure handling
+        if: matrix.traits == 'core'
+        run: Verification/test-public-api
       - name: Check core-only public calls and Pathfinding diagnostics
         if: matrix.traits == 'core'
         env:

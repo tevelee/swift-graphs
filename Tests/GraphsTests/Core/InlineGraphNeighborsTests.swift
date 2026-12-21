@@ -30,7 +30,29 @@ struct InlineGraphNeighborsTests {
         #expect(Array(graph.successors(of: 2)) == [1, 2, 4])
     }
 
-    @Test func storingIsolatedRowsDoesNotRehashTheirSources() {
+    @Test func equalSourceKeysKeepTheFirstRepresentative() {
+        final class Key: Hashable {
+            let id: Int
+            init(_ id: Int) { self.id = id }
+            static func == (lhs: Key, rhs: Key) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        }
+
+        let first = Key(1)
+        let second = Key(2)
+        var queried: [Key] = []
+        let graph = InlineGraph(vertices: [first, second, Key(1)]) { source in
+            queried.append(source)
+            return [Key(1)]
+        }
+        #expect(queried.count == 2)
+        #expect(queried.first === first)
+        #expect(graph.vertices().first === first)
+        #expect(graph.vertices().last === second)
+        #expect(graph.outDegree(of: first) == 1)
+    }
+
+    @Test func registeringAndFillingIsolatedRowsAvoidsRepeatedLookups() {
         final class Key: Hashable {
             var hashes = 0
             static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
@@ -42,6 +64,9 @@ struct InlineGraphNeighborsTests {
 
         let vertices = (0 ..< 128).map { _ in Key() }
         let graph = InlineGraph(vertices: vertices) { source -> [Key] in
+            // Earlier keys can be rehashed as the table grows. The final key
+            // has no subsequent insertions to trigger another lookup.
+            if source === vertices.last { #expect(source.hashes <= 1) }
             source.hashes = 0
             return []
         }

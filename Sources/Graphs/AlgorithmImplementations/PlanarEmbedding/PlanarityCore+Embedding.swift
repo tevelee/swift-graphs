@@ -1,14 +1,4 @@
 extension PlanarityCore {
-    /// An unordered vertex-index pair `{a, b}` with `a < b`, used as an edge key.
-    struct IndexPair: Hashable {
-        let a: Int
-        let b: Int
-        init(_ x: Int, _ y: Int) {
-            a = min(x, y)
-            b = max(x, y)
-        }
-    }
-
     /// Keep the indexed rotation for drawing. Only translate it into vertex
     /// descriptors or minimize a certificate if the caller needs the public result.
     static func rotation<Graph>(
@@ -19,12 +9,13 @@ extension PlanarityCore {
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        guard !graph.hasRunOut, let indexed = indexed(graph) else { return nil }
+        // The first 3V − 5 distinct simple edges already contain an obstruction.
+        // Neither the drawing nor its certificate needs the rest of the listing.
+        guard !graph.hasRunOut, let indexed = indexed(graph, stopAtDensityViolation: true) else { return nil }
         let engine = LeftRightPlanarity(n: indexed.vertices.count, adj: indexed.adjacency)
         guard let rotation = engine.planarEmbedding() else {
-            if let report, !graph.hasRunOut {
-                let certificate = kuratowski(indexed, while: { !graph.hasRunOut })
-                if !graph.hasRunOut { report(.nonPlanar(certificate)) }
+            if let report, !graph.hasRunOut, let certificate = kuratowski(indexed, while: { !graph.hasRunOut }), !graph.hasRunOut {
+                report(.nonPlanar(certificate))
             }
             return nil
         }
@@ -42,7 +33,7 @@ extension PlanarityCore {
     }
 
     /// Whether the subgraph on `n` vertices induced by `edges` is planar.
-    private static func isPlanar(vertexCount n: Int, edges: Set<IndexPair>) -> Bool {
+    private static func isPlanar(vertexCount n: Int, edges: [(a: Int, b: Int)]) -> Bool {
         var adjacency = Array(repeating: [Int](), count: n)
         for edge in edges {
             adjacency[edge.a].append(edge.b)
@@ -54,42 +45,56 @@ extension PlanarityCore {
     /// Extracts a minimal non-planar subgraph (a K5 or K3,3 subdivision) from a graph already
     /// known to be non-planar, by greedy edge minimization: an edge is dropped only if the
     /// graph stays non-planar without it. The result is edge-minimal, hence a Kuratowski
-    /// subdivision (Kuratowski's theorem). It is larger when the condition stops holding before every edge was tried.
+    /// subdivision (Kuratowski's theorem). An interrupted pass yields no certificate.
     static func kuratowski<Vertex: Hashable>(
         _ indexed: IndexedGraph<Vertex>,
         while shouldContinue: () -> Bool
-    ) -> KuratowskiSubgraph<Vertex> {
+    ) -> KuratowskiSubgraph<Vertex>? {
         let n = indexed.vertices.count
-        var edges = Set<IndexPair>()
-        for a in 0 ..< n {
-            for b in indexed.adjacency[a] where a < b {
-                edges.insert(IndexPair(a, b))
+        // Every vertex of a subdivision has degree at least two.
+        // Peel pendant trees before trying individual edge deletions.
+        var degree = indexed.adjacency.map(\.count)
+        var leaves = degree.indices.filter { degree[$0] == 1 }
+        while let leaf = leaves.popLast() {
+            guard shouldContinue() else { return nil }
+            degree[leaf] = 0
+            for neighbor in indexed.adjacency[leaf] where degree[neighbor] > 0 {
+                degree[neighbor] -= 1
+                if degree[neighbor] == 1 { leaves.append(neighbor) }
             }
         }
 
-        var current = edges
-        for edge in edges {
-            guard shouldContinue() else { break }
-            var candidate = current
-            candidate.remove(edge)
-            if !isPlanar(vertexCount: n, edges: candidate) {
-                current = candidate
+        var edges: [(a: Int, b: Int)] = []
+        edges.reserveCapacity(indexed.edgeCount)
+        for a in 0 ..< n where degree[a] > 0 {
+            guard shouldContinue() else { return nil }
+            for b in indexed.adjacency[a] where a < b && degree[b] > 0 {
+                edges.append((a, b))
             }
         }
 
-        // Classify by branch-vertex count: 5 branch vertices => K5, 6 => K3,3.
-        var degree: [Int: Int] = [:]
-        for edge in current {
-            degree[edge.a, default: 0] += 1
-            degree[edge.b, default: 0] += 1
+        // Untested edges form a prefix. A necessary edge stays necessary
+        // after any later deletions, so keep it at the end of the array.
+        for index in edges.indices.reversed() {
+            if edges.count == 9 { break }  // No smaller simple graph can be nonplanar.
+            guard shouldContinue() else { return nil }
+            edges.swapAt(index, edges.count - 1)
+            let edge = edges.removeLast()
+            if isPlanar(vertexCount: n, edges: edges) {
+                edges.append(edge)
+            } else {
+                degree[edge.a] -= 1
+                degree[edge.b] -= 1
+            }
         }
-        let branchIndices = degree.filter { $0.value >= 3 }.map(\.key)
+
+        let branchIndices = degree.indices.filter { degree[$0] >= 3 }
         let kind: KuratowskiSubgraph<Vertex>.Kind = branchIndices.count == 5 ? .k5 : .k33
 
         return KuratowskiSubgraph(
             kind: kind,
             branchVertices: branchIndices.map { indexed.vertices[$0] },
-            edges: current.map { [indexed.vertices[$0.a], indexed.vertices[$0.b]] }
+            edges: edges.map { [indexed.vertices[$0.a], indexed.vertices[$0.b]] }
         )
     }
 }

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-export GRAPHS_COMPLETION_TESTS=1
+export GRAPHS_COMPLETION_TESTS=only
 reports=$(mktemp -d)
 trap 'rm -f "$reports"/*.xml && rmdir "$reports"' EXIT
 swift test --package-path Verification --filter GraphCompletionTests --xunit-output "$reports/tests.xml" "$@"

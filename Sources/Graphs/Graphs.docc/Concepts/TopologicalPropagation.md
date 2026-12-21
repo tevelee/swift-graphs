@@ -124,11 +124,11 @@ To log examined edges or fill an existing distance map, pass the
 The map must initially read nil everywhere.
 
 ```swift
-var distances = DictionaryPropertyMap<String, Int?>(defaultValue: nil)
+var distances: [String: Int] = [:]
 var examined = 0
 let complete = dag.shortestDistances(
     from: "S",
-    storingIn: &distances,
+    storingIn: &distances.propertyMap,
     using: .dag(weight: .value).observing(.edgeExamined) { _ in
         examined += 1
     }

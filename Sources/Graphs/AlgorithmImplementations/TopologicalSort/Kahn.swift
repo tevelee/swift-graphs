@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    import HeapModule
+
     extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Kahn's ready queue is the result in FIFO order. Route queries already know
         /// the in-degrees and can supply successors without reading the graph again.
@@ -29,12 +31,17 @@
             for index in start ..< order.count {
                 guard !hasRunOut else { return }
                 forEachSuccessor(order[index]) { successor in
-                    let remaining = inDegree[successor] - 1
-                    inDegree[successor] = remaining
-                    if remaining == 0 { order.append(successor) }
+                    if releaseDependency(&inDegree[successor]) { order.append(successor) }
                 }
             }
         }
+    }
+
+    /// Decrement and check the same entry before ending the mutable subscript access.
+    @inlinable
+    func releaseDependency(_ remaining: inout Int) -> Bool {
+        remaining -= 1
+        return remaining == 0
     }
 
     /// Kahn's algorithm for topological sorting.
@@ -131,14 +138,32 @@
         @inlinable func readyGenerations(in graph: Graph) -> AlgorithmResults<[Vertex], Event> {
             AlgorithmResults { observation in
                 var state = Generations(graph: graph, observation: observation)
-                let positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                var positions: [Vertex: Int] = [:]
                 return AnyIterator {
                     guard let range = state.advance() else {
                         if observation != nil { _ = state.remainingCycle() }
                         return nil
                     }
+                    // Roots already follow the vertex listing. A path never needs an index.
+                    if range.lowerBound == 0 || range.count == 1 { return Array(state.order[range]) }
+
                     // Successors may become ready in edge order. Match topologicalGenerations().
-                    return state.order[range].sorted { positions[$0, default: .max] < positions[$1, default: .max] }
+                    let cancellation = state.cancellation
+                    if positions.isEmpty {
+                        positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                        guard !cancellation.hasRunOut else { return nil }
+                    }
+                    if !cancellation.enabled {
+                        return state.order[range].sorted { [positions] in
+                            positions[$0, default: .max] < positions[$1, default: .max]
+                        }
+                    }
+                    var batch = Array(state.order[range])
+                    cancellation.sort(&batch) { [positions] in
+                        let left = positions[$0, default: .max]
+                        return !cancellation.hasRunOut && left < positions[$1, default: .max]
+                    }
+                    return cancellation.hasRunOut ? nil : batch
                 }
             }
         }
@@ -251,25 +276,27 @@
             mutating func prioritized(by precedes: @escaping (Vertex, Vertex) -> Bool) -> TopologicalSortResult<Vertex> {
                 var levels = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
                 let cancellation = self.cancellation
-                var ready = PriorityQueue<Ready>()
+                var ready = Heap<Ready>()
                 var position = 0
                 func enqueue(_ vertex: Vertex) {
-                    ready.enqueue(Ready(vertex: vertex, position: position, cancellation: cancellation, precedes: precedes))
+                    ready.insert(Ready(vertex: vertex, position: position, cancellation: cancellation, precedes: precedes))
                     position += 1
+                }
+                func updateLevel(_ level: inout Int, from predecessorLevel: Int) {
+                    level = max(level, predecessorLevel + 1)
                 }
                 for vertex in order {
                     guard !cancellation.hasRunOut else { break }
                     enqueue(vertex)
                 }
                 order.removeAll(keepingCapacity: true)
-                while !cancellation.hasRunOut, let item = ready.dequeue(), !cancellation.hasRunOut {
+                while !cancellation.hasRunOut, let item = ready.popMin(), !cancellation.hasRunOut {
                     let vertex = item.vertex
                     order.append(vertex)
-                    let nextLevel = levels[vertex] + 1
+                    let level = levels[vertex]
                     Self.release(vertex, rows: rows, cancellation: cancellation, observation: observation) { successor in
-                        levels[successor] = max(levels[successor], nextLevel)
-                        inDegree[successor] -= 1
-                        if inDegree[successor] == 0 { enqueue(successor) }
+                        updateLevel(&levels[successor], from: level)
+                        if releaseDependency(&inDegree[successor]) { enqueue(successor) }
                     }
                 }
                 var result = TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())

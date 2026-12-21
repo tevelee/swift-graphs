@@ -12,7 +12,7 @@ public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     /// - Parameters:
     ///   - graph: The graph to color.
     ///   - observation: An optional algorithm observation.
-    /// - Returns: The graph coloring result.
+    /// - Returns: A coloring with one assignment for each graph vertex.
     func color(graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphColoring<Graph.VertexDescriptor, Color>
 
     /// Writes each vertex’s color to the supplied map.
@@ -197,14 +197,20 @@ extension ColoringAlgorithm {
     }
 
     /// Copies the assignments of a result-producing algorithm to a caller-owned map.
+    ///
+    /// The default implementation writes the returned assignments in unspecified
+    /// order without reopening the graph's vertex list. Override this method if
+    /// the strategy needs a particular write order.
     @inlinable
     public func color(
         graph: Graph,
         storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
         observation: AlgorithmObservation<Event>?
     ) -> ColoringSummary {
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
         let result = color(graph: graph, observation: observation)
-        for vertex in graph.vertices() { colors[vertex] = result.color(for: vertex) }
-        return ColoringSummary(colorCount: result.colorCount, isProper: result.isProper)
+        cancellation.forEach(result.vertexColors) { vertex, color in colors[vertex] = color }
+        return ColoringSummary(colorCount: result.colorCount, isProper: result.isProper && !cancellation.hasRunOut)
     }
 }

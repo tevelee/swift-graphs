@@ -64,14 +64,21 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         allowing: (VertexDescriptor) -> Bool = { _ in true }
     ) {
         let cancellation = GraphCancellation(Self.self)
-        var pending = seeds
-        while !cancellation.hasRunOut, let vertex = pending.popLast() {
-            for next in successors(of: vertex) {
-                guard allowing(next), !cancellation.hasRunOut, reached.insert(next).inserted else { continue }
-                if reached.count == limit { return }
-                pending.append(next)
+        func expand<Row: Sequence>(_ entries: (VertexDescriptor) -> Row, project: (Row.Element) -> VertexDescriptor?) {
+            var pending = seeds
+            while !cancellation.hasRunOut, let vertex = pending.popLast() {
+                for entry in entries(vertex) {
+                    guard let next = project(entry), allowing(next), !cancellation.hasRunOut, reached.insert(next).inserted else { continue }
+                    if reached.count == limit { return }
+                    pending.append(next)
+                }
             }
         }
+        #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+            if let rows = contiguousOutgoingRows() { return expand(rows, project: destination) }
+        #endif
+        if !cancellation.enabled { return expand(outgoingEdges, project: destination) }
+        expand({ successors(of: $0) }, project: { $0 })
     }
 }
 
@@ -82,7 +89,12 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         using algorithm: some TraversalAlgorithm<Self>
     ) -> Set<VertexDescriptor> {
-        reachableVertices(fromAnyOf: CollectionOfOne(source), using: algorithm)
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return [] }
+        let vertices = traverse(from: source, using: algorithm).vertices
+        guard cancellation.enabled else { return Set(vertices) }
+        let reached = Set(cancellation.elements(vertices))
+        return cancellation.hasRunOut ? [] : reached
     }
 
     /// Unions the results of one traversal per distinct source, in source order.

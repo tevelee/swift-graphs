@@ -86,6 +86,7 @@
             return graph.greedyColor(
                 in: vertices,
                 storingIn: &colors,
+                sameVertex: ==,
                 neighbors: { vertex in
                     if let observation {
                         observation.receive(.vertexExamined(vertex))

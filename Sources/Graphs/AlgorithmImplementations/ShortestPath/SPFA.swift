@@ -163,12 +163,12 @@
             var enqueues = DictionaryPropertyMap<Vertex, (pending: Bool, count: Int)>(Dictionary(minimumCapacity: vertexCount), defaultValue: (false, 0))
             predecessors.reserveCapacity(vertexCount)
 
-            queue.enqueue(source)
+            queue.append(source)
             enqueues[source] = (true, 1)
 
             let rows = listing ?? Listing()
             var hasNegativeCycle = false
-            while !cancellation.hasRunOut, let vertex = queue.dequeue() {
+            while !cancellation.hasRunOut, let vertex = queue.popFirst() {
                 enqueues[vertex].pending = false
                 guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
@@ -195,7 +195,7 @@
                     guard !cancellation.hasRunOut else { return false }
                     let state = enqueues[destination]
                     if !state.pending {
-                        queue.enqueue(destination)
+                        queue.append(destination)
                         let count = state.count + 1
                         enqueues[destination] = (true, count)
                         if count > vertexCount && !cancellation.hasRunOut {

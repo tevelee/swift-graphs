@@ -4,7 +4,7 @@ The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. With 
 
 ## One launcher for verification
 
-See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The launcher and `PropertyTesting/check-traits` set `GRAPHS_PROPERTY_TESTS=1` automatically. The launcher also enables all traits.
+See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The launcher uses `GRAPHS_PROPERTY_TESTS=only` and all traits to build the property test bundle without the other test suites or snippet executables. `PropertyTesting/check-traits` uses `GRAPHS_PROPERTY_TESTS=1` to include the ordinary suites.
 
 [GraphGen and Built](../Tests/GraphsPropertyTests/Support/GraphSpec.swift) turn random choices into a `GraphSpec`, construct a library graph and map its descriptors back to input IDs. [ShortestPathProperties](../Tests/GraphsPropertyTests/ShortestPathProperties.swift) passes both generated queries and [shared examples](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) through the same check. [GraphChecks](../Tests/GraphChecks/README.md) validates each result. The property test reports the discrepancy to Swift Testing so PropertyBased can shrink the failing input.
 
@@ -135,6 +135,12 @@ The laws run against the adjacency list and matrix, and against the reversed, un
 | Multigraphs with loops and two parallel edges per pair, up to 2 vertices, or in full 3 | 85 | 19,768 |
 
 The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner.
+
+[Planarity checks](../Tests/GraphsPropertyTests/ExhaustivePlanarityChecks.swift) enumerate all 1,100 labeled simple graphs through five vertices. Each input includes loops and both orientations of each edge to exercise the simple projection. The checker traces the rotations independently, compares face counts and checks Euler's formula per component. For a nonplanar answer it verifies a subdivision of K₅ or K₃,₃ in the input. The full sweep includes six vertices, covering 33,868 graphs with 698 nonplanar cases. Failures report the vertex count and a mask where bit `u * (u - 1) / 2 + v` selects edge `(u, v)` for `u > v`.
+
+```sh
+GRAPHS_PROPERTY_TESTS=1 EXHAUSTIVE=full swift test --filter ExhaustivePlanarityChecks
+```
 
 [Single-pass tree checks](../Tests/GraphsPropertyTests/ExhaustiveSinglePassTreeChecks.swift) cover labeled graphs with loops and parallel edges. They try forward and reverse vertex order with stored counts and with counts computed by consuming the listings. The default query, DFS, BFS and single-pass DFS must agree without reopening any listing. This covers 597 graphs by default and 23,864 in full.
 

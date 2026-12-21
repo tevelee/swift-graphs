@@ -3,6 +3,21 @@
     import Testing
 
     struct RowGridTests {
+        @Test func gridNeighborsFollowDirectionOrderAndCanBeReadAgain() {
+            let grid = GridGraph(width: 3, height: 2, allowedDirections: [.right, .up, .downLeft])
+            let vertices = Array(grid.vertices()) + [.init(x: -1, y: 1), .init(x: 3, y: 0)]
+            for vertex in vertices {
+                let successors = grid.successors(of: vertex)
+                let predecessors = grid.predecessors(of: vertex)
+                let outgoing = grid.outgoingEdges(of: vertex).map(\.destination)
+                let incoming = grid.incomingEdges(of: vertex).map(\.source)
+                #expect(successors.first(where: { _ in true }) == outgoing.first)
+                #expect(predecessors.first(where: { _ in true }) == incoming.first)
+                #expect(successors.elementsEqual(outgoing))
+                #expect(predecessors.elementsEqual(incoming))
+            }
+        }
+
         @Test func raggedRowsExcludePaddingAndWallsFromBothDirections() {
             let rows = ["..#", ".", "#.."]
             let floor = GridGraph.cells(in: rows) { $0 == "." }

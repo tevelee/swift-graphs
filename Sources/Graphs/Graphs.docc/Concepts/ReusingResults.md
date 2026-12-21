@@ -85,9 +85,9 @@ Check `saved.isComplete` when you set a work budget. If you stop after expanding
 For costs alone, pass an empty property map by reference. The call returns whether the search finished, so you can keep settled costs even when the budget runs out.
 
 ```swift
-var minutes = DictionaryPropertyMap<String, UInt?>(defaultValue: nil)
+var minutes: [String: UInt] = [:]
 let complete = trains.shortestDistances(
-    from: "Center", storingIn: &minutes,
+    from: "Center", storingIn: &minutes.propertyMap,
     using: .dijkstra(weight: .value).stoppingAfterExpanding(2)
 )
 ```

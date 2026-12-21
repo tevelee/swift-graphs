@@ -42,8 +42,12 @@
         @Test func dsaturWritesCallerStorageBeforeReportingEachAssignment() {
             final class Slots: MutablePropertyMap {
                 var values = [Int?](repeating: nil, count: 4)
+                var reads = 0
                 subscript(key: Int) -> Int? {
-                    get { values[key] }
+                    get {
+                        reads += 1
+                        return values[key]
+                    }
                     set { values[key] = newValue }
                 }
             }
@@ -55,12 +59,21 @@
                 storingIn: &slots,
                 using: .dsatur().observing { event in
                     if case .colorAssigned(let vertex, let color) = event {
-                        #expect(observed[vertex] == color)
+                        #expect(observed.values[vertex] == color)
                     }
                 }
             )
             #expect(summary.colorCount == 2)
             #expect(slots.values == [1, 0, 1, nil])
+            #expect(slots.reads == 0)
+
+            // The triangle leaves stale priorities ahead of the loop. Reuse
+            // the same output map to ensure prior assignments are replaced.
+            let triangle = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (3, 3)])
+            let next = triangle.colorGraph(storingIn: &slots, using: .dsatur())
+            #expect(!next.isProper && next.colorCount == 3)
+            #expect(slots.values == [0, 1, 2, 0])
+            #expect(slots.reads == 0)
         }
 
         @Test func writesConflictFreeSlotsToRecords() {

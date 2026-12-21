@@ -221,6 +221,7 @@ struct GraphMemberCompletionTests {
             search(from: Int) → DepthFirstSearch<WeightedGraph<Int, UInt>>
             search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
             searchForest(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → IndexedRootedForest<WeightedGraph<Int, UInt>>?
+            searchStrategy(strategy: SearchAlgorithm) → SearchAlgorithm
             searchTree(from: Hashable, using: SearchTreeAlgorithm) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
             shortestDistance(from: Equatable, to: Equatable, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestDistanceAlgorithm) → Distance?

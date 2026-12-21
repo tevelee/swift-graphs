@@ -59,6 +59,8 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
+
     extension Cost where Weight: AdditiveArithmetic & Comparable {
         @inlinable
         func addingNonnegative(_ weight: Weight) -> Self {
@@ -130,7 +132,7 @@
         @usableFromInline let graph: G
         @usableFromInline let source: G.VertexDescriptor
         @usableFromInline var configuration: WeightedSearchConfiguration<G, EdgeWeight>
-        @usableFromInline var queue = PriorityQueue<Dijkstra<G, EdgeWeight>.PriorityItem>()
+        @usableFromInline var queue = Heap<Dijkstra<G, EdgeWeight>.PriorityItem>()
         @usableFromInline var origins: [G.VertexDescriptor: G.VertexDescriptor]?
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
@@ -146,7 +148,7 @@
         @inlinable
         mutating func enqueueRoot(_ root: G.VertexDescriptor, at distance: Weight) {
             labels.record(distance, at: root)
-            queue.enqueue(.init(vertex: root, cost: .finite(distance)))
+            queue.insert(.init(vertex: root, cost: .finite(distance)))
         }
 
         mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
@@ -162,7 +164,7 @@
         @inlinable
         mutating func settleNext() -> Dijkstra<G, EdgeWeight>.PriorityItem? {
             guard configuration.expansions.take() else { return nil }
-            while !configuration.cancellation.hasRunOut, let item = queue.dequeue() {
+            while !configuration.cancellation.hasRunOut, let item = queue.popMin() {
                 // Each improvement queues a strictly cheaper entry. It settles first,
                 // so the set also rejects every stale entry for this vertex.
                 // Extraction settles the vertex, including for self-loops in its own row.
@@ -202,7 +204,7 @@
                         if let value = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) {
                             let origin = origins?[item.vertex] ?? source
                             origins?[next] = origin
-                            queue.enqueue(.init(vertex: next, cost: .finite(value)))
+                            queue.insert(.init(vertex: next, cost: .finite(value)))
                             guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                         } else {

@@ -139,6 +139,7 @@
             return graph.greedyColor(
                 in: order,
                 storingIn: &colors,
+                sameVertex: ==,
                 neighbors: { vertex in
                     observation?.receive(.vertexExamined(vertex))
                     if let index {

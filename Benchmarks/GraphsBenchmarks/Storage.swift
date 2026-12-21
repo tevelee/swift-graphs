@@ -12,8 +12,14 @@ extension VertexProperties {
     }
 }
 
+private enum StorageHistory: VertexProperty, EdgeProperty {
+    static let defaultValue: [Int] = []
+}
+
 func registerStorageBenchmarks() {
+    registerCSRTraversalBenchmarks()
     registerMatrixRemovalBenchmarks()
+    registerMatrixQueryBenchmarks()
 
     // The same number of incident edges can touch one row or many.
     for neighbors in [1, 4_096] {
@@ -34,6 +40,8 @@ func registerStorageBenchmarks() {
             }
         }
     }
+
+    registerKeyedEdgeRemovalBenchmarks()
 
     // Hold the edge count fixed to isolate the cost of indexing distinct labels.
     for labels in [64, 65_536] {
@@ -76,39 +84,24 @@ func registerStorageBenchmarks() {
         }
     }
 
-    // Uncached Ordered scans all edges per incidence query. Keep a matched
-    // small cohort for that control and the larger indexed workloads.
-    for n in [1_000, 10_000] {
-        if n == 1_000 {
-            registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
-        }
-        registerStorage("Ordered+CacheInOut", n: n) { IndexedOrderedEdgeStorage() }
-        registerStorage("CSR-native", n: n) { CSREdgeStorage() }
-        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
-    }
+    registerIncidenceBenchmarks()
 
-    // Build fresh storage outside the measurement so each removal owns its rows.
-    let size = 32_768
-    for present in [true, false] {
-        Benchmark("Storage/InlineGraph/removeVertex/present=\(present)") { benchmark in
-            var graph = InlineGraph(vertices: 0 ..< size) { [($0 + 1) % size] }
-            benchmark.startMeasurement()
-            graph.remove(vertex: present ? size - 1 : size)
-            benchmark.stopMeasurement()
-            precondition(graph.vertexCount == (present ? size - 1 : size))
-            precondition(graph.edgeCount == (present ? size - 2 : size))
-            blackHole(graph)
-        }
-    }
+    registerInlineRemovalBenchmarks()
 
-    for distinct in [1, 32_768] {
-        Benchmark("Storage/InlineGraph/removeEdge/destinations=\(distinct)") { benchmark in
-            var graph = InlineGraph(vertices: [0]) { _ in (0 ..< size).map { $0 % distinct } }
-            let edge = SimpleEdge(source: 0, destination: distinct / 2)
+    for count in [1_024, 8_192] {
+        Benchmark("Storage/BipartiteAdjacencyList/appendProperties/count=\(count)") { benchmark in
+            var graph = BipartiteAdjacencyList()
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            let edge = graph.addEdge(from: left, to: right)!
             benchmark.startMeasurement()
-            graph.remove(edge: edge)
+            for index in 0 ..< count {
+                graph[left][StorageHistory.self].append(index)
+                graph[edge][StorageHistory.self].append(-index)
+            }
             benchmark.stopMeasurement()
-            precondition(graph.outDegree(of: 0) == size - size / distinct)
+            precondition(graph[left][StorageHistory.self].count == count)
+            precondition(graph[edge][StorageHistory.self].count == count)
             blackHole(graph)
         }
     }
@@ -125,6 +118,19 @@ func registerStorageBenchmarks() {
             for destination in 0 ..< destinations {
                 precondition(rows[destination].elementsEqual(stride(from: destination, to: 8_192, by: destinations)))
             }
+        }
+    }
+
+    for count in [1_024, 8_192] {
+        Benchmark("Storage/KeyedGraph/appendEdgeValue/count=\(count)") { benchmark in
+            var graph = KeyedGraph<Int, Void, [Int]>()
+            graph[0] = ()
+            let edge = graph.addEdge(from: 0, to: 0, value: [])!
+            benchmark.startMeasurement()
+            for index in 0 ..< count { graph[edge].append(index) }
+            benchmark.stopMeasurement()
+            precondition(graph[edge].count == count)
+            blackHole(graph)
         }
     }
 
@@ -157,6 +163,53 @@ func registerStorageBenchmarks() {
     }
 }
 
+private func registerMatrixQueryBenchmarks() {
+    let size = 128
+    for degree in [2, size / 2, size] {
+        let makeGraph: @Sendable () -> AdjacencyMatrix = {
+            var graph = AdjacencyMatrix()
+            let vertices = (0 ..< size).map { _ in graph.addVertex() }
+            for i in vertices.indices {
+                for offset in (0 ..< degree).reversed() {
+                    graph.addEdge(from: vertices[i], to: vertices[(i + offset) % size])
+                }
+            }
+            return graph
+        }
+        let name = "Storage/AdjacencyMatrix/queries/degree=\(degree)"
+        Benchmark("\(name)/degrees") { benchmark, graph in
+            var total = 0
+            benchmark.startMeasurement()
+            for vertex in graph.vertices() {
+                total += graph.outDegree(of: vertex) + graph.inDegree(of: vertex)
+            }
+            benchmark.stopMeasurement()
+            precondition(total == 2 * graph.edgeCount)
+        } setup: {
+            makeGraph()
+        }
+
+        Benchmark("\(name)/incidences") { benchmark, graph in
+            benchmark.startMeasurement()
+            for vertex in graph.vertices() {
+                blackHole(graph.outgoingEdges(of: vertex))
+                blackHole(graph.incomingEdges(of: vertex))
+            }
+            benchmark.stopMeasurement()
+        } setup: {
+            makeGraph()
+        }
+
+        Benchmark("\(name)/neighbors") { benchmark, graph in
+            benchmark.startMeasurement()
+            for vertex in graph.vertices() { blackHole(graph.adjacentVertices(of: vertex)) }
+            benchmark.stopMeasurement()
+        } setup: {
+            makeGraph()
+        }
+    }
+}
+
 private func registerMatrixRemovalBenchmarks() {
     // Doubling the dimension quadruples the edge count in a full matrix.
     for size in [32, 64, 128] {
@@ -171,6 +224,47 @@ private func registerMatrixRemovalBenchmarks() {
             benchmark.stopMeasurement()
             precondition(graph.vertexCount == size - 1 && graph.edgeCount == (size - 1) * (size - 1))
             blackHole(graph)
+        }
+    }
+}
+
+private func registerIncidenceBenchmarks() {
+    // Uncached Ordered scans all edges per incidence query. Keep a matched
+    // small cohort for that control and the larger indexed workloads.
+    for n in [1_000, 10_000] {
+        if n == 1_000 {
+            registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
+        }
+        registerStorage("Ordered+CacheInOut", n: n) { IndexedOrderedEdgeStorage() }
+        registerStorage("CSR-native", n: n) { CSREdgeStorage() }
+        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
+    }
+
+    Benchmark("Storage/CacheInOutEdges/binary/parents=8192") { (benchmark: Benchmark, store: BinaryEdgeStore<Int>) in
+        benchmark.startMeasurement()
+        let cached = store.cacheInOutEdges()
+        benchmark.stopMeasurement()
+        precondition(cached.outDegree(of: 1) == 2)
+        blackHole(cached)
+    } setup: {
+        var store = BinaryEdgeStore<Int>()
+        for parent in 0 ..< 8_192 {
+            _ = store.setChild(of: parent, at: .right, to: 2 * parent + 2)
+            store.addEdge(from: parent, to: 2 * parent + 1)
+        }
+        return store
+    }
+
+    // Remove loops in reverse order before timing retirement in vertex insertion order.
+    for count in [1_024, 8_192] {
+        Benchmark("Storage/CacheInOutEdges/retireIsolated/count=\(count)") { benchmark in
+            var store = IndexedOrderedEdgeStorage<Int>()
+            let loops = (0 ..< count).map { store.addEdge(from: $0, to: $0) }
+            for edge in loops.reversed() { store.remove(edge: edge) }
+            benchmark.startMeasurement()
+            for vertex in 0 ..< count { store.removeIsolatedVertex(vertex) }
+            benchmark.stopMeasurement()
+            blackHole(store)
         }
     }
 }
@@ -251,5 +345,26 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         blackHole(graph)
     } setup: {
         makeEdges()
+    }
+}
+
+private func registerCSRTraversalBenchmarks() {
+    for degree in [1, 8, 32] {
+        let count = 4_096
+        var graph = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage<OrderedVertexStorage.Vertex>())
+        let vertices = (0 ..< count).map { _ in graph.addVertex() }
+        for i in vertices.indices {
+            for step in 0 ..< degree {
+                graph.addEdge(from: vertices[i], to: vertices[(i + 1 + step * 37) % count])
+            }
+        }
+        let routes = graph
+        let start = vertices[0]
+        Benchmark("Storage/CSR/distances/degree-\(degree)") { _ in
+            blackHole(routes.unweightedDistances(from: start))
+        }
+        Benchmark("Storage/CSR/reachability/degree-\(degree)") { _ in
+            blackHole(routes.reachableVertices(from: start))
+        }
     }
 }

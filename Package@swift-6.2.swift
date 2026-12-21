@@ -5,6 +5,14 @@ import PackageDescription
 
 let generatingDocs = ProcessInfo.processInfo.environment["GENERATING_DOCS"] != nil
 
+// SwiftPM 6.2 requires every listed trait to be enabled. SwiftPM 6.3
+// includes the dependency when any of these algorithm families is enabled.
+#if compiler(>=6.3)
+let heapCondition: TargetDependencyCondition? = .when(traits: ["Pathfinding", "Connectivity", "Optimization", "Analysis"])
+#else
+let heapCondition: TargetDependencyCondition? = nil
+#endif
+
 let graphSettings: [SwiftSetting] = [
     .swiftLanguageMode(.v6),
     .define("GRAPHS_USES_TRAITS"),
@@ -76,7 +84,7 @@ let package = Package(
             dependencies: [
                 .product(name: "DequeModule", package: "swift-collections"),
                 .product(name: "HashTreeCollections", package: "swift-collections"),
-                .product(name: "HeapModule", package: "swift-collections"),
+                .product(name: "HeapModule", package: "swift-collections", condition: heapCondition),
                 .product(name: "OrderedCollections", package: "swift-collections"),
             ],
             swiftSettings: graphSettings
@@ -100,7 +108,11 @@ if generatingDocs {
     )
 }
 
-if ProcessInfo.processInfo.environment["GRAPHS_PROPERTY_TESTS"] == "1" {
+let propertyTests = ProcessInfo.processInfo.environment["GRAPHS_PROPERTY_TESTS"]
+if propertyTests == "only" {
+    package.targets.removeAll { $0.type == .test }
+}
+if propertyTests == "1" || propertyTests == "only" {
     package.dependencies.append(
         .package(url: "https://github.com/x-sheep/swift-property-based.git", from: "2.1.0")
     )

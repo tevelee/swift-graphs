@@ -3,6 +3,41 @@
     import Testing
 
     struct EdgeStorageBackendTests {
+        @Test func cooDegreesDistinguishVacantSlotsFromNilVertices() {
+            var store = COOEdgeStorage<Int?>()
+            let retired = store.addEdge(from: nil, to: nil)
+            _ = store.addEdge(from: nil, to: nil)
+            _ = store.addEdge(from: nil, to: 1)
+            _ = store.addEdge(from: nil, to: 1)
+            store.remove(edge: retired)
+
+            #expect(store.outDegree(of: nil) == 3)
+            #expect(store.inDegree(of: nil) == 1)
+            #expect(store.inDegree(of: 1) == 2)
+            #expect(store.outDegree(of: 1) == 0)
+
+            _ = store.addEdge(from: 1, to: nil)
+            #expect(store.outDegree(of: 1) == 1)
+            #expect(store.inDegree(of: nil) == 2)
+            #expect(store.outDegree(of: nil) == 3)
+        }
+
+        @Test func binaryInDegreeCountsLiveChildPositions() {
+            var store = BinaryEdgeStore<Int>()
+            let left = store.addEdge(from: 1, to: 1)
+            store.addEdge(from: 1, to: 1)
+            store.addEdge(from: 2, to: 1)
+            #expect(store.inDegree(of: 1) == 3)
+
+            // A third child replaces the right child.
+            store.addEdge(from: 1, to: 3)
+            #expect(store.inDegree(of: 1) == 2)
+            #expect(store.inDegree(of: 3) == 1)
+            store.remove(edge: left)
+            #expect(store.inDegree(of: 1) == 1)
+            #expect(store.inDegree(of: 2) == 0)
+        }
+
         @Test func cooAdjacencyList_basic() {
             var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
 
@@ -17,6 +52,49 @@
             #expect(Array(g.outgoingEdges(of: u)) == [uv, uw])
             #expect(Array(g.incomingEdges(of: v)) == [uv])
             #expect(Array(g.incomingEdges(of: w)) == [uw])
+        }
+
+        @Test func arrayRowsUseTheNativeTraversal() {
+            struct ArrayRows: ContiguousOutgoingRows {
+                typealias VertexDescriptor = Int
+                typealias EdgeDescriptor = Int
+
+                func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [1] : [] }
+                func outgoingRow(of vertex: Int) -> ArraySlice<Int> { outgoingEdges(of: vertex)[...] }
+                func source(of edge: Int) -> Int? { 0 }
+                func destination(of edge: Int) -> Int? { edge }
+            }
+
+            let graph = ArrayRows()
+            #expect(graph.contiguousOutgoingRows() == nil)
+            #expect(graph.unweightedDistance(from: 0, to: 1) == 1)
+            #expect(graph.reachableVertices(from: 0) == [0, 1])
+        }
+
+        @Test func compressedTraversalRowsKeepOrderAcrossEdits() throws {
+            var graph = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage())
+            let vertices = (0 ..< 130).map { _ in graph.addVertex() }
+            for (source, destination) in zip(vertices, vertices.dropFirst()) {
+                graph.addEdge(from: source, to: destination)
+            }
+            let middle = vertices[64]
+            graph.addEdge(from: middle, to: middle)
+            graph.addEdge(from: middle, to: vertices[65])
+            let original = graph.outgoingEdges(of: middle)
+            let rows = try #require(graph.contiguousOutgoingRows())
+            #expect(rows(middle).elementsEqual(original))
+            #expect(rows(vertices[129]).isEmpty)
+            #expect(graph.unweightedDistances(from: vertices[0])[vertices[129]] == 129)
+            #expect(graph.reachableVertices(from: vertices[0]) == Set(vertices))
+
+            for edge in original { graph.remove(edge: edge) }
+            graph.addEdge(from: vertices[129], to: vertices[0])
+            let edited = try #require(graph.contiguousOutgoingRows())
+            #expect(edited(middle).isEmpty)
+            #expect(edited(vertices[129]).elementsEqual(graph.outgoingEdges(of: vertices[129])))
+            #expect(rows(middle).elementsEqual(original))
+            #expect(graph.reachableVertices(from: vertices[0]) == Set(vertices.prefix(65)))
+            #expect(graph.unweightedDistance(from: vertices[0], to: vertices[129]) == nil)
         }
 
         @Test func csrEditsPreserveOrderAndSnapshotsAcrossRowBoundaries() {
@@ -44,6 +122,29 @@
             #expect(store.inDegree(of: -1) == rows.count)
             #expect(store.edgeCount == 3 * rows.count)
             #expect(Array(snapshot.edges()) == originals)
+        }
+
+        @Test func csrEdgeSnapshotsKeepTheirOrderAcrossRemovalAndReuse() {
+            var store = CSREdgeStorage<Int>()
+            let first = store.addEdge(from: 0, to: 1)
+            let loop = store.addEdge(from: 1, to: 1)
+            let parallel = store.addEdge(from: 0, to: 1)
+            let other = store.addEdge(from: 1, to: 2)
+            let all = store.edges()
+            let incoming = store.incomingEdges(of: 1)
+
+            store.remove(edge: first)
+            let reused = store.addEdge(from: 2, to: 2)
+            #expect(reused == first)
+            #expect(Array(store.edges()) == [loop, parallel, other, reused])
+            #expect(Array(store.incomingEdges(of: 1)) == [loop, parallel])
+            #expect(Array(store.incomingEdges(of: 2)) == [other, reused])
+
+            store.remove(edge: parallel)
+            store.remove(edge: loop)
+            #expect(store.incomingEdges(of: 1).isEmpty)
+            #expect(Array(all) == [first, loop, parallel, other])
+            #expect(Array(incoming) == [first, loop, parallel])
         }
 
         @Test func csrAdjacencyList_basic() {

@@ -3,6 +3,53 @@ import Testing
 
 struct StructureCustomizationTests {
 
+    @Test func malformedRotationsDiscardPartialFaceWalks() {
+        let rotations = [
+            [0: [1], 1: [2, 0], 2: []],
+            [0: [1], 1: [0], 2: [3]],
+            [0: [1, 1], 1: [0, 0]],
+            [0: [0]],
+        ]
+        for rows in rotations {
+            let embedding = PlanarEmbedding(rotationSystem: rows)
+            #expect(!embedding.isValid)
+            #expect(embedding.faces().isEmpty)
+            #expect(embedding.faceCount == 0)
+            #expect(embedding.outerFace.isEmpty)
+            #expect(embedding.straightLineDrawing() == nil)
+        }
+    }
+
+    @Test func faceQueriesAgreeAcrossBridgesAndTiedComponents() {
+        let embedding = PlanarEmbedding(rotationSystem: [0: [1], 1: [0, 2], 2: [1], 3: [4], 4: [3, 5], 5: [4], 6: []])
+        let faces = embedding.faces()
+        #expect(embedding.isValid)
+        #expect(faces.map(\.count) == [4, 4])
+        #expect(embedding.faceCount == 2)
+        #expect(embedding.outerFace == faces.first)
+    }
+
+    @Test func faceWalksCoverEachDirectionExactlyOnce() {
+        // Two triangles share the edge B–C. A pendant edge appears twice
+        // in one boundary, while the isolate contributes no half-edges.
+        let rows = ["A": ["B", "C"], "B": ["A", "D", "C"], "C": ["A", "B", "D"], "D": ["B", "E", "C"], "E": ["D"], "F": []]
+        let embedding = PlanarEmbedding(rotationSystem: rows)
+        let faces = embedding.faces()
+        #expect(embedding.edgeCount == 6)
+        #expect(embedding.faceCount == 3)
+        #expect(embedding.outerFace.count == 6)
+        #expect(faces.map(\.count).sorted() == [3, 3, 6])
+        var outgoing: [String: [String]] = [:]
+        for face in faces {
+            for index in face.indices {
+                outgoing[face[index], default: []].append(face[(index + 1) % face.count])
+            }
+        }
+        for (vertex, neighbors) in rows {
+            #expect(outgoing[vertex, default: []].sorted() == neighbors.sorted())
+        }
+    }
+
     @Test func savedAndObservedEmbeddings() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 4)])
         let rotation = try #require(graph.planarEmbedding().embedding)

@@ -8,9 +8,9 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     @usableFromInline
     let traversal: Traversal
     @usableFromInline
-    let startingVertex: (Graph) -> Graph.VertexDescriptor?
+    var startingVertex: (Graph) -> Graph.VertexDescriptor?
 
-    // Only the standard, unrestricted searches exhaust every visited row.
+    // Only the unrestricted BFS and DFS factories guarantee one visit per vertex and exhaust every visited row.
     @usableFromInline let exhaustsRows: Bool
 
     @inlinable
@@ -37,7 +37,9 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
 
     /// Requires every vertex to be reachable from this root along outgoing edges.
     public func startingAt(_ root: Graph.VertexDescriptor) -> Self {
-        .init(using: traversal) { _ in root }
+        var copy = self
+        copy.startingVertex = { _ in root }
+        return copy
     }
 
     /// Checks if the graph is connected using traversal.
@@ -52,7 +54,9 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         guard !graph.hasRunOut else { return false }
-        if let root = startingVertex(graph) {
+        let selected = startingVertex(graph)
+        guard !graph.hasRunOut else { return false }
+        if let root = selected {
             let count = graph.vertexCount
             guard !graph.hasRunOut else { return false }
             return areIncidentVerticesConnected(in: graph, from: root, count: count, observation: observation)
@@ -63,9 +67,13 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         let listing = graph.vertices()
         var roots = listing.makeIterator()
         guard let start = roots.next(), let second = roots.next() else { return !graph.hasRunOut }
-        let reached = reachedVertices(in: graph, from: start, observation: observation)
+        let visited = visits(in: graph, from: start, observation: observation)
         guard !graph.hasRunOut else { return false }
-        if let randomAccess = listing as? any RandomAccessCollection, reached.count == randomAccess.count { return true }
+        let count = (listing as? any RandomAccessCollection)?.count
+        if exhaustsRows, visited.count == count { return !graph.hasRunOut }
+        let reached = distinctVertices(visited)
+        guard !graph.hasRunOut else { return false }
+        if reached.count == count { return true }
 
         // Every edge out of a fully explored region stays inside it. Only the
         // other rows can join it to a new vertex. A custom traversal can leave
@@ -99,16 +107,38 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         count: Int,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        guard !graph.hasRunOut else { return false }
         guard count > 1 else { return true }
-        return reachedVertices(in: graph, from: start, observation: observation).count == count
+        let visited = visits(in: graph, from: start, observation: observation)
+        let reached = exhaustsRows ? visited.count : distinctVertices(visited).count
+        return !graph.hasRunOut && reached == count
     }
 
     @inlinable
-    func reachedVertices(
+    func visits(
         in graph: Graph,
         from start: Graph.VertexDescriptor,
         observation: AlgorithmObservation<Event>?
-    ) -> Set<Graph.VertexDescriptor> {
-        Set(graph.traverse(from: start, using: traversal, observation: observation).vertices)
+    ) -> [Graph.VertexDescriptor] {
+        // Connectivity needs membership only. Use the same breadth-first row
+        // order without building search snapshots or recording every edge.
+        if exhaustsRows, observation == nil, Traversal.self == BFSSearch<Graph>.self {
+            let distances = graph.unweightedDistances(from: start)
+            return graph.hasRunOut ? [] : Array(distances.keys)
+        }
+        return graph.traverse(from: start, using: traversal, observation: observation).vertices
+    }
+
+    @inlinable
+    func distinctVertices(_ visited: [Graph.VertexDescriptor]) -> Set<Graph.VertexDescriptor> {
+        let cancellation = GraphCancellation(Graph.self)
+        guard cancellation.enabled else { return Set(visited) }
+        guard !cancellation.hasRunOut else { return [] }
+        var reached = Set<Graph.VertexDescriptor>(minimumCapacity: visited.count)
+        for vertex in visited {
+            guard !cancellation.hasRunOut else { return [] }
+            reached.insert(vertex)
+        }
+        return reached
     }
 }

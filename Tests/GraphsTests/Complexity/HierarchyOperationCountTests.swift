@@ -1,5 +1,6 @@
-import Graphs
 import Testing
+
+@testable import Graphs
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     struct HierarchyOperationCountTests {
@@ -41,6 +42,55 @@ import Testing
                 visits.hashed.insert(id)
                 hasher.combine(id)
             }
+        }
+
+        @Test func forwardOnlyUnpackingSkipsLoopIndex() throws {
+            let visits = Visits()
+            let a = Stop(id: 0, visits: visits)
+            let b = Stop(id: 1, visits: visits)
+            let c = Stop(id: 2, visits: visits)
+            let graph = WeightedGraph<Stop, Double> {
+                (a, b, Double(1 << 53))
+                (b, c, 1)
+            }
+            typealias Index = ContractionHierarchy<WeightedGraph<Stop, Double>, Nonnegative<Double>>
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.value))
+            let ab = try #require(hierarchy.input.cheapestArc(from: a, to: b))
+            let bc = try #require(hierarchy.input.cheapestArc(from: b, to: c))
+            let predecessors: [Stop: Index.CHEdge] = [b: .original(ab), c: .original(bc)]
+            visits.hashed.removeAll()
+            let route = hierarchy.buildPath(from: a, to: c, meetingVertex: c, fwdPred: predecessors, bwdPred: nil)
+            // Backtracking ends at a. Only b and c need predecessor lookups.
+            #expect(!visits.hashed.contains(a.id))
+            #expect(route?.vertices == [a, b, c])
+        }
+
+        @Test func overlappingShortcutsKeepTheFirstPositionAfterEachLoop() throws {
+            let graph = WeightedGraph<Int, UInt> {
+                (0, 1, 1)
+                (1, 2, 0)
+                (2, 1, 0)
+                (1, 3, 0)
+                (3, 1, 0)
+                (1, 4, 1)
+            }
+            let hierarchy = graph.contractionHierarchy(weight: .value, vertexRank: { $0 == 1 ? -1 : $0 })
+            // Force both halves to unpack through 1 so the walk visits it three times.
+            // 0 → 1 → 2 → 1 → 3 → 1 → 4 must reduce to 0 → 1 → 4.
+            let route = try #require(
+                hierarchy.buildPath(
+                    from: 0,
+                    to: 4,
+                    meetingVertex: 2,
+                    fwdPred: [2: .shortcut(from: 0, .init(target: 2, weight: 1, via: 1))],
+                    bwdPred: [
+                        2: .shortcut(from: 2, .init(target: 3, weight: 0, via: 1)),
+                        3: .shortcut(from: 3, .init(target: 4, weight: 1, via: 1)),
+                    ]
+                )
+            )
+            #expect(route.vertices == [0, 1, 4])
+            #expect(route.edges.map { graph[$0] } == [1, 1])
         }
 
         @Test(arguments: [16, 64, 256], [false, true])

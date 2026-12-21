@@ -88,8 +88,8 @@
             @inlinable static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
             @inlinable static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
         }
-        @usableFromInline var queue = PriorityQueue<Entry>()
-        @inlinable var count: Int { queue.heap.count }
+        @usableFromInline var queue = Heap<Entry>()
+        @inlinable var count: Int { queue.count }
 
         /// A stopped search needs to discard current offers only. Scanning the
         /// heap in storage order avoids sorting labels that will never settle.
@@ -100,7 +100,7 @@
             onDiscard: (Vertex) -> Void
         ) {
             var pending = count - staleEntries
-            for entry in queue.heap.unordered {
+            for entry in queue.unordered {
                 if staleEntries > 0, distances[entry.vertex] != entry.distance { continue }
                 distances[entry.vertex] = nil
                 onDiscard(entry.vertex)
@@ -110,9 +110,9 @@
         }
 
         @inlinable init() {}
-        @inlinable mutating func insert(_ vertex: Vertex, at distance: Distance) { queue.enqueue(Entry(vertex, distance)) }
+        @inlinable mutating func insert(_ vertex: Vertex, at distance: Distance) { queue.insert(Entry(vertex, distance)) }
         @inlinable mutating func pop() -> (vertex: Vertex, distance: Distance)? {
-            queue.dequeue().map { ($0.vertex, $0.distance) }
+            queue.popMin().map { ($0.vertex, $0.distance) }
         }
     }
 #endif

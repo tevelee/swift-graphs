@@ -14,11 +14,15 @@ import time
 BUILD_ENV = {"SWIFT_DETERMINISTIC_HASHING": "1"}
 
 
-def fixture(generic):
-    source = Path(__file__).with_name("main.swift").read_text()
+def fixture(generic, *, core=False):
+    source = Path(__file__).with_name("Core.swift" if core else "main.swift").read_text()
     if generic:
         source += Path(__file__).with_name("Generic.swift").read_text()
     return source
+
+
+def with_ranking(source):
+    return source + "\n" + Path(__file__).with_name("Ranking.swift").read_text()
 
 
 def frontend_instructions(stats):
@@ -75,6 +79,8 @@ def probe(directory, configuration):
 
 def prepare(directory, checkout, trait, source):
     traits = f', traits: ["{trait}"]' if trait else ""
+    if trait == "core":
+        traits = ", traits: []"
     sources = directory / "Sources/Client"
     sources.mkdir(parents=True)
     (sources / "main.swift").write_text(source)
@@ -134,22 +140,39 @@ def main():
     parser.add_argument("checkouts", nargs="*", type=Path, default=[Path(__file__).resolve().parents[2]])
     parser.add_argument("-c", choices=["debug", "release"], default="debug")
     traits = parser.add_mutually_exclusive_group()
+    traits.add_argument("--core", dest="trait", action="store_const", const="core",
+                        help="Disable default traits and use only unweighted routes")
     traits.add_argument("--pathfinding-only", dest="trait", action="store_const", const="Pathfinding")
     traits.add_argument("--full", dest="trait", action="store_const", const="Full")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
+    parser.add_argument("--products", action="store_true", help="Also compile mixed tensor and strong product rows")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
+    parser.add_argument("--ranking", action="store_true", help="Also compile weighted ranking queries (requires --full)")
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
+    if args.ranking and args.trait != "Full":
+        parser.error("--ranking requires --full to enable Analysis alongside Pathfinding")
     if args.runs < 1:
         parser.error("--runs must be positive")
 
+    if args.generic and args.trait == "core":
+        parser.error("--generic requires Pathfinding and cannot be combined with --core")
+
     version = subprocess.check_output(["swift", "--version"], text=True).strip()
     print(version)
-    client = fixture(args.generic)
+    client = fixture(args.generic, core=args.trait == "core")
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
                   configuration=args.c, build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
+    report["products"] = args.products
+    if args.products:
+        directory = Path(__file__).parent
+        client += "\n" + (directory.parent / "GraphsBenchmarks" / "ProductFactors.swift").read_text()
+        client += "\n" + (directory / "Products.swift").read_text()
     print(f"{args.c} seconds, clean / first edit / next two edits", flush=True)
+    report["ranking"] = args.ranking
+    if args.ranking:
+        client = with_ranking(client)
     with tempfile.TemporaryDirectory() as root:
         clients = {}
         for index, checkout in enumerate(args.checkouts):

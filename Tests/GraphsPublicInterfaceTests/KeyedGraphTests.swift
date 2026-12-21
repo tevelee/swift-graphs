@@ -46,20 +46,67 @@ struct KeyedGraphTests {
         #expect(modules.vertexCount == 4)
     }
 
-    @Test func updatingVerticesAndAddingEdgesReuseKeyLookups() {
-        final class Key: Hashable {
-            var hashes = 0
+    private final class ProbeKey: Hashable {
+        var hashes = 0
+        var comparisons = 0
 
-            static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
-
-            func hash(into hasher: inout Hasher) {
-                hashes += 1
-                hasher.combine(ObjectIdentifier(self))
-            }
+        static func == (lhs: ProbeKey, rhs: ProbeKey) -> Bool {
+            lhs.comparisons += 1
+            return lhs === rhs
         }
 
-        let keys = (0 ..< 128).map { _ in Key() }
-        var graph = KeyedGraph<Key, Int, Int>()
+        func hash(into hasher: inout Hasher) {
+            hashes += 1
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    @Test func removingParallelEdgesDoesNotCompareEveryEndpoint() {
+        let source = ProbeKey()
+        let destination = ProbeKey()
+        var graph = KeyedGraph<ProbeKey, Void, Int>()
+        graph[source] = ()
+        graph[destination] = ()
+        for value in 0 ..< 512 {
+            graph.addEdge(from: source, to: destination, value: value)
+        }
+        let edges = graph.outgoingEdges(of: source)
+        let copy = graph
+        source.comparisons = 0
+        destination.comparisons = 0
+        for index in stride(from: 1, to: edges.count, by: 2) {
+            graph.remove(edge: edges[index])
+        }
+        // Allow dictionary probes, but no endpoint comparisons across entire rows.
+        #expect(source.comparisons + destination.comparisons < 16 * edges.count)
+        let survivors = stride(from: 0, to: edges.count, by: 2).map { edges[$0] }
+        #expect(graph.outgoingEdges(of: source) == survivors)
+        #expect(graph.incomingEdges(of: destination) == survivors)
+        #expect(copy.outgoingEdges(of: source) == edges)
+        #expect(copy.incomingEdges(of: destination) == edges)
+    }
+
+    @Test func removingAnEdgeFromAnotherGraphChecksEndpointsBeforeItsID() throws {
+        var graph = KeyedGraph<Int, Void, Int>()
+        graph[0] = ()
+        graph[1] = ()
+        var other = graph
+        let local = graph.addEdge(from: 0, to: 0, value: 1)
+        let foreign = other.addEdge(from: 0, to: 1, value: 2)
+        let loop = try #require(local)
+        let edge = try #require(foreign)
+        graph.remove(edge: edge)
+        #expect(graph.contains(edge: loop))
+        #expect(graph.outgoingEdges(of: 0) == [loop])
+        #expect(graph.incomingEdges(of: 0) == [loop])
+        graph.remove(edge: loop)
+        #expect(graph.outDegree(of: 0) == 0)
+        #expect(graph.inDegree(of: 0) == 0)
+    }
+
+    @Test func updatingVerticesAndAddingEdgesReuseKeyLookups() {
+        let keys = (0 ..< 128).map { _ in ProbeKey() }
+        var graph = KeyedGraph<ProbeKey, Int, Int>()
         for key in keys { graph[key] = 0 }
 
         let source = keys[17]
@@ -99,6 +146,55 @@ struct KeyedGraphTests {
         #expect(original.edges() == [first])
         #expect(original.incomingEdges(of: 1).isEmpty)
         #expect(original.incomingEdges(of: 2) == [first])
+    }
+
+    @Test func repeatedEdgeUpdatesReuseUniqueStorage() throws {
+        final class Buffer {}
+        struct Payload {
+            var buffer = Buffer()
+            var copies = 0
+
+            mutating func update() {
+                if !isKnownUniquelyReferenced(&buffer) {
+                    buffer = Buffer()
+                    copies += 1
+                }
+            }
+        }
+
+        var graph = KeyedGraph<Int, Void, Payload>()
+        graph[0] = ()
+        let inserted = graph.addEdge(from: 0, to: 0, value: Payload())
+        let edge = try #require(inserted)
+        for _ in 0 ..< 64 { graph[edge].update() }
+        #expect(graph[edge].copies == 0)
+
+        let snapshot = graph
+        for _ in 0 ..< 64 { graph[edge].update() }
+        #expect(graph[edge].copies == 1)
+        #expect(snapshot[edge].copies == 0)
+    }
+
+    @Test func throwingEdgeMutationPreservesChangesAndParallelValues() throws {
+        enum Stop: Error { case requested }
+        func update(_ value: inout [Int]?) throws {
+            value = [1]
+            throw Stop.requested
+        }
+
+        var graph = KeyedGraph<Int, Void, [Int]?>()
+        graph[0] = ()
+        let first = graph.addEdge(from: 0, to: 0, value: nil)
+        let second = graph.addEdge(from: 0, to: 0, value: [3])
+        let edge = try #require(first)
+        let parallel = try #require(second)
+        #expect(throws: Stop.requested) { try update(&graph[edge]) }
+        graph[edge]?.append(2)
+        #expect(graph[edge] == [1, 2])
+        #expect(graph[parallel] == [3])
+        graph[edge] = nil
+        #expect(graph.contains(edge: edge))
+        #expect(graph[edge] == nil)
     }
 
     @Test func removingAVertexRemovesItsEdgesOnBothSides() {
@@ -170,27 +266,97 @@ struct KeyedGraphTests {
         }
     }
 
-    @Test(arguments: [false, true])
-    func vertexRemovalScansParallelEdgesLinearly(removeDestination: Bool) {
-        final class Counter { var comparisons = 0 }
+    private final class Counter { var comparisons = 0 }
 
-        struct Key: Hashable {
-            let id: Int
-            let counter: Counter
+    private struct CountedKey: Hashable {
+        let id: Int
+        let counter: Counter
 
-            static func == (lhs: Key, rhs: Key) -> Bool {
-                lhs.counter.comparisons += 1
-                return lhs.id == rhs.id
-            }
-
-            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        static func == (lhs: CountedKey, rhs: CountedKey) -> Bool {
+            lhs.counter.comparisons += 1
+            return lhs.id == rhs.id
         }
 
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
+
+    @Test func pairLookupBoundsWorkByTheSmallerIncidenceRow() throws {
         let counter = Counter()
-        let source = Key(id: 1, counter: counter)
-        let destination = Key(id: 2, counter: counter)
+        let keys = (0 ... 1_024).map { CountedKey(id: $0, counter: counter) }
+        let source = keys[0]
+        let destination = keys[1]
+        var graph = KeyedGraph<CountedKey, Void, Int>()
+        for key in keys { graph[key] = () }
+        for key in keys.dropFirst(2) { graph.addEdge(from: source, to: key, value: 0) }
+        let one = graph.addEdge(from: source, to: destination, value: 1)
+        graph.addEdge(from: destination, to: destination, value: 2)
+        let two = graph.addEdge(from: source, to: destination, value: 3)
+        let first = try #require(one)
+        let second = try #require(two)
+
+        counter.comparisons = 0
+        let earliest = graph.edge(from: source, to: destination)
+        let parallel = graph.edges(from: source, to: destination)
+        // Allow a short prefix and dictionary probes but no full scan of the hub.
+        #expect(counter.comparisons < 128)
+        #expect(earliest == first)
+        #expect(parallel == [first, second])
+        graph.remove(edge: first)
+        #expect(graph.edge(from: source, to: destination) == second)
+        graph.remove(vertex: destination)
+        #expect(graph.edge(from: source, to: destination) == nil)
+        #expect(graph.edges(from: source, to: destination).isEmpty)
+    }
+
+    @Test func firstEdgeLookupSkipsIncomingEdgesOlderThanTheSourceRow() throws {
+        let counter = Counter()
+        let keys = (0 ... 3).map { CountedKey(id: $0, counter: counter) }
+        let source = keys[0]
+        let destination = keys[1]
+        var graph = KeyedGraph<CountedKey, Void, Int>()
+        for key in keys { graph[key] = () }
+        for i in 0 ..< 1_024 { graph.addEdge(from: keys[2], to: destination, value: i) }
+        for i in 0 ..< 8 { graph.addEdge(from: source, to: keys[3], value: i) }
+        let edge = graph.addEdge(from: source, to: destination, value: 1)
+        let first = try #require(edge)
+        let parallel = graph.addEdge(from: source, to: destination, value: 2)
+        let second = try #require(parallel)
+        for i in 0 ..< 1_040 { graph.addEdge(from: source, to: keys[3], value: i) }
+
+        counter.comparisons = 0
+        let result = graph.edge(from: source, to: destination)
+        #expect(counter.comparisons < 64)
+        #expect(result == first)
+        graph.remove(edge: first)
+        #expect(graph.edge(from: source, to: destination) == second)
+        graph.remove(edge: second)
+        #expect(graph.edge(from: source, to: destination) == nil)
+    }
+
+    @Test func pairLookupKeepsTheEarliestEdgeWhenBothRowsAreLong() throws {
+        var graph = KeyedGraph<Int, Void, Int>()
+        for key in 0 ... 256 { graph[key] = () }
+        for key in 1 ... 256 {
+            graph.addEdge(from: key, to: 0, value: key)
+            if key <= 128 { graph.addEdge(from: 0, to: key, value: key) }
+        }
+        let loop = graph.addEdge(from: 0, to: 0, value: 1)
+        let first = try #require(loop)
+        graph.addEdge(from: 0, to: 1, value: 2)
+        let another = graph.addEdge(from: 0, to: 0, value: 3)
+        let second = try #require(another)
+        #expect(graph.edge(from: 0, to: 0) == first)
+        #expect(graph.edges(from: 0, to: 0) == [first, second])
+        #expect(graph.edge(from: 0, to: 1) == graph.outgoingEdges(of: 0).first)
+    }
+
+    @Test(arguments: [false, true])
+    func vertexRemovalScansParallelEdgesLinearly(removeDestination: Bool) {
+        let counter = Counter()
+        let source = CountedKey(id: 1, counter: counter)
+        let destination = CountedKey(id: 2, counter: counter)
         let count = 512
-        var graph = KeyedGraph<Key, Void, Int>()
+        var graph = KeyedGraph<CountedKey, Void, Int>()
         graph[source] = ()
         graph[destination] = ()
         for value in 0 ..< count {
@@ -246,14 +412,27 @@ struct KeyedGraphTests {
 
         var decoded = try JSONDecoder().decode(Modules.self, from: JSONEncoder().encode(modules))
 
+        func vertexValues(_ graph: Modules) -> [Module?] {
+            graph.vertices().map { graph[$0] }
+        }
+
+        func endpoints(_ graph: Modules) -> [[String]] {
+            graph.edges().map { [$0.source, $0.destination] }
+        }
+
+        func dependencies(_ graph: Modules, entering vertex: String? = nil) -> [Dependency] {
+            let edges = vertex.map { graph.incomingEdges(of: $0) } ?? graph.edges()
+            return edges.map { graph[$0] }
+        }
+
         #expect(decoded.vertices() == modules.vertices())
-        #expect(decoded.vertices().map { decoded[$0] } == modules.vertices().map { modules[$0] })
-        #expect(decoded.edges().map { [$0.source, $0.destination] } == modules.edges().map { [$0.source, $0.destination] })
-        #expect(decoded.edges().map { decoded[$0] } == modules.edges().map { modules[$0] })
+        #expect(vertexValues(decoded) == vertexValues(modules))
+        #expect(endpoints(decoded) == endpoints(modules))
+        #expect(dependencies(decoded) == dependencies(modules))
         for vertex in modules.vertices() {
             #expect(Array(decoded.predecessors(of: vertex)) == Array(modules.predecessors(of: vertex)))
             #expect(Array(decoded.successors(of: vertex)) == Array(modules.successors(of: vertex)))
-            #expect(decoded.incomingEdges(of: vertex).map { decoded[$0] } == modules.incomingEdges(of: vertex).map { modules[$0] })
+            #expect(dependencies(decoded, entering: vertex) == dependencies(modules, entering: vertex))
         }
 
         decoded.addEdge(from: "Core", to: "App", value: Dependency())

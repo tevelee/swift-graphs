@@ -16,8 +16,10 @@
                 guard !cancellation.hasRunOut else { return [] }
                 examining(edge)
                 guard !cancellation.hasRunOut else { return [] }
-                guard let start = graph.source(of: edge), let source = indices[start], !cancellation.hasRunOut,
-                    let end = graph.destination(of: edge), let destination = indices[end], !cancellation.hasRunOut
+                guard let start = graph.source(of: edge), !cancellation.hasRunOut,
+                    let source = indices[start], !cancellation.hasRunOut,
+                    let end = graph.destination(of: edge), !cancellation.hasRunOut,
+                    let destination = indices[end], !cancellation.hasRunOut
                 else { continue }
                 result.append((edge, source, destination, weight.costToExplore(edge, graph)))
             }

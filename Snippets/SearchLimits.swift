@@ -21,14 +21,14 @@
 
     let closed: (String, String) -> Bool = { _, to in to == "Bridge" }
 
-    let local = BFSSearch<InlineGraph<String, SimpleEdge<String>>>().disallowing(closed).withinHops(1)
+    let local = roads.searchStrategy(.bfs().disallowing(closed).withinHops(1))
     let nearby = roads.search(from: "Home", using: local)
     let shallow = roads.search(from: "Home", using: .dfs().disallowing(closed).withinDepth(2))
 
     precondition(nearby.map(\.currentVertex) == ["Home", "Park", "Depot"])
     precondition(Set(shallow.map(\.currentVertex)) == ["Home", "Park", "Market", "Depot"])
 
-    let budget = DijkstraSearch<InlineGraph<String, SimpleEdge<String>>, UInt>(weight: .unit)
+    let budget = roads.searchStrategy(.dijkstra(weight: .unit))
         .disallowing(closed)
         .withinCost(2)
         .stoppingAfterExpanding(20)

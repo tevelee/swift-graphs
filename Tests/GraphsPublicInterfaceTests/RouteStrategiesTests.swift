@@ -48,7 +48,8 @@
             let wide = graph.shortestPath(from: 0, to: 3, using: .widest(weight: .value))
             let low = graph.shortestPath(from: 0, to: 3, using: .minimax(weight: .value))
             #expect(path?.edges.count == lengths.min(), "mask \(mask)")
-            #expect(cheapest?.edges.map { abs(graph[$0]) }.reduce(0, +) == sums.min(), "mask \(mask)")
+            let cost: Int? = cheapest?.edges.reduce(0) { $0 + abs(graph[$1]) }
+            #expect(cost == sums.min(), "mask \(mask)")
             for route in [path, cheapest].compactMap({ $0 }) {
                 #expect(route.vertices == [0] + route.edges.compactMap(graph.destination), "mask \(mask)")
                 #expect(route.vertices == route.edges.compactMap(graph.source) + [3], "mask \(mask)")

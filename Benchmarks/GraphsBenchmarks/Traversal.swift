@@ -3,6 +3,16 @@ import OrderedCollections
 import Graphs
 
 func registerTraversalBenchmarks() {
+    let room = GridGraph(width: 256, height: 256)
+    let start = GridGraph.Vertex(x: 0, y: 0)
+    let endCell = GridGraph.Vertex(x: 255, y: 255)
+    Benchmark("Traversal/BFS/fresh-map/point") { _ in
+        blackHole(room.unweightedDistance(from: start, to: endCell, storingIn: room.vertexMap(repeating: nil)))
+    }
+    Benchmark("Traversal/BFS/fresh-map/all") { _ in
+        blackHole(room.unweightedDistances(from: start, storingIn: room.vertexMap(repeating: nil)))
+    }
+
     // MARK: BFS
 
     let counting = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 2, maxDuration: .seconds(1), maxIterations: 20)
@@ -89,6 +99,21 @@ func registerTraversalBenchmarks() {
     registerGridDistances("endpoints", using: endpointPolicy)
     registerGridDistances("context", using: contextualPolicy)
 
+    Benchmark("Traversal/Grid/successors") { _ in
+        var checksum = 0
+        for vertex in grid.vertices() {
+            for next in grid.successors(of: vertex) { checksum += next.x }
+        }
+        blackHole(checksum)
+    }
+    Benchmark("Traversal/Grid/predecessors") { _ in
+        var checksum = 0
+        for vertex in grid.vertices() {
+            for previous in grid.predecessors(of: vertex) { checksum += previous.x }
+        }
+        blackHole(checksum)
+    }
+
     // MARK: DFS
 
     Benchmark("Traversal/DFS/sparse-10k-d8") { benchmark in
@@ -117,8 +142,10 @@ func registerTraversalBenchmarks() {
         }
     }
 
-    // MARK: Discovery observation
+    registerDiscoveryBenchmarks()
+}
 
+private func registerDiscoveryBenchmarks() {
     Benchmark("Traversal/BFS/with-visitor-10k") { benchmark in
         let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
         let source = vertices[0]

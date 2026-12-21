@@ -87,9 +87,16 @@ Run from the repository root with Swift 6.2 or newer.
 
 ```sh
 python3 Benchmarks/Compilation/measure.py
+python3 Benchmarks/Compilation/measure.py --core --build-stats
 python3 Benchmarks/Compilation/measure.py --pathfinding-only
 python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
 ```
+
+The [core client](Compilation/Core.swift) disables the default traits and checks
+both directions of an unweighted route. Use `--core --build-stats` to see which
+dependencies compile in this configuration. On Swift 6.3 and newer the clean
+build should omit `HeapModule`. The generic weighted query requires Pathfinding,
+so `--generic` cannot be combined with `--core`.
 
 Each checkout gets a temporary client package. The script resolves dependencies
 before timing, then alternates checkout order across three runs. It times a clean
@@ -105,9 +112,14 @@ revisions. Shared compiler caches can stay warm between builds.
 For the same client with all optional capabilities, add `--full`. Use
 `--generic` to append [a generic route query](Compilation/Generic.swift)
 that infers the strategy and cost from the graph and checks its answer against
-the concrete call. Compare the same fixture on each revision.
+the concrete call. With `--full`, add `--ranking` to compile and run
+[weighted PageRank and eigenvector queries](Compilation/Ranking.swift).
+The client checks one step of each calculation. Compare the same fixture on
+each revision. To isolate the extra client work on one revision, compare
+`--full` with `--full --ranking` and inspect the Client instruction counts.
 
 ```sh
+python3 Benchmarks/Compilation/measure.py -c release --full --ranking --build-stats --output ranking.json /path/to/baseline .
 python3 Benchmarks/Compilation/measure.py -c release --generic --output default.json /path/to/baseline .
 python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
 ```
@@ -157,6 +169,24 @@ contains the commit IDs and four reports for ordinary and generic clients with
 default and full traits. Start with the two later edits and check for library
 rebuilds before investigating differences.
 
+## Planarity and embedding
+
+The [embedding fixtures](PlanarEmbedding/main.swift) measure a planarity decision
+and a complete embedding on 4,096 vertices. Each sample starts with a fresh
+engine and an existing adjacency list. The probe reports the median of seven
+samples in milliseconds and checks the rotation after timing.
+
+```sh
+algorithms=Sources/Graphs/AlgorithmImplementations
+scratch=$(mktemp -d)
+swiftc -O -whole-module-optimization "$algorithms/PlanarEmbedding/LeftRightPlanarity.swift" \
+    "$algorithms/PlanarDrawing/PlanarDrawingCore.swift" Benchmarks/PlanarEmbedding/main.swift -o "$scratch/embed"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/embed"
+```
+
+Compile the same fixture against both checkouts. Pass `--rotations` to each
+executable and compare the output with `cmp` to check clockwise order.
+
 ## Planar drawing
 
 To isolate coordinate placement from planarity testing and embedding, compile
@@ -185,7 +215,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
-| `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
+| `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, contraction hierarchies, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
@@ -194,19 +224,42 @@ Benchmarks are grouped by algorithm family. Names follow
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
+| `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
-| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
+| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Eigenvector, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
+| `HubRemoval.swift` | High-degree vertex edits | Star and parallel edge removal, bipartite partition moves |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
+| `StorageDegrees.swift`  | Uncached degree queries             | COO in- and out-degree, binary in-degree |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Random graph generation
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Generation/.*'
+```
+
+Each sample starts with an empty adjacency list and resets SplitMix64 to seed
+42. Only the call to append the graph is timed. The checks afterward verify
+vertex and edge counts and reject loops and repeated unordered pairs.
+
+- Barabási–Albert compares the same graph with and without an observer that
+  counts the candidates reported at each draw. The three workloads request
+  one, four or 120 targets per new vertex, capped by the number of earlier
+  vertices. The observed cases check the total as the candidate lists shrink.
+- Watts–Strogatz builds a ring without rewiring, then exercises 20% and 100%
+  rewiring on equal-sized sparse rings. The dense case leaves just one
+  unconnected neighbor per vertex before rewiring. Compare allocation counts
+  as well as time to see the cost of checking pairs.
 
 ### Partition indexing
 
@@ -273,6 +326,11 @@ budget settles every reachable vertex. With one destination the heap then holds
 
 - Jump Point Search uses an open grid and a seeded grid with a 25% chance of
   blocking each eligible cell. The top and right boundaries stay open.
+- Contraction hierarchies separate preparation and restoration from distance
+  and path queries. A cycle measures repeated queries. A hub with 256 outgoing
+  edges tests whether a query stops once it has the best distance. A chain
+  ending in a cost of 2⁵³ forces forward search for floating-point sums.
+  Queries stay on the unit-cost prefix.
 - ALT times two-landmark preprocessing separately from eight A* queries that
   share an index.
 - On a 2,000-edge path, increase the cost of the first or last edge, query,
@@ -284,6 +342,22 @@ budget settles every reachable vertex. With one destination the heap then holds
   all 32 vertices of a complete directed graph with unit costs.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
+
+### Centrality
+
+Compare ranking and routing queries with the same filter on both revisions.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Centrality/(PageRank|Eigenvector)/.*|Routing/ContractionHierarchy/.*'
+```
+
+PageRank runs to its default stopping condition or uses a fixed budget of
+one or 100 steps. One step emphasizes setup costs. The longer run includes
+repeated updates. Eigenvector centrality runs for 100 steps. Both fixed-budget
+series compare uniform strengths with stored edge weights on the same seeded
+5,000-vertex graph. Graph construction and checks for normalization and the
+score at vertex 33 are outside the timed interval.
 
 ### Spanning trees and forests
 
@@ -346,10 +420,22 @@ Each factor has 64 outgoing edges at the center of a star. The tensor
 product emits 4,096 pairs. The strong product emits another 128 moves
 that change only one coordinate. The streamed variants return single-pass
 iterators over the same stars. These exercise buffering and replay, while
-the array variants can revisit the original rows. Compare these with
+the array variants can revisit the original rows. In the mixed cases,
+`64-streamed-left` and `64-streamed-right` identify which factor is
+single-pass. Compare both directions because the tensor product restarts
+the right row for each left move. Compare these with
 `Tensor/64-removed`, where none of the right edges has a destination.
 That scan can stop after one left move and a single pass over the right row.
 Each benchmark checks the sum of both destination coordinates.
+
+To compare compiler work for the same mixed rows, add `--products` to the
+compilation benchmark. The client shares the star factors above and checks
+both factor orders for both products. Compare client frontend instructions
+alongside the runtime measurements before changing iterator inlining.
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --products --build-stats --output products.json /path/to/baseline .
+```
 
 ### Endpoint lookup with string keys
 
@@ -421,11 +507,26 @@ answers, the first edge, the complete order and one read of the source.
 
 ### Storage controls
 
+`Storage/Hub/.*` measures a single vertex removal or bipartite partition
+move. A star touches a different neighbor per edge. Parallel edges touch
+one neighbor. Both alternate direction and leave a separate path intact,
+so rebuilding the index must visit distinct surviving rows. Compare 511
+and 512 incident edges with equal numbers of survivors, then hold the
+incident count at 512 and increase the survivors to 513. Check allocations
+alongside time. Construction and checks of survivor order and incidence
+run outside the measurement.
+
 `PropertyMap/Predecessors/.*` appends 8,192 source vertices to a
 `DictionaryPropertyMap` with either one destination or 256 destinations.
 Compare the same row count across revisions. The single destination makes
 copying a growing array on every append particularly costly. Each sample
 checks the order of every row after measurement.
+
+`Storage/Degree/.*` times 300 degree queries on 16,384 live edges. The hub
+case alternates between vertices of degree 8,193 and one. The sparse case
+alternates between two vertices of degree one, and the absent case queries
+two missing vertices. Compare allocations as well as time to detect
+temporary edge collections. Setup and the final degree check are untimed.
 
 At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
 without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.

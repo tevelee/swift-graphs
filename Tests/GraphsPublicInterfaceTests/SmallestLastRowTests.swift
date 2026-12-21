@@ -31,6 +31,15 @@
             #expect(graph.rows.sorted() == [0, 1, 2, 3])
         }
 
+        @Test func pathStopsAfterTheLastLiveIncidence() {
+            // The input lists vertices in path order. Each removal leaves
+            // only the next vertex to update, even with parallel edges.
+            let graph = Input([(2, 0), (2, 0), (0, 3), (0, 3), (3, 1), (3, 1)])
+            let order = graph.orderVertices(using: .smallestLastVertex())
+            #expect(order.orderedVertices == [1, 3, 0, 2])
+            #expect(graph.endpointReads.sorted() == Array(graph.arcs.indices))
+        }
+
         @Test func degreesMatchTheRemainingDirectedMultigraph() {
             for mask in 0 ..< 512 {
                 var edges: [(Int, Int)] = []

@@ -79,16 +79,45 @@ extension Graph where EdgeDescriptor: Hashable {
     }
 }
 
-/// Dictionary storage that exposes the native optional lookup, including removal by assigning nil.
-@usableFromInline
-struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
+extension Dictionary {
+    /// Exposes optional dictionary lookups as a writable property map.
+    ///
+    /// Pass `&distances.propertyMap` to write results into this dictionary.
+    /// Assigning the map to a separate variable gives it independent value semantics.
+    #if compiler(>=6.2)
+        @inlinable
+        public var propertyMap: SparsePropertyMap<Key, Value> {
+            get { SparsePropertyMap(self) }
+            set { self = newValue.values }
+            _modify {
+                var map = SparsePropertyMap(consume self)
+                defer { self = map.values }
+                yield &map
+            }
+        }
+    #else
+        @inlinable
+        public var propertyMap: SparsePropertyMap<Key, Value> {
+            get { SparsePropertyMap(self) }
+            set { self = newValue.values }
+        }
+    #endif
+}
+
+/// A dictionary's optional values, accessed through `dictionary.propertyMap`.
+///
+/// Missing keys read as `nil`. Assigning `nil` removes the entry. When `Element`
+/// is optional, assigning `.some(nil)` stores a present entry with a nil value.
+public struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
     @usableFromInline var values: [Key: Element]
 
     @inlinable init(_ values: [Key: Element] = [:]) {
         self.values = values
     }
 
-    @inlinable subscript(key: Key) -> Element? {
+    /// Reads, sets or removes the dictionary entry at this key.
+    @inlinable
+    public subscript(key: Key) -> Element? {
         get { values[key] }
         set { values[key] = newValue }
     }

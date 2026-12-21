@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
 
     extension ContractionHierarchy {
 
@@ -52,7 +53,7 @@
                 to: destination,
                 meetingVertex: meeting.vertex,
                 fwdPred: forward ?? [:],
-                bwdPred: backward ?? [:]
+                bwdPred: backward
             )
         }
 
@@ -87,15 +88,30 @@
             let forwardOnly = input.requiresForward(from: source)
             guard !input.cancellation.hasRunOut else { return nil }
             var forwardCosts = [source: Weight.zero]
-            var backwardCosts = [destination: Weight.zero]
-            var queue = PriorityQueue<CHQueryItem>()
-            queue.enqueue(.init(cost: .zero, vertex: source, isForward: true))
-            if !forwardOnly {
-                queue.enqueue(.init(cost: .zero, vertex: destination, isForward: false))
+            var queue = Heap<CHQueryItem>()
+            queue.insert(.init(cost: .zero, vertex: source, isForward: true))
+            // When costs must be added in travel order there is no second
+            // frontier or meeting to track. The first minimum at the goal wins.
+            if forwardOnly {
+                // Nil tells path reconstruction there is no backward half to unpack.
+                backward = nil
+                while !input.cancellation.hasRunOut, let item = queue.popMin() {
+                    guard !input.cancellation.hasRunOut else { return nil }
+                    if item.vertex == destination {
+                        return input.cancellation.hasRunOut ? nil : (item.vertex, item.cost)
+                    }
+                    guard !input.cancellation.hasRunOut, forwardCosts[item.vertex] == item.cost, !input.cancellation.hasRunOut else { continue }
+                    expand(item, forwardOnly: true, costs: &forwardCosts, predecessors: &forward, queue: &queue)
+                }
+                return nil
             }
+
+            guard !input.cancellation.hasRunOut else { return nil }
+            var backwardCosts = [destination: Weight.zero]
+            queue.insert(.init(cost: .zero, vertex: destination, isForward: false))
             var best: (vertex: Vertex, cost: Weight)?
 
-            while !input.cancellation.hasRunOut, let item = queue.dequeue() {
+            while !input.cancellation.hasRunOut, let item = queue.popMin() {
                 guard !input.cancellation.hasRunOut else { return nil }
                 if let best, item.cost >= best.cost { break }
                 let vertex = item.vertex
@@ -103,18 +119,18 @@
                 // settles each vertex at most once in each direction.
                 let current = item.isForward ? forwardCosts[vertex] : backwardCosts[vertex]
                 guard current == item.cost, !input.cancellation.hasRunOut else { continue }
-                if forwardOnly, vertex == destination {
-                    return input.cancellation.hasRunOut ? nil : (vertex, item.cost)
-                }
                 let other = item.isForward ? backwardCosts[vertex] : forwardCosts[vertex]
                 if let other, !input.cancellation.hasRunOut, case .finite(let total) = Cost.finite(item.cost).addingNonnegative(other),
                     !input.cancellation.hasRunOut, best.map({ total < $0.cost }) ?? true
                 {
                     best = (vertex, total)
+                    // Both directions share a min-queue. No remaining nonnegative
+                    // extension can improve a meeting at the current minimum.
+                    if !input.cancellation.hasRunOut, total == item.cost { break }
                 }
                 guard !input.cancellation.hasRunOut else { return nil }
                 if item.isForward {
-                    expand(item, forwardOnly: forwardOnly, costs: &forwardCosts, predecessors: &forward, queue: &queue)
+                    expand(item, forwardOnly: false, costs: &forwardCosts, predecessors: &forward, queue: &queue)
                 } else {
                     expand(item, forwardOnly: false, costs: &backwardCosts, predecessors: &backward, queue: &queue)
                 }
@@ -127,7 +143,7 @@
             forwardOnly: Bool,
             costs: inout [Vertex: Weight],
             predecessors: inout [Vertex: CHEdge]?,
-            queue: inout PriorityQueue<CHQueryItem>
+            queue: inout Heap<CHQueryItem>
         ) {
             let vertex = item.vertex
             let level = forwardOnly ? nil : vertexLevel[vertex, default: -1]
@@ -142,7 +158,7 @@
                 guard !input.cancellation.hasRunOut else { return }
                 predecessors?[next] = edge()
                 guard !input.cancellation.hasRunOut else { return }
-                queue.enqueue(.init(cost: cost, vertex: next, isForward: item.isForward))
+                queue.insert(.init(cost: cost, vertex: next, isForward: item.isForward))
             }
 
             guard !input.cancellation.hasRunOut else { return }

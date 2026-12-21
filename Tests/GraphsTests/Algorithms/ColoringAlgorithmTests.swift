@@ -5,7 +5,7 @@
     struct ColoringAlgorithmTests {
 
         @Test func welshPowellUsesExactlyTheAvailablePalette() {
-            let graph = createCompleteGraph()
+            let graph = Fixture.complete.makeGraph()
             let result = graph.colorGraph(using: WelshPowellColoringAlgorithm<AdjacencyList, NamedColor>())
             #expect(result.isProper)
             #expect(Set(result.vertexColors.values) == Set(NamedColor.allCases))
@@ -84,510 +84,97 @@
             #expect(dsatur.chromaticNumber == 2)
         }
 
-        // MARK: - Test Graphs
-
-        func createTestGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-
-            // Create a simple graph: A-B-C with A-D
-            // A -- B -- C
-            // |
-            // D
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-
-            return graph
-        }
-
-        func createCompleteGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-
-            // Create a complete graph K4
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Add all possible edges
-            let vertices = [a, b, c, d]
-            for i in 0 ..< vertices.count {
-                for j in (i + 1) ..< vertices.count {
-                    graph.addEdge(from: vertices[i], to: vertices[j])
-                    graph.addEdge(from: vertices[j], to: vertices[i])
-                }
-            }
-
-            return graph
-        }
-
-        func createBipartiteGraph() -> AdjacencyList {
-            var graph = AdjacencyList()
-
-            // Create a bipartite graph
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Connect A, B to C, D (bipartite)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: c, to: a)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: d, to: b)
-
-            return graph
-        }
-
-        // MARK: - Core Behavior (Greedy)
-
-        @Test func greedyColoring() {
-            let graph = createTestGraph()
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 2)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 1)
-            #expect(coloring.color(for: vertices[2]) == 0)
-            #expect(coloring.color(for: vertices[3]) == 1)
-        }
-
-        @Test func greedyColoringCompleteGraph() {
-            let graph = createCompleteGraph()
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 4)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 1)
-            #expect(coloring.color(for: vertices[2]) == 2)
-            #expect(coloring.color(for: vertices[3]) == 3)
-        }
-
-        @Test func greedyColoringBipartiteGraph() {
-            let graph = createBipartiteGraph()
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 2)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 0)
-            #expect(coloring.color(for: vertices[2]) == 1)
-            #expect(coloring.color(for: vertices[3]) == 1)
-        }
-
-        // MARK: - Core Behavior (DSatur)
-
-        @Test func dsaturColoring() {
-            let graph = createTestGraph()
-
-            let coloring = graph.colorGraph(using: .dsatur())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 2)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 1)
-            #expect(coloring.color(for: vertices[2]) == 0)
-            #expect(coloring.color(for: vertices[3]) == 1)
-        }
-
-        @Test func dsaturColoringCompleteGraph() {
-            let graph = createCompleteGraph()
-
-            let coloring = graph.colorGraph(using: .dsatur())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 4)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 1)
-            #expect(coloring.color(for: vertices[2]) == 2)
-            #expect(coloring.color(for: vertices[3]) == 3)
-        }
-
-        @Test func dsaturColoringBipartiteGraph() {
-            let graph = createBipartiteGraph()
-
-            let coloring = graph.colorGraph(using: .dsatur())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 2)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 0)
-            #expect(coloring.color(for: vertices[2]) == 1)
-            #expect(coloring.color(for: vertices[3]) == 1)
-        }
-
-        // MARK: - Core Behavior (Welsh-Powell)
-
-        @Test func welshPowellColoring() {
-            let graph = createTestGraph()
-
-            let coloring = graph.colorGraph(using: .welshPowell())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 2)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 1)
-            #expect(coloring.color(for: vertices[2]) == 0)
-            #expect(coloring.color(for: vertices[3]) == 1)
-        }
-
-        @Test func welshPowellColoringCompleteGraph() {
-            let graph = createCompleteGraph()
-
-            let coloring = graph.colorGraph(using: .welshPowell())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 4)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 1)
-            #expect(coloring.color(for: vertices[2]) == 2)
-            #expect(coloring.color(for: vertices[3]) == 3)
-        }
-
-        @Test func welshPowellColoringBipartiteGraph() {
-            let graph = createBipartiteGraph()
-
-            let coloring = graph.colorGraph(using: .welshPowell())
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 2)
-
-            let vertices = Array(graph.vertices())
-            #expect(coloring.color(for: vertices[0]) == 0)
-            #expect(coloring.color(for: vertices[1]) == 0)
-            #expect(coloring.color(for: vertices[2]) == 1)
-            #expect(coloring.color(for: vertices[3]) == 1)
-        }
-
-        // MARK: - Algorithm Comparison
-
-        @Test func allAlgorithmsProduceProperColoring() {
-            let graph = createTestGraph()
-
-            let greedyColoring = graph.colorGraph(using: .greedy())
-            let dsaturColoring = graph.colorGraph(using: .dsatur())
-            let welshPowellColoring = graph.colorGraph(using: .welshPowell())
-
-            #expect(greedyColoring.isProper)
-            #expect(dsaturColoring.isProper)
-            #expect(welshPowellColoring.isProper)
-
-            let vertices = Array(graph.vertices())
-            #expect(greedyColoring.color(for: vertices[0]) == 0)
-            #expect(greedyColoring.color(for: vertices[1]) == 1)
-            #expect(greedyColoring.color(for: vertices[2]) == 0)
-            #expect(greedyColoring.color(for: vertices[3]) == 1)
-            #expect(dsaturColoring.color(for: vertices[0]) == 0)
-            #expect(dsaturColoring.color(for: vertices[1]) == 1)
-            #expect(dsaturColoring.color(for: vertices[2]) == 0)
-            #expect(dsaturColoring.color(for: vertices[3]) == 1)
-            #expect(welshPowellColoring.color(for: vertices[0]) == 0)
-            #expect(welshPowellColoring.color(for: vertices[1]) == 1)
-            #expect(welshPowellColoring.color(for: vertices[2]) == 0)
-            #expect(welshPowellColoring.color(for: vertices[3]) == 1)
-        }
-
-        // MARK: - Edge Cases
-
-        @Test func emptyGraph() {
-            let graph = AdjacencyList()
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.chromaticNumber == 0)
-            #expect(coloring.isProper)
-            #expect(coloring.vertexColors.isEmpty)
-        }
-
-        @Test func singleVertexGraph() {
-            var graph = AdjacencyList()
-
-            let vertex = graph.addVertex { $0.label = "A" }
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.chromaticNumber == 1)
-            #expect(coloring.isProper)
-            #expect(coloring.color(for: vertex) != nil)
-        }
-
-        @Test func twoVertexGraph() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.chromaticNumber == 2)
-            #expect(coloring.isProper)
-            #expect(coloring.color(for: a) != nil)
-            #expect(coloring.color(for: b) != nil)
-            #expect(coloring.color(for: a) != coloring.color(for: b))
-        }
-
-        @Test func disconnectedGraph() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-
-            let coloring = graph.colorGraph(using: .greedy())
-
-            #expect(coloring.chromaticNumber == 2)
-            #expect(coloring.isProper)
-
-            #expect(coloring.color(for: a) == 0)
-            #expect(coloring.color(for: b) == 1)
-            #expect(coloring.color(for: c) == 0)
-            #expect(coloring.color(for: d) == 1)
-        }
-
-        // MARK: - Core Behavior (Sequential)
-
-        @Test func sequentialColoringWithSmallestLastOrdering() {
-            let graph = createTestGraph()
-            let coloring = graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
-
-            // Should be a proper coloring
-            #expect(coloring.isProper)
-
-            // Should use at most 4 colors (graph has 4 vertices)
-            #expect(coloring.chromaticNumber <= 4)
-
-            // All vertices should be colored
-            #expect(coloring.vertexColors.count == 4)
-
-            // Check that no adjacent vertices have the same color
-            for vertex in graph.vertices() {
-                guard let vertexColor = coloring.color(for: vertex) else {
-                    Issue.record("Vertex \(vertex) should be colored")
-                    continue
-                }
-
-                for neighbor in graph.successors(of: vertex) {
-                    guard let neighborColor = coloring.color(for: neighbor) else {
-                        continue
-                    }
-                    #expect(
-                        vertexColor != neighborColor,
-                        "Adjacent vertices \(vertex) and \(neighbor) have the same color"
-                    )
+        // MARK: - Coloring strategies
+
+        enum Strategy: CaseIterable, Sendable {
+            case greedy, dsatur, welshPowell, smallestLast, reverseCuthillMcKee
+
+            func color(_ graph: AdjacencyList) -> GraphColoring<AdjacencyList.VertexDescriptor, Int> {
+                switch self {
+                    case .greedy: graph.colorGraph(using: .greedy())
+                    case .dsatur: graph.colorGraph(using: .dsatur())
+                    case .welshPowell: graph.colorGraph(using: .welshPowell())
+                    case .smallestLast: graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+                    case .reverseCuthillMcKee: graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
                 }
             }
         }
 
-        @Test func sequentialColoringWithReverseCuthillMcKeeOrdering() {
-            let graph = createTestGraph()
-            let coloring = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+        enum Fixture: CaseIterable, Sendable {
+            case empty, isolated, edge, path, complete, bipartite, twoEdges, twoPaths, pentagon
 
-            // Should be a proper coloring
-            #expect(coloring.isProper)
-
-            // Should use at most 4 colors (graph has 4 vertices)
-            #expect(coloring.chromaticNumber <= 4)
-
-            // All vertices should be colored
-            #expect(coloring.vertexColors.count == 4)
-        }
-
-        @Test func sequentialColoringEmptyGraph() {
-            let graph = AdjacencyList()
-            let coloring = graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 0)
-            #expect(coloring.vertexColors.isEmpty)
-        }
-
-        @Test func sequentialColoringSingleVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-
-            let coloring = graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
-
-            #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == 1)
-            #expect(coloring.vertexColors.count == 1)
-            #expect(coloring.color(for: a) != nil)
-        }
-
-        @Test func sequentialColoringDisconnectedGraph() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-            graph.addEdge(from: d, to: e)
-            graph.addEdge(from: e, to: d)
-
-            let coloring = graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
-
-            // Should be a proper coloring
-            #expect(coloring.isProper)
-
-            // Should use at most 5 colors (graph has 5 vertices)
-            #expect(coloring.chromaticNumber <= 5)
-
-            // All vertices should be colored
-            #expect(coloring.vertexColors.count == 5)
-
-            // Check that no adjacent vertices have the same color
-            for vertex in graph.vertices() {
-                guard let vertexColor = coloring.color(for: vertex) else {
-                    Issue.record("Vertex \(vertex) should be colored")
-                    continue
-                }
-
-                for neighbor in graph.successors(of: vertex) {
-                    guard let neighborColor = coloring.color(for: neighbor) else {
-                        continue
-                    }
-                    #expect(
-                        vertexColor != neighborColor,
-                        "Adjacent vertices \(vertex) and \(neighbor) have the same color"
-                    )
-                }
-            }
-        }
-
-        @Test func sequentialColoringConvenienceExtensions() {
-            let graph = createTestGraph()
-
-            // Test sequential coloring convenience
-            let coloring1 = graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
-            #expect(coloring1.isProper)
-
-            let coloring2 = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
-            #expect(coloring2.isProper)
-        }
-
-        @Test func sequentialColoringWithCustomOrdering() {
-            let graph = createTestGraph()
-
-            // Test with smallest last ordering
-            let coloring1 = graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
-            #expect(coloring1.isProper)
-
-            // Test with reverse Cuthill-McKee ordering
-            let coloring2 = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
-            #expect(coloring2.isProper)
-
-            // Both colorings should be valid, but may use different numbers of colors
-            #expect(coloring1.chromaticNumber <= 4)
-            #expect(coloring2.chromaticNumber <= 4)
-        }
-
-        // MARK: - Examples
-
-        @Test func coloringExample() {
-            // Create a sample graph - pentagon
-            var graph = AdjacencyList()
-
-            // Add vertices
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-
-            // Add edges to create a pentagon
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-            graph.addEdge(from: d, to: e)
-            graph.addEdge(from: e, to: d)
-            graph.addEdge(from: e, to: a)
-            graph.addEdge(from: a, to: e)
-
-            // Test Greedy coloring
-            let greedyColoring = graph.colorGraph(using: .greedy())
-            #expect(greedyColoring.isProper)
-            #expect(greedyColoring.chromaticNumber == 3)
-
-            // Test DSatur coloring
-            let dsaturColoring = graph.colorGraph(using: .dsatur())
-            #expect(dsaturColoring.isProper)
-            #expect(dsaturColoring.chromaticNumber == 3)
-
-            // Test Welsh-Powell coloring
-            let welshPowellColoring = graph.colorGraph(using: .welshPowell())
-            #expect(welshPowellColoring.isProper)
-            #expect(welshPowellColoring.chromaticNumber == 3)
-
-            // Test with a complete graph K4
-            var k4Graph = AdjacencyList()
-            let v1 = k4Graph.addVertex { $0.label = "V1" }
-            let v2 = k4Graph.addVertex { $0.label = "V2" }
-            let v3 = k4Graph.addVertex { $0.label = "V3" }
-            let v4 = k4Graph.addVertex { $0.label = "V4" }
-
-            // Add all possible edges
-            let vertices = [v1, v2, v3, v4]
-            for i in 0 ..< vertices.count {
-                for j in (i + 1) ..< vertices.count {
-                    k4Graph.addEdge(from: vertices[i], to: vertices[j])
-                    k4Graph.addEdge(from: vertices[j], to: vertices[i])
+            // Each pair represents both directions. Keep insertion order for tie breaking.
+            var edges: [(Int, Int)] {
+                switch self {
+                    case .empty, .isolated: []
+                    case .edge: [(0, 1)]
+                    case .path: [(0, 1), (1, 2), (0, 3)]
+                    case .complete: [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+                    case .bipartite: [(0, 2), (0, 3), (1, 2), (1, 3)]
+                    case .twoEdges: [(0, 1), (2, 3)]
+                    case .twoPaths: [(0, 1), (2, 3), (3, 4)]
+                    case .pentagon: [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]
                 }
             }
 
-            let k4Coloring = k4Graph.colorGraph(using: .greedy())
-            #expect(k4Coloring.isProper)
-            #expect(k4Coloring.chromaticNumber == 4)  // Complete graph K4 needs exactly 4 colors
+            var vertexCount: Int {
+                switch self {
+                    case .empty: 0
+                    case .isolated: 1
+                    case .edge: 2
+                    case .path, .complete, .bipartite, .twoEdges: 4
+                    case .twoPaths, .pentagon: 5
+                }
+            }
+
+            var colorCount: Int {
+                switch self {
+                    case .empty: 0
+                    case .isolated: 1
+                    case .complete: 4
+                    case .pentagon: 3
+                    default: 2
+                }
+            }
+
+            func makeGraph() -> AdjacencyList {
+                var graph = AdjacencyList()
+                let vertices = ["A", "B", "C", "D", "E"].prefix(vertexCount).map { label in
+                    graph.addVertex { $0.label = label }
+                }
+                for (u, v) in edges {
+                    graph.addEdge(from: vertices[u], to: vertices[v])
+                    graph.addEdge(from: vertices[v], to: vertices[u])
+                }
+                return graph
+            }
+        }
+
+        @Test(arguments: Strategy.allCases, Fixture.allCases)
+        func colorsEveryVertex(strategy: Strategy, fixture: Fixture) throws {
+            let graph = fixture.makeGraph()
+            let coloring = strategy.color(graph)
+            #expect(coloring.isProper)
+            #expect(coloring.chromaticNumber == fixture.colorCount)
+            #expect(coloring.vertexColors.count == fixture.vertexCount)
+
+            let colors = try graph.vertices().map { vertex in
+                try #require(coloring.color(for: vertex))
+            }
+            try #require(colors.count == fixture.vertexCount)
+            #expect(Set(colors).count == fixture.colorCount)
+            for (u, v) in fixture.edges {
+                #expect(colors[u] != colors[v], "Adjacent vertices at indices \(u) and \(v)")
+            }
+
+            switch (strategy, fixture) {
+                case (.greedy, .twoEdges): #expect(colors == [0, 1, 0, 1])
+                case (.smallestLast, _), (.reverseCuthillMcKee, _): break
+                case (_, .path): #expect(colors == [0, 1, 0, 1])
+                case (_, .complete): #expect(colors == [0, 1, 2, 3])
+                case (_, .bipartite): #expect(colors == [0, 0, 1, 1])
+                default: break
+            }
         }
 
         // MARK: - Multi-Backend Coverage

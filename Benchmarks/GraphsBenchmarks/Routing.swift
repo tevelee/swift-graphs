@@ -80,6 +80,63 @@ private func registerHierarchyBenchmarks(_ config: Benchmark.Configuration) {
     } setup: {
         cycle().contractionHierarchy(weight: .value)
     }
+
+    Benchmark("Routing/ContractionHierarchy/16-distances-cycle-256", configuration: config) { benchmark, index in
+        let distances = (0 ..< 16).map { index.shortestDistance(from: $0, to: $0 + n / 2) }
+        benchmark.stopMeasurement()
+        precondition(distances.allSatisfy { $0 == UInt(n / 2) })
+    } setup: {
+        cycle().contractionHierarchy(weight: .value)
+    }
+
+    // Reaching vertex 2 settles the optimum before its outgoing row is needed.
+    func hub() -> ContractionHierarchy<WeightedGraph<Int, UInt>, UInt> {
+        let graph = WeightedGraph<Int, UInt> {
+            for v in 0 ..< 2 { (v, v + 1, 1) }
+            for v in 3 ..< n + 3 { (2, v, 1) }
+        }
+        return graph.contractionHierarchy(weight: .value, vertexRank: { $0 })
+    }
+    Benchmark("Routing/ContractionHierarchy/distance-hub-256", configuration: config) { benchmark, index in
+        let distance = index.shortestDistance(from: 0, to: 2)
+        benchmark.stopMeasurement()
+        precondition(distance == 2)
+    } setup: {
+        hub()
+    }
+    Benchmark("Routing/ContractionHierarchy/path-hub-256", configuration: config) { benchmark, index in
+        let path = index.shortestPath(from: 0, to: 2)
+        benchmark.stopMeasurement()
+        precondition(path?.vertices == [0, 1, 2])
+    } setup: {
+        hub()
+    }
+
+    // The final arc makes regrouping unsafe for this component. The queries
+    // stay on the unit-cost prefix so their expected distances remain exact.
+    func chain() -> ContractionHierarchy<WeightedGraph<Int, Double>, Nonnegative<Double>> {
+        let graph = WeightedGraph<Int, Double> {
+            for v in 0 ..< n { (v, v + 1, 1.0) }
+            (n, n + 1, Double(1 << 53))
+        }
+        return graph.contractionHierarchy(weight: .nonnegative(.value), vertexRank: { $0 })
+    }
+    Benchmark("Routing/ContractionHierarchy/8-distances-forward-chain", configuration: config) { benchmark, index in
+        let distances = (0 ..< 8).map { index.shortestDistance(from: $0, to: $0 + n / 2) }
+        benchmark.stopMeasurement()
+        precondition(distances.allSatisfy { $0 == Double(n / 2) })
+    } setup: {
+        chain()
+    }
+    Benchmark("Routing/ContractionHierarchy/8-paths-forward-chain", configuration: config) { benchmark, index in
+        let paths = (0 ..< 8).map { index.shortestPath(from: $0, to: $0 + n / 2) }
+        benchmark.stopMeasurement()
+        for (start, path) in paths.enumerated() {
+            precondition(path?.vertices == Array(start ... (start + n / 2)))
+        }
+    } setup: {
+        chain()
+    }
 }
 
 private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {

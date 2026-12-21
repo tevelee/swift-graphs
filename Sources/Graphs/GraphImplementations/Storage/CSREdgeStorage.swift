@@ -30,40 +30,39 @@
         struct RowBlock: Sendable {
             @inlinable static var capacity: Int { 64 }
             @usableFromInline var offsets = Array(repeating: 0, count: capacity + 1)
-            @usableFromInline var ids: [Int] = []
+            @usableFromInline var descriptors: [Edge] = []
 
             @inlinable init() {}
 
-            @inlinable func edges(in row: Int) -> ArraySlice<Int> {
-                ids[offsets[row] ..< offsets[row + 1]]
+            @inlinable func edges(in row: Int) -> ArraySlice<Edge> {
+                descriptors[offsets[row] ..< offsets[row + 1]]
             }
 
             @inlinable mutating func append(_ id: Int, to row: Int) {
-                ids.insert(id, at: offsets[row + 1])
+                descriptors.insert(Edge(id: id), at: offsets[row + 1])
                 for i in (row + 1) ..< offsets.count { offsets[i] += 1 }
             }
 
             @inlinable mutating func remove(_ id: Int, from row: Int) {
-                guard let position = edges(in: row).firstIndex(of: id) else { return }
-                ids.remove(at: position)
+                guard let position = edges(in: row).firstIndex(of: Edge(id: id)) else { return }
+                descriptors.remove(at: position)
                 for i in (row + 1) ..< offsets.count { offsets[i] -= 1 }
             }
         }
 
         @usableFromInline var blocks: [RowBlock] = []
         @usableFromInline var slots = EdgeSlots<Vertex>()
-        @usableFromInline var alive: OrderedSet<Int> = []
-        @usableFromInline var incomingBuckets: [Vertex: OrderedSet<Int>] = [:]
+        @usableFromInline var alive: OrderedSet<Edge> = []
+        @usableFromInline var incomingBuckets: [Vertex: OrderedSet<Edge>] = [:]
 
         @inlinable
         public var edgeCount: Int { alive.count }
 
+        /// Returns a copy-on-write snapshot in insertion order.
+        /// - Complexity: O(1) on average. A later mutation can copy the shared storage.
         @inlinable
         public func edges() -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
-            result.reserveCapacity(alive.count)
-            for id in alive { result.updateOrAppend(Edge(id: id)) }
-            return result
+            alive
         }
 
         @inlinable
@@ -72,30 +71,26 @@
         }
 
         @inlinable
-        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+        func outgoingRow(of vertex: Vertex) -> ArraySlice<Edge> {
             guard let index = vertexIndex[vertex] else { return [] }
-            let row = blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity)
-            var result: OrderedSet<Edge> = []
-            result.reserveCapacity(row.count)
-            for id in row { result.updateOrAppend(Edge(id: id)) }
-            return result
+            return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity)
+        }
+
+        @inlinable
+        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+            OrderedSet(outgoingRow(of: vertex))
         }
 
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
-            guard let index = vertexIndex[vertex] else { return 0 }
-            return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity).count
+            outgoingRow(of: vertex).count
         }
 
+        /// Returns a copy-on-write snapshot in insertion order.
+        /// - Complexity: O(1) on average. A later mutation can copy the shared storage.
         @inlinable
         public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            guard let bucket = incomingBuckets[vertex] else { return [] }
-            var result: OrderedSet<Edge> = []
-            result.reserveCapacity(bucket.count)
-            for edgeId in bucket {
-                result.updateOrAppend(Edge(id: edgeId))
-            }
-            return result
+            incomingBuckets[vertex] ?? []
         }
 
         @inlinable
@@ -103,7 +98,7 @@
             incomingBuckets[vertex]?.count ?? 0
         }
 
-        @usableFromInline
+        @inlinable
         mutating func ensureIndex(for vertex: Vertex) -> Int {
             if let existingIndex = vertexIndex[vertex] { return existingIndex }
             // Reuse a vacant row without moving other rows or changing their edge order.
@@ -119,14 +114,14 @@
 
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
-            let edgeId = slots.insert(from: source, to: destination)
-            alive.updateOrAppend(edgeId)
+            let edge = Edge(id: slots.insert(from: source, to: destination))
+            alive.append(edge)
 
             let sourceIndex = ensureIndex(for: source)
-            blocks[sourceIndex / RowBlock.capacity].append(edgeId, to: sourceIndex % RowBlock.capacity)
-            incomingBuckets[destination, default: []].updateOrAppend(edgeId)
+            blocks[sourceIndex / RowBlock.capacity].append(edge.id, to: sourceIndex % RowBlock.capacity)
+            incomingBuckets[destination, default: []].append(edge)
 
-            return Edge(id: edgeId)
+            return edge
         }
 
         /// Inserts an edge without evicting any live edges.
@@ -154,11 +149,11 @@
                 }
             }
 
-            incomingBuckets[previous.destination, default: []].remove(edge.id)
+            incomingBuckets[previous.destination, default: []].remove(edge)
             if incomingBuckets[previous.destination]?.isEmpty == true {
                 incomingBuckets.removeValue(forKey: previous.destination)
             }
-            alive.remove(edge.id)
+            alive.remove(edge)
             return previous
         }
     }
@@ -166,4 +161,32 @@
     extension CSREdgeStorage: Sendable where Vertex: Sendable {}
     extension CSREdgeStorage.Edge: Sendable {}
 
+    // A traversal can read the stored descriptors in insertion order without
+    // building the ordered set promised by the public storage API.
+    @usableFromInline
+    protocol ContiguousOutgoingRows: IncidenceGraph {
+        func outgoingRow(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor>
+    }
+
+    extension StorageBackedAdjacencyList: ContiguousOutgoingRows where EdgeStore == CSREdgeStorage<VertexStore.Vertex> {
+        @inlinable
+        func outgoingRow(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor> {
+            edgeStorage.outgoingRow(of: vertex)
+        }
+    }
+
+    extension IncidenceGraph {
+        // Open the storage capability once per search, outside the vertex loop.
+        @inlinable
+        func contiguousOutgoingRows() -> ((VertexDescriptor) -> ArraySlice<EdgeDescriptor>)? {
+            // Array rows already expose contiguous storage. Let specialization
+            // discard the alternative traversal before opening the capability.
+            if OutgoingEdges.self == [EdgeDescriptor].self { return nil }
+            guard Self.self is any ContiguousOutgoingRows.Type, let rows = self as? any ContiguousOutgoingRows else { return nil }
+            func open<G: ContiguousOutgoingRows>(_ graph: G) -> ((VertexDescriptor) -> ArraySlice<EdgeDescriptor>)? {
+                graph.outgoingRow(of:) as? (VertexDescriptor) -> ArraySlice<EdgeDescriptor>
+            }
+            return open(rows)
+        }
+    }
 #endif

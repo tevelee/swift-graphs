@@ -7,6 +7,7 @@
             let arcs: [(Int, Int)]
             let vertexCount = 4
             var listings = 0
+            var endpointReads: [Int] = []
             var rows: [Int] = []
             var incomingRows: [Int] = []
             var repeatable = false
@@ -31,8 +32,15 @@
                 return !repeatable && incomingRows.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
             }
 
-            func source(of edge: Int) -> Int? { arcs[edge].0 }
-            func destination(of edge: Int) -> Int? { arcs[edge].1 }
+            func source(of edge: Int) -> Int? {
+                endpointReads.append(edge)
+                return arcs[edge].0
+            }
+
+            func destination(of edge: Int) -> Int? {
+                endpointReads.append(edge)
+                return arcs[edge].1
+            }
         }
 
         @Test func directedTriangleWithLoopAndIsolate() {

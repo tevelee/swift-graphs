@@ -8,7 +8,11 @@ The [catalog](faults.json) describes deliberate changes to the library.
 The runner copies the library, tests and package manifests to temporary storage
 and builds all the switches once. [Snippet verification](../check-snippets) builds
 the examples separately. Use Swift Testing functions as detectors. The runner
-disables XCTest during compilation, discovery and replay.
+disables XCTest during compilation, discovery and replay. SwiftPM builds the
+tests and lists the property witnesses. Each replay launches the Linux test
+executable or the macOS SwiftPM testing helper directly when available.
+Other layouts use `swift test --skip-build`. A failed replay is never retried
+through a different launcher.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
 Missing tests, build errors, crashes and timeouts fail the check without scoring a detection.

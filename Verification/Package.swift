@@ -2,15 +2,20 @@
 import Foundation
 import PackageDescription
 
+let completionTests = ProcessInfo.processInfo.environment["GRAPHS_COMPLETION_TESTS"]
+// SwiftPM's test filter limits execution but still builds unrelated targets.
+let completionsOnly = completionTests == "only"
+let graphs = Package.Dependency.package(name: "swift-graphs", path: "..", traits: ["Full"])
+
 let package = Package(
     name: "GraphVerification",
     platforms: [.macOS(.v13)],
-    dependencies: [
+    dependencies: completionsOnly ? [graphs] : [
         .package(path: "../Tests/GraphChecks"),
-        .package(name: "swift-graphs", path: "..", traits: ["Full"]),
+        graphs,
         .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.2.1"),
     ],
-    targets: [
+    targets: completionsOnly ? [] : [
         .target(name: "VerificationEngine"),
         .testTarget(name: "VerificationEngineTests", dependencies: ["VerificationEngine"]),
         .target(name: "VerificationModel", dependencies: ["GraphChecks"]),
@@ -28,7 +33,7 @@ let package = Package(
     ]
 )
 
-if ProcessInfo.processInfo.environment["GRAPHS_COMPLETION_TESTS"] == "1" {
+if completionTests == "1" || completionsOnly {
     package.dependencies.append(
         .package(url: "https://github.com/tevelee/swift-completion-testing.git", from: "0.3.0")
     )

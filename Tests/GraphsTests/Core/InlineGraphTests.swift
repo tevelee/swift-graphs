@@ -257,6 +257,26 @@ struct InlineGraphTests {
         graph.remove(edge: SimpleEdge(source: 3, destination: 1))
         #expect(Array(graph.vertices()) == [1, 2])
         #expect(graph.edgeCount == 0)
+        #expect(graph.outgoingEdges(of: 1).capacity == 0)
+    }
+
+    @Test(arguments: [1, 512])
+    func vertexRemovalReleasesEmptiedRows(multiplicity: Int) {
+        let sources = 0 ..< 64
+        let sink = sources.upperBound
+        var graph = InlineGraph(vertices: sources) { _ in
+            Array(repeating: sink, count: multiplicity)
+        }
+        let original = graph
+        graph.remove(vertex: sink)
+
+        #expect(Array(graph.vertices()) == Array(sources))
+        #expect(graph.edgeCount == 0)
+        #expect(sources.allSatisfy { graph.outgoingEdges(of: $0).capacity == 0 })
+        #expect(original.edgeCount == sources.count * multiplicity)
+        #expect(sources.allSatisfy { original.outDegree(of: $0) == multiplicity })
+        graph.addEdge(from: 0, to: sink)
+        #expect(Array(graph.adjacentVertices(of: 0)) == [sink])
     }
 
     @Test func removalPreservesSurvivorOrderAndSharedRows() {

@@ -15,6 +15,52 @@ runner = runpy.run_path(str(Path(__file__).with_name("run")))
 classify = runner["classify"]
 
 
+class ReplayTests(unittest.TestCase):
+    def test_linux_runs_each_switch_and_seed_in_a_fresh_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            product = package / ".build/debug/GraphsPackageTests.xctest"
+            product.parent.mkdir(parents=True)
+            product.touch(mode=0o755)
+            run = runner["run"]
+            with (patch("sys.platform", "linux"), patch("subprocess.run") as launch,
+                  patch.dict(run.__globals__, classify=lambda *args, **kwargs: []),
+                  patch.dict("os.environ", GRAPHS_TEST_FAULT="stale", PROPERTY_SEED="stale")):
+                run(package, "first", ["Suite.test"], witness="first", seed="example")
+                run(package, "control", ["Suite.test"])
+            fault, control = launch.call_args_list
+            for call in (fault, control):
+                self.assertEqual(call.args[0][:3], [product, "--testing-library", "swift-testing"])
+                self.assertIn("--xunit-output", call.args[0])
+            self.assertEqual(fault.kwargs["env"]["GRAPHS_TEST_FAULT"], "first")
+            self.assertEqual(fault.kwargs["env"]["PROPERTY_SEED"], "example")
+            self.assertNotIn("GRAPHS_TEST_FAULT", control.kwargs["env"])
+            self.assertNotIn("PROPERTY_SEED", control.kwargs["env"])
+            self.assertNotEqual(fault.args[0][-1], control.args[0][-1])
+
+    def test_macos_uses_the_bundle_helper_and_platform_libraries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            bundle = package / ".build/debug/GraphsPackageTests.xctest/Contents/MacOS/GraphsPackageTests"
+            helper = package / "libexec/swift/pm/swiftpm-testing-helper"
+            for path in (bundle, helper):
+                path.parent.mkdir(parents=True)
+                path.touch(mode=0o755)
+            with (patch("sys.platform", "darwin"), patch("shutil.which", return_value="xcrun"),
+                  patch("subprocess.check_output", side_effect=[str(package / "bin/swift"), "/SDK"])):
+                command, runtime = runner["replay_command"](package)
+            self.assertEqual(command, (helper, "--test-bundle-path", bundle, bundle,
+                                       "--testing-library", "swift-testing"))
+            self.assertEqual(runtime["DYLD_FRAMEWORK_PATH"], "/SDK/Developer/Library/Frameworks")
+            self.assertEqual(runtime["DYLD_LIBRARY_PATH"], "/SDK/Developer/usr/lib")
+
+    def test_unknown_layout_uses_swiftpm_without_rebuilding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            command, runtime = runner["replay_command"](Path(directory))
+            self.assertEqual(command, ("swift", "test", *runner["TEST_FLAGS"], "--skip-build"))
+            self.assertEqual(runtime, {})
+
+
 class DetectionTests(unittest.TestCase):
     def test_disposable_package_keeps_test_inputs_without_snippet_targets(self):
         instrument = runner["instrument"]
