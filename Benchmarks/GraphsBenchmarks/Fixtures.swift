@@ -17,7 +17,7 @@ extension EdgeProperties {
 
 /// Reproducible PRNG so benchmark fixtures are identical across runs and
 /// machines; lets baseline diffs reflect real performance changes only.
-struct SplitMix64 {
+struct SplitMix64: RandomNumberGenerator {
     var state: UInt64
 
     init(seed: UInt64 = 0xDEAD_BEEF_CAFE_F00D) {
