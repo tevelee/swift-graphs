@@ -54,7 +54,11 @@
 
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
-            outgoingEdges(of: vertex).count
+            var count = 0
+            for case let endpoints? in slots.records where endpoints.source == vertex {
+                count += 1
+            }
+            return count
         }
 
         @inlinable
@@ -68,7 +72,11 @@
 
         @inlinable
         public func inDegree(of vertex: Vertex) -> Int {
-            incomingEdges(of: vertex).count
+            var count = 0
+            for case let endpoints? in slots.records where endpoints.destination == vertex {
+                count += 1
+            }
+            return count
         }
 
         @inlinable

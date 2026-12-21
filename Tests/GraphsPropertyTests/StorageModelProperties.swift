@@ -43,9 +43,9 @@ private struct Model {
 
 /// Applies the same steps to a storage backend and to the model, and compares them after every step.
 ///
-/// Vertex and edge counts, the vertex set, every edge's endpoints and every vertex's outgoing
-/// and incoming edges must match. A `simple` backend keeps one edge per ordered pair, so adding
-/// an existing pair must return the existing edge.
+/// Check live descriptors, endpoints, incident edges and degrees against the model.
+/// A simple backend keeps one edge per ordered pair, so adding an existing pair
+/// must return the existing edge.
 private func compare<G: MutableGraph & BidirectionalGraph & VertexListGraph & EdgeListGraph>(
     _ name: String,
     _ empty: G,
@@ -102,8 +102,12 @@ private func compare<G: MutableGraph & BidirectionalGraph & VertexListGraph & Ed
         for v in model.vertices {
             let outgoing = graph.outgoingEdges(of: vertexOf[v]!).map { edgeID[$0] ?? -1 }.sorted()
             let incoming = graph.incomingEdges(of: vertexOf[v]!).map { edgeID[$0] ?? -1 }.sorted()
-            #expect(outgoing == model.edges.filter { $0.source == v }.map(\.id).sorted(), "\(at): outgoing edges of \(v)")
-            #expect(incoming == model.edges.filter { $0.target == v }.map(\.id).sorted(), "\(at): incoming edges of \(v)")
+            let expectedOutgoing = model.edges.filter { $0.source == v }.map(\.id).sorted()
+            let expectedIncoming = model.edges.filter { $0.target == v }.map(\.id).sorted()
+            #expect(graph.outDegree(of: vertexOf[v]!) == expectedOutgoing.count, "\(at): out-degree of \(v)")
+            #expect(graph.inDegree(of: vertexOf[v]!) == expectedIncoming.count, "\(at): in-degree of \(v)")
+            #expect(outgoing == expectedOutgoing, "\(at): outgoing edges of \(v)")
+            #expect(incoming == expectedIncoming, "\(at): incoming edges of \(v)")
         }
     }
 }
@@ -129,7 +133,8 @@ struct StorageModelProperties {
 
         @Test func cooStorageMatchesTheModel() async {
             await propertyCheck(count: iterations, input: Step.sequences) {
-                compare("COO", StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()), simple: false, $0)
+                compare("COO", StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage()), simple: false, $0)
+                compare("Cached COO", StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()), simple: false, $0)
             }
         }
     #endif
