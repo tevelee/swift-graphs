@@ -386,6 +386,54 @@
             #expect(throws: SerializationError.self) { try GraphFormatter().string(from: graph, using: .graphML()) }
         }
 
+        @Test func resolvesPropertyNamesOncePerKey() async throws {
+            var graph = AdjacencyList()
+            let vertex = graph.addVertex()
+            for _ in 0 ..< 32 {
+                let neighbor = graph.addVertex()
+                graph.addEdge(from: vertex, to: neighbor)
+            }
+
+            try await confirmation(expectedCount: 2) { read in
+                let count: @Sendable () -> Void = { read() }
+                try CountedName.$onRead.withValue(count) {
+                    _ = try GraphFormatter().string(
+                        from: graph,
+                        using: .graphML(),
+                        vertexProperties: [CountedName.self],
+                        edgeProperties: [CountedName.self]
+                    )
+                }
+            }
+        }
+
+        @Test func equalPropertyNamesKeepTheirOwnValuesAndKeyIds() throws {
+            enum First: VertexProperty, EdgeProperty, SerializableProperty {
+                static let defaultValue = 7
+                static let name = "mark"
+            }
+            enum Second: VertexProperty, EdgeProperty, SerializableProperty {
+                static let defaultValue: Int? = nil
+                static let name = "mark"
+            }
+
+            var graph = AdjacencyList()
+            let vertex = graph.addVertex { $0[Second.self] = 3 }
+            graph.addEdge(from: vertex, to: vertex)
+            let properties: [any GraphProperty.Type] = [First.self, Second.self]
+            let xml = try GraphFormatter().string(
+                from: graph,
+                using: .graphML(),
+                vertexProperties: properties,
+                edgeProperties: properties
+            )
+            let contents = try #require(GraphMLContents.parse(xml))
+            #expect(contents.keyNames == ["mark", "mark", "mark", "mark"])
+            #expect(contents.keyIDs == ["d0", "d1", "d2", "d3"])
+            #expect(contents.dataKeys == ["d0", "d1", "d2"])
+            #expect(contents.data == ["7", "3", "7"])
+        }
+
         /// Key ids are unique across node and edge keys, so each data element names exactly one key.
         @Test func keyIdsAreUniqueAcrossNodesAndEdges() throws {
             var graph = AdjacencyList()
@@ -400,6 +448,15 @@
         }
     }
 
+    private enum CountedName: VertexProperty, EdgeProperty, SerializableProperty {
+        static let defaultValue = 0
+        @TaskLocal static var onRead: (@Sendable () -> Void)?
+        static var name: String {
+            onRead?()
+            return "counted"
+        }
+    }
+
     private enum Tagged<T>: VertexProperty {
         static var defaultValue: String { "tag" }
     }
@@ -410,6 +467,7 @@
         var edges: [[String]] = []
         var keyNames: [String] = []
         var keyIDs: [String] = []
+        var dataKeys: [String] = []
         var data: [String] = []
         private var text: String?
 
@@ -433,7 +491,9 @@
                 case "key":
                     keyNames.append(attributes["attr.name"] ?? "")
                     keyIDs.append(attributes["id"] ?? "")
-                case "data": text = ""
+                case "data":
+                    dataKeys.append(attributes["key"] ?? "")
+                    text = ""
                 default: break
             }
         }
