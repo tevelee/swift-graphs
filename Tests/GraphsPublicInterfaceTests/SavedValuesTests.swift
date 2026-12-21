@@ -156,7 +156,8 @@
             try formatter.read(formatter.string(from: teams, using: .json()), using: .json(), into: &restored)
             #expect(restored["Core"] == teams["Core"])
             #expect(restored["App"] == teams["App"])
-            #expect(restored.edges().map { restored[$0] } == [teams[try #require(edge)]])
+            let original = try #require(edge)
+            #expect(restored.edges().map { restored[$0] } == [teams[original]])
         }
 
         @Test func readingAddsToExistingContents() throws {
