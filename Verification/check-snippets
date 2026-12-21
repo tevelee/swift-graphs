@@ -1,31 +1,66 @@
-#!/bin/bash
-# Run from the package root with Swift 6.2 or newer.
-set -euo pipefail
+#!/usr/bin/env python3
+"""Build and run the snippets from the package root with Swift 6.2 or newer."""
 
-run_snippets() {
-    local bin snippet name
-    swift build "$@" -Xswiftc -warnings-as-errors
-    bin=$(swift build "$@" --show-bin-path)
-    for snippet in Snippets/*.swift; do
-        name=$(basename "$snippet" .swift)
-        echo "Running $name"
-        "$bin/$name"
-    done
-}
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-# Optional snippets compile to empty executables under the default traits.
-# Run every body with Full, including examples without a separate README command.
-run_snippets
-run_snippets --traits Full
-swift run --enable-all-traits -Xswiftc -warnings-as-errors ThreeTrees
 
-# A Full build can hide an undeclared dependency in a narrower example.
-swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors GridRoute
-swift run --traits Routing -Xswiftc -warnings-as-errors RouteStrategies
-swift run --traits Routing -Xswiftc -warnings-as-errors AdvancedRouting
-swift run --traits GridGraph,Routing -Xswiftc -warnings-as-errors WarehouseRoutes
-swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
-swift run --traits Analysis -Xswiftc -warnings-as-errors StrategyChoices
-swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
-swift run --traits Optimization -Xswiftc -warnings-as-errors SpanningForest
-swift run --traits BipartiteGraph,Optimization -Xswiftc -warnings-as-errors StaffShifts
+# These executables do not need a compiler index for test discovery.
+FLAGS = ["--disable-index-store", "-Xswiftc", "-warnings-as-errors"]
+# Stable trait flag order lets SwiftPM reuse Graphs between matching builds.
+BUILD_ENV = {**os.environ, "SWIFT_DETERMINISTIC_HASHING": "1"}
+
+
+def run_example(executable):
+    return subprocess.run([executable], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def report(name, result, *, optional=False):
+    print(f"Running {name}", flush=True)
+    sys.stdout.buffer.write(result.stdout)
+    sys.stdout.flush()
+    if result.returncode:
+        sys.exit(f"{name} exited with status {result.returncode}")
+    if not optional and any(line.startswith(b"Run swift run ") for line in result.stdout.splitlines()):
+        sys.exit(f"{name} printed its missing-trait instructions instead of running")
+
+
+def run_snippets(*traits):
+    subprocess.run(["swift", "build", *traits, *FLAGS], check=True, env=BUILD_ENV)
+    path = subprocess.check_output(["swift", "build", *traits, "--show-bin-path"], text=True, env=BUILD_ENV)
+    directory = Path(path.strip())
+    names = sorted(path.stem for path in Path("Snippets").glob("*.swift"))
+    if not names:
+        sys.exit("No Swift snippets found")
+
+    # The executables are independent. Wait for all of them before changing
+    # traits in the shared build directory, keeping each example's output together.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = pool.map(run_example, (directory / name for name in names))
+        for name, result in zip(names, results):
+            report(name, result, optional=not traits)
+
+
+def run_documented(name, *traits):
+    result = subprocess.run(["swift", "run", *traits, *FLAGS, name], env=BUILD_ENV, stdout=subprocess.PIPE)
+    report(name, result)
+
+
+# Optional snippets can compile to empty executables under the default traits.
+run_snippets()
+run_snippets("--traits", "Full")
+run_documented("ThreeTrees", "--enable-all-traits")
+
+# Full can hide an undeclared dependency in a narrower example.
+run_documented("GridRoute", "--traits", "GridGraph,Pathfinding")
+run_documented("RouteStrategies", "--traits", "Routing")
+run_documented("AdvancedRouting", "--traits", "Routing")
+run_documented("WarehouseRoutes", "--traits", "GridGraph,Routing")
+run_documented("UtilityGraph", "--traits", "GraphFamilies")
+run_documented("StrategyChoices", "--traits", "Analysis")
+run_documented("MatchFriends", "--traits", "Optimization")
+run_documented("SpanningForest", "--traits", "Optimization")
+run_documented("StaffShifts", "--traits", "BipartiteGraph,Optimization")

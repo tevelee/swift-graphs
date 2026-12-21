@@ -11,6 +11,7 @@ on:
       - "Verification/check-rendered-examples"
       - "Snippets/**"
       - "Verification/check-snippets"
+      - "Verification/test-snippets"
       - "Examples/**"
       - "Verification/check-getting-started"
       - ".github/workflows/docc.yml"
@@ -39,6 +40,9 @@ jobs:
         with:
           xcode-version: "26.0"
           configuration: docs
+
+      - name: Check snippet runner behavior
+        run: Verification/test-snippets
 
       - name: Run snippets with default, Full and documented traits
         run: Verification/check-snippets
