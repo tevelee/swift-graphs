@@ -338,7 +338,10 @@
     "file": "AlgorithmImplementations/Matching/HopcroftKarp.swift",
     "before": "return MatchingResult(pairs: pairs,",
     "after": "return MatchingResult(pairs: FAULT ? Array(pairs.dropLast()) : pairs,",
-    "tests": ["GraphsPublicInterfaceTests.MatchingVerificationTests/equalCoverProvesOptimalityAndExplainsShortage"]
+    "tests": [
+      "GraphsPublicInterfaceTests.MatchingVerificationTests/equalCoverProvesOptimalityAndExplainsShortage",
+      "GraphsTests.MatchingAlgorithmTests/maximumMatchingOnSmallPartitions(leftCount:rightCount:)"
+    ]
   },
   {
     "id": "reopen-tree-selection",
