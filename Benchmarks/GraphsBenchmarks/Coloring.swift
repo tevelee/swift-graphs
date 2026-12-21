@@ -53,6 +53,40 @@ func registerColoringBenchmarks() {
         }
     }
 
+    // Keep 4,096 vertices and 4,095 edges. A star has one already ordered
+    // row. A chain of hubs repeatedly needs a stable sort before enqueueing.
+    for hubs in [1, 1_024] {
+        Benchmark("Ordering/ReverseCuthillMcKee/hubs=\(hubs)") { benchmark, fixture in
+            let (graph, expected) = fixture
+            benchmark.startMeasurement()
+            let order = graph.orderVertices(using: .reverseCuthillMcKee())
+            benchmark.stopMeasurement()
+            precondition(order.orderedVertices.elementsEqual(expected.reversed()))
+            blackHole(order)
+        } setup: { () -> (AdjacencyList, [AdjacencyList.VertexDescriptor]) in
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 4_096).map { _ in graph.addVertex() }
+            let leavesPerHub = (vertices.count - hubs) / hubs
+            var expected: [AdjacencyList.VertexDescriptor] = []
+            for hub in 0 ..< hubs {
+                // Add the higher-degree neighbor first so stable degree ordering
+                // has to move the leaves ahead of it without reversing them.
+                if hub + 1 < hubs {
+                    graph.addEdge(from: vertices[hub], to: vertices[hub + 1])
+                }
+                expected.append(vertices[hub])
+                let first = hubs + hub * leavesPerHub
+                for leaf in vertices[first ..< first + leavesPerHub] {
+                    graph.addEdge(from: vertices[hub], to: leaf)
+                    expected.append(leaf)
+                }
+            }
+            // The first leaf starts the traversal, followed by its hub.
+            expected.swapAt(0, 1)
+            return (graph, expected)
+        }
+    }
+
     Benchmark("Coloring/Sequential/undirected-2k-d12") { benchmark in
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
