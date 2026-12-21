@@ -21,6 +21,10 @@ def fixture(generic, *, core=False):
     return source
 
 
+def with_ranking(source):
+    return source + "\n" + Path(__file__).with_name("Ranking.swift").read_text()
+
+
 def frontend_instructions(stats):
     # The key includes the module, input, target, output kind and optimization level.
     counts = [value for key, value in stats.items()
@@ -143,9 +147,12 @@ def main():
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
     parser.add_argument("--products", action="store_true", help="Also compile mixed tensor and strong product rows")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
+    parser.add_argument("--ranking", action="store_true", help="Also compile weighted ranking queries (requires --full)")
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
+    if args.ranking and args.trait != "Full":
+        parser.error("--ranking requires --full to enable Analysis alongside Pathfinding")
     if args.runs < 1:
         parser.error("--runs must be positive")
 
@@ -163,6 +170,9 @@ def main():
         client += "\n" + (directory.parent / "GraphsBenchmarks" / "ProductFactors.swift").read_text()
         client += "\n" + (directory / "Products.swift").read_text()
     print(f"{args.c} seconds, clean / first edit / next two edits", flush=True)
+    report["ranking"] = args.ranking
+    if args.ranking:
+        client = with_ranking(client)
     with tempfile.TemporaryDirectory() as root:
         clients = {}
         for index, checkout in enumerate(args.checkouts):

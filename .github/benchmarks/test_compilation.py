@@ -75,9 +75,21 @@ class CompilationTests(unittest.TestCase):
 
     def test_fixture_edits_change_only_the_station_name(self):
         for generic in (False, True):
-            source = measure.fixture(generic)
-            self.assertEqual(source.count("Paris"), 1)
-            self.assertEqual("func route<" in source, generic)
+            for ranking in (False, True):
+                source = measure.fixture(generic)
+                if ranking:
+                    source = measure.with_ranking(source)
+                self.assertEqual(source.count("Paris"), 1)
+                self.assertEqual("func route<" in source, generic)
+                self.assertEqual(".pageRank(" in source, ranking)
+                self.assertEqual(".eigenvector(" in source, ranking)
+
+    def test_ranking_requires_analysis_before_building(self):
+        for flags in ([], ["--pathfinding-only"]):
+            result = subprocess.run([sys.executable, measure.__file__, "--ranking", *flags],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--ranking requires --full", result.stderr)
 
     def test_only_builds_get_stable_hashing_and_recompilations_stay_visible(self):
         stations = iter(["Paris", "Vienna", "Prague", "Budapest"])
