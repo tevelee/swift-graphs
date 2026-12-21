@@ -101,6 +101,55 @@ struct KeyedGraphTests {
         #expect(original.incomingEdges(of: 2) == [first])
     }
 
+    @Test func repeatedEdgeUpdatesReuseUniqueStorage() throws {
+        final class Buffer {}
+        struct Payload {
+            var buffer = Buffer()
+            var copies = 0
+
+            mutating func update() {
+                if !isKnownUniquelyReferenced(&buffer) {
+                    buffer = Buffer()
+                    copies += 1
+                }
+            }
+        }
+
+        var graph = KeyedGraph<Int, Void, Payload>()
+        graph[0] = ()
+        let inserted = graph.addEdge(from: 0, to: 0, value: Payload())
+        let edge = try #require(inserted)
+        for _ in 0 ..< 64 { graph[edge].update() }
+        #expect(graph[edge].copies == 0)
+
+        let snapshot = graph
+        for _ in 0 ..< 64 { graph[edge].update() }
+        #expect(graph[edge].copies == 1)
+        #expect(snapshot[edge].copies == 0)
+    }
+
+    @Test func throwingEdgeMutationPreservesChangesAndParallelValues() throws {
+        enum Stop: Error { case requested }
+        func update(_ value: inout [Int]?) throws {
+            value = [1]
+            throw Stop.requested
+        }
+
+        var graph = KeyedGraph<Int, Void, [Int]?>()
+        graph[0] = ()
+        let first = graph.addEdge(from: 0, to: 0, value: nil)
+        let second = graph.addEdge(from: 0, to: 0, value: [3])
+        let edge = try #require(first)
+        let parallel = try #require(second)
+        #expect(throws: Stop.requested) { try update(&graph[edge]) }
+        graph[edge]?.append(2)
+        #expect(graph[edge] == [1, 2])
+        #expect(graph[parallel] == [3])
+        graph[edge] = nil
+        #expect(graph.contains(edge: edge))
+        #expect(graph[edge] == nil)
+    }
+
     @Test func removingAVertexRemovesItsEdgesOnBothSides() {
         var modules = sample()
         modules["UI"] = nil

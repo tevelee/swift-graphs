@@ -130,6 +130,19 @@ func registerStorageBenchmarks() {
         }
     }
 
+    for count in [1_024, 8_192] {
+        Benchmark("Storage/KeyedGraph/appendEdgeValue/count=\(count)") { benchmark in
+            var graph = KeyedGraph<Int, Void, [Int]>()
+            graph[0] = ()
+            let edge = graph.addEdge(from: 0, to: 0, value: [])!
+            benchmark.startMeasurement()
+            for index in 0 ..< count { graph[edge].append(index) }
+            benchmark.stopMeasurement()
+            precondition(graph[edge].count == count)
+            blackHole(graph)
+        }
+    }
+
     // Keep the number of writes fixed while varying how often keys repeat.
     for count in [32, 32_768] {
         Benchmark("Storage/KeyedGraph/setVertex/keys=\(count)") { benchmark, keys in
