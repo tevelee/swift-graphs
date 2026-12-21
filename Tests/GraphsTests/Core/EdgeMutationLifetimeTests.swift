@@ -4,6 +4,31 @@ import Testing
 @testable import Graphs
 
 struct EdgeMutationLifetimeTests {
+    @Test(arguments: [1, 128, 129])
+    func droppingAQueriedRowReleasesItsEndpointPrefixAndEdges(width: Int) {
+        let policy = GraphCancellation(enabled: false)
+        weak var endpoint: ReferenceVertex?
+        weak var edge: LifetimeValue?
+        do {
+            let references = RowEndpoints<ReferenceVertex, Int>(Array(0 ..< width))
+            let integers = RowEndpoints<Int, LifetimeValue>(Array(repeating: LifetimeValue(), count: width))
+            edge = integers.row.first
+            #expect(integers.firstMatch(at: 1, cancellation: policy, endpoint: { _ in 1 }) != nil)
+            let match = references.firstMatch(at: ReferenceVertex(), cancellation: policy) { _ in
+                let vertex = ReferenceVertex()
+                endpoint = vertex
+                return vertex
+            }
+            #expect(match == nil)
+            withExtendedLifetime((references, integers)) {
+                #expect(endpoint != nil)
+                #expect(edge != nil)
+            }
+        }
+        #expect(endpoint == nil)
+        #expect(edge == nil)
+    }
+
     @Test func propertyMapRemovalOnlyEvaluatesFallbackWhenNeeded() {
         var fallbackEvaluations = 0
         func fallback() -> String {
