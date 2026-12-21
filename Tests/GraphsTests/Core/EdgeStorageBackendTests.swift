@@ -3,6 +3,41 @@
     import Testing
 
     struct EdgeStorageBackendTests {
+        @Test func cooDegreesDistinguishVacantSlotsFromNilVertices() {
+            var store = COOEdgeStorage<Int?>()
+            let retired = store.addEdge(from: nil, to: nil)
+            _ = store.addEdge(from: nil, to: nil)
+            _ = store.addEdge(from: nil, to: 1)
+            _ = store.addEdge(from: nil, to: 1)
+            store.remove(edge: retired)
+
+            #expect(store.outDegree(of: nil) == 3)
+            #expect(store.inDegree(of: nil) == 1)
+            #expect(store.inDegree(of: 1) == 2)
+            #expect(store.outDegree(of: 1) == 0)
+
+            _ = store.addEdge(from: 1, to: nil)
+            #expect(store.outDegree(of: 1) == 1)
+            #expect(store.inDegree(of: nil) == 2)
+            #expect(store.outDegree(of: nil) == 3)
+        }
+
+        @Test func binaryInDegreeCountsLiveChildPositions() {
+            var store = BinaryEdgeStore<Int>()
+            let left = store.addEdge(from: 1, to: 1)
+            store.addEdge(from: 1, to: 1)
+            store.addEdge(from: 2, to: 1)
+            #expect(store.inDegree(of: 1) == 3)
+
+            // A third child replaces the right child.
+            store.addEdge(from: 1, to: 3)
+            #expect(store.inDegree(of: 1) == 2)
+            #expect(store.inDegree(of: 3) == 1)
+            store.remove(edge: left)
+            #expect(store.inDegree(of: 1) == 1)
+            #expect(store.inDegree(of: 2) == 0)
+        }
+
         @Test func cooAdjacencyList_basic() {
             var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
 

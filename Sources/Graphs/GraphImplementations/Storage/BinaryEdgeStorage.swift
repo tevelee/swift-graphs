@@ -67,7 +67,11 @@
 
         @inlinable
         public func inDegree(of vertex: Vertex) -> Int {
-            incomingEdges(of: vertex).count
+            var count = 0
+            for endpoints in edgesStore.values where endpoints.destination == vertex {
+                count += 1
+            }
+            return count
         }
 
         @discardableResult
