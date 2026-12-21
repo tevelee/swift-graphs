@@ -226,14 +226,18 @@
             )
         }
 
-        /// `value` as an object for `JSONSerialization`, encoded through `Codable`.
+        /// `value` as an object for `JSONSerialization`, ready for the enclosing JSON document.
         ///
         /// `JSONSerialization` stops the process on values it cannot write, such as a struct or a NaN,
-        /// so every value passes through `JSONEncoder`, which throws instead.
+        /// so values other than strings pass through `JSONEncoder`, which throws instead.
         ///
         /// - Throws: `SerializationError.unsupportedPropertyType` when the value is not `Encodable`, and
         ///   `SerializationError.encodingFailed` when encoding fails, as it does for NaN and infinite numbers.
         private static func jsonValue(_ value: Any, of property: any GraphProperty.Type) throws -> Any {
+            // The document writer escapes native strings. Keep bridged and custom values on the Codable path.
+            if isJSONString(type(of: value)), let string = value as? String {
+                return string
+            }
             guard let encodable = value as? any Encodable else {
                 throw SerializationError.unsupportedPropertyType("\(property)")
             }
