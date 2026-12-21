@@ -168,6 +168,7 @@
             enqueues[source] = (true, 1)
 
             let rows = listing ?? Listing()
+            rows.ranges.reserveCapacity(vertexCount)
             var hasNegativeCycle = false
             while !cancellation.hasRunOut, let vertex = queue.popFirst() {
                 enqueues[vertex].pending = false
