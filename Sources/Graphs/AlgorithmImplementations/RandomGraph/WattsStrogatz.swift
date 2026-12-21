@@ -125,22 +125,24 @@
             // Later laps only repeat the same ordered pairs.
             let k = Int(min(Double(vertexCount - 1), max(0, averageDegree / 2)))
             var initialEdges: [(edgeDescriptor: Graph.EdgeDescriptor, source: Int, target: Int)] = []
-            var joined: Set<[Int]> = []
+            var joined: Set<Pair<Int, Int>> = []
             var degrees = Array(repeating: 0, count: vertexCount)
             for i in 0 ..< vertexCount {
                 for j in stride(from: 1, through: k, by: 1) {
                     let targetIndex = (i + j) % vertexCount
                     // On a ring of at most 2k vertices, offsets wrap onto the vertex itself or onto a joined pair.
-                    let pair = [min(i, targetIndex), max(i, targetIndex)]
-                    guard targetIndex != i, !joined.contains(pair) else { continue }
+                    let pair = Self.joinedPair(i, targetIndex)
+                    guard targetIndex != i, joined.insert(pair).inserted else { continue }
                     let source = vertices[i]
                     let target = vertices[targetIndex]
                     if let edgeDescriptor = graph.addEdge(from: source, to: target) {
                         observation?.receive(.ringEdgeCreated(source: source, destination: target))
                         initialEdges.append((edgeDescriptor: edgeDescriptor, source: i, target: targetIndex))
-                        joined.insert(pair)
                         degrees[i] += 1
                         degrees[targetIndex] += 1
+                    } else {
+                        // A later offset may offer the same pair in the opposite direction.
+                        joined.remove(pair)
                     }
                 }
             }
@@ -168,8 +170,8 @@
                             continue
                         }
                         graph.remove(edge: initialEdge.edgeDescriptor)
-                        joined.remove([min(s, initialEdge.target), max(s, initialEdge.target)])
-                        joined.insert([min(s, t), max(s, t)])
+                        joined.remove(Self.joinedPair(s, initialEdge.target))
+                        joined.insert(Self.joinedPair(s, t))
                         degrees[initialEdge.target] -= 1
                         degrees[t] += 1
                         observation?.receive(.edgeRewired(source: source, oldDestination: oldTarget, newDestination: vertices[t]))
@@ -184,16 +186,22 @@
             }
         }
 
+        // Both directions of a ring edge occupy the same pair of vertex positions.
+        @inlinable
+        static func joinedPair(_ a: Int, _ b: Int) -> Pair<Int, Int> {
+            Pair(min(a, b), max(a, b))
+        }
+
         @usableFromInline
         static func unjoinedVertex<RNG: RandomNumberGenerator>(
             from source: Int,
             vertexCount: Int,
             available: Int,
-            joined: Set<[Int]>,
+            joined: Set<Pair<Int, Int>>,
             using generator: inout RNG
         ) -> Int {
             func eligible(_ target: Int) -> Bool {
-                target != source && !joined.contains([min(source, target), max(source, target)])
+                target != source && !joined.contains(joinedPair(source, target))
             }
 
             // Preserve the usual random stream on sparse rings. After repeated misses,
