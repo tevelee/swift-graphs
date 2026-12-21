@@ -12,6 +12,43 @@
             #expect(mapping == [0: 1, 1: 0])
         }
 
+        @Test func alignedParallelEdgesNeedOneComparisonPerEdge() {
+            var graph = Network(vertices: [0, 1]) {}
+            for value in 0 ..< 64 {
+                graph.addEdge(from: 0, to: 1, value: value)
+            }
+            var comparisons = 0
+            let found = graph.isIsomorphic(
+                to: graph,
+                using: .vf2().matchingEdges { left, right in
+                    comparisons += 1
+                    return graph[left] == graph[right]
+                }
+            )
+            #expect(found)
+            #expect(comparisons == 64)
+        }
+
+        @Test func parallelEdgesCanReassignEarlierMatches() {
+            // An edge may accept more than one partner. Try every compatibility table,
+            // including tables where the only perfect pairing displaces an earlier match.
+            var graph = Network(vertices: [0]) {}
+            for value in 0 ..< 3 {
+                graph.addEdge(from: 0, to: 0, value: value)
+            }
+            let permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+            for mask in 0 ..< 512 {
+                func allowed(_ source: Int, _ target: Int) -> Bool {
+                    mask & (1 << (3 * source + target)) != 0
+                }
+                let expected = permutations.contains { image in
+                    image.indices.allSatisfy { allowed($0, image[$0]) }
+                }
+                let found = graph.isIsomorphic(to: graph, using: .vf2().matchingEdges { allowed(graph[$0], graph[$1]) })
+                #expect(found == expected, "compatibility mask \(mask)")
+            }
+        }
+
         // Two possible labels on each directed pair, including loops. A pair
         // can carry neither, either or both. Each label has two independent bits.
         private struct Arc {
