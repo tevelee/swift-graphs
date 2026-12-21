@@ -234,6 +234,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
+| `StorageDegrees.swift`  | Uncached degree queries             | COO in- and out-degree, binary in-degree |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
@@ -510,6 +511,12 @@ answers, the first edge, the complete order and one read of the source.
 Compare the same row count across revisions. The single destination makes
 copying a growing array on every append particularly costly. Each sample
 checks the order of every row after measurement.
+
+`Storage/Degree/.*` times 300 degree queries on 16,384 live edges. The hub
+case alternates between vertices of degree 8,193 and one. The sparse case
+alternates between two vertices of degree one, and the absent case queries
+two missing vertices. Compare allocations as well as time to detect
+temporary edge collections. Setup and the final degree check are untimed.
 
 At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
 without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
