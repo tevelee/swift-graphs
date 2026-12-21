@@ -196,8 +196,7 @@ extension StorageBackedAdjacencyList: MutableGraph {
 
         @inlinable
         public mutating func remove(vertex: consuming VertexDescriptor) {
-            let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
-            for edge in incident { remove(edge: edge) }
+            edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
             edgeStorage.removeIsolatedVertex(vertex)
             vertexStorage.remove(vertex: vertex)
             vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
@@ -211,8 +210,7 @@ extension StorageBackedAdjacencyList: MutableGraph {
 
         @inlinable
         public mutating func remove(vertex: VertexDescriptor) {
-            let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
-            for edge in incident { remove(edge: edge) }
+            edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
             edgeStorage.removeIsolatedVertex(vertex)
             vertexStorage.remove(vertex: vertex)
             vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())

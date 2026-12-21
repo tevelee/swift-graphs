@@ -140,6 +140,52 @@ struct EdgeMutationLifetimeTests {
         #expect(original[loop].label == "loop")
     }
 
+    @Test func deletingAHubPreservesSurvivorOrderAndProperties() {
+        var graph = AdjacencyList()
+        let hub = graph.addVertex()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let first = graph.addEdge(from: a, to: b) { $0.label = "first" }!
+        let loop = graph.addEdge(from: hub, to: hub) { $0.label = "loop" }!
+        for _ in 0 ..< 256 {
+            graph.addEdge(from: hub, to: b)
+            graph.addEdge(from: a, to: hub)
+        }
+        let last = graph.addEdge(from: a, to: b) { $0.label = "last" }!
+        let incoming = graph.addEdge(from: b, to: hub) { $0.label = "incoming" }!
+        let original = graph
+
+        graph.remove(vertex: hub)
+
+        #expect(Array(graph.edges()) == [first, last])
+        #expect(Array(graph.outgoingEdges(of: a)) == [first, last])
+        #expect(Array(graph.incomingEdges(of: b)) == [first, last])
+        #expect(graph.outDegree(of: b) == 0)
+        #expect(graph[loop].label.isEmpty)
+        #expect(graph[incoming].label.isEmpty)
+        #expect(graph[first].label == "first")
+        #expect(graph[last].label == "last")
+        #expect(original[loop].label == "loop")
+        #expect(original.inDegree(of: hub) == 258)
+        let next = graph.addEdge(from: b, to: a)!
+        #expect(!original.edges().contains(next))
+    }
+
+    @Test func deletingParallelEdgesWithTheirHubSkipsRetiredNeighborUpdates() {
+        var store = OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
+        var properties = DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
+        let hub = ReferenceVertex()
+        let neighbor = ReferenceVertex()
+        for _ in 0 ..< 1_024 { _ = store.addEdge(from: hub, to: neighbor) }
+
+        neighbor.hashCalls = 0
+        store.removeIncidentEdges(of: hub, properties: &properties)
+
+        #expect(neighbor.hashCalls == 0)
+        #expect(store.edgeCount == 0)
+        #expect(store.inDegree(of: neighbor) == 0)
+    }
+
     @Test func matrixRemovalClearsOnlyRetiredPropertiesAndPreservesCopies() throws {
         var graph = AdjacencyMatrix()
         let a = graph.addVertex { $0.label = "a" }
@@ -382,6 +428,24 @@ struct EdgeMutationLifetimeTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func movingABipartiteHubPreservesOtherPairs() {
+            var graph = BipartiteAdjacencyList()
+            let hub = graph.addVertex(to: .left)
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            let kept = graph.addEdge(from: left, to: right) { $0.label = "kept" }!
+            let removed = graph.addEdge(from: right, to: hub) { $0.label = "removed" }!
+            for _ in 0 ..< 512 { graph.addEdge(from: hub, to: right) }
+
+            graph.move(vertex: hub, to: .right)
+
+            #expect(graph.partition(of: hub) == .right)
+            #expect(Array(graph.edges()) == [kept])
+            #expect(graph[removed].label.isEmpty)
+            #expect(graph[kept].label == "kept")
+            #expect(graph.addEdge(from: left, to: hub) != nil)
+        }
+
         @Test func bipartiteVertexRemovalClearsTopologyAndPropertyLifetimes() {
             var graph = BipartiteAdjacencyList()
             let left = graph.addVertex(to: .left)
@@ -411,7 +475,11 @@ private enum LifetimeProperty: VertexProperty, EdgeProperty {
 
 private final class ReferenceVertex: Hashable {
     static func == (lhs: ReferenceVertex, rhs: ReferenceVertex) -> Bool { lhs === rhs }
-    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+    var hashCalls = 0
+    func hash(into hasher: inout Hasher) {
+        hashCalls += 1
+        hasher.combine(ObjectIdentifier(self))
+    }
 }
 
 private struct ReferenceVertexStorage: VertexStorage {
