@@ -32,142 +32,95 @@
             #expect(Array(removed.prefix(3)) == [v[0], v[1], v[3]])
         }
 
-        // MARK: - Core Behavior (Smallest Last)
+        struct Fixture: Sendable, CustomStringConvertible {
+            let description: String
+            let count: Int
+            let edges: [(Int, Int)]
+            let smallestLast: [Int]
+            let reverseCuthillMcKee: [Int]
 
-        @Test func smallestLastOrderingSimpleGraph() {
-            // Create a simple graph: A-B-C with A-D
-            // A -- B -- C
-            // |
-            // D
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-
-            let ordering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 4)
-            // Removing C makes B a leaf. B then wins the tie with D in vertex order.
-            #expect(ordering.orderedVertices == [d, a, b, c])
+            static let examples: [Fixture] = [
+                Fixture(description: "empty", count: 0, edges: [], smallestLast: [], reverseCuthillMcKee: []),
+                Fixture(description: "singleton", count: 1, edges: [], smallestLast: [0], reverseCuthillMcKee: [0]),
+                Fixture(description: "pair", count: 2, edges: [(0, 1)], smallestLast: [1, 0], reverseCuthillMcKee: [1, 0]),
+                Fixture(
+                    description: "disconnected pairs",
+                    count: 4,
+                    edges: [(0, 1), (2, 3)],
+                    smallestLast: [3, 2, 1, 0],
+                    reverseCuthillMcKee: [3, 2, 1, 0]
+                ),
+                Fixture(
+                    description: "path",
+                    count: 4,
+                    edges: [(0, 1), (1, 2), (2, 3)],
+                    smallestLast: [3, 2, 1, 0],
+                    reverseCuthillMcKee: [3, 2, 1, 0]
+                ),
+                // Removing 2 makes 1 a leaf. It wins the tie with 3 in vertex order.
+                // Reverse Cuthill-McKee follows the path from an end instead.
+                Fixture(
+                    description: "path with internal vertices first",
+                    count: 4,
+                    edges: [(0, 1), (1, 2), (0, 3)],
+                    smallestLast: [3, 0, 1, 2],
+                    reverseCuthillMcKee: [2, 1, 0, 3]
+                ),
+                Fixture(
+                    description: "complete",
+                    count: 4,
+                    edges: [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)],
+                    smallestLast: [3, 2, 1, 0],
+                    reverseCuthillMcKee: [3, 2, 1, 0]
+                ),
+                Fixture(
+                    description: "star",
+                    count: 5,
+                    edges: [(2, 0), (2, 1), (2, 3), (2, 4)],
+                    smallestLast: [4, 2, 3, 1, 0],
+                    reverseCuthillMcKee: [4, 3, 1, 2, 0]
+                ),
+                Fixture(
+                    description: "complete bipartite",
+                    count: 5,
+                    edges: [(0, 1), (0, 4), (1, 2), (1, 3), (2, 4), (3, 4)],
+                    smallestLast: [4, 3, 2, 1, 0],
+                    reverseCuthillMcKee: [3, 2, 4, 1, 0]
+                ),
+            ]
         }
 
-        @Test func smallestLastOrderingCompleteGraph() {
-            // Create a complete graph K4
+        enum Strategy: CaseIterable, Sendable {
+            case smallestLast, reverseCuthillMcKee
+        }
+
+        @Test(arguments: Fixture.examples, Strategy.allCases)
+        func orderingAndPositionsAreDeterministic(fixture: Fixture, strategy: Strategy) {
             var graph = AdjacencyList()
+            let vertices = (0 ..< fixture.count).map { _ in graph.addVertex() }
+            for (from, to) in fixture.edges {
+                graph.addEdge(from: vertices[from], to: vertices[to])
+                graph.addEdge(from: vertices[to], to: vertices[from])
+            }
 
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Add all possible edges
-            let vertices = [a, b, c, d]
-            for i in 0 ..< vertices.count {
-                for j in (i + 1) ..< vertices.count {
-                    graph.addEdge(from: vertices[i], to: vertices[j])
-                    graph.addEdge(from: vertices[j], to: vertices[i])
+            func check(_ algorithm: some VertexOrderingAlgorithm<AdjacencyList>, expected: [Int]) {
+                let order = expected.map { vertices[$0] }
+                #expect(Set(order) == Set(vertices))
+                #expect(order.count == vertices.count)
+                for _ in 0 ..< 3 {
+                    let result = graph.orderVertices(using: algorithm)
+                    #expect(result.orderedVertices == order)
+                    for (index, vertex) in order.enumerated() {
+                        #expect(result.position(of: vertex) == index)
+                        #expect(result.vertex(at: index) == vertex)
+                    }
                 }
             }
 
-            let ordering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [d, c, b, a])
-        }
-
-        @Test func smallestLastOrderingPathGraph() {
-            // Create a path graph: A-B-C-D
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-
-            let ordering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [d, c, b, a])
-        }
-
-        @Test func smallestLastOrderingStarGraph() {
-            // Create a star graph: center connected to all others
-            //   B
-            //   |
-            // A-C-D
-            //   |
-            //   E
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-
-            graph.addEdge(from: c, to: a)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-            graph.addEdge(from: c, to: e)
-            graph.addEdge(from: e, to: c)
-
-            let ordering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 5)
-            #expect(ordering.orderedVertices == [e, c, d, b, a])
-        }
-
-        // MARK: - Core Behavior (Reverse Cuthill-McKee)
-
-        @Test func reverseCuthillMcKeeOrderingSimpleGraph() {
-            // Create a simple graph: A-B-C with A-D
-            // A -- B -- C
-            // |
-            // D
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-
-            let ordering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 4)
-            // The edges form the path D–A–B–C. The search starts from D, an end of minimum degree, and the
-            // ordering lists the path, with bandwidth 1.
-            #expect(ordering.orderedVertices == [c, b, a, d])
+            switch strategy {
+                case .smallestLast: check(SmallestLastVertexOrderingAlgorithm(), expected: fixture.smallestLast)
+                case .reverseCuthillMcKee: check(ReverseCuthillMcKeeOrderingAlgorithm(), expected: fixture.reverseCuthillMcKee)
+            }
         }
 
         /// Each component's search starts from a vertex of minimum degree, here an end of the path 1–0–2,
@@ -258,304 +211,6 @@
             }
         }
 
-        @Test func reverseCuthillMcKeeOrderingPathGraph() {
-            // Create a path graph: A-B-C-D
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-
-            let ordering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [d, c, b, a])
-        }
-
-        @Test func reverseCuthillMcKeeOrderingStarGraph() {
-            // Create a star graph: center connected to all others
-            //   B
-            //   |
-            // A-C-D
-            //   |
-            //   E
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-
-            graph.addEdge(from: c, to: a)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-            graph.addEdge(from: c, to: e)
-            graph.addEdge(from: e, to: c)
-
-            let ordering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 5)
-            #expect(ordering.orderedVertices == [e, d, b, c, a])
-        }
-
-        @Test func reverseCuthillMcKeeOrderingCompleteGraph() {
-            // Create a complete graph K4
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Add all possible edges
-            let vertices = [a, b, c, d]
-            for i in 0 ..< vertices.count {
-                for j in (i + 1) ..< vertices.count {
-                    graph.addEdge(from: vertices[i], to: vertices[j])
-                    graph.addEdge(from: vertices[j], to: vertices[i])
-                }
-            }
-
-            let ordering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [d, c, b, a])
-        }
-
-        // MARK: - Edge Cases
-
-        @Test func emptyGraph() {
-            let graph = AdjacencyList()
-
-            let smallestLastOrdering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let rcmOrdering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            #expect(smallestLastOrdering.orderedVertices.isEmpty)
-            #expect(rcmOrdering.orderedVertices.isEmpty)
-        }
-
-        @Test func singleVertexGraph() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-
-            let smallestLastOrdering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let rcmOrdering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            #expect(smallestLastOrdering.orderedVertices == [a])
-            #expect(rcmOrdering.orderedVertices == [a])
-        }
-
-        @Test func twoVertexGraph() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-
-            let smallestLastOrdering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let rcmOrdering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            #expect(smallestLastOrdering.orderedVertices.count == 2)
-            #expect(smallestLastOrdering.orderedVertices == [b, a])
-
-            #expect(rcmOrdering.orderedVertices.count == 2)
-            #expect(rcmOrdering.orderedVertices == [b, a])
-        }
-
-        @Test func disconnectedGraph() {
-            // Create two disconnected components: A-B and C-D
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: c, to: d)
-            graph.addEdge(from: d, to: c)
-
-            let smallestLastOrdering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let rcmOrdering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(smallestLastOrdering.orderedVertices.count == 4)
-            #expect(smallestLastOrdering.orderedVertices == [d, c, b, a])
-
-            #expect(rcmOrdering.orderedVertices.count == 4)
-            #expect(rcmOrdering.orderedVertices == [d, c, b, a])
-        }
-
-        // MARK: - Deterministic Ordering
-
-        @Test func deterministicOrdering() {
-            // Test that multiple runs produce the same result
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-
-            // Run multiple times and verify deterministic results
-            let ordering1 = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let ordering2 = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let ordering3 = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            #expect(ordering1.orderedVertices == ordering2.orderedVertices)
-            #expect(ordering2.orderedVertices == ordering3.orderedVertices)
-
-            let rcm1 = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-            let rcm2 = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-            let rcm3 = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            #expect(rcm1.orderedVertices == rcm2.orderedVertices)
-            #expect(rcm2.orderedVertices == rcm3.orderedVertices)
-        }
-
-        @Test func orderingConsistency() {
-            // Test that the ordering is consistent with vertex positions
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-
-            let ordering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            // Verify that position lookups are consistent
-            for (index, vertex) in ordering.orderedVertices.enumerated() {
-                #expect(ordering.position(of: vertex) == index)
-                #expect(ordering.vertex(at: index) == vertex)
-            }
-
-            // Verify that all vertices have valid positions
-            for vertex in [a, b, c, d] {
-                let position = ordering.position(of: vertex)
-                #expect(position != nil)
-                #expect(position! >= 0)
-                #expect(position! < ordering.orderedVertices.count)
-            }
-        }
-
-        // MARK: - Complex Graphs
-
-        @Test func complexGraphSmallestLast() {
-            // Create a more complex graph with varying degrees
-            //     B
-            //    /|\
-            //   A C D
-            //    \|/
-            //     E
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-
-            // A connects to B and E
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: a, to: e)
-            graph.addEdge(from: e, to: a)
-
-            // B connects to A, C, D
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: d, to: b)
-
-            // C connects to B and E
-            graph.addEdge(from: c, to: e)
-            graph.addEdge(from: e, to: c)
-
-            // D connects to B and E
-            graph.addEdge(from: d, to: e)
-            graph.addEdge(from: e, to: d)
-
-            let ordering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 5)
-            #expect(ordering.orderedVertices == [e, d, c, b, a])
-        }
-
-        @Test func complexGraphReverseCuthillMcKee() {
-            // Create the same complex graph
-            //     B
-            //    /|\
-            //   A C D
-            //    \|/
-            //     E
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-
-            // A connects to B and E
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: a, to: e)
-            graph.addEdge(from: e, to: a)
-
-            // B connects to A, C, D
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: d, to: b)
-
-            // C connects to B and E
-            graph.addEdge(from: c, to: e)
-            graph.addEdge(from: e, to: c)
-
-            // D connects to B and E
-            graph.addEdge(from: d, to: e)
-            graph.addEdge(from: e, to: d)
-
-            let ordering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Verify all vertices are included
-            #expect(ordering.orderedVertices.count == 5)
-            #expect(ordering.orderedVertices == [d, c, e, b, a])
-        }
-
         // MARK: - Multi-Backend Coverage
 
         @Test func orderingSpansAllVertices_allBackends() {
@@ -601,39 +256,6 @@
                 var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
                 check(&g3, "COO")
             #endif
-        }
-
-        // MARK: - Algorithm Comparison
-
-        @Test func algorithmComparison() {
-            // Test that both algorithms produce valid orderings for the same graph
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: b, to: a)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: c, to: b)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: d, to: a)
-
-            let smallestLastOrdering = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-            let rcmOrdering = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
-
-            // Both should include all vertices
-            #expect(smallestLastOrdering.orderedVertices.count == 4)
-            #expect(rcmOrdering.orderedVertices.count == 4)
-
-            // Both should include the same set of vertices
-            #expect(smallestLastOrdering.orderedVertices == [d, a, b, c])
-            #expect(rcmOrdering.orderedVertices == [c, b, a, d])
-
-            // The orderings may be different, but both should be valid
-            #expect(smallestLastOrdering.orderedVertices != rcmOrdering.orderedVertices)
         }
 
         // MARK: - Observation Composition
