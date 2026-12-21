@@ -58,401 +58,151 @@
             #expect(both.flow(through: alternate) == 1)
         }
 
-        @Test func singleEdge() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            graph.addEdge(from: s, to: t) {
-                $0.weight = 5.0
-                $0.unitCost = 3.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            #expect(result.flowValue == 5.0)
-            #expect(result.totalCost == 15.0)
-            #expect(result.isFeasible)
+        private struct Arc {
+            let from: String
+            let to: String
+            let capacity: Double
+            let unitCost: Double
+            let expectedFlow: Double
         }
 
-        @Test func twoParallelPaths_choosesChéaper() {
-            // s→a→t (cost 1+1=2 per unit, cap 3) vs s→b→t (cost 3+3=6 per unit, cap 3)
-            // Min cost max flow should route as much as possible via the cheap path first.
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            graph.addEdge(from: s, to: a) {
-                $0.weight = 3.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: a, to: t) {
-                $0.weight = 3.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: s, to: b) {
-                $0.weight = 3.0
-                $0.unitCost = 3.0
-            }
-            graph.addEdge(from: b, to: t) {
-                $0.weight = 3.0
-                $0.unitCost = 3.0
+        private func check(
+            _ arcs: [Arc],
+            sink: String = "t",
+            demand: Double? = nil,
+            flow: Double,
+            cost: Double,
+            feasible: Bool = true
+        ) throws {
+            var graph = G()
+            var vertices: [String: G.VertexDescriptor] = [:]
+            func vertex(_ label: String) -> G.VertexDescriptor {
+                if let existing = vertices[label] { return existing }
+                let added = graph.addVertex { $0.label = label }
+                vertices[label] = added
+                return added
             }
 
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            // Max flow = 6 (3 via each path). Min cost routes 3 via cheap, 3 via expensive.
-            #expect(result.flowValue == 6.0)
-            #expect(result.totalCost == 3.0 * 2.0 + 3.0 * 6.0)  // 6 + 18 = 24
-            #expect(result.isFeasible)
-            verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
-        }
-
-        @Test(arguments: [(3.0, 6.0), (4.5, 15.0)])
-        func demandLessThanMaxFlow_stopsAtDemand(_ demand: Double, expectedCost: Double) {
-            // Three cheap units cost six. The next 1.5 units cost nine more.
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            graph.addEdge(from: s, to: a) {
-                $0.weight = 3.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: a, to: t) {
-                $0.weight = 3.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: s, to: b) {
-                $0.weight = 3.0
-                $0.unitCost = 3.0
-            }
-            graph.addEdge(from: b, to: t) {
-                $0.weight = 3.0
-                $0.unitCost = 3.0
+            let source = vertex("s")
+            let target = vertex(sink)
+            var edges: [G.EdgeDescriptor] = []
+            for arc in arcs {
+                let from = vertex(arc.from)
+                let to = vertex(arc.to)
+                let edge = graph.addEdge(from: from, to: to)
+                let descriptor = try #require(edge)
+                graph[descriptor].weight = arc.capacity
+                graph[descriptor].unitCost = arc.unitCost
+                edges.append(descriptor)
             }
 
             let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
+                from: source,
+                to: target,
                 capacity: .property(\.weight),
                 unitCost: .property(\.unitCost),
                 demand: demand
             )
-
-            #expect(result.flowValue == demand)
-            #expect(result.totalCost == expectedCost)
-            #expect(result.isFeasible)
-            verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
+            #expect(result.flowValue == flow)
+            #expect(result.totalCost == cost)
+            #expect(result.isFeasible == feasible)
+            #expect(edges.map { result.flow(through: $0) } == arcs.map(\.expectedFlow))
+            verifyFlowConservation(graph: graph, result: result, source: source, sink: target)
         }
 
-        @Test func demandExceedsMaxFlow_infeasible() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            graph.addEdge(from: s, to: t) {
-                $0.weight = 5.0
-                $0.unitCost = 1.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost),
-                demand: 10.0
-            )
-
-            #expect(result.flowValue == 5.0)
-            #expect(!result.isFeasible)
+        enum Network: CaseIterable {
+            case singleEdge, parallelPaths, unmetDemand, noPath, zeroCapacity, sameTerminal
+            case transportation, diamond, bottleneck, edgeLookup, unusedRoute, zeroDemand, exactCapacity
         }
 
-        @Test func noPath_returnsZeroFlow() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let isolated = graph.addVertex { $0.label = "x" }
-            graph.addEdge(from: s, to: isolated) {
-                $0.weight = 5.0
-                $0.unitCost = 1.0
+        @Test(arguments: Network.allCases)
+        func optimalFlow(_ network: Network) throws {
+            switch network {
+                case .singleEdge:
+                    try check([Arc(from: "s", to: "t", capacity: 5, unitCost: 3, expectedFlow: 5)], flow: 5, cost: 15)
+                case .parallelPaths:
+                    try checkParallelPaths(cheap: 3, expensive: 3, cost: 24)
+                case .unmetDemand:
+                    try check([Arc(from: "s", to: "t", capacity: 5, unitCost: 1, expectedFlow: 5)], demand: 10, flow: 5, cost: 5, feasible: false)
+                case .noPath:
+                    try check([Arc(from: "s", to: "x", capacity: 5, unitCost: 1, expectedFlow: 0)], flow: 0, cost: 0)
+                case .zeroCapacity:
+                    try check([Arc(from: "s", to: "t", capacity: 0, unitCost: 1, expectedFlow: 0)], flow: 0, cost: 0)
+                case .sameTerminal:
+                    try check([Arc(from: "s", to: "s", capacity: 5, unitCost: 1, expectedFlow: 0)], sink: "s", flow: 0, cost: 0)
+                case .transportation:
+                    try check(
+                        [
+                            Arc(from: "s", to: "a", capacity: 4, unitCost: 2, expectedFlow: 4),
+                            Arc(from: "s", to: "b", capacity: 3, unitCost: 3, expectedFlow: 3),
+                            Arc(from: "a", to: "t", capacity: 4, unitCost: 1, expectedFlow: 4),
+                            Arc(from: "b", to: "t", capacity: 5, unitCost: 2, expectedFlow: 3),
+                        ],
+                        flow: 7,
+                        cost: 27
+                    )
+                case .diamond:
+                    // Five units cross from a to b to use the cheaper entrance to the network.
+                    try check(
+                        [
+                            Arc(from: "s", to: "a", capacity: 10, unitCost: 1, expectedFlow: 10),
+                            Arc(from: "s", to: "b", capacity: 10, unitCost: 3, expectedFlow: 5),
+                            Arc(from: "a", to: "t", capacity: 5, unitCost: 2, expectedFlow: 5),
+                            Arc(from: "b", to: "t", capacity: 10, unitCost: 1, expectedFlow: 10),
+                            Arc(from: "a", to: "b", capacity: 5, unitCost: 0, expectedFlow: 5),
+                        ],
+                        flow: 15,
+                        cost: 45
+                    )
+                case .bottleneck:
+                    // Both arcs entering the sink must be saturated, leaving the free cross edge unused.
+                    try check(
+                        [
+                            Arc(from: "s", to: "a", capacity: 2, unitCost: 5, expectedFlow: 2),
+                            Arc(from: "s", to: "b", capacity: 2, unitCost: 1, expectedFlow: 1),
+                            Arc(from: "a", to: "t", capacity: 2, unitCost: 1, expectedFlow: 2),
+                            Arc(from: "b", to: "t", capacity: 1, unitCost: 10, expectedFlow: 1),
+                            Arc(from: "a", to: "b", capacity: 2, unitCost: 0, expectedFlow: 0),
+                        ],
+                        demand: 3,
+                        flow: 3,
+                        cost: 23
+                    )
+                case .edgeLookup:
+                    try check([Arc(from: "s", to: "t", capacity: 7, unitCost: 2, expectedFlow: 7)], flow: 7, cost: 14)
+                case .unusedRoute:
+                    try checkParallelPaths(demand: 3, cheap: 3, expensive: 0, cost: 6, expensiveUnitCost: 100)
+                case .zeroDemand:
+                    try checkParallelPaths(demand: 0, cheap: 0, expensive: 0, cost: 0)
+                case .exactCapacity:
+                    try checkParallelPaths(demand: 6, cheap: 3, expensive: 3, cost: 24)
             }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            #expect(result.flowValue == 0.0)
-            #expect(result.totalCost == 0.0)
-            #expect(result.isFeasible)
         }
 
-        @Test func zeroCapacityEdges_ignored() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            graph.addEdge(from: s, to: t) {
-                $0.weight = 0.0
-                $0.unitCost = 1.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
+        private func checkParallelPaths(
+            demand: Double? = nil,
+            cheap: Double,
+            expensive: Double,
+            cost: Double,
+            expensiveUnitCost: Double = 3
+        ) throws {
+            try check(
+                [
+                    Arc(from: "s", to: "a", capacity: 3, unitCost: 1, expectedFlow: cheap),
+                    Arc(from: "a", to: "t", capacity: 3, unitCost: 1, expectedFlow: cheap),
+                    Arc(from: "s", to: "b", capacity: 3, unitCost: expensiveUnitCost, expectedFlow: expensive),
+                    Arc(from: "b", to: "t", capacity: 3, unitCost: expensiveUnitCost, expectedFlow: expensive),
+                ],
+                demand: demand,
+                flow: cheap + expensive,
+                cost: cost
             )
-
-            #expect(result.flowValue == 0.0)
         }
 
-        @Test func sourceEqualssSink_returnsZero() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            graph.addEdge(from: s, to: s) {
-                $0.weight = 5.0
-                $0.unitCost = 1.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: s,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            #expect(result.flowValue == 0.0)
-            #expect(result.totalCost == 0.0)
-            #expect(result.isFeasible)
-        }
-
-        // MARK: - Known-optimal solutions
-
-        @Test func classicTransportationNetwork() {
-            // Classic textbook example with known optimal solution.
-            //
-            //       (cap=4, cost=2)
-            //   s ─────────────────▶ a
-            //   │                    │
-            //   │ (cap=3, cost=3)    │ (cap=4, cost=1)
-            //   ▼                    ▼
-            //   b ─────────────────▶ t
-            //       (cap=5, cost=2)
-            //
-            // Max flow = 7. To route 7 units at minimum cost:
-            //   s→a→t: min(4,4) = 4 units × (2+1) = 12
-            //   s→b→t: min(3,5) = 3 units × (3+2) = 15
-            //   Total cost = 27
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            graph.addEdge(from: s, to: a) {
-                $0.weight = 4.0
-                $0.unitCost = 2.0
-            }
-            graph.addEdge(from: s, to: b) {
-                $0.weight = 3.0
-                $0.unitCost = 3.0
-            }
-            graph.addEdge(from: a, to: t) {
-                $0.weight = 4.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: b, to: t) {
-                $0.weight = 5.0
-                $0.unitCost = 2.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            #expect(result.flowValue == 7.0)
-            #expect(result.totalCost == 27.0)
-            #expect(result.isFeasible)
-            verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
-        }
-
-        @Test func diamondNetworkWithCrossEdge() {
-            // Diamond + cross edge. Tests that the algorithm finds the globally optimal
-            // routing rather than a greedy local choice.
-            //
-            //   s→a (cap=10, cost=1)    a→t (cap=5, cost=2)
-            //   s→b (cap=10, cost=3)    b→t (cap=10, cost=1)
-            //   a→b (cap=5, cost=0)   — free rerouting edge
-            //
-            // Optimal for max flow (15 units):
-            //   5 via s→a→t (cost 3 each)         = 15
-            //   5 via s→a→b→t (cost 1+0+1=2 each) = 10
-            //   5 via s→b→t (cost 3+1=4 each)      = 20
-            //   Total = 45
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            graph.addEdge(from: s, to: a) {
-                $0.weight = 10.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: s, to: b) {
-                $0.weight = 10.0
-                $0.unitCost = 3.0
-            }
-            graph.addEdge(from: a, to: t) {
-                $0.weight = 5.0
-                $0.unitCost = 2.0
-            }
-            graph.addEdge(from: b, to: t) {
-                $0.weight = 10.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: a, to: b) {
-                $0.weight = 5.0
-                $0.unitCost = 0.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            #expect(result.flowValue == 15.0)
-            #expect(result.totalCost == 45.0)
-            #expect(result.isFeasible)
-            verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
-        }
-
-        @Test func optimalCostWithCapacityBottleneck() {
-            // Verifies that SSP routes around bottlenecks optimally.
-            //
-            // Graph:  s→a (cap=2, cost=5)   a→t (cap=2, cost=1)  — path cost 6
-            //         s→b (cap=2, cost=1)   b→t (cap=1, cost=10) — path cost 11, bottleneck 1
-            //         a→b (cap=2, cost=0)   — free cross edge
-            //
-            // Unique feasible flow of value 3 (b→t cap=1 forces at most 1 unit via b→t):
-            //   2 units via s→a→t (cost 2×6=12) + 1 unit via s→b→t (cost 1×11=11) = 23
-            // (Sending >2 via s→a requires exceeding s→a cap=2; all other splits are infeasible.)
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            graph.addEdge(from: s, to: a) {
-                $0.weight = 2.0
-                $0.unitCost = 5.0
-            }
-            graph.addEdge(from: s, to: b) {
-                $0.weight = 2.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: a, to: t) {
-                $0.weight = 2.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: b, to: t) {
-                $0.weight = 1.0
-                $0.unitCost = 10.0
-            }
-            graph.addEdge(from: a, to: b) {
-                $0.weight = 2.0
-                $0.unitCost = 0.0
-            }
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost),
-                demand: 3.0
-            )
-
-            #expect(result.flowValue == 3.0)
-            #expect(result.totalCost == 23.0)
-            #expect(result.isFeasible)
-            verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
-        }
-
-        // MARK: - Result API
-
-        @Test func flowThroughEdgeAPI() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let e = graph.addEdge(from: s, to: t)!
-            graph[e].weight = 7.0
-            graph[e].unitCost = 2.0
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost)
-            )
-
-            #expect(result.flow(through: e) == 7.0)
-        }
-
-        @Test func unusedEdgesHaveZeroFlow() {
-            var graph = AdjacencyList()
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            // Cheap path s→a→t; expensive but unused path s→b→t
-            graph.addEdge(from: s, to: a) {
-                $0.weight = 3.0
-                $0.unitCost = 1.0
-            }
-            graph.addEdge(from: a, to: t) {
-                $0.weight = 3.0
-                $0.unitCost = 1.0
-            }
-            let sb = graph.addEdge(from: s, to: b)!
-            graph[sb].weight = 3.0
-            graph[sb].unitCost = 100.0
-            let bt = graph.addEdge(from: b, to: t)!
-            graph[bt].weight = 3.0
-            graph[bt].unitCost = 100.0
-
-            let result = graph.minimumCostFlow(
-                from: s,
-                to: t,
-                capacity: .property(\.weight),
-                unitCost: .property(\.unitCost),
-                demand: 3.0
-            )
-
-            #expect(result.flowValue == 3.0)
-            // The expensive path should carry no flow.
-            #expect(result.flow(through: sb) == 0.0)
-            #expect(result.flow(through: bt) == 0.0)
+        @Test(arguments: [(0.5, 1.0), (3.0, 6.0), (4.5, 15.0)])
+        func demandLessThanMaxFlow_stopsAtDemand(_ demand: Double, expectedCost: Double) throws {
+            let cheap = min(demand, 3)
+            try checkParallelPaths(demand: demand, cheap: cheap, expensive: demand - cheap, cost: expectedCost)
         }
 
         // MARK: - Observation
@@ -634,11 +384,8 @@
                 using: algorithm
             )
 
-            #expect(snapshots.count >= 2, "Two distinct augmenting paths → at least two iterations")
-            // Flow and cost should be strictly increasing across iterations.
-            for i in 1 ..< snapshots.count {
-                #expect(snapshots[i].0 >= snapshots[i - 1].0, "Total flow must be non-decreasing")
-            }
+            #expect(snapshots.map(\.0) == [2, 5])
+            #expect(snapshots.map(\.1) == [2, 11])
         }
 
         // MARK: - Using `.using:` overload explicitly
