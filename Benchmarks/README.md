@@ -170,6 +170,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
+| `DOT.swift` | DOT serialization | Plain, decimal and quoted vertex identifiers |
 | `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 
@@ -413,6 +414,14 @@ ends of each attempted edge. `Insert` creates all vertices and adds
 weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
 prepared input and includes label deduplication. It creates only the vertices
 referenced by edges. Compare backends within the same workload.
+
+### DOT export
+
+`Serialization/DOT/.*` exports the same directed path of 8,192 vertices
+with plain ASCII names, negative decimals or quoted Unicode names.
+Compare time and allocation counts for each case across revisions.
+The fixture builds the graph and expected text outside the measurement
+and checks every output byte afterward.
 
 ### Complement queries
 

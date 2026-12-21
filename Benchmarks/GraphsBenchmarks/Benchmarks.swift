@@ -22,6 +22,7 @@ let benchmarks: @Sendable () -> Void = {
         thresholds: [.wallClock: .init(relative: [.p50: 10])]
     )
 
+    registerDOTBenchmarks()
     registerShortestPathBenchmarks()
     registerRoutingBenchmarks()
     registerDijkstraMemoizationBenchmarks()
