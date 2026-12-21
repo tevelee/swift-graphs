@@ -215,8 +215,33 @@
             #expect(path.orderVertices(using: .reverseCuthillMcKee()).orderedVertices == simple)
         }
 
-        /// Each search for a start read the whole star again and ordered a single leaf, so twice the leaves took
-        /// four times the work.
+        @Test func reverseCuthillMcKeeStopsAtTheFirstMinimumAndClearsQueuedVisits() {
+            // 0 discovers 1 and then leaf 2. The search can stop with 1 still
+            // queued, before discovering 3 or 4. The pair 5–6 was already ordered.
+            let rows = [0 ..< 3, 3 ..< 5, 5 ..< 6, 6 ..< 7, 7 ..< 8, 8 ..< 9, 9 ..< 10]
+            let neighbors = [1, 2, 3, 0, 4, 0, 0, 1, 6, 5]
+            var visited = IndexedPropertyMap<Int, Int?>(count: rows.count, repeating: nil)
+            visited[5] = 0
+            visited[6] = 1
+            var component = Array(repeating: -1, count: rows.count)
+            let start = cuthillMcKeeStart(
+                from: 0,
+                rows: rows,
+                neighbors: neighbors,
+                minimumDegree: 1,
+                visited: &visited,
+                component: &component,
+                cancellation: GraphCancellation(AdjacencyList.self)
+            )
+            #expect(start == 2)
+            #expect(component == [0, 1, 2, -1, -1, -1, -1])
+            #expect(visited[0] == nil)
+            #expect(visited[1] == nil)
+            #expect(visited[2] == nil)
+            #expect(visited[5] == 0)
+            #expect(visited[6] == 1)
+        }
+
         @Test func reverseCuthillMcKeeOnlyReportsTheOrderingPassAcrossComponents() {
             var graph = KeyedGraph<Int, Void, Int>()
             for vertex in 0 ..< 8 { graph[vertex] = () }
@@ -242,6 +267,8 @@
             #expect(order.orderedVertices == Array(examined.reversed()))
         }
 
+        /// Each search for a start read the whole star again and ordered a single leaf, so twice the leaves took
+        /// four times the work.
         @Test func reverseCuthillMcKeeReadsEachEdgeAFixedNumberOfTimes() {
             func edgesRead(leaves: Int) -> Int {
                 var star = AdjacencyList()

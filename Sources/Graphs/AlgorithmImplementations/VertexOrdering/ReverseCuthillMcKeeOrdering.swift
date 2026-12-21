@@ -86,6 +86,7 @@
             var neighbors: [Int] = []
             var rows: [Range<Int>] = []
             rows.reserveCapacity(vertices.count)
+            var minimumDegree = Int.max
             var seenInRow = Array(repeating: -1, count: vertices.count)
             for position in vertices.indices {
                 guard !cancellation.hasRunOut else { return [] }
@@ -103,6 +104,7 @@
                 guard !cancellation.hasRunOut else { return [] }
                 for predecessor in graph.predecessors(of: vertex) { appendNeighbor(predecessor) }
                 rows.append(start ..< neighbors.count)
+                minimumDegree = min(minimumDegree, neighbors.count - start)
             }
 
             var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
@@ -118,6 +120,7 @@
                         from: root,
                         rows: rows,
                         neighbors: neighbors,
+                        minimumDegree: minimumDegree,
                         visited: &visited,
                         component: &seenInRow,
                         cancellation: cancellation
@@ -180,11 +183,12 @@
         from root: Int,
         rows: [Range<Int>],
         neighbors: [Int],
+        minimumDegree: Int,
         visited: inout IndexedPropertyMap<Int, Int?>,
         component: inout [Int],
         cancellation: GraphCancellation
     ) -> Int {
-        guard !rows[root].isEmpty else { return root }
+        guard rows[root].count > minimumDegree else { return root }
         var count = 0
         var start = root
         breadthFirstDistances(
@@ -193,11 +197,13 @@
             entries: { neighbors[rows[$0]] },
             project: { $0 },
             cancellation: cancellation,
-            onExamination: { vertex in
+            // FIFO discovery order breaks degree ties just like examination order.
+            // Record even queued vertices so an early exit leaves no visit marks.
+            until: { vertex in
                 component[count] = vertex
                 count += 1
                 if rows[vertex].count < rows[start].count { start = vertex }
-                return !cancellation.hasRunOut
+                return rows[start].count == minimumDegree
             }
         )
         guard !cancellation.hasRunOut else { return root }
