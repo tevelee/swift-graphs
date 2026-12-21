@@ -99,29 +99,47 @@ def validate_baseline(data, values, check_threshold):
         raise ValueError("CSV and saved baseline have different cases")
 
 
+def measurement_flags(cases, metric_option):
+    # Apply the same instrumentation even when a fixture changes its local defaults.
+    flags = ["--no-progress", "--time-units", "nanoseconds"]
+    for metric in METRICS:
+        flags.extend([metric_option, metric])
+    if cases:
+        flags.extend(["--filter", "|".join(map(re.escape, cases))])
+    return flags
+
+
+def baseline_commands(package, name, cases, repeat):
+    products = package / ".build/release"
+    tool = [str(products / "BenchmarkTool"), "--command", "baseline", "--baseline", name,
+            "--grouping", "benchmark", "--baseline-storage-path", str(package),
+            "--targets", "GraphsBenchmarks"] + measurement_flags(cases, "--metrics")
+    if repeat:
+        # Run the same executable measured on the first pass, in a fresh process.
+        update = tool + ["--baseline-operation", "update", "--format", "text",
+                         "--benchmark-executable-paths", str(products / "GraphsBenchmarks")]
+    else:
+        update = ["swift", "package", "--package-path", str(package),
+                  "--disable-automatic-resolution", "--allow-writing-to-package-directory",
+                  "benchmark", "baseline", "update", name,
+                  "--benchmark-build-configuration", "release"] + measurement_flags(cases, "--metric")
+    export = tool + ["--baseline-operation", "read", "--format", "influx",
+                     "--path", str(package / ".benchmarkBaselines")]
+    return update, export
+
+
 def measure(root, output, side, cases=None, *, repeat=False):
     package = root.resolve() / "Benchmarks"
     label = side + "-repeat" if repeat else side
     name = f"ci-{uuid.uuid4().hex}"
-    command = ["swift", "package", "--package-path", str(package),
-               "--disable-automatic-resolution", "--allow-writing-to-package-directory",
-               "benchmark", "baseline"]
-    flags = ["--benchmark-build-configuration", "release", "--no-progress",
-             "--time-units", "nanoseconds"]
-    # Apply the same instrumentation even when a fixture changes its local defaults.
-    for metric in METRICS:
-        flags.extend(["--metric", metric])
-    if cases:
-        flags.extend(["--filter", "|".join(map(re.escape, cases))])
+    update, export = baseline_commands(package, name, cases, repeat)
     print(f"Measuring {label}", flush=True)
-    subprocess.run(command + ["update", name] + flags, check=True)
+    subprocess.run(update, check=True)
     directory = package / ".benchmarkBaselines"
     baseline = directory / "GraphsBenchmarks" / name / "results.json"
     shutil.copyfile(baseline, output / f"{label}.json")
-    subprocess.run(command + ["read", name, "--format", "influx", "--path", str(directory)]
-                   + flags, check=True)
-    export = directory / f"{name}.influx.csv"
-    shutil.move(export, output / f"{label}.csv")
+    subprocess.run(export, check=True)
+    shutil.move(directory / f"{name}.influx.csv", output / f"{label}.csv")
     baseline.unlink()
     baseline.parent.rmdir()
     with (output / f"{label}.csv").open(newline="") as stream:
@@ -194,10 +212,7 @@ def measure_one(root, name):
         command = [str(products / "BenchmarkTool"), "--benchmark-executable-paths",
                    str(products / "GraphsBenchmarks"), "--command", "run", "--format", "influx",
                    "--grouping", "benchmark", "--baseline-storage-path", directory,
-                   "--path", directory, "--no-progress", "--time-units", "nanoseconds",
-                   "--filter", re.escape(name)]
-        for metric in METRICS:
-            command.extend(["--metrics", metric])
+                   "--path", directory] + measurement_flags([name], "--metrics")
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
         with (Path(directory) / "Current_run.influx.csv").open(newline="") as stream:
             samples = read_samples(stream)
