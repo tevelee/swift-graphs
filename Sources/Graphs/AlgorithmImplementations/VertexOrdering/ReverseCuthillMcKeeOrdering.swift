@@ -86,6 +86,7 @@
             var neighbors: [Int] = []
             var rows: [Range<Int>] = []
             rows.reserveCapacity(vertices.count)
+            var minimumDegree = Int.max
             var seenInRow = Array(repeating: -1, count: vertices.count)
             for position in vertices.indices {
                 guard !cancellation.hasRunOut else { return [] }
@@ -103,11 +104,13 @@
                 guard !cancellation.hasRunOut else { return [] }
                 for predecessor in graph.predecessors(of: vertex) { appendNeighbor(predecessor) }
                 rows.append(start ..< neighbors.count)
+                minimumDegree = min(minimumDegree, neighbors.count - start)
             }
 
             var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var ordering: [Graph.VertexDescriptor] = []
             ordering.reserveCapacity(vertices.count)
+            var sortedNeighbors: [Int] = []
             for root in vertices.indices {
                 while visited[root] == nil {
                     guard !cancellation.hasRunOut else { return [] }
@@ -117,6 +120,7 @@
                         from: root,
                         rows: rows,
                         neighbors: neighbors,
+                        minimumDegree: minimumDegree,
                         visited: &visited,
                         component: &seenInRow,
                         cancellation: cancellation
@@ -127,7 +131,7 @@
                         fromAnyOf: CollectionOfOne(start),
                         storingIn: &visited,
                         entries: { vertex in
-                            neighbors[rows[vertex]].sorted { rows[$0].count < rows[$1].count }
+                            cuthillMcKeeNeighbors(neighbors[rows[vertex]], rows: rows, scratch: &sortedNeighbors)
                         },
                         project: { $0 },
                         cancellation: cancellation,
@@ -150,17 +154,41 @@
         }
     }
 
+    // The exploratory search uses incidence order. Only the ordering pass
+    // needs a stable degree sort, and it consumes each row before the next.
+    @usableFromInline @inline(never)
+    func cuthillMcKeeNeighbors(
+        _ row: ArraySlice<Int>,
+        rows: [Range<Int>],
+        scratch: inout [Int]
+    ) -> ArraySlice<Int> {
+        guard row.count > 1 else { return row }
+        var previous = 0
+        for next in row {
+            let degree = rows[next].count
+            if degree < previous {
+                scratch.removeAll(keepingCapacity: true)
+                scratch.append(contentsOf: row)
+                scratch.sort { rows[$0].count < rows[$1].count }
+                return scratch[...]
+            }
+            previous = degree
+        }
+        return row
+    }
+
     // Keep this integer-only traversal separate from the generic ordering pass.
     @usableFromInline @inline(never)
     func cuthillMcKeeStart(
         from root: Int,
         rows: [Range<Int>],
         neighbors: [Int],
+        minimumDegree: Int,
         visited: inout IndexedPropertyMap<Int, Int?>,
         component: inout [Int],
         cancellation: GraphCancellation
     ) -> Int {
-        guard !rows[root].isEmpty else { return root }
+        guard rows[root].count > minimumDegree else { return root }
         var count = 0
         var start = root
         breadthFirstDistances(
@@ -169,11 +197,13 @@
             entries: { neighbors[rows[$0]] },
             project: { $0 },
             cancellation: cancellation,
-            onExamination: { vertex in
+            // FIFO discovery order breaks degree ties just like examination order.
+            // Record even queued vertices so an early exit leaves no visit marks.
+            until: { vertex in
                 component[count] = vertex
                 count += 1
                 if rows[vertex].count < rows[start].count { start = vertex }
-                return !cancellation.hasRunOut
+                return rows[start].count == minimumDegree
             }
         )
         guard !cancellation.hasRunOut else { return root }

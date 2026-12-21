@@ -2,6 +2,34 @@ import Graphs
 import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    @Test func reverseCuthillMcKeeSelectsTheStartBeforeSortingNeighborsByDegree() {
+        // From 0, the search sees 1 before 2 and reaches leaf 3 first.
+        // Sorting by degree during that search would reach leaf 5 first.
+        let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3, 4, 5, 6]) {
+            (0, 1, 1)
+            (0, 2, 1)
+            (1, 0, 1)
+            (1, 3, 1)
+            (1, 4, 1)
+            (2, 5, 1)
+            (1, 6, 1)
+        }
+        var starts: [Int] = []
+        var enqueued: [Int] = []
+        let order = graph.orderVertices(
+            using: .reverseCuthillMcKee().observing { event in
+                switch event {
+                    case .componentStarted(let vertex): starts.append(vertex)
+                    case .vertexEnqueued(let vertex, _): enqueued.append(vertex)
+                    default: break
+                }
+            }
+        )
+        #expect(starts == [3])
+        #expect(enqueued == [1, 4, 6, 0, 2, 5])
+        #expect(order.orderedVertices == [5, 2, 0, 6, 4, 1, 3])
+    }
+
     @Test func reverseCuthillMcKeeKeepsWeakNeighborTiesAndComponentEvents() {
         let graph = WeightedGraph<Int, Int>(vertices: [40, 20, 90, 30, 70, 80]) {
             (40, 20, 1)
