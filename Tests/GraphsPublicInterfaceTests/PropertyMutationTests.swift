@@ -103,10 +103,12 @@ struct PropertyMutationTests {
             #expect(snapshot[edge][History.self].copies == 0)
             #expect(graph[vertex][History.self].copies == 1)
             #expect(graph[edge][History.self].copies == 1)
+            let originalEdgeValues: [Int] = (0 ..< 32).map { -$0 }
+            let updatedEdgeValues: [Int] = (0 ..< 64).map { -$0 }
             #expect(snapshot[vertex][History.self].values == Array(0 ..< 32))
-            #expect(snapshot[edge][History.self].values == (0 ..< 32).map { -$0 })
+            #expect(snapshot[edge][History.self].values == originalEdgeValues)
             #expect(graph[vertex][History.self].values == Array(0 ..< 64))
-            #expect(graph[edge][History.self].values == (0 ..< 64).map { -$0 })
+            #expect(graph[edge][History.self].values == updatedEdgeValues)
         }
     #endif
 }

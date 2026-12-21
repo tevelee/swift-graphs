@@ -11,7 +11,8 @@
         let fare = CostDefinition<WeightedGraph<Int, UInt>, UInt>.edge { 4 - graph[$0] }
         let routes = Array(graph.paretoPaths(from: 0, to: 2, using: .multiObjectiveDijkstra(minimizing: .value, fare)))
         #expect(routes.map(\.costs) == [[3, 5], [5, 3]])
-        #expect(routes.map { $0.path.edges.map { graph[$0] } } == [[1, 2], [3, 2]])
+        let weights: [[UInt]] = routes.map { $0.path.edges.map { graph[$0] } }
+        #expect(weights == [[1, 2], [3, 2]])
         let best = graph.pathSolutions(from: 0, to: 2, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))
         #expect(Array(best).last?.path.edges == routes.first?.path.edges)
     }

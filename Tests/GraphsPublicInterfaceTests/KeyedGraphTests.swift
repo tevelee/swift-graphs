@@ -412,14 +412,27 @@ struct KeyedGraphTests {
 
         var decoded = try JSONDecoder().decode(Modules.self, from: JSONEncoder().encode(modules))
 
+        func vertexValues(_ graph: Modules) -> [Module?] {
+            graph.vertices().map { graph[$0] }
+        }
+
+        func endpoints(_ graph: Modules) -> [[String]] {
+            graph.edges().map { [$0.source, $0.destination] }
+        }
+
+        func dependencies(_ graph: Modules, entering vertex: String? = nil) -> [Dependency] {
+            let edges = vertex.map { graph.incomingEdges(of: $0) } ?? graph.edges()
+            return edges.map { graph[$0] }
+        }
+
         #expect(decoded.vertices() == modules.vertices())
-        #expect(decoded.vertices().map { decoded[$0] } == modules.vertices().map { modules[$0] })
-        #expect(decoded.edges().map { [$0.source, $0.destination] } == modules.edges().map { [$0.source, $0.destination] })
-        #expect(decoded.edges().map { decoded[$0] } == modules.edges().map { modules[$0] })
+        #expect(vertexValues(decoded) == vertexValues(modules))
+        #expect(endpoints(decoded) == endpoints(modules))
+        #expect(dependencies(decoded) == dependencies(modules))
         for vertex in modules.vertices() {
             #expect(Array(decoded.predecessors(of: vertex)) == Array(modules.predecessors(of: vertex)))
             #expect(Array(decoded.successors(of: vertex)) == Array(modules.successors(of: vertex)))
-            #expect(decoded.incomingEdges(of: vertex).map { decoded[$0] } == modules.incomingEdges(of: vertex).map { modules[$0] })
+            #expect(dependencies(decoded, entering: vertex) == dependencies(modules, entering: vertex))
         }
 
         decoded.addEdge(from: "Core", to: "App", value: Dependency())
