@@ -301,51 +301,17 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
-            try render(
+            let vertices = try NamedProperties(vertexProperties, domain: "vertex") { $0 as? any VertexProperty.Type }
+            let edges = try NamedProperties(edgeProperties, domain: "edge") { $0 as? any EdgeProperty.Type }
+            return try render(
                 graph,
-                vertexValues: { extractVertexProperties(from: graph, vertex: $0, propertyTypes: vertexProperties) },
-                edgeValues: { extractEdgeProperties(from: graph, edge: $0, propertyTypes: edgeProperties) }
+                vertexValues: { vertex in
+                    vertices.values(from: graph[vertex]) { serializedText(of: $0[$1]) }
+                },
+                edgeValues: { edge in
+                    edges.values(from: graph[edge]) { serializedText(of: $0[$1]) }
+                }
             )
-        }
-
-        private func extractVertexProperties(
-            from graph: G,
-            vertex: G.VertexDescriptor,
-            propertyTypes: [any GraphProperty.Type]
-        ) -> [String: String] {
-            guard !propertyTypes.isEmpty else { return [:] }
-
-            var result: [String: String] = [:]
-            let props = graph[vertex]
-
-            for propertyType in propertyTypes {
-                let name = propertyType.serializedName
-                if let prop = propertyType as? any VertexProperty.Type {
-                    result[name] = serializedText(of: props[prop])
-                }
-            }
-
-            return result
-        }
-
-        private func extractEdgeProperties(
-            from graph: G,
-            edge: G.EdgeDescriptor,
-            propertyTypes: [any GraphProperty.Type]
-        ) -> [String: String] {
-            guard !propertyTypes.isEmpty else { return [:] }
-
-            var result: [String: String] = [:]
-            let props = graph[edge]
-
-            for propertyType in propertyTypes {
-                let name = propertyType.serializedName
-                if let prop = propertyType as? any EdgeProperty.Type {
-                    result[name] = serializedText(of: props[prop])
-                }
-            }
-
-            return result
         }
     }
 #endif

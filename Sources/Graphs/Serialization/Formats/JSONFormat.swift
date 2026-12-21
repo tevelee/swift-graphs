@@ -41,6 +41,14 @@
         }
 
         public func serialize(_ graph: G) throws -> Data {
+            try render(graph, vertexValues: { _ in [:] }, edgeValues: { _ in [:] })
+        }
+
+        private func render(
+            _ graph: G,
+            vertexValues: (G.VertexDescriptor) throws -> [String: Any],
+            edgeValues: (G.EdgeDescriptor) throws -> [String: Any]
+        ) throws -> Data {
             var result: [String: Any] = [:]
 
             if includeMetadata {
@@ -54,7 +62,13 @@
             // Vertices
             var vertices: [[String: Any]] = []
             for vertex in graph.vertices() {
-                let vertexDict: [String: Any] = ["id": vertex.serializedIdentifier]
+                var vertexDict: [String: Any] = ["id": vertex.serializedIdentifier]
+
+                let props = try vertexValues(vertex)
+                if !props.isEmpty {
+                    vertexDict["properties"] = props
+                }
+
                 vertices.append(vertexDict)
             }
             result["vertices"] = vertices
@@ -67,18 +81,25 @@
                 else {
                     throw SerializationError.missingDescriptorIdentifier
                 }
-                edges.append([
+
+                var edgeDict: [String: Any] = [
                     "source": source.serializedIdentifier,
                     "target": destination.serializedIdentifier,
-                ])
+                ]
+
+                let props = try edgeValues(edge)
+                if !props.isEmpty {
+                    edgeDict["properties"] = props
+                }
+
+                edges.append(edgeDict)
             }
             result["edges"] = edges
 
-            let jsonData = try JSONSerialization.data(
+            return try JSONSerialization.data(
                 withJSONObject: result,
                 options: prettyPrint ? [.prettyPrinted, .sortedKeys] : [.sortedKeys]
             )
-            return jsonData
         }
     }
 
@@ -192,106 +213,17 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
-            var result: [String: Any] = [:]
-
-            if includeMetadata {
-                if let directed {
-                    result["directed"] = directed
+            let vertices = try NamedProperties(vertexProperties, domain: "vertex") { $0 as? any VertexProperty.Type }
+            let edges = try NamedProperties(edgeProperties, domain: "edge") { $0 as? any EdgeProperty.Type }
+            return try render(
+                graph,
+                vertexValues: { vertex in
+                    try vertices.values(from: graph[vertex]) { try Self.jsonValue($0[$1], of: $1) }
+                },
+                edgeValues: { edge in
+                    try edges.values(from: graph[edge]) { try Self.jsonValue($0[$1], of: $1) }
                 }
-                result["vertexCount"] = graph.vertexCount
-                result["edgeCount"] = graph.edgeCount
-            }
-
-            // Vertices
-            var vertices: [[String: Any]] = []
-            for vertex in graph.vertices() {
-                var vertexDict: [String: Any] = ["id": vertex.serializedIdentifier]
-
-                let props = try extractVertexProperties(
-                    from: graph,
-                    vertex: vertex,
-                    propertyTypes: vertexProperties
-                )
-                if !props.isEmpty {
-                    vertexDict["properties"] = props
-                }
-
-                vertices.append(vertexDict)
-            }
-            result["vertices"] = vertices
-
-            // Edges
-            var edges: [[String: Any]] = []
-            for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
-
-                var edgeDict: [String: Any] = [
-                    "source": source.serializedIdentifier,
-                    "target": destination.serializedIdentifier,
-                ]
-
-                let props = try extractEdgeProperties(
-                    from: graph,
-                    edge: edge,
-                    propertyTypes: edgeProperties
-                )
-                if !props.isEmpty {
-                    edgeDict["properties"] = props
-                }
-
-                edges.append(edgeDict)
-            }
-            result["edges"] = edges
-
-            let jsonData = try JSONSerialization.data(
-                withJSONObject: result,
-                options: prettyPrint ? [.prettyPrinted, .sortedKeys] : [.sortedKeys]
             )
-            return jsonData
-        }
-
-        private func extractVertexProperties(
-            from graph: G,
-            vertex: G.VertexDescriptor,
-            propertyTypes: [any GraphProperty.Type]
-        ) throws -> [String: Any] {
-            guard !propertyTypes.isEmpty else { return [:] }
-
-            var result: [String: Any] = [:]
-            let props = graph[vertex]
-
-            for propertyType in propertyTypes {
-                let name = propertyType.serializedName
-                if let prop = propertyType as? any VertexProperty.Type {
-                    result[name] = try Self.jsonValue(props[prop], of: propertyType)
-                }
-            }
-
-            return result
-        }
-
-        private func extractEdgeProperties(
-            from graph: G,
-            edge: G.EdgeDescriptor,
-            propertyTypes: [any GraphProperty.Type]
-        ) throws -> [String: Any] {
-            guard !propertyTypes.isEmpty else { return [:] }
-
-            var result: [String: Any] = [:]
-            let props = graph[edge]
-
-            for propertyType in propertyTypes {
-                let name = propertyType.serializedName
-                if let prop = propertyType as? any EdgeProperty.Type {
-                    result[name] = try Self.jsonValue(props[prop], of: propertyType)
-                }
-            }
-
-            return result
         }
 
         /// `value` as an object for `JSONSerialization`, encoded through `Codable`.

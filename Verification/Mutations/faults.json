@@ -272,8 +272,8 @@
     "id": "isolated-vertex",
     "family": "Serialization",
     "file": "Serialization/Formats/JSONFormat.swift",
-    "before": "let vertexDict: [String: Any] = [\"id\": vertex.serializedIdentifier]",
-    "after": "if FAULT && !graph.edges().contains(where: { graph.source(of: $0)?.serializedIdentifier == vertex.serializedIdentifier || graph.destination(of: $0)?.serializedIdentifier == vertex.serializedIdentifier }) { continue }\n                let vertexDict: [String: Any] = [\"id\": vertex.serializedIdentifier]",
+    "before": "var vertexDict: [String: Any] = [\"id\": vertex.serializedIdentifier]",
+    "after": "if FAULT && !graph.edges().contains(where: { graph.source(of: $0)?.serializedIdentifier == vertex.serializedIdentifier || graph.destination(of: $0)?.serializedIdentifier == vertex.serializedIdentifier }) { continue }\n                var vertexDict: [String: Any] = [\"id\": vertex.serializedIdentifier]",
     "tests": ["GraphsTests.JSONFormatTests/disconnectedGraph"]
   },
   {

@@ -6,6 +6,45 @@
         }
     }
 
+    /// JSON objects and DOT attribute lists can hold only one value per name.
+    /// Resolve names once per export, keeping vertex and edge selections independent.
+    struct NamedProperties<Property> {
+        private var fields: [(name: String, property: Property)] = []
+
+        init(
+            _ types: [any GraphProperty.Type],
+            domain: String,
+            select: (any GraphProperty.Type) -> Property?
+        ) throws {
+            var seen: Set<ObjectIdentifier> = []
+            var names: Set<String> = []
+            for type in types {
+                guard let property = select(type), seen.insert(ObjectIdentifier(type)).inserted else { continue }
+                let name = type.serializedName
+                guard names.insert(name).inserted else {
+                    throw SerializationError.invalidFormat("duplicate \(domain) property name '\(name)'")
+                }
+                fields.append((name, property))
+            }
+        }
+
+        // Specialize the property access and encoding closures in each writer.
+        @inline(__always)
+        func values<Properties, Value>(
+            from source: @autoclosure () -> Properties,
+            encode: (Properties, Property) throws -> Value?
+        ) rethrows -> [String: Value] {
+            guard !fields.isEmpty else { return [:] }
+            let properties = source()
+            var result: [String: Value] = [:]
+            result.reserveCapacity(fields.count)
+            for field in fields {
+                result[field.name] = try encode(properties, field.property)
+            }
+            return result
+        }
+    }
+
     /// `value` as it appears in a format that stores text, or `nil` for an optional without a value.
     func serializedText(of value: Any) -> String? {
         guard let optional = value as? any OptionalValue else { return "\(value)" }
