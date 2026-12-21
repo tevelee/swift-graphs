@@ -138,6 +138,7 @@
             mutating func discover(_ vertex: Vertex) {
                 let index = visits.count
                 visits[vertex] = .active(index: index)
+                guard !cancellation.hasRunOut else { return }
                 sccStack.append(vertex)
                 observation?.receive(.vertexDiscovered(vertex))
                 guard !cancellation.hasRunOut else { return }
@@ -159,7 +160,7 @@
                     if frames.isEmpty {
                         guard let root = roots.next(), !cancellation.hasRunOut else { return nil }
                         onRoot(root)
-                        if visits[root] != nil { continue }
+                        guard visits[root] == nil, !cancellation.hasRunOut else { continue }
                         discover(root)
                         continue
                     }
@@ -170,7 +171,9 @@
                         guard !cancellation.hasRunOut else { return nil }
                         guard let destination = graph.destination(of: edge) else { continue }
                         guard !cancellation.hasRunOut else { return nil }
-                        guard let visit = visits[destination] else {
+                        let visit = visits[destination]
+                        guard !cancellation.hasRunOut else { return nil }
+                        guard let visit else {
                             onCandidate(frames[current].vertex, edge)
                             discover(destination)
                             continue
@@ -215,6 +218,7 @@
                     guard !cancellation.hasRunOut else { return nil }
                     member = sccStack.removeLast()
                     visits[member] = .assigned
+                    guard !cancellation.hasRunOut else { return nil }
                     component.append(member)
                 } while member != root
                 observation?.receive(.componentStarted(root))
