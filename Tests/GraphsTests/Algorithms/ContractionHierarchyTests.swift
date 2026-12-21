@@ -371,324 +371,129 @@
             #expect(shortcutLookup[Pair(c, a)] == nil)
         }
 
-        // MARK: - Preprocessing
+        // MARK: - All-pairs queries and snapshot restoration
 
-        @Test func preprocessingContractsAllVertices() {
-            let (g, a, b, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            // All vertices must be assigned a level
-            #expect(ch.vertexLevel[a] != nil)
-            #expect(ch.vertexLevel[b] != nil)
-            #expect(ch.vertexLevel[c] != nil)
-            // All three levels must be distinct
-            let levels = [ch.vertexLevel[a]!, ch.vertexLevel[b]!, ch.vertexLevel[c]!]
-            #expect(Set(levels).count == 3)
-        }
+        enum Fixture: CaseIterable {
+            case line, triangle, oneWay, network, parallel
 
-        @Test func preprocessingAutoOrderAssignsDistinctLevels() {
-            // Auto-order preprocessing must assign a unique contraction level to every vertex.
-            // Shortcut correctness is verified end-to-end in the integration tests.
-            let (g, a, b, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            let levels = [ch.vertexLevel[a], ch.vertexLevel[b], ch.vertexLevel[c]].compactMap { $0 }
-            #expect(levels.count == 3)
-            #expect(Set(levels).count == 3)  // all distinct
-        }
-
-        @Test func preprocessingWithUserRankOrder() {
-            // Force B to be contracted first (rank 0), then A (rank 1), then C (rank 2)
-            let (g, a, b, c) = makeLinearGraph()
-            let ranks: [G.VertexDescriptor: Int] = [b: 0, a: 1, c: 2]
-            let ch = ContractionHierarchy.prepare(
-                graph: g,
-                weight: .nonnegative(.property(\.weight)),
-                vertexRank: { ranks[$0, default: 0] }
-            )
-            // B has the lowest rank so it must have the lowest level
-            #expect(ch.vertexLevel[b]! < ch.vertexLevel[a]!)
-            #expect(ch.vertexLevel[b]! < ch.vertexLevel[c]!)
-        }
-
-        @Test func preprocessingTriangleShortcutAdded() {
-            // Triangle A↔B=4, A↔C=2, B↔C=1.
-            // Force C to be contracted first. Potential shortcut A→B via C costs 3 < direct A→B=4 → shortcut needed.
-            let (g, a, b, _) = makeTriangleGraph()
-            let c = g.findVertex(labeled: "C")!
-            let ranks: [G.VertexDescriptor: Int] = [c: 0, a: 1, b: 2]
-            let ch = ContractionHierarchy.prepare(
-                graph: g,
-                weight: .nonnegative(.property(\.weight)),
-                vertexRank: { ranks[$0, default: 0] }
-            )
-            // Shortcut A→B via C should be added (cost 3 < direct 4)
-            let sc = ch.shortcutLookup[Pair(a, b)]
-            #expect(sc?.weight == 3.0)
-        }
-        // MARK: - Query
-
-        @Test func queryReturnsNilForUnreachableDestination() {
-            // A→B (no edge back), query B→A should return nil
-            var g = G()
-            let a = g.addVertex { $0.label = "A" }
-            let b = g.addVertex { $0.label = "B" }
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            #expect(ch.shortestPath(from: b, to: a) == nil)
-        }
-
-        @Test func queryReturnsTrivialPathForSameVertex() {
-            let (g, a, _, _) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            let path = ch.shortestPath(from: a, to: a)
-            #expect(path?.edges.isEmpty == true)
-            #expect(path?.vertices == [a])
-        }
-
-        @Test func queryMatchesDijkstraCostLinear() {
-            let (g, a, _, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            let chPath = ch.shortestPath(from: a, to: c)
-            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-            #expect(chPath != nil)
-            #expect(dijkPath != nil)
-            // Both should find cost 3 (A→B→C = 1+2)
-            let chCost = chPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-            let dijkCost = dijkPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(chCost == dijkCost)
-            #expect(chCost == 3.0)
-        }
-
-        @Test func queryMatchesDijkstraCostTriangle() {
-            // Triangle A↔B=4, A↔C=2, B↔C=1. Shortest A→B = A→C→B = 3.
-            let (g, a, b, _) = makeTriangleGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            let chPath = ch.shortestPath(from: a, to: b)
-            let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-            #expect(chPath != nil)
-            let chCost = chPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-            let dijkCost = dijkPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(chCost == dijkCost)
-            #expect(chCost == 3.0)
-        }
-
-        // MARK: - Path Unpacking
-
-        @Test func unpackedPathUsesOnlyOriginalEdges() {
-            // Ensure shortcuts are fully expanded and returned path edges exist in the original graph
-            let (g, a, _, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            let path = ch.shortestPath(from: a, to: c)
-            #expect(path != nil)
-            // Every edge in the path must be a real edge in the original graph
-            for edge in path!.edges {
-                let src = g.source(of: edge)
-                let dst = g.destination(of: edge)
-                #expect(src != nil)
-                #expect(dst != nil)
+            // Each row gives the shortest distances from one source in insertion order.
+            var distances: [[Double?]] {
+                switch self {
+                    case .line: [[0, 1, 3], [1, 0, 2], [3, 2, 0]]
+                    case .triangle: [[0, 3, 2], [3, 0, 1], [2, 1, 0]]
+                    case .oneWay: [[0, 1], [nil, 0]]
+                    case .network:
+                        [
+                            [0, 2, 5, 6, 8],
+                            [2, 0, 3, 4, 6],
+                            [5, 3, 0, 1, 3],
+                            [6, 4, 1, 0, 2],
+                            [8, 6, 3, 2, 0],
+                        ]
+                    case .parallel:
+                        [
+                            [0, 0, 1, 2, nil],
+                            [nil, 0, 1, 2, nil],
+                            [nil, nil, 0, 1, nil],
+                            [nil, nil, nil, 0, nil],
+                            [nil, nil, nil, nil, 0],
+                        ]
+                }
             }
         }
 
-        @Test func unpackedPathVerticesAreConnected() {
-            let (g, a, _, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            let path = ch.shortestPath(from: a, to: c)!
-            #expect(path.source == a)
-            #expect(path.destination == c)
-            // Consecutive vertices must be connected by the corresponding edge
-            for i in 0 ..< path.edges.count {
-                let edgeSrc = g.source(of: path.edges[i])
-                let edgeDst = g.destination(of: path.edges[i])
-                #expect(edgeSrc == path.vertices[i])
-                #expect(edgeDst == path.vertices[i + 1])
+        private func makeGraph(_ fixture: Fixture) -> G {
+            let links: [(Int, Int, Double)]
+            switch fixture {
+                case .line: return makeLinearGraph().graph
+                case .triangle: return makeTriangleGraph().graph
+                case .oneWay: links = [(0, 1, 1)]
+                case .network:
+                    links = [(0, 1, 2), (1, 2, 3), (2, 3, 1), (0, 3, 8), (3, 4, 2), (1, 4, 7)]
+                case .parallel:
+                    // Two tied routes to vertex 3 and an isolated vertex 4.
+                    links = [(0, 1, 4), (0, 1, 0), (1, 2, 1), (1, 3, 2), (2, 3, 1)]
             }
+            var graph = G()
+            let vertices = fixture.distances.indices.map { _ in graph.addVertex() }
+            for (i, j, cost) in links {
+                graph.addEdge(from: vertices[i], to: vertices[j]) { $0.weight = cost }
+                if fixture == .network {
+                    graph.addEdge(from: vertices[j], to: vertices[i]) { $0.weight = cost }
+                }
+            }
+            return graph
         }
 
-        // MARK: - Persistence
-
-        @Test func snapshotRoundtripsVertexLevels() throws {
-            let (g, a, b, c) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-
-            let snapshot = ch.snapshot()
-            let data = try JSONEncoder().encode(snapshot)
-            let decoded = try JSONDecoder().decode(
-                ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self,
-                from: data
-            )
-            let ch2 = ContractionHierarchy<G, Nonnegative<Double>>.restore(from: decoded, graph: g, weight: .nonnegative(.property(\.weight)))
-
-            #expect(ch2.vertexLevel[a] == ch.vertexLevel[a])
-            #expect(ch2.vertexLevel[b] == ch.vertexLevel[b])
-            #expect(ch2.vertexLevel[c] == ch.vertexLevel[c])
-        }
-
-        @Test func restoredHierarchyQueriesCorrectly() throws {
-            let (g, a, _, c) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-
-            let data = try JSONEncoder().encode(ch.snapshot())
-            let decoded = try JSONDecoder().decode(
-                ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self,
-                from: data
-            )
-            let ch2 = ContractionHierarchy<G, Nonnegative<Double>>.restore(from: decoded, graph: g, weight: .nonnegative(.property(\.weight)))
-
-            let path = ch2.shortestPath(from: a, to: c)
-            let cost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(cost == 3.0)
-        }
-
-        @Test func snapshotPreservesShortcutCount() throws {
-            let (g, a, b, _) = makeLinearGraph()
-            let ranks: [G.VertexDescriptor: Int] = [b: 0, a: 1]
-            let ch = g.contractionHierarchy(
-                weight: .nonnegative(.property(\.weight)),
-                vertexRank: { ranks[$0, default: 2] }
-            )
-            let snapshot = ch.snapshot()
-            let data = try JSONEncoder().encode(snapshot)
-            let decoded = try JSONDecoder().decode(
-                ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self,
-                from: data
-            )
-            let ch2 = ContractionHierarchy<G, Nonnegative<Double>>.restore(from: decoded, graph: g, weight: .nonnegative(.property(\.weight)))
-            #expect(ch2.shortcutLookup.count == ch.shortcutLookup.count)
-        }
-
-        // MARK: - Convenience API + Integration
-
-        @Test func convenienceAPIMatchesDijkstra() {
-            let (g, a, _, c) = makeLinearGraph()
-            // Use graph.contractionHierarchy(weight:) convenience method
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-            let chPath = ch.shortestPath(from: a, to: c)
-            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-            #expect(chPath?.edges.count == dijkPath?.edges.count)
-            let chCost = chPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(chCost == 3.0)
-        }
-
-        @Test func integrationCHvsAllDijkstraPairs() {
-            // Build a 5-vertex graph and verify CH matches Dijkstra for all pairs
-            var g = G()
-            let v0 = g.addVertex { $0.label = "0" }
-            let v1 = g.addVertex { $0.label = "1" }
-            let v2 = g.addVertex { $0.label = "2" }
-            let v3 = g.addVertex { $0.label = "3" }
-            let v4 = g.addVertex { $0.label = "4" }
-            let edgeDefs: [(G.VertexDescriptor, G.VertexDescriptor, Double)] = [
-                (v0, v1, 2.0), (v1, v0, 2.0),
-                (v1, v2, 3.0), (v2, v1, 3.0),
-                (v2, v3, 1.0), (v3, v2, 1.0),
-                (v0, v3, 8.0), (v3, v0, 8.0),
-                (v3, v4, 2.0), (v4, v3, 2.0),
-                (v1, v4, 7.0), (v4, v1, 7.0),
-            ]
-            for (u, w, wt) in edgeDefs {
-                g.addEdge(from: u, to: w) { $0.weight = wt }
+        @Test(arguments: Fixture.allCases)
+        func allPairs(fixture: Fixture) throws {
+            let graph = makeGraph(fixture)
+            let vertices = Array(graph.vertices())
+            let distances = fixture.distances
+            let weight = CostDefinition<G, Nonnegative<Double>>.nonnegative(.property(\.weight))
+            let strategy = ContractionHierarchyAlgorithm(weight: weight)
+            let order = fixture == .line ? [1, 0, 2] : Array(vertices.indices.reversed())
+            let ranks = Dictionary(uniqueKeysWithValues: zip(vertices, order))
+            let automatic = graph.contractionHierarchy(weight: weight)
+            let ranked = ContractionHierarchy.prepare(graph: graph, weight: weight, vertexRank: { ranks[$0, default: .max] })
+            #expect(ranked.vertexLevel == ranks)
+            if fixture == .line || fixture == .triangle {
+                // Contracting the middle vertex first forces a cost-three shortcut.
+                let (middle, end) = fixture == .line ? (1, 2) : (2, 1)
+                let shortcut = try #require(ranked.shortcutLookup[Pair(vertices[0], vertices[end])])
+                #expect(shortcut.weight == 3)
+                #expect(shortcut.via == vertices[middle])
             }
 
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-            let verts = [v0, v1, v2, v3, v4]
+            typealias Hierarchy = ContractionHierarchy<G, Nonnegative<Double>>
+            var queries: [(String, Hierarchy)] = []
+            for (name, prepared) in [("automatic", automatic), ("ranked", ranked)] {
+                #expect(Set(prepared.vertexLevel.keys) == Set(vertices))
+                #expect(Set(prepared.vertexLevel.values).count == vertices.count)
+                let data = try JSONEncoder().encode(prepared.snapshot())
+                let snapshot = try JSONDecoder().decode(ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self, from: data)
+                let restored = ContractionHierarchy.restore(from: snapshot, graph: graph, weight: weight)
+                #expect(restored.vertexLevel == prepared.vertexLevel)
+                #expect(restored.shortcutLookup.count == prepared.shortcutLookup.count)
+                for (pair, shortcut) in prepared.shortcutLookup {
+                    let copy = try #require(restored.shortcutLookup[pair])
+                    #expect(copy.via == shortcut.via)
+                    #expect(copy.weight == shortcut.weight)
+                }
+                queries.append((name, prepared))
+                queries.append(("restored " + name, restored))
+            }
 
-            for src in verts {
-                for dst in verts where dst != src {
-                    let chPath = ch.shortestPath(from: src, to: dst)
-                    let dijkPath = g.shortestPath(from: src, to: dst, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-
-                    if dijkPath == nil {
-                        #expect(chPath == nil)
-                    } else {
-                        #expect(chPath != nil)
-                        let chCost = chPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-                        let dijkCost = dijkPath!.edges.reduce(0.0) { $0 + g[$1].weight }
-                        #expect(chCost == dijkCost)
+            for (i, source) in vertices.enumerated() {
+                for (j, destination) in vertices.enumerated() {
+                    let expected = distances[i][j]
+                    func verify(_ path: Path<G.VertexDescriptor, G.EdgeDescriptor>?, _ method: String) throws {
+                        let context = "\(method), \(i) → \(j)"
+                        guard let expected else {
+                            #expect(path == nil, "\(context)")
+                            return
+                        }
+                        let route = try #require(path, "\(context)")
+                        #expect(route.source == source && route.destination == destination, "\(context)")
+                        #expect(route.vertices.first == source && route.vertices.last == destination, "\(context)")
+                        try #require(route.vertices.count == route.edges.count + 1, "\(context)")
+                        if i == j { #expect(route.edges.isEmpty, "\(context)") }
+                        var cost = 0.0
+                        for (index, edge) in route.edges.enumerated() {
+                            #expect(graph.source(of: edge) == route.vertices[index], "\(context)")
+                            #expect(graph.destination(of: edge) == route.vertices[index + 1], "\(context)")
+                            cost += graph[edge].weight
+                        }
+                        #expect(cost == expected, "\(context)")
+                    }
+                    try verify(graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)), "Dijkstra")
+                    try verify(graph.shortestPath(from: source, to: destination, using: strategy), "strategy")
+                    for (name, hierarchy) in queries {
+                        #expect(hierarchy.shortestDistance(from: source, to: destination) == expected, "\(name), \(i) → \(j)")
+                        try verify(hierarchy.shortestPath(from: source, to: destination), "\(name)")
                     }
                 }
             }
-        }
-        // MARK: - Distance-Only Query
-
-        @Test func shortestDistanceMatchesDijkstraCost() {
-            let (g, a, _, c) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-            let dist = ch.shortestDistance(from: a, to: c)
-            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-            let dijkCost = dijkPath?.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(dist == dijkCost)
-            #expect(dist == 3.0)
-        }
-
-        @Test func shortestDistanceReturnsZeroForSameVertex() {
-            let (g, a, _, _) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-            #expect(ch.shortestDistance(from: a, to: a) == 0.0)
-        }
-
-        @Test func shortestDistanceReturnsNilWhenUnreachable() {
-            var g = G()
-            let a = g.addVertex { $0.label = "A" }
-            let b = g.addVertex { $0.label = "B" }
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
-            #expect(ch.shortestDistance(from: b, to: a) == nil)
-        }
-
-        @Test func shortestDistanceMatchesAllPairsDijkstra() {
-            var g = G()
-            let v0 = g.addVertex { $0.label = "0" }
-            let v1 = g.addVertex { $0.label = "1" }
-            let v2 = g.addVertex { $0.label = "2" }
-            let v3 = g.addVertex { $0.label = "3" }
-            let v4 = g.addVertex { $0.label = "4" }
-            let edgeDefs: [(G.VertexDescriptor, G.VertexDescriptor, Double)] = [
-                (v0, v1, 2.0), (v1, v0, 2.0),
-                (v1, v2, 3.0), (v2, v1, 3.0),
-                (v2, v3, 1.0), (v3, v2, 1.0),
-                (v0, v3, 8.0), (v3, v0, 8.0),
-                (v3, v4, 2.0), (v4, v3, 2.0),
-                (v1, v4, 7.0), (v4, v1, 7.0),
-            ]
-            for (u, w, wt) in edgeDefs { g.addEdge(from: u, to: w) { $0.weight = wt } }
-
-            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-            let verts = [v0, v1, v2, v3, v4]
-
-            for src in verts {
-                for dst in verts where dst != src {
-                    let dist = ch.shortestDistance(from: src, to: dst)
-                    let path = g.shortestPath(from: src, to: dst, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-                    let dijkCost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
-                    #expect(dist == dijkCost)
-                }
-            }
-        }
-
-        // MARK: - ShortestPathAlgorithm Conformance
-
-        @Test func strategyIntegratesWithShortestPathAPI() {
-            // Drop-in replacement for .dijkstra at the call site
-            let (g, a, _, c) = makeLinearGraph()
-            let path = g.contractionHierarchy(weight: .nonnegative(.property(\.weight))).shortestPath(from: a, to: c)
-            let cost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(cost == 3.0)
-        }
-
-        @Test func strategyMatchesDijkstraOnTriangle() {
-            let (g, a, b, _) = makeTriangleGraph()
-            let chPath = g.contractionHierarchy(weight: .nonnegative(.property(\.weight))).shortestPath(from: a, to: b)
-            let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-            let chCost = chPath?.edges.reduce(0.0) { $0 + g[$1].weight }
-            let dijkCost = dijkPath?.edges.reduce(0.0) { $0 + g[$1].weight }
-            #expect(chCost == dijkCost)
-        }
-
-        @Test func preparedHierarchySupportsRepeatedQueries() {
-            let (graph, a, b, c) = makeLinearGraph()
-            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
-            #expect(hierarchy.shortestPath(from: a, to: c)?.vertices == [a, b, c])
-            #expect(hierarchy.shortestDistance(from: a, to: c) == 3)
-            #expect(hierarchy.shortestPath(from: b, to: c)?.vertices == [b, c])
         }
     }
 #endif
