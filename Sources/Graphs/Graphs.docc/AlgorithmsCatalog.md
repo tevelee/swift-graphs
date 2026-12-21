@@ -2241,9 +2241,13 @@ case .nonPlanar(let kuratowski):
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V) (Left-Right)
-- **Returns:** `.planar` with a rotation system, or `.nonPlanar` with a Kuratowski subgraph
-- **Provides:** Face enumeration from the embedding
+The built-in strategy ignores loops and treats repeated or reversed edges as one undirected edge.
+For V ≥ 3, the first 3V − 5 distinct undirected edges already prove nonplanarity.
+The strategy can stop reading edges there and find a certificate in that prefix.
+
+With constant-time endpoint access and expected constant-time hashing, building the simple graph
+takes O(V + E). Sorting the incident edges for a planar rotation takes at most O(V log V).
+Extracting a certificate can require O(V) additional planarity tests on graphs with O(V) edges each.
 
 **Use when:**
 - Need the actual planar structure, not just a yes/no

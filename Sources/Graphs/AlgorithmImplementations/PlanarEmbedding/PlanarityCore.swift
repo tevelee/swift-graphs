@@ -95,11 +95,13 @@ enum PlanarityCore {
     }
 
     static func indexed<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
-        _ graph: Graph
+        _ graph: Graph,
+        stopAtDensityViolation: Bool = false
     ) -> IndexedGraph<Graph.VertexDescriptor>? where Graph.VertexDescriptor: Hashable {
         let vertices = GraphCancellation(Graph.self).collected(graph.vertices())
         guard !graph.hasRunOut else { return nil }
-        return indexed(graph, vertices: vertices, edges: graph.edges())
+        let limit = stopAtDensityViolation && vertices.count >= 3 ? maximumEdges(for: vertices.count) : Int.max
+        return indexed(graph, vertices: vertices, edges: graph.edges(), stoppingAbove: limit)
     }
 
     /// The edge count refers to the underlying simple graph.

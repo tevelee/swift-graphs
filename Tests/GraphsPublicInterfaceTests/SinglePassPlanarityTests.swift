@@ -113,6 +113,45 @@ struct SinglePassPlanarityTests {
         func destination(of edge: Int) -> Int? { input.destination(of: edge) }
     }
 
+    @Test func embeddingAndDrawingStopAtTheFirstDistinctEdgeAboveTheBound() throws {
+        let arcs = [(0, 0), (1, 0), (0, 1)] + Self.complete
+        let input = Input(6, arcs)
+        var reported: [[Int]] = []
+        let strategy = LeftRightPlanarEmbedding<Stream>().observing { event in
+            if case .nonPlanarFound(let certificate) = event { reported = certificate.edges }
+        }
+        let result = Stream(input: input).planarEmbedding(using: strategy)
+        let certificate = try #require(result.kuratowskiSubgraph)
+        #expect(certificate.edges == reported)
+        #expect(input.vertexReads == 1 && input.edgeReads == 1)
+        #expect(input.sources == Array(0 ..< 16))
+        #expect(input.destinations == input.sources)
+        let prefix = Set(arcs.prefix(16).map { Set([$0.0, $0.1]) })
+        #expect(certificate.edges.allSatisfy { prefix.contains(Set($0)) })
+
+        let drawing = Input(6, arcs)
+        #expect(Stream(input: drawing).planarDrawing() == nil)
+        #expect(drawing.sources == input.sources && drawing.destinations == input.destinations)
+    }
+
+    @Test func triangulatedOctahedronAtTheBoundStillReadsTheFinalArc() throws {
+        let arcs = Self.complete.filter { $0.0 / 2 != $0.1 / 2 } + [(1, 1)]
+        let input = Input(6, arcs)
+        let embedding = try #require(input.planarEmbedding().embedding)
+        #expect(embedding.edgeCount == 12 && embedding.eulerCharacteristic == 2)
+        #expect(input.destinations == Array(arcs.indices))
+    }
+
+    @Test func certificateDropsPendantTreesAndDisconnectedPaths() throws {
+        let tail = (5 ..< 40).map { ($0, $0 + 1) }
+        let input = Input(45, Self.bipartite + tail + [(41, 42), (42, 43), (42, 44)])
+        let certificate = try #require(input.planarEmbedding().kuratowskiSubgraph)
+        #expect(certificate.kind == .k33)
+        #expect(Set(certificate.branchVertices) == Set(0 ..< 6))
+        #expect(certificate.edgeCount == 9)
+        #expect(Set(certificate.edges.map { Set($0) }) == Set(Self.bipartite.map { Set([$0.0, $0.1]) }))
+    }
+
     @Test func aCursorDoesNotNeedASecondPassForCounts() {
         let input = Input(6, Self.complete)
         #expect(!Stream(input: input).isPlanar())
