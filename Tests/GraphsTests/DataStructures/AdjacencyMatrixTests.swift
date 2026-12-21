@@ -20,6 +20,42 @@ struct AdjacencyMatrixTests {
         #expect(g.edge(from: v, to: u) == nil)
     }
 
+    @Test func queriesFollowVertexOrderAcrossEdits() {
+        var graph = AdjacencyMatrix()
+        let vertices = (0 ..< 5).map { _ in graph.addVertex() }
+        let center = vertices[2]
+        let right = graph.addEdge(from: center, to: vertices[4])!
+        let loop = graph.addEdge(from: center, to: center)!
+        let left = graph.addEdge(from: center, to: vertices[1])!
+        let back = graph.addEdge(from: vertices[4], to: center)!
+        let first = graph.addEdge(from: vertices[0], to: center)!
+        graph.addEdge(from: center, to: vertices[4])
+
+        #expect(Array(graph.outgoingEdges(of: center)) == [left, loop, right])
+        #expect(Array(graph.incomingEdges(of: center)) == [first, loop, back])
+        #expect(graph.inDegree(of: center) == 3)
+        #expect(graph.outDegree(of: center) == 3)
+        #expect(Array(graph.adjacentVertices(of: center)) == [vertices[1], center, vertices[4], vertices[0]])
+
+        graph.addEdge(from: center, to: vertices[0])
+        graph.addEdge(from: center, to: vertices[3])
+        let all = graph.adjacentVertices(of: center)
+        graph.remove(edge: loop)
+        graph.remove(vertex: vertices[4])
+        #expect(Array(all) == vertices)
+        #expect(Array(graph.adjacentVertices(of: center)) == [vertices[0], vertices[1], vertices[3]])
+        #expect(graph.inDegree(of: center) == 1)
+        #expect(graph.outDegree(of: center) == 3)
+        #expect(graph.edge(from: center, to: center) == nil)
+        #expect(graph.edge(from: center, to: vertices[4]) == nil)
+        #expect(graph.edge(from: vertices[4], to: center) == nil)
+        #expect(graph.inDegree(of: vertices[4]) == 0)
+        #expect(graph.outDegree(of: vertices[4]) == 0)
+        #expect(graph.incomingEdges(of: vertices[4]).isEmpty)
+        #expect(graph.outgoingEdges(of: vertices[4]).isEmpty)
+        #expect(graph.adjacentVertices(of: vertices[4]).isEmpty)
+    }
+
     @Test func incidenceAndDegrees() {
         var g = AdjacencyMatrix()
         let a = g.addVertex()

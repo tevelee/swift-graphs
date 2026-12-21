@@ -60,10 +60,7 @@ extension AdjacencyMatrix: Graph {
 extension AdjacencyMatrix: EdgeLookupGraph {
     @inlinable
     public func edge(from source: Vertex, to destination: Vertex) -> Edge? {
-        guard let i = index(of: source), let j = index(of: destination) else { return nil }
-        guard matrix[i][j] else { return nil }
-        // O(1) edge lookup using the optimized lookup table
-        return edgeLookup[source]?[destination]
+        edgeLookup[source]?[destination]
     }
 }
 
@@ -86,12 +83,14 @@ extension AdjacencyMatrix: EdgeListGraph {
 extension AdjacencyMatrix: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        guard let i = index(of: vertex) else { return [] }
-        var result: OrderedSet<Edge> = []
-        for j in 0 ..< matrix.count where matrix[i][j] {
-            if let e = edge(from: vertex, to: verticesStore[j]) { result.updateOrAppend(e) }
+        guard let row = edgeLookup[vertex], let i = index(of: vertex) else { return .init() }
+        var result: [Edge] = []
+        result.reserveCapacity(row.count)
+        for j in matrix.indices where matrix[i][j] {
+            if let edge = row[verticesStore[j]] { result.append(edge) }
         }
-        return result
+        // Each occupied cell owns a distinct descriptor.
+        return OrderedSet(uncheckedUniqueElements: result)
     }
 
     @inlinable
@@ -100,23 +99,30 @@ extension AdjacencyMatrix: IncidenceGraph {
     @inlinable
     public func destination(of edge: Edge) -> Vertex? { edgesStore[edge]?.destination }
 
+    /// - Complexity: O(1) on average.
     @inlinable
-    public func outDegree(of vertex: Vertex) -> Int { outgoingEdges(of: vertex).count }
+    public func outDegree(of vertex: Vertex) -> Int { edgeLookup[vertex]?.count ?? 0 }
 }
 
 extension AdjacencyMatrix: BidirectionalGraph {
     @inlinable
     public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        guard let j = index(of: vertex) else { return [] }
-        var result: OrderedSet<Edge> = []
-        for i in 0 ..< matrix.count where matrix[i][j] {
-            if let e = edge(from: verticesStore[i], to: vertex) { result.updateOrAppend(e) }
+        guard !edgesStore.isEmpty, let j = index(of: vertex) else { return .init() }
+        var result: [Edge] = []
+        for i in matrix.indices where matrix[i][j] {
+            if let edge = edgeLookup[verticesStore[i]]?[vertex] { result.append(edge) }
         }
-        return result
+        return OrderedSet(uncheckedUniqueElements: result)
     }
 
+    /// - Complexity: O(V), with constant extra space.
     @inlinable
-    public func inDegree(of vertex: Vertex) -> Int { incomingEdges(of: vertex).count }
+    public func inDegree(of vertex: Vertex) -> Int {
+        guard !edgesStore.isEmpty, let j = index(of: vertex) else { return 0 }
+        var count = 0
+        for row in matrix where row[j] { count += 1 }
+        return count
+    }
 }
 
 extension AdjacencyMatrix: MutableGraph {
@@ -210,17 +216,14 @@ extension AdjacencyMatrix: MutableGraph {
 extension AdjacencyMatrix: AdjacencyGraph {
     @inlinable
     public func adjacentVertices(of vertex: Vertex) -> OrderedSet<Vertex> {
-        guard let idx = index(of: vertex) else { return [] }
-        var result: OrderedSet<Vertex> = []
-        // Outgoing neighbors: row scan
-        for j in 0 ..< matrix.count where matrix[idx][j] {
-            result.updateOrAppend(verticesStore[j])
-        }
-        // Incoming neighbors: column scan
-        for i in 0 ..< matrix.count where matrix[i][idx] {
-            result.updateOrAppend(verticesStore[i])
-        }
-        return result
+        guard !edgesStore.isEmpty, let idx = index(of: vertex) else { return .init() }
+        if outDegree(of: vertex) == vertexCount { return verticesStore }
+        let row = matrix[idx]
+        var result: [Vertex] = []
+        for j in row.indices where row[j] { result.append(verticesStore[j]) }
+        // Keep outgoing neighbors first. Skip loops and reciprocal edges already included above.
+        for i in matrix.indices where matrix[i][idx] && !row[i] { result.append(verticesStore[i]) }
+        return OrderedSet(uncheckedUniqueElements: result)
     }
 }
 
