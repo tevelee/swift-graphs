@@ -232,13 +232,32 @@
             // built-in arithmetic, bound external cancellation latency to 64 columns.
             let simple = Weight.self == Double.self || Weight.self == Float.self || Weight.self == Int.self || Weight.self == UInt.self
             let pollMask = simple && observation == nil ? 63 : 0
+
+            // Going through k cannot make a missing k → j suffix reachable.
+            // Trim the empty ends once, keeping the diagonal and any gaps inside.
+            func columns(in row: [Distance?], diagonal: Int) -> Range<Int>? {
+                var first = row.startIndex
+                var end = row.endIndex
+                while first < diagonal, row[first] == nil {
+                    if first & pollMask == pollMask, cancellation.hasRunOut { return nil }
+                    first += 1
+                }
+                guard !cancellation.hasRunOut else { return nil }
+                while end > diagonal + 1, row[end - 1] == nil {
+                    if end & pollMask == pollMask, cancellation.hasRunOut { return nil }
+                    end -= 1
+                }
+                return first ..< end
+            }
+
             for (k, intermediate) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.vertexExamined(intermediate))
+                guard !cancellation.hasRunOut, let destinations = columns(in: distances[k], diagonal: k) else { return .empty }
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
-                    for j in vertices.indices {
+                    for j in destinations {
                         if j & pollMask == pollMask, cancellation.hasRunOut { return .empty }
                         guard let suffix = distances[k][j] else { continue }
                         improve(i, j, prefix + suffix, via: last[k][j])
