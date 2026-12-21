@@ -157,6 +157,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
+| `GraphML.swift` | GraphML import | Structure and property reads with unused keys |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
@@ -304,6 +305,14 @@ the task runs to completion.
 ```sh
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'FilteredRows/.*'
 ```
+
+### GraphML import
+
+`Serialization/GraphML/.*` reads a cycle of 1,024 vertices with alternating
+node and edge overrides. Compare zero and 128 unused key declarations
+within each mode. Structure reads ignore properties. Property reads restore
+one integer on both nodes and edges. Setup generates the XML before timing,
+and the benchmark checks every endpoint and property afterward.
 
 ### Product rows
 
