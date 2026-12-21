@@ -763,6 +763,7 @@ try formatter.read(
 - Only listed properties are saved. One that is missing from a file keeps its default value.
 - The reading graph creates its own descriptors. Store an identifier as a property if you need to find a vertex again.
 - A property is saved under its type name. Conform it to ``SerializableProperty`` to declare another `name`, which also keeps files readable after you rename the type.
+- JSON and DOT require distinct names within the vertex list and within the edge list. A vertex property and an edge property can share a name. Listing the same property type twice saves it once.
 - GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.
 - GraphML and DOT leave out optional properties without a value.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
