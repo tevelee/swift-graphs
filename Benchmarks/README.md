@@ -471,6 +471,29 @@ cancellation-enabled counterpart on the same chain. No task requests
 cancellation. Timing includes path reconstruction and excludes chain construction
 and checks on the returned vertices and edge count.
 
+### All-pairs graph shapes
+
+Compare Floyd–Warshall and Johnson on the same six directed graphs.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'AllPairs/Shape/.*'
+```
+
+The forward and reverse chains have 224 vertices and the same number of reachable
+pairs. Reversing the edges changes when intermediate vertices become useful in
+Floyd–Warshall. Compare these chains with 28 disjoint eight-vertex cycles and an
+edgeless graph to see the effect of short or empty rows. The complete graph uses
+96 vertices and has no self-loops.
+
+The parallel chain reads edge weights from a property. Each step offers eight
+edges with costs descending from eight to one, so Johnson must handle outdated
+queue entries. The other graphs use a uniform cost of one.
+
+Wall time and allocation counts cover table construction. Fixture setup and
+checks of every distance and predecessor against the graph shape run outside
+the measured interval.
+
 ### All-pairs cancellation overhead
 
 ```sh
