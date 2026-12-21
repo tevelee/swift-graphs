@@ -35,7 +35,7 @@
     if let minutes { print(minutes) }  // 45
     // snippet.hide
     let stations = ["Junction", "Harbor"]
-    let byTime = DijkstraSearch<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
+    let byTime = trips.searchStrategy(.dijkstra(weight: .edge(\.minutes)))
     let nearest = trips.search(fromAnyOf: stations, using: byTime).settledPaths()
     precondition(nearest.origin(of: "Airport") == "Junction")
     precondition(nearest.distance(to: "Airport") == 15)
