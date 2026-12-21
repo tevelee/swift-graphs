@@ -114,6 +114,48 @@
             #expect(first.opened == [0, 1, 2, 3, 4])
         }
 
+        private final class Probe {
+            var cancelOnRead = false
+            var extraReads = 0
+        }
+
+        private struct Vertex: Hashable {
+            let id: Int
+            let probe: Probe
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+            func hash(into hasher: inout Hasher) {
+                hasher.combine(id)
+                if Task.isCancelled { probe.extraReads += 1 }
+                if probe.cancelOnRead { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+
+        @Test(arguments: [false, true])
+        func interruptedDistanceReadStopsBeforeTheReplayLookup(shared: Bool) async {
+            await Task {
+                let probe = Probe()
+                let source = Vertex(id: 0, probe: probe)
+                let target = Vertex(id: 1, probe: probe)
+                let graph = InlineGraph(edges: [(source, target)])
+                let completed: Void? = try? graph.withTaskCancellation { view in
+                    typealias View = CancellableGraphView<InlineGraph<Vertex, SimpleEdge<Vertex>>>
+                    let strategy = SPFAShortestPath<View, Int>(weight: .uniform(1))
+                        .observing(.vertexExamined) { vertex in probe.cancelOnRead = vertex == target }
+                    if shared {
+                        let rows = Array(view.shortestPathRows(using: strategy))
+                        #expect(rows.isEmpty)
+                    } else {
+                        let row = view.shortestPaths(from: source, using: strategy)
+                        #expect(!row.isComplete)
+                    }
+                }
+                #expect(completed == nil)
+                #expect(probe.extraReads == 0)
+            }.value
+        }
+
         @Test(arguments: [1, 6, 8])
         func cancellationStopsBeforeTheCostOfAFreshOrReplayedEdge(at limit: Int) async {
             await Task {
