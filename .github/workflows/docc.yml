@@ -9,6 +9,7 @@ on:
       - "Sources/**"
       - "README.md"
       - "Verification/check-rendered-examples"
+      - "Verification/test-rendered-examples"
       - "Snippets/**"
       - "Verification/check-snippets"
       - "Verification/test-snippets"
@@ -80,6 +81,7 @@ jobs:
 
       - name: Check standalone Swift listings as rendered in DocC and the README
         run: |
+          Verification/test-rendered-examples
           bin=$(GENERATING_DOCS=1 swift build --show-bin-path)
           Verification/check-rendered-examples docs "$bin/Modules"
 

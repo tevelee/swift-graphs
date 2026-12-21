@@ -1,0 +1,55 @@
+#!/bin/sh
+# Exercise duplicate listings and compiler failures without building DocC.
+set -eu
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+cp "$(dirname "$0")/check-rendered-examples" "$fixture/"
+cd "$fixture"
+export PATH="$PWD:$PATH"
+mkdir -p docs/data/documentation/graphs
+cat > docs/data/documentation/graphs/guide.json <<'JSON'
+{"kind":"article","primaryContentSections":[{"content":[
+    {"type":"codeListing","syntax":"swift","code":["import Graphs","bad()"]},
+    {"type":"codeListing","syntax":"swift","code":["fragment()"]},
+    {"type":"codeListing","syntax":"swift","code":["import Graphs","import GraphFields","macroExample()"]}
+]}]}
+JSON
+cat > README.md <<'MD'
+```swift
+import Graphs
+good()
+```
+```swift
+import Graphs
+bad()
+```
+MD
+
+cat > swiftc <<'STUB'
+#!/bin/sh
+set -eu
+test "$2" = -warnings-as-errors
+test "$3" = -I
+test "$4" = Modules
+case "$5" in *.swift) ;; *) exit 2 ;; esac
+echo "$1 $(tail -1 "$5")" >> calls
+if grep -q 'bad()' "$5"; then echo 'invalid call' >&2; exit 1; fi
+STUB
+chmod +x swiftc
+
+if ./check-rendered-examples docs Modules 2>errors; then exit 1; fi
+test "$(LC_ALL=C sort calls)" = '-parse macroExample()
+-typecheck bad()
+-typecheck good()'
+test "$(cat errors)" = 'guide — -typecheck
+invalid call
+
+README.md line 5 — -typecheck
+invalid call'
+
+# A successful article must not hide a missing standalone README example.
+sed 's/bad()/good()/g' docs/data/documentation/graphs/guide.json > guide
+mv guide docs/data/documentation/graphs/guide.json
+echo 'No examples' > README.md
+if ./check-rendered-examples docs Modules 2>errors; then exit 1; fi
+grep -qx 'No standalone Swift listings found' errors
