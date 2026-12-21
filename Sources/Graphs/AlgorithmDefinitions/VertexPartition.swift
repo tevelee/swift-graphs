@@ -72,11 +72,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         guard !cancellation.hasRunOut else { return .init() }
         var roots = vertices().makeIterator()
         while !cancellation.hasRunOut, let vertex = roots.next() {
-            guard !cancellation.hasRunOut, let source = component[vertex] else { continue }
+            guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut else { continue }
             var row = outgoing(vertex).makeIterator()
             while !cancellation.hasRunOut, let edge = row.next() {
-                guard !cancellation.hasRunOut, let destination = destination(of: edge).flatMap({ component[$0] }),
-                    source != destination, !cancellation.hasRunOut
+                guard !cancellation.hasRunOut, let end = destination(of: edge), !cancellation.hasRunOut,
+                    let destination = component[end], source != destination, !cancellation.hasRunOut
                 else { continue }
                 let endpoints = Pair(source, destination)
                 if let connection = connections[endpoints] {
@@ -85,6 +85,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
                     var value = initialEdgeValue()
                     guard !cancellation.hasRunOut else { return .init() }
                     accumulate(&value, edge)
+                    guard !cancellation.hasRunOut else { return .init() }
                     connections[endpoints] = condensed.addEdge(from: source, to: destination, value: value)
                 }
             }
