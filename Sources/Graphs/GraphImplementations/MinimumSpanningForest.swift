@@ -6,7 +6,10 @@ private func equalIncidences<G, E: Equatable>(_: G, _ a: E, _ b: E) -> Bool { a 
 
 @Sendable
 private func sameLink<G: UndirectedIncidenceGraph>(_ graph: G, _ a: G.EdgeDescriptor, _ b: G.EdgeDescriptor) -> Bool {
-    graph.edgeIdentity(of: a) == graph.edgeIdentity(of: b)
+    let first = graph.edgeIdentity(of: a)
+    guard !graph.hasRunOut else { return false }
+    let second = graph.edgeIdentity(of: b)
+    return !graph.hasRunOut && first == second
 }
 
 /// Minimum-weight links spanning every covered component, including isolates.
@@ -69,12 +72,16 @@ where Base.VertexDescriptor: Hashable {
     /// - Complexity: Near-linear expected time, plus any scans of destination
     ///   rows needed to recover reverse incidences on custom undirected graphs.
     public init?(in graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
+        let cancellation = GraphCancellation(Base.self)
+        guard !cancellation.hasRunOut else { return nil }
         let covered = OrderedSet(vertices)
         var components = DisjointSetForest(count: covered.count)
         for edge in edges {
-            guard !graph.hasRunOut,
-                let source = graph.source(of: edge), let a = covered.firstIndex(of: source),
-                let destination = graph.destination(of: edge), let b = covered.firstIndex(of: destination)
+            guard !cancellation.hasRunOut,
+                let source = graph.source(of: edge), !cancellation.hasRunOut,
+                let a = covered.firstIndex(of: source), !cancellation.hasRunOut,
+                let destination = graph.destination(of: edge), !cancellation.hasRunOut,
+                let b = covered.firstIndex(of: destination), !cancellation.hasRunOut
             else { return nil }
             let first = components.root(of: a)
             let second = components.root(of: b)
@@ -110,12 +117,14 @@ where Base.VertexDescriptor: Hashable {
         for edge in members {
             guard !cancellation.hasRunOut else { break }
             guard let source = graph.source(of: edge), !cancellation.hasRunOut,
-                let destination = graph.destination(of: edge)
+                let destination = graph.destination(of: edge), !cancellation.hasRunOut
             else { continue }
             // A forest selects at most one link between two vertices. A reverse
             // row scan can find several indistinguishable copies of that link.
             guard incidences.updateValue(edge, forKey: Pair(source, destination)) == nil else { continue }
+            guard !cancellation.hasRunOut else { break }
             rows[source]?.outgoing.append(edge)
+            guard !cancellation.hasRunOut else { break }
             rows[destination]?.incoming.append(edge)
         }
         // A cancelled selection cannot certify any component as fully spanned.
@@ -148,9 +157,12 @@ where Base.VertexDescriptor: Hashable {
     }
 
     @inlinable func endpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-        guard let source = base.source(of: edge), let destination = base.destination(of: edge),
-            let selected = self.edge(from: source, to: destination),
-            matches?(base, selected, edge) != false
+        let cancellation = GraphCancellation(Base.self)
+        guard !cancellation.hasRunOut,
+            let source = base.source(of: edge), !cancellation.hasRunOut,
+            let destination = base.destination(of: edge), !cancellation.hasRunOut,
+            let selected = incidences[Pair(source, destination)], !cancellation.hasRunOut,
+            matches?(base, selected, edge) != false, !cancellation.hasRunOut
         else { return nil }
         return (source, destination)
     }
