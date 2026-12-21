@@ -4,183 +4,106 @@
 
     struct SPFATests {
 
-        // MARK: - Core Behavior
+        typealias Arc = (from: Int, to: Int, weight: Double)
 
-        @Test func basicShortestPath() {
-            var graph = AdjacencyList()
+        struct Network {
+            let count: Int
+            let arcs: [Arc]
 
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
+            // Enumerate simple paths. Closing a path back to an ancestor exposes
+            // the cost of the cycle independently of the cost to reach it.
+            func reference(from source: Int) -> (distances: [Double?], negativeCycle: Bool) {
+                var best = [Double?](repeating: nil, count: count)
+                var prefix = best
+                var negativeCycle = false
+                func visit(_ vertex: Int, cost: Double) {
+                    prefix[vertex] = cost
+                    best[vertex] = min(best[vertex] ?? cost, cost)
+                    for arc in arcs where arc.from == vertex {
+                        let next = cost + arc.weight
+                        if let earlier = prefix[arc.to] {
+                            if next < earlier { negativeCycle = true }
+                        } else {
+                            visit(arc.to, cost: next)
+                        }
+                    }
+                    prefix[vertex] = nil
+                }
+                visit(source, cost: 0)
+                return (best, negativeCycle)
+            }
 
-            graph.addEdge(from: a, to: b) { $0.weight = 2 }
-            graph.addEdge(from: b, to: c) { $0.weight = 3 }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-            #expect(result.distances[a] == .finite(0.0))
-            #expect(result.distances[b] == .finite(2.0))
-            #expect(result.distances[c] == .finite(5.0))
-            #expect(result.hasNegativeCycle == false)
+            // Each of the six directed edges is absent, negative or positive.
+            static func signedTriangle(_ code: Int) -> Self {
+                var digits = code
+                var arcs: [Arc] = []
+                for from in 0 ..< 3 {
+                    for to in 0 ..< 3 where from != to {
+                        let digit = digits % 3
+                        digits /= 3
+                        if digit != 0 { arcs.append((from, to, digit == 1 ? -1 : 1)) }
+                    }
+                }
+                return Self(count: 3, arcs: arcs)
+            }
         }
 
-        @Test func negativeWeightEdges() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 2 }
-            graph.addEdge(from: b, to: c) { $0.weight = -1 }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-            #expect(result.distances[c] == .finite(1.0))  // A -> B -> C (2 + (-1) = 1)
-            #expect(result.hasNegativeCycle == false)
+        static var examples: [Network] {
+            [
+                Network(count: 1, arcs: []),
+                Network(count: 2, arcs: []),
+                Network(count: 3, arcs: [(0, 1, 2), (1, 2, 3)]),
+                Network(count: 3, arcs: [(0, 1, 2), (1, 2, -1)]),
+                Network(count: 3, arcs: [(0, 1, 1), (1, 2, 1), (2, 0, -3)]),
+                Network(count: 3, arcs: [(0, 1, 1), (1, 2, -2), (0, 2, 3)]),
+                Network(count: 3, arcs: [(0, 1, 2), (1, 2, 3), (0, 2, 10)]),
+                Network(count: 4, arcs: [(0, 1, 3), (1, 3, 7), (0, 2, 1), (2, 3, 4)]),
+                Network(count: 4, arcs: [(0, 1, 2), (1, 1, -1), (2, 3, 0)]),
+                Network(count: 4, arcs: [(0, 1, 3), (0, 2, 5), (1, 3, 0), (2, 1, -4)]),
+            ]
         }
 
-        @Test func negativeCycleDetection() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: b, to: c) { $0.weight = 1 }
-            graph.addEdge(from: c, to: a) { $0.weight = -3 }  // Creates negative cycle
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-            #expect(result.hasNegativeCycle == true)
-        }
-
-        @Test func disconnectedGraph() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            // No edges between A and B
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-            #expect(result.distances[a] == .finite(0.0))
-            #expect(result.distances[b] == .infinite)
-            #expect(result.hasNegativeCycle == false)
-        }
-
-        @Test func singleVertex() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-            #expect(result.distances[a] == .finite(0.0))
-            #expect(result.hasNegativeCycle == false)
-        }
-
-        // MARK: - Path Reconstruction
-
-        @Test func pathReconstruction() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 2 }
-            graph.addEdge(from: b, to: c) { $0.weight = 3 }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-            let path = result.path(from: a, to: c, in: graph)
-
-            #expect(path != nil)
-            #expect(path?.source == a)
-            #expect(path?.destination == c)
-            #expect(path?.vertices.count == 3)
-            #expect(path?.edges.count == 2)
-        }
-
-        @Test func pathReconstructionWithNegativeWeights() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: b, to: c) { $0.weight = -2 }
-            graph.addEdge(from: a, to: c) { $0.weight = 3 }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-            let path = result.path(from: a, to: c, in: graph)
-
-            #expect(path != nil)
-            #expect(path?.vertices.count == 3)  // A -> B -> C is shorter than A -> C
-        }
-
-        @Test func pathReconstructionReturnsNilForNegativeCycle() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: b, to: c) { $0.weight = 1 }
-            graph.addEdge(from: c, to: a) { $0.weight = -3 }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-            let path = result.path(from: a, to: c, in: graph)
-
-            #expect(result.hasNegativeCycle == true)
-            #expect(path == nil)
-        }
-
-        @Test func multiplePathsPicksOptimal() {
-            var graph = AdjacencyList()
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            // Path 1: A -> B -> D (cost 10)
-            graph.addEdge(from: a, to: b) { $0.weight = 3 }
-            graph.addEdge(from: b, to: d) { $0.weight = 7 }
-
-            // Path 2: A -> C -> D (cost 5)
-            graph.addEdge(from: a, to: c) { $0.weight = 1 }
-            graph.addEdge(from: c, to: d) { $0.weight = 4 }
-
-            let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-            #expect(result.distances[d] == .finite(5.0))  // Picks the shorter A -> C -> D path
-        }
-
-        // MARK: - Multi-Backend Coverage
-
-        @Test func shortestPath_allBackends() {
+        @Test(arguments: examples + (0 ..< 729).map(Network.signedTriangle))
+        func signedPaths(_ network: Network) {
+            let expected = (0 ..< network.count).map(network.reference)
             func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
             where
                 G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
                 G.VertexDescriptor: Hashable
             {
-                let a = graph.addVertex { $0.label = "A" }
-                let b = graph.addVertex { $0.label = "B" }
-                let c = graph.addVertex { $0.label = "C" }
-                graph.addEdge(from: a, to: b) { $0.weight = 2 }
-                graph.addEdge(from: b, to: c) { $0.weight = 3 }
-                graph.addEdge(from: a, to: c) { $0.weight = 10 }  // longer direct path
-
-                let result = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.weight)))
-
-                #expect(result.distances[a] == .finite(0.0), "[\(backend)] distance to source is 0")
-                #expect(result.distances[b] == .finite(2.0), "[\(backend)] a→b costs 2")
-                #expect(result.distances[c] == .finite(5.0), "[\(backend)] a→b→c (5) cheaper than a→c (10)")
-                #expect(result.hasNegativeCycle == false, "[\(backend)] no negative cycle in this graph")
+                let vertices = (0 ..< network.count).map { _ in graph.addVertex() }
+                for arc in network.arcs {
+                    graph.addEdge(from: vertices[arc.from], to: vertices[arc.to]) { $0.weight = arc.weight }
+                }
+                for (i, source) in vertices.enumerated() {
+                    let result = graph.shortestPaths(from: source, using: .spfa(weight: .property(\.weight)))
+                    let row = expected[i]
+                    #expect(result.isComplete, "\(backend) source \(i)")
+                    #expect(result.hasNegativeCycle == row.negativeCycle, "\(backend) source \(i)")
+                    for (j, target) in vertices.enumerated() {
+                        let context = "\(backend) \(i)→\(j)"
+                        let path = result.path(from: source, to: target, in: graph)
+                        if row.negativeCycle {
+                            #expect(path == nil, "\(context)")
+                            continue
+                        }
+                        let cost = row.distances[j]
+                        let distance = cost.map(Cost.finite) ?? .infinite
+                        #expect(result.distances[target] == distance, "\(context)")
+                        let actual = path?.edges.reduce(0.0) { $0 + graph[$1].weight }
+                        #expect(actual == cost, "\(context)")
+                        if let path {
+                            #expect(path.source == source && path.destination == target, "\(context)")
+                            #expect(path.vertices.first == source && path.vertices.last == target, "\(context)")
+                            #expect(Set(path.vertices).count == path.vertices.count, "\(context)")
+                            let steps = zip(path.vertices, path.vertices.dropFirst())
+                            let connected = zip(path.edges, steps).allSatisfy { edge, step in
+                                graph.source(of: edge) == step.0 && graph.destination(of: edge) == step.1
+                            }
+                            #expect(connected && path.vertices.count == path.edges.count + 1, "\(context)")
+                        }
+                    }
+                }
             }
             var g1 = AdjacencyList()
             check(&g1, "default")
