@@ -8,7 +8,8 @@
         @usableFromInline let listedVertexCount: Int
         @usableFromInline let source: Int
         @usableFromInline let sink: Int
-        @usableFromInline let outgoing: [[Int]]
+        @usableFromInline let offsets: [Int]
+        @usableFromInline let arcs: [Int]
         @usableFromInline let destination: [Int]
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
@@ -53,7 +54,8 @@
                 listedVertexCount = 0
                 self.source = 0
                 self.sink = 1
-                outgoing = [[], []]
+                offsets = [0, 0, 0]
+                arcs = []
                 destination = []
                 originals = []
                 capacity = []
@@ -63,7 +65,7 @@
             listedVertexCount = listedCount
             self.source = start
             self.sink = end
-            var outgoing = Array(repeating: [Int](), count: vertices.count)
+            var offsets = Array(repeating: 0, count: vertices.count + 1)
             var destination: [Int] = []
             var originals: [Edge] = []
             var capacity: [Flow] = []
@@ -75,19 +77,38 @@
                     !cancellation.hasRunOut, let end = graph.destination(of: edge), !cancellation.hasRunOut, let to = indices[end]
                 else { continue }
                 guard !cancellation.hasRunOut else { break }
-                let forward = capacity.count
-                outgoing[from].append(forward)
-                outgoing[to].append(forward + 1)
+                offsets[from] += 1
+                offsets[to] += 1
                 destination.append(to)
                 destination.append(from)
                 originals.append(edge)
                 capacity.append(capacityCost.costToExplore(edge, graph))
                 capacity.append(.zero)
             }
-            self.outgoing = outgoing
+            // Convert degree counts to row ends. Fill backwards so each end becomes
+            // the start of its row, preserving edge order without rereading the graph.
+            for index in 1 ..< offsets.count {
+                guard !cancellation.hasRunOut else { break }
+                offsets[index] += offsets[index - 1]
+            }
+            var arcs = Array(repeating: 0, count: cancellation.hasRunOut ? 0 : destination.count)
+            for arc in arcs.indices.reversed() {
+                guard !cancellation.hasRunOut else { break }
+                let vertex = destination[arc ^ 1]
+                offsets[vertex] -= 1
+                arcs[offsets[vertex]] = arc
+            }
+            // An interrupted prefix sum does not describe valid slices.
+            self.offsets = cancellation.hasRunOut ? Array(repeating: 0, count: offsets.count) : offsets
+            self.arcs = arcs
             self.destination = destination
             self.originals = originals
             self.capacity = capacity
+        }
+
+        @inlinable
+        func outgoingArcs(of vertex: Int) -> ArraySlice<Int> {
+            arcs[offsets[vertex] ..< offsets[vertex + 1]]
         }
 
         @inlinable
@@ -145,10 +166,9 @@
         func depthFirstParents(discovered: (Edge, Flow, Vertex, Int) -> Void) -> [Int] {
             var parent = Array(repeating: -1, count: vertices.count)
             parent[source] = -2
-            var stack = [(vertex: source, next: 0)]
+            var stack: [(vertex: Int, next: Int)] = [(source, offsets[source])]
             while let frame = stack.last, frame.vertex != sink, !cancellation.hasRunOut {
-                let arcs = outgoing[frame.vertex]
-                guard frame.next < arcs.count else {
+                guard frame.next < offsets[frame.vertex + 1] else {
                     stack.removeLast()
                     continue
                 }
@@ -158,7 +178,7 @@
                 guard capacity[arc] > .zero, parent[next] == -1 else { continue }
                 parent[next] = arc
                 discovered(originals[arc / 2], capacity[arc], vertices[next], stack.count)
-                stack.append((next, 0))
+                stack.append((next, offsets[next]))
             }
             return parent
         }
@@ -174,7 +194,7 @@
             while head < queue.count, !cancellation.hasRunOut {
                 let vertex = queue[head]
                 if vertex == sink { break }
-                for arc in outgoing[vertex] {
+                for arc in outgoingArcs(of: vertex) {
                     guard !cancellation.hasRunOut else { return parent }
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
@@ -199,9 +219,9 @@
         func hasParallelEdges() -> Bool {
             guard !cancellation.hasRunOut else { return false }
             var lastSource = Array(repeating: -1, count: vertices.count)
-            for (source, row) in outgoing.enumerated() {
+            for source in vertices.indices {
                 guard !cancellation.hasRunOut else { return false }
-                for arc in row {
+                for arc in outgoingArcs(of: source) {
                     guard !cancellation.hasRunOut else { return false }
                     guard arc.isMultiple(of: 2) else { continue }
                     let target = destination[arc]
@@ -273,7 +293,7 @@
             var head = 0
             reachable[source] = true
             while head < queue.count {
-                for arc in outgoing[queue[head]] {
+                for arc in outgoingArcs(of: queue[head]) {
                     guard !cancellation.hasRunOut else { return interrupted() }
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]

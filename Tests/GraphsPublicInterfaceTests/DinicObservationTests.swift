@@ -45,6 +45,30 @@
             )
         }
 
+        @Test func blockingFlowReportsIndependentPathsAfterBacktracking() {
+            // Both paths share the inlet. Vertex 3 is a dead end between the two branches.
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (1, 3), (1, 4), (2, 5), (4, 5)])
+            let inlet = Edge(source: 0, destination: 1)
+            var searches = 0
+            var paths: [[Edge]] = []
+            let algorithm = Dinic<InlineGraph<Int, Edge>, Int>(capacity: .edge { $0 == inlet ? 2 : 1 }).observing { event in
+                switch event {
+                    case .blockingFlowSearchStarted: searches += 1
+                    case .pathAugmentationStarted(let path): paths.append(path.edges)
+                    default: break
+                }
+            }
+            let result = graph.maximumFlow(from: 0, to: 5, using: algorithm)
+            #expect(result.flowValue == 2)
+            #expect(searches == 1)
+            #expect(
+                paths == [
+                    [inlet, Edge(source: 1, destination: 2), Edge(source: 2, destination: 5)],
+                    [inlet, Edge(source: 1, destination: 4), Edge(source: 4, destination: 5)],
+                ]
+            )
+        }
+
         @Test func reroutingKeepsTheOriginalDescriptorForBackwardArcs() {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (1, 4), (2, 3), (3, 5), (4, 5)])
             var paths: [[Edge]] = []

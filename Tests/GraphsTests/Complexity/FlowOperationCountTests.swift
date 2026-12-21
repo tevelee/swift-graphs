@@ -1,18 +1,37 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import Graphs
+    @testable import Graphs
     import Testing
 
     struct FlowOperationCountTests {
         private struct Network: VertexListGraph, EdgeListGraph, IncidenceGraph {
             let listing = CountedSequence([0, 1, 2, 3])
-            let arcs = [(0, 1), (1, 2)]
+            let arcs: [(Int, Int)]
+            let edgeListing: CountedSequence<Int>
+
+            init(arcs: [(Int, Int)] = [(0, 1), (1, 2)]) {
+                self.arcs = arcs
+                edgeListing = CountedSequence(Array(arcs.indices))
+            }
 
             func vertices() -> CountedSequence<Int> { listing }
             var vertexCount: Int { listing.elements.count }
-            func edges() -> Range<Int> { arcs.indices }
+            var edgeCount: Int { arcs.count }
+            func edges() -> CountedSequence<Int> { edgeListing }
             func outgoingEdges(of vertex: Int) -> [Int] { arcs.indices.filter { arcs[$0].0 == vertex } }
             func source(of edge: Int) -> Int? { arcs[edge].0 }
             func destination(of edge: Int) -> Int? { arcs[edge].1 }
+        }
+
+        @Test func residualRowsPreserveInterleavedArcOrder() {
+            let graph = Network(arcs: [(1, 0), (0, 1), (1, 1), (1, 2), (1, 0)])
+            let network = ResidualNetwork(graph: graph, source: 0, sink: 2, capacityCost: .uniform(1))
+            #expect(graph.listing.consumedOnce)
+            #expect(graph.edgeListing.consumedOnce)
+            // A loop contributes both arcs to one row. The isolate has an empty final row.
+            #expect(Array(network.outgoingArcs(of: 0)) == [1, 2, 9])
+            #expect(Array(network.outgoingArcs(of: 1)) == [0, 3, 4, 5, 6, 8])
+            #expect(Array(network.outgoingArcs(of: 2)) == [7])
+            #expect(network.outgoingArcs(of: 3).isEmpty)
         }
 
         @Test func cutUsesTheOriginalVertexListingIncludingIsolates() {
@@ -20,6 +39,7 @@
                 let graph = Network()
                 let result = graph.maximumFlow(from: 0, to: 2, using: algorithm)
                 #expect(graph.listing.consumedOnce)
+                #expect(graph.edgeListing.consumedOnce)
                 #expect(result.flowValue == 1)
                 #expect(result.sourceSideVertices == [0])
                 #expect(result.sinkSideVertices == [1, 2, 3])

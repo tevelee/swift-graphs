@@ -243,7 +243,7 @@
                 guard !cancellation.hasRunOut else { return nil }
                 queued[vertex] = false
                 let distance = distances[vertex]!
-                for arc in outgoing[vertex] {
+                for arc in outgoingArcs(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
