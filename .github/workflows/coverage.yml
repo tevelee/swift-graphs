@@ -34,7 +34,7 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: "26.4"
-          configuration: test-coverage
+          configuration: atomic-test-coverage
 
       - name: Test with coverage
         env:
@@ -42,7 +42,8 @@ jobs:
         # The documentation job runs the snippets. Only the test bundle feeds llvm-cov.
         run: |
           flags=(-Xswiftc -warnings-as-errors --enable-all-traits --enable-code-coverage)
-          swift build --product GraphsPackageTests "${flags[@]}"
+          # Parallel tests can lose increments and make derived LLVM counts underflow.
+          swift build --product GraphsPackageTests "${flags[@]}" -Xswiftc -Xllvm -Xswiftc -instrprof-atomic-counter-update-all
           swift test --skip-build "${flags[@]}"
 
       - name: Convert to lcov
@@ -55,6 +56,10 @@ jobs:
             -instr-profile "$PROFDATA" \
             -ignore-filename-regex=".build|Tests" \
             > coverage.lcov
+          # Underflows appear as unsigned 64-bit counts near 2^64.
+          if grep -Eq '^DA:[0-9]+,[0-9]{20}(,|$)' coverage.lcov; then
+            echo "::warning::LLVM reported implausible line counts. Check for counter underflow in coverage.lcov."
+          fi
           awk '
             /^SF:/ { library = /Sources\/Graphs\/.*\.swift$/ }
             library && /^LH:[1-9]/ { covered = 1 }
