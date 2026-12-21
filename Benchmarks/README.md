@@ -233,6 +233,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `IterativeDeepening.swift` | Depth-limited passes, replay and retained results | Iterative deepening DFS |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `DepthFirstRows.swift` | DFS row examination and lazy search | Branching, dense and parallel rows, observation, policy and discovery limits |
+| `BoundedDFS.swift` | Depth-limited DFS | Cross edges, shorter routes and cancellable lazy search |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `MinimumCut.swift`      | Global minimum cuts                 | Stoer–Wagner, phase observation         |
@@ -359,6 +360,34 @@ snapshots. `lazyCount` counts chain results. `lazyChain` and `lazyDense`
 sum vertex IDs so each result's current vertex is read. Check these
 separately because counting and reading results can have different costs.
 Graph setup and result validation are outside the timed region.
+
+### Depth-limited DFS
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Traversal/DFS/bounded/.*'
+```
+
+Compare wall time and allocations for the same case across revisions.
+The `cross` graph has 256 children of one root. Each child links to every
+earlier sibling, giving 32,640 cross edges. Those routes reach depth two.
+At limits one and two, the candidate is already at or beyond the limit.
+At limit ten, the configured limit alone cannot rule out reopening. The
+deepest visit is still at depth one, so no cross edge offers a shorter
+route. Compare the three limits to see whether a looser bound adds work.
+The observed cases count every cross edge.
+
+The `branches` graph has 2,048 three-edge paths from one root. DFS visits
+all paths before taking direct shortcuts to their middle vertices. At
+limit two, each shortcut reopens a vertex and unlocks its leaf. The eager
+case checks all 8,192 tree edges, including the shortcuts. Both eager and
+lazy cases check the order of the 6,145 distinct vertices. The
+`unboundedLazy` control reaches each leaf on its first descent.
+
+Each branch case runs in a task with either the plain graph or a
+cancellable view. Cancellation is never requested. Lazy cases include
+collecting the vertices into an array. Setup and result checks happen
+outside the timed region.
 
 ### Breadth-first search from two roots
 
