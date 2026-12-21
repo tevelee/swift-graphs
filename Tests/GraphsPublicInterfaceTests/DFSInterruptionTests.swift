@@ -206,6 +206,46 @@ struct DFSInterruptionTests {
         }.value
     }
 
+    enum Emission: CaseIterable { case eager, first, duplicate }
+
+    @Test(arguments: Emission.allCases)
+    func cancellingDuringReopeningDeduplicationDiscardsResults(emission: Emission) async {
+        await Task {
+            typealias InputGraph = InlineGraph<Vertex, SimpleEdge<Vertex>>
+            let root = Vertex()
+            let children = (0 ..< 64).map { _ in Vertex() }
+            let input = InputGraph(edges: children.map { (root, $0) })
+            let completed = try? input.withTaskCancellation { graph in
+                // Emit a batch after all DFS bookkeeping so only result
+                // deduplication can hash the root after this point.
+                let order = DFSOrder<CancellableGraphView<InputGraph>> { _, emit in
+                    .init { event in
+                        guard case .vertexFinished(let vertex) = event, vertex === root else { return }
+                        root.cancelOnHash = emission != .duplicate
+                        emit(root)
+                        emit(root)
+                        for child in children { emit(child) }
+                    }
+                }
+                let strategy = DFSOrderedSearch(order: order).withinDepth(2, revisiting: .whenShallower)
+                if emission == .eager {
+                    let result = graph.traverse(from: root, using: strategy)
+                    #expect(result.vertices.isEmpty && result.edges.isEmpty)
+                } else {
+                    let iterator = graph.search(from: root, using: strategy).makeIterator()
+                    if emission == .duplicate {
+                        #expect(iterator.next() === root)
+                        root.cancelOnHash = true
+                    }
+                    #expect(iterator.next() == nil)
+                    #expect(iterator.next() == nil)
+                }
+                return true
+            }
+            #expect(completed == nil)
+        }.value
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         enum HashStop: CaseIterable { case firstDiscovery, firstFinish, secondDiscovery, secondFinish }
 

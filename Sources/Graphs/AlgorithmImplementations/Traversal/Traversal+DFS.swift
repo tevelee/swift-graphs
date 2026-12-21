@@ -44,8 +44,20 @@ extension DFSOrderedSearch: TraversalAlgorithm {
         if collector == nil { iterator.forest.traversalRows = [] }
         while iterator.advance() != nil {}
         guard !graph.hasRunOut else { return .init(vertices: [], edges: []) }
-        let vertices = reopens ? Array(OrderedSet(emitted)) : emitted
-        return TraversalResult(vertices: vertices, edges: collector == nil ? iterator.forest.traversalEdges : edges)
+        if reopens {
+            let cancellation = iterator.forest.cancellation
+            if cancellation.enabled {
+                var unique = OrderedSet<Graph.VertexDescriptor>(minimumCapacity: emitted.count)
+                for vertex in emitted {
+                    unique.append(vertex)
+                    guard !cancellation.hasRunOut else { return .init(vertices: [], edges: []) }
+                }
+                emitted = unique.elements
+            } else {
+                emitted = OrderedSet(emitted).elements
+            }
+        }
+        return TraversalResult(vertices: emitted, edges: collector == nil ? iterator.forest.traversalEdges : edges)
     }
 }
 
