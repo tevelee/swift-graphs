@@ -141,6 +141,7 @@ def main():
     traits.add_argument("--pathfinding-only", dest="trait", action="store_const", const="Pathfinding")
     traits.add_argument("--full", dest="trait", action="store_const", const="Full")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
+    parser.add_argument("--products", action="store_true", help="Also compile mixed tensor and strong product rows")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
@@ -156,6 +157,11 @@ def main():
     client = fixture(args.generic, core=args.trait == "core")
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
                   configuration=args.c, build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
+    report["products"] = args.products
+    if args.products:
+        directory = Path(__file__).parent
+        client += "\n" + (directory.parent / "GraphsBenchmarks" / "ProductFactors.swift").read_text()
+        client += "\n" + (directory / "Products.swift").read_text()
     print(f"{args.c} seconds, clean / first edit / next two edits", flush=True)
     with tempfile.TemporaryDirectory() as root:
         clients = {}
