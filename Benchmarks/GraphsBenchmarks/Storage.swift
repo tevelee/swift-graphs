@@ -13,25 +13,7 @@ extension VertexProperties {
 }
 
 func registerStorageBenchmarks() {
-    for degree in [1, 8, 32] {
-        let count = 4_096
-        var graph = StorageGraph(edgeStorage: CSREdgeStorage())
-        let vertices = (0 ..< count).map { _ in graph.addVertex() }
-        for i in vertices.indices {
-            for step in 0 ..< degree {
-                graph.addEdge(from: vertices[i], to: vertices[(i + 1 + step * 37) % count])
-            }
-        }
-        let routes = graph
-        let start = vertices[0]
-        Benchmark("Storage/CSR/distances/degree-\(degree)") { _ in
-            blackHole(routes.unweightedDistances(from: start))
-        }
-        Benchmark("Storage/CSR/reachability/degree-\(degree)") { _ in
-            blackHole(routes.reachableVertices(from: start))
-        }
-    }
-
+    registerCSRTraversalBenchmarks()
     registerMatrixRemovalBenchmarks()
     registerMatrixQueryBenchmarks()
 
@@ -318,5 +300,26 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         blackHole(graph)
     } setup: {
         makeEdges()
+    }
+}
+
+private func registerCSRTraversalBenchmarks() {
+    for degree in [1, 8, 32] {
+        let count = 4_096
+        var graph = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage<OrderedVertexStorage.Vertex>())
+        let vertices = (0 ..< count).map { _ in graph.addVertex() }
+        for i in vertices.indices {
+            for step in 0 ..< degree {
+                graph.addEdge(from: vertices[i], to: vertices[(i + 1 + step * 37) % count])
+            }
+        }
+        let routes = graph
+        let start = vertices[0]
+        Benchmark("Storage/CSR/distances/degree-\(degree)") { _ in
+            blackHole(routes.unweightedDistances(from: start))
+        }
+        Benchmark("Storage/CSR/reachability/degree-\(degree)") { _ in
+            blackHole(routes.reachableVertices(from: start))
+        }
     }
 }
