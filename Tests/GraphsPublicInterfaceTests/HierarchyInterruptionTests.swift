@@ -20,13 +20,17 @@
         private struct Stop: Hashable {
             let id: Int
             var cancelOnComparison = false
+            var cancelOnHash = false
 
             static func == (lhs: Self, rhs: Self) -> Bool {
                 if lhs.cancelOnComparison || rhs.cancelOnComparison { withUnsafeCurrentTask { $0?.cancel() } }
                 return lhs.id == rhs.id
             }
 
-            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+            func hash(into hasher: inout Hasher) {
+                if cancelOnHash { withUnsafeCurrentTask { $0?.cancel() } }
+                hasher.combine(id)
+            }
         }
 
         @Test(arguments: [false, true])
@@ -43,6 +47,32 @@
                     #expect(hierarchy.shortestPath(from: origin, to: target) == nil)
                 }
                 #expect(Task.isCancelled)
+            }.value
+        }
+
+        @Test func forwardOnlyQueryNeedsNoBackwardSeed() async throws {
+            try await Task {
+                // A large prefix forces travel-order addition. The cheaper route
+                // reaches the goal after a more expensive direct entry is queued.
+                let a = Stop(id: 0)
+                let b = Stop(id: 1)
+                let c = Stop(id: 2)
+                let d = Stop(id: 3)
+                let prefix = Double(1 << 53)
+                let graph = WeightedGraph<Stop, Double> {
+                    (a, b, prefix)
+                    (b, d, 8)
+                    (b, c, 1)
+                    (c, d, 1)
+                }
+                let view = try graph.withTaskCancellation { $0 }
+                let hierarchy = view.contractionHierarchy(weight: .init { edge, _ in Nonnegative(graph[edge]) })
+                // The caller's goal is used for equality only. The forward
+                // costs and predecessors are keyed by captured vertices.
+                let goal = Stop(id: 3, cancelOnHash: true)
+                #expect(hierarchy.shortestDistance(from: a, to: goal) == prefix)
+                #expect(hierarchy.shortestPath(from: a, to: goal)?.vertices == [a, b, c, d])
+                #expect(!Task.isCancelled)
             }.value
         }
 
@@ -79,6 +109,37 @@
             static func - (lhs: Self, rhs: Self) -> Self {
                 Self(amount: lhs.amount - rhs.amount, probe: nil)
             }
+        }
+
+        @Test(arguments: [false, true], [false, true])
+        func meetingAtQueueMinimumSkipsRemainingRow(backward: Bool, freeLink: Bool) async throws {
+            try await Task {
+                // Meet at 1, either at the endpoint or one free link away.
+                // Every edge beyond it costs 3 and cannot improve the meeting.
+                let graph = WeightedGraph<Int, Int> {
+                    for i in -1 ... 0 { (backward ? i + 1 : i, backward ? i : i + 1, 1) }
+                    if freeLink { (backward ? -2 : 1, backward ? 1 : -2, 0) }
+                    for i in 2 ... 33 { (backward ? i : 1, backward ? 1 : i, 3) }
+                }
+                let probe = Probe()
+                let view = try graph.withTaskCancellation { $0 }
+                let hierarchy = view.contractionHierarchy(
+                    weight: .init { edge, _ in
+                        let cost = graph[edge]
+                        return Nonnegative(Toll(amount: cost, probe: cost == 3 ? probe : nil))
+                    },
+                    vertexRank: { $0 }
+                )
+                var route = freeLink ? [-1, 0, 1, -2] : [-1, 0, 1]
+                if backward { route.reverse() }
+                let start = route[0]
+                let end = route[route.count - 1]
+                probe.interruptAddition = true
+                #expect(hierarchy.shortestDistance(from: start, to: end)?.amount == 2)
+                #expect(hierarchy.shortestPath(from: start, to: end)?.vertices == route)
+                #expect(probe.additions == 0)
+                #expect(!Task.isCancelled)
+            }.value
         }
 
         @Test func ordinaryPreparationFinishesWhenShortcutPricingCancelsTheTask() async {
