@@ -7,6 +7,96 @@
             case hopcroftKarp, hungarian
         }
 
+        private final class Vertex: Hashable {
+            var cancelOnHash = false
+            var lateHashes = 0
+
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+
+            func hash(into hasher: inout Hasher) {
+                if Task.isCancelled {
+                    lateHashes += 1
+                } else if cancelOnHash {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        private struct InterruptingPartners: MutablePropertyMap {
+            var values: [Vertex: Vertex] = [:]
+            let shouldCancel: () -> Bool
+
+            subscript(vertex: Vertex) -> Vertex? {
+                get {
+                    let partner = values[vertex]
+                    if partner != nil && shouldCancel() { withUnsafeCurrentTask { $0?.cancel() } }
+                    return partner
+                }
+                set { values[vertex] = newValue }
+            }
+        }
+
+        @Test func cancelledLayerReadDoesNotHashTheReturnedPartner() async throws {
+            try await Task {
+                let a = Vertex()
+                let b = Vertex()
+                let x = Vertex()
+                let y = Vertex()
+                // The second phase follows x back to a to free it for b.
+                let graph = InlineGraph(edges: [(a, x), (a, y), (b, x)])
+                let jobs = try #require(graph.bipartiteView(partition: { $0 === a || $0 === b ? .left : .right }))
+                let view = try jobs.withTaskCancellation { $0 }
+                var rerouting = false
+                var partners = InterruptingPartners { rerouting }
+                let count = view.maximumMatching(
+                    storingPartnersIn: &partners,
+                    using: .hopcroftKarp().observing { event in
+                        if case .iterationStarted(2) = event { rerouting = true }
+                    }
+                )
+                #expect(Task.isCancelled && count == 0)
+                #expect(a.lateHashes == 0)
+            }.value
+        }
+
+        @Test(arguments: Method.allCases, [false, true])
+        func cancellationStopsResultIndexing(_ method: Method, duringHash: Bool) async throws {
+            try await Task {
+                let left = Vertex()
+                let right = Vertex()
+                let graph = InlineGraph(edges: [(left, right)])
+                let jobs = try #require(graph.bipartiteView(partition: { $0 === left ? .left : .right }))
+                let view = try jobs.withTaskCancellation { $0 }
+                func pathCompleted() {
+                    if duringHash {
+                        left.cancelOnHash = true
+                    } else {
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                }
+                let count: Int
+                switch method {
+                    case .hopcroftKarp:
+                        count =
+                            view.maximumMatching(
+                                using: .hopcroftKarp().observing { event in
+                                    if case .matchingUpdated = event { pathCompleted() }
+                                }
+                            ).matchingSize
+                    case .hungarian:
+                        count =
+                            view.maximumMatching(
+                                using: .hungarian(minimizing: .uniform(1)).observing { event in
+                                    if case .alternatingPathFound = event { pathCompleted() }
+                                }
+                            ).matchingSize
+                }
+                #expect(Task.isCancelled && count == 0)
+                #expect(left.lateHashes == 0 && right.lateHashes == 0)
+            }.value
+        }
+
         private struct Partners: MutablePropertyMap {
             var values: [Int: Int] = [:]
             let step: () -> Void

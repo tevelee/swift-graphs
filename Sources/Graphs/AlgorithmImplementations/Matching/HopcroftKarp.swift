@@ -100,10 +100,15 @@
         ) -> MatchingResult<Vertex, Edge> {
             var partners = SparsePropertyMap<Vertex, Vertex>()
             let result = solve(in: graph, partners: &partners, observation: observation)
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return .empty }
             var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
             pairs.reserveCapacity(result.size)
-            for (left, edge) in zip(result.left, result.edges) {
-                if let edge, let right = partners[left] { pairs.append((left, right, edge)) }
+            for i in result.edges.indices {
+                guard !cancellation.hasRunOut else { return .empty }
+                guard let edge = result.edges[i] else { continue }
+                let left = result.left[i]
+                if let right = partners[left] { pairs.append((left, right, edge)) }
             }
             return MatchingResult(pairs: pairs, left: result.left, in: graph)
         }
@@ -231,7 +236,8 @@
                             observation.receive(.edgeExamined(candidate.edge))
                             guard !cancellation.hasRunOut else { return false }
                         }
-                        if let partner = partners[candidate.right], let next = index[partner] {
+                        if let partner = partners[candidate.right] {
+                            guard !cancellation.hasRunOut, let next = index[partner] else { continue }
                             if depth[next] == .max {
                                 depth[next] = depth[i] + 1
                                 queue.append(next)
