@@ -53,19 +53,14 @@ final class LeftRightPlanarity {
     private var side: [Dart: Int] = [:]
     private var lowptEdge: [Dart: Dart] = [:]
     private var stackBottom: [Dart: Int] = [:]
-    private var orientedPairs: Set<Int> = []
 
     private var stack: [ConflictPair] = []
 
     private var decided = false
     private var planarResult = false
 
-    // Embedding (rotation system) state, built lazily on a planar graph.
-    private var embCW: [[Int: Int]] = []
-    private var embCCW: [[Int: Int]] = []
-    private var embFirst: [Int] = []
-    private var leftRef: [Int: Int] = [:]
-    private var rightRef: [Int: Int] = [:]
+    // Resolving sides consumes the reference chains and signs the depths once.
+    private var rotation: [[Int]]?
 
     init(n: Int, adj: [[Int]]) {
         self.n = n
@@ -73,10 +68,6 @@ final class LeftRightPlanarity {
         self.height = Array(repeating: -1, count: n)
         self.parentEdge = Array(repeating: nil, count: n)
         self.orientedAdj = Array(repeating: [], count: n)
-    }
-
-    private func pairKey(_ a: Int, _ b: Int) -> Int {
-        a < b ? a * n + b : b * n + a
     }
 
     /// Decides whether the graph is planar (orientation + testing). Cached.
@@ -122,8 +113,11 @@ final class LeftRightPlanarity {
     /// or `nil` if the graph is non-planar.
     func planarEmbedding() -> [[Int]]? {
         guard isPlanar() else { return nil }
-        buildEmbedding()
-        return (0 ..< n).map { rotation(of: $0) }
+        if roots.count == n { return adj }  // Every vertex is isolated.
+        if let rotation { return rotation }
+        let result = buildEmbedding()
+        rotation = result
+        return result
     }
 
     /// Visits everything joined to `root` depth-first, directs each edge the way it is first followed,
@@ -139,7 +133,10 @@ final class LeftRightPlanarity {
             }
             let w = adj[v][next[v]]
             next[v] += 1
-            guard orientedPairs.insert(pairKey(v, w)).inserted else { continue }
+            // In a simple undirected DFS, a visited neighbor is either the
+            // parent, an earlier ancestor, or a finished descendant. Only
+            // the edge back to an earlier ancestor still needs orientation.
+            if height[w] > height[v] || parentEdge[v]?.u == w { continue }
 
             let vw = Dart(v, w)
             orientedAdj[v].append(vw)
@@ -333,11 +330,7 @@ final class LeftRightPlanarity {
         return side[startE] ?? 1
     }
 
-    private func buildEmbedding() {
-        embCW = Array(repeating: [:], count: n)
-        embCCW = Array(repeating: [:], count: n)
-        embFirst = Array(repeating: -1, count: n)
-
+    private func buildEmbedding() -> [[Int]] {
         // Apply signs to nesting depths, then re-order each vertex's darts.
         for v in 0 ..< n {
             for ei in orientedAdj[v] {
@@ -348,23 +341,23 @@ final class LeftRightPlanarity {
             darts.sorted { nestingDepth[$0]! < nestingDepth[$1]! }
         }
 
-        // Seed each vertex's rotation with its outgoing half-edges in signed order.
-        for v in 0 ..< n {
-            var previous: Int?
-            for ei in orderedAdj[v] {
-                addHalfEdgeCW(v, ei.v, after: previous)
-                previous = ei.v
-            }
-        }
-
+        // Seed outgoing half-edges in signed order, then splice in the reverse darts.
+        let embedding = MutablePlanarRotation(rotation: orderedAdj.map { $0.map(\.v) })
         var next = Array(repeating: 0, count: n)
+        var anchors = Array(repeating: (left: Int?.none, right: Int?.none), count: n)
         for root in roots {
-            embed(from: root, next: &next)
+            embed(from: root, into: embedding, next: &next, anchors: &anchors)
         }
+        return (0 ..< n).map { embedding.neighborsCW($0) }
     }
 
     /// Adds the incoming half-edges of everything below `root`, depth-first in signed nesting order.
-    private func embed(from root: Int, next: inout [Int]) {
+    private func embed(
+        from root: Int,
+        into embedding: MutablePlanarRotation,
+        next: inout [Int],
+        anchors: inout [(left: Int?, right: Int?)]
+    ) {
         var path = [root]
         while let v = path.last {
             guard next[v] < orderedAdj[v].count else {
@@ -375,59 +368,17 @@ final class LeftRightPlanarity {
             next[v] += 1
             let w = ei.v
             if ei == parentEdge[w] {  // tree edge
-                addHalfEdgeFirst(w, v)
-                leftRef[v] = w
-                rightRef[v] = w
+                embedding.addHalfEdgeFirst(w, v)
+                anchors[v] = (w, w)
                 path.append(w)
             } else {  // back edge
                 if (side[ei] ?? 1) == 1 {
-                    addHalfEdgeCW(w, v, after: rightRef[w])
+                    embedding.addHalfEdgeCW(w, v, anchors[w].right)
                 } else {
-                    addHalfEdgeCCW(w, v, of: leftRef[w])
-                    leftRef[w] = v
+                    embedding.addHalfEdgeCCW(w, v, anchors[w].left)
+                    anchors[w].left = v
                 }
             }
         }
-    }
-
-    private func addHalfEdgeCW(_ v: Int, _ w: Int, after reference: Int?) {
-        guard let r = reference else {
-            embCW[v][w] = w
-            embCCW[v][w] = w
-            embFirst[v] = w
-            return
-        }
-        let cwReference = embCW[v][r]!
-        embCW[v][r] = w
-        embCW[v][w] = cwReference
-        embCCW[v][cwReference] = w
-        embCCW[v][w] = r
-    }
-
-    private func addHalfEdgeCCW(_ v: Int, _ w: Int, of reference: Int?) {
-        guard let r = reference else {
-            addHalfEdgeCW(v, w, after: nil)
-            return
-        }
-        addHalfEdgeCW(v, w, after: embCCW[v][r]!)
-        if r == embFirst[v] { embFirst[v] = w }
-    }
-
-    private func addHalfEdgeFirst(_ v: Int, _ w: Int) {
-        let reference: Int? = embFirst[v] != -1 ? embFirst[v] : nil
-        addHalfEdgeCCW(v, w, of: reference)
-    }
-
-    /// The clockwise rotation (ordered neighbor list) around vertex `v`.
-    private func rotation(of v: Int) -> [Int] {
-        guard embFirst[v] != -1 else { return [] }
-        var result: [Int] = []
-        let start = embFirst[v]
-        var current = start
-        repeat {
-            result.append(current)
-            current = embCW[v][current]!
-        } while current != start
-        return result
     }
 }
