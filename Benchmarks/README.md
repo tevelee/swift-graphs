@@ -232,6 +232,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
 | `IterativeDeepening.swift` | Depth-limited passes, replay and retained results | Iterative deepening DFS |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
+| `DepthFirstRows.swift` | DFS row examination and lazy search | Branching, dense and parallel rows, observation, policy and discovery limits |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `MinimumCut.swift`      | Global minimum cuts                 | Stoer–Wagner, phase observation         |
@@ -332,6 +333,32 @@ Ordinary and cancellable queries both run inside a task. No case requests
 cancellation. Compare the same mode and edge count across revisions to
 measure the cost of checking for interruption. Each sample verifies the
 distance and the expected observer count after timing.
+
+### Depth-first traversal and lazy search
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Traversal/DFS/rows/.*'
+```
+
+Compare wall time and allocations for the same case across revisions.
+The 8,191-vertex chain, complete binary tree and star have the same number
+of edges. They differ in how many rows remain open while DFS descends.
+The parallel chain repeats each edge eight times. The dense graph starts
+with a 300-vertex chain, then adds every ordered pair, including loops.
+Keeping each successor first makes the search descend the full chain.
+
+The eager cases check vertex order and the full sequence of examined
+edges after timing. On the chain, `postorder` reverses the vertices but
+keeps the edges in examination order. The `budget` case stops after 4,096
+discoveries and examines 4,095 edges. The `observed` and `policy` cases
+each check 8,190 calls.
+
+The lazy cases consume the same chain and dense inputs without retaining
+snapshots. `lazyCount` counts chain results. `lazyChain` and `lazyDense`
+sum vertex IDs so each result's current vertex is read. Check these
+separately because counting and reading results can have different costs.
+Graph setup and result validation are outside the timed region.
 
 ### Breadth-first search from two roots
 
