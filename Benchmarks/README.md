@@ -220,7 +220,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |

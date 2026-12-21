@@ -13,6 +13,15 @@
             #expect(cycle.destination == "X")
         }
 
+        @Test func longCycleOmitsTheEdgeEnteringItsFirstVertex() throws {
+            var arcs = (0 ..< 1_024).map { ($0, $0 + 1) }
+            arcs.append((1_024, 256))
+            let cycle = try #require(InlineGraph(edges: arcs).findCycle())
+            #expect(cycle.vertices == Array(256 ... 1_024) + [256])
+            #expect(cycle.edges.map(\.source) == Array(256 ... 1_024))
+            #expect(cycle.edges.map(\.destination) == Array(cycle.vertices.dropFirst()))
+        }
+
         @Test func aLoopIsACycleOfOneEdge() throws {
             let graph = InlineGraph(edges: [("a", "b"), ("b", "b")])
             let cycle = try #require(graph.findCycle())
