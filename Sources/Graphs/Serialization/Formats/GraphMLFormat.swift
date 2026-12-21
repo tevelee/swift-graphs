@@ -308,7 +308,6 @@
 
             if let error = delegate.error { throw error }
 
-            try validateVertexIDs(delegate.nodes.lazy.map(\.id))
             return delegate
         }
 
@@ -318,24 +317,15 @@
             addedVertex: (inout G, G.VertexDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in },
             addedEdge: (inout G, G.EdgeDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in }
         ) throws {
-            var idMap: [String: G.VertexDescriptor] = [:]
-            idMap.reserveCapacity(delegate.nodes.count)
-            for node in delegate.nodes {
-                let vertex = graph.addVertex()
-                idMap[node.id] = vertex
-                try addedVertex(&graph, vertex, node.values)
-            }
-            for edge in delegate.edges {
-                guard let source = idMap[edge.source] else {
-                    throw SerializationError.unknownVertexReference(edge.source)
-                }
-                guard let target = idMap[edge.target] else {
-                    throw SerializationError.unknownVertexReference(edge.target)
-                }
-                if let descriptor = graph.addEdge(from: source, to: target) {
-                    try addedEdge(&graph, descriptor, edge.values)
-                }
-            }
+            try appendGraph(
+                vertices: delegate.nodes,
+                edges: delegate.edges,
+                to: &graph,
+                vertexID: { $0.id },
+                endpoints: { ($0.source, $0.target) },
+                addedVertex: { try addedVertex(&$0, $1, $2.values) },
+                addedEdge: { try addedEdge(&$0, $1, $2.values) }
+            )
         }
     }
 
