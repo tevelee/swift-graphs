@@ -295,6 +295,61 @@
             #expect(graph.edges().map { graph[$0].distance } == [8])
         }
 
+        private enum FirstMark: VertexProperty, EdgeProperty, SerializableProperty {
+            static let defaultValue = 0
+            static let name = "mark"
+        }
+
+        private enum SecondMark: VertexProperty, EdgeProperty, SerializableProperty {
+            static let defaultValue: Int? = nil
+            static let name = "mark"
+        }
+
+        private let repeatedNames = """
+            <graphml>
+              <graph edgedefault="directed">
+                <node id="a"><data key="a">3</data><data key="z">7</data></node>
+                <node id="b"><data key="z">8</data></node>
+                <edge source="a" target="b"><data key="z">4</data></edge>
+              </graph>
+              <key id="z" for="node" attr.name="mark"/>
+              <key id="a" for="node" attr.name="mark"/>
+              <key id="a" for="edge" attr.name="mark"><default>9</default></key>
+              <key id="z" for="edge" attr.name="mark"/>
+            </graphml>
+            """
+
+        @Test func graphMLMatchesRepeatedNamesInDeclarationOrderPerDomain() throws {
+            var graph = AdjacencyList()
+            let marks: [any GraphProperty.Type] = [FirstMark.self, SecondMark.self]
+            try GraphFormatter().read(repeatedNames, using: .graphML(), into: &graph, vertexProperties: marks, edgeProperties: marks)
+            #expect(graph.vertices().map { graph[$0][FirstMark.self] } == [7, 8])
+            #expect(graph.vertices().map { graph[$0][SecondMark.self] } == [3, nil])
+            #expect(graph.edges().map { graph[$0][FirstMark.self] } == [9])
+            #expect(graph.edges().map { graph[$0][SecondMark.self] } == [4])
+        }
+
+        @Test func graphMLRejectsPartialMatchesBeforeAddingVertices() throws {
+            var graph = AdjacencyList()
+            let original = graph.addVertex()
+            try #require(throws: SerializationError.self) {
+                try GraphFormatter().read(repeatedNames, using: .graphML(), into: &graph, edgeProperties: [FirstMark.self])
+            }
+            #expect(Array(graph.vertices()) == [original])
+            try GraphFormatter().read(repeatedNames, using: .graphML(), into: &graph, vertexProperties: [City.self])
+            #expect(graph.vertexCount == 3)
+            #expect(graph.edgeCount == 1)
+        }
+
+        @Test func graphMLRejectsExcessMatchesBeforeAddingVertices() throws {
+            var graph = AdjacencyList()
+            let marks: [any GraphProperty.Type] = [FirstMark.self, SecondMark.self, FirstMark.self]
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(repeatedNames, using: .graphML(), into: &graph, vertexProperties: marks)
+            }
+            #expect(graph.vertexCount == 0)
+        }
+
         @Test func graphMLDefaultsAndLateKeysApply() throws {
             let text = """
                 <graphml>

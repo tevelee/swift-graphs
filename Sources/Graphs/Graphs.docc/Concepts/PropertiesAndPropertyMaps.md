@@ -765,6 +765,7 @@ try formatter.read(
 - A property is saved under its type name. Conform it to ``SerializableProperty`` to declare another `name`, which also keeps files readable after you rename the type.
 - GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.
 - GraphML and DOT leave out optional properties without a value.
+- GraphML matches node and edge keys separately. Prefer distinct property names within each group. If several keys share a name, pass all the matching properties in the order the file declares those keys, or omit that name. Asking for only some of them throws before any vertices are added.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
 
 ### Style a DOT export

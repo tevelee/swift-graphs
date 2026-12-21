@@ -1,5 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SERIALIZATION
     import Foundation
+    import OrderedCollections
     #if canImport(FoundationXML)
         import FoundationXML
     #endif
@@ -139,8 +140,8 @@
 
         /// Keys are stored per kind of element, because files can number node keys and edge keys separately.
         private var declaredKeys: Set<String> = []
-        var nodeKeys: [String: Key] = [:]
-        var edgeKeys: [String: Key] = [:]
+        var nodeKeys: OrderedDictionary<String, Key> = [:]
+        var edgeKeys: OrderedDictionary<String, Key> = [:]
 
         /// Only the immediate parent owns a data element. A node can also contain ports and nested graphs.
         private var openElements: [Element] = []
@@ -236,25 +237,52 @@
             }
         }
 
-        /// Resolve defaults after parsing, since key declarations can follow the graph.
-        func defaults(for keys: [String: Key]) -> [String: SerializedValue] {
-            keys.values.reduce(into: [:]) { result, key in
-                if let value = key.defaultValue { result[key.name] = .text(value) }
+        struct Field<Property> {
+            let property: Property
+            let id: String
+            let rawName: String?
+            let defaultValue: String?
+
+            func value(in values: Values) -> SerializedValue? {
+                let text = values[id] ?? rawName.flatMap { values[$0] } ?? defaultValue
+                return text.map(SerializedValue.text)
             }
         }
 
-        /// Keep explicit values separate so an override never copies the shared defaults.
-        func properties(_ values: Values, keys: [String: Key]) -> [String: SerializedValue] {
-            var properties: [String: SerializedValue] = [:]
-            // Some files use raw property names without key declarations.
-            for (id, value) in values {
-                if let key = keys[id] {
-                    properties[key.name] = .text(value)
-                } else if !declaredKeys.contains(id) {
-                    properties[id] = .text(value)
+        // Match after parsing so late declarations work. Repeated names follow
+        // declaration order, independent of data order and missing values.
+        func fields<Property>(
+            for types: [any GraphProperty.Type],
+            keys: OrderedDictionary<String, Key>,
+            select: (any GraphProperty.Type) -> Property?
+        ) throws -> [Field<Property>] {
+            guard !types.isEmpty else { return [] }
+            let declarations = Dictionary(grouping: keys, by: { $0.value.name })
+            var offsets: [String: Int] = [:]
+            var fields: [Field<Property>] = []
+            for type in types {
+                guard let property = select(type) else { continue }
+                let name = type.serializedName
+                guard let matches = declarations[name] else {
+                    // Some files use raw property names without key declarations.
+                    if !declaredKeys.contains(name) {
+                        fields.append(Field(property: property, id: name, rawName: nil, defaultValue: nil))
+                    }
+                    continue
                 }
+                let index = offsets[name, default: 0]
+                guard index < matches.count else {
+                    throw SerializationError.invalidFormat("Too many properties named '\(name)' for the declared GraphML keys")
+                }
+                if matches.count > 1 { offsets[name] = index + 1 }
+                let (id, key) = matches[index]
+                let rawName = matches.count == 1 && !declaredKeys.contains(name) ? name : nil
+                fields.append(Field(property: property, id: id, rawName: rawName, defaultValue: key.defaultValue))
             }
-            return properties
+            for (name, count) in offsets where declarations[name]?.count != count {
+                throw SerializationError.invalidFormat("Request all GraphML keys named '\(name)' in declaration order")
+            }
+            return fields
         }
     }
 
@@ -265,20 +293,12 @@
         /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
         /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            try read(data, into: &graph)
+            try add(parse(data, readsProperties: false), to: &graph)
         }
 
-        private typealias Properties = [String: SerializedValue]
-
-        /// Adds the vertices and edges in `data`, handing over the stored properties of each one after adding it.
-        private func read(
-            _ data: Data,
-            into graph: inout G,
-            addedVertex: ((inout G, G.VertexDescriptor, Properties, Properties) throws -> Void)? = nil,
-            addedEdge: ((inout G, G.EdgeDescriptor, Properties, Properties) throws -> Void)? = nil
-        ) throws {
+        private func parse(_ data: Data, readsProperties: Bool) throws -> GraphMLParserDelegate {
             let parser = XMLParser(data: data)
-            let delegate = GraphMLParserDelegate(readsProperties: addedVertex != nil || addedEdge != nil)
+            let delegate = GraphMLParserDelegate(readsProperties: readsProperties)
             parser.shouldProcessNamespaces = true
             parser.delegate = delegate
             guard parser.parse() else {
@@ -289,13 +309,20 @@
             if let error = delegate.error { throw error }
 
             try validateVertexIDs(delegate.nodes.lazy.map(\.id))
-            let nodeDefaults = addedVertex == nil ? [:] : delegate.defaults(for: delegate.nodeKeys)
-            let edgeDefaults = addedEdge == nil ? [:] : delegate.defaults(for: delegate.edgeKeys)
+            return delegate
+        }
+
+        private func add(
+            _ delegate: GraphMLParserDelegate,
+            to graph: inout G,
+            addedVertex: (inout G, G.VertexDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in },
+            addedEdge: (inout G, G.EdgeDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in }
+        ) throws {
             var idMap: [String: G.VertexDescriptor] = [:]
             for node in delegate.nodes {
                 let vertex = graph.addVertex()
                 idMap[node.id] = vertex
-                try addedVertex?(&graph, vertex, delegate.properties(node.values, keys: delegate.nodeKeys), nodeDefaults)
+                try addedVertex(&graph, vertex, node.values)
             }
             for edge in delegate.edges {
                 guard let source = idMap[edge.source] else {
@@ -305,7 +332,7 @@
                     throw SerializationError.unknownVertexReference(edge.target)
                 }
                 if let descriptor = graph.addEdge(from: source, to: target) {
-                    try addedEdge?(&graph, descriptor, delegate.properties(edge.values, keys: delegate.edgeKeys), edgeDefaults)
+                    try addedEdge(&graph, descriptor, edge.values)
                 }
             }
         }
@@ -317,6 +344,9 @@
         /// Besides the output of ``serialize(_:vertexProperties:edgeProperties:)`` this reads files from other tools, including
         /// the default values that their keys declare. A property is matched to a key by its `attr.name`.
         ///
+        /// If several keys in one domain share a name, request all of them in declaration order
+        /// or omit that name. A partial selection throws before adding vertices.
+        ///
         /// GraphML stores text, so a value is readable when its type is `LosslessStringConvertible` or is coded as its
         /// description, like `UUID`. Use ``JSONFormat`` for structured values.
         public func deserialize(
@@ -325,19 +355,22 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
-            try read(
-                data,
-                into: &graph,
-                addedVertex: vertexProperties.isEmpty
-                    ? nil
-                    : { graph, vertex, values, defaults in
-                        try graph[vertex].read(vertexProperties, from: values, defaults: defaults)
-                    },
-                addedEdge: edgeProperties.isEmpty
-                    ? nil
-                    : { graph, edge, values, defaults in
-                        try graph[edge].read(edgeProperties, from: values, defaults: defaults)
+            let document = try parse(data, readsProperties: !vertexProperties.isEmpty || !edgeProperties.isEmpty)
+            let nodes = try document.fields(for: vertexProperties, keys: document.nodeKeys) { $0 as? any VertexProperty.Type }
+            let edges = try document.fields(for: edgeProperties, keys: document.edgeKeys) { $0 as? any EdgeProperty.Type }
+            try add(
+                document,
+                to: &graph,
+                addedVertex: { graph, vertex, values in
+                    for field in nodes {
+                        if let value = field.value(in: values) { try graph[vertex].read(field.property, from: value) }
                     }
+                },
+                addedEdge: { graph, edge, values in
+                    for field in edges {
+                        if let value = field.value(in: values) { try graph[edge].read(field.property, from: value) }
+                    }
+                }
             )
         }
     }
