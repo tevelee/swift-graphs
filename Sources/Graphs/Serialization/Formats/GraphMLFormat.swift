@@ -343,6 +343,9 @@
     }
 
     extension GraphMLFormat: PropertySerializationFormat where G: PropertyGraph, G: IncidenceGraph {
+        /// Writes a separate key for each requested property, even when names coincide.
+        /// For round trips, choose distinct names within each domain because the reader
+        /// matches properties by name.
         public func serialize(
             _ graph: G,
             vertexProperties: [any GraphProperty.Type],
@@ -360,15 +363,11 @@
 
             // Keys come before the graph, as the GraphML schema requires.
             // GraphML key ids are unique in a document, so edge keys continue after the vertex keys.
-            let vertexPropertyKeys = generatePropertyKeys(for: vertexProperties, startingAt: 0)
-            let edgePropertyKeys = generatePropertyKeys(for: edgeProperties, startingAt: vertexProperties.count)
-
-            for (keyId, name) in vertexPropertyKeys {
-                xml.append("  <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
+            let vertexKeys = try appendKeys(vertexProperties, domain: "node", startingAt: 0, to: &xml) {
+                $0 as? any VertexProperty.Type
             }
-
-            for (keyId, name) in edgePropertyKeys {
-                xml.append("  <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
+            let edgeKeys = try appendKeys(edgeProperties, domain: "edge", startingAt: vertexProperties.count, to: &xml) {
+                $0 as? any EdgeProperty.Type
             }
 
             let edgeDefaultValue = directed ? "directed" : "undirected"
@@ -378,14 +377,10 @@
             for vertex in graph.vertices() {
                 let id = try Self.escaped(vertex.serializedIdentifier, inAttribute: true)
                 xml.append("    <node id=\"\(id)\">\n")
-                let props = extractVertexProperties(
-                    from: graph,
-                    vertex: vertex,
-                    propertyTypes: vertexProperties
-                )
-                for (keyId, name) in vertexPropertyKeys {
-                    if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped(value, inAttribute: false))</data>\n")
+                if !vertexKeys.isEmpty {
+                    let properties = graph[vertex]
+                    for (id, property) in vertexKeys {
+                        try appendData(properties[property], key: id, to: &xml)
                     }
                 }
                 xml.append("    </node>\n")
@@ -402,14 +397,10 @@
                 let sourceId = try Self.escaped(source.serializedIdentifier, inAttribute: true)
                 let targetId = try Self.escaped(destination.serializedIdentifier, inAttribute: true)
                 xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\">\n")
-                let props = extractEdgeProperties(
-                    from: graph,
-                    edge: edge,
-                    propertyTypes: edgeProperties
-                )
-                for (keyId, name) in edgePropertyKeys {
-                    if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped(value, inAttribute: false))</data>\n")
+                if !edgeKeys.isEmpty {
+                    let properties = graph[edge]
+                    for (id, property) in edgeKeys {
+                        try appendData(properties[property], key: id, to: &xml)
                     }
                 }
                 xml.append("    </edge>\n")
@@ -424,56 +415,28 @@
             return data
         }
 
-        private func generatePropertyKeys(
-            for propertyTypes: [any GraphProperty.Type],
-            startingAt firstIndex: Int
-        ) -> [(key: String, value: String)] {
-            var keys: [(String, String)] = []
-            for (index, propertyType) in propertyTypes.enumerated() {
-                let name = propertyType.serializedName
-                keys.append(("d\(firstIndex + index)", name))
+        // Keep declaration order and numbering even for properties outside the domain.
+        private func appendKeys<Property>(
+            _ types: [any GraphProperty.Type],
+            domain: String,
+            startingAt firstIndex: Int,
+            to xml: inout String,
+            select: (any GraphProperty.Type) -> Property?
+        ) throws -> [(String, Property)] {
+            var keys: [(String, Property)] = []
+            for (index, type) in types.enumerated() {
+                let id = "d\(firstIndex + index)"
+                let name = try Self.escaped(type.serializedName, inAttribute: true)
+                xml.append("  <key id=\"\(id)\" for=\"\(domain)\" attr.name=\"\(name)\" attr.type=\"string\"/>\n")
+                if let property = select(type) { keys.append((id, property)) }
             }
             return keys
         }
 
-        private func extractVertexProperties(
-            from graph: G,
-            vertex: G.VertexDescriptor,
-            propertyTypes: [any GraphProperty.Type]
-        ) -> [String: String] {
-            guard !propertyTypes.isEmpty else { return [:] }
-
-            var result: [String: String] = [:]
-            let props = graph[vertex]
-
-            for propertyType in propertyTypes {
-                let name = propertyType.serializedName
-                if let prop = propertyType as? any VertexProperty.Type {
-                    result[name] = serializedText(of: props[prop])
-                }
+        private func appendData(_ value: Any, key: String, to xml: inout String) throws {
+            if let text = serializedText(of: value) {
+                xml.append("      <data key=\"\(key)\">\(try Self.escaped(text, inAttribute: false))</data>\n")
             }
-
-            return result
-        }
-
-        private func extractEdgeProperties(
-            from graph: G,
-            edge: G.EdgeDescriptor,
-            propertyTypes: [any GraphProperty.Type]
-        ) -> [String: String] {
-            guard !propertyTypes.isEmpty else { return [:] }
-
-            var result: [String: String] = [:]
-            let props = graph[edge]
-
-            for propertyType in propertyTypes {
-                let name = propertyType.serializedName
-                if let prop = propertyType as? any EdgeProperty.Type {
-                    result[name] = serializedText(of: props[prop])
-                }
-            }
-
-            return result
         }
     }
 #endif
