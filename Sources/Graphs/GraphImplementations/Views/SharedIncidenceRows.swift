@@ -375,13 +375,17 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
         }
     }
 
-    @usableFromInline let storage: Storage
+    @usableFromInline let storage: ManagedBuffer<Header, Vertex?>
 
     @inlinable init(_ row: [Edge]) {
         let capacity = row.count <= Self.inlineLimit ? row.count : 0
-        // ManagedBuffer.create allocates an instance of the receiving subclass.
-        let buffer = Storage.create(minimumCapacity: capacity) { _ in Header(row) }
-        storage = unsafeDowncast(buffer, to: Storage.self)
+        // A heap-backed prefix has no tail elements, and Int? needs no
+        // destruction. Only other inline prefixes need the custom deinit.
+        if capacity == 0 || Vertex.self == Int.self {
+            storage = ManagedBuffer<Header, Vertex?>.create(minimumCapacity: capacity) { _ in Header(row) }
+        } else {
+            storage = Storage.create(minimumCapacity: capacity) { _ in Header(row) }
+        }
     }
 
     // Limit both slot count and bytes reserved on the first query. Larger
