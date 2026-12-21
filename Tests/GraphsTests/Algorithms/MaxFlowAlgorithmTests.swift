@@ -6,298 +6,103 @@
 
         // MARK: - Core Behavior
 
-        @Test(arguments: [false, true])
-        func cancellationRespectsOriginalEdgeIdentity(includeOppositeEdges: Bool) {
+        typealias Vertex = AdjacencyList.VertexDescriptor
+        typealias Arc = (from: Int, to: Int, capacity: Double)
+
+        // Vertices 0 and 1 are the source and sink. Capacities are exactly representable.
+        enum Network: CaseIterable {
+            case simple, layered, uniqueCut, disconnected, singleEdge, zeroCapacity, fractionalParallel
+            case rerouting, oppositeEdges
+
+            var fixture: (arcs: [Arc], expected: Double) {
+                switch self {
+                    case .simple:
+                        ([(0, 2, 10), (0, 3, 5), (2, 1, 8), (3, 1, 3), (2, 3, 2)], 11)
+                    case .layered:
+                        ([(0, 2, 10), (0, 3, 5), (2, 4, 8), (2, 5, 2), (3, 5, 3), (4, 1, 6), (5, 1, 4)], 10)
+                    case .uniqueCut:
+                        ([(0, 2, 10), (0, 3, 5), (2, 1, 8), (3, 1, 3)], 11)
+                    case .disconnected: ([(0, 2, 10)], 0)
+                    case .singleEdge: ([(0, 1, 5)], 5)
+                    case .zeroCapacity: ([(0, 1, 0)], 0)
+                    case .fractionalParallel: ([(0, 2, 0.25), (0, 2, 0.5), (2, 1, 1)], 0.75)
+                    case .rerouting, .oppositeEdges:
+                        // The first shortest path uses 2→4. Reaching flow two requires undoing it.
+                        (
+                            [(0, 2, 1), (0, 3, 1), (2, 4, 1), (2, 5, 1), (3, 4, 1), (4, 1, 1), (5, 1, 1)]
+                                + (self == .oppositeEdges ? [(4, 2, 0), (4, 2, 0)] : []), 2
+                        )
+                }
+            }
+        }
+
+        @Test(arguments: Network.allCases)
+        func maximumFlowMatchesCut(_ network: Network) {
+            let (arcs, expected) = network.fixture
+            var graph = AdjacencyList()
+            let last = arcs.reduce(1) { max($0, $1.from, $1.to) }
+            let vertices = (0 ... last).map { _ in graph.addVertex() }
+            for arc in arcs {
+                graph.addEdge(from: vertices[arc.from], to: vertices[arc.to]) { $0.weight = arc.capacity }
+            }
+            check(graph, from: vertices[0], to: vertices[1], expected: expected)
+        }
+
+        @Test func gridBottlenecks() {
             var graph = AdjacencyList()
             let source = graph.addVertex()
             let sink = graph.addVertex()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-            let x = graph.addVertex()
-            let y = graph.addVertex()
-            // The first shortest path uses a→x. Reaching flow two requires undoing it.
-            for (from, to) in [(source, a), (source, b), (a, x), (a, y), (b, x), (x, sink), (y, sink)] {
-                graph.addEdge(from: from, to: to) { $0.weight = 1 }
-            }
-            if includeOppositeEdges {
-                for _ in 0 ..< 2 { graph.addEdge(from: x, to: a) { $0.weight = 0 } }
-            }
-            let capacity = CostDefinition<AdjacencyList, Double>.property(\.weight)
-            for result in [
-                graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: capacity)),
-                graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity)),
-                graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: capacity)),
-            ] {
-                #expect(result.flowValue == 2)
-                #expect(result.minCutEdges.reduce(0.0) { $0 + graph[$1].weight } == 2)
-                verifyFlowConservation(graph: graph, result: result, source: source, sink: sink)
-                for edge in graph.edges() {
-                    let flow = result.flow(through: edge)
-                    #expect(flow >= 0 && flow <= graph[edge].weight)
-                    #expect(result.residualCapacity(of: edge) == graph[edge].weight - flow)
-                }
-            }
-        }
-
-        @Test func simpleFlowNetwork() {
-            var graph = AdjacencyList()
-
-            // Add vertices
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let v1 = graph.addVertex { $0.label = "v1" }
-            let v2 = graph.addVertex { $0.label = "v2" }
-
-            // Add edges with capacities (using weight property)
-            graph.addEdge(from: s, to: v1) { $0.weight = 10.0 }
-            graph.addEdge(from: s, to: v2) { $0.weight = 5.0 }
-            graph.addEdge(from: v1, to: t) { $0.weight = 8.0 }
-            graph.addEdge(from: v2, to: t) { $0.weight = 3.0 }
-            graph.addEdge(from: v1, to: v2) { $0.weight = 2.0 }
-
-            // Test Ford-Fulkerson
-            let fordFulkersonResult = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .fordFulkerson(capacity: .property(\.weight))
-            )
-
-            #expect(fordFulkersonResult.flowValue == 11.0)
-
-            // Test Edmonds-Karp
-            let edmondsKarpResult = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .edmondsKarp(capacity: .property(\.weight))
-            )
-
-            #expect(edmondsKarpResult.flowValue == 11.0)
-
-            // Test Dinic
-            let dinicResult = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .dinic(capacity: .property(\.weight))
-            )
-
-            #expect(dinicResult.flowValue == 11.0)
-        }
-
-        @Test func complexFlowNetwork() {
-            var graph = AdjacencyList()
-
-            // Add vertices
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-            let c = graph.addVertex { $0.label = "c" }
-            let d = graph.addVertex { $0.label = "d" }
-
-            // Add edges with capacities (using weight property)
-            graph.addEdge(from: s, to: a) { $0.weight = 10.0 }
-            graph.addEdge(from: s, to: b) { $0.weight = 5.0 }
-            graph.addEdge(from: a, to: c) { $0.weight = 8.0 }
-            graph.addEdge(from: a, to: d) { $0.weight = 2.0 }
-            graph.addEdge(from: b, to: d) { $0.weight = 3.0 }
-            graph.addEdge(from: c, to: t) { $0.weight = 6.0 }
-            graph.addEdge(from: d, to: t) { $0.weight = 4.0 }
-
-            // Test Ford-Fulkerson
-            let fordFulkersonResult = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .fordFulkerson(capacity: .property(\.weight))
-            )
-
-            // Expected maximum flow is 10
-            #expect(fordFulkersonResult.flowValue == 10.0)
-
-            // Test Edmonds-Karp
-            let edmondsKarpResult = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .edmondsKarp(capacity: .property(\.weight))
-            )
-
-            #expect(edmondsKarpResult.flowValue == 10.0)
-
-            // Test Dinic
-            let dinicResult = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .dinic(capacity: .property(\.weight))
-            )
-
-            #expect(dinicResult.flowValue == 10.0)
-        }
-
-        @Test func minimumCut() {
-            var graph = AdjacencyList()
-
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let a = graph.addVertex { $0.label = "a" }
-            let b = graph.addVertex { $0.label = "b" }
-
-            // Add edges with capacities (using weight property)
-            graph.addEdge(from: s, to: a) { $0.weight = 10.0 }
-            graph.addEdge(from: s, to: b) { $0.weight = 5.0 }
-            graph.addEdge(from: a, to: t) { $0.weight = 8.0 }
-            graph.addEdge(from: b, to: t) { $0.weight = 3.0 }
-
-            let result = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .fordFulkerson(capacity: .property(\.weight))
-            )
-
-            // Verify minimum cut
-            #expect(result.minCutEdges.count == 2)
-            #expect(result.sourceSideVertices.contains(s))
-            #expect(result.sourceSideVertices.contains(a))
-            #expect(result.sinkSideVertices.contains(t))
-            // Note: The actual minimum cut may vary depending on the algorithm implementation
-        }
-
-        @Test func noPathFromSourceToSink() {
-            var graph = AdjacencyList()
-
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-            let isolated = graph.addVertex { $0.label = "isolated" }
-
-            // Add edge that doesn't connect s to t
-            graph.addEdge(from: s, to: isolated) { $0.weight = 10.0 }
-
-            let result = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .fordFulkerson(capacity: .property(\.weight))
-            )
-
-            #expect(result.flowValue == 0.0)
-        }
-
-        @Test func singleEdge() {
-            var graph = AdjacencyList()
-
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-
-            graph.addEdge(from: s, to: t) { $0.weight = 5.0 }
-
-            let result = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .fordFulkerson(capacity: .property(\.weight))
-            )
-
-            #expect(result.flowValue == 5.0)
-        }
-
-        @Test func zeroCapacityEdges() {
-            var graph = AdjacencyList()
-
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-
-            graph.addEdge(from: s, to: t) { $0.weight = 0.0 }
-
-            let result = graph.maximumFlow(
-                from: s,
-                to: t,
-                using: .fordFulkerson(capacity: .property(\.weight))
-            )
-
-            #expect(result.flowValue == 0.0)
-        }
-
-        @Test func performanceOnLargeGraph() {
-            let graph = createLargeFlowNetwork()
-
-            // Test performance with Dinic (most efficient)
-            let vertices = Array(graph.vertices())
-            let result = graph.maximumFlow(
-                from: vertices.first!,
-                to: vertices.last!,
-                using: .dinic(capacity: .property(\.weight))
-            )
-            #expect(result.flowValue > 0.0)
-        }
-
-        // MARK: - Helpers
-
-        private func verifyFlowConservation<G: IncidenceGraph & BidirectionalGraph & VertexListGraph>(
-            graph: G,
-            result: MaxFlowResult<G.VertexDescriptor, G.EdgeDescriptor, Double>,
-            source: G.VertexDescriptor,
-            sink: G.VertexDescriptor
-        ) where G.VertexDescriptor: Equatable {
-            // Check flow conservation at each vertex (except source and sink)
-            for vertex in graph.vertices() {
-                if vertex == source || vertex == sink { continue }
-
-                var incomingFlow: Double = 0.0
-                var outgoingFlow: Double = 0.0
-
-                // Calculate incoming flow
-                for edge in graph.incomingEdges(of: vertex) {
-                    incomingFlow += result.flow(through: edge)
-                }
-
-                // Calculate outgoing flow
-                for edge in graph.outgoingEdges(of: vertex) {
-                    outgoingFlow += result.flow(through: edge)
-                }
-
-                #expect(incomingFlow == outgoingFlow)
-            }
-        }
-
-        private func createLargeFlowNetwork() -> AdjacencyList {
-            var graph = AdjacencyList()
-
-            let s = graph.addVertex { $0.label = "s" }
-            let t = graph.addVertex { $0.label = "t" }
-
-            // Create a grid-like flow network
             let size = 10
-            var vertices: [[AdjacencyList.VertexDescriptor]] = []
-
-            for i in 0 ..< size {
-                var row: [AdjacencyList.VertexDescriptor] = []
-                for j in 0 ..< size {
-                    let vertex = graph.addVertex { $0.label = "v\(i)_\(j)" }
-                    row.append(vertex)
-                }
-                vertices.append(row)
-            }
-
-            // Connect source to first row
-            for j in 0 ..< size {
-                graph.addEdge(from: s, to: vertices[0][j]) { $0.weight = Double.random(in: 1 ... 10) }
-            }
-
-            // Connect last row to sink
-            for j in 0 ..< size {
-                graph.addEdge(from: vertices[size - 1][j], to: t) { $0.weight = Double.random(in: 1 ... 10) }
-            }
-
-            // Connect grid vertices
-            for i in 0 ..< size - 1 {
-                for j in 0 ..< size {
-                    // Downward edges
-                    graph.addEdge(from: vertices[i][j], to: vertices[i + 1][j]) { $0.weight = Double.random(in: 1 ... 5) }
-
-                    // Rightward edges (if not last column)
-                    if j < size - 1 {
-                        graph.addEdge(from: vertices[i][j], to: vertices[i][j + 1]) { $0.weight = Double.random(in: 1 ... 5) }
+            let rows = (0 ..< size).map { _ in (0 ..< size).map { _ in graph.addVertex() } }
+            for column in 0 ..< size {
+                graph.addEdge(from: source, to: rows[0][column]) { $0.weight = 10 }
+                graph.addEdge(from: rows[size - 1][column], to: sink) { $0.weight = 10 }
+                for row in 0 ..< size - 1 {
+                    graph.addEdge(from: rows[row][column], to: rows[row + 1][column]) {
+                        $0.weight = row == 4 ? Double(column % 5 + 1) : 5
+                    }
+                    if column + 1 < size {
+                        graph.addEdge(from: rows[row][column], to: rows[row][column + 1]) { $0.weight = 1 }
                     }
                 }
             }
+            // Each column carries its own share of the middle cut, twice the sum of 1...5.
+            check(graph, from: source, to: sink, expected: 30)
+            // The final corner has one incoming edge, and its column carries five units.
+            check(graph, from: source, to: rows[size - 1][size - 1], expected: 5)
+        }
 
-            return graph
+        private func check(_ graph: AdjacencyList, from source: Vertex, to sink: Vertex, expected: Double) {
+            let capacity = CostDefinition<AdjacencyList, Double>.property(\.weight)
+            for (name, result) in [
+                ("Dinic", graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: capacity))),
+                ("Edmonds-Karp", graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))),
+                ("Ford-Fulkerson", graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: capacity))),
+            ] {
+                #expect(result.flowValue == expected, "\(name)")
+                let left = result.sourceSideVertices
+                let right = result.sinkSideVertices
+                #expect(left.contains(source) && right.contains(sink), "\(name)")
+                #expect(left.isDisjoint(with: right) && left.union(right) == Set(graph.vertices()), "\(name)")
+                var cut: [AdjacencyList.EdgeDescriptor] = []
+                var balance: [Vertex: Double] = [:]
+                for edge in graph.edges() {
+                    let from = graph.source(of: edge)!
+                    let to = graph.destination(of: edge)!
+                    if left.contains(from) && right.contains(to) { cut.append(edge) }
+                    let flow = result.flow(through: edge)
+                    balance[from, default: 0] += flow
+                    balance[to, default: 0] -= flow
+                    #expect(flow >= 0 && flow <= graph[edge].weight, "\(name)")
+                    #expect(result.residualCapacity(of: edge) == graph[edge].weight - flow, "\(name)")
+                }
+                #expect(Set(result.minCutEdges) == Set(cut) && result.minCutEdges.count == cut.count, "\(name)")
+                #expect(cut.reduce(0.0) { $0 + graph[$1].weight } == expected, "\(name)")
+                for vertex in graph.vertices() {
+                    let net = vertex == source ? expected : (vertex == sink ? -expected : 0)
+                    #expect(balance[vertex, default: 0] == net, "\(name)")
+                }
+            }
         }
     }
 
@@ -327,7 +132,6 @@
 
             #expect(result.flowValue == 3.0, "max flow is constrained by the 3-capacity bottleneck a→t")
 
-            // flow(through:) — already covered by verifyFlowConservation; verify here explicitly
             #expect(result.flow(through: sa) == 3.0, "flow through s→a equals the max flow")
             #expect(result.flow(through: at) == 3.0, "flow through a→t equals the max flow")
 
