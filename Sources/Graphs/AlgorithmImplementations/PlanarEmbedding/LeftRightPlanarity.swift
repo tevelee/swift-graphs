@@ -101,9 +101,11 @@ final class LeftRightPlanarity {
 
         // Phase 2 - testing.
         next = Array(repeating: 0, count: n)
-        for root in roots where !test(from: root, next: &next) {
-            planarResult = false
-            return false
+        for root in roots {
+            guard test(from: root, next: &next) else {
+                planarResult = false
+                return false
+            }
         }
         planarResult = true
         return true
