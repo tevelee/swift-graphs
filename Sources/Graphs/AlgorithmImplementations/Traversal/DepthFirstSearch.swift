@@ -275,12 +275,13 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             case finished(Vertex)
         }
 
-        /// A finished depth never exceeds the limit, so only candidates below it can reopen a vertex.
+        /// Only candidates shallower than a depth already reached can reopen a vertex.
         @usableFromInline
         struct DepthBound {
             @usableFromInline var limit: UInt
             @usableFromInline var depths = SparsePropertyMap<Vertex, UInt>()
             @usableFromInline var encounteredCutoff = false
+            @usableFromInline var deepestRecorded: UInt = 0
 
             @inlinable
             init(_ limit: UInt, rows: SearchRows<Graph>? = .forReopening()) {
@@ -288,8 +289,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 self.rows = rows
             }
 
-            // Only a bounded pass over potentially single-pass input needs
-            // replay cursors. Keep ordinary DFS frames the same size.
+            // Only a bounded pass over potentially single-pass input needs replay cursors.
             @usableFromInline let rows: SearchRows<Graph>?
             @usableFromInline var cursors: [SearchRows<Graph>.Edges] = []
         }
@@ -342,8 +342,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             // Vertex hashing and equality can run caller code during a map access.
             visits[vertex] = .active
             guard !cancellation.hasRunOut else { return nil }
-            // The root stays active. No other vertex can improve on depth one.
-            if let limit = depthBound?.limit, limit > 1 {
+            // Once a deeper vertex exists, even a depth-one visit may update it.
+            if let deepestRecorded = depthBound?.deepestRecorded, depth > 1 || deepestRecorded > 1 {
+                depthBound?.deepestRecorded = Swift.max(deepestRecorded, depth)
                 depthBound?.depths[vertex] = depth
                 guard !cancellation.hasRunOut else { return nil }
             }
@@ -489,7 +490,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
-                        let previousDepth = UInt(stack.count) < (depthBound?.limit ?? 0) ? depthBound?.depths[destination] : nil
+                        let previousDepth = UInt(stack.count) < (depthBound?.deepestRecorded ?? 0) ? depthBound?.depths[destination] : nil
                         guard !cancellation.hasRunOut else { return nil }
                         if let previousDepth, UInt(stack.count) < previousDepth {
                             guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
