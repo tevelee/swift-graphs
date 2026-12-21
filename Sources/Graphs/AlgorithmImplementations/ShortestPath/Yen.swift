@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
+
     /// Yen's algorithm for finding K shortest paths between two vertices.
     ///
     /// Yen's algorithm finds the K shortest paths between a source and destination vertex
@@ -165,7 +167,7 @@
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
             @usableFromInline let rows = SearchRows<Graph>.forReopening()
             @usableFromInline var result: [Path<Vertex, Edge>] = []
-            @usableFromInline var candidates = PriorityQueue<PriorityItem>()
+            @usableFromInline var candidates = Heap<PriorityItem>()
             @usableFromInline var seen: Set<[Edge]> = []
 
             @inlinable init() {}
@@ -218,7 +220,7 @@
                     let path = Path(from: source, following: steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
                         let cost = match.distance(to: destination)
-                        ranking.candidates.enqueue(.init(path: path, cost: cost))
+                        ranking.candidates.insert(.init(path: path, cost: cost))
                         observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
                     }
                 }
@@ -232,7 +234,7 @@
                 matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
             }
 
-            guard !ranking.cancellation.hasRunOut, let next = ranking.candidates.dequeue() else { return nil }
+            guard !ranking.cancellation.hasRunOut, let next = ranking.candidates.popMin() else { return nil }
             observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))
             guard !ranking.cancellation.hasRunOut else { return nil }
             ranking.result.append(next.path)

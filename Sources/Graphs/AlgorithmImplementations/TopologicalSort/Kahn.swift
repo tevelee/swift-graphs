@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    import HeapModule
+
     extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Kahn's ready queue is the result in FIFO order. Route queries already know
         /// the in-degrees and can supply successors without reading the graph again.
@@ -251,10 +253,10 @@
             mutating func prioritized(by precedes: @escaping (Vertex, Vertex) -> Bool) -> TopologicalSortResult<Vertex> {
                 var levels = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
                 let cancellation = self.cancellation
-                var ready = PriorityQueue<Ready>()
+                var ready = Heap<Ready>()
                 var position = 0
                 func enqueue(_ vertex: Vertex) {
-                    ready.enqueue(Ready(vertex: vertex, position: position, cancellation: cancellation, precedes: precedes))
+                    ready.insert(Ready(vertex: vertex, position: position, cancellation: cancellation, precedes: precedes))
                     position += 1
                 }
                 for vertex in order {
@@ -262,7 +264,7 @@
                     enqueue(vertex)
                 }
                 order.removeAll(keepingCapacity: true)
-                while !cancellation.hasRunOut, let item = ready.dequeue(), !cancellation.hasRunOut {
+                while !cancellation.hasRunOut, let item = ready.popMin(), !cancellation.hasRunOut {
                     let vertex = item.vertex
                     order.append(vertex)
                     let nextLevel = levels[vertex] + 1

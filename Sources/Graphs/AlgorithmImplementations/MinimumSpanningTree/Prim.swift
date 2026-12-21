@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import HeapModule
+
     /// Prim's algorithm for finding minimum spanning trees.
     ///
     /// This algorithm finds the MST by starting from a vertex and greedily adding
@@ -109,7 +111,7 @@
             @usableFromInline var vertexCount: Int?
             @usableFromInline enum State { case queued, selected }
             @usableFromInline var state: [Vertex: State] = [:]
-            @usableFromInline var queue = PriorityQueue<PriorityItem>()
+            @usableFromInline var queue = Heap<PriorityItem>()
             @usableFromInline var vertices: [Vertex] = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
             @usableFromInline var pending: Vertex?
@@ -193,14 +195,14 @@
                             guard !cancellation.hasRunOut else { return nil }
                             let weight = edgeWeight.costToExplore(edge, graph)
                             guard !cancellation.hasRunOut else { return nil }
-                            queue.enqueue(PriorityItem(weight: weight, edge: edge, destination: destination, tieBreak: tieBreak))
+                            queue.insert(PriorityItem(weight: weight, edge: edge, destination: destination, tieBreak: tieBreak))
                         }
                     }
                     guard !cancellation.hasRunOut, vertices.count != vertexCount else { return nil }
                     // On a sequence of unknown length the last accepted vertex can
                     // leave a heap of obsolete edges, particularly on dense graphs.
-                    if vertexCount == nil && state.count == vertices.count && !queue.isEmpty { queue = PriorityQueue() }
-                    if let item = queue.dequeue() {
+                    if vertexCount == nil && state.count == vertices.count && !queue.isEmpty { queue = Heap() }
+                    if let item = queue.popMin() {
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.edgeExamined(item.edge))
                         guard !cancellation.hasRunOut else { return nil }

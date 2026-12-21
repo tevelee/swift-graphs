@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import HeapModule
     import OrderedCollections
 
     /// Smallest Last Vertex Ordering algorithm.
@@ -82,16 +83,16 @@
             let vertices = OrderedSet(graph.vertices())
             guard !cancellation.hasRunOut else { return [] }
             var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
-            var queue = PriorityQueue<VertexPriority>()
+            var queue = Heap<VertexPriority>()
             var ordering: [Graph.VertexDescriptor] = []
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return [] }
                 let degree = graph.degree(of: vertex, isUndirected: isUndirected, cancellation: cancellation)
                 degrees[index] = degree
-                queue.enqueue(.init(index: index, degree: degree))
+                queue.insert(.init(index: index, degree: degree))
             }
 
-            while ordering.count < vertices.count, !cancellation.hasRunOut, let entry = queue.dequeue() {
+            while ordering.count < vertices.count, !cancellation.hasRunOut, let entry = queue.popMin() {
                 guard let minDegree = degrees[entry.index] else { continue }
                 let vertexToRemove = vertices[entry.index]
                 observation?.receive(.vertexExamined(vertexToRemove))
@@ -105,7 +106,7 @@
                     guard !cancellation.hasRunOut, let index = vertices.firstIndex(of: neighbor), let oldDegree = degrees[index] else { return }
                     let newDegree = oldDegree - 1
                     degrees[index] = newDegree
-                    queue.enqueue(.init(index: index, degree: newDegree))
+                    queue.insert(.init(index: index, degree: newDegree))
                     observation?.receive(.degreeUpdated(vertex: neighbor, oldDegree: oldDegree, newDegree: newDegree))
                 }
                 for neighbor in graph.successors(of: vertexToRemove) {

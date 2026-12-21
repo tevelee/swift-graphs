@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
+
     /// An A* search algorithm implementation.
     ///
     /// A* is an informed search algorithm that uses a heuristic function to estimate
@@ -197,7 +199,7 @@
             @usableFromInline
             let rows = SearchRows<Graph>.forReopening()
             @usableFromInline
-            var queue = PriorityQueue<PriorityItem>()
+            var queue = Heap<PriorityItem>()
             @usableFromInline
             var openPriorities: [Vertex: FScore] = [:]
 
@@ -233,7 +235,7 @@
                 let priority = calculateTotalCost(cost, estimate)
                 guard !configuration.cancellation.hasRunOut else { return }
                 openPriorities[vertex] = priority
-                queue.enqueue(.init(vertex: vertex, totalCost: priority))
+                queue.insert(.init(vertex: vertex, totalCost: priority))
             }
 
             @inlinable
@@ -267,7 +269,7 @@
             mutating func extract() -> Vertex? {
                 guard configuration.expansions.take() else { return nil }
                 let cancellation = configuration.cancellation
-                while !cancellation.hasRunOut, let popped = queue.dequeue() {
+                while !cancellation.hasRunOut, let popped = queue.popMin() {
                     // Closed vertices and superseded offers have no matching priority.
                     guard let index = openPriorities.index(forKey: popped.vertex),
                         openPriorities[index].value == popped.totalCost

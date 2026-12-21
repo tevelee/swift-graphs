@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import HeapModule
+
     /// Finds a maximum matching of a bipartite graph with the least total cost, which solves the assignment problem.
     ///
     /// The matching has as many pairs as possible, and no other matching of that size costs less. A pair that raises the
@@ -211,7 +213,7 @@
         /// The path ends at a free right vertex. If there is none, the path ends at the left vertex that is cheapest to
         /// leave without a partner, which can be the added one.
         mutating func match(_ root: Int, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
-            var queue = PriorityQueue<QueueItem>()
+            var queue = Heap<QueueItem>()
             var touched: [Int] = []
             var finished: [Int] = []
             var goal = (distance: Price(unmatched: 1, cost: .zero), end: Goal.dropped(left: root))
@@ -233,13 +235,13 @@
                     if partner[candidate.right] == nil {
                         goal = (distance, .free(right: candidate.right))
                     } else {
-                        queue.enqueue(QueueItem(distance: distance, right: candidate.right))
+                        queue.insert(QueueItem(distance: distance, right: candidate.right))
                     }
                 }
             }
 
             expand(root, offset: .zero)
-            while !cancellation.hasRunOut, let item = queue.dequeue(), item.distance < goal.distance {
+            while !cancellation.hasRunOut, let item = queue.popMin(), item.distance < goal.distance {
                 guard !isFinal[item.right], let person = partner[item.right], let current = chosen[person] else { continue }
                 isFinal[item.right] = true
                 finished.append(item.right)
