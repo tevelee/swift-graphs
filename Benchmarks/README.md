@@ -310,8 +310,9 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 
 `Serialization/GraphML/.*` reads a cycle of 1,024 vertices with alternating
 node and edge overrides. Compare zero and 128 unused key declarations
-within each mode. Structure reads ignore properties. Property reads restore
-one integer on both nodes and edges. Setup generates the XML before timing,
+within each mode. Structure reads ignore properties. The nodes and edges modes
+restore one integer only on the selected domain. The properties mode restores
+it on both. Setup generates the XML before timing,
 and the benchmark checks every endpoint and property afterward.
 
 ### Product rows

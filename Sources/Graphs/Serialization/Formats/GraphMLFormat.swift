@@ -148,10 +148,13 @@
         private var dataKey: String?
         private var openKey: (id: String, domain: String, key: Key)?
         private var text = ""
-        private let readsProperties: Bool
+        private let readsNodeProperties: Bool
+        private let readsEdgeProperties: Bool
+        private var readsProperties: Bool { readsNodeProperties || readsEdgeProperties }
 
-        init(readsProperties: Bool) {
-            self.readsProperties = readsProperties
+        init(readsNodeProperties: Bool, readsEdgeProperties: Bool) {
+            self.readsNodeProperties = readsNodeProperties
+            self.readsEdgeProperties = readsEdgeProperties
         }
 
         // The writer also supports GraphML without a namespace.
@@ -167,7 +170,7 @@
             attributes attributeDict: [String: String]
         ) {
             var element = Element.other
-            defer { openElements.append(element) }
+            defer { if readsProperties { openElements.append(element) } }
             guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "node":
@@ -175,20 +178,21 @@
                         error = .invalidFormat("GraphML node missing 'id'")
                         return
                     }
-                    element = .node(nodes.count)
+                    if readsNodeProperties { element = .node(nodes.count) }
                     nodes.append((id, [:]))
                 case "edge":
                     guard let source = attributeDict["source"], let target = attributeDict["target"] else {
                         error = .invalidFormat("GraphML edge missing 'source' or 'target'")
                         return
                     }
-                    element = .edge(edges.count)
+                    if readsEdgeProperties { element = .edge(edges.count) }
                     edges.append((source, target, [:]))
                 case "key" where readsProperties:
                     if let id = attributeDict["id"] {
                         openKey = (id, attributeDict["for"] ?? "all", Key(name: attributeDict["attr.name"] ?? id))
                     }
                 case "data" where readsProperties:
+                    if case .other = openElements.last { return }
                     dataKey = attributeDict["key"]
                     text = ""
                 case "default" where readsProperties:
@@ -207,20 +211,16 @@
         }
 
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            guard readsProperties else { return }
             _ = openElements.popLast()
             guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "key":
                     guard let (id, domain, key) = openKey else { return }
+                    // Even an unrequested domain can shadow a raw property name.
                     declaredKeys.insert(id)
-                    switch domain {
-                        case "all":
-                            nodeKeys[id] = key
-                            edgeKeys[id] = key
-                        case "node": nodeKeys[id] = key
-                        case "edge": edgeKeys[id] = key
-                        default: break
-                    }
+                    if readsNodeProperties, domain == "all" || domain == "node" { nodeKeys[id] = key }
+                    if readsEdgeProperties, domain == "all" || domain == "edge" { edgeKeys[id] = key }
                     openKey = nil
                 case "default":
                     openKey?.key.defaultValue = text
@@ -293,12 +293,12 @@
         /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
         /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            try add(parse(data, readsProperties: false), to: &graph)
+            try add(parse(data), to: &graph)
         }
 
-        private func parse(_ data: Data, readsProperties: Bool) throws -> GraphMLParserDelegate {
+        private func parse(_ data: Data, readsNodeProperties: Bool = false, readsEdgeProperties: Bool = false) throws -> GraphMLParserDelegate {
             let parser = XMLParser(data: data)
-            let delegate = GraphMLParserDelegate(readsProperties: readsProperties)
+            let delegate = GraphMLParserDelegate(readsNodeProperties: readsNodeProperties, readsEdgeProperties: readsEdgeProperties)
             parser.shouldProcessNamespaces = true
             parser.delegate = delegate
             guard parser.parse() else {
@@ -319,6 +319,7 @@
             addedEdge: (inout G, G.EdgeDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in }
         ) throws {
             var idMap: [String: G.VertexDescriptor] = [:]
+            idMap.reserveCapacity(delegate.nodes.count)
             for node in delegate.nodes {
                 let vertex = graph.addVertex()
                 idMap[node.id] = vertex
@@ -355,7 +356,11 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
-            let document = try parse(data, readsProperties: !vertexProperties.isEmpty || !edgeProperties.isEmpty)
+            let document = try parse(
+                data,
+                readsNodeProperties: !vertexProperties.isEmpty,
+                readsEdgeProperties: !edgeProperties.isEmpty
+            )
             let nodes = try document.fields(for: vertexProperties, keys: document.nodeKeys) { $0 as? any VertexProperty.Type }
             let edges = try document.fields(for: edgeProperties, keys: document.edgeKeys) { $0 as? any EdgeProperty.Type }
             try add(

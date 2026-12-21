@@ -280,6 +280,23 @@
             }
         }
 
+        @Test func graphMLUnrequestedDomainsStillReserveTheirKeyIDs() throws {
+            enum Value: VertexProperty, EdgeProperty { static let defaultValue = 0 }
+            let text = """
+                <graphml>
+                  <graph edgedefault="directed">
+                    <node id="a"><data key="Value">7</data></node>
+                    <edge source="a" target="a"><data key="Value">8</data></edge>
+                  </graph>
+                  <key id="Value" for="edge" attr.name="Value"/>
+                </graphml>
+                """
+            var graph = AdjacencyList()
+            try GraphFormatter().read(text, using: .graphML(), into: &graph, vertexProperties: [Value.self])
+            #expect(graph.vertices().map { graph[$0][Value.self] } == [0])
+            #expect(graph.edges().map { graph[$0][Value.self] } == [0])
+        }
+
         @Test func graphMLDecodesOnlyTheSelectedValue() throws {
             let text = """
                 <graphml>
