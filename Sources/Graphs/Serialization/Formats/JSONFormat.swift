@@ -129,33 +129,27 @@
 
             let vertices = try entries("vertices")
             let edges = try entries("edges")
-            try validateVertexIDs(vertices.lazy.compactMap { $0["id"] as? String })
-            var idMap: [String: G.VertexDescriptor] = [:]
-            for vertex in vertices {
-                guard let id = vertex["id"] as? String else {
-                    throw SerializationError.invalidFormat("vertex entry missing string 'id'")
-                }
-                let descriptor = graph.addVertex()
-                idMap[id] = descriptor
-                try addedVertex(&graph, descriptor, vertex)
-            }
-
-            for edge in edges {
-                guard let sourceId = edge["source"] as? String,
-                    let targetId = edge["target"] as? String
-                else {
-                    throw SerializationError.invalidFormat("edge entry missing string 'source'/'target'")
-                }
-                guard let source = idMap[sourceId] else {
-                    throw SerializationError.unknownVertexReference(sourceId)
-                }
-                guard let target = idMap[targetId] else {
-                    throw SerializationError.unknownVertexReference(targetId)
-                }
-                if let descriptor = graph.addEdge(from: source, to: target) {
-                    try addedEdge(&graph, descriptor, edge)
-                }
-            }
+            try appendGraph(
+                vertices: vertices,
+                edges: edges,
+                to: &graph,
+                vertexID: { vertex in
+                    guard let id = vertex["id"] as? String else {
+                        throw SerializationError.invalidFormat("vertex entry missing string 'id'")
+                    }
+                    return id
+                },
+                endpoints: { edge in
+                    guard let source = edge["source"] as? String,
+                        let target = edge["target"] as? String
+                    else {
+                        throw SerializationError.invalidFormat("edge entry missing string 'source'/'target'")
+                    }
+                    return (source, target)
+                },
+                addedVertex: addedVertex,
+                addedEdge: addedEdge
+            )
         }
     }
 

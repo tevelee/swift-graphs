@@ -43,16 +43,38 @@
             }
         }
 
-        /// An edge that references a vertex id not present in the `vertices` array must throw.
-        @Test func jsonUnknownVertexReferenceThrows() {
+        @Test(arguments: [("missing", "a"), ("a", "missing")])
+        func unknownEndpointsDoNotAppendPartialGraphs(source: String, target: String) throws {
+            enum Value: VertexProperty { static let defaultValue = 0 }
+            let json = """
+                {"vertices":[{"id":"a"}],"edges":[
+                  {"source":"a","target":"a"},{"source":"\(source)","target":"\(target)"}
+                ]}
+                """
+            let xml = """
+                <graphml><graph edgedefault="directed">
+                  <node id="a"/><edge source="a" target="a"/>
+                  <edge source="\(source)" target="\(target)"/>
+                </graph></graphml>
+                """
             let formatter = GraphFormatter()
             var graph = AdjacencyList()
-            let json = """
-                { "vertices": [ { "id": "v0" } ], "edges": [ { "source": "v0", "target": "v9" } ] }
-                """
-            #expect(throws: SerializationError.self) {
+            let existing = graph.addVertex { $0[Value.self] = 42 }
+            let jsonError = try #require(throws: SerializationError.self) {
                 try formatter.read(json, using: .json(), into: &graph)
             }
+            let xmlError = try #require(throws: SerializationError.self) {
+                try formatter.read(xml, using: .graphML(), into: &graph, vertexProperties: [Value.self])
+            }
+            for error in [jsonError, xmlError] {
+                guard case .unknownVertexReference("missing") = error else {
+                    Issue.record("Unexpected error: \(error)")
+                    continue
+                }
+            }
+            #expect(Array(graph.vertices()) == [existing])
+            #expect(graph[existing][Value.self] == 42)
+            #expect(graph.edgeCount == 0)
         }
 
         @Test(arguments: [
@@ -60,6 +82,8 @@
             #"{"vertices":{}}"#,
             #"{"edges":null}"#,
             #"{"vertices":[{"id":"a"}],"edges":[{"source":"a","target":"a"},false]}"#,
+            #"{"vertices":[{"id":"a"},{"id":7}]}"#,
+            #"{"vertices":[{"id":"a"}],"edges":[{"source":"a","target":"a"},{"source":"a"}]}"#,
         ])
         func jsonRejectsMalformedCollections(text: String) {
             var graph = AdjacencyList()
@@ -67,6 +91,31 @@
                 try GraphFormatter().read(text, using: .json(), into: &graph)
             }
             #expect(graph.vertexCount == 0)
+            #expect(graph.edgeCount == 0)
+        }
+
+        @Test func importedEdgesUseNewDescriptorsInFileOrder() throws {
+            let formatter = GraphFormatter()
+            var graph = AdjacencyList()
+            let existing = graph.addVertex()
+            let json = """
+                {"vertices":[{"id":"1"},{"id":"0"}],"edges":[
+                  {"source":"0","target":"1"},{"source":"1","target":"1"}
+                ]}
+                """
+            let xml = """
+                <graphml><graph edgedefault="directed">
+                  <edge source="0" target="1"/><edge source="1" target="1"/>
+                  <node id="1"/><node id="0"/>
+                </graph></graphml>
+                """
+            try formatter.read(json, using: .json(), into: &graph)
+            try formatter.read(xml, using: .graphML(), into: &graph)
+            let vertices = Array(graph.vertices())
+            try #require(vertices.count == 5)
+            #expect(vertices.first == existing)
+            #expect(graph.edges().map { graph.source(of: $0) } == [vertices[2], vertices[1], vertices[4], vertices[3]])
+            #expect(graph.edges().map { graph.destination(of: $0) } == [vertices[1], vertices[1], vertices[3], vertices[3]])
         }
 
         @Test func duplicateVertexIDsCannotRedirectEdges() {

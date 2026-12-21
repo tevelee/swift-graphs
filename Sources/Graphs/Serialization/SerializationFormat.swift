@@ -42,11 +42,46 @@
     }
 
     extension DeserializationFormat {
-        /// Check the correspondence before adding vertices. Repeated IDs would redirect every edge to the last occurrence.
-        func validateVertexIDs(_ ids: some Sequence<String>) throws {
-            var seen: Set<String> = []
-            for id in ids where !seen.insert(id).inserted {
-                throw SerializationError.invalidFormat("duplicate vertex id '\(id)'")
+        /// Resolve file-local IDs before mutating the destination. Keep positions rather than
+        /// assuming the graph's new descriptors are consecutive or start at zero.
+        func appendGraph<Vertex, Edge>(
+            vertices: [Vertex],
+            edges: [Edge],
+            to graph: inout G,
+            vertexID: (Vertex) throws -> String,
+            endpoints: (Edge) throws -> (String, String),
+            addedVertex: (inout G, G.VertexDescriptor, Vertex) throws -> Void,
+            addedEdge: (inout G, G.EdgeDescriptor, Edge) throws -> Void
+        ) throws {
+            var positions: [String: Int] = [:]
+            positions.reserveCapacity(vertices.count)
+            for (index, vertex) in vertices.enumerated() {
+                let id = try vertexID(vertex)
+                guard positions.updateValue(index, forKey: id) == nil else {
+                    throw SerializationError.invalidFormat("duplicate vertex id '\(id)'")
+                }
+            }
+
+            var resolved: [(source: Int, target: Int)] = []
+            resolved.reserveCapacity(edges.count)
+            for edge in edges {
+                let (source, target) = try endpoints(edge)
+                guard let from = positions[source] else { throw SerializationError.unknownVertexReference(source) }
+                guard let to = positions[target] else { throw SerializationError.unknownVertexReference(target) }
+                resolved.append((from, to))
+            }
+
+            var descriptors: [G.VertexDescriptor] = []
+            descriptors.reserveCapacity(vertices.count)
+            for vertex in vertices {
+                let descriptor = graph.addVertex()
+                descriptors.append(descriptor)
+                try addedVertex(&graph, descriptor, vertex)
+            }
+            for (index, pair) in resolved.enumerated() {
+                if let descriptor = graph.addEdge(from: descriptors[pair.source], to: descriptors[pair.target]) {
+                    try addedEdge(&graph, descriptor, edges[index])
+                }
             }
         }
     }
