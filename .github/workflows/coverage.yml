@@ -34,12 +34,16 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: "26.4"
-          configuration: coverage
+          configuration: test-coverage
 
       - name: Test with coverage
         env:
           GRAPHS_PROPERTY_TESTS: "1"
-        run: swift test -Xswiftc -warnings-as-errors --enable-all-traits --enable-code-coverage
+        # The documentation job runs the snippets. Only the test bundle feeds llvm-cov.
+        run: |
+          flags=(-Xswiftc -warnings-as-errors --enable-all-traits --enable-code-coverage)
+          swift build --product GraphsPackageTests "${flags[@]}"
+          swift test --skip-build "${flags[@]}"
 
       - name: Convert to lcov
         run: |
@@ -51,6 +55,11 @@ jobs:
             -instr-profile "$PROFDATA" \
             -ignore-filename-regex=".build|Tests" \
             > coverage.lcov
+          awk '
+            /^SF:/ { library = /Sources\/Graphs\/.*\.swift$/ }
+            library && /^LH:[1-9]/ { covered = 1 }
+            END { exit !covered }
+          ' coverage.lcov || { echo "No covered Graphs source lines in coverage.lcov" >&2; exit 1; }
 
       - name: Upload to Codecov
         uses: codecov/codecov-action@v7
