@@ -85,6 +85,13 @@
         @usableFromInline var expansions = SearchBudget()
         @usableFromInline var rows: SearchRows<G>?
 
+        // Specialization can fold these checks away. Built-in arithmetic and hashing
+        // cannot call client code, so one cancellation poll covers consecutive operations.
+        @inlinable var simpleDistance: Bool {
+            typealias Distance = EdgeWeight.Distance
+            return Distance.self == UInt.self || Distance.self == Int.self || Distance.self == Float.self || Distance.self == Double.self
+        }
+
         /// Check the step before reading its weight and the accumulated distance before computing a priority.
         @inlinable
         func candidate(
@@ -96,9 +103,13 @@
         ) -> EdgeWeight.Distance? {
             guard !cancellation.hasRunOut else { return nil }
             if let allows, !allows(source, destination) || cancellation.hasRunOut { return nil }
-            guard case .finite(let total) = distance.addingNonnegative(weight.costToExplore(edge, graph).distance) else { return nil }
-            guard !cancellation.hasRunOut else { return nil }
-            if let maximumCost, total > maximumCost { return nil }
+            // The weight, its distance projection and arithmetic can each run client code.
+            let step = weight.costToExplore(edge, graph)
+            if EdgeWeight.self != UInt.self, EdgeWeight.self != Nonnegative<EdgeWeight.Distance>.self, cancellation.hasRunOut { return nil }
+            let increment = step.distance
+            if !simpleDistance, cancellation.hasRunOut { return nil }
+            guard case .finite(let total) = distance.addingNonnegative(increment), !cancellation.hasRunOut else { return nil }
+            if let maximumCost, total > maximumCost || (!simpleDistance && cancellation.hasRunOut) { return nil }
             return total
         }
     }
@@ -115,10 +126,14 @@
             in graph: G,
             updating labels: inout WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, EdgeWeight.Distance>
         ) -> EdgeWeight.Distance? {
-            guard let value = candidate(from: source, at: distance, via: edge, to: destination, in: graph),
-                Cost.finite(value) < labels.distance(to: destination)
-            else { return nil }
+            guard let value = candidate(from: source, at: distance, via: edge, to: destination, in: graph) else { return nil }
+            let current = labels.distance(to: destination)
+            let simpleLabels = G.VertexDescriptor.self == Int.self && simpleDistance
+            if !simpleLabels, cancellation.hasRunOut { return nil }
+            guard Cost.finite(value) < current else { return nil }
+            if !simpleDistance, cancellation.hasRunOut { return nil }
             labels.record(value, at: destination, via: edge)
+            if G.VertexDescriptor.self != Int.self, cancellation.hasRunOut { return nil }
             return value
         }
     }

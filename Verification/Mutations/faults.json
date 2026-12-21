@@ -248,8 +248,8 @@
     "id": "zero-continuation",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/WeightedSearchState.swift",
-    "before": "if let maximumCost, total > maximumCost { return nil }",
-    "after": "if let maximumCost, total > maximumCost || (FAULT && distance == .finite(maximumCost)) { return nil }",
+    "before": "if let maximumCost, total > maximumCost || (!simpleDistance && cancellation.hasRunOut) { return nil }",
+    "after": "if let maximumCost, total > maximumCost || (!simpleDistance && cancellation.hasRunOut) || (FAULT && distance == .finite(maximumCost)) { return nil }",
     "tests": ["GraphsPublicInterfaceTests.weightedLimitsKeepZeroCostContinuationsAndRejectOverflow"]
   },
   {
