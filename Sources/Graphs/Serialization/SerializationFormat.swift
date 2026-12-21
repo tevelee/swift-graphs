@@ -45,8 +45,10 @@
         /// Check the correspondence before adding vertices. Repeated IDs would redirect every edge to the last occurrence.
         func validateVertexIDs(_ ids: some Sequence<String>) throws {
             var seen: Set<String> = []
-            for id in ids where !seen.insert(id).inserted {
-                throw SerializationError.invalidFormat("duplicate vertex id '\(id)'")
+            for id in ids {
+                guard seen.insert(id).inserted else {
+                    throw SerializationError.invalidFormat("duplicate vertex id '\(id)'")
+                }
             }
         }
     }

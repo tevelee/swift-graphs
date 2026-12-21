@@ -211,8 +211,10 @@ public struct PlanarEmbedding<Vertex: Hashable> {
     public var isValid: Bool {
         for (vertex, neighbors) in rotationSystem {
             guard positions[vertex]?.indices.count == neighbors.count else { return false }
-            for neighbor in neighbors where neighbor == vertex || positions[neighbor]?.indices[vertex] == nil {
-                return false
+            for neighbor in neighbors {
+                guard neighbor != vertex, positions[neighbor]?.indices[vertex] != nil else {
+                    return false
+                }
             }
         }
         return true
