@@ -4,56 +4,105 @@
 
     struct MinimumSpanningTreeTests {
 
-        // MARK: - Test Data
+        enum Fixture: CaseIterable, Sendable {
+            case singleton, pair, chain, square, sixCycle, parallel, signed
 
-        func createTestGraph() -> AdjacencyList {
+            var input: (count: Int, links: [(Int, Int, Double)], expected: [Double]) {
+                switch self {
+                    case .singleton: (1, [], [])
+                    case .pair: (2, [(0, 1, 5)], [5])
+                    case .chain: (4, [(0, 1, 1), (1, 2, 2), (2, 3, 1)], [1, 1, 2])
+                    case .square: (4, [(0, 1, 1), (1, 2, 2), (2, 3, 3), (0, 3, 9)], [1, 2, 3])
+                    case .sixCycle:
+                        (6, [(0, 1, 1), (1, 2, 2), (0, 3, 3), (2, 5, 4), (3, 4, 5), (4, 5, 6)], [1, 2, 3, 4, 5])
+                    case .parallel: (3, [(0, 1, 5), (0, 1, 1), (1, 2, 2)], [1, 2])
+                    case .signed: (4, [(0, 1, -2), (0, 2, 0), (1, 2, -2), (2, 3, 0), (1, 3, 1)], [-2, -2, 0])
+                }
+            }
+
+            func populate<G: TestablePropertyGraph>(_ graph: inout G)
+            where G.EdgeProperties == EdgePropertyValues {
+                let (count, links, _) = input
+                let vertices = (0 ..< count).map { _ in graph.addVertex() }
+                for (u, v, weight) in links {
+                    graph.addEdge(from: vertices[u], to: vertices[v]) { $0.weight = weight }
+                    graph.addEdge(from: vertices[v], to: vertices[u]) { $0.weight = weight }
+                }
+            }
+        }
+
+        private func createTestGraph() -> AdjacencyList {
             var graph = AdjacencyList()
-
-            // Create a simple graph: A-B-C with weights 1, 2, 3
-            // A --1-- B --2-- C
-            // |              |
-            // 3              4
-            // |              |
-            // D --5-- E --6-- F
-
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-            let e = graph.addVertex { $0.label = "E" }
-            let f = graph.addVertex { $0.label = "F" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-            graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
-            graph.addEdge(from: a, to: d) { $0.weight = 3.0 }
-            graph.addEdge(from: d, to: a) { $0.weight = 3.0 }
-            graph.addEdge(from: c, to: f) { $0.weight = 4.0 }
-            graph.addEdge(from: f, to: c) { $0.weight = 4.0 }
-            graph.addEdge(from: d, to: e) { $0.weight = 5.0 }
-            graph.addEdge(from: e, to: d) { $0.weight = 5.0 }
-            graph.addEdge(from: e, to: f) { $0.weight = 6.0 }
-            graph.addEdge(from: f, to: e) { $0.weight = 6.0 }
-
+            Fixture.sixCycle.populate(&graph)
             return graph
         }
 
-        // MARK: - Core Behavior (Kruskal)
+        @Test(arguments: Fixture.allCases)
+        func minimumTreesAcrossBackends(_ fixture: Fixture) throws {
+            let (count, _, expected) = fixture.input
+            let total = expected.reduce(0, +)
 
-        @Test func kruskalBuildsMinimumTree() throws {
-            let graph = createTestGraph()
+            func check<G: TestablePropertyGraph & EdgeListGraph>(_ graph: inout G, _ backend: String) throws
+            where G.EdgeProperties == EdgePropertyValues, G.VertexDescriptor: Hashable, G.EdgeDescriptor: Equatable {
+                fixture.populate(&graph)
+                let vertices = Set(graph.vertices())
+                let cost = CostDefinition<G, Double>.property(\.weight)
 
-            let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
+                func verify(_ candidate: MinimumSpanningTree<G, Double>?, _ strategy: String) throws {
+                    let context = "\(backend), \(strategy)"
+                    let tree = try #require(candidate, "\(context)")
+                    #expect(Set(tree.vertices()) == vertices, "\(context)")
+                    #expect(tree.vertexCount == count, "\(context)")
+                    #expect(tree.edgeCount == expected.count, "\(context)")
+                    #expect(tree.totalWeight == total, "\(context)")
+                    let weights = tree.edges().map { graph[$0].weight }.sorted()
+                    #expect(weights == expected, "\(context)")
+                }
 
-            // The MST should have 5 edges (6 vertices - 1)
-            #expect(mst.edgeCount == 5)
+                try verify(graph.minimumSpanningTree(using: .kruskal(weight: cost)), "Kruskal")
+                try verify(graph.minimumSpanningTree(using: .boruvka(weight: cost)), "Borůvka")
+                try verify(graph.minimumSpanningTree(using: .prim(weight: cost)), "Prim")
+                for root in graph.vertices() {
+                    try verify(graph.minimumSpanningTree(using: .prim(weight: cost, startVertex: root)), "Prim from \(root)")
+                }
+            }
 
-            // The MST should include all 6 vertices
-            #expect(mst.vertexCount == 6)
+            var list = AdjacencyList()
+            try check(&list, "list")
+            // A matrix stores one edge per ordered pair.
+            if fixture != .parallel {
+                var matrix = AdjacencyMatrix()
+                try check(&matrix, "matrix")
+            }
+            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+                var csr = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                try check(&csr, "CSR")
+                var coo = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                try check(&coo, "COO")
+            #endif
+        }
 
-            // The total weight should be 1 + 2 + 3 + 4 + 5 = 15
-            #expect(mst.totalWeight == 15.0)
+        @Test func disconnectedPairsHaveNoSingleTree() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            for (a, b, weight) in [(0, 1, 1.0), (2, 3, 2.0)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = weight }
+                graph.addEdge(from: v[b], to: v[a]) { $0.weight = weight }
+            }
+            let cost = CostDefinition<AdjacencyList, Double>.property(\.weight)
+            #expect(graph.minimumSpanningTree(using: .kruskal(weight: cost)) == nil)
+            #expect(graph.minimumSpanningTree(using: .boruvka(weight: cost)) == nil)
+            #expect(graph.minimumSpanningTree(using: .prim(weight: cost)) == nil)
+            for forest in [
+                graph.minimumSpanningForest(using: .kruskal(weight: cost)),
+                graph.minimumSpanningForest(using: .boruvka(weight: cost)),
+                graph.minimumSpanningForest(using: .prim(weight: cost)),
+            ] {
+                #expect(forest.edgeCount == 2)
+                #expect(forest.vertexCount == 4)
+                #expect(forest.totalWeight == 3)
+                #expect(forest.treeCount == 2)
+            }
         }
 
         @Test func kruskalPreservesSelectionWhenObservationIncludesTrailingCycles() {
@@ -68,32 +117,6 @@
             #expect(examined == graph.edgeCount)
             #expect(Array(actual.edges()) == Array(expected.edges()))
             #expect(actual.totalWeight == expected.totalWeight)
-        }
-
-        @Test func kruskalHandlesDisconnectedGraph() {
-            var graph = AdjacencyList()
-
-            // Create two disconnected components
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-            graph.addEdge(from: c, to: d) { $0.weight = 2.0 }
-            graph.addEdge(from: d, to: c) { $0.weight = 2.0 }
-
-            let mst = graph.minimumSpanningForest(using: .kruskal(weight: .property(\.weight)))
-
-            // The MST should have 2 edges (4 vertices - 2 components)
-            #expect(mst.edgeCount == 2)
-
-            // The MST should include all 4 vertices
-            #expect(mst.vertexCount == 4)
-
-            // The total weight should be 1 + 2 = 3
-            #expect(mst.totalWeight == 3.0)
         }
 
         @Test func graphWideForestsCoverEveryVertexAndAnExplicitRootSelectsItsComponent() throws {
@@ -141,176 +164,6 @@
             #expect(boruvka.totalWeight == kruskal.totalWeight)
         }
 
-        // MARK: - Core Behavior (Prim)
-
-        @Test func primBuildsMinimumTree() throws {
-            let graph = createTestGraph()
-
-            let mst = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight))))
-
-            // The MST should have 5 edges (6 vertices - 1)
-            #expect(mst.edgeCount == 5)
-
-            // The MST should include all 6 vertices
-            #expect(mst.vertexCount == 6)
-
-            // The total weight should be 1 + 2 + 3 + 4 + 5 = 15
-            #expect(mst.totalWeight == 15.0)
-        }
-
-        @Test func primStartsFromAnyVertex() throws {
-            let graph = createTestGraph()
-
-            // Get the first vertex to use as start
-            let firstVertex = Array(graph.vertices()).first!
-
-            let mst = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight), startVertex: firstVertex)))
-
-            // The MST should have 5 edges (6 vertices - 1)
-            #expect(mst.edgeCount == 5)
-
-            // The MST should include all 6 vertices
-            #expect(mst.vertexCount == 6)
-
-            // The total weight should be 1 + 2 + 3 + 4 + 5 = 15
-            #expect(mst.totalWeight == 15.0)
-        }
-
-        // MARK: - Core Behavior (Borůvka)
-
-        @Test func boruvkaBuildsMinimumTree() throws {
-            let graph = createTestGraph()
-
-            let mst = try #require(graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))))
-
-            // The MST should have 5 edges (6 vertices - 1)
-            #expect(mst.edgeCount == 5)
-
-            // The MST should include all 6 vertices
-            #expect(mst.vertexCount == 6)
-
-            // The total weight should be 1 + 2 + 3 + 4 + 5 = 15
-            #expect(mst.totalWeight == 15.0)
-        }
-
-        // MARK: - Algorithm Comparison
-
-        @Test func allAlgorithmsAgreeTotalWeight() throws {
-            let graph = createTestGraph()
-
-            let kruskalMST = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
-            let primMST = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight))))
-            let boruvkaMST = try #require(graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))))
-
-            // All algorithms should produce the same total weight
-            #expect(kruskalMST.totalWeight == primMST.totalWeight)
-            #expect(primMST.totalWeight == boruvkaMST.totalWeight)
-
-            // All algorithms should produce the same number of edges
-            #expect(kruskalMST.edgeCount == primMST.edgeCount)
-            #expect(primMST.edgeCount == boruvkaMST.edgeCount)
-
-            // All algorithms should include the same vertices
-            #expect(kruskalMST.vertexCount == primMST.vertexCount)
-            #expect(primMST.vertexCount == boruvkaMST.vertexCount)
-        }
-
-        // MARK: - Multi-Backend Coverage
-
-        @Test func kruskalAndPrimAgreeTotalWeight_allBackends() throws {
-            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String) throws
-            where
-                G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
-                G.VertexDescriptor: Hashable, G: EdgeListGraph, G.EdgeDescriptor: Equatable
-            {
-                // Connected undirected graph (both directions per edge)
-                let a = graph.addVertex { $0.label = "A" }
-                let b = graph.addVertex { $0.label = "B" }
-                let c = graph.addVertex { $0.label = "C" }
-                let d = graph.addVertex { $0.label = "D" }
-                graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-                graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-                graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-                graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
-                graph.addEdge(from: c, to: d) { $0.weight = 3.0 }
-                graph.addEdge(from: d, to: c) { $0.weight = 3.0 }
-                graph.addEdge(from: a, to: d) { $0.weight = 9.0 }
-                graph.addEdge(from: d, to: a) { $0.weight = 9.0 }
-
-                let kruskal = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
-                let prim = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight))))
-
-                #expect(kruskal.edgeCount == 3, "[\(backend)] Kruskal MST has V-1 edges")
-                #expect(prim.edgeCount == 3, "[\(backend)] Prim MST has V-1 edges")
-                #expect(kruskal.totalWeight == prim.totalWeight, "[\(backend)] Kruskal and Prim must agree on total weight")
-            }
-            var g1 = AdjacencyList()
-            try check(&g1, "default")
-            var g4 = AdjacencyMatrix()
-            try check(&g4, "Matrix")
-            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-                try check(&g2, "CSR")
-                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-                try check(&g3, "COO")
-            #endif
-        }
-
-        @Test func mstSpansAllVertices_allBackends() throws {
-            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String) throws
-            where
-                G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
-                G.VertexDescriptor: Hashable, G: EdgeListGraph
-            {
-                let a = graph.addVertex()
-                let b = graph.addVertex()
-                let c = graph.addVertex()
-                let d = graph.addVertex()
-                graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-                graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-                graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-                graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
-                graph.addEdge(from: c, to: d) { $0.weight = 1.0 }
-                graph.addEdge(from: d, to: c) { $0.weight = 1.0 }
-                let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
-                #expect(mst.vertexCount == 4, "[\(backend)] MST spans all 4 vertices")
-                #expect(mst.edgeCount == 3, "[\(backend)] MST has V-1 = 3 edges")
-            }
-            var g1 = AdjacencyList()
-            try check(&g1, "default")
-            var g4 = AdjacencyMatrix()
-            try check(&g4, "Matrix")
-            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-                try check(&g2, "CSR")
-                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-                try check(&g3, "COO")
-            #endif
-        }
-
-        // MARK: - Edge Cases
-
-        @Test func singleVertexGraphHasNoEdges() throws {
-            var graph = AdjacencyList()
-            graph.addVertex { $0.label = "A" }
-            let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
-            #expect(mst.edgeCount == 0)
-            #expect(mst.vertexCount == 1)
-            #expect(mst.totalWeight == 0.0)
-        }
-
-        @Test func twoVertexGraphHasSingleEdge() throws {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            graph.addEdge(from: a, to: b) { $0.weight = 5.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 5.0 }
-            let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
-            #expect(mst.edgeCount == 1)
-            #expect(mst.vertexCount == 2)
-            #expect(mst.totalWeight == 5.0)
-        }
-
         @Test func emptyGraphHasNoMST() {
             let graph = AdjacencyList()
             #expect(graph.minimumSpanningTree(weight: .property(\.weight)) == nil)
@@ -320,182 +173,88 @@
             #expect(mst.totalWeight == 0.0)
         }
 
-        /// When two parallel edges connect the same pair of vertices, the MST must use
-        /// only the cheaper one.
-        ///
-        /// Kruskal and Prim both select minimum-weight edges, so parallel edges with different
-        /// weights must not both appear in the MST — only the cheaper survives.
-        @Test func parallelEdgesSelectsCheaperInMST() throws {
+        // MARK: - Observation Support
+
+        private typealias Vertex = AdjacencyList.VertexDescriptor
+        private typealias Edge = AdjacencyList.EdgeDescriptor
+        private typealias Cases = MinimumSpanningTreeEventCases<Vertex, Edge, Double>
+
+        private enum Strategy { case kruskal, prim, boruvka }
+
+        private enum Step: Equatable {
+            case visit(Vertex)
+            case examine(Edge)
+            case add(Edge, Double)
+            case skip(Edge, String)
+            case join(Vertex, Vertex)
+            case finish(Int)
+        }
+
+        @Test func composedObserversReceiveTheSameStepsInOrder() throws {
             var graph = AdjacencyList()
             let a = graph.addVertex()
             let b = graph.addVertex()
             let c = graph.addVertex()
-            graph.addEdge(from: a, to: b) { $0.weight = 5.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 5.0 }
-            graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 1.0 }  // cheaper parallel
-            graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-            graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
+            for (u, v, weight) in [(a, b, 1.0), (b, c, 2.0)] {
+                graph.addEdge(from: u, to: v) { $0.weight = weight }
+                graph.addEdge(from: v, to: u) { $0.weight = weight }
+            }
 
-            let kruskal = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
+            func check<A: MinimumSpanningTreeAlgorithm<AdjacencyList, Double>>(_ strategy: A, _ name: Strategy) throws
+            where A.Event == MinimumSpanningTreeEvent<Vertex, Edge, Double> {
+                var first: [Step] = []
+                var second: [Step] = []
+                let observed =
+                    strategy
+                    .observing(Cases.vertexExamined) { first.append(.visit($0)) }
+                    .observing(Cases.edgeExamined) { first.append(.examine($0)) }
+                    .observing(Cases.edgeAdded) { first.append(.add($0.edge, $0.weight)) }
+                    .observing(Cases.edgeSkipped) { first.append(.skip($0.edge, $0.reason)) }
+                    .observing(Cases.verticesJoined) { first.append(.join($0.0, $0.1)) }
+                    .observing(Cases.componentMergeFinished) { first.append(.finish($0)) }
+                    .observing(Cases.vertexExamined) { second.append(.visit($0)) }
+                    .observing(Cases.edgeExamined) { second.append(.examine($0)) }
+                    .observing(Cases.edgeAdded) { second.append(.add($0.edge, $0.weight)) }
+                    .observing(Cases.edgeSkipped) { second.append(.skip($0.edge, $0.reason)) }
+                    .observing(Cases.verticesJoined) { second.append(.join($0.0, $0.1)) }
+                    .observing(Cases.componentMergeFinished) { second.append(.finish($0)) }
 
-            // MST should use weight-1 edge a−b and weight-2 edge b−c, total = 3
-            #expect(kruskal.edgeCount == 2, "MST of a 3-vertex graph has exactly 2 edges")
-            #expect(kruskal.totalWeight == 3.0, "MST must select cheaper a−b (w=1) and b−c (w=2)")
-        }
+                let tree = try #require(graph.minimumSpanningTree(using: observed), "\(name)")
+                #expect(first == second, "\(name)")
+                var examined: [Edge] = []
+                var added: [Edge] = []
+                var visited: [Vertex] = []
+                var joins = 0
+                var rounds = 0
+                for step in first {
+                    switch step {
+                        case .visit(let vertex): visited.append(vertex)
+                        case .examine(let edge): examined.append(edge)
+                        case .add(let edge, let weight):
+                            added.append(edge)
+                            #expect(graph[edge].weight == weight, "\(name)")
+                        case .skip: break
+                        case .join: joins += 1
+                        case .finish: rounds += 1
+                    }
+                }
+                #expect(added.count == 2, "\(name)")
+                #expect(added == tree.edges(), "\(name)")
+                if name == .prim {
+                    #expect(visited == [a, b, c])
+                    #expect(!examined.isEmpty)
+                } else {
+                    #expect(examined.count == 4, "\(name)")
+                    #expect(Set(examined) == Set(graph.edges()), "\(name)")
+                    #expect(joins == 2, "\(name)")
+                }
+                if name == .boruvka { #expect(rounds > 0) }
+            }
 
-        // MARK: - Observation Support
-
-        /// Kruskal fires `examineEdge` for every candidate edge (including those that would create a
-        /// cycle) and `edgeAdded` only for edges selected into the MST. Each observation in an
-        /// ordered chain must see the same events.
-        @Test func kruskalComposedObservationsReceiveAllEvents() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            // Undirected chain a−b−c: each undirected edge stored as two directed edges
-            graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-            graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
-
-            var examined1 = 0
-            var examined2 = 0
-            var added1 = 0
-            var added2 = 0
-
-            typealias Algorithm = Kruskal<AdjacencyList, Double>
-            typealias Cases = MinimumSpanningTreeEventCases<Algorithm.Vertex, Algorithm.Edge, Double>
-            let algorithm = Algorithm(edgeWeight: .property(\.weight))
-                .observing(Cases.edgeExamined) { _ in examined1 += 1 }
-                .observing(Cases.edgeAdded) { _ in added1 += 1 }
-                .observing(Cases.edgeExamined) { _ in examined2 += 1 }
-                .observing(Cases.edgeAdded) { _ in added2 += 1 }
-
-            _ = graph.minimumSpanningTree(using: algorithm)
-
-            // All 4 directed edges are examined; 2 are added to the MST
-            #expect(examined1 == 4, "Kruskal examines all 4 directed edges in the sorted order")
-            #expect(examined2 == 4)
-            #expect(added1 == 2, "Kruskal adds exactly 2 MST edges for a 3-vertex chain")
-            #expect(added2 == 2)
-            #expect(examined1 == examined2, "both composed observations must see the same edgeExamined events")
-            #expect(added1 == added2, "both composed observations must see the same edgeAdded events")
-        }
-
-        /// Exercises all three emitted Prim events through an ordered observation chain.
-        ///
-        /// Graph: undirected chain a−b−c (4 directed edges).
-        /// - `examineVertex` fires for each vertex visited by Prim.
-        /// - `examineEdge` fires for each edge considered when selecting the minimum weight edge.
-        /// - `addEdge` fires for each edge added to the MST (2 edges for a 3-vertex chain).
-        @Test func primComposedObservationsReceiveAllEvents() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-            graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
-
-            var examined1 = 0
-            var examined2 = 0
-            var examEdge1 = 0
-            var examEdge2 = 0
-            var added1 = 0
-            var added2 = 0
-
-            typealias Algorithm = Prim<AdjacencyList, Double>
-            typealias Cases = MinimumSpanningTreeEventCases<Algorithm.Vertex, Algorithm.Edge, Double>
-            let algorithm = Algorithm(edgeWeight: .property(\.weight))
-                .observing(Cases.vertexExamined) { _ in examined1 += 1 }
-                .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
-                .observing(Cases.edgeAdded) { _ in added1 += 1 }
-                .observing(Cases.vertexExamined) { _ in examined2 += 1 }
-                .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
-                .observing(Cases.edgeAdded) { _ in added2 += 1 }
-
-            _ = graph.minimumSpanningTree(using: algorithm)
-
-            // Prim visits all 3 vertices, examines edges from each, and adds 2 MST edges
-            #expect(examined1 >= 1, "examineVertex fires for each vertex visited by Prim")
-            #expect(examined2 >= 1)
-            #expect(examEdge1 >= 1, "examineEdge fires for each edge considered by Prim")
-            #expect(examEdge2 >= 1)
-            #expect(added1 == 2, "Prim adds exactly 2 MST edges for a 3-vertex chain")
-            #expect(added2 == 2)
-            // Both ordered observation groups must see identical event counts.
-            #expect(examined1 == examined2)
-            #expect(examEdge1 == examEdge2)
-            #expect(added1 == added2)
-        }
-
-        /// Exercises all five emitted Borůvka events through an ordered observation chain.
-        ///
-        /// Graph: undirected chain a−b−c (4 directed edges stored as weight-carrying edge pairs).
-        /// - `examineEdge` fires for every edge once, before the main loop begins.
-        /// - `addEdge` fires for each edge added to the MST (2 for a 3-vertex chain).
-        /// - `skipEdge` fires when an edge would create a cycle (same-component check).
-        /// - `unionVertices` fires when two components are merged.
-        /// - `completeComponentMerge` fires at the end of each Borůvka iteration.
-        /// Both observation groups must see identical event counts.
-        @Test func boruvkaComposedObservationsReceiveAllEvents() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: a) { $0.weight = 1.0 }
-            graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
-            graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
-
-            var examined1 = 0
-            var examined2 = 0
-            var added1 = 0
-            var added2 = 0
-            var skipped1 = 0
-            var skipped2 = 0
-            var union1 = 0
-            var union2 = 0
-            var complete1 = 0
-            var complete2 = 0
-
-            typealias Algorithm = Boruvka<AdjacencyList, Double>
-            typealias Cases = MinimumSpanningTreeEventCases<Algorithm.Vertex, Algorithm.Edge, Double>
-            let algorithm = Algorithm(edgeWeight: .property(\.weight))
-                .observing(Cases.edgeExamined) { _ in examined1 += 1 }
-                .observing(Cases.edgeAdded) { _ in added1 += 1 }
-                .observing(Cases.edgeSkipped) { _ in skipped1 += 1 }
-                .observing(Cases.verticesJoined) { _ in union1 += 1 }
-                .observing(Cases.componentMergeFinished) { _ in complete1 += 1 }
-                .observing(Cases.edgeExamined) { _ in examined2 += 1 }
-                .observing(Cases.edgeAdded) { _ in added2 += 1 }
-                .observing(Cases.edgeSkipped) { _ in skipped2 += 1 }
-                .observing(Cases.verticesJoined) { _ in union2 += 1 }
-                .observing(Cases.componentMergeFinished) { _ in complete2 += 1 }
-
-            _ = graph.minimumSpanningTree(using: algorithm)
-
-            // Borůvka examines all 4 directed edges before the main loop
-            #expect(examined1 == 4, "examineEdge fires for all 4 directed edges")
-            #expect(examined2 == 4)
-            // MST for a 3-vertex chain has exactly 2 edges
-            #expect(added1 == 2, "addEdge fires exactly 2 times for a 3-vertex chain MST")
-            #expect(added2 == 2)
-            // Each addEdge is paired with a unionVertices call
-            #expect(union1 >= 1, "unionVertices fires when components are merged")
-            #expect(union2 >= 1)
-            // completeComponentMerge fires at the end of each Borůvka iteration
-            #expect(complete1 >= 1, "completeComponentMerge fires once per iteration")
-            #expect(complete2 >= 1)
-            // Both ordered observation groups must see identical event counts.
-            #expect(examined1 == examined2)
-            #expect(added1 == added2)
-            #expect(skipped1 == skipped2)
-            #expect(union1 == union2)
-            #expect(complete1 == complete2)
+            let cost = CostDefinition<AdjacencyList, Double>.property(\.weight)
+            try check(Kruskal(edgeWeight: cost), .kruskal)
+            try check(Prim(edgeWeight: cost), .prim)
+            try check(Boruvka(edgeWeight: cost), .boruvka)
         }
     }
 #endif
