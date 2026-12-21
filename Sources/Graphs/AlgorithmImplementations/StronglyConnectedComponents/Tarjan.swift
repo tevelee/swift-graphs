@@ -136,8 +136,12 @@
 
             @inlinable
             mutating func discover(_ vertex: Vertex) {
-                let index = visits.count
+                // Only unassigned vertices participate in low-link comparisons.
+                // Their stack positions preserve discovery order, even after a
+                // completed component frees its suffix for reuse.
+                let index = sccStack.count
                 visits[vertex] = .active(index: index)
+                guard !cancellation.hasRunOut else { return }
                 sccStack.append(vertex)
                 observation?.receive(.vertexDiscovered(vertex))
                 guard !cancellation.hasRunOut else { return }
@@ -159,7 +163,7 @@
                     if frames.isEmpty {
                         guard let root = roots.next(), !cancellation.hasRunOut else { return nil }
                         onRoot(root)
-                        if visits[root] != nil { continue }
+                        guard visits[root] == nil, !cancellation.hasRunOut else { continue }
                         discover(root)
                         continue
                     }
@@ -170,7 +174,9 @@
                         guard !cancellation.hasRunOut else { return nil }
                         guard let destination = graph.destination(of: edge) else { continue }
                         guard !cancellation.hasRunOut else { return nil }
-                        guard let visit = visits[destination] else {
+                        let visit = visits[destination]
+                        guard !cancellation.hasRunOut else { return nil }
+                        guard let visit else {
                             onCandidate(frames[current].vertex, edge)
                             discover(destination)
                             continue
@@ -201,22 +207,22 @@
                     if let parent = frames.indices.last {
                         frames[parent].lowLink = Swift.min(frames[parent].lowLink, frame.lowLink)
                     }
-                    if frame.index == frame.lowLink { return finishComponent(root: frame.vertex) }
+                    if frame.index == frame.lowLink { return finishComponent(root: frame.vertex, at: frame.index) }
                     visits[frame.vertex] = .finished(index: frame.index)
                 }
                 return nil
             }
 
             @inlinable
-            mutating func finishComponent(root: Vertex) -> [Vertex]? {
+            mutating func finishComponent(root: Vertex, at index: Int) -> [Vertex]? {
                 var component: [Vertex] = []
-                var member: Vertex
-                repeat {
-                    guard !cancellation.hasRunOut else { return nil }
-                    member = sccStack.removeLast()
+                component.reserveCapacity(sccStack.count - index)
+                while sccStack.count > index {
+                    let member = sccStack.removeLast()
                     visits[member] = .assigned
+                    guard !cancellation.hasRunOut else { return nil }
                     component.append(member)
-                } while member != root
+                }
                 observation?.receive(.componentStarted(root))
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.componentFinished(component))

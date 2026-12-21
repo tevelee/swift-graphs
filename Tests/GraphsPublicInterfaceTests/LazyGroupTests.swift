@@ -11,6 +11,18 @@ import Testing
         #expect(groups == [[3], [0, 1, 2]])
     }
 
+    @Test func tarjanResumesAfterPoppingTwoSiblingComponents() {
+        // The root stays on the stack while first 1 and then the cycle 2–3
+        // leave it. The next sibling closes a cycle with the original root.
+        let rows = [[1, 2, 4], [], [3], [2], [0, 1]]
+        let graph = InlineGraph(vertices: rows.indices) { rows[$0] }
+        let iterator = graph.strongComponentSequence().makeIterator()
+        #expect(iterator.next() == [1])
+        #expect(iterator.next() == [3, 2])
+        #expect(iterator.next() == [4, 0])
+        #expect(iterator.next() == nil)
+    }
+
     @Test func separateComponentsAndReadyWork() {
         let g = InlineGraph(edges: [(0, 1), (1, 0), (1, 2), (3, 4)])
         #expect(Array(g.weakComponentSequence()) == g.connectedComponents(using: .dfs()).components)
