@@ -19,6 +19,23 @@
             #expect(Array(g.incomingEdges(of: w)) == [uw])
         }
 
+        @Test func arrayRowsUseTheNativeTraversal() {
+            struct ArrayRows: ContiguousOutgoingRows {
+                typealias VertexDescriptor = Int
+                typealias EdgeDescriptor = Int
+
+                func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [1] : [] }
+                func outgoingRow(of vertex: Int) -> ArraySlice<Int> { outgoingEdges(of: vertex)[...] }
+                func source(of edge: Int) -> Int? { 0 }
+                func destination(of edge: Int) -> Int? { edge }
+            }
+
+            let graph = ArrayRows()
+            #expect(graph.contiguousOutgoingRows() == nil)
+            #expect(graph.unweightedDistance(from: 0, to: 1) == 1)
+            #expect(graph.reachableVertices(from: 0) == [0, 1])
+        }
+
         @Test func compressedTraversalRowsKeepOrderAcrossEdits() throws {
             var graph = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage())
             let vertices = (0 ..< 130).map { _ in graph.addVertex() }
