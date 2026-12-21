@@ -133,6 +133,20 @@
             check(fromGraphML)
         }
 
+        @Test(arguments: ["\\", "\\\\", "a\\", "\\\"", "C:\\new", "\\\u{0301}", "", "line\nbreak"])
+        func everyFormatRestoresKeysThatNeedEscaping(key: String) throws {
+            let graph = WeightedGraph<String, Int> { (key, "end", 1) }
+            var fromJSON = WeightedGraph<String, Int>()
+            try formatter.read(formatter.string(from: graph, using: .json()), using: .json(), into: &fromJSON)
+            #expect(fromJSON.vertices() == [key, "end"])
+            var fromDOT = WeightedGraph<String, Int>()
+            try formatter.read(formatter.string(from: graph, using: .dot()), using: .dot(), into: &fromDOT)
+            #expect(fromDOT.vertices() == [key, "end"])
+            var fromGraphML = WeightedGraph<String, Int>()
+            try formatter.read(formatter.string(from: graph, using: .graphML()), using: .graphML(), into: &fromGraphML)
+            #expect(fromGraphML.vertices() == [key, "end"])
+        }
+
         @Test func jsonRestoresCodableValues() throws {
             var teams = KeyedGraph<String, Team, [Int]>()
             teams["Core"] = Team(name: "Core", size: 4)
