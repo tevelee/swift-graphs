@@ -210,7 +210,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
-| `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
+| `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, contraction hierarchies, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
@@ -224,7 +224,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
-| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
+| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Eigenvector, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
@@ -298,6 +298,11 @@ budget settles every reachable vertex. With one destination the heap then holds
 
 - Jump Point Search uses an open grid and a seeded grid with a 25% chance of
   blocking each eligible cell. The top and right boundaries stay open.
+- Contraction hierarchies separate preparation and restoration from distance
+  and path queries. A cycle measures repeated queries. A hub with 256 outgoing
+  edges tests whether a query stops once it has the best distance. A chain
+  ending in a cost of 2⁵³ forces forward search for floating-point sums.
+  Queries stay on the unit-cost prefix.
 - ALT times two-landmark preprocessing separately from eight A* queries that
   share an index.
 - On a 2,000-edge path, increase the cost of the first or last edge, query,
@@ -309,6 +314,22 @@ budget settles every reachable vertex. With one destination the heap then holds
   all 32 vertices of a complete directed graph with unit costs.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
+
+### Centrality
+
+Compare ranking and routing queries with the same filter on both revisions.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Centrality/(PageRank|Eigenvector)/.*|Routing/ContractionHierarchy/.*'
+```
+
+PageRank runs to its default stopping condition or uses a fixed budget of
+one or 100 steps. One step emphasizes setup costs. The longer run includes
+repeated updates. Eigenvector centrality runs for 100 steps. Both fixed-budget
+series compare uniform strengths with stored edge weights on the same seeded
+5,000-vertex graph. Graph construction and checks for normalization and the
+score at vertex 33 are outside the timed interval.
 
 ### Spanning trees and forests
 
