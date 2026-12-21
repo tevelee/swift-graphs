@@ -26,7 +26,7 @@ public protocol BipartiteGraph: Graph where VertexDescriptor: Hashable {
 }
 
 /// Represents the two partitions of a bipartite graph.
-public enum BipartitePartition: CaseIterable {
+public enum BipartitePartition: CaseIterable, Sendable {
     /// The left partition of the bipartite graph.
     case left
 

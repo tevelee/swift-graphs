@@ -19,6 +19,8 @@
         }
     }
 
+    extension PathSolution: Sendable where Vertex: Sendable, Edge: Sendable, Distance: Sendable {}
+
     /// A strategy that progressively improves or certifies a feasible route.
     public protocol AnytimePathAlgorithm<Graph, Distance>: AlgorithmObserving {
         /// Graph providing incidences.

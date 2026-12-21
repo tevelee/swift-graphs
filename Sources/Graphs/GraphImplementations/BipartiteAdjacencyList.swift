@@ -322,4 +322,13 @@
     }
 
     extension StorageBackedBipartiteAdjacencyList: MutableGraph {}
+
+    extension StorageBackedBipartiteAdjacencyList: Sendable
+    where
+        VertexStore: Sendable,
+        VertexStore.Vertex: Sendable,
+        EdgeStore: Sendable,
+        VertexPropertyStore: Sendable,
+        EdgePropertyStore: Sendable
+    {}
 #endif
