@@ -131,8 +131,8 @@
     "id": "stop-at-unassigned-target",
     "family": "Connectivity",
     "file": "AlgorithmDefinitions/VertexPartition.swift",
-    "before": "let destination = component[end], source != destination, !cancellation.hasRunOut\n                else { continue }",
-    "after": "let destination = component[end] else { if FAULT { break }; continue }\n                guard source != destination, !cancellation.hasRunOut else { continue }",
+    "before": "let destination = component[end], source != destination\n                else { continue }",
+    "after": "let destination = component[end] else { if FAULT { break }; continue }\n                guard source != destination else { continue }",
     "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
   },
   {
