@@ -217,6 +217,12 @@
             }
         }
 
+        /// Visits successors lazily in the order of the allowed directions.
+        @inlinable
+        public func successors(of vertex: Vertex) -> some Sequence<Vertex> {
+            outgoingEdges(of: vertex).lazy.map(\.destination)
+        }
+
         @inlinable
         public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
             .init(vertex: vertex, width: width, height: height, directions: allowedDirections)
@@ -303,6 +309,12 @@
                     return nil
                 }
             }
+        }
+
+        /// Visits predecessors lazily in the order of the allowed directions.
+        @inlinable
+        public func predecessors(of vertex: Vertex) -> some Sequence<Vertex> {
+            incomingEdges(of: vertex).lazy.map(\.source)
         }
 
         @inlinable
