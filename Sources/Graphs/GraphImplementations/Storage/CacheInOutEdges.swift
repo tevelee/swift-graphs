@@ -70,13 +70,15 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
         // Hydrate caches for pre-populated storages
         for edge in _base.edges() {
             if let (source, destination) = _base.endpoints(of: edge) {
-                rows[source, default: Row()].outgoing.updateOrAppend(edge)
+                if usesBinaryOrder {
+                    // A parent may have connected its right child first. Read both slots once.
+                    if rows[source]?.outgoing.isEmpty ?? true {
+                        rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
+                    }
+                } else {
+                    rows[source, default: Row()].outgoing.updateOrAppend(edge)
+                }
                 rows[destination, default: Row()].incoming.updateOrAppend(edge)
-            }
-        }
-        if usesBinaryOrder {
-            for (source, row) in rows where !row.outgoing.isEmpty {
-                rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
             }
         }
     }

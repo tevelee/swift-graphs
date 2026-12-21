@@ -80,6 +80,26 @@ struct EdgeStorageCompositionTests {
         try exercise(ArrayEdgeStore().cacheInOutEdges())
     }
 
+    @Test func retiringCachedVerticesPreservesSurvivingRowsAndSnapshots() {
+        var store = OrderedEdgeStorage<Int>().cacheInOutEdges()
+        let loops = (0 ..< 128).map { store.addEdge(from: $0, to: $0) }
+        let first = store.addEdge(from: 127, to: 125)
+        let second = store.addEdge(from: 127, to: 125)
+        let snapshot = store
+
+        for vertex in stride(from: 0, to: 128, by: 2) {
+            store.remove(edge: loops[vertex])
+            store.removeIsolatedVertex(vertex)
+        }
+        let replacement = store.addEdge(from: 0, to: 125)
+        #expect(Array(store.outgoingEdges(of: 127)) == [loops[127], first, second])
+        #expect(Array(store.incomingEdges(of: 125)) == [loops[125], first, second, replacement])
+        #expect(Array(store.outgoingEdges(of: 0)) == [replacement])
+        #expect(store.incomingEdges(of: 0).isEmpty)
+        #expect(Array(snapshot.outgoingEdges(of: 0)) == [loops[0]])
+        #expect(Array(snapshot.incomingEdges(of: 125)) == [loops[125], first, second])
+    }
+
     @Test func aCacheUsesTheArrayFromAPrepopulatedStoreAndBuildsItsOwnBuckets() {
         var vertices = OrderedVertexStorage()
         let a = vertices.addVertex()
