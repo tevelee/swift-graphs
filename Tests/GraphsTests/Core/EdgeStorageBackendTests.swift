@@ -124,6 +124,29 @@
             #expect(Array(snapshot.edges()) == originals)
         }
 
+        @Test func csrEdgeSnapshotsKeepTheirOrderAcrossRemovalAndReuse() {
+            var store = CSREdgeStorage<Int>()
+            let first = store.addEdge(from: 0, to: 1)
+            let loop = store.addEdge(from: 1, to: 1)
+            let parallel = store.addEdge(from: 0, to: 1)
+            let other = store.addEdge(from: 1, to: 2)
+            let all = store.edges()
+            let incoming = store.incomingEdges(of: 1)
+
+            store.remove(edge: first)
+            let reused = store.addEdge(from: 2, to: 2)
+            #expect(reused == first)
+            #expect(Array(store.edges()) == [loop, parallel, other, reused])
+            #expect(Array(store.incomingEdges(of: 1)) == [loop, parallel])
+            #expect(Array(store.incomingEdges(of: 2)) == [other, reused])
+
+            store.remove(edge: parallel)
+            store.remove(edge: loop)
+            #expect(store.incomingEdges(of: 1).isEmpty)
+            #expect(Array(all) == [first, loop, parallel, other])
+            #expect(Array(incoming) == [first, loop, parallel])
+        }
+
         @Test func csrAdjacencyList_basic() {
             var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
 
