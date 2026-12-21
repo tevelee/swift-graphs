@@ -211,8 +211,8 @@ protocol ConnectedComponentsAlgorithm<Graph>: AlgorithmObserving {
 ```
 
 **Implementations:**
-- `DFSConnectedComponents` - DFS-based, O(V + E)
-- `UnionFindConnectedComponents` - Union-Find, O(E α(V))
+- `DFSConnectedComponentsAlgorithm` - DFS-based, O(V + E)
+- `UnionFindConnectedComponentsAlgorithm` - Union-Find, O(E α(V))
 
 **Usage:**
 

@@ -206,8 +206,8 @@
             }
             var first: [Step] = []
             var second: [Step] = []
-            typealias Cases = LouvainCommunityDetection<AdjacencyList>.EventCases
-            let algorithm = LouvainCommunityDetection<AdjacencyList>(on: graph)
+            typealias Cases = LouvainCommunityDetectionAlgorithm<AdjacencyList>.EventCases
+            let algorithm = LouvainCommunityDetectionAlgorithm<AdjacencyList>()
                 .observing(Cases.phaseStarted) { first.append(.start($0)) }
                 .observing(Cases.vertexMoved) { first.append(.move($0.vertex, $0.community)) }
                 .observing(Cases.modularityImproved) { first.append(.improve($0)) }

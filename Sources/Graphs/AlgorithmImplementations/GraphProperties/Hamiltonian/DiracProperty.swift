@@ -1,5 +1,4 @@
-/// Event vocabulary for Dirac's Hamiltonicity condition.
-public struct DiracProperty<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
+extension StandardDiracPropertyAlgorithm {
     /// An event emitted while checking Dirac's condition.
     public enum Event {
         /// The graph has too few vertices for the theorem.

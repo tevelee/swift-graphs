@@ -52,8 +52,6 @@
     /// - Complexity: O(k × (V + E)) where k is the number of iterations until convergence
     public struct PageRankCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = PageRankCentrality<Graph>.Event
-
         @usableFromInline var strength: CostDefinition<Graph, Double>?
 
         /// Weights each incidence by its strength. Values must be finite and nonnegative.
@@ -104,15 +102,14 @@
         }
 
         @inlinable
-        func computation(on graph: Graph) -> PageRankCentrality<Graph> {
-            var computation = PageRankCentrality(on: graph, dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+        func computation(on graph: Graph) -> PageRankCentralityRun<Graph> {
+            var computation = PageRankCentralityRun(on: graph, dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
             computation.strength = strength
             return computation
         }
     }
 
-    /// PageRank computation implementation.
-    public struct PageRankCentrality<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension PageRankCentralityAlgorithm {
         /// A completed PageRank iteration.
         public struct IterationSnapshot {
             /// The zero-based iteration index.
@@ -164,6 +161,13 @@
                 }
             }
         }
+    }
+
+    /// One run of ``PageRankCentralityAlgorithm`` over a graph.
+    @usableFromInline
+    struct PageRankCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias IterationSnapshot = PageRankCentralityAlgorithm<Graph>.IterationSnapshot
+        @usableFromInline typealias Event = PageRankCentralityAlgorithm<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -176,7 +180,7 @@
         let tolerance: Double
 
         @inlinable
-        public init(on graph: Graph, dampingFactor: Double, maxIterations: Int, tolerance: Double) {
+        init(on graph: Graph, dampingFactor: Double, maxIterations: Int, tolerance: Double) {
             self.graph = graph
             self.dampingFactor = dampingFactor
             self.maxIterations = maxIterations
@@ -184,7 +188,7 @@
         }
 
         @inlinable
-        public func compute(
+        func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let index = graph.centralityIndex()
@@ -198,7 +202,7 @@
 
         /// Writes raw PageRank probabilities for the graph’s vertices using uniform random jumps.
         @inlinable
-        public func compute(
+        func compute(
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> PageRankConvergence {

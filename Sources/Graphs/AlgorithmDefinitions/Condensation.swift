@@ -34,7 +34,7 @@
         /// - Complexity: O(V + E).
         @inlinable
         public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-            Tarjan(on: self).condensation(observation: nil)
+            TarjanRun(on: self).condensation(observation: nil)
         }
     }
 

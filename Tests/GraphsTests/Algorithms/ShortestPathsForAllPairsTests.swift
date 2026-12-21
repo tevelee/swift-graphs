@@ -250,17 +250,17 @@
             var completionOrder: [Int] = []
 
             let algorithm = FloydWarshallAllPairs<AdjacencyList, Double>(weight: .property(\.weight))
-                .observing(FloydWarshall<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
+                .observing(FloydWarshallAllPairs<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
                     examined1 += 1
                 }
-                .observing(FloydWarshall<AdjacencyList, Double>.EventCases.intermediateVertexCompleted) { _ in
+                .observing(FloydWarshallAllPairs<AdjacencyList, Double>.EventCases.intermediateVertexCompleted) { _ in
                     completed1 += 1
                     completionOrder.append(1)
                 }
-                .observing(FloydWarshall<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
+                .observing(FloydWarshallAllPairs<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
                     examined2 += 1
                 }
-                .observing(FloydWarshall<AdjacencyList, Double>.EventCases.intermediateVertexCompleted) { _ in
+                .observing(FloydWarshallAllPairs<AdjacencyList, Double>.EventCases.intermediateVertexCompleted) { _ in
                     completed2 += 1
                     completionOrder.append(2)
                 }

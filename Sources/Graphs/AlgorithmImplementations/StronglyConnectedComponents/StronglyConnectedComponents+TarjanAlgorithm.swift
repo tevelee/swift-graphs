@@ -1,9 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// Tarjan's algorithm implementation for strongly connected components.
+    /// Tarjan's algorithm for finding strongly connected components.
+    ///
+    /// Tarjan's algorithm finds strongly connected components in a directed graph
+    /// using a single depth-first search with a stack to track the current path.
+    ///
+    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
     public struct TarjanStronglyConnectedComponentsAlgorithm<Graph: IncidenceGraph & VertexListGraph>: StronglyConnectedComponentsAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = Tarjan<Graph>.Event
-
         /// Creates a new Tarjan SCC algorithm.
         @inlinable
         public init() {}
@@ -13,7 +16,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> StronglyConnectedComponentsResult<Graph.VertexDescriptor> {
-            let tarjan = Tarjan(on: graph)
+            let tarjan = TarjanRun(on: graph)
             return tarjan.stronglyConnectedComponents(observation: observation)
         }
     }

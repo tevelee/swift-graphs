@@ -89,14 +89,13 @@
         }
     }
 
-    /// An SPFA shortest path algorithm implementation.
+    /// The Shortest Path Faster Algorithm (SPFA) for finding shortest paths in graphs with negative edge weights.
     ///
-    /// This struct wraps the core SPFA algorithm to provide a SingleSourceShortestPathAlgorithm interface,
-    /// making it easy to compute shortest paths from a single source in graphs with negative weights.
-    /// SPFA is a queue-based optimization of Bellman-Ford. Rows from the same iterator share
-    /// outgoing edges as they are reached, even when the input can only be read once.
-    ///
-    /// - Complexity: Average case O(V + E), worst case O(VE + V), using O(V + E) space.
+    /// SPFA is a queue-based optimization of Bellman-Ford. Instead of iterating over all edges V-1 times,
+    /// it maintains a FIFO queue of vertices whose distances were updated, relaxing only their outgoing edges.
+    /// Each reachable row is read once. Repeated examinations reuse the edges and destinations
+    /// but still evaluate the weight and send events in queue order.
+    /// Average case O(V + E), worst case O(VE + V). Uses O(V + E) auxiliary space.
     public struct SPFAShortestPath<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -104,12 +103,9 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        /// The event type for observing algorithm progress.
-        public typealias Event = SPFA<Graph, Weight>.Event
-
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
-        @usableFromInline var listing: SPFA<Graph, Weight>.Listing?
+        @usableFromInline var listing: SPFARun<Graph, Weight>.Listing?
 
         /// Creates a new SPFA shortest path algorithm.
         ///
@@ -132,7 +128,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            let spfa = SPFA(on: graph, edgeWeight: weight)
+            let spfa = SPFARun(on: graph, edgeWeight: weight)
             let result = spfa.shortestPathsFromSource(source, listing: listing, observation: observation)
             // Signed-cost relaxations are tentative until the whole search finishes.
             guard !graph.hasRunOut else {

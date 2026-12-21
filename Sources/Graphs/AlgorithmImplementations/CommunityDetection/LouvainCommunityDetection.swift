@@ -1,12 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    /// Louvain algorithm for community detection.
-    ///
-    /// This algorithm moves vertices between neighboring communities to improve resolution-adjusted modularity.
-    /// Directed graphs use in-degree and out-degree. An undirected view gives the usual undirected modularity.
-    ///
-    /// - Complexity: O(n log n) in typical cases
-    public struct LouvainCommunityDetection<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
-    where Graph.VertexDescriptor: Hashable {
+    extension LouvainCommunityDetectionAlgorithm {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -58,6 +51,15 @@
                 }
             }
         }
+    }
+
+    /// One run of ``LouvainCommunityDetectionAlgorithm`` over a graph.
+    @usableFromInline
+    struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
+    where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = LouvainCommunityDetectionAlgorithm<Graph>.Vertex
+        @usableFromInline typealias Edge = LouvainCommunityDetectionAlgorithm<Graph>.Edge
+        @usableFromInline typealias Event = LouvainCommunityDetectionAlgorithm<Graph>.Event
 
         /// The graph to detect communities in.
         @usableFromInline
@@ -76,7 +78,7 @@
         ///   - graph: The graph to detect communities in
         ///   - resolution: Resolution parameter for modularity optimization
         @inlinable
-        public init(on graph: Graph, resolution: Double = 1.0) {
+        init(on graph: Graph, resolution: Double = 1.0) {
             self.graph = graph
             self.resolution = resolution
         }
@@ -87,7 +89,7 @@
         /// - Returns: The community detection result. Each community lists its vertices in the graph's vertex
         ///   order, and communities are listed by their first vertex.
         @inlinable
-        public func detectCommunities(
+        func detectCommunities(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CommunityDetectionResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
@@ -286,17 +288,6 @@
             guard !cancellation.hasRunOut else { return .init(communities: []) }
 
             return CommunityDetectionResult(vertices: vertices, membership: membership, modularity: modularity, cancellation: cancellation)
-        }
-    }
-
-    extension LouvainCommunityDetection: CommunityDetectionAlgorithm {
-        @inlinable
-        public func detectCommunities(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> CommunityDetectionResult<Graph.VertexDescriptor> {
-            LouvainCommunityDetectionAlgorithm<Graph>(resolution: resolution)
-                .detectCommunities(in: graph, observation: observation)
         }
     }
 #endif

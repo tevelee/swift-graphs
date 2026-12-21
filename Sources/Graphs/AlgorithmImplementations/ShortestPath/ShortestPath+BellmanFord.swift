@@ -94,12 +94,10 @@
         }
     }
 
-    /// A Bellman-Ford shortest path algorithm implementation.
+    /// The Bellman-Ford algorithm for finding shortest paths in graphs with negative edge weights.
     ///
-    /// This struct wraps the core Bellman-Ford algorithm to provide both ShortestPathAlgorithm
-    /// and SingleSourceShortestPathAlgorithm interfaces, supporting graphs with negative edge weights.
-    ///
-    /// - Complexity: O(VE) where V is the number of vertices and E is the number of edges
+    /// Bellman-Ford can handle graphs with negative edge weights and detects negative cycles.
+    /// It has a time complexity of O(VE) where V is the number of vertices and E is the number of edges.
     public struct BellmanFordShortestPath<
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -107,12 +105,9 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        /// The event type for observing algorithm progress.
-        public typealias Event = BellmanFord<Graph, Weight>.Event
-
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
-        @usableFromInline var listing: BellmanFord<Graph, Weight>.Listing?
+        @usableFromInline var listing: BellmanFordRun<Graph, Weight>.Listing?
 
         /// Creates a new Bellman-Ford shortest path algorithm.
         ///
@@ -148,7 +143,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: weight)
+            let bellmanFord = BellmanFordRun(on: graph, edgeWeight: weight)
             let result = bellmanFord.shortestPathsFromSource(source, listing: listing, observation: observation)
             // Signed-cost relaxations are tentative until the whole search finishes.
             guard !graph.hasRunOut else {

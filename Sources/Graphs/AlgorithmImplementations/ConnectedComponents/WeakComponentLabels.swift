@@ -22,7 +22,7 @@
         @inlinable
         public func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>) -> Int {
             let cancellation = GraphCancellation(Self.self)
-            var sets = UnionFindConnectedComponents(on: self).componentSets(observation: nil)
+            var sets = UnionFindConnectedComponentsRun(on: self).componentSets(observation: nil)
             guard !cancellation.hasRunOut else { return 0 }
             sets.forEachLabel { vertex, label in
                 guard !cancellation.hasRunOut else { return false }

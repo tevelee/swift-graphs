@@ -19,7 +19,7 @@
 
             var reads = 0
             var steps: [[AdjacencyList.VertexDescriptor: Double]] = []
-            typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
+            typealias Cases = EigenvectorCentralityAlgorithm<AdjacencyList>.EventCases
             let result = graph.centrality(
                 using: .eigenvector(maxIterations: 2, tolerance: 0)
                     .weighted(
@@ -114,7 +114,7 @@
             graph.addEdge(from: b, to: c)
 
             var steps: [[AdjacencyList.VertexDescriptor: Double]] = []
-            typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
+            typealias Cases = EigenvectorCentralityAlgorithm<AdjacencyList>.EventCases
             let result = graph.centrality(
                 using: .eigenvector(maxIterations: 4, tolerance: 0)
                     .weighted(by: .edge { graph.source(of: $0) == a ? .greatestFiniteMagnitude : .leastNonzeroMagnitude })

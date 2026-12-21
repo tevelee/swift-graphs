@@ -152,10 +152,9 @@ func registerShortestPathBenchmarks() {
 
     Benchmark("ShortestPath/BellmanFord/single-pair-500") { benchmark in
         let (graph, vertices) = makeSparseGraph(n: 500, avgDegree: 8)
-        let search = BellmanFord(on: graph, edgeWeight: .property(\.weight))
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(search.shortestPath(from: vertices[0], to: vertices[499]))
+            blackHole(graph.shortestPath(from: vertices[0], to: vertices[499], using: .bellmanFord(weight: .property(\.weight))))
         }
     }
 

@@ -39,7 +39,7 @@ extension Fixture {
             if strategy == "weighted" {
                 algorithm = algorithm.weighted(by: .edge { Double(input.edges[$0].weight) })
             }
-            let observed = algorithm.observing(EigenvectorCentrality<G>.EventCases.iterationFinished) { step in
+            let observed = algorithm.observing(EigenvectorCentralityAlgorithm<G>.EventCases.iterationFinished) { step in
                 steps.append((0 ..< input.count).map { step.values[$0] })
             }
             let result = graph.centrality(using: observed)

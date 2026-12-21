@@ -12,8 +12,6 @@
     ///
     /// - Complexity: O(V × (V + E)) time and O(V + E) auxiliary space.
     public struct BetweennessCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
-        public typealias Event = BetweennessCentrality<Graph>.Event
-
         /// Whether to normalize the centrality values.
         ///
         /// When normalized, values are scaled to the range [0, 1]:
@@ -47,7 +45,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let betweenness = BetweennessCentrality(on: graph, normalized: normalized, isDirected: isDirected)
+            let betweenness = BetweennessCentralityRun(on: graph, normalized: normalized, isDirected: isDirected)
             return betweenness.compute(observation: observation)
         }
     }
@@ -93,8 +91,7 @@
         }
     }
 
-    /// Betweenness centrality computation implementation using Brandes' algorithm.
-    public struct BetweennessCentrality<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension BetweennessCentralityAlgorithm {
         /// An event emitted while betweenness centrality is computed.
         public enum Event {
             /// A source vertex is about to be examined.
@@ -119,6 +116,12 @@
                 }
             }
         }
+    }
+
+    /// One run of ``BetweennessCentralityAlgorithm`` over a graph.
+    @usableFromInline
+    struct BetweennessCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Event = BetweennessCentralityAlgorithm<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -128,14 +131,14 @@
         let isDirected: Bool
 
         @inlinable
-        public init(on graph: Graph, normalized: Bool, isDirected: Bool = true) {
+        init(on graph: Graph, normalized: Bool, isDirected: Bool = true) {
             self.graph = graph
             self.normalized = normalized
             self.isDirected = isDirected
         }
 
         @inlinable
-        public func compute(
+        func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
@@ -233,7 +236,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension BetweennessCentrality.Event: VertexExaminedEvent {
+    extension BetweennessCentralityAlgorithm.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

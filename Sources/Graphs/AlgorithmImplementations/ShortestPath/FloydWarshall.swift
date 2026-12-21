@@ -1,24 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import OrderedCollections
 
-    /// Floyd-Warshall algorithm for computing shortest paths between all pairs of vertices.
-    ///
-    /// The Floyd-Warshall algorithm is a dynamic programming algorithm that finds shortest paths
-    /// between all pairs of vertices in a weighted graph. Negative edge weights are supported
-    /// when the graph has no negative-weight cycle.
-    ///
-    /// Floating-point rows are checked against the original edges in travel order.
-    /// A row affected by rounding is recomputed with Bellman-Ford.
-    ///
-    /// - Complexity: O(E + V³) time and O(V²) space. Each recomputed row adds
-    ///   O(VA) time for A distinct ordered endpoint pairs.
-    public struct FloydWarshall<
-        Graph: IncidenceGraph & VertexListGraph,
-        Weight: AdditiveArithmetic & Comparable
-    >
-    where
-        Graph.VertexDescriptor: Hashable
-    {
+    extension FloydWarshallAllPairs {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -79,6 +62,21 @@
                 }
             }
         }
+    }
+
+    /// One run of ``FloydWarshallAllPairs`` over a graph.
+    @usableFromInline
+    struct FloydWarshallRun<
+        Graph: IncidenceGraph & VertexListGraph,
+        Weight: AdditiveArithmetic & Comparable
+    >
+    where
+        Graph.VertexDescriptor: Hashable
+    {
+        @usableFromInline typealias Vertex = FloydWarshallAllPairs<Graph, Weight>.Vertex
+        @usableFromInline typealias Edge = FloydWarshallAllPairs<Graph, Weight>.Edge
+        @usableFromInline typealias DistanceUpdate = FloydWarshallAllPairs<Graph, Weight>.DistanceUpdate
+        @usableFromInline typealias Event = FloydWarshallAllPairs<Graph, Weight>.Event
 
         @usableFromInline
         let graph: Graph
@@ -91,7 +89,7 @@
         ///   - graph: The graph to compute shortest paths for.
         ///   - edgeWeight: The cost definition for edge weights.
         @inlinable
-        public init(
+        init(
             on graph: Graph,
             edgeWeight: CostDefinition<Graph, Weight>
         ) {
@@ -176,7 +174,7 @@
         /// - Parameter observation: An optional observation of the algorithm's progress.
         /// - Returns: The shortest paths between all pairs of vertices.
         @inlinable
-        public func shortestPathsForAllPairs(observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
+        func shortestPathsForAllPairs(observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             let cancellation = GraphCancellation(Graph.self)
             let indices = graph.vertexIndex()
             let vertices = indices.descriptors.elements
@@ -272,35 +270,10 @@
             }
         }
     }
-
-    extension FloydWarshall: ShortestPathsForAllPairsAlgorithm {
-        @inlinable
-        public func shortestPathsForAllPairs(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
-            graph.shortestPathsForAllPairs(using: .floydWarshall(weight: edgeWeight), observation: observation)
-        }
-    }
-
-    extension FloydWarshall: AlgorithmObserving {}
-
-    extension FloydWarshall {
-        /// Creates a new Floyd-Warshall algorithm instance.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to compute shortest paths for.
-        ///   - edgeWeight: The cost definition for edge weights.
-        /// - Returns: A new Floyd-Warshall algorithm instance.
-        @inlinable
-        public static func create<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
-            on graph: G,
-            edgeWeight: CostDefinition<G, W>
-        ) -> FloydWarshall<G, W> where G.VertexDescriptor: Hashable {
-            FloydWarshall<G, W>(on: graph, edgeWeight: edgeWeight)
-        }
-    }
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension FloydWarshall.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension FloydWarshallAllPairs.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

@@ -509,7 +509,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Floating-point sums can change when two subpaths are grouped. Floyd-Warshall checks the final rows against the original edges in travel order. If a row disagrees, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-The lower-level `FloydWarshall` type also exposes `create(on:edgeWeight:)`. For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs.
+For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs.
 
 ### Johnson's Algorithm
 

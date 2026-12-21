@@ -354,7 +354,7 @@
             var bridges1 = 0
             var bridges2 = 0
 
-            typealias Cases = TarjanArticulationPoints<AdjacencyList>.EventCases
+            typealias Cases = TarjanArticulationPointsAlgorithm<AdjacencyList>.EventCases
             let observed = TarjanArticulationPointsAlgorithm<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }

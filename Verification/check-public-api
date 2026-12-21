@@ -140,6 +140,26 @@ _ = tree.reversed().vertices()
     'needsRoot(tree.filterVertices { $0 != 0 })' \
     'needsRoot(tree.reversed())'
 
+# Each strategy owns its events. The former name of a second type stays as a deprecated alias of the strategy.
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
+    check_client '
+import Graphs
+let network = WeightedGraph<Int, Int> { (0, 1, 1) }
+' '
+_ = network.stronglyConnectedComponents(using: .kosaraju())
+' \
+        '_ = Kosaraju(on: network)' \
+        '_ = KosarajuRun(on: network)'
+    swiftc -typecheck "${flags[@]}" - >"$work/alias" 2>&1 <<< '
+import Graphs
+typealias Network = WeightedGraph<Int, Int>
+func name(_ event: Kosaraju<Network>.Event) -> KosarajuStronglyConnectedComponentsAlgorithm<Network>.Event { event }'
+    if [[ $(<"$work/alias") != *"'Kosaraju' is deprecated: renamed to 'KosarajuStronglyConnectedComponentsAlgorithm'"* ]]; then
+        echo "Missing the deprecated alias of Kosaraju" >&2
+        failed=1
+    fi
+fi
+
 # A binary forest can have several roots. A general tree lacks child positions.
 check_client '
 import Graphs

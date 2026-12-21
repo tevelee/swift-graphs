@@ -1,7 +1,5 @@
 /// Standard implementation of Ore's theorem for Hamiltonian cycles.
 public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
-    public typealias Event = OreProperty<Graph>.Event
-
     /// Creates a new standard Ore property algorithm.
     @inlinable
     public init() {}

@@ -13,12 +13,10 @@ private func register<Weight: Comparable & AdditiveArithmetic & Sendable>(_ name
     for shape in RouteShape.allCases {
         let path = "ShortestPath/BidirectionalDijkstra/precision/\(name)/\(shape.rawValue)"
         Benchmark(path, configuration: configuration) { benchmark, input in
-            let search = BidirectionalDijkstra(on: input.graph, edgeWeight: .nonnegative(.value))
             benchmark.startMeasurement()
-            let result = search.shortestPath(from: 0, to: shape.length)
+            let path = input.graph.shortestPath(from: 0, to: shape.length, using: .bidirectionalDijkstra())
             benchmark.stopMeasurement()
-            precondition(result.totalDistance == .finite(input.distance))
-            precondition(result.path?.vertices == input.vertices && result.path?.edges == input.edges)
+            precondition(path?.vertices == input.vertices && path?.edges == input.edges)
         } setup: {
             PrecisionRoute(shape: shape, weight: weight)
         }
@@ -41,7 +39,6 @@ private struct PrecisionRoute<Weight: AdditiveArithmetic> {
     let graph: WeightedGraph<Int, Weight>
     let vertices: [Int]
     let edges: [KeyedEdge<Int>]
-    let distance: Weight
 
     init(shape: RouteShape, weight: Weight) {
         let end = shape.length
@@ -67,7 +64,5 @@ private struct PrecisionRoute<Weight: AdditiveArithmetic> {
         graph = input
         vertices = shape == .fan ? [0, end - 1, end] : Array(0 ... end)
         edges = route
-        // Repeated travel-order addition can round differently from multiplication.
-        distance = route.reduce(.zero) { total, _ in total + weight }
     }
 }

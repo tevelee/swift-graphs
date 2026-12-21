@@ -1,9 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// Union-Find based connected components algorithm implementation.
+    /// Union-Find based connected components algorithm.
+    ///
+    /// This algorithm finds connected components using the Union-Find data structure.
+    /// It processes edges to union vertices and then groups them by their root.
+    ///
+    /// - Complexity: O(V + E α(V)) where V is the number of vertices, E is the number of edges, and α is the inverse Ackermann function
     public struct UnionFindConnectedComponentsAlgorithm<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = UnionFindConnectedComponents<Graph>.Event
-
         /// Creates a new Union-Find connected components algorithm.
         @inlinable
         public init() {}
@@ -13,7 +16,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            let unionFind = UnionFindConnectedComponents(on: graph)
+            let unionFind = UnionFindConnectedComponentsRun(on: graph)
             return unionFind.connectedComponents(observation: observation)
         }
     }

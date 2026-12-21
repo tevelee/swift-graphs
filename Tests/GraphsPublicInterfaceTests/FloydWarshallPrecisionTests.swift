@@ -35,9 +35,8 @@
                 return input[edge]
             }
             var updates: [Cost<Float>] = []
-            let search = FloydWarshall(on: graph, edgeWeight: weight)
-            let table = search.shortestPathsForAllPairs(
-                observation: .init { event in
+            let table = graph.shortestPathsForAllPairs(
+                using: .floydWarshall(weight: weight).observing { event in
                     if case .distanceUpdated(let update) = event, update.source == 0, update.destination == 3 {
                         updates.append(update.distance)
                     }

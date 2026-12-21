@@ -16,25 +16,26 @@
                 (4, 5, 1)
                 if shortcut { (0, 5, prefix + 2) }
             }
-            let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value))
             var visited: [Int] = []
-            let result = search.shortestPath(
+            var meetings: [(vertex: Int, distance: Cost<Double>)] = []
+            let path = graph.shortestPath(
                 from: 0,
                 to: 5,
-                observation: .init { event in
-                    if case .vertexExamined(let visit) = event, visit.direction == .forward {
-                        visited.append(visit.vertex)
+                using: .bidirectionalDijkstra().observing { event in
+                    switch event {
+                        case .vertexExamined(let visit) where visit.direction == .forward: visited.append(visit.vertex)
+                        case .meetingFound(let meeting): meetings.append((meeting.vertex, meeting.distance))
+                        default: break
                     }
                 }
             )
             #expect(visited == Array(0 ... 5))
-            #expect(result.meetingVertex == 5)
+            #expect(meetings.last?.vertex == 5)
+            #expect(meetings.last?.distance == .finite(prefix))
             let optimum = graph.shortestPath(from: 0, to: 5, using: .dijkstra())
             #expect(optimum?.vertices == Array(0 ... 5))
-            #expect(result.path?.vertices == optimum?.vertices)
-            #expect(result.totalDistance == .finite(prefix))
-            #expect(result.path?.edges.reduce(0.0) { $0 + graph[$1] } == prefix)
-            #expect(graph.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra())?.vertices == optimum?.vertices)
+            #expect(path?.vertices == optimum?.vertices)
+            #expect(path?.edges.reduce(0.0) { $0 + graph[$1] } == prefix)
         }
 
         @Test
@@ -45,10 +46,17 @@
                 (2, 3, 0.25)
                 (3, 4, 0.25)
             }
-            let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value))
-            let result = search.shortestPath(from: 0, to: 4)
-            #expect(result.meetingVertex == 2)
-            #expect(result.totalDistance == .finite(1))
+            var meetings: [(vertex: Int, distance: Cost<Double>)] = []
+            let path = graph.shortestPath(
+                from: 0,
+                to: 4,
+                using: .bidirectionalDijkstra().observing {
+                    if case .meetingFound(let meeting) = $0 { meetings.append((meeting.vertex, meeting.distance)) }
+                }
+            )
+            #expect(path?.vertices == [0, 1, 2, 3, 4])
+            #expect(meetings.last?.vertex == 2)
+            #expect(meetings.last?.distance == .finite(1))
         }
 
         @Test
@@ -65,10 +73,10 @@
                             (2, 3, c)
                             (0, 3, expected.nextUp)
                         }
-                        let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value))
-                        let result = search.shortestPath(from: 0, to: 3)
-                        #expect(result.totalDistance == .finite(expected), "Weights \(a), \(b), \(c)")
-                        #expect(result.path?.vertices == [0, 1, 2, 3])
+                        let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalDijkstra())
+                        let total = path?.edges.reduce(Float(0)) { $0 + graph[$1] }
+                        #expect(total == expected, "Weights \(a), \(b), \(c)")
+                        #expect(path?.vertices == [0, 1, 2, 3])
                     }
                 }
             }

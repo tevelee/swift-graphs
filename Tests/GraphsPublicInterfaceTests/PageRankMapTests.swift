@@ -45,8 +45,8 @@
             var last: [AdjacencyList.VertexDescriptor: Double] = [:]
             let observed =
                 profile
-                .observing(PageRankCentrality<AdjacencyList>.EventCases.iterationStarted) { iterations.append($0) }
-                .observing(PageRankCentrality<AdjacencyList>.EventCases.converged) { last = $0.values }
+                .observing(PageRankCentralityAlgorithm<AdjacencyList>.EventCases.iterationStarted) { iterations.append($0) }
+                .observing(PageRankCentralityAlgorithm<AdjacencyList>.EventCases.converged) { last = $0.values }
             let status = try articles.centrality(storingIn: &scores, using: observed)
             #expect(scores.writes == 3 && scores.values == expected.values && scores.values == last)
             #expect(status.converged && iterations == Array(0 ..< status.iterations))

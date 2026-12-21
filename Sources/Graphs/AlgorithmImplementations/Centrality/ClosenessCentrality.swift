@@ -12,8 +12,6 @@
     ///
     /// - Complexity: O(V × (V + E)) for unweighted graphs
     public struct ClosenessCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
-        public typealias Event = ClosenessCentrality<Graph>.Event
-
         /// Creates a new closeness centrality algorithm.
         @inlinable
         public init() {}
@@ -23,13 +21,12 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let closeness = ClosenessCentrality(on: graph)
+            let closeness = ClosenessCentralityRun(on: graph)
             return closeness.compute(observation: observation)
         }
     }
 
-    /// Closeness centrality computation implementation.
-    public struct ClosenessCentrality<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension ClosenessCentralityAlgorithm {
         /// An event emitted while closeness centrality is computed.
         public enum Event {
             /// A source vertex is about to be examined.
@@ -54,17 +51,23 @@
                 }
             }
         }
+    }
+
+    /// One run of ``ClosenessCentralityAlgorithm`` over a graph.
+    @usableFromInline
+    struct ClosenessCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Event = ClosenessCentralityAlgorithm<Graph>.Event
 
         @usableFromInline
         let graph: Graph
 
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
         @inlinable
-        public func compute(
+        func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
@@ -97,7 +100,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension ClosenessCentrality.Event: VertexExaminedEvent {
+    extension ClosenessCentralityAlgorithm.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

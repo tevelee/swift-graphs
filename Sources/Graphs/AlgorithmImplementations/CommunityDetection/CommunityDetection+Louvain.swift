@@ -1,9 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    /// Louvain community detection algorithm implementation.
+    /// Louvain algorithm for community detection.
+    ///
+    /// This algorithm moves vertices between neighboring communities to improve resolution-adjusted modularity.
+    /// Directed graphs use in-degree and out-degree. An undirected view gives the usual undirected modularity.
+    ///
+    /// - Complexity: O(n log n) in typical cases
     public struct LouvainCommunityDetectionAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: CommunityDetectionAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = LouvainCommunityDetection<Graph>.Event
-
         /// The resolution parameter for modularity optimization.
         public let resolution: Double
 
@@ -17,7 +20,7 @@
             return copy
         }
 
-        @usableFromInline var order: LouvainCommunityDetection<Graph>.Ordering?
+        @usableFromInline var order: LouvainCommunityDetectionRun<Graph>.Ordering?
 
         /// Visits vertices in this order on every local-move pass. Result groups retain graph order.
         ///
@@ -25,10 +28,10 @@
         /// Custom strategies receive the original graph and must support repeatable reads.
         public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: BidirectionalGraph {
             // Open the strategy before casting the bound method for older runtimes.
-            func prepare<Order: IncidenceOrdering>(_ order: Order) -> LouvainCommunityDetection<Graph>.Ordering? {
+            func prepare<Order: IncidenceOrdering>(_ order: Order) -> LouvainCommunityDetectionRun<Graph>.Ordering? {
                 // Swift 6.0 and 6.1 diagnose the direct tuple-returning cast as unrelated.
                 let method: Any = order.communityOrder
-                return method as? LouvainCommunityDetection<Graph>.Ordering
+                return method as? LouvainCommunityDetectionRun<Graph>.Ordering
             }
             var copy = self
             if !(Graph.self is any StoredGraphInput.Type),
@@ -62,7 +65,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CommunityDetectionResult<Graph.VertexDescriptor> {
-            var louvain = LouvainCommunityDetection(on: graph, resolution: resolution)
+            var louvain = LouvainCommunityDetectionRun(on: graph, resolution: resolution)
             louvain.strength = strength
             louvain.order = order
             return louvain.detectCommunities(observation: observation)

@@ -290,7 +290,7 @@ struct HamiltonianPropertyTests {
         graph.addEdge(from: a, to: b)
 
         var observationCalls: [String] = []
-        typealias Cases = DiracProperty<TestGraph>.EventCases
+        typealias Cases = StandardDiracPropertyAlgorithm<TestGraph>.EventCases
         let observed = StandardDiracPropertyAlgorithm<TestGraph>()
             .observing(Cases.insufficientVertexCount) { count in
                 observationCalls.append("insufficientVertexCount(\(count))")
@@ -317,7 +317,7 @@ struct HamiltonianPropertyTests {
         graph.addEdge(from: a, to: b)
 
         var observationCalls: [String] = []
-        typealias Cases = OreProperty<TestGraph>.EventCases
+        typealias Cases = StandardOrePropertyAlgorithm<TestGraph>.EventCases
         let observed = StandardOrePropertyAlgorithm<TestGraph>()
             .observing(Cases.insufficientVertexCount) { count in
                 observationCalls.append("insufficientVertexCount(\(count))")
@@ -361,7 +361,7 @@ struct HamiltonianPropertyTests {
         var checkMinDegree2 = 0
         var checkVtxDegree2 = 0
 
-        typealias Cases = DiracProperty<TestGraph>.EventCases
+        typealias Cases = StandardDiracPropertyAlgorithm<TestGraph>.EventCases
         let observed = StandardDiracPropertyAlgorithm<TestGraph>()
             .observing(Cases.minimumDegreeComputed) { _ in checkMinDegree += 1 }
             .observing(Cases.vertexDegreeChecked) { _ in checkVtxDegree += 1 }
@@ -394,7 +394,7 @@ struct HamiltonianPropertyTests {
         var checkCount2 = 0
         var checkDegSum2 = 0
 
-        typealias Cases = OreProperty<TestGraph>.EventCases
+        typealias Cases = StandardOrePropertyAlgorithm<TestGraph>.EventCases
         let observed = StandardOrePropertyAlgorithm<TestGraph>()
             .observing(Cases.vertexPairChecked) { _ in checkCount += 1 }
             .observing(Cases.degreeSumChecked) { _ in checkDegSum += 1 }

@@ -1,15 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    /// The Bellman-Ford algorithm for finding shortest paths in graphs with negative edge weights.
-    ///
-    /// Bellman-Ford can handle graphs with negative edge weights and detects negative cycles.
-    /// It has a time complexity of O(VE) where V is the number of vertices and E is the number of edges.
-    public struct BellmanFord<
-        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
-        Weight: AdditiveArithmetic & Comparable
-    >
-    where
-        Graph.VertexDescriptor: Hashable
-    {
+    extension BellmanFordShortestPath {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
         /// Details about a successful edge relaxation.
@@ -67,17 +57,32 @@
                 }
             }
         }
+    }
+
+    /// One run of ``BellmanFordShortestPath`` over a graph.
+    @usableFromInline
+    struct BellmanFordRun<
+        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Weight: AdditiveArithmetic & Comparable
+    >
+    where
+        Graph.VertexDescriptor: Hashable
+    {
+        @usableFromInline typealias Vertex = BellmanFordShortestPath<Graph, Weight>.Vertex
+        @usableFromInline typealias Edge = BellmanFordShortestPath<Graph, Weight>.Edge
+        @usableFromInline typealias Relaxation = BellmanFordShortestPath<Graph, Weight>.Relaxation
+        @usableFromInline typealias Event = BellmanFordShortestPath<Graph, Weight>.Event
 
         /// A result from the Bellman-Ford algorithm.
         ///
         /// Contains the computed distances, predecessor edges, and whether a negative cycle was detected.
-        public struct Result {
-            public let distances: [Vertex: Cost<Weight>]
-            public let predecessors: [Vertex: Edge?]
-            public let hasNegativeCycle: Bool
+        @usableFromInline struct Result {
+            @usableFromInline let distances: [Vertex: Cost<Weight>]
+            @usableFromInline let predecessors: [Vertex: Edge?]
+            @usableFromInline let hasNegativeCycle: Bool
 
             @inlinable
-            public init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
+            init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
                 self.distances = distances
                 self.predecessors = predecessors
                 self.hasNegativeCycle = hasNegativeCycle
@@ -90,7 +95,7 @@
         let edgeWeight: CostDefinition<Graph, Weight>
 
         @inlinable
-        public init(
+        init(
             on graph: Graph,
             edgeWeight: CostDefinition<Graph, Weight>
         ) {
@@ -99,7 +104,7 @@
         }
 
         @inlinable
-        public func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
+        func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
             shortestPathsFromSource(source, listing: nil, observation: observation)
         }
 
@@ -169,28 +174,9 @@
             if let cycle { observation?.receive(.negativeCycleDetected(cycle)) }
             return Result(distances: labels.costs, predecessors: predecessors, hasNegativeCycle: cycle != nil)
         }
-
-        @inlinable
-        public func shortestPath(from source: Vertex, to destination: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Path<Vertex, Edge>? {
-            graph.shortestPath(from: source, to: destination, using: self, observation: observation)
-        }
     }
 
-    extension BellmanFord: ShortestPathAlgorithm {
-        @inlinable
-        public func shortestPath(
-            from source: Vertex,
-            to destination: Vertex,
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> Path<Vertex, Edge>? {
-            graph.shortestPath(from: source, to: destination, using: .bellmanFord(weight: edgeWeight), observation: observation)
-        }
-    }
-
-    extension BellmanFord: AlgorithmObserving {}
-
-    extension BellmanFord.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension BellmanFordShortestPath.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -207,7 +193,7 @@
 
         /// Returns successful edge-relaxation details carried by the event.
         @inlinable
-        public static func relaxation(from event: Self) -> BellmanFord.Relaxation? {
+        public static func relaxation(from event: Self) -> BellmanFordShortestPath.Relaxation? {
             guard case .edgeRelaxed(let relaxation) = event else { return nil }
             return relaxation
         }

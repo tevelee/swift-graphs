@@ -1,11 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// Tarjan's algorithm for finding strongly connected components.
-    ///
-    /// Tarjan's algorithm finds strongly connected components in a directed graph
-    /// using a single depth-first search with a stack to track the current path.
-    ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct Tarjan<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension TarjanStronglyConnectedComponentsAlgorithm {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -59,6 +53,14 @@
                 }
             }
         }
+    }
+
+    /// One run of ``TarjanStronglyConnectedComponentsAlgorithm`` over a graph.
+    @usableFromInline
+    struct TarjanRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = TarjanStronglyConnectedComponentsAlgorithm<Graph>.Vertex
+        @usableFromInline typealias Edge = TarjanStronglyConnectedComponentsAlgorithm<Graph>.Edge
+        @usableFromInline typealias Event = TarjanStronglyConnectedComponentsAlgorithm<Graph>.Event
 
         /// A finished DFS vertex stays on the SCC stack until its component is assigned.
         @usableFromInline
@@ -92,7 +94,7 @@
         ///
         /// - Parameter graph: The graph to find SCCs in
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
@@ -101,7 +103,7 @@
         /// - Parameter observation: An optional observation of the algorithm progress
         /// - Returns: The strongly connected components result
         @inlinable
-        public func stronglyConnectedComponents(
+        func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
             guard var traversal = Components(graph: graph, observation: observation) else { return .init(components: []) }
@@ -233,7 +235,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension Tarjan.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension TarjanStronglyConnectedComponentsAlgorithm.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

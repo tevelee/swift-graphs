@@ -22,7 +22,7 @@
                 let expected = spec.distances(from: s)[t].flatMap(UInt8.init(exactly:))
                 let graph = built.graph
                 let distance = graph.shortestDistances(from: source, using: .dijkstra(weight: weight))[target]
-                let bidirectional = BidirectionalDijkstra(on: graph, edgeWeight: weight).shortestPath(from: source, to: target)
+                let bidirectional = graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: weight))
                 let estimate = graph.shortestDistance(from: source, until: { $0 == target }, using: .aStar(weight: weight, heuristic: .uniform(UInt8.zero)))
                 let hierarchy = graph.contractionHierarchy(weight: weight).shortestDistance(from: source, to: target)
                 let wanted = expected.map(String.init) ?? "nil"
@@ -47,7 +47,7 @@
                 )
                 check(hierarchy.map(Int.init), "graph.contractionHierarchy(weight: weight).shortestDistance(from: v[\(s)], to: v[\(t)])")
                 check(
-                    bidirectional.path.map(built.cost),
+                    bidirectional.map(built.cost),
                     "graph.shortestPath(from: v[\(s)], to: v[\(t)], using: .bidirectionalDijkstra(weight: weight))"
                         + ".map { $0.edges.reduce(0) { $0 + Int(graph[$1].weight) } }"
                 )

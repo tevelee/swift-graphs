@@ -1,7 +1,5 @@
 /// Standard implementation of Dirac's theorem for Hamiltonian cycles.
 public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DiracProperty<Graph>.Event
-
     /// Creates a new standard Dirac property algorithm.
     @inlinable
     public init() {}

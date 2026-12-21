@@ -125,7 +125,7 @@
             let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
-            let floydWarshall = FloydWarshall(on: graph, edgeWeight: .property(\.weight))
+            let floydWarshall = FloydWarshallRun(on: graph, edgeWeight: .property(\.weight))
             let result = floydWarshall.shortestPathsForAllPairs()
 
             #expect(result.distance(from: a, to: c) == 5.0)  // A -> B -> C (2 + 3 = 5)
@@ -173,7 +173,7 @@
             let a = graph.findVertex(labeled: "A")!
             let c = graph.findVertex(labeled: "C")!
 
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: .property(\.weight))
+            let bellmanFord = BellmanFordRun(on: graph, edgeWeight: .property(\.weight))
             let result = bellmanFord.shortestPathsFromSource(a)
 
             #expect(result.distances[c] == .finite(1.0))  // A -> B -> C (2 + (-1) = 1)
@@ -186,7 +186,7 @@
             let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
-            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
+            let bidirectionalDijkstra = BidirectionalDijkstraRun(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = bidirectionalDijkstra.shortestPath(from: a, to: c)
 
             #expect(result.path != nil)
@@ -200,7 +200,7 @@
             let b = graph.addVertex { $0.label = "B" }
             // No edges: b is unreachable from a
 
-            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
+            let bidirectionalDijkstra = BidirectionalDijkstraRun(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = bidirectionalDijkstra.shortestPath(from: a, to: b)
 
             #expect(result.path == nil, "BidirectionalDijkstra must return nil path when destination is unreachable")
@@ -272,13 +272,13 @@
             #expect(examined1 == examined2)
             #expect(updated1 == updated2)
             // a→c path update: via b, cost 5
-            let result = FloydWarshall(on: graph, edgeWeight: .property(\.weight)).shortestPathsForAllPairs()
+            let result = FloydWarshallRun(on: graph, edgeWeight: .property(\.weight)).shortestPathsForAllPairs()
             #expect(result.distance(from: a, to: c) == 5.0)
         }
 
-        // MARK: - BellmanFord Direct API Coverage
+        // MARK: - Bellman-Ford Paths
 
-        @Test func bellmanFordShortestPathDirectAPI() {
+        @Test func bellmanFordShortestPathFollowsANegativeEdge() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
@@ -287,10 +287,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = -2.0 }
             graph.addEdge(from: a, to: c) { $0.weight = 3.0 }
 
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: .property(\.weight))
-
-            // Normal path reconstruction via direct API
-            let path = bellmanFord.shortestPath(from: a, to: c)
+            let path = graph.shortestPath(from: a, to: c, using: .bellmanFord(weight: .property(\.weight)))
             #expect(path != nil, "path must exist from a to c")
             #expect(path?.vertices.count == 3, "a→b→c (cost -1) beats direct a→c (cost 3)")
             #expect(path?.source == a)
@@ -298,19 +295,18 @@
             #expect(path?.edges.count == 2, "two edges on the path")
         }
 
-        /// `BellmanFord.shortestPath(from:to:)` returns nil for unreachable destinations.
+        /// Bellman-Ford returns nil for unreachable destinations.
         @Test func bellmanFordShortestPathReturnsNilForUnreachable() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
             // No edges: b is unreachable from a
 
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: .property(\.weight))
-            let path = bellmanFord.shortestPath(from: a, to: b)
+            let path = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
             #expect(path == nil, "unreachable destination must return nil")
         }
 
-        /// `BellmanFord.shortestPath(from:to:)` returns nil when a negative cycle exists.
+        /// Bellman-Ford returns nil when a negative cycle exists.
         @Test func bellmanFordShortestPathReturnsNilForNegativeCycle() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
@@ -320,8 +316,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 1.0 }
             graph.addEdge(from: c, to: a) { $0.weight = -3.0 }  // negative cycle
 
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: .property(\.weight))
-            let path = bellmanFord.shortestPath(from: a, to: c)
+            let path = graph.shortestPath(from: a, to: c, using: .bellmanFord(weight: .property(\.weight)))
             #expect(path == nil, "negative cycle must cause shortestPath to return nil")
         }
 
@@ -336,8 +331,8 @@
             graph.addEdge(from: c, to: a) { $0.weight = -3.0 }  // negative cycle
 
             var cycleDetected = false
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: .property(\.weight))
-            let observation = AlgorithmObservation<BellmanFord<AdjacencyList, Double>.Event> { event in
+            let bellmanFord = BellmanFordRun(on: graph, edgeWeight: .property(\.weight))
+            let observation = AlgorithmObservation<BellmanFordShortestPath<AdjacencyList, Double>.Event> { event in
                 guard case .negativeCycleDetected = event else { return }
                 cycleDetected = true
             }
@@ -361,8 +356,8 @@
 
             var notRelaxedCount = 0
             var iterationsCompleted = 0
-            let bellmanFord = BellmanFord(on: graph, edgeWeight: .property(\.weight))
-            let observation = AlgorithmObservation<BellmanFord<AdjacencyList, Double>.Event> { event in
+            let bellmanFord = BellmanFordRun(on: graph, edgeWeight: .property(\.weight))
+            let observation = AlgorithmObservation<BellmanFordShortestPath<AdjacencyList, Double>.Event> { event in
                 switch event {
                     case .edgeNotRelaxed: notRelaxedCount += 1
                     case .relaxationIterationCompleted: iterationsCompleted += 1
@@ -464,10 +459,10 @@
             var detected2 = 0
 
             let algorithm = BellmanFordShortestPath<AdjacencyList, Double>(weight: .property(\.weight))
-                .observing(BellmanFord<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
+                .observing(BellmanFordShortestPath<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
                     detected1 += 1
                 }
-                .observing(BellmanFord<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
+                .observing(BellmanFordShortestPath<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
                     detected2 += 1
                 }
             _ = graph.shortestPaths(from: a, using: algorithm)
@@ -716,7 +711,7 @@
             #endif
         }
 
-        /// `BidirectionalDijkstra` requires a `BidirectionalGraph` (for backward search).
+        /// Bidirectional Dijkstra requires a `BidirectionalGraph` (for backward search).
         /// Both `AdjacencyList` (with `CacheInOutEdges`) and `AdjacencyMatrix` satisfy this.
         /// Reverse edges must be present so the backward search has somewhere to go.
         @Test func bidirectionalDijkstraFindsPath_allBackends() {

@@ -127,7 +127,8 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 
 | Previous API | Replacement |
 | --- | --- |
-| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. Low-level engines such as `Dijkstra(on:from:edgeWeight:)` keep their own labels. |
+| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. Searches such as `Dijkstra(on:from:edgeWeight:)` keep their own labels. |
+| `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. The strategy now names the events: `KosarajuStronglyConnectedComponentsAlgorithm<Network>.EventCases`. The compiler warns about each old name and gives the new one. |
 | `.bfs().singleSource()` | Pass `.bfs()` directly. |
 | `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
 | `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |

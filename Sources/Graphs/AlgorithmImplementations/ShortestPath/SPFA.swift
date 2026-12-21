@@ -1,20 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import DequeModule
 
-    /// The Shortest Path Faster Algorithm (SPFA) for finding shortest paths in graphs with negative edge weights.
-    ///
-    /// SPFA is a queue-based optimization of Bellman-Ford. Instead of iterating over all edges V-1 times,
-    /// it maintains a FIFO queue of vertices whose distances were updated, relaxing only their outgoing edges.
-    /// Each reachable row is read once. Repeated examinations reuse the edges and destinations
-    /// but still evaluate the weight and send events in queue order.
-    /// Average case O(V + E), worst case O(VE + V). Uses O(V + E) auxiliary space.
-    public struct SPFA<
-        Graph: IncidenceGraph & VertexListGraph,
-        Weight: AdditiveArithmetic & Comparable
-    >
-    where
-        Graph.VertexDescriptor: Hashable
-    {
+    extension SPFAShortestPath {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
         /// Details about a successful edge relaxation.
@@ -63,17 +50,32 @@
                 }
             }
         }
+    }
+
+    /// One run of ``SPFAShortestPath`` over a graph.
+    @usableFromInline
+    struct SPFARun<
+        Graph: IncidenceGraph & VertexListGraph,
+        Weight: AdditiveArithmetic & Comparable
+    >
+    where
+        Graph.VertexDescriptor: Hashable
+    {
+        @usableFromInline typealias Vertex = SPFAShortestPath<Graph, Weight>.Vertex
+        @usableFromInline typealias Edge = SPFAShortestPath<Graph, Weight>.Edge
+        @usableFromInline typealias Relaxation = SPFAShortestPath<Graph, Weight>.Relaxation
+        @usableFromInline typealias Event = SPFAShortestPath<Graph, Weight>.Event
 
         /// A result from the SPFA algorithm.
         ///
         /// Contains the computed distances, predecessor edges, and whether a negative cycle was detected.
-        public struct Result {
-            public let distances: [Vertex: Cost<Weight>]
-            public let predecessors: [Vertex: Edge?]
-            public let hasNegativeCycle: Bool
+        @usableFromInline struct Result {
+            @usableFromInline let distances: [Vertex: Cost<Weight>]
+            @usableFromInline let predecessors: [Vertex: Edge?]
+            @usableFromInline let hasNegativeCycle: Bool
 
             @inlinable
-            public init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
+            init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
                 self.distances = distances
                 self.predecessors = predecessors
                 self.hasNegativeCycle = hasNegativeCycle
@@ -86,7 +88,7 @@
         let edgeWeight: CostDefinition<Graph, Weight>
 
         @inlinable
-        public init(
+        init(
             on graph: Graph,
             edgeWeight: CostDefinition<Graph, Weight>
         ) {
@@ -95,7 +97,7 @@
         }
 
         @inlinable
-        public func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
+        func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
             shortestPathsFromSource(source, listing: nil, observation: observation)
         }
 
@@ -220,9 +222,7 @@
 
     }
 
-    extension SPFA: AlgorithmObserving {}
-
-    extension SPFA.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension SPFAShortestPath.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -239,7 +239,7 @@
 
         /// Returns successful edge-relaxation details carried by the event.
         @inlinable
-        public static func relaxation(from event: Self) -> SPFA.Relaxation? {
+        public static func relaxation(from event: Self) -> SPFAShortestPath.Relaxation? {
             guard case .edgeRelaxed(let relaxation) = event else { return nil }
             return relaxation
         }

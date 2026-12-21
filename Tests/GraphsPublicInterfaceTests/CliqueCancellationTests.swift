@@ -58,12 +58,12 @@
             }.value
         }
 
-        @Test func boundSearchDropsCliquesCollectedBeforeCancellation() async {
+        @Test func searchDropsCliquesCollectedBeforeCancellation() async {
             await Task {
                 let input = Input(stop: "backtrack")
                 _ = try? input.withTaskCancellation { graph in
-                    let result = BronKerboschCliqueDetection(on: graph).findCliques(
-                        observation: .init { event in
+                    let result = graph.findCliques(
+                        using: .bronKerbosch().observing { event in
                             if case .cliqueBacktracked = event { input.record("backtrack") }
                         }
                     )

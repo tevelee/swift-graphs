@@ -131,8 +131,8 @@
             var relaxedEdges: [AdjacencyList.EdgeDescriptor] = []
             var relaxedCosts: [Double] = []
 
-            let spfa = SPFA(on: graph, edgeWeight: .property(\.weight))
-            let observation = AlgorithmObservation<SPFA<AdjacencyList, Double>.Event> { event in
+            let spfa = SPFARun(on: graph, edgeWeight: .property(\.weight))
+            let observation = AlgorithmObservation<SPFAShortestPath<AdjacencyList, Double>.Event> { event in
                 switch event {
                     case .vertexExamined(let vertex):
                         examinedVertices.append(graph[vertex].label)
@@ -164,8 +164,8 @@
 
             var negativeCycleDetected = false
 
-            let spfa = SPFA(on: graph, edgeWeight: .property(\.weight))
-            let observation = AlgorithmObservation<SPFA<AdjacencyList, Double>.Event> { event in
+            let spfa = SPFARun(on: graph, edgeWeight: .property(\.weight))
+            let observation = AlgorithmObservation<SPFAShortestPath<AdjacencyList, Double>.Event> { event in
                 guard case .negativeCycleDetected = event else { return }
                 negativeCycleDetected = true
             }
@@ -258,10 +258,10 @@
             var detected2 = 0
 
             let algorithm = SPFAShortestPath<AdjacencyList, Double>(weight: .property(\.weight))
-                .observing(SPFA<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
+                .observing(SPFAShortestPath<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
                     detected1 += 1
                 }
-                .observing(SPFA<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
+                .observing(SPFAShortestPath<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
                     detected2 += 1
                 }
             _ = graph.shortestPaths(from: a, using: algorithm)

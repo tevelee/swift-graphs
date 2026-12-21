@@ -44,7 +44,7 @@
                 return 1
             }
 
-            func observe(_ event: Tarjan<CancellableGraphView<Input>>.Event) {
+            func observe(_ event: TarjanStronglyConnectedComponentsAlgorithm<CancellableGraphView<Input>>.Event) {
                 switch event {
                     case .vertexDiscovered: check("discovered", at: .discovery)
                     case .edgeExamined: check("examined", at: .examination)
@@ -80,7 +80,7 @@
                 let input = Graph(vertices: [root]) { _ in [root] }
                 root.cancelOnHash = stop == .discovery
                 var late = false
-                func observe(_ event: Tarjan<CancellableGraphView<Graph>>.Event) {
+                func observe(_ event: TarjanStronglyConnectedComponentsAlgorithm<CancellableGraphView<Graph>>.Event) {
                     if Task.isCancelled { late = true }
                     switch event {
                         case .edgeExamined: root.cancelOnHash = stop == .classification

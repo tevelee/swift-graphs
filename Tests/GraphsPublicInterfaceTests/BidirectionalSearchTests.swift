@@ -37,15 +37,14 @@
         /// two vertices that only one search each has settled.
         @Test func findsCheaperRouteThatMeetsOnAnEdge() {
             let graph = network([("s", "middle", 5), ("middle", "t", 5), ("s", "a", 3), ("a", "b", 3), ("b", "t", 3)])
-            let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value { $0 })).shortestPath(from: "s", to: "t")
-            #expect(search.path?.vertices == ["s", "a", "b", "t"])
-            #expect(search.totalDistance == .finite(9))
+            let path = graph.shortestPath(from: "s", to: "t", using: .bidirectionalDijkstra(weight: .nonnegative(.value { $0 })))
+            #expect(path?.vertices == ["s", "a", "b", "t"])
         }
 
         @Test func emptyRouteCostsNothing() {
-            let search = BidirectionalDijkstra(on: network([("s", "t", 1)]), edgeWeight: .nonnegative(.value { $0 })).shortestPath(from: "s", to: "s")
-            #expect(search.path?.vertices == ["s"])
-            #expect(search.totalDistance == .finite(0))
+            let path = network([("s", "t", 1)]).shortestPath(from: "s", to: "s", using: .bidirectionalDijkstra(weight: .nonnegative(.value { $0 })))
+            #expect(path?.vertices == ["s"])
+            #expect(path?.edges.isEmpty == true)
         }
 
         /// A weight at the top of its range marks an edge to avoid. Comparing it must not overflow.
@@ -59,9 +58,8 @@
         @Test func skipsOverflowingMeetingsAndExtensions() {
             for (first, last) in [(1, Int.max), (Int.max, 1)] {
                 let graph = network([("s", "a", first), ("a", "t", last), ("s", "b", 2), ("b", "t", 2)])
-                let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value { $0 })).shortestPath(from: "s", to: "t")
-                #expect(search.path?.vertices == ["s", "b", "t"])
-                #expect(search.totalDistance == .finite(4))
+                let path = graph.shortestPath(from: "s", to: "t", using: .bidirectionalDijkstra(weight: .nonnegative(.value { $0 })))
+                #expect(path?.vertices == ["s", "b", "t"])
             }
         }
 
@@ -79,10 +77,9 @@
                     }
                 }
                 let expected = graph.shortestDistance(from: "0", until: { $0 == "8" }, using: .dijkstra(weight: .nonnegative(.value { $0 })))
-                let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value { $0 })).shortestPath(from: "0", to: "8")
-                let total = search.path.map { $0.edges.reduce(0) { $0 + graph[$1] } }
-                let reported: Cost<Int> = expected.map { .finite($0) } ?? .infinite
-                if total != expected || search.totalDistance != reported { mismatches.append(round) }
+                let path = graph.shortestPath(from: "0", to: "8", using: .bidirectionalDijkstra(weight: .nonnegative(.value { $0 })))
+                let total = path.map { $0.edges.reduce(0) { $0 + graph[$1] } }
+                if total != expected { mismatches.append(round) }
             }
             #expect(mismatches.isEmpty)
         }

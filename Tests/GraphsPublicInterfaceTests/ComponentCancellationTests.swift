@@ -67,15 +67,24 @@
                     #expect(partition.groups.isEmpty && partition.vertexToGroup.isEmpty)
                 }
                 typealias View = CancellableGraphView<Isolates>
-                let tarjan = TarjanStronglyConnectedComponentsAlgorithm<View>().observing(Tarjan<View>.EventCases.componentFinished, finish)
-                let kosaraju = KosarajuStronglyConnectedComponentsAlgorithm<View>().observing(Kosaraju<View>.EventCases.componentFinished, finish)
+                let tarjan = TarjanStronglyConnectedComponentsAlgorithm<View>().observing(
+                    TarjanStronglyConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                    finish
+                )
+                let kosaraju = KosarajuStronglyConnectedComponentsAlgorithm<View>().observing(
+                    KosarajuStronglyConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                    finish
+                )
                 switch method {
                     case .depthFirst:
-                        let strategy = DFSConnectedComponentsAlgorithm<View>().observing(DFSConnectedComponents<View>.EventCases.componentFinished, finish)
+                        let strategy = DFSConnectedComponentsAlgorithm<View>().observing(
+                            DFSConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                            finish
+                        )
                         check(graph.connectedComponents(using: strategy).partition)
                     case .unionFind:
                         let strategy = UnionFindConnectedComponentsAlgorithm<View>().observing(
-                            UnionFindConnectedComponents<View>.EventCases.componentFinished,
+                            UnionFindConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
                             finish
                         )
                         check(graph.connectedComponents(using: strategy).partition)
@@ -145,12 +154,12 @@
                     try graph.withTaskCancellation { view in
                         let result: ConnectedComponentsResult<Int>
                         if unionFind {
-                            result = UnionFindConnectedComponents(on: view).connectedComponents(
-                                observation: .init { if case .componentFinished = $0 { finish() } }
+                            result = view.connectedComponents(
+                                using: .unionFind().observing { if case .componentFinished = $0 { finish() } }
                             )
                         } else {
-                            result = DFSConnectedComponents(on: view).connectedComponents(
-                                observation: .init { if case .componentFinished = $0 { finish() } }
+                            result = view.connectedComponents(
+                                using: .dfs().observing { if case .componentFinished = $0 { finish() } }
                             )
                         }
                         #expect(result.components.isEmpty)
@@ -166,8 +175,8 @@
                 let graph = InlineGraph(vertices: 0 ..< 4) { $0 == 0 ? [1] : [] }
                 var groups: [[Int]] = []
                 let result = try? graph.withTaskCancellation { view in
-                    UnionFindConnectedComponents(on: view).connectedComponents(
-                        observation: .init { event in
+                    view.connectedComponents(
+                        using: .unionFind().observing { event in
                             switch event {
                                 case .vertexDiscovered where !cancelAfterFirstGroup:
                                     withUnsafeCurrentTask { $0?.cancel() }
@@ -197,8 +206,8 @@
                 var finishes = 0
                 var finishedVertices = 0
                 let result = try? graph.withTaskCancellation { view in
-                    Kosaraju(on: view).stronglyConnectedComponents(
-                        observation: .init { event in
+                    view.stronglyConnectedComponents(
+                        using: .kosaraju().observing { event in
                             switch event {
                                 case .vertexFinished:
                                     finishedVertices += 1
@@ -227,8 +236,8 @@
                 graph.addEdge(from: source, to: target)
                 var discoveries = 0
                 let result = try? graph.withTaskCancellation { view in
-                    Kosaraju(on: view).stronglyConnectedComponents(
-                        observation: .init { event in
+                    view.stronglyConnectedComponents(
+                        using: .kosaraju().observing { event in
                             switch event {
                                 case .vertexDiscovered: discoveries += 1
                                 case .edgeExamined: withUnsafeCurrentTask { $0?.cancel() }

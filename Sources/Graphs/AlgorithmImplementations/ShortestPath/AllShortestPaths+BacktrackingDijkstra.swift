@@ -31,7 +31,14 @@
         }
     }
 
-    /// An all shortest paths algorithm based on backtracking Dijkstra.
+    /// Backtracking Dijkstra's algorithm for finding all shortest paths with the same minimum cost.
+    ///
+    /// This algorithm extends Dijkstra's algorithm to track all predecessors that lead to the
+    /// optimal cost for each vertex, then backtracks to enumerate all paths with the minimum cost.
+    ///
+    /// Weights must be nonnegative. Only vertex-simple paths are returned, including when optimal edges form zero-weight cycles.
+    /// The search costs O((V + E) log E). Enumeration explores simple predecessor branches and
+    /// materializes each complete path in time proportional to its length.
     public struct BacktrackingDijkstraAllShortestPathsAlgorithm<
         Graph: IncidenceGraph,
         EdgeWeight: NonnegativeWeight
@@ -42,9 +49,6 @@
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
         var rows: SearchRows<Graph>?
-
-        /// The event type for observing algorithm progress.
-        public typealias Event = BacktrackingDijkstra<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
         /// Edge costs used for each relaxation.
@@ -60,8 +64,8 @@
         }
 
         /// Finds every minimum-cost simple path to the specified destination.
-        @inlinable func algorithm(in graph: Graph) -> BacktrackingDijkstra<Graph, EdgeWeight> {
-            var result = BacktrackingDijkstra(on: graph, edgeWeight: weight)
+        @inlinable func algorithm(in graph: Graph) -> BacktrackingDijkstraRun<Graph, EdgeWeight> {
+            var result = BacktrackingDijkstraRun(on: graph, edgeWeight: weight)
             result.configuration = configuration
             return result
         }

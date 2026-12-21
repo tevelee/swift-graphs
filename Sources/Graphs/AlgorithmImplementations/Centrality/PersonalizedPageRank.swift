@@ -10,7 +10,7 @@
     public struct PersonalizedPageRank<Graph: IncidenceGraph & VertexListGraph, Weights: PropertyMap<Graph.VertexDescriptor, Double>>:
         PersonalizedPageRankAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = PageRankCentrality<Graph>.Event
+        public typealias Event = PageRankCentralityAlgorithm<Graph>.Event
 
         let algorithm: PageRankCentralityAlgorithm<Graph>
         let weights: Weights

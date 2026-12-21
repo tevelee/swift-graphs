@@ -173,7 +173,7 @@
                 return 1
             }
             let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm(weight: weight)
-                .observing(BacktrackingDijkstra<AdjacencyList, UInt>.EventCases.pathFound) { path in
+                .observing(BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, UInt>.EventCases.pathFound) { path in
                     #expect(path.vertices == [a, b, c])
                     #expect(path.edges == [ab, bc])
                 }
@@ -270,7 +270,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = BacktrackingDijkstraRun(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = algorithm.findAllShortestPaths(from: a, to: d, observation: nil)
 
             #expect(result.paths.count == 2)
@@ -475,7 +475,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = BacktrackingDijkstraRun(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = algorithm.findAllShortestPaths(
                 from: a,
                 until: { vertex in
@@ -601,18 +601,18 @@
             let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>(
                 weight: .nonnegative(.property(\.weight))
             )
-            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
+            .observing(BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                 pathsFound1 += 1
                 pathObservationOrder.append(1)
             }
-            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { _ in
+            .observing(BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { _ in
                 examined1 += 1
             }
-            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
+            .observing(BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                 pathsFound2 += 1
                 pathObservationOrder.append(2)
             }
-            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { _ in
+            .observing(BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { _ in
                 examined2 += 1
             }
             _ = graph.allShortestPaths(from: a, until: { $0 == d }, using: algorithm)
