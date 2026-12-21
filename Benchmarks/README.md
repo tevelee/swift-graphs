@@ -230,6 +230,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
+| `IterativeDeepening.swift` | Depth-limited passes, replay and retained results | Iterative deepening DFS |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, cycle witnesses, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
@@ -290,6 +291,29 @@ Setup reads all three properties back to check both stored values and
 defaults for omitted properties. Each timed read starts with an empty
 graph. After timing, reads check every endpoint and value, and writes
 compare UTF-8 bytes with the validated document.
+
+### Iterative deepening DFS
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Traversal/IDDFS/.*'
+```
+
+The 200-vertex chain takes 200 passes. Compare wall time and allocations
+for the same case across revisions. The `chain` search collects vertex IDs,
+`prefix` stops after ten results, and `eager` builds the traversal result.
+The `retained` case keeps all search results and checks each snapshot's
+depth and whether its successor was still undiscovered.
+
+On the chain, a pass with limit `d` examines `d + 1` vertices and accepts
+`d` tree edges. The `observed` case checks 20,100 examinations and the
+`policy` case checks 19,900 traversal decisions. The `replay` case generates
+rows on demand and records each read. Every row must open exactly once.
+
+The 1,023-vertex binary tree and star visit the same number of vertices
+in ten and two passes respectively. Input construction and result checks
+are outside the timer. Timing includes any provider, observer or policy
+work performed during the search.
 
 ### Breadth-first goal queries
 
