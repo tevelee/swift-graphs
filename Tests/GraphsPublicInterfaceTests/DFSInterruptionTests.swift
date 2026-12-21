@@ -139,7 +139,106 @@ struct DFSInterruptionTests {
         }.value
     }
 
+    private final class Vertex: Hashable {
+        var cancelOnHash = false
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(ObjectIdentifier(self))
+            if cancelOnHash { withUnsafeCurrentTask { $0?.cancel() } }
+        }
+    }
+
+    // Keep graph reads free of hashing so cancellation comes from the DFS maps.
+    private struct Singleton: BidirectionalGraph, VertexListGraph {
+        let root = Vertex()
+        func vertices() -> [Vertex] { [root] }
+        func outgoingEdges(of vertex: Vertex) -> [Int] { [] }
+        func incomingEdges(of vertex: Vertex) -> [Int] { [] }
+        func source(of edge: Int) -> Vertex? { nil }
+        func destination(of edge: Int) -> Vertex? { nil }
+    }
+
+    @Test func cancelledFinishTimeWriteDoesNotYieldASnapshot() async {
+        await Task {
+            let input = Singleton()
+            let completed = try? input.withTaskCancellation { graph in
+                var iterator = DepthFirstSearch<CancellableGraphView<Singleton>>.Iterator(
+                    graph: graph,
+                    source: input.root,
+                    observation: .init { event in
+                        if case .vertexFinished = event { input.root.cancelOnHash = true }
+                    }
+                )
+                let first = iterator.next()
+                #expect(first == nil)
+                #expect(iterator.next() == nil)
+                return true
+            }
+            #expect(completed == nil)
+        }.value
+    }
+
+    @Test func cancelledDestinationLookupSkipsTheTraversalPolicy() async {
+        await Task {
+            let root = Vertex()
+            let target = Vertex()
+            typealias Graph = InlineGraph<Vertex, SimpleEdge<Vertex>>
+            let input = Graph(edges: [(root, target)])
+            var policies = 0
+            let completed = try? input.withTaskCancellation { graph in
+                var iterator = DepthFirstSearch<CancellableGraphView<Graph>>.Iterator(
+                    graph: graph,
+                    source: root,
+                    observation: .init { event in
+                        if case .edgeExamined = event { target.cancelOnHash = true }
+                    },
+                    shouldTraverse: { _ in
+                        policies += 1
+                        return true
+                    }
+                )
+                #expect(iterator.next() == nil)
+                return true
+            }
+            #expect(completed == nil)
+            #expect(policies == 0)
+        }.value
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        enum HashStop: CaseIterable { case firstDiscovery, firstFinish, secondDiscovery, secondFinish }
+
+        @Test(arguments: HashStop.allCases)
+        func kosarajuStopsAtVisitMapCancellation(stop: HashStop) async {
+            await Task {
+                let input = Singleton()
+                let root = input.root
+                root.cancelOnHash = stop == .firstDiscovery
+                var late = false
+                var transpose = false
+                let completed = try? input.withTaskCancellation { graph in
+                    let result = graph.stronglyConnectedComponents(
+                        using: .kosaraju().observing { event in
+                            if Task.isCancelled { late = true }
+                            switch event {
+                                case .componentStarted:
+                                    transpose = true
+                                    root.cancelOnHash = stop == .secondDiscovery
+                                case .vertexDiscovered:
+                                    root.cancelOnHash = transpose ? stop == .secondFinish : stop == .firstFinish
+                                default: break
+                            }
+                        }
+                    )
+                    #expect(result.components.isEmpty)
+                    return true
+                }
+                #expect(completed == nil)
+                #expect(!late)
+            }.value
+        }
+
         @Test(arguments: [false, true])
         func kosarajuDiscardsPartialGroups(cancelInTranspose: Bool) async {
             await Task {
