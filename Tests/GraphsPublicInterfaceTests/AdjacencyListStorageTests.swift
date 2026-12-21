@@ -71,6 +71,37 @@ struct AdjacencyListStorageTests {
         #expect(graphs.allSatisfy { $0.vertexCount == 0 })
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func bipartiteFactoriesKeepPartitionsAndInferTheDefaultStore() {
+            let inferred = StorageBackedBipartiteAdjacencyList()
+            let defaultList: BipartiteAdjacencyList = inferred
+            #expect(defaultList.vertexCount == 0)
+            var graph = BipartiteAdjacencyList.with(edges: .indexed(.ordered()))
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            let another = graph.addVertex(to: .left)
+            let invalid = graph.addEdge(from: left, to: another)
+            #expect(invalid == nil)
+            graph.addEdge(from: left, to: right)
+            #expect(graph.inDegree(of: right) == 1)
+            graph.move(vertex: right, to: .left)
+            #expect(graph.outDegree(of: left) == 0)
+        }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+            @Test func indexedCoordinateListSupportsBipartitePaths() {
+                typealias Market = BipartiteAdjacencyListWithEdges<CacheInOutEdges<COOEdgeStorage<AdjacencyList.Vertex>>>
+                var graph: Market = BipartiteAdjacencyList.with(edges: .indexed(.coo()))
+                let seller: Market.Vertex = graph.addVertex(to: .left)
+                let buyer = graph.addVertex(to: .right)
+                let edge: Market.Edge? = graph.addEdge(from: seller, to: buyer)
+                let path: Market.Path? = graph.shortestPath(from: seller, to: buyer)
+                #expect(path?.edges.first == edge)
+                #expect(path?.vertices == [seller, buyer])
+            }
+        #endif
+    #endif
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
         @Test func factoriesComposeWithIndexesAndPreserveConcreteTypes() {
             let rows: AdjacencyList.CSR = AdjacencyList.with(edges: .csr())

@@ -45,6 +45,14 @@
         }
     }
 
+    /// A bipartite adjacency list with ordered vertices and a caller-selected edge store.
+    public typealias BipartiteAdjacencyListWithEdges<Store: EdgeStorage<OrderedVertexStorage.Vertex>> = StorageBackedBipartiteAdjacencyList<
+        OrderedVertexStorage,
+        Store,
+        DictionaryPropertyMap<Store.Vertex, VertexPropertyValues>,
+        DictionaryPropertyMap<Store.Edge, EdgePropertyValues>
+    >
+
     /// The general-purpose bipartite adjacency-list graph.
     public typealias BipartiteAdjacencyList = StorageBackedBipartiteAdjacencyList<
         OrderedVertexStorage,
@@ -75,13 +83,30 @@
                 DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
             >
         {
-            self.init(
-                vertexStorage: OrderedVertexStorage(),
-                edgeStorage: OrderedEdgeStorage<OrderedVertexStorage.Vertex>(),
-                vertexPropertyStorage: DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
-                edgePropertyStorage: DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>(defaultValue: .init())
+            self = Self.with(edges: .ordered())
+        }
+    }
+
+    extension BipartiteAdjacencyList {
+        /// Creates a bipartite list with empty partitions. Supply an empty edge store.
+        @inlinable
+        public static func with<Store: EdgeStorage<VertexDescriptor>>(edges: Store) -> BipartiteAdjacencyListWithEdges<Store> {
+            .init(
+                vertexStorage: .ordered(),
+                edgeStorage: edges,
+                vertexPropertyStorage: .init(defaultValue: .init()),
+                edgePropertyStorage: .init(defaultValue: .init())
             )
         }
+    }
+
+    extension StorageBackedBipartiteAdjacencyList {
+        /// A vertex descriptor in either partition.
+        public typealias Vertex = VertexDescriptor
+        /// An edge descriptor in this list.
+        public typealias Edge = EdgeDescriptor
+        /// A path using this list's vertex and edge descriptors.
+        public typealias Path = Graphs.Path<VertexDescriptor, EdgeDescriptor>
     }
 
     // MARK: - Protocol Conformances

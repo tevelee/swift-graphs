@@ -60,6 +60,14 @@ The edge-only initializer creates an empty vertex store, so start with an
 empty edge store. Use ``StorageBackedAdjacencyList`` to supply matching
 prepopulated stores, custom vertex descriptors or custom property maps.
 
+### Bipartite lists
+
+With the `BipartiteGraph` trait, `BipartiteAdjacencyList()` keeps its ordered
+edge store. Use `BipartiteAdjacencyList.with(edges: .indexed(.ordered()))`
+to add incidence indexes. With `SpecializedStorage` enabled as well, choose
+`.csr()` or `.indexed(.coo())` in the same call. Start with an empty store
+and add each vertex to its partition before adding edges.
+
 ## Vertex storage
 
 ### OrderedVertexStorage *(default)*
