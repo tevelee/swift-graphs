@@ -171,7 +171,8 @@
             )
         }
 
-        private func indexedLinks(_ index: DescriptorIndex<Graph.VertexDescriptor>) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
+        @inlinable
+        func indexedLinks(_ index: DescriptorIndex<Graph.VertexDescriptor>) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
             let cancellation = GraphCancellation(Graph.self)
             guard let strength else {
                 let rows = CentralityRows(graph, index: index)
@@ -180,6 +181,7 @@
             }
             // Index links once. Each parallel link carries its own share of the source's rank.
             var offsets = [0]
+            offsets.reserveCapacity(index.descriptors.count + 1)
             var destinations: [Int] = []
             var probabilities: [Double] = []
             for vertex in index.descriptors {
@@ -187,7 +189,9 @@
                 let start = probabilities.count
                 var largest = 0.0
                 for edge in graph.outgoingEdges(of: vertex) {
-                    guard let neighbor = graph.destination(of: edge), let i = index[neighbor] else { continue }
+                    guard let neighbor = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let i = index[neighbor] else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     let value = strength.strength(of: edge, in: graph)
                     guard value > 0 else { continue }
@@ -209,7 +213,7 @@
             return (offsets, destinations, probabilities)
         }
 
-        @usableFromInline
+        @inlinable
         func compute(
             index: DescriptorIndex<Graph.VertexDescriptor>,
             distribution: [Double],
@@ -217,6 +221,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> PageRankConvergence {
             let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return .init(iterations: 0, converged: false) }
             let vertices = index.descriptors
             var rank = distribution
             defer {
@@ -227,11 +232,21 @@
             }
             guard vertices.count > 1 else { return .init(iterations: 0, converged: true) }
             guard maxIterations > 0 else { return .init(iterations: 0, converged: false) }
+            guard let links = indexedLinks(index) else { return .init(iterations: 0, converged: false) }
+            return iterate(index: index, links: links, distribution: distribution, rank: &rank, observation: observation)
+        }
 
-            guard !cancellation.hasRunOut, let (offsets, destinations, probabilities) = indexedLinks(index) else {
-                return .init(iterations: 0, converged: false)
-            }
-
+        @usableFromInline
+        func iterate(
+            index: DescriptorIndex<Graph.VertexDescriptor>,
+            links: (offsets: [Int], destinations: [Int], probabilities: [Double]),
+            distribution: [Double],
+            rank: inout [Double],
+            observation: AlgorithmObservation<Event>?
+        ) -> PageRankConvergence {
+            let cancellation = GraphCancellation(Graph.self)
+            let vertices = index.descriptors
+            let (offsets, destinations, probabilities) = links
             var next = Array(repeating: 0.0, count: rank.count)
             // Only swap in a complete iteration. Observers see the resulting scores.
             func advance() -> Double? {

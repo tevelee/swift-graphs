@@ -37,9 +37,9 @@
                 if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
                     if cancellation.hasRunOut { break }
-                    if let target = graph.destination(of: edge), let position = index[target] {
-                        targets.append(position)
-                    }
+                    guard let target = graph.destination(of: edge) else { continue }
+                    if cancellation.hasRunOut { break }
+                    if let position = index[target] { targets.append(position) }
                 }
                 starts.append(targets.count)
             }
