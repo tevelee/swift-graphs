@@ -87,9 +87,16 @@ Run from the repository root with Swift 6.2 or newer.
 
 ```sh
 python3 Benchmarks/Compilation/measure.py
+python3 Benchmarks/Compilation/measure.py --core --build-stats
 python3 Benchmarks/Compilation/measure.py --pathfinding-only
 python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
 ```
+
+The [core client](Compilation/Core.swift) disables the default traits and checks
+both directions of an unweighted route. Use `--core --build-stats` to see which
+dependencies compile in this configuration. On Swift 6.3 and newer the clean
+build should omit `HeapModule`. The generic weighted query requires Pathfinding,
+so `--generic` cannot be combined with `--core`.
 
 Each checkout gets a temporary client package. The script resolves dependencies
 before timing, then alternates checkout order across three runs. It times a clean
