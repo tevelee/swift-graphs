@@ -36,7 +36,7 @@ struct AdjacencyListStorageTests {
     }
 
     @Test func factoriesInferBothDefaultAndCustomVertexTypes() {
-        let ordered: AdjacencyList = .with(edges: .indexed(.ordered()))
+        let ordered: AdjacencyList = .with(vertices: .ordered(), edges: .ordered().indexed())
         #expect(ordered.edgeCount == 0)
         var stops = Stops()
         let a = stops.addVertex()
@@ -76,7 +76,7 @@ struct AdjacencyListStorageTests {
             let inferred = StorageBackedBipartiteAdjacencyList()
             let defaultList: BipartiteAdjacencyList = inferred
             #expect(defaultList.vertexCount == 0)
-            var graph = BipartiteAdjacencyList.with(edges: .indexed(.ordered()))
+            var graph = BipartiteAdjacencyList.with(edges: .ordered().indexed())
             let left = graph.addVertex(to: .left)
             let right = graph.addVertex(to: .right)
             let another = graph.addVertex(to: .left)
@@ -91,7 +91,7 @@ struct AdjacencyListStorageTests {
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
             @Test func indexedCoordinateListSupportsBipartitePaths() {
                 typealias Market = BipartiteAdjacencyListWithEdges<CacheInOutEdges<COOEdgeStorage<AdjacencyList.Vertex>>>
-                var graph: Market = BipartiteAdjacencyList.with(edges: .indexed(.coo()))
+                var graph: Market = BipartiteAdjacencyList.with(edges: .coo().indexed())
                 let seller: Market.Vertex = graph.addVertex(to: .left)
                 let buyer = graph.addVertex(to: .right)
                 let edge: Market.Edge? = graph.addEdge(from: seller, to: buyer)
@@ -105,18 +105,31 @@ struct AdjacencyListStorageTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
         @Test func factoriesComposeWithIndexesAndPreserveConcreteTypes() {
             let rows: AdjacencyList.CSR = AdjacencyList.with(edges: .csr())
-            let slots: AdjacencyList.COO.Indexed = AdjacencyList.with(edges: .indexed(.coo()))
+            let slots: AdjacencyList.COO.Indexed = AdjacencyList.with(edges: .coo().indexed())
             #expect(rows.vertexCount == 0 && slots.vertexCount == 0)
-            var graph = AdjacencyList.with(vertices: Stops(), edges: .indexed(.csr()))
+            var graph = AdjacencyList.with(vertices: Stops(), edges: .csr().indexed())
             let a = graph.addVertex()
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
             #expect(graph.inDegree(of: b) == 1)
-            var tree = AdjacencyList.with(edges: .indexed(.binary()))
+            var tree = AdjacencyList.with(edges: .binary().indexed())
             let parent = tree.addVertex()
             let child = tree.addVertex()
             tree.setLeftNeighbor(of: parent, to: child)
             #expect(tree.leftNeighbor(of: parent) == child)
+        }
+
+        @Test func chainedFactoriesMatchAnExpectedIndexedType() {
+            typealias Roads = AdjacencyList.CSR.Indexed
+            func emptyRoads() -> Roads { AdjacencyList.with(vertices: .ordered(), edges: .csr().indexed()) }
+            var roads = emptyRoads()
+            let a = roads.addVertex()
+            let b = roads.addVertex()
+            roads.addEdge(from: a, to: b)
+            #expect(roads.inDegree(of: b) == 1)
+            let slots: AdjacencyListWithStores<Stops, CacheInOutEdges<COOEdgeStorage<Int>>> = AdjacencyList.with(vertices: Stops(), edges: .coo().indexed())
+            let tree = AdjacencyList.Binary.Indexed(edgeStorage: .binary().indexed())
+            #expect(slots.edgeCount == 0 && tree.edgeCount == 0)
         }
 
         @Test func namedStoresPreserveTheUnderlyingGraphTypes() {

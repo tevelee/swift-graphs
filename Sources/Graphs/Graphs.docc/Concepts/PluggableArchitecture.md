@@ -132,14 +132,14 @@ let road = roads.addEdge(from: 1, to: 2)
 precondition(roads.outgoingEdges(of: 1).first == road)
 ```
 
-Use ``EdgeStorage/cacheInOutEdges()`` to build the same indexes over an
+Use ``EdgeStorage/indexed()`` to build the same indexes over an
 existing store. The wrapper keeps the underlying edge descriptors and
 updates the affected rows when you add or remove an edge.
 
 ```swift
 var roads = OrderedEdgeStorage<Int>()
 let road = roads.addEdge(from: 1, to: 2)
-let indexed = roads.cacheInOutEdges()
+let indexed = roads.indexed()
 precondition(indexed.incomingEdges(of: 2).first == road)
 ```
 
@@ -179,7 +179,7 @@ Storage types can be composed:
 ```swift
 // Basic storage
 let storage = OrderedEdgeStorage<Int>()
-    .cacheInOutEdges()           // Add incoming edge cache
+    .indexed()                   // Index incoming and outgoing edges
 ```
 
 **Pattern:** Chain wrappers to add features. Your own storage can wrap another one in the same way, for example to add locking or metrics.

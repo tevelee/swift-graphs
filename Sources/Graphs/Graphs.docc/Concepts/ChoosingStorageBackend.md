@@ -40,14 +40,16 @@ func route(in roads: Routes, from start: Routes.Vertex, to end: Routes.Vertex) -
 ### Choosing stores at construction
 
 Use `with` when you already have a store or want to compose one. Swift
-infers the vertex descriptor and both property maps. The following two lists
-have the same type.
+infers the vertex descriptor and both property maps. Append `.indexed()` to
+an edge store to maintain both incidence indexes. The following two lists have
+the same type.
 
 ```swift
 let rows = AdjacencyList.CSR.Indexed()
-let other: Routes = AdjacencyList.with(edges: .indexed(.csr()))
+let other: Routes = AdjacencyList.with(vertices: .ordered(), edges: .csr().indexed())
 ```
 
+Omit `vertices` to start with empty ordered vertices.
 Use `AdjacencyList.with(vertices: stops)` to keep indexed ordered edges
 with a custom vertex store. Pass both stores to `AdjacencyList.with(vertices: stops, edges: links)`
 when loading an existing graph. Every endpoint in `links` must belong to `stops`.
@@ -63,9 +65,9 @@ prepopulated stores, custom vertex descriptors or custom property maps.
 ### Bipartite lists
 
 With the `BipartiteGraph` trait, `BipartiteAdjacencyList()` keeps its ordered
-edge store. Use `BipartiteAdjacencyList.with(edges: .indexed(.ordered()))`
+edge store. Use `BipartiteAdjacencyList.with(edges: .ordered().indexed())`
 to add incidence indexes. With `SpecializedStorage` enabled as well, choose
-`.csr()` or `.indexed(.coo())` in the same call. Start with an empty store
+`.csr()` or `.coo().indexed()` in the same call. Start with an empty store
 and add each vertex to its partition before adding edges.
 
 ## Vertex storage
@@ -168,7 +170,7 @@ precondition(roads.incomingEdges(of: "Harbor").first == road)
 A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
 
 ```swift
-var graph = AdjacencyList.with(edges: .indexed(ArrayEdgeStore()))
+var graph = AdjacencyList.with(edges: ArrayEdgeStore().indexed())
 let a = graph.addVertex()
 let b = graph.addVertex()
 graph.addEdge(from: a, to: b)
