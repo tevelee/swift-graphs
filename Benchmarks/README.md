@@ -871,6 +871,37 @@ the total of 4,656 reachable pairs.
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'SnapshotRows/.*'
 ```
 
+## Minimum-cost flow by demand
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'MinCostFlow/Demand/.*'
+```
+
+Compare wall time and allocations as the same network fills up. The 300
+workers each have one job. Each three-edge route carries one unit and costs
+between 1 and 300, with each cost used exactly once. Sending the cheapest
+`k` units costs `k * (k + 1) / 2`.
+
+| Case | Demand | What it measures |
+| --- | ---: | --- |
+| `zero` | 0 | Residual network and result setup without a path search |
+| `single` | 1 | First search and augmentation |
+| `half` | 150 | Repeated searches with capacity remaining |
+| `exact` | 300 | Stop as soon as the last unit is delivered |
+| `maximum` | Unspecified | One more search to prove no path remains |
+| `unmet` | 301 | Same delivered flow with an infeasible demand |
+| `isolates` | Unspecified | Same routes as `maximum`, with 10,000 vertices in total |
+
+In `reroute` and `observedReroute`, each pair of workers shares a job.
+The first worker can take it for 1 or take a second job for 2. The second
+worker can only take the shared job for 2. Filling both jobs costs 4 and
+requires undoing the first assignment. The observed case counts all 150
+augmentations that use a backward arc.
+
+Timing includes the solve and any observation. Input construction and
+checks of feasibility, total flow, cost and every edge flow run outside it.
+
 ## Lazy algorithm results
 
 Most `Results/` cases measure the same fixtures three ways. `eager` uses the existing
