@@ -86,31 +86,7 @@ func registerStorageBenchmarks() {
 
     registerIncidenceBenchmarks()
 
-    // Build fresh storage outside the measurement so each removal owns its rows.
-    let size = 32_768
-    for present in [true, false] {
-        Benchmark("Storage/InlineGraph/removeVertex/present=\(present)") { benchmark in
-            var graph = InlineGraph(vertices: 0 ..< size) { [($0 + 1) % size] }
-            benchmark.startMeasurement()
-            graph.remove(vertex: present ? size - 1 : size)
-            benchmark.stopMeasurement()
-            precondition(graph.vertexCount == (present ? size - 1 : size))
-            precondition(graph.edgeCount == (present ? size - 2 : size))
-            blackHole(graph)
-        }
-    }
-
-    for distinct in [1, 32_768] {
-        Benchmark("Storage/InlineGraph/removeEdge/destinations=\(distinct)") { benchmark in
-            var graph = InlineGraph(vertices: [0]) { _ in (0 ..< size).map { $0 % distinct } }
-            let edge = SimpleEdge(source: 0, destination: distinct / 2)
-            benchmark.startMeasurement()
-            graph.remove(edge: edge)
-            benchmark.stopMeasurement()
-            precondition(graph.outDegree(of: 0) == size - size / distinct)
-            blackHole(graph)
-        }
-    }
+    registerInlineRemovalBenchmarks()
 
     for count in [1_024, 8_192] {
         Benchmark("Storage/BipartiteAdjacencyList/appendProperties/count=\(count)") { benchmark in
