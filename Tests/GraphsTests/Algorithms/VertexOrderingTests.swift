@@ -217,6 +217,31 @@
 
         /// Each search for a start read the whole star again and ordered a single leaf, so twice the leaves took
         /// four times the work.
+        @Test func reverseCuthillMcKeeOnlyReportsTheOrderingPassAcrossComponents() {
+            var graph = KeyedGraph<Int, Void, Int>()
+            for vertex in 0 ..< 8 { graph[vertex] = () }
+            // The first component starts its exploration at 0. Both 3 and 4
+            // have minimum degree, and the search reaches 3 first.
+            for (a, b) in [(0, 1), (0, 2), (1, 3), (2, 4), (5, 5), (6, 7)] {
+                graph.addEdge(from: a, to: b, value: 0)
+            }
+            var starts: [Int] = []
+            var examined: [Int] = []
+            let order = graph.orderVertices(
+                using: .reverseCuthillMcKee().observing { event in
+                    switch event {
+                        case .componentStarted(let vertex): starts.append(vertex)
+                        case .vertexExamined(let vertex): examined.append(vertex)
+                        default: break
+                    }
+                }
+            )
+
+            #expect(starts == [3, 5, 6])
+            #expect(examined == [3, 1, 0, 2, 4, 5, 6, 7])
+            #expect(order.orderedVertices == Array(examined.reversed()))
+        }
+
         @Test func reverseCuthillMcKeeReadsEachEdgeAFixedNumberOfTimes() {
             func edgesRead(leaves: Int) -> Int {
                 var star = AdjacencyList()
