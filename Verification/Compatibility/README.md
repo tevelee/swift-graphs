@@ -131,5 +131,8 @@ lists when saved alongside the new stored-value overloads. The review requires
 `factoryReferences()` in both default and Full comparisons. The register also
 covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`. Both require `adjacencyStorage()` in all three configurations.
+Each algorithm that lost its second public type has a group of its own.
+`strategyEvents()` checks that the old names still select the events of the
+strategy. `Engine(on: graph)` calls have no equivalent and move to a graph query.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

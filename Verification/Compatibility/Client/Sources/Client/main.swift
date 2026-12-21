@@ -189,6 +189,7 @@ memoizedRows()
 try boundRoutes()
 visitProperties()
 derivedProperties()
+strategyEvents()
 
 #if FULL
     func tourFactories() {
