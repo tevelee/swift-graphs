@@ -60,17 +60,19 @@
             let formatter = GraphFormatter()
             var graph = AdjacencyList()
             let existing = graph.addVertex { $0[Value.self] = 42 }
-            let jsonError = try #require(throws: SerializationError.self) {
+            func checkUnknownEndpoint(_ read: () throws -> Void) throws {
+                do {
+                    try read()
+                    Issue.record("Expected an unknown vertex reference")
+                } catch SerializationError.unknownVertexReference(let id) {
+                    #expect(id == "missing")
+                }
+            }
+            try checkUnknownEndpoint {
                 try formatter.read(json, using: .json(), into: &graph)
             }
-            let xmlError = try #require(throws: SerializationError.self) {
+            try checkUnknownEndpoint {
                 try formatter.read(xml, using: .graphML(), into: &graph, vertexProperties: [Value.self])
-            }
-            for error in [jsonError, xmlError] {
-                guard case .unknownVertexReference("missing") = error else {
-                    Issue.record("Unexpected error: \(error)")
-                    continue
-                }
             }
             #expect(Array(graph.vertices()) == [existing])
             #expect(graph[existing][Value.self] == 42)
