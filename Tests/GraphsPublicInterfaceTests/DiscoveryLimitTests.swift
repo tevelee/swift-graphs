@@ -59,6 +59,32 @@ import Testing
     #expect(rows == [0, 0, 0])
 }
 
+@Test func eagerDFSResumesExaminedRowsAndKeepsEdgesBeyondTheDiscoveryLimit() {
+    var opened: [Int] = []
+    let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+        opened.append(vertex)
+        switch vertex {
+            case 0: return [1, 2, 3]
+            case 1: return [0, 4]
+            default: return []
+        }
+    }
+    var examined: [SimpleEdge<Int>] = []
+    let result = graph.traverse(
+        from: 0,
+        using: .dfs(order: .postorder).stoppingAfterDiscovering(4)
+            .observing(.edgeExamined) { examined.append($0) }
+    )
+
+    // The entire root row is examined before descent. On return from 1,
+    // discovering 2 spends the last visit, so neither 2 nor 3 opens a row.
+    #expect(opened == [0, 1, 4])
+    #expect(result.vertices == [4, 1, 2, 0])
+    #expect(result.edges.map(\.source) == [0, 0, 0, 1, 1])
+    #expect(result.edges.map(\.destination) == [1, 2, 3, 0, 4])
+    #expect(examined == result.edges)
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func weightedExpansionBudgetsCountOnlyActualExaminations() {
         var rows: [Int] = []

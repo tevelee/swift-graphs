@@ -306,6 +306,11 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline var budget = SearchBudget()
         @usableFromInline var time: UInt = 0
 
+        // Eager traversal retains examined rows in output order. Only offsets
+        // survive descent so appending a child row never copies the parent.
+        @usableFromInline var traversalEdges: [Edge] = []
+        @usableFromInline var traversalRows: [Range<Int>]?
+
         @inlinable
         init(graph: Graph, observation: AlgorithmObservation<Event>?) {
             self.graph = graph
@@ -379,25 +384,52 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 depthBound?.cursors.removeLast()
                 return nil
             }
+            guard let observation else {
+                if stack[index].isFirstVisit {
+                    stack[index].isFirstVisit = false
+                    let outgoing = graph.outgoingEdges(of: stack[index].vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    stack[index].edges = outgoing.makeIterator()
+                }
+                return stack[index].edges?.next()
+            }
+            return nextExaminedEdge(at: index, observation: observation)
+        }
+
+        @inlinable
+        mutating func nextExaminedEdge(at index: Int, observation: AlgorithmObservation<Event>) -> Edge? {
             if stack[index].isFirstVisit {
                 stack[index].isFirstVisit = false
                 let outgoing = graph.outgoingEdges(of: stack[index].vertex)
                 guard !cancellation.hasRunOut else { return nil }
-                if let observation {
+                let cancellation = self.cancellation
+                func examine(into edges: inout [Edge]) -> Bool {
+                    for edge in outgoing {
+                        guard !cancellation.hasRunOut else { return false }
+                        observation.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return false }
+                        edges.append(edge)
+                    }
+                    return true
+                }
+
+                if traversalRows != nil {
+                    let start = traversalEdges.count
+                    guard examine(into: &traversalEdges) else { return nil }
+                    traversalRows?.append(start ..< traversalEdges.count)
+                } else {
                     var examined: [Edge] = []
                     examined.reserveCapacity(outgoing.underestimatedCount)
-                    for edge in outgoing {
-                        guard !cancellation.hasRunOut else { return nil }
-                        observation.receive(.edgeExamined(edge))
-                        guard !cancellation.hasRunOut else { return nil }
-                        examined.append(edge)
-                    }
+                    guard examine(into: &examined) else { return nil }
                     stack[index].examinedEdges = examined.makeIterator()
-                } else {
-                    stack[index].edges = outgoing.makeIterator()
                 }
             }
-            return observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next()
+            if traversalRows != nil {
+                if let offset = traversalRows?[index].popFirst() { return traversalEdges[offset] }
+                traversalRows?.removeLast()
+                return nil
+            }
+            return stack[index].examinedEdges?.next()
         }
 
         @inlinable

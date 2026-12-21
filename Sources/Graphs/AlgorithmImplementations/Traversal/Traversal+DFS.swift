@@ -19,16 +19,19 @@ extension DFSOrderedSearch: TraversalAlgorithm {
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
         guard !graph.hasRunOut else { return .init(vertices: [], edges: []) }
         var edges: [Graph.EdgeDescriptor] = []
-        let collector: AlgorithmObservation<Event>
+        let collector: AlgorithmObservation<Event>?
         let reopens = base.reopeningDepth != nil
         if reopens {
             collector = .init { event in
                 if case .treeEdgeTraversed(let edge) = event { edges.append(edge) }
             }
-        } else {
+        } else if case .inorder = order.mode {
             collector = .init { event in
                 if case .edgeExamined(let edge) = event { edges.append(edge) }
             }
+        } else {
+            // Event-based orders can use the examined rows directly.
+            collector = nil
         }
         var emitted: [Graph.VertexDescriptor] = []
         var iterator = base.orderedIterator(
@@ -36,12 +39,13 @@ extension DFSOrderedSearch: TraversalAlgorithm {
             in: graph,
             order: order,
             emit: { emitted.append($0) },
-            observation: collector.followed(by: observation)
+            observation: collector?.followed(by: observation) ?? observation
         )
+        if collector == nil { iterator.forest.traversalRows = [] }
         while iterator.advance() != nil {}
         guard !graph.hasRunOut else { return .init(vertices: [], edges: []) }
         let vertices = reopens ? Array(OrderedSet(emitted)) : emitted
-        return TraversalResult(vertices: vertices, edges: edges)
+        return TraversalResult(vertices: vertices, edges: collector == nil ? iterator.forest.traversalEdges : edges)
     }
 }
 
