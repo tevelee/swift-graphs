@@ -22,6 +22,46 @@
             }
         }
 
+        @Test(arguments: [false, true])
+        func sparseRowsUseBothEndsAfterEarlierRelaxations(cancel: Bool) async throws {
+            try await Task {
+                // Row 64 gains both 0 and 130 through vertex 1, in reverse incidence order.
+                let graph = InlineGraph(vertices: 0 ... 131) { vertex -> [Int] in
+                    switch vertex {
+                        case 1: [130, 0]
+                        case 64: [1]
+                        case 100: [64]
+                        default: []
+                    }
+                }
+                let view = try graph.withTaskCancellation { $0 }
+                var updates: [Int] = []
+                var completed: [Int] = []
+                let table = view.shortestPathsForAllPairs(
+                    using: .floydWarshall(weight: .uniform(1)).observing { event in
+                        switch event {
+                            case .distanceUpdated(let update) where update.source == 100:
+                                updates.append(update.destination)
+                                if cancel && update.destination == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                            case .intermediateVertexCompleted(let index): completed.append(index)
+                            default: break
+                        }
+                    }
+                )
+                if cancel {
+                    #expect(Task.isCancelled && table.distances.isEmpty && table.predecessors.isEmpty)
+                    #expect(updates == [64, 0, 1])
+                    #expect(completed == Array(0 ..< 64))
+                } else {
+                    #expect(updates == [64, 0, 1, 130])
+                    #expect(completed == Array(0 ... 131))
+                    #expect(table.path(from: 100, to: 0, in: graph)?.vertices == [100, 64, 1, 0])
+                    #expect(table.path(from: 100, to: 130, in: graph)?.vertices == [100, 64, 1, 130])
+                    #expect(table.distance(from: 100, to: 65) == .infinite)
+                }
+            }.value
+        }
+
         enum Trigger: CaseIterable, Sendable {
             case addition, observedAddition, observer
         }
