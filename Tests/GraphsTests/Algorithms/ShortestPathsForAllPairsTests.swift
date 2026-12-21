@@ -4,93 +4,89 @@
 
     struct ShortestPathsForAllPairsTests {
 
-        @Test func floydWarshallBasic() {
-            var graph = AdjacencyList()
+        enum Network: CaseIterable {
+            case empty, singleton, chain, disconnected, shortcut, detour, negativeEdge, negativeDetour, zeroCycle, tiedRoutes
 
-            // Create a simple test graph: A -> B -> C
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
+            typealias Arc = (from: Int, to: Int, weight: Double)
 
-            graph.addEdge(from: a, to: b) { $0.weight = 2 }
-            graph.addEdge(from: b, to: c) { $0.weight = 3 }
+            var fixture: (count: Int, arcs: [Arc]) {
+                switch self {
+                    case .empty: (0, [])
+                    case .singleton: (1, [])
+                    case .chain: (3, [(0, 1, 2), (1, 2, 3)])
+                    case .disconnected: (4, [(0, 1, 1), (2, 3, 2)])
+                    case .shortcut: (3, [(0, 1, 2), (1, 2, 3), (0, 2, 10)])
+                    case .detour, .negativeDetour:
+                        (4, [(0, 1, 1), (0, 2, 4), (1, 2, self == .detour ? 2 : -2), (1, 3, 7), (2, 3, 1)])
+                    case .negativeEdge: (3, [(0, 1, 1), (1, 2, -2), (0, 2, 3)])
+                    case .zeroCycle: (4, [(0, 1, 2), (1, 2, -1), (2, 1, 1), (2, 3, 0), (3, 0, 1)])
+                    case .tiedRoutes: (4, [(0, 1, 0.5), (1, 3, 1), (0, 2, 2), (2, 3, -0.5)])
+                }
+            }
 
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-
-            // Test some known shortest paths
-            #expect(result.distance(from: a, to: c) == 5.0)  // A -> B -> C (2 + 3 = 5)
-            #expect(result.distance(from: a, to: b) == 2.0)  // A -> B
-            #expect(result.distance(from: a, to: a) == 0.0)  // Self-loop
-            #expect(result.distance(from: b, to: c) == 3.0)  // B -> C
+            // None of these fixtures has a negative cycle. Enumerate every simple path
+            // directly from the input arcs, independently of storage and relaxation order.
+            func distances(from source: Int) -> [Double?] {
+                let (count, arcs) = fixture
+                var best = [Double?](repeating: nil, count: count)
+                var visited = Set<Int>()
+                func visit(_ vertex: Int, cost: Double) {
+                    visited.insert(vertex)
+                    best[vertex] = min(best[vertex] ?? cost, cost)
+                    for arc in arcs where arc.from == vertex && !visited.contains(arc.to) {
+                        visit(arc.to, cost: cost + arc.weight)
+                    }
+                    visited.remove(vertex)
+                }
+                visit(source, cost: 0)
+                return best
+            }
         }
 
-        @Test func floydWarshallComplex() {
-            var graph = AdjacencyList()
-
-            // Create a more complex graph with multiple paths
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: a, to: c) { $0.weight = 4 }
-            graph.addEdge(from: b, to: c) { $0.weight = 2 }
-            graph.addEdge(from: b, to: d) { $0.weight = 7 }
-            graph.addEdge(from: c, to: d) { $0.weight = 1 }
-
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-
-            // Test shortest paths
-            #expect(result.distance(from: a, to: d) == 4.0)  // A -> B -> C -> D (1 + 2 + 1 = 4)
-            #expect(result.distance(from: a, to: c) == 3.0)  // A -> B -> C (1 + 2 = 3)
-            #expect(result.distance(from: b, to: d) == 3.0)  // B -> C -> D (2 + 1 = 3)
+        @Test(arguments: Network.allCases)
+        func allPairsMatchSimplePaths(_ network: Network) {
+            let (count, arcs) = network.fixture
+            let expected = (0 ..< count).map(network.distances)
+            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
+            where G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues, G.VertexDescriptor: Hashable {
+                let vertices = (0 ..< count).map { _ in graph.addVertex() }
+                for arc in arcs {
+                    graph.addEdge(from: vertices[arc.from], to: vertices[arc.to]) { $0.weight = arc.weight }
+                }
+                let weight = CostDefinition<G, Double>.property(\.weight)
+                for (name, result) in [
+                    ("Floyd-Warshall", graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))),
+                    ("Johnson", graph.shortestPathsForAllPairs(using: .johnson(weight: weight))),
+                ] {
+                    #expect(result.distances.count == count, "\(backend) \(name)")
+                    for (i, source) in vertices.enumerated() {
+                        for (j, target) in vertices.enumerated() {
+                            let context = "\(backend) \(name) \(i)→\(j)"
+                            let cost = expected[i][j]
+                            let distance = cost.map(Cost.finite) ?? .infinite
+                            #expect(result.distance(from: source, to: target) == distance, "\(context)")
+                            #expect(result.hasPath(from: source, to: target) == (cost != nil), "\(context)")
+                            let path = result.path(from: source, to: target, in: graph)
+                            let actual = path?.edges.reduce(0.0) { $0 + graph[$1].weight }
+                            #expect(actual == cost, "\(context)")
+                            if let path {
+                                #expect(path.vertices.first == source && path.vertices.last == target, "\(context)")
+                            }
+                        }
+                    }
+                }
+            }
+            var g1 = AdjacencyList()
+            check(&g1, "default")
+            var g4 = AdjacencyMatrix()
+            check(&g4, "Matrix")
+            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                check(&g2, "CSR")
+                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                check(&g3, "COO")
+            #endif
         }
-
-        @Test func floydWarshallUnreachable() {
-            var graph = AdjacencyList()
-
-            // Create disconnected components
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: c, to: d) { $0.weight = 2 }
-            // No connection between A-B and C-D components
-
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-
-            // Test unreachable paths
-            #expect(result.distance(from: a, to: c) == .infinite)
-            #expect(result.distance(from: a, to: d) == .infinite)
-            #expect(result.distance(from: b, to: c) == .infinite)
-            #expect(result.distance(from: b, to: d) == .infinite)
-
-            // Test reachable paths
-            #expect(result.distance(from: a, to: b) == 1.0)
-            #expect(result.distance(from: c, to: d) == 2.0)
-        }
-
-        @Test func floydWarshallSingleVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-
-            #expect(result.distance(from: a, to: a) == 0.0)
-        }
-
-        @Test func floydWarshallEmptyGraph() {
-            let graph = AdjacencyList()
-
-            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-
-            #expect(result.distances.isEmpty)
-        }
-
-        // MARK: - Core Behavior (Johnson's)
 
         @Test func johnsonKeepsOriginalEdgesWhenAnOfferBecomesStale() throws {
             var graph = AdjacencyList()
@@ -109,112 +105,6 @@
             #expect(johnson.distance(from: a, to: d) == 1.0)
             #expect(johnson.path(from: a, to: d, in: graph)?.edges == [first, second, last])
             #expect(johnson.predecessors[d]?.isEmpty == true)
-        }
-
-        @Test func johnsonBasic() {
-            var graph = AdjacencyList()
-
-            // Create a simple test graph: A -> B -> C
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 2 }
-            graph.addEdge(from: b, to: c) { $0.weight = 3 }
-
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-            // Test some known shortest paths
-            #expect(result.distance(from: a, to: c) == 5.0)  // A -> B -> C (2 + 3 = 5)
-            #expect(result.distance(from: a, to: b) == 2.0)  // A -> B
-            #expect(result.distance(from: a, to: a) == 0.0)  // Self-loop
-            #expect(result.distance(from: b, to: c) == 3.0)  // B -> C
-        }
-
-        @Test func johnsonHandlesNegativeWeights() {
-            var graph = AdjacencyList()
-
-            // Create a graph with negative weights: A -> B -> C with negative edge
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: b, to: c) { $0.weight = -2 }
-            graph.addEdge(from: a, to: c) { $0.weight = 3 }
-
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-            // Test shortest paths with negative weights
-            #expect(result.distance(from: a, to: c) == -1.0)  // A -> B -> C (1 + (-2) = -1)
-            #expect(result.distance(from: a, to: b) == 1.0)  // A -> B
-            #expect(result.distance(from: b, to: c) == -2.0)  // B -> C
-        }
-
-        @Test func johnsonComplex() {
-            var graph = AdjacencyList()
-
-            // Create a more complex graph with multiple paths and negative weights
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: a, to: c) { $0.weight = 4 }
-            graph.addEdge(from: b, to: c) { $0.weight = -2 }
-            graph.addEdge(from: b, to: d) { $0.weight = 7 }
-            graph.addEdge(from: c, to: d) { $0.weight = 1 }
-
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-            // Test shortest paths
-            #expect(result.distance(from: a, to: d) == 0.0)  // A -> B -> C -> D (1 + (-2) + 1 = 0)
-            #expect(result.distance(from: a, to: c) == -1.0)  // A -> B -> C (1 + (-2) = -1)
-            #expect(result.distance(from: b, to: d) == -1.0)  // B -> C -> D (-2 + 1 = -1)
-        }
-
-        @Test func johnsonHandlesUnreachableVertex() {
-            var graph = AdjacencyList()
-
-            // Create disconnected components
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            let d = graph.addVertex { $0.label = "D" }
-
-            graph.addEdge(from: a, to: b) { $0.weight = 1 }
-            graph.addEdge(from: c, to: d) { $0.weight = 2 }
-            // No connection between A-B and C-D components
-
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-            // Test unreachable paths
-            #expect(result.distance(from: a, to: c) == .infinite)
-            #expect(result.distance(from: a, to: d) == .infinite)
-            #expect(result.distance(from: b, to: c) == .infinite)
-            #expect(result.distance(from: b, to: d) == .infinite)
-
-            // Test reachable paths
-            #expect(result.distance(from: a, to: b) == 1.0)
-            #expect(result.distance(from: c, to: d) == 2.0)
-        }
-
-        @Test func johnsonHandlesSingleVertex() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-            #expect(result.distance(from: a, to: a) == 0.0)
-        }
-
-        @Test func johnsonHandlesEmptyGraph() {
-            let graph = AdjacencyList()
-
-            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-            #expect(result.distances.isEmpty)
         }
 
         @Test func johnsonDetectsNegativeCycle() {
@@ -286,49 +176,6 @@
             let result = graph.shortestPathsForAllPairs(weight: .property(\.weight))
             #expect(result.distance(from: a, to: b) == 5.0, "default convenience should find a→b with cost 5")
             #expect(result.distance(from: a, to: a) == 0.0, "self-distance is always 0")
-        }
-
-        // MARK: - Multi-Backend Coverage
-
-        @Test func floydWarshallAndJohnsonAgree_allBackends() {
-            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
-            where
-                G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
-                G.VertexDescriptor: Hashable
-            {
-                let a = graph.addVertex { $0.label = "A" }
-                let b = graph.addVertex { $0.label = "B" }
-                let c = graph.addVertex { $0.label = "C" }
-                graph.addEdge(from: a, to: b) { $0.weight = 2 }
-                graph.addEdge(from: b, to: c) { $0.weight = 3 }
-                graph.addEdge(from: a, to: c) { $0.weight = 10 }  // longer direct path
-
-                let fw = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-                let jn = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
-
-                #expect(fw.distance(from: a, to: b) == 2.0, "[\(backend)] FW: a→b = 2")
-                #expect(fw.distance(from: a, to: c) == 5.0, "[\(backend)] FW: a→b→c (5) beats a→c (10)")
-                #expect(jn.distance(from: a, to: b) == 2.0, "[\(backend)] Johnson: a→b = 2")
-                #expect(jn.distance(from: a, to: c) == 5.0, "[\(backend)] Johnson: a→b→c (5) beats a→c (10)")
-                #expect(
-                    fw.distance(from: a, to: b) == jn.distance(from: a, to: b),
-                    "[\(backend)] FW and Johnson must agree on a→b"
-                )
-                #expect(
-                    fw.distance(from: a, to: c) == jn.distance(from: a, to: c),
-                    "[\(backend)] FW and Johnson must agree on a→c"
-                )
-            }
-            var g1 = AdjacencyList()
-            check(&g1, "default")
-            var g4 = AdjacencyMatrix()
-            check(&g4, "Matrix")
-            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-                var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-                check(&g2, "CSR")
-                var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-                check(&g3, "COO")
-            #endif
         }
 
         @Test(arguments: [false, true])
