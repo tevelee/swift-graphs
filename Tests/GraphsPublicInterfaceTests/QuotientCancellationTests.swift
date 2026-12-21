@@ -2,6 +2,66 @@ import Graphs
 import Testing
 
 struct QuotientCancellationTests {
+    private final class Vertex: Hashable {
+        var onHash: (() -> Void)?
+
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(ObjectIdentifier(self))
+            onHash?()
+        }
+    }
+
+    private final class Input: IncidenceGraph, VertexListGraph {
+        let start = Vertex()
+        let end = Vertex()
+        var rows = 0
+        var onDestination: (() -> Void)?
+
+        var vertexCount: Int { 2 }
+        func vertices() -> [Vertex] { [start, end] }
+        func outgoingEdges(of vertex: Vertex) -> [Int] {
+            rows += 1
+            return vertex === start ? [0] : []
+        }
+
+        func source(of edge: Int) -> Vertex? { start }
+        func destination(of edge: Int) -> Vertex? {
+            onDestination?()
+            return end
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func cancellingEndpointStopsBeforeNextRead(atSource: Bool) async throws {
+        try await Task {
+            let graph = Input()
+            let groups = VertexPartition(groups: [[graph.start], [graph.end]])
+            let view = try graph.withTaskCancellation { $0 }
+            var lateHashes = 0
+            graph.end.onHash = {
+                if Task.isCancelled { lateHashes += 1 }
+            }
+            let cancel: () -> Void = { withUnsafeCurrentTask { $0?.cancel() } }
+            if atSource {
+                graph.start.onHash = cancel
+            } else {
+                graph.onDestination = cancel
+            }
+            var calls = 0
+            let result = view.quotient(by: groups, initialEdgeValue: 0) { count, _ in
+                calls += 1
+                count += 1
+            }
+            #expect(Task.isCancelled)
+            #expect(result.vertexCount == 0 && result.edgeCount == 0)
+            #expect(graph.rows == (atSource ? 0 : 1))
+            #expect(lateHashes == 0)
+            #expect(calls == 0)
+        }.value
+    }
+
     @Test(arguments: [true, false])
     func cancellingInitialValueStopsBeforeAccumulation(optIn: Bool) async {
         let calls = await Task {

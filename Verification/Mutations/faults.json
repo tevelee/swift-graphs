@@ -123,16 +123,16 @@
     "id": "stop-at-unassigned-source",
     "family": "Connectivity",
     "file": "AlgorithmDefinitions/VertexPartition.swift",
-    "before": "let source = component[vertex] else { continue }",
-    "after": "let source = component[vertex] else { if FAULT { break }; continue }",
+    "before": "let source = component[vertex], !cancellation.hasRunOut else { continue }",
+    "after": "let source = component[vertex], !cancellation.hasRunOut else { if FAULT { break }; continue }",
     "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
   },
   {
     "id": "stop-at-unassigned-target",
     "family": "Connectivity",
     "file": "AlgorithmDefinitions/VertexPartition.swift",
-    "before": "let destination = destination(of: edge).flatMap({ component[$0] }),\n                    source != destination, !cancellation.hasRunOut\n                else { continue }",
-    "after": "let destination = destination(of: edge).flatMap({ component[$0] }) else { if FAULT { break }; continue }\n                guard source != destination, !cancellation.hasRunOut else { continue }",
+    "before": "let destination = component[end], source != destination, !cancellation.hasRunOut\n                else { continue }",
+    "after": "let destination = component[end] else { if FAULT { break }; continue }\n                guard source != destination, !cancellation.hasRunOut else { continue }",
     "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
   },
   {
