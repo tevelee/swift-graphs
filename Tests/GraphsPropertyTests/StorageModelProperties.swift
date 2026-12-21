@@ -128,14 +128,14 @@ struct StorageModelProperties {
         @Test func csrStorageMatchesTheModel() async {
             await propertyCheck(count: iterations, input: Step.sequences) {
                 compare("CSR", StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage()), simple: false, $0)
-                compare("Cached CSR", StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()), simple: false, $0)
+                compare("Cached CSR", AdjacencyList.CSR.Indexed(), simple: false, $0)
             }
         }
 
         @Test func cooStorageMatchesTheModel() async {
             await propertyCheck(count: iterations, input: Step.sequences) {
                 compare("COO", StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage()), simple: false, $0)
-                compare("Cached COO", StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()), simple: false, $0)
+                compare("Cached COO", AdjacencyList.COO.Indexed(), simple: false, $0)
             }
         }
     #endif
