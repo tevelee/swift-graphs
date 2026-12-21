@@ -351,17 +351,19 @@
             of graph: KeyedGraph<String, String, Double>,
             format: F
         ) where F.G == KeyedGraph<String, String, Double> {
-            func contents(_ graph: KeyedGraph<String, String, Double>) -> [[String]] {
-                graph.vertices().map { [$0, graph[$0] ?? "missing"] }
-                    + graph.edges().map { [$0.source, $0.destination, "\(graph[$0])"] }
+            func names(_ graph: KeyedGraph<String, String, Double>) -> [[String]] {
+                graph.vertices().map { [$0, graph[$0] ?? "missing"] } + graph.edges().map { [$0.source, $0.destination] }
             }
+            // Compare numbers rather than text, because JSON reads -0.0 as 0.
+            func weights(_ graph: KeyedGraph<String, String, Double>) -> [Double] { graph.edges().map { graph[$0] } }
             do {
                 let text = try GraphFormatter().string(from: graph, using: format)
                 var restored = KeyedGraph<String, String, Double>()
                 try GraphFormatter().read(text, using: format, into: &restored)
-                let actual = contents(restored)
-                let expected = contents(graph)
-                #expect(actual == expected, "\(F.self) reads \(text)")
+                let sameNames = names(restored) == names(graph)
+                #expect(sameNames, "\(F.self) reads \(text)")
+                let sameWeights = weights(restored) == weights(graph)
+                #expect(sameWeights, "\(F.self) reads \(text)")
             } catch {
                 Issue.record("\(F.self) round trip threw \(error)")
             }
