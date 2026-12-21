@@ -52,23 +52,16 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
         where G.VertexDescriptor == Vertex {
             guard isValid else { return .cycle(cycleVertices) }
-            var generation = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
-            var count = 0
             switch generationPlan {
                 case .levels(let vertices, let levels):
                     var batches = [[Vertex]](repeating: [], count: (levels.max() ?? -1) + 1)
                     for (vertex, level) in zip(vertices, levels) { batches[level].append(vertex) }
                     return .generations(batches)
                 case .fifo(let vertices, let ends):
-                    var start = 0
-                    for (level, end) in ends.enumerated() {
-                        for vertex in sortedVertices[start ..< end] { generation[vertex] = level }
-                        start = end
-                    }
-                    var batches = [[Vertex]](repeating: [], count: ends.count)
-                    for vertex in vertices { batches[generation[vertex]].append(vertex) }
-                    return .generations(batches)
+                    return .generations(fifoGenerations(vertices: vertices, ends: ends))
                 case nil:
+                    var generation = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
+                    var count = 0
                     for vertex in sortedVertices {
                         let current = generation[vertex]
                         count = max(count, current + 1)
@@ -76,10 +69,55 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
                             generation[successor] = max(generation[successor], current + 1)
                         }
                     }
+                    var generations = [[Vertex]](repeating: [], count: count)
+                    for vertex in graph.vertices() { generations[generation[vertex]].append(vertex) }
+                    return .generations(generations)
             }
-            var generations = [[Vertex]](repeating: [], count: count)
-            for vertex in graph.vertices() { generations[generation[vertex]].append(vertex) }
-            return .generations(generations)
+        }
+
+        @inlinable
+        func fifoGenerations(vertices: [Vertex], ends: [Int]) -> [[Vertex]] {
+            guard let first = ends.first else { return [] }
+            if ends.count == 1 { return [vertices] }
+
+            // If the queue is already in listing order, its boundaries suffice.
+            if sortedVertices == vertices {
+                var batches: [[Vertex]] = []
+                batches.reserveCapacity(ends.count)
+                var start = 0
+                for end in ends {
+                    batches.append(Array(vertices[start ..< end]))
+                    start = end
+                }
+                return batches
+            }
+
+            // Use the widest batch as the default. Only vertices in other
+            // batches need entries to recover their level in listing order.
+            var widest = 0
+            var width = first
+            for level in 1 ..< ends.count {
+                let size = ends[level] - ends[level - 1]
+                if size > width {
+                    widest = level
+                    width = size
+                }
+            }
+            var generation = DictionaryPropertyMap<Vertex, Int>(
+                Dictionary(minimumCapacity: vertices.count - width),
+                defaultValue: widest
+            )
+            var batches = [[Vertex]](repeating: [], count: ends.count)
+            var start = 0
+            for (level, end) in ends.enumerated() {
+                if level != widest {
+                    for vertex in sortedVertices[start ..< end] { generation[vertex] = level }
+                }
+                batches[level].reserveCapacity(end - start)
+                start = end
+            }
+            for vertex in vertices { batches[generation[vertex]].append(vertex) }
+            return batches
         }
     }
 #endif
