@@ -13,6 +13,52 @@ import Testing
             }
         }
 
+        private struct ParallelRows: IncidenceGraph, VertexListGraph {
+            let start = Stop()
+            let end = Stop()
+            let copies: Int
+            let interrupt: Bool
+
+            var vertexCount: Int { 2 }
+            func vertices() -> [Stop] { [start, end] }
+            func outDegree(of vertex: Stop) -> Int { vertex === start ? copies : 0 }
+            func outgoingEdges(of vertex: Stop) -> Range<Int> {
+                if vertex === start {
+                    start.hashes = 0
+                    end.hashes = 0
+                }
+                return 0 ..< outDegree(of: vertex)
+            }
+
+            func source(of edge: Int) -> Stop? { start }
+            func destination(of edge: Int) -> Stop? {
+                if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+                return end
+            }
+        }
+
+        @Test func unionFindReusesTheRegisteredSourceIndex() {
+            let graph = ParallelRows(copies: 4096, interrupt: false)
+            let result = graph.connectedComponents(using: .unionFind())
+            // Allow constant work to index the finished result.
+            #expect(graph.start.hashes <= 4)
+            #expect(result.components == [[graph.start, graph.end]])
+        }
+
+        @Test func unionFindDoesNotHashAnInterruptedEndpoint() async {
+            await Task {
+                let graph = ParallelRows(copies: 1, interrupt: true)
+                #expect(throws: CancellationError.self) {
+                    try graph.withTaskCancellation { view in
+                        let result = view.connectedComponents(using: .unionFind())
+                        #expect(result.components.isEmpty)
+                    }
+                }
+                #expect(graph.start.hashes == 0)
+                #expect(graph.end.hashes == 0)
+            }.value
+        }
+
         // Two vertices need only two incoming rows, regardless of parallel edge count.
         @Test(arguments: [1, 1024, 4096])
         func dominatorRefinementHashesVerticesIndependentlyOfMultiplicity(copies: Int) throws {

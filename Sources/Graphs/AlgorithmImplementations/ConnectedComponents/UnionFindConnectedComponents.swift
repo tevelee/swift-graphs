@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import OrderedCollections
-
     /// Union-Find based connected components algorithm.
     ///
     /// This algorithm finds connected components using the Union-Find data structure.
@@ -53,7 +51,7 @@
             var sets = DisjointSets(graph.vertices())
 
             // Registration preserves listing order, even for a computed view.
-            for vertex in sets.vertices {
+            for (source, vertex) in sets.vertices.enumerated() {
                 if cancellation.hasRunOut { break }
                 observation?.receive(.vertexDiscovered(vertex))
 
@@ -62,8 +60,10 @@
                     if cancellation.hasRunOut { break }
                     observation?.receive(.edgeExamined(edge))
 
-                    guard !cancellation.hasRunOut, let destination = graph.destination(of: edge) else { continue }
-                    sets.union(vertex, destination)
+                    guard !cancellation.hasRunOut else { break }
+                    guard let destination = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { break }
+                    if let target = sets.indices[destination] { sets.forest.join(source, target) }
                 }
             }
             return sets
