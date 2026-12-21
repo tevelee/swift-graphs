@@ -136,6 +136,9 @@ struct RowReplayOperationCountTests {
         typealias Snapshot = IncidenceSnapshot<Int, Int>
         #expect(!SearchRows<Snapshot>.needsReplay)
         #expect(!SearchRows<FilteredGraphView<Snapshot>>.needsReplay)
+        #expect(!SearchRows<CancellableGraphView<Snapshot>>.needsReplay)
+        #expect(!SearchRows<CancellableGraphView<FilteredGraphView<Snapshot>>>.needsReplay)
+        #expect(SearchRows<CancellableGraphView<CountedGraph>>.needsReplay)
         #expect(SearchRows<CountedGraph>.needsReplay)
         #expect(SearchRows<FilteredGraphView<CountedGraph>>.needsReplay)
     }
