@@ -171,6 +171,40 @@ struct EdgeMutationLifetimeTests {
         #expect(!original.edges().contains(next))
     }
 
+    @Test func hubCompactionSharesUnchangedRowsAndFiltersMixedRowsInOrder() {
+        var store = OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
+        var properties = DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
+        let hub = ReferenceVertex()
+        let source = ReferenceVertex()
+        let destination = ReferenceVertex()
+        let untouched = ReferenceVertex()
+        let first = store.addEdge(from: source, to: destination)
+        for _ in 0 ..< 256 {
+            _ = store.addEdge(from: source, to: hub)
+            _ = store.addEdge(from: hub, to: destination)
+        }
+        let last = store.addEdge(from: source, to: destination)
+        let loops = (0 ..< 510).map { _ in store.addEdge(from: untouched, to: untouched) }
+        let snapshot = store
+
+        untouched.hashCalls = 0
+        store.removeIncidentEdges(of: hub, properties: &properties)
+
+        // Indexing a surviving row should not hash its vertex once per parallel edge.
+        #expect(untouched.hashCalls < 16)
+        #expect(store.outgoingEdges(of: untouched).elementsEqual(loops))
+        #expect(store.incomingEdges(of: untouched).elementsEqual(loops))
+        #expect(store.outgoingEdges(of: source).elementsEqual([first, last]))
+        #expect(store.incomingEdges(of: destination).elementsEqual([first, last]))
+        #expect(store.inDegree(of: hub) == 0)
+        #expect(store.outDegree(of: hub) == 0)
+        #expect(snapshot.outDegree(of: source) == 258)
+        #expect(snapshot.inDegree(of: destination) == 258)
+        store.remove(edge: loops[0])
+        #expect(snapshot.outgoingEdges(of: untouched).elementsEqual(loops))
+        #expect(store.incomingEdges(of: untouched).elementsEqual(loops.dropFirst()))
+    }
+
     @Test func deletingParallelEdgesWithTheirHubSkipsRetiredNeighborUpdates() {
         var store = OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
         var properties = DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
