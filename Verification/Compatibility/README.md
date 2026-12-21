@@ -135,5 +135,7 @@ lists when saved alongside the new stored-value overloads. The review requires
 `factoryReferences()` in both default and Full comparisons. The register also
 covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`. Both require `adjacencyStorage()` in all three configurations.
+The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
+which calls every form as a statement.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.
