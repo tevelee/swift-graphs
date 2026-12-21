@@ -181,18 +181,32 @@
         /// A plain name is ASCII letters, digits and underscores, not starting with a digit, and not a keyword.
         /// A number is an optional minus sign followed by digits with at most one decimal point.
         static func identifier(_ name: String) -> String {
-            let scalars = Array(name.unicodeScalars)
+            var scalars = name.unicodeScalars.makeIterator()
+            guard let first = scalars.next() else { return quoted(name) }
+
             func isLetter(_ scalar: Unicode.Scalar) -> Bool { ("a" ... "z").contains(scalar) || ("A" ... "Z").contains(scalar) || scalar == "_" }
             func isDigit(_ scalar: Unicode.Scalar) -> Bool { ("0" ... "9").contains(scalar) }
-            let isPlainName =
-                scalars.first.map(isLetter) == true && scalars.allSatisfy { isLetter($0) || isDigit($0) }
-                && !DOTKeywords.all.contains(name.lowercased())
-            let unsigned = scalars.first == "-" ? scalars.dropFirst() : scalars[...]
-            let isNumber =
-                unsigned.contains(where: isDigit) && unsigned.allSatisfy { isDigit($0) || $0 == "." }
-                && unsigned.filter { $0 == "." }.count <= 1
-            if isPlainName || isNumber { return name }
-            return quoted(name)
+
+            if isLetter(first) {
+                while let scalar = scalars.next() {
+                    guard isLetter(scalar) || isDigit(scalar) else { return quoted(name) }
+                }
+                return DOTKeywords.all.contains(name.lowercased()) ? quoted(name) : name
+            }
+
+            var hasDigit = isDigit(first)
+            var hasPoint = first == "."
+            guard hasDigit || hasPoint || first == "-" else { return quoted(name) }
+            while let scalar = scalars.next() {
+                if isDigit(scalar) {
+                    hasDigit = true
+                } else if scalar == ".", !hasPoint {
+                    hasPoint = true
+                } else {
+                    return quoted(name)
+                }
+            }
+            return hasDigit ? name : quoted(name)
         }
 
         // DOT delimiters are individual scalars even when a combining mark follows one.
