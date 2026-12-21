@@ -275,8 +275,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             case finished(Vertex)
         }
 
-        /// A bounded pass can reopen a finished vertex when a shorter route leaves
-        /// more depth for its descendants. Unbounded forests need no depth table.
+        /// A finished depth never exceeds the limit, so only candidates below it can reopen a vertex.
         @usableFromInline
         struct DepthBound {
             @usableFromInline var limit: UInt
@@ -343,7 +342,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             // Vertex hashing and equality can run caller code during a map access.
             visits[vertex] = .active
             guard !cancellation.hasRunOut else { return nil }
-            if depthBound != nil {
+            // The root stays active. No other vertex can improve on depth one.
+            if let limit = depthBound?.limit, limit > 1 {
                 depthBound?.depths[vertex] = depth
                 guard !cancellation.hasRunOut else { return nil }
             }
@@ -489,7 +489,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
-                        let previousDepth = depthBound?.depths[destination]
+                        let previousDepth = UInt(stack.count) < (depthBound?.limit ?? 0) ? depthBound?.depths[destination] : nil
                         guard !cancellation.hasRunOut else { return nil }
                         if let previousDepth, UInt(stack.count) < previousDepth {
                             guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
