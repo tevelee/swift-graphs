@@ -36,6 +36,7 @@ let benchmarks: @Sendable () -> Void = {
     registerStateExpansionBenchmarks()
     registerSearchSnapshotBenchmarks()
     registerLazyResultsBenchmarks()
+    registerDOTReaderBenchmarks()
     registerConnectivityBenchmarks()
     registerMSTBenchmarks()
     registerTopologicalSortBenchmarks()

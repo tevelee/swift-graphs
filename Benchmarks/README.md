@@ -159,6 +159,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
+| `DOTReader.swift` | DOT input | Path with inherited defaults at two nesting depths |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
@@ -434,6 +435,14 @@ per-query figures.
 ```bash
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Complement/.*'
 ```
+
+### DOT input
+
+`Serialization/DOT/read-path-depth-.*` reads a path of 2,048 edges
+with node and edge defaults. Compare the top-level path with the same
+statements inside 256 anonymous subgraphs. The measurement includes
+parsing and graph construction. Setup generates the text beforehand,
+and the benchmark checks the endpoints in order afterward.
 
 ### Dijkstra memoization
 
