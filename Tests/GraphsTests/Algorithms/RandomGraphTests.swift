@@ -609,12 +609,13 @@
             #expect(graph.edgeCount == 6)
         }
 
-        /// A graph that joins vertices only in the order they were added, and refuses every other edge.
-        private struct AscendingGraph: MutableGraph {
+        /// A graph that accepts only one direction of each pair, based on insertion positions.
+        private struct OrderedGraph: MutableGraph {
             typealias VertexDescriptor = AdjacencyList.VertexDescriptor
             typealias EdgeDescriptor = AdjacencyList.EdgeDescriptor
 
             var stored = AdjacencyList()
+            var accepts: (Int, Int) -> Bool = (<)
             private var positions: [VertexDescriptor: Int] = [:]
 
             mutating func addVertex() -> VertexDescriptor {
@@ -624,12 +625,23 @@
             }
 
             mutating func addEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-                guard positions[source]! < positions[destination]! else { return nil }
+                guard accepts(positions[source]!, positions[destination]!) else { return nil }
                 return stored.addEdge(from: source, to: destination)
             }
 
             mutating func remove(edge: EdgeDescriptor) { stored.remove(edge: edge) }
             mutating func remove(vertex: VertexDescriptor) { stored.remove(vertex: vertex) }
+        }
+
+        @Test func refusedRingEdgesLeaveTheReverseDirectionAvailable() {
+            var graph = OrderedGraph()
+            graph.accepts = (>)
+            var rng = SeededRandomNumberGenerator(seed: 7)
+            // A complete ring offers each pair in ascending order first.
+            WattsStrogatz<OrderedGraph>(averageDegree: 6, rewiringProbability: 0)
+                .appendRandomGraph(into: &graph, vertexCount: 4, using: &rng)
+            let list = graph.stored
+            #expect(list.vertices().map { list.outDegree(of: $0) } == [0, 1, 2, 3])
         }
 
         /// Stops the test run instead of letting it hang when a generator never stops drawing.
@@ -648,11 +660,11 @@
         /// counted as joined, so rewiring searched forever for a vertex to join.
         @Test func wattsStrogatzFinishesOnAGraphThatRefusesEdges() {
             for seed in UInt64(1) ... 20 {
-                var graph = AscendingGraph()
+                var graph = OrderedGraph()
                 var generator = LimitedRandomNumberGenerator(base: SeededRandomNumberGenerator(seed: seed))
                 var rewired = 0
                 var skipped = 0
-                let observation = AlgorithmObservation<WattsStrogatz<AscendingGraph>.Event> { event in
+                let observation = AlgorithmObservation<WattsStrogatz<OrderedGraph>.Event> { event in
                     switch event {
                         case .edgeRewired: rewired += 1
                         case .rewiringSkipped: skipped += 1
@@ -660,7 +672,7 @@
                     }
                 }
 
-                WattsStrogatz<AscendingGraph>(averageDegree: 4, rewiringProbability: 1)
+                WattsStrogatz<OrderedGraph>(averageDegree: 4, rewiringProbability: 1)
                     .appendRandomGraph(into: &graph, vertexCount: 5, using: &generator, observation: observation)
 
                 let list = graph.stored
