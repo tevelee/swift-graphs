@@ -181,12 +181,19 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: ${{ matrix.xcode }}
-          configuration: ${{ matrix.traits || 'default' }}
+          # Avoid restoring cached snippet debug bundles from the previous build configuration.
+          configuration: ${{ matrix.swift == '6.3' && format('tests-{0}', matrix.traits) || matrix.traits || 'default' }}
       - name: Test
         id: test
         env:
           GRAPHS_PROPERTY_TESTS: "1"
-        run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
+        # Skip the IDE index and debugger symbols for Swift 6.3 on macOS.
+        # Keep Debug assertions and all snippets. Linux needs its index for test discovery.
+        run: >-
+          swift test -Xswiftc -warnings-as-errors
+          ${{ matrix.swift == '6.3' && '--disable-index-store -Xswiftc -gnone' || '' }}
+          ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
+          --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
       - name: Check unsupported public calls
         if: matrix.swift == '6.3'
         env:
