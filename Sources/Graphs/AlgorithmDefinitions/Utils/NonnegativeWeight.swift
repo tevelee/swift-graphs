@@ -36,6 +36,51 @@ extension UInt16: NonnegativeWeight {}
 extension UInt32: NonnegativeWeight {}
 extension UInt64: NonnegativeWeight {}
 
+// Signed numbers do not conform. Declaring that explains how to continue at every call that needs a nonnegative weight,
+// where the compiler would otherwise only report the missing conformance.
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Int: NonnegativeWeight {}
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Int8: NonnegativeWeight {}
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Int16: NonnegativeWeight {}
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Int32: NonnegativeWeight {}
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Int64: NonnegativeWeight {}
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Float: NonnegativeWeight {}
+@available(
+    *,
+    unavailable,
+    message: "Weights of this type can be negative. If yours are not, use '.nonnegative(.value)'. If some are, use a strategy such as '.bellmanFord(weight:)'."
+)
+extension Double: NonnegativeWeight {}
+
 /// A value that was checked to be zero or more.
 ///
 /// Use it to pass signed weights to strategies that require a ``NonnegativeWeight``. Distances come back in the type of the value.
