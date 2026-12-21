@@ -160,15 +160,18 @@
             let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)
 
+            // Only distances cover the whole listing. Start the three sparse tables
+            // at a fraction of that size and grow once if the component fills it.
+            let capacity = min(vertexCount, max(64, vertexCount / 64))
             var queue: Deque<Vertex> = []
-            var enqueues = DictionaryPropertyMap<Vertex, (pending: Bool, count: Int)>(Dictionary(minimumCapacity: vertexCount), defaultValue: (false, 0))
-            predecessors.reserveCapacity(vertexCount)
+            var enqueues = DictionaryPropertyMap<Vertex, (pending: Bool, count: Int)>(Dictionary(minimumCapacity: capacity), defaultValue: (false, 0))
+            predecessors.reserveCapacity(capacity)
 
             queue.append(source)
             enqueues[source] = (true, 1)
 
             let rows = listing ?? Listing()
-            rows.ranges.reserveCapacity(vertexCount)
+            rows.ranges.reserveCapacity(capacity)
             var hasNegativeCycle = false
             while !cancellation.hasRunOut, let vertex = queue.popFirst() {
                 enqueues[vertex].pending = false
@@ -200,6 +203,16 @@
                         queue.append(destination)
                         let count = state.count + 1
                         enqueues[destination] = (true, count)
+                        // A first enqueue adds one predecessor. Later improvements
+                        // must not repeat the reservation while the count is unchanged.
+                        if count == 1, predecessors.count == capacity, capacity < vertexCount {
+                            guard !cancellation.hasRunOut else { return false }
+                            predecessors.reserveCapacity(vertexCount)
+                            guard !cancellation.hasRunOut else { return false }
+                            enqueues.values.reserveCapacity(vertexCount)
+                            guard !cancellation.hasRunOut else { return false }
+                            rows.ranges.reserveCapacity(vertexCount)
+                        }
                         if count > vertexCount && !cancellation.hasRunOut {
                             observation?.receive(.negativeCycleDetected(destination))
                             hasNegativeCycle = true
