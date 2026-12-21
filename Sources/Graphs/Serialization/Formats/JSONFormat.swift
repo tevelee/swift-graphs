@@ -303,14 +303,19 @@
         /// `value` as an object for `JSONSerialization`, ready for the enclosing JSON document.
         ///
         /// `JSONSerialization` stops the process on values it cannot write, such as a struct or a NaN,
-        /// so values other than strings pass through `JSONEncoder`, which throws instead.
+        /// so values outside the supported literals pass through `JSONEncoder`, which throws instead.
         ///
         /// - Throws: `SerializationError.unsupportedPropertyType` when the value is not `Encodable`, and
         ///   `SerializationError.encodingFailed` when encoding fails, as it does for NaN and infinite numbers.
         private static func jsonValue(_ value: Any, of property: any GraphProperty.Type) throws -> Any {
-            // The document writer escapes native strings. Keep bridged and custom values on the Codable path.
-            if isJSONString(type(of: value)), let string = value as? String {
-                return string
+            // Check the concrete type before bridging. NSNumber casts can conflate booleans and integers.
+            let valueType = type(of: value)
+            if isJSONString(valueType), let string = value as? String { return string }
+            if isIntegerOrBoolean(valueType) { return value }
+            if let optionalType = valueType as? any OptionalValue.Type, isIntegerOrBoolean(optionalType.wrappedType),
+                let optional = value as? any OptionalValue, let wrapped = optional.wrappedValue
+            {
+                return wrapped
             }
             guard let encodable = value as? any Encodable else {
                 throw SerializationError.unsupportedPropertyType("\(property)")
@@ -321,6 +326,18 @@
             } catch {
                 throw SerializationError.encodingFailed(error)
             }
+        }
+    }
+
+    // Floating-point values still need JSONEncoder's non-finite value checks.
+    private func isIntegerOrBoolean(_ type: Any.Type) -> Bool {
+        switch type {
+            case is Int.Type, is UInt.Type, is Bool.Type,
+                is Int8.Type, is Int16.Type, is Int32.Type, is Int64.Type,
+                is UInt8.Type, is UInt16.Type, is UInt32.Type, is UInt64.Type:
+                true
+            default:
+                false
         }
     }
 #endif
