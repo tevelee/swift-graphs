@@ -19,6 +19,26 @@
     @Suite("Random Graph Generation Tests")
     struct RandomGraphTests {
 
+        private func checkReplay(_ algorithm: some RandomGraphAlgorithm<AdjacencyList>, count: Int, seed: UInt64) {
+            func generate() -> AdjacencyList {
+                AdjacencyList.randomGraph(vertexCount: count, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: seed)))
+            }
+
+            // Compare endpoints by insertion position, independent of descriptor identity.
+            func rows(_ graph: AdjacencyList) -> [[Int?]] {
+                let index = graph.vertexIndex()
+                return index.descriptors.map { vertex in
+                    graph.successors(of: vertex).map { index[$0] }
+                }
+            }
+
+            let first = generate()
+            let replay = generate()
+            #expect(first.vertexCount == count && replay.vertexCount == count)
+            #expect(first.edgeCount == replay.edgeCount)
+            #expect(rows(first) == rows(replay))
+        }
+
         // MARK: - Core Behavior (Erdős-Rényi)
 
         @Test("Erdos-Renyi basic properties")
@@ -37,19 +57,7 @@
         @Test("Erdos-Renyi reproducibility with seeded generator")
         func erdosRenyiReproducibility() {
             let algorithm = .erdosRenyi(edgeProbability: 0.5) as ErdosRenyi<AdjacencyList>
-            let generator = SeededRandomNumberGenerator(seed: 123)
-
-            let graph1 = AdjacencyList.randomGraph(
-                vertexCount: 5,
-                using: algorithm.withGenerator(generator)
-            )
-            let graph2 = AdjacencyList.randomGraph(
-                vertexCount: 5,
-                using: algorithm.withGenerator(generator)
-            )
-
-            #expect(graph1.vertexCount == graph2.vertexCount)
-            #expect(graph1.edgeCount == graph2.edgeCount)
+            checkReplay(algorithm, count: 5, seed: 123)
         }
 
         @Test("Erdos-Renyi edge probability effects")
@@ -108,19 +116,7 @@
         @Test("Barabasi-Albert reproducibility with seeded generator")
         func barabasiAlbertReproducibility() {
             let algorithm = .barabasiAlbert(averageDegree: 3.0) as BarabasiAlbert<AdjacencyList>
-            let generator = SeededRandomNumberGenerator(seed: 999)
-
-            let graph1 = AdjacencyList.randomGraph(
-                vertexCount: 10,
-                using: algorithm.withGenerator(generator)
-            )
-            let graph2 = AdjacencyList.randomGraph(
-                vertexCount: 10,
-                using: algorithm.withGenerator(generator)
-            )
-
-            #expect(graph1.vertexCount == graph2.vertexCount)
-            #expect(graph1.edgeCount == graph2.edgeCount)
+            checkReplay(algorithm, count: 10, seed: 999)
         }
 
         @Test("Barabasi-Albert scale-free property")
@@ -185,19 +181,7 @@
         @Test("Watts-Strogatz reproducibility with seeded generator")
         func wattsStrogatzReproducibility() {
             let algorithm = .wattsStrogatz(averageDegree: 4.0, rewiringProbability: 0.5) as WattsStrogatz<AdjacencyList>
-            let generator = SeededRandomNumberGenerator(seed: 444)
-
-            let graph1 = AdjacencyList.randomGraph(
-                vertexCount: 12,
-                using: algorithm.withGenerator(generator)
-            )
-            let graph2 = AdjacencyList.randomGraph(
-                vertexCount: 12,
-                using: algorithm.withGenerator(generator)
-            )
-
-            #expect(graph1.vertexCount == graph2.vertexCount)
-            #expect(graph1.edgeCount == graph2.edgeCount)
+            checkReplay(algorithm, count: 12, seed: 444)
         }
 
         @Test("Watts-Strogatz rewiring probability effects")
@@ -215,9 +199,8 @@
                 using: randomAlgorithm.withGenerator(generator)
             )
 
-            // Both should have the same number of edges (approximately)
             #expect(regularGraph.vertexCount == randomGraph.vertexCount)
-            #expect(abs(regularGraph.edgeCount - randomGraph.edgeCount) <= 30)  // Allow reasonable variance
+            #expect(regularGraph.edgeCount == 32 && randomGraph.edgeCount == 32)
         }
 
         @Test("Watts-Strogatz with AdjacencyMatrix")
@@ -234,52 +217,14 @@
 
         // MARK: - Edge Cases
 
-        @Test("Empty graph generation")
-        func emptyGraph() {
+        @Test(arguments: [(0, 0.5, 777, 0), (1, 0.5, 888, 0), (5, 0.0, 999, 0), (4, 1.0, 1000, 6)])
+        func erdosRenyiBoundaries(count: Int, probability: Double, seed: Int, edges: Int) {
             let graph = AdjacencyList.randomGraph(
-                vertexCount: 0,
-                using: .erdosRenyi(edgeProbability: 0.5)
-                    .withGenerator(SeededRandomNumberGenerator(seed: 777))
+                vertexCount: count,
+                using: .erdosRenyi(edgeProbability: probability).withGenerator(SeededRandomNumberGenerator(seed: UInt64(seed)))
             )
-
-            #expect(graph.vertexCount == 0)
-            #expect(graph.edgeCount == 0)
-        }
-
-        @Test("Single vertex graph")
-        func singleVertex() {
-            let graph = AdjacencyList.randomGraph(
-                vertexCount: 1,
-                using: .erdosRenyi(edgeProbability: 0.5)
-                    .withGenerator(SeededRandomNumberGenerator(seed: 888))
-            )
-
-            #expect(graph.vertexCount == 1)
-            #expect(graph.edgeCount == 0)  // No self-loops in undirected graph
-        }
-
-        @Test("Zero probability edge case")
-        func zeroProbability() {
-            let graph = AdjacencyList.randomGraph(
-                vertexCount: 5,
-                using: .erdosRenyi(edgeProbability: 0.0)
-                    .withGenerator(SeededRandomNumberGenerator(seed: 999))
-            )
-
-            #expect(graph.vertexCount == 5)
-            #expect(graph.edgeCount == 0)
-        }
-
-        @Test("One probability edge case")
-        func oneProbability() {
-            let graph = AdjacencyList.randomGraph(
-                vertexCount: 4,
-                using: .erdosRenyi(edgeProbability: 1.0)
-                    .withGenerator(SeededRandomNumberGenerator(seed: 1000))
-            )
-
-            #expect(graph.vertexCount == 4)
-            #expect(graph.edgeCount == 6)  // Complete graph with 4 vertices
+            #expect(graph.vertexCount == count)
+            #expect(graph.edgeCount == edges)
         }
 
         // MARK: - API Convenience
@@ -338,183 +283,77 @@
 
         // MARK: - Observation Support
 
-        /// Exercises all four Erdos-Renyi events through an ordered observation chain.
-        ///
-        /// Uses a seeded generator and probability 0.5 on a 4-vertex graph so that some edges
-        /// are added (`addEdge`) and some are skipped (`skipEdge`). Both events are deterministic
-        /// because the generator is seeded.
-        /// - `addVertex` fires once per vertex created.
-        /// - `examineVertexPair` fires for each (u, v) pair evaluated.
-        /// - `addEdge` fires when the probability check passes.
-        /// - `skipEdge` fires when the probability check fails.
-        @Test("ErdosRenyi composed observations receive all events")
-        func erdosRenyiComposedObservationsReceiveAllEvents() {
-            var addVtx1 = 0
-            var addVtx2 = 0
-            var examPair1 = 0
-            var examPair2 = 0
-            var addEdge1 = 0
-            var addEdge2 = 0
-            var skipEdge1 = 0
-            var skipEdge2 = 0
+        private enum Step {
+            case vertex, pair, added, skipped, selected, updated, ring, rewired
+        }
 
+        @Test(arguments: [0.0, 1.0])
+        func erdosRenyiComposedObservationsReceiveAllEvents(probability: Double) {
+            var first: [Step] = []
+            var second: [Step] = []
             typealias Cases = ErdosRenyi<AdjacencyList>.EventCases
-            let algorithm = ErdosRenyi<AdjacencyList>(edgeProbability: 1.0)
-                .observing(Cases.vertexAdded) { _ in addVtx1 += 1 }
-                .observing(Cases.vertexPairExamined) { _ in examPair1 += 1 }
-                .observing(Cases.edgeAdded) { _ in addEdge1 += 1 }
-                .observing(Cases.edgeSkipped) { _ in skipEdge1 += 1 }
-                .observing(Cases.vertexAdded) { _ in addVtx2 += 1 }
-                .observing(Cases.vertexPairExamined) { _ in examPair2 += 1 }
-                .observing(Cases.edgeAdded) { _ in addEdge2 += 1 }
-                .observing(Cases.edgeSkipped) { _ in skipEdge2 += 1 }
-            // p=1.0 ensures addEdge fires for every pair; use a second run with p=0.0 for skipEdge
-            _ = AdjacencyList.randomGraph(
-                vertexCount: 4,
-                using:
-                    algorithm
-                    .withGenerator(SeededRandomNumberGenerator(seed: 1))
-            )
+            let algorithm = ErdosRenyi<AdjacencyList>(edgeProbability: probability)
+                .observing(Cases.vertexAdded) { _ in first.append(.vertex) }
+                .observing(Cases.vertexPairExamined) { _ in first.append(.pair) }
+                .observing(Cases.edgeAdded) { _ in first.append(.added) }
+                .observing(Cases.edgeSkipped) { _ in first.append(.skipped) }
+                .observing(Cases.vertexAdded) { _ in second.append(.vertex) }
+                .observing(Cases.vertexPairExamined) { _ in second.append(.pair) }
+                .observing(Cases.edgeAdded) { _ in second.append(.added) }
+                .observing(Cases.edgeSkipped) { _ in second.append(.skipped) }
+            _ = AdjacencyList.randomGraph(vertexCount: 4, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: 1)))
 
-            // With p=1.0 all pairs add an edge; skip never fires here
-            #expect(addVtx1 == 4, "addVertex fires exactly 4 times for 4 vertices")
-            #expect(addVtx2 == 4)
-            #expect(examPair1 >= 1, "examineVertexPair fires for each evaluated pair")
-            #expect(examPair2 >= 1)
-            #expect(addEdge1 >= 1, "addEdge fires when probability check passes (p=1.0)")
-            #expect(addEdge2 >= 1)
-            // addVtx + examPair + addEdge + skip collectively = all events; verify symmetry
-            #expect(addVtx1 == addVtx2)
-            #expect(examPair1 == examPair2)
-            #expect(addEdge1 == addEdge2)
-            #expect(skipEdge1 == skipEdge2)
-
-            // Second run with p=0.0 to trigger skipEdge
-            var skipOnly1 = 0
-            var skipOnly2 = 0
-            let skipAlgorithm = ErdosRenyi<AdjacencyList>(edgeProbability: 0.0)
-                .observing(Cases.edgeSkipped) { _ in skipOnly1 += 1 }
-                .observing(Cases.edgeSkipped) { _ in skipOnly2 += 1 }
-            _ = AdjacencyList.randomGraph(
-                vertexCount: 4,
-                using:
-                    skipAlgorithm
-                    .withGenerator(SeededRandomNumberGenerator(seed: 1))
-            )
-            #expect(skipOnly1 >= 1, "skipEdge fires when probability check fails (p=0.0)")
-            #expect(skipOnly2 >= 1)
-            #expect(skipOnly1 == skipOnly2, "both composed observations see the same edgeSkipped events")
+            var expected = Array(repeating: Step.vertex, count: 4)
+            for _ in 0 ..< 6 { expected += [.pair, probability == 1 ? .added : .skipped] }
+            #expect(first == expected)
+            #expect(second == expected)
         }
 
-        /// Exercises all four Barabasi-Albert events through an ordered observation chain.
-        ///
-        /// Generates a preferential-attachment graph with 6 vertices and averageDegree=2.
-        /// - `addVertex` fires for each vertex added.
-        /// - `selectTarget` fires when preferential attachment selects a target vertex.
-        /// - `addEdge` fires for each edge added by the algorithm.
-        /// - `updateDegree` fires when a vertex's degree changes.
-        @Test("BarabasiAlbert composed observations receive all events")
-        func barabasiAlbertComposedObservationsReceiveAllEvents() {
-            var addVtx1 = 0
-            var addVtx2 = 0
-            var select1 = 0
-            var select2 = 0
-            var addEdge1 = 0
-            var addEdge2 = 0
-            var updDeg1 = 0
-            var updDeg2 = 0
-
+        @Test func barabasiAlbertComposedObservationsReceiveAllEvents() {
+            var first: [Step] = []
+            var second: [Step] = []
             typealias Cases = BarabasiAlbert<AdjacencyList>.EventCases
-            let algorithm = BarabasiAlbert<AdjacencyList>(averageDegree: 2.0)
-                .observing(Cases.vertexAdded) { _ in addVtx1 += 1 }
-                .observing(Cases.targetSelected) { _ in select1 += 1 }
-                .observing(Cases.edgeAdded) { _ in addEdge1 += 1 }
-                .observing(Cases.degreeUpdated) { _ in updDeg1 += 1 }
-                .observing(Cases.vertexAdded) { _ in addVtx2 += 1 }
-                .observing(Cases.targetSelected) { _ in select2 += 1 }
-                .observing(Cases.edgeAdded) { _ in addEdge2 += 1 }
-                .observing(Cases.degreeUpdated) { _ in updDeg2 += 1 }
-            _ = AdjacencyList.randomGraph(
-                vertexCount: 6,
-                using:
-                    algorithm
-                    .withGenerator(SeededRandomNumberGenerator(seed: 42))
-            )
+            let algorithm = BarabasiAlbert<AdjacencyList>(averageDegree: 2)
+                .observing(Cases.vertexAdded) { _ in first.append(.vertex) }
+                .observing(Cases.targetSelected) { _ in first.append(.selected) }
+                .observing(Cases.edgeAdded) { _ in first.append(.added) }
+                .observing(Cases.degreeUpdated) { _ in first.append(.updated) }
+                .observing(Cases.vertexAdded) { _ in second.append(.vertex) }
+                .observing(Cases.targetSelected) { _ in second.append(.selected) }
+                .observing(Cases.edgeAdded) { _ in second.append(.added) }
+                .observing(Cases.degreeUpdated) { _ in second.append(.updated) }
+            _ = AdjacencyList.randomGraph(vertexCount: 6, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: 42)))
 
-            #expect(addVtx1 == 6, "addVertex fires exactly 6 times for 6 vertices")
-            #expect(addVtx2 == 6)
-            #expect(select1 >= 1, "selectTarget fires during preferential attachment")
-            #expect(select2 >= 1)
-            #expect(addEdge1 >= 1, "addEdge fires for each edge created")
-            #expect(addEdge2 >= 1)
-            #expect(updDeg1 >= 1, "updateDegree fires when a vertex's degree changes")
-            #expect(updDeg2 >= 1)
-            // Both ordered observation groups must see identical event counts.
-            #expect(addVtx1 == addVtx2)
-            #expect(select1 == select2)
-            #expect(addEdge1 == addEdge2)
-            #expect(updDeg1 == updDeg2)
+            var expected: [Step] = []
+            for earlier in 0 ..< 6 {
+                expected.append(.vertex)
+                for _ in 0 ..< min(earlier, 2) { expected += [.selected, .added, .updated] }
+            }
+            #expect(first == expected)
+            #expect(second == expected)
         }
 
-        /// Exercises Watts-Strogatz events through an ordered observation chain.
-        ///
-        /// Generates a small-world graph with rewiringProbability=1.0 to ensure `rewireEdge` fires
-        /// for every eligible edge. With `rewiringProbability=0.0`, `skipRewiring` fires instead.
-        /// - `addVertex` fires for each vertex created.
-        /// - `createRingLattice` fires when the ring lattice edge is created.
-        /// - `rewireEdge` fires when an edge is rewired (p=1.0 test).
-        /// - `skipRewiring` fires when rewiring is skipped (p=0.0 test).
-        ///
-        @Test("WattsStrogatz composed observations receive all events")
-        func wattsStrogatzComposedObservationsReceiveAllEvents() {
-            var addVtx1 = 0
-            var addVtx2 = 0
-            var lattice1 = 0
-            var lattice2 = 0
-            var rewire1 = 0
-            var rewire2 = 0
-
+        @Test(arguments: [0.0, 1.0])
+        func wattsStrogatzComposedObservationsReceiveAllEvents(probability: Double) {
+            var first: [Step] = []
+            var second: [Step] = []
             typealias Cases = WattsStrogatz<AdjacencyList>.EventCases
-            let algorithm = WattsStrogatz<AdjacencyList>(averageDegree: 2.0, rewiringProbability: 1.0)
-                .observing(Cases.vertexAdded) { _ in addVtx1 += 1 }
-                .observing(Cases.ringEdgeCreated) { _ in lattice1 += 1 }
-                .observing(Cases.edgeRewired) { _ in rewire1 += 1 }
-                .observing(Cases.vertexAdded) { _ in addVtx2 += 1 }
-                .observing(Cases.ringEdgeCreated) { _ in lattice2 += 1 }
-                .observing(Cases.edgeRewired) { _ in rewire2 += 1 }
-            // rewiringProbability=1.0 ensures rewireEdge fires for every eligible edge
-            _ = AdjacencyList.randomGraph(
-                vertexCount: 8,
-                using:
-                    algorithm
-                    .withGenerator(SeededRandomNumberGenerator(seed: 7))
-            )
+            let algorithm = WattsStrogatz<AdjacencyList>(averageDegree: 2, rewiringProbability: probability)
+                .observing(Cases.vertexAdded) { _ in first.append(.vertex) }
+                .observing(Cases.ringEdgeCreated) { _ in first.append(.ring) }
+                .observing(Cases.edgeRewired) { _ in first.append(.rewired) }
+                .observing(Cases.rewiringSkipped) { _ in first.append(.skipped) }
+                .observing(Cases.vertexAdded) { _ in second.append(.vertex) }
+                .observing(Cases.ringEdgeCreated) { _ in second.append(.ring) }
+                .observing(Cases.edgeRewired) { _ in second.append(.rewired) }
+                .observing(Cases.rewiringSkipped) { _ in second.append(.skipped) }
+            _ = AdjacencyList.randomGraph(vertexCount: 8, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: 7)))
 
-            #expect(addVtx1 == 8, "addVertex fires exactly 8 times for 8 vertices")
-            #expect(addVtx2 == 8)
-            #expect(lattice1 >= 1, "createRingLattice fires for each initial ring edge")
-            #expect(lattice2 >= 1)
-            #expect(rewire1 >= 1, "rewireEdge fires when an edge is rewired (p=1.0)")
-            #expect(rewire2 >= 1)
-            #expect(addVtx1 == addVtx2)
-            #expect(lattice1 == lattice2)
-            #expect(rewire1 == rewire2)
-
-            // Separate run with p=0.0 to trigger skipRewiring
-            var skip1 = 0
-            var skip2 = 0
-            let skipAlgorithm = WattsStrogatz<AdjacencyList>(averageDegree: 2.0, rewiringProbability: 0.0)
-                .observing(Cases.rewiringSkipped) { _ in skip1 += 1 }
-                .observing(Cases.rewiringSkipped) { _ in skip2 += 1 }
-            _ = AdjacencyList.randomGraph(
-                vertexCount: 8,
-                using:
-                    skipAlgorithm
-                    .withGenerator(SeededRandomNumberGenerator(seed: 7))
-            )
-            #expect(skip1 >= 1, "skipRewiring fires when rewiring probability check fails (p=0.0)")
-            #expect(skip2 >= 1)
-            #expect(skip1 == skip2, "both composed observations see the same rewiringSkipped events")
+            var expected = Array(repeating: Step.vertex, count: 8)
+            expected += Array(repeating: .ring, count: 8)
+            expected += Array(repeating: probability == 1 ? .rewired : .skipped, count: 8)
+            #expect(first == expected)
+            #expect(second == expected)
         }
 
         // MARK: - Convenience factory methods
