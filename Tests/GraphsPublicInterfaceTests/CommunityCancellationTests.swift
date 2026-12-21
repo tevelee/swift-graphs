@@ -5,6 +5,54 @@
     struct CommunityCancellationTests {
         typealias Input = SinglePassColoringTests.Input
 
+        private struct Vertex: Hashable {
+            let id: Int
+            let onHash: (Int) -> Void
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                onHash(id)
+                hasher.combine(id)
+            }
+        }
+
+        @Test(arguments: [0, 95])
+        func cancellationWhileIndexingTheFinalPartition(stop: Int) async throws {
+            try await Task {
+                var indexing = false
+                var lateHashes = 0
+                let vertices = (0 ..< 96).map { id in
+                    Vertex(id: id) { key in
+                        guard indexing else { return }
+                        if key == stop {
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        } else if Task.isCancelled {
+                            lateHashes += 1
+                        }
+                    }
+                }
+                // Two disjoint pairs give a nonzero score that cancellation must discard.
+                let graph = InlineGraph(vertices: vertices) { vertex in
+                    vertex.id < 4 ? [vertices[vertex.id ^ 1]] : []
+                }
+                var score: Double?
+                let view = try graph.withTaskCancellation { $0 }
+                let result = view.detectCommunities(
+                    using: .louvain().observing { event in
+                        if case .iterationCompleted(_, let modularity) = event {
+                            score = modularity
+                            indexing = true
+                        }
+                    }
+                )
+                #expect(score == 0.5)
+                #expect(Task.isCancelled)
+                #expect(lateHashes == 0)
+                #expect(result.communities.isEmpty && result.vertexToCommunity.isEmpty)
+                #expect(result.modularity == 0)
+            }.value
+        }
+
         @Test(arguments: ["before", "order", "strength", "phase", "move", "iteration", "improvement", "converged"])
         func stopAtTheCancellingCallback(stop: String) async {
             await Task {

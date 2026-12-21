@@ -87,6 +87,17 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
         self.modularity = modularity
     }
 
+    @inlinable
+    init(vertices: [Vertex], membership: [Int], modularity: Double, cancellation: GraphCancellation) {
+        if let result = VertexPartition(vertices: vertices, membership: membership, cancellation: cancellation) {
+            partition = result
+            self.modularity = modularity
+        } else {
+            partition = VertexPartition(groups: [])
+            self.modularity = 0
+        }
+    }
+
     /// Returns the community index for the given vertex.
     public func communityIndex(for vertex: Vertex) -> Int? {
         partition.groupIndex(for: vertex)
