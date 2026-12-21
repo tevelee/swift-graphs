@@ -103,15 +103,21 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         accumulate: (inout Value, EdgeDescriptor) -> Void
     ) -> KeyedGraph<Int, [VertexDescriptor], Value> {
         let cancellation = GraphCancellation(Self.self)
-        var condensed = KeyedGraph<Int, [VertexDescriptor], Value>()
-        let component = partition.vertexToGroup
-        for (key, members) in partition.groups.enumerated() {
+        guard !cancellation.hasRunOut else { return .init() }
+        var condensed = KeyedGraph<Int, [VertexDescriptor], Value>(minimumVertexCapacity: partition.groups.count)
+        var nonemptyGroups = 0
+        for key in partition.groups.indices {
             guard !cancellation.hasRunOut else { return .init() }
+            let members = partition.groups[key]
+            if !members.isEmpty { nonemptyGroups += 1 }
             condensed[key] = members
         }
 
-        var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
+        // A crossing needs two nonempty groups. Leave single-pass inputs untouched otherwise.
         guard !cancellation.hasRunOut else { return .init() }
+        guard nonemptyGroups > 1 else { return condensed }
+        let component = partition.vertexToGroup
+        var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
         var roots = vertices().makeIterator()
         while !cancellation.hasRunOut, let vertex = roots.next() {
             guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut else { continue }

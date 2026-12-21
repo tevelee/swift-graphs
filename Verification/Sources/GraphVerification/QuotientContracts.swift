@@ -45,7 +45,8 @@ func checkQuotient(_ g: Input, _ strategy: String, _ result: QuotientObservation
     let outgoing = keys.map { u in crossings.filter { $0.source == u }.map(\.target) }
     let incoming = keys.map { v in crossings.filter { $0.target == v }.map(\.source) }
     let links = keys.flatMap { u in crossings.filter { $0.source == u } }
-    func check(_ graph: QuotientObservation.Snapshot, _ name: String, reverse: Bool) throws {
+    let canCross = groups.filter { !$0.isEmpty }.count > 1
+    func check(_ graph: QuotientObservation.Snapshot, _ name: String, discoversComponents: Bool) throws {
         let context = ["projection": json(name), "groups": json(groups)]
         try require(graph.keys == keys, "wrong quotient keys", keys, graph.keys, context)
         try require(graph.members == groups, "wrong quotient members", groups, graph.members, context)
@@ -53,20 +54,25 @@ func checkQuotient(_ g: Input, _ strategy: String, _ result: QuotientObservation
         try require(graph.outgoing == outgoing, "wrong outgoing quotient rows", outgoing, graph.outgoing, context)
         try require(graph.incoming == incoming, "wrong incoming quotient rows", incoming, graph.incoming, context)
         try require((0 ... 1).contains(graph.listings), "repeated quotient vertex scan", 1, graph.listings, context)
-        let assigned = groups.flatMap { $0 }.sorted()
-        let rows = Set(graph.forward)
-        try require(
-            rows.count == graph.forward.count && rows.isSubset(of: g.vertices) && rows.isSuperset(of: assigned),
-            "invalid quotient row reads",
-            assigned,
-            graph.forward,
-            context
-        )
-        let backward = reverse ? Array(g.vertices) : []
+        if !discoversComponents && !canCross {
+            try require(graph.listings == 0, "unnecessary quotient vertex scan", 0, graph.listings, context)
+            try require(graph.forward.isEmpty, "invalid quotient row reads", [Int](), graph.forward, context)
+        } else {
+            let assigned = groups.flatMap { $0 }.sorted()
+            let rows = Set(graph.forward)
+            try require(
+                rows.count == graph.forward.count && rows.isSubset(of: g.vertices) && rows.isSuperset(of: assigned),
+                "invalid quotient row reads",
+                assigned,
+                graph.forward,
+                context
+            )
+        }
+        let backward = discoversComponents && strategy == "kosaraju" ? Array(g.vertices) : []
         try require(graph.reverse.sorted() == backward, "invalid reverse quotient row reads", backward, graph.reverse, context)
     }
-    try check(result.direct, "direct", reverse: strategy == "kosaraju")
-    try check(result.reduced, "reduced", reverse: false)
+    try check(result.direct, "direct", discoversComponents: strategy != "partition")
+    try check(result.reduced, "reduced", discoversComponents: false)
     let reduced = ["projection": json("reduced"), "groups": json(groups)]
     try require(result.initializations == links.count, "wrong quotient initializations", links.count, result.initializations, reduced)
     try require(result.visits == visits, "wrong quotient reduction order", visits, result.visits, reduced)
