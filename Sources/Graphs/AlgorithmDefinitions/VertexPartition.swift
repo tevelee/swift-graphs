@@ -7,14 +7,32 @@ public struct VertexPartition<Vertex: Hashable> {
 
     /// Builds the index once. Supply disjoint groups. For repeated vertices the last assignment wins.
     public init(groups: [[Vertex]]) {
-        self.groups = groups
+        self.init(groups: groups, cancellation: GraphCancellation(enabled: false))
+    }
+
+    @usableFromInline
+    init(groups: [[Vertex]], cancellation: GraphCancellation) {
         // Iterating the outer indices avoids temporary allocations for
         // each nested array when the vertex type is generic.
-        let count = groups.indices.reduce(0) { $0 + groups[$1].count }
-        var indices = [Vertex: Int](minimumCapacity: count)
+        var count = 0
         for index in groups.indices {
-            for vertex in groups[index] { indices[vertex] = index }
+            if cancellation.hasRunOut { break }
+            count += groups[index].count
         }
+        var indices = [Vertex: Int](minimumCapacity: cancellation.hasRunOut ? 0 : count)
+        indexing: for index in groups.indices {
+            for vertex in groups[index] {
+                if cancellation.hasRunOut { break indexing }
+                indices[vertex] = index
+            }
+        }
+        // Hashing even the final vertex can cancel the task.
+        guard !cancellation.hasRunOut else {
+            self.groups = []
+            vertexToGroup = [:]
+            return
+        }
+        self.groups = groups
         vertexToGroup = indices
     }
     /// Returns nil for an unassigned vertex.

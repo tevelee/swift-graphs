@@ -71,7 +71,7 @@
                 rows[vertex, default: []].append(edge)
             }
             return graph.quotient(
-                by: VertexPartition(groups: groups),
+                by: VertexPartition(groups: groups, cancellation: traversal.cancellation),
                 over: order,
                 outgoing: { rows[$0] ?? [] },
                 initialEdgeValue: { [] },

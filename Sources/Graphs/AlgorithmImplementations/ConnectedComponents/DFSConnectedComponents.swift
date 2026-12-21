@@ -53,7 +53,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
             let components = Array(componentIterator(observation: observation))
-            return ConnectedComponentsResult(components: graph.hasRunOut ? [] : components)
+            return ConnectedComponentsResult(components: components, cancellation: GraphCancellation(Graph.self))
         }
 
         @inlinable
