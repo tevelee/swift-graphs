@@ -160,6 +160,7 @@ public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorPr
         guard !finished else { return nil }
         while let step = passes.advance() {
             if case .finished(let vertex) = step, visitedVertices.insert(vertex).inserted {
+                guard !passes.current.forest.cancellation.hasRunOut else { break }
                 return .init(source: passes.current.source, currentVertex: vertex, visits: passes.current.visits)
             }
         }

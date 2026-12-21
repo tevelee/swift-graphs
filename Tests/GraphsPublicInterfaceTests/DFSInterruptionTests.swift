@@ -141,11 +141,14 @@ struct DFSInterruptionTests {
 
     private final class Vertex: Hashable {
         var cancelOnHash = false
+        var hashes = 0
+        var stopAt: Int?
         static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
 
         func hash(into hasher: inout Hasher) {
             hasher.combine(ObjectIdentifier(self))
-            if cancelOnHash { withUnsafeCurrentTask { $0?.cancel() } }
+            defer { hashes += 1 }
+            if cancelOnHash || hashes == stopAt { withUnsafeCurrentTask { $0?.cancel() } }
         }
     }
 
@@ -157,6 +160,42 @@ struct DFSInterruptionTests {
         func incomingEdges(of vertex: Vertex) -> [Int] { [] }
         func source(of edge: Int) -> Vertex? { nil }
         func destination(of edge: Int) -> Vertex? { nil }
+    }
+
+    @Test(arguments: [false, true])
+    func iterativeDeepeningStopsAtEveryVertexHash(eager: Bool) async {
+        func run(stopAt: Int?) -> Int {
+            let input = Singleton()
+            input.root.stopAt = stopAt
+            var late = false
+            let completed = try? input.withTaskCancellation { graph in
+                if eager {
+                    let result = graph.traverse(
+                        from: input.root,
+                        using: .iterativelyDeepeningDFS().observing { _ in
+                            if Task.isCancelled { late = true }
+                        }
+                    )
+                    #expect(result.vertices.isEmpty == (stopAt != nil))
+                } else {
+                    var iterator = graph.search(from: input.root, using: .iterativelyDeepeningDFS()).makeIterator()
+                    let first = iterator.next()
+                    #expect((first == nil) == (stopAt != nil))
+                    if stopAt != nil { #expect(iterator.next() == nil) }
+                }
+                return true
+            }
+            #expect((completed == nil) == (stopAt != nil))
+            #expect(!late)
+            return input.root.hashes
+        }
+
+        // Include result deduplication without assuming a fixed hash count.
+        let count = run(stopAt: nil)
+        #expect(count > 0)
+        for index in 0 ..< count {
+            await Task { _ = run(stopAt: index) }.value
+        }
     }
 
     @Test func cancelledFinishTimeWriteDoesNotYieldASnapshot() async {

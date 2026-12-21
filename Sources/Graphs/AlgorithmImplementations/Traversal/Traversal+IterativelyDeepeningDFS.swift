@@ -27,10 +27,11 @@ extension IterativelyDeepeningDFSSearch: TraversalAlgorithm {
         var vertices: [Graph.VertexDescriptor] = []
         var edges: [Graph.EdgeDescriptor] = []
         var discovered: Set<Graph.VertexDescriptor> = []
+        let cancellation = GraphCancellation(Graph.self)
         let collector = AlgorithmObservation<Event> { event in
             switch event {
                 case .vertexDiscovered(let vertex):
-                    guard discovered.insert(vertex).inserted else { return }
+                    guard discovered.insert(vertex).inserted, !cancellation.hasRunOut else { return }
                     vertices.append(vertex)
                 case .treeEdgeTraversed(let edge):
                     edges.append(edge)
@@ -47,6 +48,7 @@ extension IterativelyDeepeningDFSSearch: TraversalAlgorithm {
             recordsResults: false
         )
         while passes.advance() != nil {}
+        guard !cancellation.hasRunOut else { return .init(vertices: [], edges: []) }
         return TraversalResult(vertices: vertices, edges: edges)
     }
 
