@@ -94,6 +94,29 @@
             #expect(partners["Cleo"] == "night")
         }
 
+        @Test func exchangesPreservePathOrderAndLeaveTheNextSearchIndependent() throws {
+            var graph = KeyedGraph<String, Void, Int>()
+            for vertex in ["A", "B", "C", "D", "X", "Y", "Z"] { graph[vertex] = () }
+            for (person, job, cost) in [
+                ("A", "X", 5), ("A", "Y", 8), ("B", "X", 6),
+                ("C", "X", 1), ("D", "Y", 2), ("D", "Z", 9),
+            ] {
+                graph.addEdge(from: person, to: job, value: cost)
+            }
+            let view = try #require(BipartiteGraphView(graph))
+            let cost = view.costFromBase(.value { $0 })
+            var paths: [[Int]] = []
+            let observed = view.maximumMatching(
+                using: .hungarian(minimizing: cost).observing { event in
+                    if case .alternatingPathFound(let edges) = event { paths.append(edges.map { graph[$0] }) }
+                }
+            )
+            let plain = view.maximumMatching(using: .hungarian(minimizing: cost))
+            #expect(paths == [[5], [6, 5, 8], [1, 6], [9]])
+            #expect(observed.matchingEdges.map { graph[$0] } == [8, 1, 9])
+            #expect(plain.matchingEdges == observed.matchingEdges)
+        }
+
         @Test func observersSeeEveryAugmentation() throws {
             let shifts = try shifts()
             var lengths: [Int] = []

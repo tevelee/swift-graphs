@@ -178,6 +178,7 @@
         /// The cheapest known way to each right vertex in the current search. Entries are cleared after each search.
         private var reached: [(distance: Price, left: Int, candidate: Candidate)?]
         private var isFinal: [Bool]
+        private var finished: [Int] = []
 
         init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
             left = Array(graph.leftPartition())
@@ -206,7 +207,12 @@
         }
 
         var pairs: [(left: Graph.VertexDescriptor, right: Graph.VertexDescriptor, edge: Graph.EdgeDescriptor)] {
-            zip(left, chosen).compactMap { vertex, candidate in candidate.map { (vertex, right[$0.right], $0.edge) } }
+            var result: [(Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor)] = []
+            for person in chosen.indices {
+                guard let candidate = chosen[person] else { continue }
+                result.append((left[person], right[candidate.right], candidate.edge))
+            }
+            return result
         }
 
         /// Adds a left vertex to the ones considered, along a cheapest alternating path from it.
@@ -216,7 +222,7 @@
         mutating func match(_ root: Int, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
             var queue = Heap<QueueItem>()
             var touched: [Int] = []
-            var finished: [Int] = []
+            finished.removeAll(keepingCapacity: true)
             var goal = (distance: Price(unmatched: 1, cost: .zero), end: Goal.dropped(left: root))
 
             func expand(_ person: Int, offset: Price) {
@@ -264,26 +270,26 @@
 
         /// Exchanges the matched and unmatched edges of the path that was found.
         private mutating func exchange(endingAt goal: Goal, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
-            var path: [Graph.EdgeDescriptor] = []
+            var path: [Graph.EdgeDescriptor]? = observation == nil ? nil : []
             var next: Int?
             switch goal {
                 case .free(let job):
                     next = job
                 case .dropped(let person):
                     guard let current = chosen[person] else { return }
-                    path.append(current.edge)
+                    path?.append(current.edge)
                     chosen[person] = nil
                     next = current.right
             }
             while let job = next, let (_, person, candidate) = reached[job] {
-                path.append(candidate.edge)
+                path?.append(candidate.edge)
                 let previous = chosen[person]
-                if let previous { path.append(previous.edge) }
+                if let previous { path?.append(previous.edge) }
                 chosen[person] = candidate
                 partner[job] = person
                 next = previous?.right
             }
-            guard !cancellation.hasRunOut else { return }
+            guard !cancellation.hasRunOut, let path else { return }
             observation?.receive(.alternatingPathFound(path.reversed()))
         }
     }
