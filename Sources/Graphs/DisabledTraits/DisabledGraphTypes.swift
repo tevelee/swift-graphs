@@ -45,6 +45,17 @@
 #endif
 
 #if GRAPHS_USES_TRAITS && !GRAPHS_SPECIALIZED_STORAGE
+    extension AdjacencyList {
+        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        public typealias CSR = AdjacencyListWithEdges<OrderedEdgeStorage<VertexDescriptor>>
+
+        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        public typealias COO = AdjacencyListWithEdges<OrderedEdgeStorage<VertexDescriptor>>
+
+        @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        public typealias Binary = AdjacencyListWithEdges<OrderedEdgeStorage<VertexDescriptor>>
+    }
+
     /// Compressed sparse row edge storage.
     @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
     public struct CSREdgeStorage<Vertex: Hashable> {

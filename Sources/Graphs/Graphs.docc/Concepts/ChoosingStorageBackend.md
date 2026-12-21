@@ -12,14 +12,24 @@ dictionaries.
 var graph = AdjacencyList()
 ```
 
-To select just the edge store, use ``AdjacencyListWithEdges``. The property maps
-use the corresponding vertex and edge descriptors as keys. For example, with
-the `SpecializedStorage` trait, you can name a graph that uses compressed rows.
+With the `SpecializedStorage` trait, choose a named variant for compressed
+rows, coordinate lists or binary child positions. Append `Indexed` to maintain
+incoming and outgoing incidence indexes as you edit the graph.
 
 ```swift
-typealias Routes = AdjacencyListWithEdges<CSREdgeStorage<AdjacencyList.VertexDescriptor>>
-var routes: Routes = .init(edgeStorage: .init())
+typealias Routes = AdjacencyList.CSR.Indexed
+var routes = Routes()
+var links = AdjacencyList.COO()
+var tree = AdjacencyList.Binary()
 ```
+
+These names specialize the same ``StorageBackedAdjacencyList``. For example,
+`AdjacencyList.CSR` is `AdjacencyListWithEdges<CSREdgeStorage<AdjacencyList.VertexDescriptor>>`.
+Indexing preserves the underlying store's descriptors and their reuse rules.
+The default list already has both indexes.
+
+For a custom edge store, use ``AdjacencyListWithEdges``. The property maps
+use the corresponding vertex and edge descriptors as keys.
 
 The edge-only initializer creates an empty vertex store, so start with an
 empty edge store. Use ``StorageBackedAdjacencyList`` to supply matching
