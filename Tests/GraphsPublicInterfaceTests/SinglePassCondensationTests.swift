@@ -97,6 +97,17 @@
             try check(graph, graph.condensation(using: FixedGroups()), groups: groups, reversed: false)
         }
 
+        @Test(arguments: [[], [[], []], [[0, 1, 2, 3, 4]], [[], [0, 1], []]])
+        func quotientPreservesSinglePassInputWithoutPossibleCrossings(groups: [[Int]]) {
+            let graph = Input()
+            let result = graph.quotient(by: VertexPartition(groups: groups))
+            #expect(result.vertices().compactMap { result[$0] } == groups)
+            #expect(result.edgeCount == 0)
+            #expect(graph.listings == 0)
+            #expect(graph.opened.isEmpty)
+            #expect(graph.destinations.isEmpty)
+        }
+
         @Test func tarjanSkipsRegroupingWhenEveryEdgeIsInternal() {
             let graph = Input([(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (3, 1), (4, 4)])
             let result = graph.condensation()

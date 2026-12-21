@@ -47,6 +47,10 @@ public struct KeyedGraph<Key: Hashable, VertexValue, EdgeValue> {
     @inlinable
     public init() {}
 
+    init(minimumVertexCapacity: Int) {
+        storage.reserveCapacity(minimumVertexCapacity)
+    }
+
     /// Creates a graph with one vertex per value and no edges.
     ///
     /// - Parameters:
