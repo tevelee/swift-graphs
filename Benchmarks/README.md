@@ -224,6 +224,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `DOTReader.swift` | DOT input | Path with inherited defaults at two nesting depths |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
+| `ResidualFlow.swift` | Residual networks | Dinic, Edmonds–Karp, Ford–Fulkerson and minimum-cost flow |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
@@ -339,6 +340,32 @@ four cases use a cancellable graph directly, memoize its row, filter its
 vertices or apply a second expansion. No task requests cancellation.
 Row construction happens before timing. Each sample checks the sum of the
 accepted edge IDs afterward.
+
+### Residual flow networks
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'ResidualFlow/.*'
+```
+
+All edges have unit capacity and unit cost. Compare wall time and allocation
+counts for the same shape and strategy across revisions. The measurement
+includes building the residual network and computing the result. Setup
+builds the input graph once. After each sample, the benchmark checks the
+flow value and verifies the maximum-flow certificate or checks feasibility
+and total cost for minimum-cost flow.
+
+| Shape | Network | Maximum flow | Minimum cost at maximum flow |
+| --- | --- | ---: | ---: |
+| `chain` | 4,096 vertices on one directed path | 1 | 4,095 |
+| `isolated` | One direct edge and 4,094 isolated vertices | 1 | 1 |
+| `dense` | 64 vertices with both directions between every pair | 63 | 125 |
+| `wide` | 4,094 disjoint two-edge paths sharing only their terminals | 4,094 | Dinic only |
+
+The chain and isolated cases keep the vertex count fixed while changing
+how many rows contain arcs. In the dense case, one unit travels directly
+and 62 more travel through distinct intermediate vertices. The wide case
+exercises repeated pushes in a single Dinic blocking flow.
 
 ### Dijkstra distance maps
 
