@@ -91,16 +91,6 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
             vertexColor == color ? vertex : nil
         }
     }
-
-    /// The number of colors this coloring uses, the same as `colorCount`.
-    ///
-    /// A proper coloring's count is an upper bound on the graph's chromatic number, the minimum number of
-    /// colors any proper coloring needs. Heuristics can exceed it: greedy coloring of the path a–b–c–d with
-    /// vertices listed a, d, b, c uses three colors where two suffice.
-    @inlinable
-    public var chromaticNumber: Int {
-        colorCount
-    }
 }
 
 extension GraphColoring: Sendable where Vertex: Sendable, Color: Sendable {}

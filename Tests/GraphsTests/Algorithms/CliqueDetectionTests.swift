@@ -11,7 +11,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 0)
-            #expect(result.maximalCliqueSize == 0)
+            #expect(result.maximumCliqueSize == 0)
             #expect(result.cliques.isEmpty)
             #expect(result.maximumCliques.isEmpty)
         }
@@ -72,7 +72,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 1)
-            #expect(result.maximalCliqueSize == 1)
+            #expect(result.maximumCliqueSize == 1)
             #expect(result.cliques == [[vertex]])
         }
 
@@ -84,7 +84,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 2)
-            #expect(result.maximalCliqueSize == 1)
+            #expect(result.maximumCliqueSize == 1)
             #expect(result.cliques.contains { Set($0) == Set([a]) })
             #expect(result.cliques.contains { Set($0) == Set([b]) })
         }
@@ -99,7 +99,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 1)
-            #expect(result.maximalCliqueSize == 2)
+            #expect(result.maximumCliqueSize == 2)
             #expect(result.cliques.contains { Set($0) == Set([a, b]) })
         }
 
@@ -122,7 +122,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 1)
-            #expect(result.maximalCliqueSize == 3)
+            #expect(result.maximumCliqueSize == 3)
             #expect(result.cliques.contains { Set($0) == Set([a, b, c]) })
         }
 
@@ -146,7 +146,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 1)
-            #expect(result.maximalCliqueSize == 4)
+            #expect(result.maximumCliqueSize == 4)
             #expect(result.cliques.contains { Set($0) == Set(vertices) })
         }
 
@@ -168,7 +168,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 1)
-            #expect(result.maximalCliqueSize == 5)
+            #expect(result.maximumCliqueSize == 5)
             #expect(result.cliques.contains { Set($0) == Set(vertices) })
         }
 
@@ -202,7 +202,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 2)
-            #expect(result.maximalCliqueSize == 3)
+            #expect(result.maximumCliqueSize == 3)
             #expect(result.cliques.contains { Set($0) == Set([a, b, c]) })
             #expect(result.cliques.contains { Set($0) == Set([c, d, e]) })
         }
@@ -303,7 +303,7 @@
             let result = graph.findCliques()
 
             #expect(result.cliqueCount == 1)
-            #expect(result.maximalCliqueSize == 3)
+            #expect(result.maximumCliqueSize == 3)
             #expect(result.cliques.contains { Set($0) == Set([a, b, c]) })
         }
 
@@ -329,7 +329,7 @@
             let result2 = graph.findCliques(using: .bronKerbosch())
 
             #expect(result1.cliqueCount == result2.cliqueCount)
-            #expect(result1.maximalCliqueSize == result2.maximalCliqueSize)
+            #expect(result1.maximumCliqueSize == result2.maximumCliqueSize)
         }
 
         // MARK: - Observation Support

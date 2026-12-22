@@ -148,7 +148,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             )
 
             #expect(Set(foundClique) == Set([first, second]))
-            #expect(result.maximalCliqueSize == 2)
+            #expect(result.maximumCliqueSize == 2)
         }
     #endif
 

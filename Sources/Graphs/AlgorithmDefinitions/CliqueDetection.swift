@@ -67,14 +67,14 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
     /// The maximal cliques, where each inner array represents one clique.
     public let cliques: [[Vertex]]
 
-    /// The largest clique size.
-    public var maximalCliqueSize: Int {
+    /// The number of vertices in a largest clique, or zero without cliques.
+    public var maximumCliqueSize: Int {
         cliques.lazy.map(\.count).max() ?? 0
     }
 
     /// All cliques tied for largest cardinality, in result order.
     public var maximumCliques: [[Vertex]] {
-        cliques(ofSize: maximalCliqueSize)
+        cliques(ofSize: maximumCliqueSize)
     }
 
     /// The number of maximal cliques.
