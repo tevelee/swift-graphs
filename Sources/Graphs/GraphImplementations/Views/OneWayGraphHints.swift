@@ -1,5 +1,5 @@
 // A graph that lists only outgoing edges, such as an `InlineGraph`, cannot be followed backward until its incoming edges are indexed.
-// Without these declarations the compiler reports a missing member, which does not say what to do.
+// Without these declarations the compiler reports a missing member or protocol, which does not say what to do.
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     @available(*, unavailable, message: "This graph lists only outgoing edges. Call 'indexingIncomingEdges()' first.")
     public func reversed() -> ReversedGraphView<IncomingEdgeIndex<Self>> {
