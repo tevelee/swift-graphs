@@ -607,6 +607,21 @@
             weight: CostDefinition<Self, Weight>
         ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
     }
+
+    // The Analysis trait declares these with its own message when it is disabled too.
+    #if GRAPHS_ANALYSIS
+        @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+        extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+            public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
+                disabledTrait()
+            }
+            public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+                disabledTrait()
+            }
+            public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+            public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+        }
+    #endif
 #endif
 
 #if GRAPHS_USES_TRAITS && (!GRAPHS_PATHFINDING || !GRAPHS_GRID_GRAPH)
