@@ -60,7 +60,7 @@ struct StopRouteTests {
             let route = try #require(roads.shortestRoute(from: "Depot", to: "Depot", visiting: ["North", "East"], weight: .value))
             #expect(route.stops == ["Depot", "East", "North", "Depot"])
             #expect(route.cost == 9)
-            #expect(route.path.edges.map { roads[$0] ?? 0 } == [2, 3, 4])
+            #expect(route.path.edges.map { roads[$0] } == [2, 3, 4])
         }
 
         private struct Example {
@@ -106,7 +106,7 @@ struct StopRouteTests {
 
         private func check(_ route: StopRoute<Int, WeightedGraph<Int, UInt>.EdgeDescriptor, UInt>, for example: Example) {
             #expect(Set(route.stops) == Set([0] + example.stops + (example.end.map { [$0] } ?? [])))
-            #expect(route.path.edges.reduce(0) { $0 + (example.graph[$1] ?? 0) } == route.cost)
+            #expect(route.path.edges.reduce(0) { $0 + example.graph[$1] } == route.cost)
             #expect(route.path.edges.map(\.source) == Array(route.path.vertices.dropLast()))
             #expect(route.path.edges.map(\.destination) == Array(route.path.vertices.dropFirst()))
             // The path passes the stops in the reported order. A round trip without stops stays where it is.
