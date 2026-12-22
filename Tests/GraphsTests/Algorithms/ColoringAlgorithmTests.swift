@@ -62,28 +62,6 @@
             #expect([a, b].map(observed.color(for:)) == [a, b].map(plain.color(for:)))
         }
 
-        /// `chromaticNumber` was documented as the minimum number of colors, but it is the count of the
-        /// coloring at hand: greedy coloring of a path in an unlucky vertex order uses three colors.
-        @Test func chromaticNumberCountsTheColorsOfThisColoring() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let d = graph.addVertex()
-            let b = graph.addVertex()
-            let c = graph.addVertex()
-            for (x, y) in [(a, b), (b, c), (c, d)] {
-                graph.addEdge(from: x, to: y)
-                graph.addEdge(from: y, to: x)
-            }
-
-            let greedy = graph.colorGraph(using: .greedy())
-            let dsatur = graph.colorGraph(using: .dsatur())
-
-            #expect(greedy.isProper)
-            #expect(greedy.chromaticNumber == greedy.colorCount)
-            #expect(greedy.chromaticNumber == 3)
-            #expect(dsatur.chromaticNumber == 2)
-        }
-
         // MARK: - Coloring strategies
 
         enum Strategy: CaseIterable, Sendable {
@@ -155,7 +133,7 @@
             let graph = fixture.makeGraph()
             let coloring = strategy.color(graph)
             #expect(coloring.isProper)
-            #expect(coloring.chromaticNumber == fixture.colorCount)
+            #expect(coloring.colorCount == fixture.colorCount)
             #expect(coloring.vertexColors.count == fixture.vertexCount)
 
             let colors = try graph.vertices().map { vertex in
@@ -201,7 +179,7 @@
 
                 let coloring = graph.colorGraph(using: .greedy())
                 #expect(coloring.isProper, "[\(backend)] greedy coloring must be proper (no two adjacent vertices share a color)")
-                #expect(coloring.chromaticNumber == 2, "[\(backend)] bipartite diamond needs exactly 2 colors")
+                #expect(coloring.colorCount == 2, "[\(backend)] bipartite diamond needs exactly 2 colors")
                 #expect(coloring.vertexColors.count == 4, "[\(backend)] all 4 vertices colored")
             }
             var g1 = AdjacencyList()
@@ -246,9 +224,9 @@
                 #expect(greedy.isProper, "[\(backend)] greedy coloring is proper on pentagon")
                 #expect(dsatur.isProper, "[\(backend)] DSatur coloring is proper on pentagon")
                 #expect(welshPowell.isProper, "[\(backend)] Welsh-Powell coloring is proper on pentagon")
-                #expect(greedy.chromaticNumber == 3, "[\(backend)] greedy: pentagon needs 3 colors")
-                #expect(dsatur.chromaticNumber == 3, "[\(backend)] DSatur: pentagon needs 3 colors")
-                #expect(welshPowell.chromaticNumber == 3, "[\(backend)] Welsh-Powell: pentagon needs 3 colors")
+                #expect(greedy.colorCount == 3, "[\(backend)] greedy: pentagon needs 3 colors")
+                #expect(dsatur.colorCount == 3, "[\(backend)] DSatur: pentagon needs 3 colors")
+                #expect(welshPowell.colorCount == 3, "[\(backend)] Welsh-Powell: pentagon needs 3 colors")
             }
             var g1 = AdjacencyList()
             check(&g1, "default")
@@ -499,7 +477,7 @@
             let color1Vertices = coloring.vertices(with: 1)
             #expect(color0Vertices.count == 2, "a and c both get color 0 (non-adjacent)")
             #expect(color1Vertices.count == 1, "b gets color 1")
-            #expect(coloring.chromaticNumber == 2, "path a−b−c needs exactly 2 colors")
+            #expect(coloring.colorCount == 2, "path a−b−c needs exactly 2 colors")
         }
 
         /// `colorGraph()` no-arg convenience uses Greedy as the default.
@@ -514,7 +492,7 @@
 
             // no-arg colorGraph() covers the default-implementation method
             let coloring = graph.colorGraph()
-            #expect(coloring.chromaticNumber >= 1)
+            #expect(coloring.colorCount >= 1)
 
             // Int.init(integerValue:) and Int.integerValue cover the IntegerBasedColor conformance
             let color = Int(integerValue: 42)

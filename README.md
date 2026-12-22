@@ -511,7 +511,7 @@ let welshPowell = roads.colorGraph(using: .welshPowell())
 let groups = twoWay.findCliques(using: .bronKerbosch())
 let communities = twoWay.detectCommunities(using: .louvain())
 print(colors.colorCount, colors.isProper)  // 3 true
-print(groups.maximalCliqueSize)  // 3
+print(groups.maximumCliqueSize)  // 3
 
 // Centrality
 let degree = roads.centrality(using: .degree())

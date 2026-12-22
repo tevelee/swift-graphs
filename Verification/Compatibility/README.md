@@ -68,6 +68,10 @@ road and then closes both roads. After invalidating the availability map
 and the view, it checks that copies agree on incoming and outgoing edges
 and that lookup picks the fastest open road or returns `nil`.
 
+[Graph properties](Client/Sources/Client/main.swift) reads the number of colors in a
+coloring and the size of a largest clique in ways that compile with both
+releases. This covers the removal of `chromaticNumber` and `maximalCliqueSize`.
+
 [Factory references](Client/Sources/Client/FactoryReferences.swift) saves
 `DijkstraSearch<Network, Weight>.dijkstra` as a function without specifying a
 type. The same function creates a unit-cost search and a stored-cost search

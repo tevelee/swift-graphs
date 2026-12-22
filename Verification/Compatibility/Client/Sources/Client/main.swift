@@ -111,6 +111,12 @@ func graphProperties() {
     pair.addEdge(from: a, to: b)
     precondition(pair.satisfiesDirac(using: .standard()) == pair.satisfiesDirac())
     precondition(pair.satisfiesOre(using: .standard()) == pair.satisfiesOre())
+
+    // Results can be read without the names that were removed.
+    let coloring = GraphColoring(vertexColors: ["a": 0, "b": 1, "c": 0], isProper: true)
+    precondition(coloring.colorCount == 2)
+    let groups = CliqueDetectionResult(cliques: [["a", "b", "c"], ["b", "d"]])
+    precondition(groups.maximumCliques.first?.count == 3)
     print("Verified \(#function)")
 }
 

@@ -137,7 +137,7 @@
     let groups = twoWay.findCliques(using: .bronKerbosch())
     let communities = twoWay.detectCommunities(using: .louvain())
     print(colors.colorCount, colors.isProper)  // 3 true
-    print(groups.maximalCliqueSize)  // 3
+    print(groups.maximumCliqueSize)  // 3
 
     // Centrality
     let degree = roads.centrality(using: .degree())
@@ -172,7 +172,7 @@
     precondition(residual.edges(from: "Denver", to: "Phoenix").contains { residual[$0].isReverse && residual[$0].capacity == 10 })
     precondition(edmondsKarp.flowValue == trucks.flowValue && fordFulkerson.flowValue == trucks.flowValue)
     precondition(shipment.flowValue == 4 && shipment.totalCost == 5820)
-    precondition(colors.isProper && colors.colorCount == 3 && groups.maximalCliqueSize == 3)
+    precondition(colors.isProper && colors.colorCount == 3 && groups.maximumCliqueSize == 3)
     precondition(through.mostCentralVertex() == "Phoenix")
 #else
     print("Run swift run --traits Full CityNetwork")
