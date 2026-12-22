@@ -19,7 +19,7 @@ func adjacencyStorage() {
         StorageBackedAdjacencyList(edgeStorage: store)
     }
 
-    var graph: AdjacencyList = make(OrderedEdgeStorage().cacheInOutEdges())
+    var graph: AdjacencyList = make(CacheInOutEdges(base: OrderedEdgeStorage()))
     let a = graph.addVertex()
     let b = graph.addVertex()
     let edge = graph.addEdge(from: a, to: b)!

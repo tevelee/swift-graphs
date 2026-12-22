@@ -134,7 +134,8 @@ Dial and 0–1 BFS factories for all pairs. Both keep their original argument
 lists when saved alongside the new stored-value overloads. The review requires
 `factoryReferences()` in both default and Full comparisons. The register also
 covers the primary associated type of `EdgeStorage` and the new spelling of
-`AdjacencyList`. Both require `adjacencyStorage()` in all three configurations.
+`AdjacencyList`, and the rename of `cacheInOutEdges()` to `indexed()`. All three
+require `adjacencyStorage()` in all three configurations.
 The hop-count searches that now consume their distance map require `hopMaps()`,
 which also reuses the map and saves references to the functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,

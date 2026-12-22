@@ -32,7 +32,7 @@ struct EdgeLookupTests {
             #expect(Array(graph.predecessors(of: b)) == [a])
         }
         check(OrderedEdgeStorage())
-        check(OrderedEdgeStorage().cacheInOutEdges())
+        check(OrderedEdgeStorage().indexed())
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
             check(CSREdgeStorage())
             check(COOEdgeStorage())

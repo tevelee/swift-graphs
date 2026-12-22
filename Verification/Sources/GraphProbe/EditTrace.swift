@@ -78,10 +78,10 @@ extension EditBackend {
                     var fixture = EditableGraph(graph: AdjacencyMatrix())
                     return try fixture.execute(edits)
                 case .csr:
-                    var fixture = EditableGraph(graph: StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()))
+                    var fixture = EditableGraph(graph: StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().indexed()))
                     return try fixture.execute(edits)
                 case .coo:
-                    var fixture = EditableGraph(graph: StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()))
+                    var fixture = EditableGraph(graph: StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().indexed()))
                     return try fixture.execute(edits)
             }
         }

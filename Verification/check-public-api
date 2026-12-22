@@ -140,6 +140,15 @@ _ = tree.reversed().vertices()
     'needsRoot(tree.filterVertices { $0 != 0 })' \
     'needsRoot(tree.reversed())'
 
+# Indexing a store has one name.
+check_client '
+import Graphs
+let store = OrderedEdgeStorage<Int>()
+' '
+let indexed: CacheInOutEdges<OrderedEdgeStorage<Int>> = store.indexed()
+' \
+    '_ = store.cacheInOutEdges()'
+
 # A binary forest can have several roots. A general tree lacks child positions.
 check_client '
 import Graphs

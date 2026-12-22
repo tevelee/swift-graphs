@@ -59,9 +59,9 @@ extension Fixture {
                 let result = graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(weight)))
                 return vertices.map { result[$0] }
             case ("distance", "csr"):
-                return try storedDistances(in: StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()), from: s)
+                return try storedDistances(in: StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().indexed()), from: s)
             case ("distance", "coo"):
-                return try storedDistances(in: StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()), from: s)
+                return try storedDistances(in: StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().indexed()), from: s)
             case ("distance", "matrix"):
                 return try storedDistances(in: AdjacencyMatrix(), from: s)
             case ("distance", "dial"):

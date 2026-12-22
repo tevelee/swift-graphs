@@ -75,6 +75,19 @@
     "warnings": [
       "constructor KeyedGraph.init(from:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, VertexValue : Swift.Decodable, EdgeValue : Swift.Decodable> to <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, EdgeValue : Swift.Decodable>",
       "func KeyedGraph.encode(to:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, VertexValue : Swift.Encodable, EdgeValue : Swift.Encodable> to <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, EdgeValue : Swift.Encodable>"
+      ]
+    },
+    {
+    "client": "adjacencyStorage",
+    "traits": ["core", "default", "full"],
+    "reason": "cacheInOutEdges() is renamed to indexed(), so edge storage reads as .csr().indexed().",
+    "migration": "Replace cacheInOutEdges() with indexed(). Code that must compile with both releases can call CacheInOutEdges(base: store).",
+    "edits": [
+      ["EdgeStorage", "", "func indexed() -> CacheInOutEdges<Self>"],
+      ["EdgeStorage", "func cacheInOutEdges() -> CacheInOutEdges<Self>", ""]
+    ],
+    "warnings": [
+      "func EdgeStorage.cacheInOutEdges() has been removed"
     ]
   }
 ]

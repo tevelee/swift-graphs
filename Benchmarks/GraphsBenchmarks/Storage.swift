@@ -237,12 +237,12 @@ private func registerIncidenceBenchmarks() {
         }
         registerStorage("Ordered+CacheInOut", n: n) { IndexedOrderedEdgeStorage() }
         registerStorage("CSR-native", n: n) { CSREdgeStorage() }
-        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
+        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().indexed() }
     }
 
     Benchmark("Storage/CacheInOutEdges/binary/parents=8192") { (benchmark: Benchmark, store: BinaryEdgeStore<Int>) in
         benchmark.startMeasurement()
-        let cached = store.cacheInOutEdges()
+        let cached = store.indexed()
         benchmark.stopMeasurement()
         precondition(cached.outDegree(of: 1) == 2)
         blackHole(cached)

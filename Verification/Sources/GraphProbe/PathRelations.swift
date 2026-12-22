@@ -38,7 +38,7 @@ extension Fixture {
                 let labels = input.order
                 let arcs = input.edges.reversed().map { Arc(source: labels[$0.source], target: labels[$0.target], weight: $0.weight, capacity: $0.capacity) }
                 transformed = try measureStored(
-                    in: StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges()),
+                    in: StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().indexed()),
                     count: input.count,
                     arcs: arcs,
                     from: labels[s],
@@ -52,7 +52,7 @@ extension Fixture {
                     arcs.append(Arc(source: intermediate, target: edge.target, weight: 0, capacity: edge.capacity))
                 }
                 transformed = try measureStored(
-                    in: StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges()),
+                    in: StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().indexed()),
                     count: input.count + input.edges.count,
                     arcs: arcs,
                     from: s,

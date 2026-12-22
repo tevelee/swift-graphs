@@ -90,7 +90,7 @@ where
     /// Creates an empty list with incoming and outgoing incidence indexes.
     @inlinable
     public init<Base: DefaultInitializableEdgeStorage>() where EdgeStore == CacheInOutEdges<Base> {
-        self.init(edgeStorage: Base().cacheInOutEdges())
+        self.init(edgeStorage: Base().indexed())
     }
 }
 
@@ -99,7 +99,7 @@ extension EdgeStorage {
     /// `AdjacencyList.with(edges: .csr().indexed())` indexes compressed rows.
     @inlinable
     public func indexed() -> CacheInOutEdges<Self> {
-        cacheInOutEdges()
+        CacheInOutEdges(base: self)
     }
 }
 
