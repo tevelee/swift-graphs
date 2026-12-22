@@ -59,6 +59,22 @@
     ],
     "warnings": [
       "func MutablePropertyGraph.addEdges(providing:edges:) has return type change from () to [V : Self.VertexDescriptor]"
+      ]
+    },
+    {
+    "client": "savedGraphs",
+    "traits": ["core", "default", "full"],
+    "reason": "KeyedGraph is Codable when its keys and edge values are, so a graph without vertex values can be saved. Before, the vertex values had to be Codable too.",
+    "migration": "Keep existing calls. Vertex values that are not Codable now throw while coding instead of failing to compile. A client that declared its own Codable conformance for WeightedGraph should remove it.",
+    "edits": [
+      ["KeyedGraph", "extension KeyedGraph : Swift.Decodable where EdgeValue : Decodable, Key : Decodable, Key : Hashable, VertexValue : Decodable", "extension KeyedGraph : Swift.Decodable where EdgeValue : Decodable, Key : Decodable, Key : Hashable, VertexValue : Copyable, VertexValue : Escapable"],
+      ["KeyedGraph", "extension KeyedGraph : Swift.Encodable where EdgeValue : Encodable, Key : Encodable, Key : Hashable, VertexValue : Encodable", "extension KeyedGraph : Swift.Encodable where EdgeValue : Encodable, Key : Encodable, Key : Hashable, VertexValue : Copyable, VertexValue : Escapable"],
+      ["KeyedGraph", "init(from decoder: any Decoder) throws where EdgeValue : Decodable, Key : Decodable, VertexValue : Decodable", "init(from decoder: any Decoder) throws where EdgeValue : Decodable, Key : Decodable"],
+      ["KeyedGraph", "func encode(to encoder: any Encoder) throws where EdgeValue : Encodable, Key : Encodable, VertexValue : Encodable", "func encode(to encoder: any Encoder) throws where EdgeValue : Encodable, Key : Encodable"]
+    ],
+    "warnings": [
+      "constructor KeyedGraph.init(from:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, VertexValue : Swift.Decodable, EdgeValue : Swift.Decodable> to <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, EdgeValue : Swift.Decodable>",
+      "func KeyedGraph.encode(to:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, VertexValue : Swift.Encodable, EdgeValue : Swift.Encodable> to <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, EdgeValue : Swift.Encodable>"
     ]
   }
 ]

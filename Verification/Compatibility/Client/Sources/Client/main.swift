@@ -189,6 +189,7 @@ hopMaps()
 composedViews()
 memoizedRows()
 try boundRoutes()
+try savedGraphs()
 visitProperties()
 derivedProperties()
 

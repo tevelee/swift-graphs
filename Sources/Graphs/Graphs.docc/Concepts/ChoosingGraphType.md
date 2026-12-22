@@ -51,6 +51,8 @@ let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
 let trip = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 ```
 
+A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices.
+
 Use `.value` for the entire stored value. If your edges are already records with source and destination fields, `InlineGraph` with `.edge(\.minutes)` avoids copying them into a new representation.
 
 ## When records change

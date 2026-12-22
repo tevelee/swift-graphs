@@ -139,5 +139,7 @@ The hop-count searches that now consume their distance map require `hopMaps()`,
 which also reuses the map and saves references to the functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
+The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
+which encodes graphs directly and inside a codable owner.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

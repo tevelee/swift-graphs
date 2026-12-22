@@ -5,7 +5,7 @@ def client_log(trait):
     names = [
         "adjacencyStorage", "labeledEdges", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "savedTies",
         "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "hopMaps", "composedViews",
-        "memoizedRows", "boundRoutes", "visitProperties", "derivedProperties",
+        "memoizedRows", "boundRoutes", "savedGraphs", "visitProperties", "derivedProperties",
     ]
     if trait != "core":
         names.append("factoryReferences")

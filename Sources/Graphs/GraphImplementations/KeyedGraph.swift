@@ -357,18 +357,56 @@ extension KeyedGraph {
     private enum CodingKeys: String, CodingKey { case vertices, edges }
     private enum VertexKeys: String, CodingKey { case key, value }
     private enum EdgeKeys: String, CodingKey { case source, destination, value }
+
+    // `Void` cannot conform to `Codable`, and a type can have only one conditional conformance. So a graph without vertex values
+    // is codable only if the vertex value is checked while coding rather than by the conformance.
+    private static func encode(
+        _ value: VertexValue,
+        into entry: inout KeyedEncodingContainer<VertexKeys>
+    ) throws {
+        if VertexValue.self == Void.self { return }
+        guard let type = VertexValue.self as? any Encodable.Type else {
+            throw EncodingError.invalidValue(
+                value,
+                .init(codingPath: entry.codingPath, debugDescription: "Vertex values of type \(VertexValue.self) are not Encodable")
+            )
+        }
+        func encode<Value: Encodable>(_: Value.Type) throws {
+            guard let value = value as? Value else { preconditionFailure("A vertex value has its own type") }
+            try entry.encode(value, forKey: .value)
+        }
+        try encode(type)
+    }
+
+    private static func decodeValue(from entry: KeyedDecodingContainer<VertexKeys>) throws -> VertexValue {
+        if VertexValue.self == Void.self, let void = () as? VertexValue { return void }
+        guard let type = VertexValue.self as? any Decodable.Type else {
+            throw DecodingError.typeMismatch(
+                VertexValue.self,
+                .init(codingPath: entry.codingPath, debugDescription: "Vertex values of type \(VertexValue.self) are not Decodable")
+            )
+        }
+        guard let value = try entry.decode(type, forKey: .value) as? VertexValue else {
+            preconditionFailure("A decoded value has the requested type")
+        }
+        return value
+    }
 }
 
-extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, EdgeValue: Encodable {
+extension KeyedGraph: Encodable where Key: Encodable, EdgeValue: Encodable {
     /// Encodes live vertices and edges in insertion order, preserving both incoming and outgoing order on decoding.
     /// Decoded edges receive fresh descriptors. Sorting live edges by insertion takes O(E log E) time.
+    ///
+    /// A `Void` vertex value, as in a ``WeightedGraph``, is left out.
+    ///
+    /// - Throws: `EncodingError.invalidValue` for a vertex value of any other type that is not `Encodable`.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         var vertexList = container.nestedUnkeyedContainer(forKey: .vertices)
         for (key, vertex) in storage {
             var entry = vertexList.nestedContainer(keyedBy: VertexKeys.self)
             try entry.encode(key, forKey: .key)
-            try entry.encode(vertex.value, forKey: .value)
+            try Self.encode(vertex.value, into: &entry)
         }
         var edgeList = container.nestedUnkeyedContainer(forKey: .edges)
         for edge in edgeValues.keys.sorted(by: { $0.id < $1.id }) {
@@ -380,8 +418,10 @@ extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, Ed
     }
 }
 
-extension KeyedGraph: Decodable where Key: Decodable, VertexValue: Decodable, EdgeValue: Decodable {
+extension KeyedGraph: Decodable where Key: Decodable, EdgeValue: Decodable {
     /// Decodes a graph, rejecting repeated keys and edges whose endpoints are missing.
+    ///
+    /// - Throws: `DecodingError.typeMismatch` when the vertex value is neither `Void` nor `Decodable`.
     public init(from decoder: any Decoder) throws {
         self.init()
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -392,7 +432,7 @@ extension KeyedGraph: Decodable where Key: Decodable, VertexValue: Decodable, Ed
             guard !contains(vertex: key) else {
                 throw DecodingError.dataCorruptedError(forKey: .key, in: entry, debugDescription: "Repeated vertex key \(key)")
             }
-            storage[key] = Vertex(value: try entry.decode(VertexValue.self, forKey: .value))
+            storage[key] = Vertex(value: try Self.decodeValue(from: entry))
         }
         var edgeList = try container.nestedUnkeyedContainer(forKey: .edges)
         while !edgeList.isAtEnd {
