@@ -14,6 +14,27 @@
     "warnings": []
   },
   {
+    "client": "scaleFreeGraphs",
+    "traits": ["full"],
+    "reason": "The parameter was documented as a target average degree, but it is the number of earlier vertices that each new vertex joins, which gives about twice that degree.",
+    "migration": "Replace averageDegree: with edgesPerVertex: and pass an Int. The same number and seed give the same graph. Code that must compile with both releases can use the default of randomScaleFreeGraph(vertexCount:).",
+    "edits": [
+      ["BarabasiAlbert", "init(averageDegree: Double)", ""],
+      ["BarabasiAlbert", "", "init(edgesPerVertex: Int)"],
+      ["RandomGraphAlgorithm", "static func barabasiAlbert<Graph>(averageDegree: Double) -> Self where Self == BarabasiAlbert<Graph>, Graph : BidirectionalGraph, Graph : RandomGraphConstructible, Graph.VertexDescriptor : Hashable", ""],
+      ["RandomGraphAlgorithm", "", "static func barabasiAlbert<Graph>(edgesPerVertex: Int) -> Self where Self == BarabasiAlbert<Graph>, Graph : BidirectionalGraph, Graph : RandomGraphConstructible, Graph.VertexDescriptor : Hashable"],
+      ["RandomGraphConstructible", "static func randomScaleFreeGraph(vertexCount: Int, averageDegree: Double = 2.0) -> Self where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable", ""],
+      ["RandomGraphConstructible", "", "static func randomScaleFreeGraph(vertexCount: Int, edgesPerVertex: Int = 2) -> Self where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable"]
+    ],
+    "warnings": [
+      "constructor BarabasiAlbert.init(averageDegree:) has been removed",
+      "func RandomGraphAlgorithm.barabasiAlbert(averageDegree:) has been renamed to func barabasiAlbert(edgesPerVertex:)",
+      "func RandomGraphConstructible.randomScaleFreeGraph(vertexCount:averageDegree:) has been renamed to func randomScaleFreeGraph(vertexCount:edgesPerVertex:)",
+      "func RandomGraphAlgorithm.barabasiAlbert(averageDegree:) has parameter 0 type change from Swift.Double to Swift.Int",
+      "func RandomGraphConstructible.randomScaleFreeGraph(vertexCount:averageDegree:) has parameter 1 type change from Swift.Double to Swift.Int"
+    ]
+  },
+  {
     "client": "adjacencyStorage",
     "traits": ["core", "default", "full"],
     "reason": "Vertex is now a primary associated type of EdgeStorage. The default adjacency list names the same four stores through two aliases.",
