@@ -1,5 +1,20 @@
 [
   {
+    "client": "graphProperties",
+    "traits": ["core", "default", "full"],
+    "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
+    "migration": "Replace chromaticNumber with colorCount and maximalCliqueSize with maximumCliqueSize. The values are the same. Code that must compile with both releases can read maximumCliques.first?.count.",
+    "edits": [
+      ["CliqueDetectionResult", "var maximalCliqueSize: Int { get }", ""],
+      ["CliqueDetectionResult", "", "var maximumCliqueSize: Int { get }"],
+      ["GraphColoring", "var chromaticNumber: Int { get }", ""]
+    ],
+    "warnings": [
+      "var CliqueDetectionResult.maximalCliqueSize has been removed",
+      "var GraphColoring.chromaticNumber has been removed"
+    ]
+  },
+  {
     "client": "factoryReferences",
     "traits": [
       "default",
