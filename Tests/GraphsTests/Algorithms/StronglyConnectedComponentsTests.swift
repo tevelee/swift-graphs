@@ -252,6 +252,17 @@
             #expect(result.areInSameComponent(a, b))
         }
 
+        /// A graph that lists only outgoing edges has a default too, and finds the same components.
+        @Test func oneWayGraphsNeedNoStrategy() {
+            let streets = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C"), ("C", "A"), ("C", "D")])
+            let result = streets.stronglyConnectedComponents()
+
+            #expect(result.componentCount == 3)
+            #expect(result.areInSameComponent("A", "C"))
+            #expect(!result.areInSameComponent("C", "D"))
+            #expect(result == streets.indexingIncomingEdges().stronglyConnectedComponents(using: .tarjan()))
+        }
+
         // MARK: - Result API guard-failure branches and conformances
 
         /// `component(containing:)` returns `nil` when the vertex is not in the result.
