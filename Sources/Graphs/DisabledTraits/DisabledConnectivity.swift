@@ -93,14 +93,17 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable & Sendable {
+        // The placeholders never wait, but callers write `await`.
+        // swiftlint:disable async_without_await
         public func runInTopologicalOrder<Output: Sendable>(
             maxConcurrentTasks: Int = .max,
             operation: @escaping @Sendable (VertexDescriptor, [VertexDescriptor: Output]) async throws -> Output
-        ) throws -> [VertexDescriptor: Output] { disabledTrait() }
+        ) async throws -> [VertexDescriptor: Output] { disabledTrait() }
         public func runInTopologicalOrder(
             maxConcurrentTasks: Int = .max,
             operation: @escaping @Sendable (VertexDescriptor) async throws -> Void
-        ) throws { disabledTrait() }
+        ) async throws { disabledTrait() }
+        // swiftlint:enable async_without_await
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
