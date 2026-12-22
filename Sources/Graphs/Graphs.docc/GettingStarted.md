@@ -63,6 +63,14 @@ The first route goes straight to the airport. The faster route prints `Center �
 
 Traversal and lazy search default to DFS. The unweighted route and distance calls use BFS. Pass `using:` when you want to configure an algorithm. The operation narrows the choices, so `.bfs()` produces visits for `search` and a traversal result for `traverse`.
 
+To see what a graph holds, print it. A graph lists each vertex with its destinations, and a path lists its stops:
+
+```text
+Center → Airport (45), Junction (10)
+Junction → Airport (15)
+Airport
+```
+
 ## Where to go next
 
 - <doc:ReusingResults> shows how to answer the next passenger without starting over.
