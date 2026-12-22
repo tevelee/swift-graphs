@@ -50,6 +50,7 @@ struct GraphMemberCompletionTests {
             allShortestPaths(from: Int, to: Int) → [Path<Int, KeyedEdge<Int>>]
             allShortestPaths(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Path<Int, KeyedEdge<Int>>]
             allShortestPaths(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Path<Int, KeyedEdge<Int>>]
+            applying(difference: GraphDifference<Int, Void, UInt>) → KeyedGraph<Int, Void, UInt>?
             articulationPoints() → ArticulationPointsResult<Int, KeyedEdge<Int>>
             articulationPoints(using: ArticulationPointsAlgorithm) → ArticulationPointsResult<Hashable, Hashable>
             bipartiteView() → BipartiteGraphView<WeightedGraph<Int, UInt>>?
@@ -84,6 +85,7 @@ struct GraphMemberCompletionTests {
             detectCommunities(using: CommunityDetectionAlgorithm) → CommunityDetectionResult<Hashable>
             diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
             diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            difference(from: KeyedGraph<Int, Void, UInt>) → GraphDifference<Int, Void, UInt>
             distanceRows(using: ShortestDistancesAlgorithm) → Sequence<(source: KeyedGraph<Int, Void, UInt>.VertexDescriptor, distances: Dictionary<KeyedGraph<Int, Void, UInt>.VertexDescriptor, D>)>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?

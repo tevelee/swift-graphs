@@ -45,6 +45,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
 | [Workers and shifts](#assign-workers-to-shifts) | `BipartiteAdjacencyList` | `roster.maximumMatching(using: .hopcroftKarp())` |
+| [Two versions of the same data](Snippets/ReviewChanges.swift) | `WeightedGraph` or `KeyedGraph` | `print(new.difference(from: old))` |
 | [All links between two groups](#graph-families-and-bipartite-matching) | `CompleteGraph` | `CompleteGraph(m: 3, n: 3).isPlanar()` |
 
 Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and check [which algorithms work with each representation](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#when-to-use-which-protocol).

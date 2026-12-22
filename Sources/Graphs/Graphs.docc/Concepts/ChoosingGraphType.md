@@ -83,6 +83,14 @@ Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Ea
 
 Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. `GraphFormatter` saves and restores the keys and records, as described in <doc:PropertiesAndPropertyMaps#Saving-Keys-and-Stored-Values>. Incoming edges are indexed. Use `.value(\.minutes)` to read a field of an edge record. For signed data, see <doc:PropertiesAndPropertyMaps>.
 
+### Comparing two versions
+
+Because keys identify the vertices, you can compare two graphs that were built separately. `difference(from:)` lists what was added, removed or changed. Print it to review the changes, apply it to another copy like a patch, or reverse it to undo them.
+
+@Snippet(path: "Graphs/Snippets/ReviewChanges")
+
+`applying(_:)` returns `nil` if the changes do not fit, for example because an edge to remove is missing. Both calls also work for weighted graphs, and for inline graphs with simple edges.
+
 ## When the graph owns the identifiers
 
 Use ``AdjacencyList`` when the library should allocate descriptors. Store them with your application records. Keep descriptors with the graph that created them.
