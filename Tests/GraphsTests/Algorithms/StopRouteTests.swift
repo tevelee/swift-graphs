@@ -151,7 +151,9 @@ struct StopRouteTests {
         }
 
         @Test func longListsUseLocalSearchByDefault() throws {
-            let example = randomExample(stops: 40, vertices: 60, edges: 600)
+            var example = randomExample(stops: 40, vertices: 60, edges: 600)
+            // A road around all places makes sure that there is a route.
+            for vertex in 0 ..< 60 { example.graph.addEdge(from: vertex, to: (vertex + 1) % 60, value: 20) }
             let route = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops, weight: .value))
             #expect(!route.isOptimal)
             let short = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops.prefix(12), weight: .value))
