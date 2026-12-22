@@ -171,6 +171,7 @@ func derivedProperties() {
 }
 
 adjacencyStorage()
+labeledEdges()
 customGraph()
 try customBinaryGraph()
 searchFactories()
@@ -184,6 +185,7 @@ dagAndDeepeningFactories()
 goalFactories()
 graphProperties()
 inducedCuts()
+hopMaps()
 composedViews()
 memoizedRows()
 try boundRoutes()
