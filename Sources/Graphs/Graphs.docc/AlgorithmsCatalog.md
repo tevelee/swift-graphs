@@ -843,7 +843,7 @@ Uses the **Connectivity** trait (enabled by default).
 
 Find maximal strongly connected subgraphs in directed graphs.
 
-The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. To process components as Tarjan finishes them, iterate `strongComponentSequence()` in reverse topological order.
+The default `stronglyConnectedComponents()` uses Kosaraju, or Tarjan if the graph lists only outgoing edges. Kosaraju lists each component before the ones it leads to, Tarjan after them. To process components as Tarjan finishes them, iterate `strongComponentSequence()` in reverse topological order.
 
 ### Tarjan's Algorithm
 

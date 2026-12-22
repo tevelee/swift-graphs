@@ -263,6 +263,24 @@
             #expect(result == streets.indexingIncomingEdges().stronglyConnectedComponents(using: .tarjan()))
         }
 
+        /// Both defaults find the same components. Tarjan lists a component after those it leads to, Kosaraju before them.
+        @Test func defaultsListTheSameComponentsInOppositeOrders() {
+            var generator = SystemRandomNumberGenerator()
+            for _ in 0 ..< 100 {
+                let pairs = (0 ..< 25).map { _ in (Int.random(in: 0 ..< 20, using: &generator), Int.random(in: 0 ..< 20, using: &generator)) }
+                let graph = InlineGraph(edges: pairs)
+                let oneWay = graph.stronglyConnectedComponents()
+                let indexed = graph.indexingIncomingEdges().stronglyConnectedComponents()
+
+                #expect(Set(oneWay.components.map(Set.init)) == Set(indexed.components.map(Set.init)))
+                for (source, destination) in pairs {
+                    let after = oneWay.vertexToComponent[source]! >= oneWay.vertexToComponent[destination]!
+                    let before = indexed.vertexToComponent[source]! <= indexed.vertexToComponent[destination]!
+                    #expect(after && before, "\(pairs)")
+                }
+            }
+        }
+
         // MARK: - Result API guard-failure branches and conformances
 
         /// `component(containing:)` returns `nil` when the vertex is not in the result.
