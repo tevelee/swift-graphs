@@ -263,6 +263,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `ResidualFlow.swift` | Residual networks | Dinic, Edmonds–Karp, Ford–Fulkerson and minimum-cost flow |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
+| `MultiSource.swift` | Searches from several roots | Distances, visits, paths, forests and flow fields with BFS, Dijkstra, uniform cost and Dial |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Generation.swift` | Random graph generation | Barabási–Albert with and without observation, Watts–Strogatz ring construction and rewiring |
@@ -443,6 +444,18 @@ share one discovery table. The contextual policy keeps a tree per root
 because it can inspect the route so far. On the shared tail it expands
 each chain vertex twice while yielding it once. Compare wall time and
 allocations for the same shape and policy across revisions.
+
+### Searches from several roots
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'MultiSource/.*'
+```
+
+Four roots share one search over 10,000 vertices. Each case calls a public
+entry point, so the benchmark target has to specialize the whole search. If one
+step cannot be specialized, every visit runs generic code and the search takes
+several times as long. Each sample checks its result inside the measurement.
 
 ### State expansion
 

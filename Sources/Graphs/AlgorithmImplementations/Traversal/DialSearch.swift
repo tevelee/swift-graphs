@@ -4,8 +4,15 @@
         public typealias Event = DialShortestDistances<G>.Event
         /// The graph used for path reconstruction.
         public let searchedGraph: G
-        let source: G.VertexDescriptor
-        let strategy: DialShortestDistances<G>
+        @usableFromInline let source: G.VertexDescriptor
+        @usableFromInline let strategy: DialShortestDistances<G>
+
+        @inlinable
+        init(searchedGraph: G, source: G.VertexDescriptor, strategy: DialShortestDistances<G>) {
+            self.searchedGraph = searchedGraph
+            self.source = source
+            self.strategy = strategy
+        }
 
         /// A final distance and the edge that established it.
         public struct Visit: SettledVisit {
@@ -13,18 +20,27 @@
             public let currentVertex: G.VertexDescriptor
             public let settledDistance: Int
             public let settledPredecessor: G.EdgeDescriptor?
+
+            @inlinable
+            init(origin: G.VertexDescriptor, currentVertex: G.VertexDescriptor, settledDistance: Int, settledPredecessor: G.EdgeDescriptor?) {
+                self.origin = origin
+                self.currentVertex = currentVertex
+                self.settledDistance = settledDistance
+                self.settledPredecessor = settledPredecessor
+            }
         }
 
         /// The buckets, tentative costs and predecessor edges for one run.
         public struct Iterator: IteratorProtocol {
-            private var finished = false
-            let search: DialSearch
-            let observation: AlgorithmObservation<Event>?
-            var frontier: BoundedFrontier<G.VertexDescriptor>
-            var costs = SparsePropertyMap<G.VertexDescriptor, Int>()
-            var origins: [G.VertexDescriptor: G.VertexDescriptor]?
-            var predecessors: [G.VertexDescriptor: G.EdgeDescriptor] = [:]
+            @usableFromInline var finished = false
+            @usableFromInline let search: DialSearch
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+            @usableFromInline var frontier: BoundedFrontier<G.VertexDescriptor>
+            @usableFromInline var costs = SparsePropertyMap<G.VertexDescriptor, Int>()
+            @usableFromInline var origins: [G.VertexDescriptor: G.VertexDescriptor]?
+            @usableFromInline var predecessors: [G.VertexDescriptor: G.EdgeDescriptor] = [:]
 
+            @inlinable
             init(_ search: DialSearch, observation: AlgorithmObservation<Event>?) {
                 self.search = search
                 self.observation = observation
@@ -36,11 +52,13 @@
                 enqueueRoot(search.source)
             }
 
-            private mutating func enqueueRoot(_ root: G.VertexDescriptor) {
+            @inlinable
+            mutating func enqueueRoot(_ root: G.VertexDescriptor) {
                 costs[root] = 0
                 frontier.insert(root, at: 0)
             }
 
+            @inlinable
             mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
                 origins = [search.source: search.source]
                 for root in roots {
@@ -51,6 +69,7 @@
                 }
             }
 
+            @inlinable
             public mutating func next() -> Visit? {
                 guard !finished else { return nil }
                 let visit = advance(expandingGoal: true, matching: { _ in true })
@@ -59,11 +78,13 @@
             }
 
             // Observers see a complete visit before the goal predicate runs.
+            @inlinable
             mutating func firstGoal(_ matches: (G.VertexDescriptor) -> Bool) -> Visit? {
                 advance(expandingGoal: observation != nil, matching: matches)
             }
 
-            private mutating func advance(expandingGoal: Bool, matching matches: (G.VertexDescriptor) -> Bool) -> Visit? {
+            @inlinable
+            mutating func advance(expandingGoal: Bool, matching matches: (G.VertexDescriptor) -> Bool) -> Visit? {
                 let graph = search.searchedGraph
                 let weight = search.strategy.weight
                 guard
@@ -93,13 +114,16 @@
             }
         }
 
+        @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator { Iterator(self, observation: observation) }
+        @inlinable
         public func makeIterator() -> Iterator { makeIterator(observation: nil) }
     }
 
     extension DialShortestDistances: SearchAlgorithm, ShortestPathAlgorithm, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// Starts a lazy search using the configured frontier.
+        @inlinable
         public func search(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
@@ -134,6 +158,7 @@
 
     extension DialShortestDistances: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Starts every distinct root at cost zero in the same buckets or deque.
+        @inlinable
         public func search(
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,

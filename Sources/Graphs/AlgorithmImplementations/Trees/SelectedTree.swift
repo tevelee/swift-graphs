@@ -1,9 +1,13 @@
 // Build preorder only over selected edges. In particular, never expand a
 // discovery on the frontier and never rescan the original graph for a saved row.
+@usableFromInline
 struct TreeRows<Vertex: Hashable, Edge> {
-    var children: [Vertex: [(Vertex, Edge)]] = [:]
-    var count = 0
+    @usableFromInline var children: [Vertex: [(Vertex, Edge)]] = [:]
+    @usableFromInline var count = 0
 
+    @inlinable init() {}
+
+    @inlinable
     mutating func append(from parent: Vertex, to child: Vertex, via edge: Edge) {
         children[parent, default: []].append((child, edge))
         count += 1

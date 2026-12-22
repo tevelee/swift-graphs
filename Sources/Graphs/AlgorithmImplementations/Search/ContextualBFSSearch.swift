@@ -7,7 +7,7 @@ public struct ContextualBFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where 
     /// Events emitted by the underlying breadth-first search.
     public typealias Event = BreadthFirstSearch<Graph>.Event
 
-    private let base: BFSSearch<Graph>
+    @usableFromInline let base: BFSSearch<Graph>
 
     @usableFromInline
     init(_ base: BFSSearch<Graph>) {
@@ -20,6 +20,7 @@ public struct ContextualBFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where 
     }
 
     /// Starts a lazy search using the configured rules and budgets.
+    @inlinable
     public func search(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -90,6 +91,7 @@ extension ContextualBFSSearch: MultiSourceSearchAlgorithm {
 
     /// Tracks discoveries separately for each root, yielding the first arrival at each vertex.
     /// With R roots this can take O(R × (V + E)) time and O(R × V) space.
+    @inlinable
     public func search(
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,

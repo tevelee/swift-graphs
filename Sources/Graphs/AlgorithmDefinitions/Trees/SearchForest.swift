@@ -13,6 +13,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equat
     ///   won by another origin. Use `search(fromAnyOf:using:).settledPaths()`
     ///   to retain such overlapping routes.
     /// - Complexity: The search plus O(R) expected work and space for R visits.
+    @inlinable
     public func searchForest<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
@@ -38,7 +39,14 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equat
             guard !cancellation.hasRunOut else { return nil }
             origins[vertex] = root
         }
+        return indexedForest(rows)
+    }
 
+    // Clients specialize the search above. Indexing its trees stays shared.
+    @usableFromInline
+    func indexedForest(
+        _ rows: OrderedDictionary<VertexDescriptor, TreeRows<VertexDescriptor, EdgeDescriptor>>
+    ) -> IndexedRootedForest<Self>? {
         var trees: [IndexedRootedTree<Self>] = []
         for (root, component) in rows {
             guard let tree = IndexedRootedTree(base: self, root: root, rows: component) else { return nil }
