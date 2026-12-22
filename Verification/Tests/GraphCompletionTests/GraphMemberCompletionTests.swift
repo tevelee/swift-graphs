@@ -76,6 +76,7 @@ struct GraphMemberCompletionTests {
             contains(vertex: Int) → Bool
             contractionHierarchy(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → ContractionHierarchy<WeightedGraph<Int, UInt>, NonnegativeWeight>
             contractionHierarchy(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>, vertexRank: ((Int) -> Int)?) → ContractionHierarchy<WeightedGraph<Int, UInt>, NonnegativeWeight>
+            coreNumbers() → CoreNumbers<Int>
             costs(cost: CostDefinition<WeightedGraph<Int, UInt>, Value>) → ComputedPropertyMap<KeyedEdge<Int>, Value>
             degree(of: Int) → Int
             description → String
@@ -285,6 +286,7 @@ struct GraphMemberCompletionTests {
             transitiveReduction(using: TopologicalSortAlgorithm) → FilteredGraphView<WeightedGraph<Int, UInt>>?
             traverse(from: IncidenceGraph.VertexDescriptor, using: TraversalAlgorithm) → TraversalResult<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>
             traverse(from: Int) → TraversalResult<Int, KeyedEdge<Int>>
+            triangles() → TriangleCounts<Int>
             undirected() → UndirectedGraphView<WeightedGraph<Int, UInt>>
             unweightedDistance(from: Int, to: Int) → Int?
             unweightedDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?

@@ -2029,6 +2029,41 @@ Use `communityIndex(for:)` and `areInSameCommunity(_:_:)` on the result. To trea
 - Large graphs
 - Comparing partitions at different resolutions
 
+## Tight Groups
+
+Uses the **Analysis** trait.
+
+Communities divide a whole network. To find only its tightly knit parts, or to measure how tightly knit it is, count connections within groups:
+
+@Snippet(path: "Graphs/Snippets/FriendGroups")
+
+Both calls ignore the direction of edges, repeated edges and loops.
+
+### Core Numbers
+
+`coreNumbers()` gives a vertex the number 3 if it belongs to a group in which everybody knows at least 3 others. A person with many casual contacts can have a low number. `vertices(atLeast:)` returns everyone in such groups. This is known as the k-core decomposition.
+
+**Characteristics:**
+- **Time Complexity:** O(V + E log D), where D is the highest number of edges at a vertex
+- **Strategy:** Repeatedly takes out the vertex with the fewest remaining neighbors
+
+**Use when:**
+- Finding the inner circle of a social network
+- Leaving out loosely attached vertices before a slower analysis
+- Looking for coordinated accounts
+
+### Triangles and Clustering
+
+`triangles()` counts how often two neighbors of a vertex are neighbors too. `clustering(of:)` is the share of such pairs at one vertex, `averageClustering` is its mean over all vertices, and `transitivity` is the share over all pairs in the graph.
+
+**Characteristics:**
+- **Time Complexity:** O(V + E√E)
+- **Strategy:** Looks at each edge from the end with fewer neighbors
+
+**Use when:**
+- Telling a social network from a random one
+- Finding people who connect separate groups, whose clustering is low
+
 ## Centrality Measures
 
 Uses the **Analysis** trait.
@@ -2413,6 +2448,8 @@ writes made before cancellation remain in the map. Start a new query with an emp
 | Graph isomorphism | VF2 or Weisfeiler–Lehman refinement with exact mapping |
 | Maximal cliques | Bron–Kerbosch with optional size and membership constraints |
 | Communities | Louvain with adjustable resolution |
+| Tightly knit groups, an inner circle | `coreNumbers()` |
+| How many neighbors know each other | `triangles()` |
 | Vertex importance | Degree, PageRank, betweenness, closeness, harmonic or eigenvector centrality |
 
 ### By Graph Size

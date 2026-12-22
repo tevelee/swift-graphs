@@ -141,6 +141,8 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        public func coreNumbers() -> CoreNumbers<VertexDescriptor> { disabledTrait() }
+        public func triangles() -> TriangleCounts<VertexDescriptor> { disabledTrait() }
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable { disabledTrait() }
         public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {

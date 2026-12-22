@@ -155,6 +155,8 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
 private func analysis(graph: Network) throws {
     _ = graph.centrality()
     _ = graph.centrality(using: .betweenness())
+    _ = graph.coreNumbers()
+    _ = graph.triangles()
     _ = graph.centrality(using: .betweenness().unnormalized())
     _ = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors(), normalized: false, isDirected: false).unnormalized())
     _ = graph.centrality(using: .closeness())

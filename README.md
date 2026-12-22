@@ -522,6 +522,8 @@ let influence = twoWay.centrality(using: .eigenvector())
 if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 ```
 
+For social networks, `coreNumbers()` finds the inner circle and `triangles()` tells how many friends know each other. Run the [friend groups example](Snippets/FriendGroups.swift).
+
 ## Graph models and products
 
 [Run the graph models](Snippets/GraphModels.swift) with `swift run --traits Full GraphModels`. Start with a familiar graph, combine it with another one, then use the same search APIs on the result.
