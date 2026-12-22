@@ -33,6 +33,8 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPath(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     let _: Double? = graph.shortestDistance(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, until: { $0 == b }, weight: .nonnegative(.property(\.distance)))
+    _ = graph.shortestPath(fromAnyOf: [a, b], to: b, weight: .nonnegative(.property(\.distance)))
+    _ = graph.shortestPaths(from: a, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.distance))))
     _ = graph.shortestPath(from: a, to: b, using: .aStar(weight: .nonnegative(.property(\.distance)), heuristic: .uniform(0)))
     _ = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.distance)))

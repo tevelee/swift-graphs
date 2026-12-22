@@ -546,6 +546,12 @@
         ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
         public func shortestPath<Weight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+
+        public func shortestPath<Weight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
@@ -576,6 +582,11 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        public func shortestPaths<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Weight.Distance> { disabledTrait() }
+
         public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
