@@ -35,7 +35,7 @@ extension Fixture {
         func trace<G: BidirectionalGraph & VertexListGraph>(_ graph: G) -> [[Double?]]
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
             var steps: [[Double?]] = []
-            var algorithm = EigenvectorCentralityAlgorithm<G>(maxIterations: 4, tolerance: 0)
+            var algorithm = EigenvectorCentrality<G>(maxIterations: 4, tolerance: 0)
             if strategy == "weighted" {
                 algorithm = algorithm.weighted(by: .edge { Double(input.edges[$0].weight) })
             }

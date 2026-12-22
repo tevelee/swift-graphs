@@ -12,10 +12,8 @@
     /// an eigenvector centrality of 0.
     ///
     /// - Complexity: O(k × (V + E)) where k is the number of iterations until convergence
-    public struct EigenvectorCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: CentralityAlgorithm
+    public struct EigenvectorCentrality<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: CentralityAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = EigenvectorCentrality<Graph>.Event
-
         /// The maximum number of iterations.
         ///
         /// The algorithm will stop after this many iterations even if convergence hasn't been reached.
@@ -59,14 +57,13 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            var eigenvector = EigenvectorCentrality(on: graph, maxIterations: maxIterations, tolerance: tolerance)
+            var eigenvector = EigenvectorCentralityRun(on: graph, maxIterations: maxIterations, tolerance: tolerance)
             eigenvector.strength = strength
             return eigenvector.compute(observation: observation)
         }
     }
 
-    /// Eigenvector centrality computation implementation using power iteration.
-    public struct EigenvectorCentrality<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
+    extension EigenvectorCentrality {
         /// A completed power-iteration step.
         public struct IterationSnapshot {
             /// The zero-based iteration index.
@@ -118,6 +115,13 @@
                 }
             }
         }
+    }
+
+    /// One run of ``EigenvectorCentrality`` over a graph.
+    @usableFromInline
+    struct EigenvectorCentralityRun<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias IterationSnapshot = EigenvectorCentrality<Graph>.IterationSnapshot
+        @usableFromInline typealias Event = EigenvectorCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -128,7 +132,7 @@
         let tolerance: Double
 
         @inlinable
-        public init(on graph: Graph, maxIterations: Int, tolerance: Double) {
+        init(on graph: Graph, maxIterations: Int, tolerance: Double) {
             self.graph = graph
             self.maxIterations = maxIterations
             self.tolerance = tolerance
@@ -187,7 +191,7 @@
         }
 
         @inlinable
-        public func compute(
+        func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)

@@ -47,31 +47,26 @@
                 }
                 var costs = 0
                 let graph = try input.withTaskCancellation { $0 }
-                let search = BidirectionalDijkstra(
-                    on: graph,
-                    edgeWeight: .init { _, _ in
-                        costs += 1
-                        if costs == stop {
-                            start.stopOnHash = true
-                            end.stopOnHash = true
-                        }
-                        return UInt(1)
+                let weight = CostDefinition<CancellableGraphView<WeightedGraph<Key, UInt>>, UInt> { _, _ in
+                    costs += 1
+                    if costs == stop {
+                        start.stopOnHash = true
+                        end.stopOnHash = true
                     }
-                )
+                    return 1
+                }
                 var eventsAfterStop = 0
-                let result = search.shortestPath(
+                let path = graph.shortestPath(
                     from: start,
                     to: end,
-                    observation: .init { _ in
+                    using: .bidirectionalDijkstra(weight: weight).observing { _ in
                         if Task.isCancelled { eventsAfterStop += 1 }
                     }
                 )
                 #expect(Task.isCancelled)
                 #expect(costs == stop)
                 #expect(eventsAfterStop == 0)
-                #expect(result.path == nil)
-                #expect(result.meetingVertex == nil)
-                #expect(result.totalDistance == .infinite)
+                #expect(path == nil)
             }.value
         }
 
@@ -146,18 +141,16 @@
             }
         }
 
-        private typealias Search = BidirectionalDijkstra<CancellableGraphView<Network>, Toll>
-
-        private static func run(_ network: Network, to target: Int) throws -> Search.Result {
+        private static func run(_ network: Network, to target: Int) throws -> Path<Int, Int>? {
             try network.withTaskCancellation { graph in
                 let weight = CostDefinition<CancellableGraphView<Network>, Toll> { edge, _ in
                     network.record("weight \(edge)")
                     return Toll(network: network, edge: edge)
                 }
-                let result = Search(on: graph, edgeWeight: weight).shortestPath(
+                let path = graph.shortestPath(
                     from: 0,
                     to: target,
-                    observation: .init { event in
+                    using: .bidirectionalDijkstra(weight: weight).observing { event in
                         switch event {
                             case .vertexExamined(let visit): network.record("visit \(visit.vertex)")
                             case .edgeExamined(let visit): network.record("edge \(visit.edge)")
@@ -167,19 +160,15 @@
                         }
                     }
                 )
-                if Task.isCancelled {
-                    #expect(result.path == nil)
-                    #expect(result.meetingVertex == nil)
-                    #expect(result.totalDistance == .infinite)
-                }
-                return result
+                if Task.isCancelled { #expect(path == nil) }
+                return path
             }
         }
 
         @Test func joiningTheSearchesNeedsNoFurtherEndpointLookups() throws {
             let network = Network()
-            let result = try Self.run(network, to: 3)
-            #expect(result.path?.edges == [0, 2, 3])
+            let path = try Self.run(network, to: 3)
+            #expect(path?.edges == [0, 2, 3])
             let endpoints = network.log.filter { $0.hasPrefix("source ") || $0.hasPrefix("destination ") }
             let examined = network.log.filter { $0.hasPrefix("edge ") }
             #expect(endpoints.count == examined.count)
@@ -187,27 +176,24 @@
 
         @Test func zeroEdgeRouteNeedsNoRowOrCost() throws {
             let network = Network()
-            let result = try Self.run(network, to: 0)
-            #expect(result.path?.vertices == [0])
-            #expect(result.path?.edges.isEmpty == true)
-            #expect(result.meetingVertex == 0)
-            #expect(result.totalDistance == .finite(0))
+            let path = try Self.run(network, to: 0)
+            #expect(path?.vertices == [0])
+            #expect(path?.edges.isEmpty == true)
             #expect(network.log == ["visit 0", "meet 0"])
         }
 
         @Test(arguments: [0, 3, 4])
         func cancellationStopsBothDirectionsAtEveryCallback(target: Int) async throws {
             let control = Network()
-            let result = try Self.run(control, to: target)
+            let path = try Self.run(control, to: target)
             if target == 3 {
-                #expect(result.path?.vertices == [0, 1, 2, 3])
-                #expect(result.path?.edges == [0, 2, 3])
-                #expect(result.totalDistance == .finite(7))
+                #expect(path?.vertices == [0, 1, 2, 3])
+                #expect(path?.edges == [0, 2, 3])
                 #expect(control.log.contains("in 3"))
                 #expect(control.log.contains("out 0"))
                 #expect(control.log.contains("skip 1"))
             }
-            if target == 4 { #expect(result.path == nil) }
+            if target == 4 { #expect(path == nil) }
             let expected = control.log
             for stop in 1 ... expected.count {
                 await Task {

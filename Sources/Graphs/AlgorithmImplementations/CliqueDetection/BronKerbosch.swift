@@ -1,16 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     import OrderedCollections
 
-    /// Bron-Kerbosch algorithm for finding all maximal cliques.
-    ///
-    /// This algorithm finds all maximal cliques using the Bron-Kerbosch algorithm
-    /// with pivoting for improved performance. An edge joins its two ends whichever way it points, so on a
-    /// directed graph the cliques are those of its underlying undirected graph.
-    /// Self-loops and parallel edges do not affect clique membership.
-    ///
-    /// - Complexity: O(3^(n/3)) in worst case, but typically much faster in practice
-    public struct BronKerboschCliqueDetection<Graph: IncidenceGraph & VertexListGraph>
-    where Graph.VertexDescriptor: Hashable {
+    extension BronKerboschCliqueDetection {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -62,6 +53,15 @@
                 }
             }
         }
+    }
+
+    /// One run of ``BronKerboschCliqueDetection`` over a graph.
+    @usableFromInline
+    struct BronKerboschCliqueDetectionRun<Graph: IncidenceGraph & VertexListGraph>
+    where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = BronKerboschCliqueDetection<Graph>.Vertex
+        @usableFromInline typealias Edge = BronKerboschCliqueDetection<Graph>.Edge
+        @usableFromInline typealias Event = BronKerboschCliqueDetection<Graph>.Event
 
         /// The graph to find cliques in.
         @usableFromInline
@@ -71,19 +71,8 @@
         ///
         /// - Parameter graph: The graph to find cliques in
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
-        }
-
-        /// Finds all maximal cliques using Bron-Kerbosch with pivoting.
-        ///
-        /// - Parameter observation: An optional algorithm observation.
-        /// - Returns: The clique detection result
-        @inlinable
-        public func findCliques(
-            observation: AlgorithmObservation<Event>? = nil
-        ) -> CliqueDetectionResult<Vertex> {
-            findCliques(in: graph, observation: observation)
         }
 
         @usableFromInline struct Frame {
@@ -217,17 +206,6 @@
                 best = (vertex, degree)
             }
             return cancellation.hasRunOut ? nil : best?.vertex
-        }
-    }
-
-    extension BronKerboschCliqueDetection: CliqueDetectionAlgorithm {
-        @inlinable
-        public func findCliques(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
-            BronKerboschCliqueDetectionAlgorithm<Graph>()
-                .findCliques(in: graph, observation: observation)
         }
     }
 #endif

@@ -7,7 +7,7 @@
         @inlinable
         public static func floydWarshall<Graph: IncidenceGraph & VertexListGraph, Weight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == FloydWarshallAllPairs<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == FloydWarshall<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -15,22 +15,29 @@
         @_disfavoredOverload
         @inlinable
         public static func floydWarshall<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == FloydWarshallAllPairs<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {
+        where Self == FloydWarshall<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {
             .init(weight: .value)
         }
     }
 
-    /// A Floyd-Warshall algorithm implementation for all-pairs shortest paths.
-    public struct FloydWarshallAllPairs<
+    /// Floyd-Warshall algorithm for computing shortest paths between all pairs of vertices.
+    ///
+    /// The Floyd-Warshall algorithm is a dynamic programming algorithm that finds shortest paths
+    /// between all pairs of vertices in a weighted graph. Negative edge weights are supported
+    /// when the graph has no negative-weight cycle.
+    ///
+    /// Floating-point rows are checked against the original edges in travel order.
+    /// A row affected by rounding is recomputed with Bellman-Ford.
+    ///
+    /// - Complexity: O(E + V³) time and O(V²) space. Each recomputed row adds
+    ///   O(VA) time for A distinct ordered endpoint pairs.
+    public struct FloydWarshall<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >: ShortestPathsForAllPairsAlgorithm, ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
-        /// The event type for this algorithm.
-        public typealias Event = FloydWarshall<Graph, Weight>.Event
-
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
 
@@ -53,10 +60,10 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            let floydWarshall = FloydWarshall(on: graph, edgeWeight: weight)
+            let floydWarshall = FloydWarshallRun(on: graph, edgeWeight: weight)
             return floydWarshall.shortestPathsForAllPairs(observation: observation)
         }
     }
 
-    extension FloydWarshallAllPairs: AlgorithmObserving {}
+    extension FloydWarshall: AlgorithmObserving {}
 #endif

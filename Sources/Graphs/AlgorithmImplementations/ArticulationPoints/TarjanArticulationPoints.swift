@@ -1,15 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// Tarjan's algorithm for finding articulation points and bridges.
-    ///
-    /// Uses a single depth-first search tracking discovery times and low-link values
-    /// to identify cut vertices and bridge edges in linear time.
-    ///
-    /// On a directed graph, reciprocal arcs are paired one for one, and unmatched
-    /// arcs can be traversed from either endpoint. Use an undirected view to treat
-    /// every stored arc as a distinct undirected edge.
-    ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct TarjanArticulationPoints<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+    extension TarjanArticulationPoints {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -63,6 +53,14 @@
                 }
             }
         }
+    }
+
+    /// One run of ``TarjanArticulationPoints`` over a graph.
+    @usableFromInline
+    struct TarjanArticulationPointsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+        @usableFromInline typealias Vertex = TarjanArticulationPoints<Graph>.Vertex
+        @usableFromInline typealias Edge = TarjanArticulationPoints<Graph>.Edge
+        @usableFromInline typealias Event = TarjanArticulationPoints<Graph>.Event
 
         /// Low-link state for one active DFS vertex. The forest owns the row iterators.
         @usableFromInline
@@ -87,14 +85,14 @@
 
         /// Creates a new Tarjan articulation points algorithm.
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
         /// Finds cut vertices and bridges. Both orientations of an undirected bridge
         /// support membership queries, even if its incidences can be read only once.
         @inlinable
-        public func articulationPoints(
+        func articulationPoints(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ArticulationPointsResult<Vertex, Edge> {
             if graph.isUndirected {

@@ -1,9 +1,14 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    /// Bron-Kerbosch clique detection algorithm implementation.
-    public struct BronKerboschCliqueDetectionAlgorithm<Graph: IncidenceGraph & VertexListGraph>: MaximalCliqueSequenceAlgorithm
+    /// Bron-Kerbosch algorithm for finding all maximal cliques.
+    ///
+    /// This algorithm finds all maximal cliques using the Bron-Kerbosch algorithm
+    /// with pivoting for improved performance. An edge joins its two ends whichever way it points, so on a
+    /// directed graph the cliques are those of its underlying undirected graph.
+    /// Self-loops and parallel edges do not affect clique membership.
+    ///
+    /// - Complexity: O(3^(n/3)) in worst case, but typically much faster in practice
+    public struct BronKerboschCliqueDetection<Graph: IncidenceGraph & VertexListGraph>: MaximalCliqueSequenceAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = BronKerboschCliqueDetection<Graph>.Event
-
         @usableFromInline var reciprocal = false
 
         /// Requires a connection in both directions for every distinct pair of members.
@@ -52,7 +57,12 @@
 
         @usableFromInline
         func cliques(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AnyIterator<[Graph.VertexDescriptor]> {
-            BronKerboschCliqueDetection(on: graph).cliqueIterator(minimumSize: lowerBound, required: required, reciprocal: reciprocal, observation: observation)
+            BronKerboschCliqueDetectionRun(on: graph).cliqueIterator(
+                minimumSize: lowerBound,
+                required: required,
+                reciprocal: reciprocal,
+                observation: observation
+            )
         }
     }
 
@@ -62,7 +72,7 @@
         /// - Returns: A new Bron-Kerbosch algorithm
         @inlinable
         public static func bronKerbosch<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == BronKerboschCliqueDetectionAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == BronKerboschCliqueDetection<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

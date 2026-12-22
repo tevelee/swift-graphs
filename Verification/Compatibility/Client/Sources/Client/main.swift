@@ -192,6 +192,7 @@ try boundRoutes()
 try savedGraphs()
 visitProperties()
 derivedProperties()
+strategyEvents()
 
 #if FULL
     func tourFactories() {

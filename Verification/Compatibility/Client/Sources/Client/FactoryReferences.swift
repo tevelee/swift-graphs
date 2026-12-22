@@ -11,6 +11,12 @@ import Graphs
             (0, 1, 2)
             (1, 2, 3)
         }
+        // Some strategies changed names, so a factory call supplies their type.
+        func route<S: ShortestPathAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
+        func table<S: ShortestPathsForAllPairsAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
+        func repeated<S: SingleSourceShortestPathAlgorithm>(_: S.Type) -> RepeatedSingleSource<S>.Type { RepeatedSingleSource<S>.self }
+        func ties<S: AllShortestPathsAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
+
         let make = DijkstraSearch<Network, Weight>.dijkstra
         let unit = make(.nonnegative(.uniform(1)))
         let stored = make(.nonnegative(.value))
@@ -22,27 +28,27 @@ import Graphs
         _ = AStar.aStar
         _ = SearchTraversal<AStar>.aStar
         _ = UniformCostSearchAlgorithm<Network, Weight>.uniformCostSearch
-        _ = BellmanFordShortestPath<Network, Int>.bellmanFord
-        _ = SPFAShortestPath<Network, Int>.spfa
-        _ = BidirectionalDijkstraShortestPath<Network, Weight>.bidirectionalDijkstra
+        _ = route(.bellmanFord(weight: .value)).bellmanFord
+        _ = route(.spfa(weight: .value)).spfa
+        _ = route(.bidirectionalDijkstra(weight: .nonnegative(.value))).bidirectionalDijkstra
         _ = IDAStar<Network, Weight>.idaStar
         _ = DAGPaths<Network, Int>.dag
         _ = BottleneckPath<Network, Int>.widest
         _ = BottleneckPath<Network, Int>.minimax
         _ = Yen<Network, Weight>.yen
-        _ = FloydWarshallAllPairs<Network, Int>.floydWarshall
+        _ = table(.floydWarshall(weight: .value)).floydWarshall
         _ = Johnson<Network, Int>.johnson
 
-        typealias Ties = BacktrackingDijkstraAllShortestPathsAlgorithm<Network, Weight>
-        _ = Ties.backtrackingDijkstra
-        _ = Ties.dijkstra
-        _ = Ties.uniformCostSearch
+        let tied = ties(.backtrackingDijkstra(weight: .nonnegative(.value)))
+        _ = tied.backtrackingDijkstra
+        _ = tied.dijkstra
+        _ = tied.uniformCostSearch
         _ = SearchTraversal<DijkstraSearch<Network, Weight>>.dijkstra
         _ = SearchTraversal<UniformCostSearchAlgorithm<Network, Weight>>.uniformCostSearch
         _ = RepeatedSingleSource<DijkstraSearch<Network, Weight>>.dijkstra
         _ = RepeatedSingleSource<UniformCostSearchAlgorithm<Network, Weight>>.uniformCostSearch
-        _ = RepeatedSingleSource<BellmanFordShortestPath<Network, Int>>.bellmanFord
-        _ = RepeatedSingleSource<SPFAShortestPath<Network, Int>>.spfa
+        _ = repeated(route(.bellmanFord(weight: .value))).bellmanFord
+        _ = repeated(route(.spfa(weight: .value))).spfa
 
         // These references can still compile after changing arity. Bind first,
         // then call each function so inference cannot use the argument list.

@@ -1,11 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// Tarjan's algorithm for finding strongly connected components.
-    ///
-    /// Tarjan's algorithm finds strongly connected components in a directed graph
-    /// using a single depth-first search with a stack to track the current path.
-    ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct Tarjan<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension Tarjan {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -59,6 +53,14 @@
                 }
             }
         }
+    }
+
+    /// One run of ``Tarjan`` over a graph.
+    @usableFromInline
+    struct TarjanRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = Tarjan<Graph>.Vertex
+        @usableFromInline typealias Edge = Tarjan<Graph>.Edge
+        @usableFromInline typealias Event = Tarjan<Graph>.Event
 
         /// A finished DFS vertex stays on the SCC stack until its component is assigned.
         @usableFromInline
@@ -92,7 +94,7 @@
         ///
         /// - Parameter graph: The graph to find SCCs in
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
@@ -101,7 +103,7 @@
         /// - Parameter observation: An optional observation of the algorithm progress
         /// - Returns: The strongly connected components result
         @inlinable
-        public func stronglyConnectedComponents(
+        func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
             guard var traversal = Components(graph: graph, observation: observation) else { return .init(components: []) }

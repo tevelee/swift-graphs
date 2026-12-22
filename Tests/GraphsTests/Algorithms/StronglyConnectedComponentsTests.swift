@@ -77,8 +77,6 @@
                     }
                 }
 
-                verify(Tarjan(on: graph).stronglyConnectedComponents(observation: nil), "Tarjan")
-                verify(Kosaraju(on: graph).stronglyConnectedComponents(observation: nil), "Kosaraju")
                 verify(graph.stronglyConnectedComponents(using: .tarjan()), "tarjan()")
                 verify(graph.stronglyConnectedComponents(using: .kosaraju()), "kosaraju()")
             }
@@ -136,7 +134,7 @@
             var completed2 = 0
 
             typealias Cases = Tarjan<AdjacencyList>.EventCases
-            let observed = TarjanStronglyConnectedComponentsAlgorithm<AdjacencyList>()
+            let observed = Tarjan<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.backEdgeEncountered) { _ in back1 += 1 }
@@ -206,7 +204,7 @@
             var completed2 = 0
 
             typealias Cases = Kosaraju<AdjacencyList>.EventCases
-            let observed = KosarajuStronglyConnectedComponentsAlgorithm<AdjacencyList>()
+            let observed = Kosaraju<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.vertexFinished) { _ in finished1 += 1 }
@@ -311,7 +309,7 @@
                 graph.addEdge(from: vertices[index], to: vertices[index - 1])
             }
             var examinations: [AdjacencyList.EdgeDescriptor: Int] = [:]
-            let algorithm = Kosaraju(on: graph)
+            let algorithm = KosarajuRun(on: graph)
             let partition = algorithm.stronglyConnectedComponents(
                 observation: .init { event in
                     if case .edgeExamined(let edge) = event { examinations[edge, default: 0] += 1 }

@@ -1,11 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// DFS-based connected components algorithm.
-    ///
-    /// This algorithm finds connected components using depth-first search.
-    /// Each component includes vertices joined by edges in either direction.
-    ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension DFSConnectedComponents {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -31,6 +25,14 @@
                 }
             }
         }
+    }
+
+    /// One run of ``DFSConnectedComponents`` over a graph.
+    @usableFromInline
+    struct DFSConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = DFSConnectedComponents<Graph>.Vertex
+        @usableFromInline typealias Edge = DFSConnectedComponents<Graph>.Edge
+        @usableFromInline typealias Event = DFSConnectedComponents<Graph>.Event
 
         /// The graph to find connected components in.
         @usableFromInline
@@ -40,7 +42,7 @@
         ///
         /// - Parameter graph: The graph to find connected components in
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
@@ -49,7 +51,7 @@
         /// - Parameter observation: An optional observation of the algorithm progress
         /// - Returns: The connected components result
         @inlinable
-        public func connectedComponents(
+        func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
             let components = Array(componentIterator(observation: observation))
@@ -118,16 +120,6 @@
                 }
                 return nil
             }
-        }
-    }
-
-    extension DFSConnectedComponents: ConnectedComponentsAlgorithm {
-        @inlinable
-        public func connectedComponents(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            Self(on: graph).connectedComponents(observation: observation)
         }
     }
 #endif

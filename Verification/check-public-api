@@ -148,6 +148,20 @@ let store = OrderedEdgeStorage<Int>()
 let indexed: CacheInOutEdges<OrderedEdgeStorage<Int>> = store.indexed()
 ' \
     '_ = store.cacheInOutEdges()'
+# One type names an algorithm: it is the strategy and owns the events. A run over a graph is internal.
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
+    check_client '
+import Graphs
+typealias Network = WeightedGraph<Int, Int>
+let network = Network { (0, 1, 1) }
+' '
+let strategy = Kosaraju<Network>()
+_ = network.stronglyConnectedComponents(using: strategy.observing(Kosaraju<Network>.EventCases.componentFinished) { _ in })
+' \
+        '_ = Kosaraju(on: network)' \
+        '_ = KosarajuRun(on: network)' \
+        '_ = KosarajuStronglyConnectedComponentsAlgorithm<Network>()'
+fi
 
 # A binary forest can have several roots. A general tree lacks child positions.
 check_client '

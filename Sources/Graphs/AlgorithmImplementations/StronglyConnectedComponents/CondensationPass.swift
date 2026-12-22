@@ -49,7 +49,7 @@
         func collapse(_ graph: Graph, observation: AlgorithmObservation<Event>?) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]>
     }
 
-    extension Tarjan {
+    extension TarjanRun {
         @inlinable
         func condensation(observation: AlgorithmObservation<Event>?) -> KeyedGraph<Int, [Vertex], [Edge]> {
             var order: [Vertex] = []
@@ -80,22 +80,22 @@
         }
     }
 
-    extension TarjanStronglyConnectedComponentsAlgorithm: Condensing {
+    extension Tarjan: Condensing {
         fileprivate func collapse(
             _ graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]> {
-            Tarjan(on: graph).condensation(observation: observation)
+            TarjanRun(on: graph).condensation(observation: observation)
         }
     }
 
-    extension KosarajuStronglyConnectedComponentsAlgorithm: Condensing {
+    extension Kosaraju: Condensing {
         fileprivate func collapse(
             _ graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> KeyedGraph<Int, [Graph.VertexDescriptor], [Graph.EdgeDescriptor]> {
             let pass = CondensationPass(graph)
-            let result = Kosaraju(on: pass).stronglyConnectedComponents(
+            let result = KosarajuRun(on: pass).stronglyConnectedComponents(
                 observation: observation.map { downstream in
                     .init { event in
                         switch event {

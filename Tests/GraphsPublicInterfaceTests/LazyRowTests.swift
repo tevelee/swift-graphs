@@ -137,7 +137,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
 
     @Test func distanceProjectionPreservesSharedSources() {
         let graph = SingleListingLine()
-        let strategy = BellmanFordShortestPath<SingleListingLine, Int>(weight: .uniform(1))
+        let strategy = BellmanFord<SingleListingLine, Int>(weight: .uniform(1))
         var examined: [Int] = []
         let projected = strategy.observing(.vertexExamined) { examined.append($0) }.distancesOnly().observing { _ in }
         let rows = Array(graph.distanceRows(using: projected))

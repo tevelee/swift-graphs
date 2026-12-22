@@ -1,11 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// Union-Find based connected components algorithm.
-    ///
-    /// This algorithm finds connected components using the Union-Find data structure.
-    /// It processes edges to union vertices and then groups them by their root.
-    ///
-    /// - Complexity: O(V + E α(V)) where V is the number of vertices, E is the number of edges, and α is the inverse Ackermann function
-    public struct UnionFindConnectedComponents<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension UnionFindConnectedComponents {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -31,6 +25,14 @@
                 }
             }
         }
+    }
+
+    /// One run of ``UnionFindConnectedComponents`` over a graph.
+    @usableFromInline
+    struct UnionFindConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = UnionFindConnectedComponents<Graph>.Vertex
+        @usableFromInline typealias Edge = UnionFindConnectedComponents<Graph>.Edge
+        @usableFromInline typealias Event = UnionFindConnectedComponents<Graph>.Event
 
         /// The graph to find connected components in.
         @usableFromInline
@@ -40,7 +42,7 @@
         ///
         /// - Parameter graph: The graph to find connected components in
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
@@ -74,7 +76,7 @@
         /// - Parameter observation: An optional observation of the algorithm progress
         /// - Returns: The connected components result
         @inlinable
-        public func connectedComponents(
+        func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
@@ -88,16 +90,6 @@
             }
 
             return ConnectedComponentsResult(components: result, cancellation: cancellation)
-        }
-    }
-
-    extension UnionFindConnectedComponents: ConnectedComponentsAlgorithm {
-        @inlinable
-        public func connectedComponents(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            Self(on: graph).connectedComponents(observation: observation)
         }
     }
 #endif

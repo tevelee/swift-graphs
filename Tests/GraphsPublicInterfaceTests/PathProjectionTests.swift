@@ -24,7 +24,7 @@ import Testing
             (1, 2, 1)
             (0, 2, 0)
         }
-        let strategy = BellmanFordShortestPath<WeightedGraph<Int, Int>, Int>(weight: .value)
+        let strategy = BellmanFord<WeightedGraph<Int, Int>, Int>(weight: .value)
         var examined: [Int] = []
         let observed = strategy.observing(.edgeExamined) { examined.append(graph[$0]) }
         let saved = graph.shortestPaths(from: 0, using: observed)
@@ -44,7 +44,7 @@ import Testing
             (0, 2, 5)
         }
         let weights = CostDefinition<WeightedGraph<Int, Int>, Int>.value
-        let floyd = FloydWarshallAllPairs(weight: weights)
+        let floyd = FloydWarshall(weight: weights)
         let johnson = Johnson(weight: weights)
         var starts = 0
         let observed = johnson.observing { event in

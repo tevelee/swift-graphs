@@ -27,7 +27,6 @@
                 let rank = permutation(keys, count: spec.vertexCount)
                 let vertices = built.vertexIDs
                 let hierarchy = built.graph.contractionHierarchy(weight: .nonnegative(weight), vertexRank: { rank[vertices[$0]!] })
-                let search = BidirectionalDijkstra(on: built.graph, edgeWeight: .nonnegative(weight))
                 guard let data = try? JSONEncoder().encode(hierarchy.snapshot()),
                     let snapshot = try? JSONDecoder().decode(ContractionHierarchySnapshot<Built.Vertex, Double>.self, from: data)
                 else {
@@ -56,8 +55,8 @@
                             #expect(actual == expected, "\(context)")
                         }
 
-                        let result = search.shortestPath(from: source, to: target)
-                        check("bidirectional", result.totalDistance.finiteValue, result.path)
+                        let path = built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(weight)))
+                        check("bidirectional", path?.edges.reduce(0.0) { $0 + costs[built.id($1)] }, path)
                         for (name, index) in [("prepared", hierarchy), ("restored", restored)] {
                             check(name, index.shortestDistance(from: source, to: target), index.shortestPath(from: source, to: target))
                         }

@@ -15,12 +15,12 @@
             dampingFactor: Double = 0.85,
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
-        ) -> Self where Self == PageRankCentralityAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == PageRankCentrality<Graph>, Graph.VertexDescriptor: Hashable {
             .init(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
         }
     }
 
-    extension PageRankCentralityAlgorithm: PageRankAlgorithm {
+    extension PageRankCentrality: PageRankAlgorithm {
         @inlinable
         public func centrality(
             in graph: Graph,

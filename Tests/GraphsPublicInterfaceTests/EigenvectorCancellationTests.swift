@@ -4,7 +4,7 @@
 
     struct EigenvectorCancellationTests {
         typealias Input = EigenvectorRowTests.Input
-        typealias Strategy = EigenvectorCentralityAlgorithm<CancellableGraphView<Input>>
+        typealias Strategy = EigenvectorCentrality<CancellableGraphView<Input>>
 
         enum Stop: CaseIterable {
             case start, source, strength, finish, convergence

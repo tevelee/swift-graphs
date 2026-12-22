@@ -3,9 +3,9 @@ extension DiracPropertyAlgorithm {
     ///
     /// - Returns: A new standard Dirac property algorithm
     @inlinable
-    public static func standard<Graph>() -> Self where Self == StandardDiracPropertyAlgorithm<Graph> {
+    public static func standard<Graph>() -> Self where Self == DiracProperty<Graph> {
         .init()
     }
 }
 
-extension StandardDiracPropertyAlgorithm: DiracPropertyAlgorithm {}
+extension DiracProperty: DiracPropertyAlgorithm {}

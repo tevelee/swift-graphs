@@ -164,7 +164,7 @@
             let vertex = graph.addVertex()
             graph.addEdge(from: vertex, to: vertex) { $0.weight = -1 }
 
-            let singleSource = BellmanFord(on: graph, edgeWeight: .property(\.weight)).shortestPathsFromSource(isolated)
+            let singleSource = BellmanFordRun(on: graph, edgeWeight: .property(\.weight)).shortestPathsFromSource(isolated)
             #expect(!singleSource.hasNegativeCycle)
             #expect(singleSource.distances[vertex] == .infinite)
 

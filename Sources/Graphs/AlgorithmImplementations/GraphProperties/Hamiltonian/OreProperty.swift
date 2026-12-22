@@ -1,5 +1,4 @@
-/// Event vocabulary for Ore's Hamiltonicity condition.
-public struct OreProperty<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
+extension OreProperty {
     /// An event emitted while checking Ore's condition.
     public enum Event {
         /// The graph has too few vertices for the theorem.

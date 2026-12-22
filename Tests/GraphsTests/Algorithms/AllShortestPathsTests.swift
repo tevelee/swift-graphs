@@ -172,7 +172,7 @@
                 reads += 1
                 return 1
             }
-            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm(weight: weight)
+            let algorithm = BacktrackingDijkstra(weight: weight)
                 .observing(BacktrackingDijkstra<AdjacencyList, UInt>.EventCases.pathFound) { path in
                     #expect(path.vertices == [a, b, c])
                     #expect(path.edges == [ab, bc])
@@ -270,7 +270,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = BacktrackingDijkstraRun(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = algorithm.findAllShortestPaths(from: a, to: d, observation: nil)
 
             #expect(result.paths.count == 2)
@@ -475,7 +475,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = BacktrackingDijkstraRun(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = algorithm.findAllShortestPaths(
                 from: a,
                 until: { vertex in
@@ -598,7 +598,7 @@
             var examined2 = 0
             var pathObservationOrder: [Int] = []
 
-            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>(
+            let algorithm = BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>(
                 weight: .nonnegative(.property(\.weight))
             )
             .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in

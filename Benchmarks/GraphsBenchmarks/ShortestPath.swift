@@ -127,7 +127,7 @@ func registerShortestPathBenchmarks() {
         let source = vertices[0]
         let target = vertices[vertices.count - 1]
         let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
-        let algorithm: BidirectionalDijkstraShortestPath<BenchGraph, Nonnegative<Double>> = .bidirectionalDijkstra(weight: .nonnegative(weight))
+        let algorithm: BidirectionalDijkstra<BenchGraph, Nonnegative<Double>> = .bidirectionalDijkstra(weight: .nonnegative(weight))
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             let path = graph.shortestPath(from: source, to: target, using: algorithm)
@@ -152,10 +152,9 @@ func registerShortestPathBenchmarks() {
 
     Benchmark("ShortestPath/BellmanFord/single-pair-500") { benchmark in
         let (graph, vertices) = makeSparseGraph(n: 500, avgDegree: 8)
-        let search = BellmanFord(on: graph, edgeWeight: .property(\.weight))
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(search.shortestPath(from: vertices[0], to: vertices[499]))
+            blackHole(graph.shortestPath(from: vertices[0], to: vertices[499], using: .bellmanFord(weight: .property(\.weight))))
         }
     }
 

@@ -142,5 +142,8 @@ The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
 which encodes graphs directly and inside a codable owner.
+Each algorithm whose strategy and engine became one type has a group of its own.
+`strategyEvents()` observes all of them through the event names that both releases
+share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

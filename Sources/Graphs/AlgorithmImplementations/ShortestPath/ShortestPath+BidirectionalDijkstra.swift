@@ -7,7 +7,7 @@
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == BidirectionalDijkstra<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -16,7 +16,7 @@
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph & EdgeValuedGraph>() -> Self
         where
-            Self == BidirectionalDijkstraShortestPath<Graph, Nonnegative<Graph.Payload>>,
+            Self == BidirectionalDijkstra<Graph, Nonnegative<Graph.Payload>>,
             Graph.VertexDescriptor: Hashable,
             Graph.Payload: AdditiveArithmetic & Comparable
         {
@@ -24,13 +24,15 @@
         }
     }
 
-    /// A bidirectional Dijkstra shortest path algorithm implementation for the ShortestPathAlgorithm protocol.
+    /// Bidirectional Dijkstra's algorithm for finding shortest paths between two vertices.
     ///
-    /// This struct wraps the core bidirectional Dijkstra algorithm to provide a ShortestPathAlgorithm interface,
-    /// making it easy to use bidirectional Dijkstra for finding shortest paths efficiently.
+    /// Searches from both endpoints until no unseen route can improve the best meeting.
+    /// For floating-point distances, if regrouping costs could change a sum, the search
+    /// continues from the forward frontier alone. This preserves travel-order addition
+    /// without reopening any previously expanded outgoing row.
     ///
-    /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
-    public struct BidirectionalDijkstraShortestPath<
+    /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
+    public struct BidirectionalDijkstra<
         Graph: IncidenceGraph & BidirectionalGraph,
         EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm
@@ -39,9 +41,6 @@
     {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
-
-        /// The event type emitted by the core algorithm.
-        public typealias Event = BidirectionalDijkstra<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, EdgeWeight>
@@ -69,11 +68,11 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: weight)
+            let bidirectionalDijkstra = BidirectionalDijkstraRun(on: graph, edgeWeight: weight)
             let result = bidirectionalDijkstra.shortestPath(from: source, to: destination, observation: observation)
             return result.path
         }
     }
 
-    extension BidirectionalDijkstraShortestPath: AlgorithmObserving {}
+    extension BidirectionalDijkstra: AlgorithmObserving {}
 #endif

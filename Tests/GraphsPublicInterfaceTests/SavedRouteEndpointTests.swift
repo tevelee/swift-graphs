@@ -217,19 +217,17 @@ struct SavedRouteEndpointTests {
                 let graph = Network()
                 var found = 0
                 let result: Void? = try? graph.withTaskCancellation { view in
-                    let search = BacktrackingDijkstra(on: view, edgeWeight: .uniform(UInt(1)))
-                    let routes = search.findAllShortestPaths(
+                    let routes = view.allShortestPaths(
                         from: 0,
                         to: 4,
-                        observation: .init { event in
+                        using: .backtrackingDijkstra(weight: .uniform(UInt(1))).observing { event in
                             if case .pathFound = event {
                                 found += 1
                                 if found == limit { withUnsafeCurrentTask { $0?.cancel() } }
                             }
                         }
                     )
-                    #expect(routes.paths.isEmpty)
-                    #expect(routes.optimalCost == nil)
+                    #expect(routes.isEmpty)
                 }
                 #expect(result == nil)
                 #expect(found == limit)

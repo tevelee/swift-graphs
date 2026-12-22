@@ -199,7 +199,7 @@
     extension UniformCostSearchAlgorithm {
         /// Keeps the configured rules and limits. Equal-cost arrivals must still be examined
         /// after settlement, since zero-cost edges can add another optimal predecessor.
-        public func recordingAllPredecessors() -> BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight> {
+        public func recordingAllPredecessors() -> BacktrackingDijkstra<Graph, EdgeWeight> {
             var search = DijkstraSearch<Graph, EdgeWeight>(weight: weight)
             search.configuration = configuration
             return search.recordingAllPredecessors()
@@ -262,7 +262,7 @@
     extension AllShortestPathsAlgorithm {
         /// Configures uniform-cost search with the given edge costs.
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearchAlgorithm<G, W>
-        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+        where Self == BacktrackingDijkstra<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -270,7 +270,7 @@
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>
         where
-            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, Nonnegative<G.Payload>>,
+            Self == BacktrackingDijkstra<G, Nonnegative<G.Payload>>,
             G.VertexDescriptor: Hashable,
             G.Payload: AdditiveArithmetic & Comparable
         {

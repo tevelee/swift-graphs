@@ -10,7 +10,7 @@
         @inlinable
         public static func betweenness<Graph: IncidenceGraph & VertexListGraph>(
             normalized: Bool = true
-        ) -> Self where Self == BetweennessCentralityAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == BetweennessCentrality<Graph>, Graph.VertexDescriptor: Hashable {
             .init(normalized: normalized)
         }
     }

@@ -8,7 +8,7 @@
         /// - Returns: A new closeness centrality algorithm
         @inlinable
         public static func closeness<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == ClosenessCentralityAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == ClosenessCentrality<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

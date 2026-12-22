@@ -24,7 +24,7 @@
             let b = graph.addVertex()
             for _ in strengths { graph.addEdge(from: a, to: b) }
             var reads = 0
-            var computation = EigenvectorCentrality(on: graph, maxIterations: 1, tolerance: 0)
+            var computation = EigenvectorCentralityRun(on: graph, maxIterations: 1, tolerance: 0)
             computation.strength = .edge { _ in
                 defer { reads += 1 }
                 return strengths[reads]

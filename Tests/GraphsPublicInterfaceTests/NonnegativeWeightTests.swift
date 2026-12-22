@@ -186,7 +186,13 @@
             #expect(toC == 5)
             let settled: [Int] = graph.search(from: "a", using: .dijkstra(weight: weight)).map { $0.currentDistance() }
             #expect(settled == [0, 2, 5])
-            let total: Cost<Int> = BidirectionalDijkstra(on: graph, edgeWeight: weight).shortestPath(from: "a", to: "c").totalDistance
+            var total: Cost<Int>?
+            let path = graph.shortestPath(
+                from: "a",
+                to: "c",
+                using: .bidirectionalDijkstra(weight: weight).observing { if case .meetingFound(let meeting) = $0 { total = meeting.distance } }
+            )
+            #expect(path?.vertices == ["a", "b", "c"])
             #expect(total == .finite(5))
         }
 

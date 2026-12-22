@@ -9,9 +9,7 @@
     /// total degree (in-degree + out-degree) with a `BidirectionalGraph`.
     ///
     /// - Complexity: O(V + E)
-    public struct DegreeCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
-        public typealias Event = DegreeCentrality<Graph>.Event
-
+    public struct DegreeCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Whether to normalize by maximum possible degree.
         ///
         /// When normalized, values are divided by the maximum degree in the graph,
@@ -34,13 +32,12 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let degree = DegreeCentrality(on: graph, normalized: normalized)
+            let degree = DegreeCentralityRun(on: graph, normalized: normalized)
             return degree.compute(observation: observation)
         }
     }
 
-    /// Degree centrality computation implementation.
-    public struct DegreeCentrality<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension DegreeCentrality {
         /// An event emitted while degree centrality is computed.
         public enum Event {
             /// A vertex is about to be examined.
@@ -64,6 +61,12 @@
                 }
             }
         }
+    }
+
+    /// One run of ``DegreeCentrality`` over a graph.
+    @usableFromInline
+    struct DegreeCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Event = DegreeCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -71,13 +74,13 @@
         let normalized: Bool
 
         @inlinable
-        public init(on graph: Graph, normalized: Bool) {
+        init(on graph: Graph, normalized: Bool) {
             self.graph = graph
             self.normalized = normalized
         }
 
         @inlinable
-        public func compute(
+        func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)

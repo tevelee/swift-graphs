@@ -133,8 +133,8 @@ struct AlgorithmCompletionTests {
             client("shortestPathsForAllPairs(using: .1️⃣)")
         } matches: {
             """
-            bellmanFord() → BellmanFordShortestPath<EdgeListGraph & EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → BellmanFordShortestPath<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            bellmanFord() → BellmanFord<EdgeListGraph & EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → BellmanFord<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             bfs() → BFSSearch<IncidenceGraph & VertexListGraph>
             dial(maximumEdgeWeight: Int) → DialShortestDistances<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → DialShortestDistances<IncidenceGraph & VertexListGraph>
@@ -144,8 +144,8 @@ struct AlgorithmCompletionTests {
             floydWarshall(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestPathsForAllPairsAlgorithm
             johnson() → Johnson<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             johnson(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → Johnson<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
-            spfa() → SPFAShortestPath<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
-            spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SPFAShortestPath<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            spfa() → SPFA<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SPFA<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph & VertexListGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             uniformCostSearch(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph & VertexListGraph, NonnegativeWeight>
             zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
@@ -351,9 +351,9 @@ struct AlgorithmCompletionTests {
             harmonic() → CentralityAlgorithm
             harmonic(using: ShortestDistancesAlgorithm) → CentralityAlgorithm
             pageRank() → CentralityAlgorithm // CentralityAlgorithm (Graphs)
-            pageRank() → PageRankCentralityAlgorithm<IncidenceGraph & VertexListGraph> // PersonalizedPageRankAlgorithm (Graphs)
+            pageRank() → PageRankCentrality<IncidenceGraph & VertexListGraph> // PersonalizedPageRankAlgorithm (Graphs)
             pageRank(dampingFactor: Double, maxIterations: Int, tolerance: Double) → CentralityAlgorithm // CentralityAlgorithm (Graphs)
-            pageRank(dampingFactor: Double, maxIterations: Int, tolerance: Double) → PageRankCentralityAlgorithm<IncidenceGraph & VertexListGraph> // PersonalizedPageRankAlgorithm (Graphs)
+            pageRank(dampingFactor: Double, maxIterations: Int, tolerance: Double) → PageRankCentrality<IncidenceGraph & VertexListGraph> // PersonalizedPageRankAlgorithm (Graphs)
             pageRank(personalization: PropertyMap) → PersonalizedPageRankAlgorithm
             pageRank(personalization: PropertyMap, dampingFactor: Double, maxIterations: Int, tolerance: Double) → PersonalizedPageRankAlgorithm
             """

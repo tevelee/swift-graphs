@@ -1,9 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// DFS-based connected components algorithm implementation.
-    public struct DFSConnectedComponentsAlgorithm<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
+    /// DFS-based connected components algorithm.
+    ///
+    /// This algorithm finds connected components using depth-first search.
+    /// Each component includes vertices joined by edges in either direction.
+    ///
+    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+    public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = DFSConnectedComponents<Graph>.Event
-
         /// Creates a new DFS connected components algorithm.
         @inlinable
         public init() {}
@@ -13,7 +16,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            let dfs = DFSConnectedComponents(on: graph)
+            let dfs = DFSConnectedComponentsRun(on: graph)
             return dfs.connectedComponents(observation: observation)
         }
     }
@@ -24,7 +27,7 @@
         /// - Returns: A new DFS connected components algorithm
         @inlinable
         public static func dfs<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == DFSConnectedComponentsAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == DFSConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

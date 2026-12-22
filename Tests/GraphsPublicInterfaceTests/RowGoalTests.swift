@@ -92,10 +92,10 @@ struct RowGoalTests {
                         #expect(view.shortestDistance(from: 0, until: goal, using: saved) == nil)
                     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                         case .bellmanFord:
-                            let strategy = BellmanFordShortestPath<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
+                            let strategy = BellmanFord<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
                             #expect(view.shortestPath(from: 0, until: goal, using: strategy) == nil)
                         case .spfa:
-                            let strategy = SPFAShortestPath<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
+                            let strategy = SPFA<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
                             #expect(view.shortestDistance(from: 0, until: goal, using: strategy) == nil)
                     #endif
                     case .bound:

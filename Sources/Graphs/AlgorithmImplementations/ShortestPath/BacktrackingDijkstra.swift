@@ -1,21 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    /// Backtracking Dijkstra's algorithm for finding all shortest paths with the same minimum cost.
-    ///
-    /// This algorithm extends Dijkstra's algorithm to track all predecessors that lead to the
-    /// optimal cost for each vertex, then backtracks to enumerate all paths with the minimum cost.
-    ///
-    /// Weights must be nonnegative. Only vertex-simple paths are returned, including when optimal edges form zero-weight cycles.
-    /// The search costs O((V + E) log E). Enumeration explores simple predecessor branches and
-    /// materializes each complete path in time proportional to its length.
-    public struct BacktrackingDijkstra<
-        Graph: IncidenceGraph,
-        EdgeWeight: NonnegativeWeight
-    >
-    where
-        Graph.VertexDescriptor: Hashable
-    {
-        /// The type in which weights add up to the distance of a route.
-        public typealias Weight = EdgeWeight.Distance
+    extension BacktrackingDijkstra {
 
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -83,21 +67,37 @@
                 }
             }
         }
+    }
+
+    /// One run of ``BacktrackingDijkstra`` over a graph.
+    @usableFromInline
+    struct BacktrackingDijkstraRun<
+        Graph: IncidenceGraph,
+        EdgeWeight: NonnegativeWeight
+    >
+    where
+        Graph.VertexDescriptor: Hashable
+    {
+        @usableFromInline typealias Vertex = BacktrackingDijkstra<Graph, EdgeWeight>.Vertex
+        @usableFromInline typealias Edge = BacktrackingDijkstra<Graph, EdgeWeight>.Edge
+        @usableFromInline typealias FoundPath = BacktrackingDijkstra<Graph, EdgeWeight>.FoundPath
+        @usableFromInline typealias Event = BacktrackingDijkstra<Graph, EdgeWeight>.Event
+        @usableFromInline typealias Weight = BacktrackingDijkstra<Graph, EdgeWeight>.Weight
 
         /// The result of finding all shortest paths.
-        public struct Result {
+        @usableFromInline struct Result {
             /// The source vertex.
-            public let source: Vertex
+            @usableFromInline let source: Vertex
             /// The first minimum-cost matching destination, or the requested destination for a point-to-point query.
-            public let destination: Vertex
+            @usableFromInline let destination: Vertex
             /// All paths with the minimum cost.
-            public let paths: [Path<Vertex, Edge>]
+            @usableFromInline let paths: [Path<Vertex, Edge>]
             /// The optimal cost (or nil if no path exists).
-            public let optimalCost: Weight?
+            @usableFromInline let optimalCost: Weight?
 
             /// Creates a new result.
             @inlinable
-            public init(source: Vertex, destination: Vertex, paths: [Path<Vertex, Edge>], optimalCost: Weight?) {
+            init(source: Vertex, destination: Vertex, paths: [Path<Vertex, Edge>], optimalCost: Weight?) {
                 self.source = source
                 self.destination = destination
                 self.paths = paths
@@ -116,7 +116,7 @@
         ///   - graph: The graph to search
         ///   - edgeWeight: The cost definition for edge weights
         @inlinable
-        public init(
+        init(
             on graph: Graph,
             edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
@@ -132,7 +132,7 @@
         ///   - observation: Optional algorithm observation
         /// - Returns: A result containing all paths with the minimum cost
         @inlinable
-        public func findAllShortestPaths(
+        func findAllShortestPaths(
             from source: Vertex,
             until condition: @escaping (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>? = nil
@@ -148,7 +148,7 @@
         ///   - observation: Optional algorithm observation
         /// - Returns: A result containing all paths with the minimum cost
         @inlinable
-        public func findAllShortestPaths(
+        func findAllShortestPaths(
             from source: Vertex,
             to destination: Vertex,
             observation: AlgorithmObservation<Event>? = nil
@@ -157,12 +157,12 @@
         }
 
         /// Priority queue item for Dijkstra's algorithm.
-        public struct PriorityItem {
-            public let vertex: Vertex
-            public let cost: Cost<Weight>
+        @usableFromInline struct PriorityItem {
+            @usableFromInline let vertex: Vertex
+            @usableFromInline let cost: Cost<Weight>
 
             @inlinable
-            public init(vertex: Vertex, cost: Cost<Weight>) {
+            init(vertex: Vertex, cost: Cost<Weight>) {
                 self.vertex = vertex
                 self.cost = cost
             }
@@ -261,21 +261,19 @@
 
     }
 
-    extension BacktrackingDijkstra.PriorityItem: Equatable {
+    extension BacktrackingDijkstraRun.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cost == rhs.cost
         }
     }
 
-    extension BacktrackingDijkstra.PriorityItem: Comparable {
+    extension BacktrackingDijkstraRun.PriorityItem: Comparable {
         @inlinable
         public static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.cost < rhs.cost
         }
     }
-
-    extension BacktrackingDijkstra: AlgorithmObserving {}
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

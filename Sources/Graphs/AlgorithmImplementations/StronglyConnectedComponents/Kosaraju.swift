@@ -1,14 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     import OrderedCollections
 
-    /// Kosaraju's algorithm for finding strongly connected components.
-    ///
-    /// Kosaraju's algorithm finds strongly connected components in a directed graph
-    /// by performing two depth-first searches: first on the original graph to get
-    /// finish times, then on the transposed graph in reverse finish time order.
-    ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct Kosaraju<Graph: BidirectionalGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    extension Kosaraju {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -48,6 +41,14 @@
                 }
             }
         }
+    }
+
+    /// One run of ``Kosaraju`` over a graph.
+    @usableFromInline
+    struct KosarajuRun<Graph: BidirectionalGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = Kosaraju<Graph>.Vertex
+        @usableFromInline typealias Edge = Kosaraju<Graph>.Edge
+        @usableFromInline typealias Event = Kosaraju<Graph>.Event
 
         /// The graph to find strongly connected components in.
         @usableFromInline
@@ -57,7 +58,7 @@
         ///
         /// - Parameter graph: The graph to find strongly connected components in.
         @inlinable
-        public init(on graph: Graph) {
+        init(on graph: Graph) {
             self.graph = graph
         }
 
@@ -66,7 +67,7 @@
         /// - Parameter observation: An optional observation of the algorithm's progress.
         /// - Returns: The strongly connected components result.
         @inlinable
-        public func stronglyConnectedComponents(
+        func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
             func passObservation<Pass: IncidenceGraph>(for _: Pass.Type) -> AlgorithmObservation<DepthFirstSearch<Pass>.Event>?

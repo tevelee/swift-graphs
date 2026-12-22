@@ -1,23 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import HeapModule
 
-    /// Bidirectional Dijkstra's algorithm for finding shortest paths between two vertices.
-    ///
-    /// Searches from both endpoints until no unseen route can improve the best meeting.
-    /// For floating-point distances, if regrouping costs could change a sum, the search
-    /// continues from the forward frontier alone. This preserves travel-order addition
-    /// without reopening any previously expanded outgoing row.
-    ///
-    /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
-    public struct BidirectionalDijkstra<
-        Graph: IncidenceGraph & BidirectionalGraph,
-        EdgeWeight: NonnegativeWeight
-    >
-    where
-        Graph.VertexDescriptor: Hashable
-    {
-        /// The type in which weights add up to the distance of a route.
-        public typealias Weight = EdgeWeight.Distance
+    extension BidirectionalDijkstra {
 
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -114,19 +98,39 @@
             /// Backward search from destination to source.
             case backward
         }
+    }
+
+    /// One run of ``BidirectionalDijkstra`` over a graph.
+    @usableFromInline
+    struct BidirectionalDijkstraRun<
+        Graph: IncidenceGraph & BidirectionalGraph,
+        EdgeWeight: NonnegativeWeight
+    >
+    where
+        Graph.VertexDescriptor: Hashable
+    {
+        @usableFromInline typealias Vertex = BidirectionalDijkstra<Graph, EdgeWeight>.Vertex
+        @usableFromInline typealias Edge = BidirectionalDijkstra<Graph, EdgeWeight>.Edge
+        @usableFromInline typealias DirectedVertex = BidirectionalDijkstra<Graph, EdgeWeight>.DirectedVertex
+        @usableFromInline typealias DirectedEdge = BidirectionalDijkstra<Graph, EdgeWeight>.DirectedEdge
+        @usableFromInline typealias Relaxation = BidirectionalDijkstra<Graph, EdgeWeight>.Relaxation
+        @usableFromInline typealias Meeting = BidirectionalDijkstra<Graph, EdgeWeight>.Meeting
+        @usableFromInline typealias Event = BidirectionalDijkstra<Graph, EdgeWeight>.Event
+        @usableFromInline typealias Direction = BidirectionalDijkstra<Graph, EdgeWeight>.Direction
+        @usableFromInline typealias Weight = BidirectionalDijkstra<Graph, EdgeWeight>.Weight
 
         /// The result of a bidirectional Dijkstra search.
-        public struct Result {
+        @usableFromInline struct Result {
             /// The shortest path, if one exists.
-            public let path: Path<Vertex, Edge>?
+            @usableFromInline let path: Path<Vertex, Edge>?
             /// The total distance of the shortest path.
-            public let totalDistance: Cost<Weight>
+            @usableFromInline let totalDistance: Cost<Weight>
             /// The vertex where the forward and backward searches met.
-            public let meetingVertex: Vertex?
+            @usableFromInline let meetingVertex: Vertex?
 
             /// Creates a new result.
             @inlinable
-            public init(path: Path<Vertex, Edge>?, totalDistance: Cost<Weight>, meetingVertex: Vertex?) {
+            init(path: Path<Vertex, Edge>?, totalDistance: Cost<Weight>, meetingVertex: Vertex?) {
                 self.path = path
                 self.totalDistance = totalDistance
                 self.meetingVertex = meetingVertex
@@ -139,17 +143,17 @@
         let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for bidirectional Dijkstra.
-        public struct PriorityItem {
+        @usableFromInline struct PriorityItem {
             /// The vertex.
-            public let vertex: Vertex
+            @usableFromInline let vertex: Vertex
             /// The cost to reach this vertex.
-            public let cost: Cost<Weight>
+            @usableFromInline let cost: Cost<Weight>
             /// The search direction.
-            public let direction: Direction
+            @usableFromInline let direction: Direction
 
             /// Creates a new priority item.
             @inlinable
-            public init(vertex: Vertex, cost: Cost<Weight>, direction: Direction) {
+            init(vertex: Vertex, cost: Cost<Weight>, direction: Direction) {
                 self.vertex = vertex
                 self.cost = cost
                 self.direction = direction
@@ -162,7 +166,7 @@
         ///   - graph: The graph to search in.
         ///   - edgeWeight: The cost definition for edge weights.
         @inlinable
-        public init(
+        init(
             on graph: Graph,
             edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
@@ -178,7 +182,7 @@
         ///   - observation: An optional observation of the algorithm's progress.
         /// - Returns: The shortest path result.
         @inlinable
-        public func shortestPath(from source: Vertex, to destination: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
+        func shortestPath(from source: Vertex, to destination: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
             let cancellation = GraphCancellation(Graph.self)
             let empty = Result(path: nil, totalDistance: .infinite, meetingVertex: nil)
             guard !cancellation.hasRunOut else { return empty }
@@ -325,33 +329,19 @@
         }
     }
 
-    extension BidirectionalDijkstra: ShortestPathAlgorithm {
-        @inlinable
-        public func shortestPath(
-            from source: Vertex,
-            to destination: Vertex,
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> Path<Vertex, Edge>? {
-            graph.shortestPath(from: source, to: destination, using: .bidirectionalDijkstra(weight: edgeWeight), observation: observation)
-        }
-    }
-
-    extension BidirectionalDijkstra.PriorityItem: Equatable {
+    extension BidirectionalDijkstraRun.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cost == rhs.cost
         }
     }
 
-    extension BidirectionalDijkstra.PriorityItem: Comparable {
+    extension BidirectionalDijkstraRun.PriorityItem: Comparable {
         @inlinable
         public static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.cost < rhs.cost
         }
     }
-
-    extension BidirectionalDijkstra: AlgorithmObserving {}
 
     extension BidirectionalDijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns the examined directional vertex carried by the event.

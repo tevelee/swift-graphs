@@ -249,7 +249,7 @@
             var examined2 = 0
             var completionOrder: [Int] = []
 
-            let algorithm = FloydWarshallAllPairs<AdjacencyList, Double>(weight: .property(\.weight))
+            let algorithm = FloydWarshall<AdjacencyList, Double>(weight: .property(\.weight))
                 .observing(FloydWarshall<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
                     examined1 += 1
                 }

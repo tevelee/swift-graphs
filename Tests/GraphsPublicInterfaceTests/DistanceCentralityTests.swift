@@ -45,9 +45,9 @@ import Testing
             }
 
             var examined = 0
-            check(SPFAShortestPath<Ring, Int>(weight: .uniform(1)).observing(.edgeExamined) { _ in examined += 1 })
+            check(SPFA<Ring, Int>(weight: .uniform(1)).observing(.edgeExamined) { _ in examined += 1 })
             #expect(examined == 55)
-            check(BellmanFordShortestPath<Ring, Int>(weight: .uniform(1)).distancesOnly())
+            check(BellmanFord<Ring, Int>(weight: .uniform(1)).distancesOnly())
         }
     #endif
 

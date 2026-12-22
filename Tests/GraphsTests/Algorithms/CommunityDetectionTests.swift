@@ -139,7 +139,7 @@
             var started = 0
             var completed = 0
             var finalScore: Double?
-            let strategy = LouvainCommunityDetectionAlgorithm<AdjacencyList>(resolution: resolution).observing { event in
+            let strategy = LouvainCommunityDetection<AdjacencyList>(resolution: resolution).observing { event in
                 switch event {
                     case .phaseStarted(let phase):
                         #expect(phase == completed && started == completed)
@@ -207,7 +207,7 @@
             var first: [Step] = []
             var second: [Step] = []
             typealias Cases = LouvainCommunityDetection<AdjacencyList>.EventCases
-            let algorithm = LouvainCommunityDetection<AdjacencyList>(on: graph)
+            let algorithm = LouvainCommunityDetection<AdjacencyList>()
                 .observing(Cases.phaseStarted) { first.append(.start($0)) }
                 .observing(Cases.vertexMoved) { first.append(.move($0.vertex, $0.community)) }
                 .observing(Cases.modularityImproved) { first.append(.improve($0)) }
