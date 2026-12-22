@@ -1696,6 +1696,22 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 - DNA sequencing
 - Network traversal
 
+### Covering Every Edge
+
+Most street maps have no Eulerian cycle, so a snow plow has to drive some streets twice. `shortestTourOfEdges(startingAt:weight:)` picks the cheapest streets to repeat and returns the whole round trip. This is known as the Chinese postman problem.
+
+@Snippet(path: "Graphs/Snippets/SnowPlow")
+
+**Characteristics:**
+- **One-way edges:** always the cheapest tour. A flow with the lowest cost chooses the repetitions
+- **Undirected views:** vertices with an odd number of edges are joined in pairs. The tour is the cheapest for up to 16 of them, and `isOptimal` is `false` beyond that
+- **No tour:** `nil` if some edge cannot be reached from the start or offers no way back
+
+**Use when:**
+- Planning snow plows, street sweepers, mail or meter rounds
+- Inspecting every pipe, cable or link
+- Testing every transition of a state machine in one run
+
 ## Hamiltonian Paths and Cycles
 
 The Dirac and Ore tests are core. The built-in path and cycle searches use the **Advanced** trait.
@@ -2409,6 +2425,7 @@ writes made before cancellation remain in the map. Start a new query with an emp
 | Tree properties | Rooted DFS or BFS, or separate connectivity and cycle checks |
 | Strong components | Kosaraju or Tarjan |
 | Visit every edge | Hierholzer |
+| Visit every edge and come back, with as little repetition as possible | `shortestTourOfEdges(startingAt:weight:)` |
 | Visit every vertex once | Hamiltonian backtracking with optional candidate ordering |
 | Graph isomorphism | VF2 or Weisfeiler–Lehman refinement with exact mapping |
 | Maximal cliques | Bron–Kerbosch with optional size and membership constraints |

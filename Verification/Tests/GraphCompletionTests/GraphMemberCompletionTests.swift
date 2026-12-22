@@ -267,6 +267,8 @@ struct GraphMemberCompletionTests {
             shortestPaths(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(using: ShortestPathsForAllPairsAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → AllPairsShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            shortestTourOfEdges(startingAt: Int?, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → EdgeTour<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
+            shortestTourOfEdges(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → EdgeTour<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
             snapshot() → IncidenceSnapshot<Int, KeyedEdge<Int>>
             snapshot(reachableFrom: Sequence) → IncidenceSnapshot<Int, KeyedEdge<Int>>
             source(of: KeyedEdge<Int>) → Int?

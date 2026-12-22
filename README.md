@@ -634,6 +634,8 @@ let loop = ring.hamiltonianCycle(using: .heuristic())
 print(ring.hasEulerianPath(), ring.hasEulerianCycle())  // true true
 ```
 
+Most street maps have no Eulerian tour. For a snow plow, `shortestTourOfEdges` picks the cheapest streets to drive twice. Run the [snow plow example](Snippets/SnowPlow.swift).
+
 ### Isomorphism and random graphs
 
 Find the vertex correspondence between two graphs, or generate a network from a probability model.

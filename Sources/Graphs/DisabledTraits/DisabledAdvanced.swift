@@ -131,6 +131,10 @@
         public func hamiltonianPath() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func hamiltonianPath(from source: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func hamiltonianCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func shortestTourOfEdges<Weight: NonnegativeWeight>(
+            startingAt start: VertexDescriptor? = nil,
+            weight: CostDefinition<Self, Weight>
+        ) -> EdgeTour<VertexDescriptor, EdgeDescriptor, Weight.Distance>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")

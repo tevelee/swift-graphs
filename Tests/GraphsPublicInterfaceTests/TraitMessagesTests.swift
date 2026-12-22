@@ -207,6 +207,8 @@ private func advanced(graph: Network, from a: Vertex) {
     _ = graph.eulerianPath(using: .hierholzer())
     _ = graph.eulerianCycle()
     _ = graph.eulerianCycle(using: .hierholzer())
+    _ = graph.shortestTourOfEdges(weight: .nonnegative(.property(\.distance)))
+    _ = graph.shortestTourOfEdges(startingAt: a, weight: .nonnegative(.property(\.distance)))
     _ = graph.hamiltonianPath()
     _ = graph.hamiltonianPath(from: a)
     _ = graph.hamiltonianPath(using: .backtracking())
