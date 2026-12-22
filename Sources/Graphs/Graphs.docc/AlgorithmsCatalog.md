@@ -1602,6 +1602,18 @@ if let cycle = modules.findCycle() {
 On an undirected view, going back along the same edge does not count as a cycle. A failed
 `topologicalSort()` reports the vertices of one cycle in `cycleVertices`.
 
+### Breaking Every Cycle
+
+**Best for:** Untangling modules, sorting data that contains a few mistakes
+
+One cycle often hides others. `edgesBreakingCycles()` finds a few edges whose removal leaves none.
+
+@Snippet(path: "Graphs/Snippets/UntangleImports")
+
+- **Weights:** By default the result has few edges. With `weight:` it has a low total weight, so frequently used imports stay.
+- **Quality:** Every edge in the result is needed. Up to 12 vertices that all reach each other get the best result, larger groups a good one. The exact answer is impractical for large groups. In a test on small random graphs, the method for large groups cut 4% more edges than necessary.
+- **Undirected graphs:** Keep the edges of a `minimumSpanningForest(weight:)` instead.
+
 ## Structural Properties
 
 Core operations.
@@ -2400,6 +2412,7 @@ writes made before cancellation remain in the map. Start a new query with an emp
 | Bipartite matching | Hopcroft-Karp |
 | Assignment at the lowest cost | Hungarian |
 | Topological sort | Kahn or DFS |
+| Remove every directed cycle | `edgesBreakingCycles(weight:)` |
 | Connected components | DFS (standard), Union-Find (incremental) |
 | Articulation points | Tarjan |
 | All simple paths | All Paths (DFS) |
