@@ -796,8 +796,6 @@ App
 
 Try adding `("App", "Core")` to see the cycle. The last vertex points back to the first. Use `topologicalGenerations()` if you only need the batches. If your edges point from a module to its imports, reverse the graph to see who depends on Core. Here’s the [complete rebuild example](Snippets/ModuleDependencies.swift).
 
-If the modules are already tangled, `edgesBreakingCycles()` finds [which imports to cut](Snippets/UntangleImports.swift).
-
 ```swift
 import Graphs
 
@@ -812,6 +810,8 @@ print(affected.sorted())  // ["App", "Core"]
 ```
 
 Need both a schedule and a simpler dependency diagram? [`swift run BuildOrder`](Snippets/BuildOrder.swift) shows how to reuse one topological order for the batches and the transitive reduction.
+
+If the modules are already tangled, `edgesBreakingCycles()` finds [which imports to cut](Snippets/UntangleImports.swift).
 
 [Compute dependency depths](Snippets/DependencyDepth.swift) with `swift run DependencyDepth`. One checked order supports the full build, a filtered build and a backward pass. [Read about directed acyclic graphs and trees](Sources/Graphs/Graphs.docc/Concepts/DirectedAcyclicGraphs.md).
 
