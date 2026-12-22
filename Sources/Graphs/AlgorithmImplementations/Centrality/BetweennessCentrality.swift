@@ -148,7 +148,7 @@
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let count = vertices.count
             var scores = Array(repeating: 0.0, count: count)
-            guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores))) }
+            guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores)), vertices: vertices) }
 
             var search = CentralitySearch(graph, index: index)
             var pathCounts = Array(repeating: ShortestPathCount(0), count: count)
@@ -188,7 +188,12 @@
                     predecessors[vertex].removeAll(keepingCapacity: true)
                 }
             }
-            return betweennessScores(Dictionary(uniqueKeysWithValues: zip(vertices, scores)), normalized: normalized, isDirected: isDirected)
+            return betweennessScores(
+                Dictionary(uniqueKeysWithValues: zip(vertices, scores)),
+                vertices: vertices.elements,
+                normalized: normalized,
+                isDirected: isDirected
+            )
         }
     }
 
@@ -216,6 +221,7 @@
     @usableFromInline
     func betweennessScores<Vertex: Hashable>(
         _ values: [Vertex: Double],
+        vertices: [Vertex],
         normalized: Bool,
         isDirected: Bool
     ) -> CentralityResult<Vertex> {
@@ -230,7 +236,7 @@
             }
         }
 
-        return CentralityResult(values: betweenness)
+        return CentralityResult(values: betweenness, vertices: vertices)
     }
 
 #endif

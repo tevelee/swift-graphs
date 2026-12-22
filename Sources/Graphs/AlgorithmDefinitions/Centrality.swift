@@ -45,12 +45,26 @@ public struct CentralityResult<Vertex: Hashable> {
     /// If all values are equal, normalized values are set to 0.0.
     public let normalizedValues: [Vertex: Double]
 
-    /// Creates a new centrality result.
+    // A dictionary iterates in a different order in every process. Ties follow this order instead.
+    @usableFromInline let vertices: [Vertex]
+
+    /// Creates a new centrality result whose tied vertices rank in an unspecified order.
     ///
     /// - Parameter values: The centrality values for each vertex.
     @inlinable
     public init(values: [Vertex: Double]) {
+        self.init(values: values, vertices: values.keys)
+    }
+
+    /// Creates a new centrality result that ranks tied vertices in the given order.
+    ///
+    /// - Parameters:
+    ///   - values: The centrality values for each vertex.
+    ///   - vertices: Every vertex with a value, once each, usually in the order of the graph.
+    @inlinable
+    public init(values: [Vertex: Double], vertices: some Sequence<Vertex>) {
         self.values = values
+        self.vertices = Array(vertices)
 
         // Normalize values to [0, 1]
         guard !values.isEmpty else {
@@ -93,20 +107,25 @@ public struct CentralityResult<Vertex: Hashable> {
         normalizedValues[vertex] ?? 0.0
     }
 
-    /// Returns vertices sorted by centrality (highest first).
+    /// Returns vertices sorted by centrality (highest first). Tied vertices keep the order of the graph.
     ///
     /// - Returns: An array of vertices sorted by centrality in descending order.
     @inlinable
     public func verticesByCentrality() -> [Vertex] {
-        values.sorted { $0.value > $1.value }.map(\.key)
+        // Sorting is stable, so equal scores stay in graph order.
+        scores.sorted { $0.value > $1.value }.map(\.vertex)
     }
 
-    /// Returns the vertex with the highest centrality.
+    /// Returns the vertex with the highest centrality. The first of several tied vertices in the graph wins.
     ///
     /// - Returns: The vertex with the highest centrality, or `nil` if the result is empty.
     @inlinable
     public func mostCentralVertex() -> Vertex? {
-        values.max(by: { $0.value < $1.value })?.key
+        scores.max(by: { $0.value < $1.value })?.vertex
+    }
+
+    @inlinable var scores: [(vertex: Vertex, value: Double)] {
+        vertices.compactMap { vertex in values[vertex].map { (vertex, $0) } }
     }
 }
 

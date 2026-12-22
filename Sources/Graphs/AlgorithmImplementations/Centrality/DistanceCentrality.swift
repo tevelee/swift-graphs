@@ -70,7 +70,7 @@
                     case .harmonic: scores[source] = total
                 }
             }
-            return CentralityResult(values: complete ? scores : [:])
+            return CentralityResult(values: complete ? scores : [:], vertices: vertices)
         }
     }
 

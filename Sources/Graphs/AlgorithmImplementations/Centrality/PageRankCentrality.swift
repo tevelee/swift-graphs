@@ -197,7 +197,7 @@
                 defaultValue: 0
             )
             _ = compute(index: index, storingIn: &scores, observation: observation)
-            return CentralityResult(values: scores.values)
+            return CentralityResult(values: scores.values, vertices: index.descriptors)
         }
 
         /// Writes raw PageRank probabilities for the graph’s vertices using uniform random jumps.
