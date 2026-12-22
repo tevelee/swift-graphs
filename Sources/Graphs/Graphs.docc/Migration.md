@@ -140,12 +140,12 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
 | `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
 | `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |
+| `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
+| `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
 | `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
 | `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` are available in core. |
 | Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |
 | `DFSOrder` with a `SharedBuffer` | Call the supplied closure as `emit(vertex)`. Keep any state for your custom order inside its observation factory. |
-| `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
-| `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
 | Array stack methods and public queue helpers | Use `append` and `popLast` for a stack. Keep queue or heap storage in the client that owns it. |
 
 Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettledDestinations()`. It skips policy checks, weight reads and relaxation events for edges into settled vertices. See <doc:ObservingAlgorithms>.
