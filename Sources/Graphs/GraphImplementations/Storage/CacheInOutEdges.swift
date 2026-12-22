@@ -1,14 +1,5 @@
 import OrderedCollections
 
-extension EdgeStorage {
-    /// Indexes both incidence directions of this edge store. Use ``indexed()`` instead.
-    @available(*, deprecated, renamed: "indexed()")
-    @inlinable
-    public func cacheInOutEdges() -> CacheInOutEdges<Self> {
-        indexed()
-    }
-}
-
 /// Indexes each vertex's incoming and outgoing edges in the wrapped store.
 ///
 /// Looking up a row takes expected O(1) time. Iterating either direction

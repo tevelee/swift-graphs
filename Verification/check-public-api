@@ -140,15 +140,14 @@ _ = tree.reversed().vertices()
     'needsRoot(tree.filterVertices { $0 != 0 })' \
     'needsRoot(tree.reversed())'
 
-# A deprecated call must keep compiling and offer its replacement.
-swiftc -typecheck "${flags[@]}" - >"$work/deprecated" 2>&1 <<< '
+# Indexing a store has one name.
+check_client '
 import Graphs
-let store: CacheInOutEdges<OrderedEdgeStorage<Int>> = OrderedEdgeStorage<Int>().cacheInOutEdges()
-let same: CacheInOutEdges<OrderedEdgeStorage<Int>> = OrderedEdgeStorage<Int>().indexed()'
-if [[ $(<"$work/deprecated") != *"'cacheInOutEdges()' is deprecated: renamed to 'indexed()'"* ]]; then
-    echo "Missing the deprecation of cacheInOutEdges()" >&2
-    failed=1
-fi
+let store = OrderedEdgeStorage<Int>()
+' '
+let indexed: CacheInOutEdges<OrderedEdgeStorage<Int>> = store.indexed()
+' \
+    '_ = store.cacheInOutEdges()'
 
 # A binary forest can have several roots. A general tree lacks child positions.
 check_client '
