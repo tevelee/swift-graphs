@@ -232,6 +232,7 @@ extension SettledPaths where Search: SettledSearch {
 
 extension SettledSearch where SearchedGraph: VertexListGraph {
     /// Saves only final visits. Vertices beyond a budget retain infinite distances.
+    @inlinable
     func savedPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: Element.Vertex,
         listing: [Element.Vertex]? = nil,
