@@ -112,6 +112,21 @@ base already retains only the selected edges. To inspect all links
 crossing a route's stops, take the cut of the vertex-induced region on
 the original graph.
 
+## Edit a selection
+
+A view cannot add or remove edges. Copy it into a graph that can:
+
+```swift
+var open = WeightedGraph(roads.filterVertices { $0 != "LA" })
+open.addEdge(from: "SF", to: "Vegas", value: 570)
+```
+
+The copy keeps the order of vertices and edges and leaves `roads` alone. Its edges have new descriptors, so look them up
+again instead of using the ones from the original. An undirected edge becomes two directed ones.
+
+`InlineGraph(view)` copies only the structure. With a weight, you can turn any graph into a weighted one, such as
+`WeightedGraph(trains, weight: .unit)`.
+
 ## Keep order and identity straight
 
 The first occurrence of each vertex determines its position in
