@@ -11,6 +11,7 @@ extension KeyedGraph where VertexValue == Void {
     ///     ("SF", "Vegas", 570)
     /// }
     /// ```
+    @inlinable
     public init(vertices: [Key] = [], @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) {
         self.init(vertices: vertices, edges: edges())
     }
@@ -23,6 +24,7 @@ extension KeyedGraph where VertexValue == Void {
     ///
     /// The optional vertices come first. Missing endpoints follow in encounter order.
     /// Each element adds a distinct directed edge, including repeated endpoint pairs.
+    @inlinable
     public init(vertices: [Key] = [], edges: some Sequence<(Key, Key, EdgeValue)>) {
         self.init()
         for vertex in vertices { self[vertex] = () }
