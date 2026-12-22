@@ -53,6 +53,12 @@ let trip = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 
 Use `.value` for the entire stored value. If your edges are already records with source and destination fields, `InlineGraph` with `.edge(\.minutes)` avoids copying them into a new representation.
 
+Edges loaded at run time use the same tuples. Pass any sequence of them:
+
+```swift
+let trains = WeightedGraph(edges: timetable.map { ($0.from, $0.to, $0.minutes) })
+```
+
 ## When records change
 
 Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` and `()` when you need only identity. Each parallel edge has a distinct descriptor.
