@@ -25,6 +25,12 @@ Use ``InlineGraph`` when equality of a vertex means identity. A pair of strings 
 
 @Snippet(path: "Graphs/Snippets/IsolatedStation")
 
+A list of pairs or edges works the same way. The listed vertices come first:
+
+```swift
+let ferries = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C")])
+```
+
 Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carry fields such as travel time. The edge-list initializer accepts edges without a hashing conformance. Adding a custom edge later requires equality. Equal edges share one descriptor, even when they occur multiple times. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
 
 An inline graph is `Codable` when its vertices and edges are. Decoding restores isolated vertices, parallel edges and their order.
