@@ -92,7 +92,7 @@ let complete = trains.shortestDistances(
 )
 ```
 
-Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip.
+Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip. Compare two routes with `==`, or count them in a dictionary. Paths over different parallel edges are not equal, even when they visit the same stops.
 
 ## Find the nearest station
 
