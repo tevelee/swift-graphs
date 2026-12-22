@@ -329,7 +329,7 @@ All three operations return `nil` for a cycle on a route between the endpoints. 
 
 ### Distances from one source
 
-Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts any ``NonnegativeWeight``.
+Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts any ``NonnegativeWeight``. For Dijkstra, the cost alone is enough: `shortestDistances(from: depot, weight: cost)`.
 
 ```swift
 let stops = routes.shortestDistances(from: depot, using: .bfs())

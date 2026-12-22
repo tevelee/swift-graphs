@@ -98,6 +98,28 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> [VertexDescriptor: Distance] {
         shortestDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Distance>(), using: algorithm).values
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        /// Returns the minimum cost from the source to each reachable vertex using Dijkstra.
+        ///
+        /// Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``. For negative weights, pass a strategy such as
+        /// `.bellmanFord(weight:)` to `shortestDistances(from:using:)`.
+        @inlinable
+        public func shortestDistances<W: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W.Distance] {
+            shortestDistances(from: source, using: .dijkstra(weight: weight))
+        }
+
+        /// Returns the minimum cost from the nearest source to each reachable vertex using Dijkstra.
+        public func shortestDistances<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W.Distance] {
+            shortestDistances(fromAnyOf: sources, using: .dijkstra(weight: weight))
+        }
+    #endif
 }
 
 extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDistancesAlgorithm {

@@ -539,6 +539,22 @@
             weight: CostDefinition<Self, W>
         ) -> W.Distance? { disabledTrait() }
 
+        public func shortestDistance<W: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? { disabledTrait() }
+
+        public func shortestDistances<W: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W.Distance] { disabledTrait() }
+
+        public func shortestDistances<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W.Distance] { disabledTrait() }
+
         public func shortestPath<Weight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
