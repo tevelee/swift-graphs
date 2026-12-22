@@ -46,7 +46,7 @@
         @Test func degreeReadsScaleWithAttachmentAttempts() {
             var graph = Network()
             var rng = Stream(state: 17)
-            BarabasiAlbert<Network>(averageDegree: 4).appendRandomGraph(into: &graph, vertexCount: 128, using: &rng)
+            BarabasiAlbert<Network>(edgesPerVertex: 4).appendRandomGraph(into: &graph, vertexCount: 128, using: &rng)
             #expect(graph.pairs.count == 503)
             #expect(graph.reads <= 128 + 2 * 502)
         }
@@ -83,7 +83,7 @@
                 }
                 var graph = Network(rejects: rejects)
                 var plain = Network(rejects: rejects)
-                let strategy = BarabasiAlbert<Network>(averageDegree: Double(count))
+                let strategy = BarabasiAlbert<Network>(edgesPerVertex: count)
                 var actual: [Event] = []
                 strategy.appendRandomGraph(
                     into: &graph,

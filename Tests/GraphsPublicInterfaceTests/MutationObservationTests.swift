@@ -54,7 +54,7 @@ struct MutationObservationTests {
             #expect(additions == 0)
             _ = RejectingGraph.randomGraph(
                 vertexCount: 3,
-                using: .barabasiAlbert(averageDegree: 1).observing { event in
+                using: .barabasiAlbert(edgesPerVertex: 1).observing { event in
                     if case .edgeAdded = event { additions += 1 }
                     if case .degreeUpdated = event { degreeChanges += 1 }
                 }

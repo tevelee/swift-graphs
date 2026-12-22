@@ -96,7 +96,7 @@ extension Fixture {
                 let generated: AdjacencyList
                 switch strategy {
                     case "barabasiAlbert":
-                        generated = .randomGraph(vertexCount: input.count, using: .barabasiAlbert(averageDegree: 2).withGenerator(rng))
+                        generated = .randomGraph(vertexCount: input.count, using: .barabasiAlbert(edgesPerVertex: 2).withGenerator(rng))
                     case "wattsStrogatz":
                         generated = .randomGraph(vertexCount: input.count, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: p).withGenerator(rng))
                     default:

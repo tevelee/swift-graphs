@@ -4,7 +4,7 @@ import Graphs
 func registerGenerationBenchmarks() {
     let config = Benchmark.Configuration(maxDuration: .seconds(1), maxIterations: 20)
     for (count, degree) in [(3000, 1), (2000, 4), (160, 120)] {
-        let algorithm = BarabasiAlbert<AdjacencyList>(averageDegree: Double(degree))
+        let algorithm = BarabasiAlbert<AdjacencyList>(edgesPerVertex: degree)
         var edges = 0
         var candidates = 0
         for earlier in 0 ..< count {

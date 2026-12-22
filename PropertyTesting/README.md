@@ -271,11 +271,10 @@ The initial campaign found 26 defects and a documentation error. Further checks 
 
 Areas checked without finding a defect: planarity and planar drawings, minimum-cost flow, isomorphism on look-alike pairs, Yen and `allPaths`, BFS, DFS and depth-bounded traversals, closeness and personalized PageRank, orbits, backtracking Dijkstra, searches until a condition, uniform-cost search, Dial's distances, heuristic Hamiltonian search and contraction hierarchy snapshots. Each of those properties was confirmed by injecting a bug into the library, watching the property fail on a small graph, and reverting.
 
-Five behaviors need a decision, so the properties follow the library:
+Some behaviors need a decision, so the properties follow the library:
 
 - `allPaths(from: v, to: v)` lists the cycles through `v` and not the empty route, as `AllPathsTests` specifies, while `shortestPath(from: v, to: v)` returns the empty route and Yen returns no routes.
 - `TraversalResult.edges` means something different per strategy. On the arcs 0→1, 1→2, 0→2 from 0, BFS and DFS list every examined edge `[0→1, 0→2, 1→2]`, depth-limited DFS lists tree edges including re-opened ones, best-first lists tree edges `[0→1, 0→2]`, and iterative deepening lists the tree edges of every pass, `[0→1, 0→2, 0→1, 1→2, 0→2]`. Unit tests fix the DFS and depth-limited meanings; the repeats from iterative deepening are not tested and are likely unintended. `materialize(from:using:)` no longer depends on them.
-- Barabási–Albert's `averageDegree` is documented as the target average degree, but each new vertex attaches to that many earlier vertices and each edge counts toward two degrees, so graphs have about twice the target. At average degree 4, 50 vertices get 190 edges, an average degree of 7.6. Watts–Strogatz meets its target exactly, and both count degree as `degree(of:)` does.
 - Both connected component strategies now find weak components. The traversal-based `isConnected(using:)` checks reachability from a start vertex. With vertices [0, 1] and edge 1 → 0, the default traversal starting at 0 cannot reach 1.
 - `GraphColoring.chromaticNumber` now documents that it is the coloring's own count, an upper bound on the chromatic number. The name still promises the minimum; deprecating it in favor of `colorCount` would make that explicit.
 
