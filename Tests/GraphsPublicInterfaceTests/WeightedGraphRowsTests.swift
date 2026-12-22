@@ -48,4 +48,31 @@ struct WeightedGraphRowsTests {
         #expect(Array(copy.vertices()) == ["A", "C"])
         #expect(copy.edges().map { copy[$0] } == [9])
     }
+
+    @Test func looksUpEachEndpointOnce() {
+        // Building a graph must hash no more keys than adding the same edges one at a time.
+        final class Counter { var hashes = 0 }
+        struct Station: Hashable {
+            let id: Int
+            let counter: Counter
+            static func == (lhs: Station, rhs: Station) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                counter.hashes += 1
+                hasher.combine(id)
+            }
+        }
+        let counter = Counter()
+        let rows = (0 ..< 200).map { (Station(id: $0 % 40, counter: counter), Station(id: $0 * 7 % 40, counter: counter), $0) }
+
+        var edited = WeightedGraph<Station, Int>()
+        for (source, destination, value) in rows { edited.addEdge(from: source, to: destination, value: value) }
+        let editing = counter.hashes
+
+        counter.hashes = 0
+        let built = WeightedGraph(edges: rows)
+        let building = counter.hashes
+        #expect(built.edgeCount == edited.edgeCount)
+        #expect(built.vertexCount == edited.vertexCount)
+        #expect(building == editing)
+    }
 }

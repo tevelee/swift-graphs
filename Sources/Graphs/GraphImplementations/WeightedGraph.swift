@@ -26,11 +26,7 @@ extension KeyedGraph where VertexValue == Void {
     public init(vertices: [Key] = [], edges: some Sequence<(Key, Key, EdgeValue)>) {
         self.init()
         for vertex in vertices { self[vertex] = () }
-        for (source, destination, value) in edges {
-            if !contains(vertex: source) { self[source] = () }
-            if !contains(vertex: destination) { self[destination] = () }
-            addEdge(from: source, to: destination, value: value)
-        }
+        for (source, destination, value) in edges { addEdge(from: source, to: destination, value: value) }
     }
 }
 
