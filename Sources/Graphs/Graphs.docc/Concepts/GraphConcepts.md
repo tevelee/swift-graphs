@@ -389,7 +389,7 @@ A graph of dependencies can compute outgoing edges without knowing every task. F
 
 @Snippet(path: "Graphs/Snippets/ListDependencies")
 
-An `InlineGraph` can also use Tarjan directly. If you need `reversed()` or `undirected()`, choose a keyed graph or adjacency list when constructing the network. A snapshot provides enumeration and retains outgoing direction. Filtering preserves vertex lists, edge lists and incoming access when the base supplies them. A Cartesian product needs incoming access in both factors to provide it on the product.
+An `InlineGraph` can also use Tarjan directly. If you need `reversed()` or `undirected()`, choose a keyed graph or adjacency list when constructing the network, or index the finished one with `trains.indexingIncomingEdges().undirected()`. A snapshot provides enumeration and retains outgoing direction. Filtering preserves vertex lists, edge lists and incoming access when the base supplies them. A Cartesian product needs incoming access in both factors to provide it on the product.
 
 When the compiler names a missing trait, add it to the package dependency. When it names a missing protocol, look at the graph type and the selected strategy. See <doc:Architecture> for installation options.
 
