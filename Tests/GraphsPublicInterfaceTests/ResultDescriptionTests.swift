@@ -97,17 +97,17 @@ struct ResultDescriptionTests {
         #expect(roads.outgoingEdges(of: "B").map { "\($0)" } == ["A → B (flipped)"])
     }
 
-    @Test func spanningForestsListTheirLinks() {
-        let roads = WeightedGraph<String, UInt> {
-            ("A", "B", 4)
-            ("B", "C", 1)
-            ("A", "C", 9)
-        }.undirected()
-        #expect("\(roads.minimumSpanningForest(weight: .value))" == "weight: 5\nB → C\nA → B")
-        #expect(roads.minimumSpanningTree(weight: .value).map { "\($0)" } == "weight: 5\nB → C\nA → B")
-    }
-
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func spanningForestsListTheirLinks() {
+            let roads = WeightedGraph<String, UInt> {
+                ("A", "B", 4)
+                ("B", "C", 1)
+                ("A", "C", 9)
+            }.undirected()
+            #expect("\(roads.minimumSpanningForest(weight: .value))" == "weight: 5\nB → C\nA → B")
+            #expect(roads.minimumSpanningTree(weight: .value).map { "\($0)" } == "weight: 5\nB → C\nA → B")
+        }
+
         @Test func bipartiteMatchingListsItsPairs() throws {
             let shifts = WeightedGraph<String, UInt> {
                 ("Ana", "Mon", 1)
@@ -118,7 +118,7 @@ struct ResultDescriptionTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         @Test func eccentricitiesListEveryVertex() {
             let line = InlineGraph(edges: [(1, 2), (2, 3), (2, 1), (3, 2)])
             #expect("\(line.eccentricities(using: .bfs()))" == "1 (2)\n2 (1)\n3 (2)\nradius: 1, diameter: 2")
