@@ -25,5 +25,21 @@
       ["Graphs", "", "typealias IndexedOrderedEdgeStorage<Vertex> = CacheInOutEdges<OrderedEdgeStorage<Vertex>> where Vertex : Hashable"]
     ],
     "warnings": []
+  },
+  {
+    "client": "hopMaps",
+    "traits": ["core", "default", "full"],
+    "reason": "The hop-count searches that take a map by value now consume it, so a fresh map is filled in place instead of being copied.",
+    "migration": "Keep existing calls. The argument label is unchanged, and Swift copies a map that the caller uses again.",
+    "edits": [
+      ["IncidenceGraph", "func unweightedDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn emptyMap: Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?", "func unweightedDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: consuming Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?"],
+      ["IncidenceGraph", "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn emptyMap: Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?", "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: consuming Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?"],
+      ["IncidenceGraph", "func unweightedDistances<Map>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn emptyMap: Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?", "func unweightedDistances<Map>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn distances: consuming Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?"]
+    ],
+    "warnings": [
+      "func IncidenceGraph.unweightedDistance(from:to:storingIn:) has parameter 2 changing from Default to Owned",
+      "func IncidenceGraph.unweightedDistances(from:storingIn:) has parameter 1 changing from Default to Owned",
+      "func IncidenceGraph.unweightedDistances(fromAnyOf:storingIn:) has parameter 1 changing from Default to Owned"
+    ]
   }
 ]

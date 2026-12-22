@@ -4,7 +4,7 @@
 def client_log(trait):
     names = [
         "adjacencyStorage", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "savedTies",
-        "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "composedViews",
+        "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "hopMaps", "composedViews",
         "memoizedRows", "boundRoutes", "visitProperties", "derivedProperties",
     ]
     if trait != "core":
