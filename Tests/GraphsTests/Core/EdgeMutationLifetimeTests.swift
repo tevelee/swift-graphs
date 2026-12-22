@@ -84,7 +84,7 @@ struct EdgeMutationLifetimeTests {
     }
 
     @Test func nestedCachesRemoveAnEdgeAndReturnItsFormerEndpoints() {
-        var storage = OrderedEdgeStorage<Int>().cacheInOutEdges().cacheInOutEdges()
+        var storage = OrderedEdgeStorage<Int>().indexed().indexed()
         let edge = storage.addEdge(from: 1, to: 2)
         let remaining = storage.addEdge(from: 1, to: 3)
         let removed = storage.removeEdgeWithEndpoints(edge)
@@ -102,7 +102,7 @@ struct EdgeMutationLifetimeTests {
     @Test func vertexRetirementReleasesItsCachedDescriptor() {
         var graph = StorageBackedAdjacencyList(
             vertexStorage: ReferenceVertexStorage(),
-            edgeStorage: OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
+            edgeStorage: OrderedEdgeStorage<ReferenceVertex>().indexed()
         )
         let source = graph.addVertex()
         weak var retired: ReferenceVertex?
@@ -195,7 +195,7 @@ struct EdgeMutationLifetimeTests {
     }
 
     @Test func hubCompactionSharesUnchangedRowsAndFiltersMixedRowsInOrder() {
-        var store = OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
+        var store = OrderedEdgeStorage<ReferenceVertex>().indexed()
         var properties = DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
         let hub = ReferenceVertex()
         let source = ReferenceVertex()
@@ -229,7 +229,7 @@ struct EdgeMutationLifetimeTests {
     }
 
     @Test func deletingParallelEdgesWithTheirHubSkipsRetiredNeighborUpdates() {
-        var store = OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges()
+        var store = OrderedEdgeStorage<ReferenceVertex>().indexed()
         var properties = DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
         let hub = ReferenceVertex()
         let neighbor = ReferenceVertex()
@@ -273,7 +273,7 @@ struct EdgeMutationLifetimeTests {
     }
 
     @Test func explicitCachedBaseEditsKeepIncidenceConsistent() {
-        var storage = OrderedEdgeStorage<Int>().cacheInOutEdges()
+        var storage = OrderedEdgeStorage<Int>().indexed()
         let first = storage.addEdge(from: 1, to: 2)
         let copy = storage
         let second = storage.base.addEdge(from: 1, to: 3)
@@ -317,7 +317,7 @@ struct EdgeMutationLifetimeTests {
     }
 
     @Test func cachedMutationPreservesSurvivorOrderDuringChurn() {
-        var storage = OrderedEdgeStorage<Int>().cacheInOutEdges()
+        var storage = OrderedEdgeStorage<Int>().indexed()
         let first = storage.addEdge(from: 1, to: 2)
         let second = storage.addEdge(from: 1, to: 3)
         let third = storage.addEdge(from: 1, to: 4)
@@ -338,7 +338,7 @@ struct EdgeMutationLifetimeTests {
     @Test func legacyStorageAndPropertyMapConformersKeepWorking() {
         var graph = StorageBackedAdjacencyList(
             vertexStorage: OrderedVertexStorage(),
-            edgeStorage: ReplacingLegacyStorage<OrderedVertexStorage.Vertex>().cacheInOutEdges(),
+            edgeStorage: ReplacingLegacyStorage<OrderedVertexStorage.Vertex>().indexed(),
             vertexPropertyStorage: LegacyPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
             edgePropertyStorage: LegacyPropertyMap<Int, EdgePropertyValues>(defaultValue: .init())
         )
@@ -360,7 +360,7 @@ struct EdgeMutationLifetimeTests {
 
     @Test func customStorageCanReportIncrementalChangesWithoutScanningEdges() {
         let counter = EdgeReadCounter()
-        var storage = IncrementalReplacementStorage<Int>(counter: counter).cacheInOutEdges()
+        var storage = IncrementalReplacementStorage<Int>(counter: counter).indexed()
         counter.reads = 0
         for destination in 1 ... 100 {
             let edge = storage.addEdge(from: 0, to: destination)
@@ -404,9 +404,9 @@ struct EdgeMutationLifetimeTests {
             }
 
             check(COOEdgeStorage())
-            check(COOEdgeStorage().cacheInOutEdges())
+            check(COOEdgeStorage().indexed())
             check(CSREdgeStorage())
-            check(CSREdgeStorage().cacheInOutEdges())
+            check(CSREdgeStorage().indexed())
         }
 
         @Test func compressedRowsReuseVacanciesAcrossBlockBoundaries() {
@@ -450,9 +450,9 @@ struct EdgeMutationLifetimeTests {
                 #expect(graph.inDegree(of: c) == 1)
             }
             check(COOEdgeStorage())
-            check(COOEdgeStorage().cacheInOutEdges())
+            check(COOEdgeStorage().indexed())
             check(CSREdgeStorage())
-            check(CSREdgeStorage().cacheInOutEdges())
+            check(CSREdgeStorage().indexed())
         }
 
         @Test func binaryReplacementRemovesOldIncidenceAndProperties() {
@@ -481,7 +481,7 @@ struct EdgeMutationLifetimeTests {
                 #expect(graph.inDegree(of: replacement) == 0)
             }
             check(BinaryEdgeStore())
-            check(BinaryEdgeStore().cacheInOutEdges())
+            check(BinaryEdgeStore().indexed())
         }
 
         @Test func descriptorReuseRestoresConfiguredPropertyMapDefaults() {

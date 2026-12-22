@@ -9,10 +9,10 @@
             var store = BinaryEdgeStore<Int>()
             let right = store.setChild(of: 0, at: .right, to: 2)
             let first = try #require(right).edge
-            var cached = store.cacheInOutEdges()
+            var cached = store.indexed()
             let left = cached.addEdge(from: 0, to: 1)
             #expect(Array(cached.outgoingEdges(of: 0)) == [left, first])
-            let rebuilt = cached.base.cacheInOutEdges()
+            let rebuilt = cached.base.indexed()
             #expect(Array(rebuilt.outgoingEdges(of: 0)) == [left, first])
             #expect(rebuilt.inDegree(of: 1) == 1)
             #expect(rebuilt.inDegree(of: 2) == 1)
@@ -24,7 +24,7 @@
             let insertion = store.setChild(of: 1, at: .right, to: 2)
             let right = try #require(insertion).edge
             let left = store.addEdge(from: 1, to: 3)
-            let cache = store.cacheInOutEdges()
+            let cache = store.indexed()
 
             #expect(Array(cache.incomingEdges(of: 1)) == [root])
             #expect(Array(cache.outgoingEdges(of: 1)) == [left, right])
@@ -35,7 +35,7 @@
 
         @Test func genericWrappingPreservesBinaryOrderAfterChangingTheBase() throws {
             func index<S: EdgeStorage>(_ store: S) -> CacheInOutEdges<S> {
-                store.cacheInOutEdges()
+                store.indexed()
             }
 
             var cached = index(BinaryEdgeStore<Int>())
@@ -87,7 +87,7 @@
                 #expect(graph.traverse(from: parent, using: .dfs(order: .inorder)).vertices == [right, parent])
             }
             try exercise(BinaryEdgeStore())
-            try exercise(BinaryEdgeStore().cacheInOutEdges())
+            try exercise(BinaryEdgeStore().indexed())
         }
     }
 #endif

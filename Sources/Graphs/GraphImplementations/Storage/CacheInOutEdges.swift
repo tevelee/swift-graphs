@@ -1,15 +1,5 @@
 import OrderedCollections
 
-extension EdgeStorage {
-    /// Creates a caching wrapper that provides expected O(1) access to incoming and outgoing edges.
-    ///
-    /// - Returns: A cached edge storage wrapper around this storage
-    @inlinable
-    public func cacheInOutEdges() -> CacheInOutEdges<Self> {
-        CacheInOutEdges(base: self)
-    }
-}
-
 /// Indexes each vertex's incoming and outgoing edges in the wrapped store.
 ///
 /// Looking up a row takes expected O(1) time. Iterating either direction

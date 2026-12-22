@@ -140,6 +140,14 @@ _ = tree.reversed().vertices()
     'needsRoot(tree.filterVertices { $0 != 0 })' \
     'needsRoot(tree.reversed())'
 
+# Indexing a store has one name.
+check_client '
+import Graphs
+let store = OrderedEdgeStorage<Int>()
+' '
+let indexed: CacheInOutEdges<OrderedEdgeStorage<Int>> = store.indexed()
+' \
+    '_ = store.cacheInOutEdges()'
 # One type names an algorithm: it is the strategy and owns the events. A run over a graph is internal.
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
     check_client '
