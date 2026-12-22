@@ -75,6 +75,14 @@ Read or change a value by naming its two endpoints. With a default, this totals 
 
 Among parallel edges, a pair of endpoints stands for the earliest one, and assigning `nil` removes them all. Use `edges(from:to:)` for each edge’s own descriptor.
 
+Convert every weight at once with `mapEdgeValues`. The edges keep their descriptors, so you can find a route by one measure and read it by another:
+
+```swift
+let hours = roads.mapEdgeValues { Double($0) / 100 }
+```
+
+On a graph with vertex records, `mapVertexValues` does the same for the records.
+
 ## When records change
 
 Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` and `()` when you need only identity. Each parallel edge has a distinct descriptor.
