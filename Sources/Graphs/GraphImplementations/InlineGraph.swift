@@ -49,6 +49,29 @@ public struct InlineGraph<Vertex: Hashable, Edge: EdgeProtocol<Vertex>> where Ed
         for edge in edges { appendEdge(edge) }
     }
 
+    /// Creates an inline graph from edges, keeping vertices that no edge touches.
+    ///
+    /// The listed vertices come first. Missing endpoints follow in encounter order.
+    ///
+    /// - Parameters:
+    ///   - vertices: Vertices to add before the edges. A repeated vertex counts once.
+    ///   - edges: The edges of the graph.
+    @inlinable
+    public init(vertices: some Sequence<Vertex>, edges: some Sequence<Edge>) {
+        self.init()
+        registerVertices(vertices)
+        for edge in edges { appendEdge(edge) }
+    }
+
+    @inlinable
+    mutating func registerVertices(_ vertices: some Sequence<Vertex>) {
+        // New graphs own their storage. Register each source in one lookup
+        // without replacing the first representative of an equal key.
+        for vertex in vertices {
+            adjacency.updateValue(forKey: vertex, default: []) { _ in }
+        }
+    }
+
     @inlinable
     mutating func appendEdge(_ edge: Edge) {
         adjacency.updateValue(forKey: edge.source, default: []) { $0.append(edge) }
@@ -155,13 +178,23 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
         for pair in edges { addEdge(from: pair.source, to: pair.destination) }
     }
 
+    /// Creates an inline graph from vertex pairs, keeping vertices that no pair mentions.
+    ///
+    /// ```swift
+    /// let ferries = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C")])
+    /// ```
+    ///
+    /// The listed vertices come first. Missing endpoints follow in encounter order.
+    ///
+    /// - Parameters:
+    ///   - vertices: Vertices to add before the edges. A repeated vertex counts once.
+    ///   - edges: The source and destination of each directed edge.
+    @_disfavoredOverload  // An empty literal fits both initializers. Prefer the one that takes edges.
     @inlinable
-    mutating func registerVertices(_ vertices: some Sequence<Vertex>) {
-        // New graphs own their storage. Register each source in one lookup
-        // without replacing the first representative of an equal key.
-        for vertex in vertices {
-            adjacency.updateValue(forKey: vertex, default: []) { _ in }
-        }
+    public init(vertices: some Sequence<Vertex>, edges: some Sequence<(Vertex, Vertex)>) {
+        self.init()
+        registerVertices(vertices)
+        for (source, destination) in edges { addEdge(from: source, to: destination) }
     }
 
     /// Builds a directed graph from vertices and their outgoing neighbors.
