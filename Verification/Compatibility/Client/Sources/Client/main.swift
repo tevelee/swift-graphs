@@ -218,6 +218,7 @@ strategyEvents()
 
     tourFactories()
     observedFlows()
+    scaleFreeGraphs()
     print("Full client passed")
 #elseif CORE
     print("Core client passed")

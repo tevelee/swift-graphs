@@ -74,16 +74,18 @@
             let degreeDistribution: [Vertex: Int]
         }
 
-        /// The target average degree for the generated graph.
+        /// The number of earlier vertices that each new vertex joins.
         @usableFromInline
-        let averageDegree: Double
+        let edgesPerVertex: Int
 
         /// Creates a new Barabasi-Albert algorithm.
         ///
-        /// - Parameter averageDegree: The target average degree for the generated graph
+        /// - Parameter edgesPerVertex: The number of distinct earlier vertices that each new vertex joins, at least one.
+        ///   The first vertices join every earlier vertex. A large graph has an average degree of about twice this number,
+        ///   because each edge counts at both ends.
         @inlinable
-        public init(averageDegree: Double) {
-            self.averageDegree = averageDegree
+        public init(edgesPerVertex: Int) {
+            self.edgesPerVertex = edgesPerVertex
         }
 
         /// Appends a random Barabasi-Albert graph to an existing graph.
@@ -111,7 +113,7 @@
                 observation?.receive(.vertexAdded(newVertex))
 
                 // Draw without replacement. Even a refused edge consumes one attempt.
-                let attempts = Int(min(Double(index), max(1, averageDegree)))
+                let attempts = min(index, max(1, edgesPerVertex))
                 var candidates: [Vertex] = observation == nil ? [] : vertices
                 selected.removeAll(keepingCapacity: true)
                 for _ in 0 ..< attempts {

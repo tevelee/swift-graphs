@@ -10,5 +10,5 @@ def client_log(trait):
     if trait != "core":
         names.append("factoryReferences")
     if trait == "full":
-        names.extend(["tourFactories", "observedFlows"])
+        names.extend(["tourFactories", "observedFlows", "scaleFreeGraphs"])
     return "".join(f"Verified {name}()\n" for name in names) + f"{trait.title()} client passed"

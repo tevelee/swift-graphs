@@ -39,17 +39,17 @@
             }
         }
 
-        /// Vertex `i` attaches to `min(i, averageDegree)` distinct earlier vertices, at least one.
+        /// Vertex `i` attaches to `min(i, edgesPerVertex)` distinct earlier vertices, at least one.
         @Test func barabasiAlbertAttachesEachVertexToDistinctEarlierVertices() async {
             let sizes = Gen.int(in: 0 ... 12)
-            let degrees = Gen.int(in: 0 ... 16).map { Double($0) / 2 }
-            await propertyCheck(count: iterations, input: sizes, degrees, RandomStream.values) { n, degree, values in
+            let counts = Gen.int(in: 0 ... 8)
+            await propertyCheck(count: iterations, input: sizes, counts, RandomStream.values) { n, count, values in
                 var rng = ScriptedRandomNumberGenerator(values: values)
                 var graph = AdjacencyList()
-                BarabasiAlbert<AdjacencyList>(averageDegree: degree).appendRandomGraph(into: &graph, vertexCount: n, using: &rng)
-                let generated = GeneratedGraph(make: "BarabasiAlbert<AdjacencyList>(averageDegree: \(degree))", vertexCount: n, values: values, graph: graph)
+                BarabasiAlbert<AdjacencyList>(edgesPerVertex: count).appendRandomGraph(into: &graph, vertexCount: n, using: &rng)
+                let generated = GeneratedGraph(make: "BarabasiAlbert<AdjacencyList>(edgesPerVertex: \(count))", vertexCount: n, values: values, graph: graph)
                 guard generated.verify(expected: nil) else { return }
-                let perVertex = max(1, Int(degree))
+                let perVertex = max(1, count)
                 let attachments = (0 ..< n).map { i in generated.pairs.filter { $0[1] == i }.count }
                 let wanted = (0 ..< n).map { min($0, perVertex) }
                 verify(

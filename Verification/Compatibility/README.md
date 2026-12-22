@@ -107,6 +107,10 @@ search. Parallel edges give BFS three distinct two-hop routes. With Pathfinding
 enabled, Dijkstra also finds three routes that cross between the intermediate
 vertices at zero cost. No route may repeat a vertex.
 
+[Scale-free graphs](Client/Sources/Client/ScaleFreeGraphs.swift) uses the default
+density, which is the same under the old and the new parameter name. Each
+vertex after the second must add two edges on both releases.
+
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks
 that a caller-owned property map agrees with the result on every edge, including

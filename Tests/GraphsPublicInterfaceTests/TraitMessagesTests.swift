@@ -225,7 +225,7 @@ private func generation() {
     _ = Network.randomScaleFreeGraph(vertexCount: 10)
     _ = Network.randomSmallWorldGraph(vertexCount: 10)
     _ = Network.randomGraph(vertexCount: 10, using: .erdosRenyi(edgeProbability: 0.5))
-    _ = Network.randomGraph(vertexCount: 10, using: .barabasiAlbert(averageDegree: 2))
+    _ = Network.randomGraph(vertexCount: 10, using: .barabasiAlbert(edgesPerVertex: 2))
     _ = Network.randomGraph(vertexCount: 10, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1))
 }
 

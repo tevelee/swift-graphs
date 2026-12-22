@@ -1869,7 +1869,7 @@ Each model can use a caller-supplied random number generator. To extend an exist
 | Convenience call | Equivalent model |
 | --- | --- |
 | `randomGraph(vertexCount:)` | `.erdosRenyi(edgeProbability: 0.5)` |
-| `randomScaleFreeGraph(vertexCount:)` | `.barabasiAlbert(averageDegree: 2)` |
+| `randomScaleFreeGraph(vertexCount:)` | `.barabasiAlbert(edgesPerVertex: 2)` |
 | `randomSmallWorldGraph(vertexCount:)` | `.wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)` |
 
 ### Erdős-Rényi Model
@@ -1911,7 +1911,7 @@ let sample = AdjacencyList.randomGraph(
 ```swift
 let graph = AdjacencyList.randomGraph(
     vertexCount: 100,
-    using: .barabasiAlbert(averageDegree: 3)
+    using: .barabasiAlbert(edgesPerVertex: 3)
 )
 ```
 

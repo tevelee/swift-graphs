@@ -85,11 +85,12 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
 
         /// Creates a random graph using Barabasi-Albert model for scale-free networks.
         /// This generates graphs with power-law degree distribution.
+        /// Each new vertex joins `edgesPerVertex` earlier ones, so the average degree is about twice that number.
         public static func randomScaleFreeGraph(
             vertexCount: Int,
-            averageDegree: Double = 2.0
+            edgesPerVertex: Int = 2
         ) -> Self where Self: BidirectionalGraph {
-            randomGraph(vertexCount: vertexCount, using: .barabasiAlbert(averageDegree: averageDegree))
+            randomGraph(vertexCount: vertexCount, using: .barabasiAlbert(edgesPerVertex: edgesPerVertex))
         }
 
         /// Creates a random graph using Watts-Strogatz model for small-world networks.

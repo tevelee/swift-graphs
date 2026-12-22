@@ -50,7 +50,7 @@
 
     // Random networks
     let random = AdjacencyList.randomGraph(vertexCount: 50, using: .erdosRenyi(edgeProbability: 0.1))
-    let scaleFree = AdjacencyList.randomGraph(vertexCount: 50, using: .barabasiAlbert(averageDegree: 3))
+    let scaleFree = AdjacencyList.randomGraph(vertexCount: 50, using: .barabasiAlbert(edgesPerVertex: 3))
     let smallWorld = AdjacencyList.randomGraph(
         vertexCount: 50,
         using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)

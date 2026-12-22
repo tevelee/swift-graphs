@@ -96,7 +96,7 @@
         func barabasiAlbertBasicProperties() {
             let graph = AdjacencyList.randomGraph(
                 vertexCount: 20,
-                using: .barabasiAlbert(averageDegree: 4.0).withGenerator(SeededRandomNumberGenerator(seed: 789))
+                using: .barabasiAlbert(edgesPerVertex: 4).withGenerator(SeededRandomNumberGenerator(seed: 789))
             )
 
             #expect(graph.vertexCount == 20)
@@ -107,7 +107,7 @@
         func barabasiAlbertCapsDegreeAtAvailableNeighbors(_ count: Int) {
             let graph = AdjacencyList.randomGraph(
                 vertexCount: count,
-                using: .barabasiAlbert(averageDegree: .greatestFiniteMagnitude)
+                using: .barabasiAlbert(edgesPerVertex: .max)
                     .withGenerator(SeededRandomNumberGenerator(seed: 789))
             )
             #expect(graph.edgeCount == count * (count - 1) / 2)
@@ -115,7 +115,7 @@
 
         @Test("Barabasi-Albert reproducibility with seeded generator")
         func barabasiAlbertReproducibility() {
-            let algorithm = .barabasiAlbert(averageDegree: 3.0) as BarabasiAlbert<AdjacencyList>
+            let algorithm = .barabasiAlbert(edgesPerVertex: 3) as BarabasiAlbert<AdjacencyList>
             checkReplay(algorithm, count: 10, seed: 999)
         }
 
@@ -123,7 +123,7 @@
         func barabasiAlbertScaleFreeProperty() {
             let graph = AdjacencyList.randomGraph(
                 vertexCount: 50,
-                using: .barabasiAlbert(averageDegree: 4.0)
+                using: .barabasiAlbert(edgesPerVertex: 4)
                     .withGenerator(SeededRandomNumberGenerator(seed: 111))
             )
 
@@ -146,7 +146,7 @@
         func barabasiAlbertAdjacencyMatrix() {
             let graph = AdjacencyMatrix.randomGraph(
                 vertexCount: 15,
-                using: .barabasiAlbert(averageDegree: 3.0)
+                using: .barabasiAlbert(edgesPerVertex: 3)
                     .withGenerator(SeededRandomNumberGenerator(seed: 222))
             )
 
@@ -245,7 +245,7 @@
             // Test Barabasi-Albert with AdjacencyMatrix
             let graph2 = AdjacencyMatrix.randomGraph(
                 vertexCount: 20,
-                using: .barabasiAlbert(averageDegree: 3.0)
+                using: .barabasiAlbert(edgesPerVertex: 3)
                     .withGenerator(SeededRandomNumberGenerator(seed: 123))
             )
 
@@ -313,7 +313,7 @@
             var first: [Step] = []
             var second: [Step] = []
             typealias Cases = BarabasiAlbert<AdjacencyList>.EventCases
-            let algorithm = BarabasiAlbert<AdjacencyList>(averageDegree: 2)
+            let algorithm = BarabasiAlbert<AdjacencyList>(edgesPerVertex: 2)
                 .observing(Cases.vertexAdded) { _ in first.append(.vertex) }
                 .observing(Cases.targetSelected) { _ in first.append(.selected) }
                 .observing(Cases.edgeAdded) { _ in first.append(.added) }
@@ -365,7 +365,7 @@
             let g1 = AdjacencyList.randomGraph(vertexCount: 5)
             #expect(g1.vertexCount == 5, "randomGraph() creates the specified vertex count")
 
-            // randomScaleFreeGraph() — uses Barabasi-Albert with default averageDegree 2.0
+            // randomScaleFreeGraph() — uses Barabasi-Albert with two edges per vertex
             let g2 = AdjacencyList.randomScaleFreeGraph(vertexCount: 5)
             #expect(g2.vertexCount == 5, "randomScaleFreeGraph() creates the specified vertex count")
 
@@ -430,7 +430,7 @@
         /// A new vertex attaches to distinct earlier vertices. Found by `barabasiAlbertAttachesEachVertexToDistinctEarlierVertices`.
         @Test func barabasiAlbertAttachesToDistinctVertices() {
             for seed: UInt64 in 0 ..< 20 {
-                let algorithm = .barabasiAlbert(averageDegree: 2) as BarabasiAlbert<AdjacencyList>
+                let algorithm = .barabasiAlbert(edgesPerVertex: 2) as BarabasiAlbert<AdjacencyList>
                 let graph = AdjacencyList.randomGraph(vertexCount: 10, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: seed)))
                 let pairs = Set(graph.edges().map { Set([graph.source(of: $0)!, graph.destination(of: $0)!]) })
 
