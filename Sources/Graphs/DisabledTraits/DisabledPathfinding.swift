@@ -561,6 +561,14 @@
             weight: CostDefinition<Self, Weight>
         ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
+        public func shortestRoute<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor? = nil,
+            visiting stops: some Sequence<VertexDescriptor>,
+            weight: CostDefinition<Self, Weight>,
+            using strategy: StopOrderStrategy = .automatic
+        ) -> StopRoute<VertexDescriptor, EdgeDescriptor, Weight.Distance>? { disabledTrait() }
+
         public func shortestPath<Weight>(
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             to destination: VertexDescriptor,
