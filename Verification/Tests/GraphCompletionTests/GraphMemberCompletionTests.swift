@@ -37,6 +37,7 @@ struct GraphMemberCompletionTests {
             """
             acyclicView() → DAGView<WeightedGraph<Int, UInt>>?
             acyclicView(using: TopologicalSortAlgorithm) → DAGView<WeightedGraph<Int, UInt>>?
+            addEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>
             addEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
             adjacentVertices(of: Int) → OrderedSet<Int>
             agentSchedules(for: [(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor)], using: MultiAgentPathAlgorithm) → [[IncidenceGraph.VertexDescriptor]]?
@@ -77,6 +78,7 @@ struct GraphMemberCompletionTests {
             contractionHierarchy(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>, vertexRank: ((Int) -> Int)?) → ContractionHierarchy<WeightedGraph<Int, UInt>, NonnegativeWeight>
             costs(cost: CostDefinition<WeightedGraph<Int, UInt>, Value>) → ComputedPropertyMap<KeyedEdge<Int>, Value>
             degree(of: Int) → Int
+            description → String
             destination(of: KeyedEdge<Int>) → Int?
             detectCommunities() → CommunityDetectionResult<Int>
             detectCommunities(using: CommunityDetectionAlgorithm) → CommunityDetectionResult<Hashable>
@@ -95,6 +97,7 @@ struct GraphMemberCompletionTests {
             edgeMap(read: (KeyedEdge<Int>) -> Value) → ComputedPropertyMap<KeyedEdge<Int>, Value>
             edges() → [KeyedEdge<Int>]
             edges(from: Int, to: Int) → [KeyedEdge<Int>]
+            encode(to: any Encoder) throws → Void
             eulerianCycle() → Path<Int, KeyedEdge<Int>>?
             eulerianCycle(using: EulerianCycleAlgorithm) → Path<Hashable, (BidirectionalGraph & VertexListGraph).EdgeDescriptor>?
             eulerianPath() → Path<Int, KeyedEdge<Int>>?
@@ -125,6 +128,7 @@ struct GraphMemberCompletionTests {
             hasHamiltonianCycle(using: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm, cycleAlgorithm: HamiltonianCycleAlgorithm) → Bool
             hasHamiltonianPath() → Bool
             hasHamiltonianPath(using: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm, pathAlgorithm: HamiltonianPathAlgorithm) → Bool
+            hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
             incomingEdges(of: Int) → [KeyedEdge<Int>]
             indexingIncomingEdges() → IncomingEdgeIndex<WeightedGraph<Int, UInt>>
@@ -227,13 +231,16 @@ struct GraphMemberCompletionTests {
             shortestDistance(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, using: HasSearchGoal & ShortestDistanceAlgorithm) → (HasSearchGoal & ShortestDistanceAlgorithm).Distance?
             shortestDistance(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
+            shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistance(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: MutablePropertyMap, using: ShortestDistancesAlgorithm) → MutablePropertyMap
+            shortestDistances(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
             shortestDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap, using: MultiSourceSearchAlgorithm) → Void
             shortestDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap, using: MultiSourceSearchAlgorithm) → MutablePropertyMap
             shortestDistances(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → [Hashable : MultiSourceSearchAlgorithm.Distance]
+            shortestDistances(fromAnyOf: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
             shortestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathAlgorithm) → Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             shortestPath(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestPathUntilAlgorithm) → Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             shortestPath(from: IncidenceGraph.VertexDescriptor, using: HasSearchGoal & ShortestPathUntilAlgorithm) → Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
@@ -242,6 +249,8 @@ struct GraphMemberCompletionTests {
             shortestPath(from: Int, until: (Int) -> Bool) → Path<Int, KeyedEdge<Int>>?
             shortestPath(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Path<Int, KeyedEdge<Int>>?
             shortestPath(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → Path<Hashable, IncidenceGraph.EdgeDescriptor>?
+            shortestPath(fromAnyOf: Sequence, to: Int) → Path<Int, KeyedEdge<Int>>?
+            shortestPath(fromAnyOf: Sequence, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Path<Int, KeyedEdge<Int>>?
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, as: Numeric.Type, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: Int, to: Int) → Numeric?
@@ -250,6 +259,8 @@ struct GraphMemberCompletionTests {
             shortestPathSequence(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathSequenceAlgorithm) → AlgorithmResults<Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>, ShortestPathSequenceAlgorithm.Event>
             shortestPaths(from: Hashable, using: SingleSourceAllShortestPathsAlgorithm) → ShortestPathsWithAllPredecessors<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPaths(from: Hashable, using: SingleSourceShortestPathAlgorithm) → SingleSourceShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
+            shortestPaths(from: Int) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, Int>
+            shortestPaths(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(using: ShortestPathsForAllPairsAlgorithm) → AllPairsShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPathsForAllPairs(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → AllPairsShortestPaths<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             snapshot() → IncidenceSnapshot<Int, KeyedEdge<Int>>
@@ -469,8 +480,11 @@ struct GraphMemberCompletionTests {
             client("graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))?.1️⃣")
         } matches: {
             """
+            description → String
             destination → KeyedGraph<Int, Void, UInt>.VertexDescriptor
             edges → [KeyedGraph<Int, Void, UInt>.EdgeDescriptor]
+            hash(into: &Hasher) → Void
+            hashValue → Int
             source → KeyedGraph<Int, Void, UInt>.VertexDescriptor
             steps → Sequence<(source: KeyedGraph<Int, Void, UInt>.VertexDescriptor, edge: KeyedGraph<Int, Void, UInt>.EdgeDescriptor, destination: KeyedGraph<Int, Void, UInt>.VertexDescriptor)>
             total(using: PropertyMap) → AdditiveArithmetic
