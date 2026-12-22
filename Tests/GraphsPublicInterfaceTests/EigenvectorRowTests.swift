@@ -43,12 +43,12 @@
             let weighted = Input()
             var reads: [Int] = []
             var steps: [[Int: Double]] = []
-            typealias Cases = EigenvectorCentralityAlgorithm<Input>.EventCases
-            let observed = EigenvectorCentralityAlgorithm<Input>(maxIterations: 4, tolerance: 0)
+            typealias Cases = EigenvectorCentrality<Input>.EventCases
+            let observed = EigenvectorCentrality<Input>(maxIterations: 4, tolerance: 0)
                 .observing(Cases.iterationFinished) { steps.append($0.values) }
             let actual = plain.centrality(using: observed)
             var weightedSteps: [[Int: Double]] = []
-            let unit = EigenvectorCentralityAlgorithm<Input>(maxIterations: 4, tolerance: 0)
+            let unit = EigenvectorCentrality<Input>(maxIterations: 4, tolerance: 0)
                 .weighted(
                     by: .edge { edge in
                         reads.append(edge)

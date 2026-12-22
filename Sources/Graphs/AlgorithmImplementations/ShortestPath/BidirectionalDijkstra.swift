@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import HeapModule
 
-    extension BidirectionalDijkstraShortestPath {
+    extension BidirectionalDijkstra {
 
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -100,7 +100,7 @@
         }
     }
 
-    /// One run of ``BidirectionalDijkstraShortestPath`` over a graph.
+    /// One run of ``BidirectionalDijkstra`` over a graph.
     @usableFromInline
     struct BidirectionalDijkstraRun<
         Graph: IncidenceGraph & BidirectionalGraph,
@@ -109,15 +109,15 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        @usableFromInline typealias Vertex = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Vertex
-        @usableFromInline typealias Edge = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Edge
-        @usableFromInline typealias DirectedVertex = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.DirectedVertex
-        @usableFromInline typealias DirectedEdge = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.DirectedEdge
-        @usableFromInline typealias Relaxation = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Relaxation
-        @usableFromInline typealias Meeting = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Meeting
-        @usableFromInline typealias Event = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Event
-        @usableFromInline typealias Direction = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Direction
-        @usableFromInline typealias Weight = BidirectionalDijkstraShortestPath<Graph, EdgeWeight>.Weight
+        @usableFromInline typealias Vertex = BidirectionalDijkstra<Graph, EdgeWeight>.Vertex
+        @usableFromInline typealias Edge = BidirectionalDijkstra<Graph, EdgeWeight>.Edge
+        @usableFromInline typealias DirectedVertex = BidirectionalDijkstra<Graph, EdgeWeight>.DirectedVertex
+        @usableFromInline typealias DirectedEdge = BidirectionalDijkstra<Graph, EdgeWeight>.DirectedEdge
+        @usableFromInline typealias Relaxation = BidirectionalDijkstra<Graph, EdgeWeight>.Relaxation
+        @usableFromInline typealias Meeting = BidirectionalDijkstra<Graph, EdgeWeight>.Meeting
+        @usableFromInline typealias Event = BidirectionalDijkstra<Graph, EdgeWeight>.Event
+        @usableFromInline typealias Direction = BidirectionalDijkstra<Graph, EdgeWeight>.Direction
+        @usableFromInline typealias Weight = BidirectionalDijkstra<Graph, EdgeWeight>.Weight
 
         /// The result of a bidirectional Dijkstra search.
         @usableFromInline struct Result {
@@ -343,24 +343,24 @@
         }
     }
 
-    extension BidirectionalDijkstraShortestPath.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension BidirectionalDijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns the examined directional vertex carried by the event.
         @inlinable
-        public static func examinedVertex(from event: Self) -> BidirectionalDijkstraShortestPath.DirectedVertex? {
+        public static func examinedVertex(from event: Self) -> BidirectionalDijkstra.DirectedVertex? {
             guard case .vertexExamined(let vertex) = event else { return nil }
             return vertex
         }
 
         /// Returns the examined directional edge carried by the event.
         @inlinable
-        public static func examinedEdge(from event: Self) -> BidirectionalDijkstraShortestPath.DirectedEdge? {
+        public static func examinedEdge(from event: Self) -> BidirectionalDijkstra.DirectedEdge? {
             guard case .edgeExamined(let edge) = event else { return nil }
             return edge
         }
 
         /// Returns successful directional edge-relaxation details carried by the event.
         @inlinable
-        public static func relaxation(from event: Self) -> BidirectionalDijkstraShortestPath.Relaxation? {
+        public static func relaxation(from event: Self) -> BidirectionalDijkstra.Relaxation? {
             guard case .edgeRelaxed(let relaxation) = event else { return nil }
             return relaxation
         }

@@ -133,8 +133,8 @@
             var completed1 = 0
             var completed2 = 0
 
-            typealias Cases = TarjanStronglyConnectedComponentsAlgorithm<AdjacencyList>.EventCases
-            let observed = TarjanStronglyConnectedComponentsAlgorithm<AdjacencyList>()
+            typealias Cases = Tarjan<AdjacencyList>.EventCases
+            let observed = Tarjan<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.backEdgeEncountered) { _ in back1 += 1 }
@@ -203,8 +203,8 @@
             var completed1 = 0
             var completed2 = 0
 
-            typealias Cases = KosarajuStronglyConnectedComponentsAlgorithm<AdjacencyList>.EventCases
-            let observed = KosarajuStronglyConnectedComponentsAlgorithm<AdjacencyList>()
+            typealias Cases = Kosaraju<AdjacencyList>.EventCases
+            let observed = Kosaraju<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.vertexFinished) { _ in finished1 += 1 }

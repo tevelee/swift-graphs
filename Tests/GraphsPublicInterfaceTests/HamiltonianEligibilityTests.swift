@@ -63,10 +63,10 @@ struct HamiltonianEligibilityTests {
             let input = Input(Self.ring + [(1, 0), (2, 1), (0, 2)])
             var checked: [Int] = []
             let exists = input.hasHamiltonianPath(
-                using: StandardDiracPropertyAlgorithm<Input>().observing { event in
+                using: DiracProperty<Input>().observing { event in
                     if case .vertexDegreeChecked(let vertex, _, _) = event { checked.append(vertex) }
                 },
-                oreAlgorithm: StandardOrePropertyAlgorithm<Input>().observing { _ in Issue.record("Unexpected Ore check") },
+                oreAlgorithm: OreProperty<Input>().observing { _ in Issue.record("Unexpected Ore check") },
                 pathAlgorithm: BacktrackingHamiltonian<Input>().observing { _ in Issue.record("Unexpected path search") }
             )
             #expect(exists)
@@ -86,8 +86,8 @@ struct HamiltonianEligibilityTests {
                 let result = try? input.withTaskCancellation { graph in
                     typealias View = CancellableGraphView<Input>
                     let exists = graph.hasHamiltonianPath(
-                        using: StandardDiracPropertyAlgorithm<View>().observing { _ in record("Dirac") },
-                        oreAlgorithm: StandardOrePropertyAlgorithm<View>().observing { _ in record("Ore") },
+                        using: DiracProperty<View>().observing { _ in record("Dirac") },
+                        oreAlgorithm: OreProperty<View>().observing { _ in record("Ore") },
                         pathAlgorithm: BacktrackingHamiltonian<View>().observing { _ in record("search") }
                     )
                     #expect(!exists)
@@ -118,10 +118,10 @@ struct HamiltonianEligibilityTests {
             let input = Input(Self.ring)
             var stages: [String] = []
             let exists = input.hasHamiltonianCycle(
-                using: StandardDiracPropertyAlgorithm<Input>().observing { event in
+                using: DiracProperty<Input>().observing { event in
                     if case .vertexDegreeTooLow = event { stages.append("Dirac") }
                 },
-                oreAlgorithm: StandardOrePropertyAlgorithm<Input>().observing { event in
+                oreAlgorithm: OreProperty<Input>().observing { event in
                     if case .degreeSumTooLow = event { stages.append("Ore") }
                 },
                 cycleAlgorithm: HeuristicHamiltonian<Input>().observing { event in

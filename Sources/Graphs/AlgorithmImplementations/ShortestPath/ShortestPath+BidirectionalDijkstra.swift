@@ -7,7 +7,7 @@
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == BidirectionalDijkstra<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -16,7 +16,7 @@
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph & EdgeValuedGraph>() -> Self
         where
-            Self == BidirectionalDijkstraShortestPath<Graph, Nonnegative<Graph.Payload>>,
+            Self == BidirectionalDijkstra<Graph, Nonnegative<Graph.Payload>>,
             Graph.VertexDescriptor: Hashable,
             Graph.Payload: AdditiveArithmetic & Comparable
         {
@@ -32,7 +32,7 @@
     /// without reopening any previously expanded outgoing row.
     ///
     /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
-    public struct BidirectionalDijkstraShortestPath<
+    public struct BidirectionalDijkstra<
         Graph: IncidenceGraph & BidirectionalGraph,
         EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm
@@ -74,5 +74,5 @@
         }
     }
 
-    extension BidirectionalDijkstraShortestPath: AlgorithmObserving {}
+    extension BidirectionalDijkstra: AlgorithmObserving {}
 #endif

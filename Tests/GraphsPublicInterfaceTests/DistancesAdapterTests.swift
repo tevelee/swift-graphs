@@ -12,7 +12,7 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func negativeCycleDoesNotWriteTentativeLabels() {
         let graph = InlineGraph(edges: [(1, 2), (2, 2)])
-        let strategy = BellmanFordShortestPath<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
+        let strategy = BellmanFord<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
         let rows = graph.shortestDistances(from: 1, using: strategy.distancesOnly())
         #expect(rows.isEmpty)
     }

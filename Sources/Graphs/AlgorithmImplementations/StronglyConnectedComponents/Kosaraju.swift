@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     import OrderedCollections
 
-    extension KosarajuStronglyConnectedComponentsAlgorithm {
+    extension Kosaraju {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -43,12 +43,12 @@
         }
     }
 
-    /// One run of ``KosarajuStronglyConnectedComponentsAlgorithm`` over a graph.
+    /// One run of ``Kosaraju`` over a graph.
     @usableFromInline
     struct KosarajuRun<Graph: BidirectionalGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Vertex = KosarajuStronglyConnectedComponentsAlgorithm<Graph>.Vertex
-        @usableFromInline typealias Edge = KosarajuStronglyConnectedComponentsAlgorithm<Graph>.Edge
-        @usableFromInline typealias Event = KosarajuStronglyConnectedComponentsAlgorithm<Graph>.Event
+        @usableFromInline typealias Vertex = Kosaraju<Graph>.Vertex
+        @usableFromInline typealias Edge = Kosaraju<Graph>.Edge
+        @usableFromInline typealias Event = Kosaraju<Graph>.Event
 
         /// The graph to find strongly connected components in.
         @usableFromInline
@@ -112,7 +112,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension KosarajuStronglyConnectedComponentsAlgorithm.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension Kosaraju.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

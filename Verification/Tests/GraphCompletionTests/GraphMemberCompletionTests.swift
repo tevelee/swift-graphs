@@ -161,7 +161,7 @@ struct GraphMemberCompletionTests {
             makeVertexCollection(factory: () -> Collection) → Collection
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
             makeVertexPropertyMap() → DictionaryPropertyMap<Int, VertexPropertyValues>
-            maximalCliques() → AlgorithmResults<[Int], BronKerboschCliqueDetectionAlgorithm<WeightedGraph<Int, UInt>>.Event>
+            maximalCliques() → AlgorithmResults<[Int], BronKerboschCliqueDetection<WeightedGraph<Int, UInt>>.Event>
             maximalCliques(using: MaximalCliqueSequenceAlgorithm) → AlgorithmResults<[Hashable], MaximalCliqueSequenceAlgorithm.Event>
             maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaxFlowAlgorithm) → AdditiveArithmetic & Comparable
             maximumFlow(from: Hashable, to: Hashable, using: MaxFlowAlgorithm) → MaxFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
@@ -256,7 +256,7 @@ struct GraphMemberCompletionTests {
             snapshot(reachableFrom: Sequence) → IncidenceSnapshot<Int, KeyedEdge<Int>>
             source(of: KeyedEdge<Int>) → Int?
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
-            strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponentsAlgorithm<WeightedGraph<Int, UInt>>.Event>
+            strongComponentSequence() → AlgorithmResults<[Int], Tarjan<WeightedGraph<Int, UInt>>.Event>
             strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
             stronglyConnectedComponents(using: StronglyConnectedComponentsAlgorithm) → StronglyConnectedComponentsResult<Hashable>
@@ -286,7 +286,7 @@ struct GraphMemberCompletionTests {
             vertexIndex() → DescriptorIndex<Int>
             vertexMap(read: (Int) -> Value) → ComputedPropertyMap<Int, Value>
             vertices() → OrderedSet<Int>
-            weakComponentSequence() → AlgorithmResults<[Int], DFSConnectedComponentsAlgorithm<WeightedGraph<Int, UInt>>.Event>
+            weakComponentSequence() → AlgorithmResults<[Int], DFSConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : OrderedSet<Int>]
             weakNeighbors(of: Int) → OrderedSet<Int>
             withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>

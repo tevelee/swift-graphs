@@ -11,7 +11,7 @@
     /// a closeness of 0.0.
     ///
     /// - Complexity: O(V × (V + E)) for unweighted graphs
-    public struct ClosenessCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct ClosenessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Creates a new closeness centrality algorithm.
         @inlinable
         public init() {}
@@ -26,7 +26,7 @@
         }
     }
 
-    extension ClosenessCentralityAlgorithm {
+    extension ClosenessCentrality {
         /// An event emitted while closeness centrality is computed.
         public enum Event {
             /// A source vertex is about to be examined.
@@ -53,10 +53,10 @@
         }
     }
 
-    /// One run of ``ClosenessCentralityAlgorithm`` over a graph.
+    /// One run of ``ClosenessCentrality`` over a graph.
     @usableFromInline
     struct ClosenessCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Event = ClosenessCentralityAlgorithm<Graph>.Event
+        @usableFromInline typealias Event = ClosenessCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -100,7 +100,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension ClosenessCentralityAlgorithm.Event: VertexExaminedEvent {
+    extension ClosenessCentrality.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

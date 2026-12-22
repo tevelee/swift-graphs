@@ -357,7 +357,7 @@
             check("SPFA", .spfa(weight: weight))
             let bound = spec.arcs.map(\.weight).max() ?? 0
             check("Dial", .dial(maximumEdgeWeight: bound, weight: built.capacity))
-            check("Floyd–Warshall", FloydWarshallAllPairs(weight: weight))
+            check("Floyd–Warshall", FloydWarshall(weight: weight))
             check("Johnson", Johnson(weight: weight))
             check("contraction hierarchy", ContractionHierarchyAlgorithm(weight: .nonnegative(weight)))
             check("Yen", Yen(weight: .nonnegative(weight)))

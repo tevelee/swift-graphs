@@ -5,7 +5,7 @@
     /// Each component includes vertices joined by edges in either direction.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct DFSConnectedComponentsAlgorithm<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
+    public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new DFS connected components algorithm.
         @inlinable
@@ -27,7 +27,7 @@
         /// - Returns: A new DFS connected components algorithm
         @inlinable
         public static func dfs<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == DFSConnectedComponentsAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == DFSConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

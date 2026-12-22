@@ -12,7 +12,7 @@
     /// an eigenvector centrality of 0.
     ///
     /// - Complexity: O(k × (V + E)) where k is the number of iterations until convergence
-    public struct EigenvectorCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: CentralityAlgorithm
+    public struct EigenvectorCentrality<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: CentralityAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// The maximum number of iterations.
         ///
@@ -63,7 +63,7 @@
         }
     }
 
-    extension EigenvectorCentralityAlgorithm {
+    extension EigenvectorCentrality {
         /// A completed power-iteration step.
         public struct IterationSnapshot {
             /// The zero-based iteration index.
@@ -117,11 +117,11 @@
         }
     }
 
-    /// One run of ``EigenvectorCentralityAlgorithm`` over a graph.
+    /// One run of ``EigenvectorCentrality`` over a graph.
     @usableFromInline
     struct EigenvectorCentralityRun<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias IterationSnapshot = EigenvectorCentralityAlgorithm<Graph>.IterationSnapshot
-        @usableFromInline typealias Event = EigenvectorCentralityAlgorithm<Graph>.Event
+        @usableFromInline typealias IterationSnapshot = EigenvectorCentrality<Graph>.IterationSnapshot
+        @usableFromInline typealias Event = EigenvectorCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph

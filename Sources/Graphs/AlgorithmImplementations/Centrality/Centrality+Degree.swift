@@ -10,7 +10,7 @@
         @inlinable
         public static func degree<Graph: IncidenceGraph & VertexListGraph>(
             normalized: Bool = true
-        ) -> Self where Self == DegreeCentralityAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == DegreeCentrality<Graph>, Graph.VertexDescriptor: Hashable {
             .init(normalized: normalized)
         }
     }

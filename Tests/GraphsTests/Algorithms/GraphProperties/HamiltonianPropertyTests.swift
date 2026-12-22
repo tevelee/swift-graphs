@@ -10,13 +10,13 @@ struct HamiltonianPropertyTests {
 
     @Test func diracEmptyGraph() {
         let graph = AdjacencyList()
-        #expect(!graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     @Test func diracSingleVertex() {
         var graph = AdjacencyList()
         graph.addVertex { $0.label = "A" }
-        #expect(!graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     @Test func diracTwoVertices() {
@@ -24,7 +24,7 @@ struct HamiltonianPropertyTests {
         let a = graph.addVertex { $0.label = "A" }
         let b = graph.addVertex { $0.label = "B" }
         graph.addEdge(from: a, to: b)
-        #expect(!graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     @Test func diracCompleteGraph() {
@@ -40,7 +40,7 @@ struct HamiltonianPropertyTests {
             graph.addEdge(from: v, to: u)
         }
 
-        #expect(graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     @Test func diracSatisfiesCondition() {
@@ -57,7 +57,7 @@ struct HamiltonianPropertyTests {
             graph.addEdge(from: v, to: u)
         }
 
-        #expect(graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     @Test func diracDoesNotSatisfyCondition() {
@@ -72,20 +72,20 @@ struct HamiltonianPropertyTests {
         graph.addEdge(from: b, to: c)
         graph.addEdge(from: c, to: d)
 
-        #expect(!graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     // MARK: - Core Behavior (Ore Theorem)
 
     @Test func oreEmptyGraph() {
         let graph = AdjacencyList()
-        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     @Test func oreSingleVertex() {
         var graph = AdjacencyList()
         graph.addVertex { $0.label = "A" }
-        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     @Test func oreTwoVertices() {
@@ -93,7 +93,7 @@ struct HamiltonianPropertyTests {
         let a = graph.addVertex { $0.label = "A" }
         let b = graph.addVertex { $0.label = "B" }
         graph.addEdge(from: a, to: b)
-        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     @Test func oreCompleteGraph() {
@@ -109,7 +109,7 @@ struct HamiltonianPropertyTests {
             graph.addEdge(from: v, to: u)
         }
 
-        #expect(graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     @Test func oreSatisfiesCondition() {
@@ -126,7 +126,7 @@ struct HamiltonianPropertyTests {
             graph.addEdge(from: v, to: u)
         }
 
-        #expect(graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     @Test func oreDoesNotSatisfyCondition() {
@@ -143,7 +143,7 @@ struct HamiltonianPropertyTests {
         graph.addEdge(from: b, to: c)
         graph.addEdge(from: c, to: d)
 
-        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     @Test func oreWithIsolatedVertices() {
@@ -157,7 +157,7 @@ struct HamiltonianPropertyTests {
         // A-C: degree sum = 1 + 0 = 1 < 4 ✗
         graph.addEdge(from: a, to: b)
 
-        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     // MARK: - Distinct Neighbors and Arc Direction
@@ -165,13 +165,13 @@ struct HamiltonianPropertyTests {
     /// The path 1–0–2 stored in both directions. Vertex 1 has one neighbor, fewer than 3/2.
     @Test func diracCountsEachNeighborOnce() {
         let path = undirectedGraph(vertexCount: 3, edges: [(1, 0), (0, 2)])
-        #expect(!path.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!path.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
     }
 
     /// The disjoint edges 0–3 and 1–2 stored in both directions. Non-adjacent vertices have 1 + 1 < 4 neighbors.
     @Test func oreCountsEachNeighborOnce() {
         let edges = undirectedGraph(vertexCount: 4, edges: [(0, 3), (1, 2)])
-        #expect(!edges.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!edges.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     /// The path 0–1–2 with every edge stored twice in each direction and a loop at every vertex.
@@ -180,15 +180,15 @@ struct HamiltonianPropertyTests {
         for vertex in Array(graph.vertices()) {
             graph.addEdge(from: vertex, to: vertex)
         }
-        #expect(!graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
-        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     /// One arc per pair of K4, always from the earlier vertex to the later one: an acyclic tournament.
     @Test func degreeChecksFollowArcDirection() {
         let tournament = transitiveTournament()
-        #expect(!tournament.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
-        #expect(!tournament.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+        #expect(!tournament.satisfiesDirac(using: DiracProperty<AdjacencyList>()))
+        #expect(!tournament.satisfiesOre(using: OreProperty<AdjacencyList>()))
     }
 
     // MARK: - Core Behavior (Hybrid)
@@ -237,8 +237,8 @@ struct HamiltonianPropertyTests {
             graph.addEdge(from: b, to: c)
 
             // Debug: Check what the individual algorithms return
-            let dirac = StandardDiracPropertyAlgorithm<TestGraph>()
-            let ore = StandardOrePropertyAlgorithm<TestGraph>()
+            let dirac = DiracProperty<TestGraph>()
+            let ore = OreProperty<TestGraph>()
 
             let satisfiesDirac = graph.satisfiesDirac(using: dirac)
             let satisfiesOre = graph.satisfiesOre(using: ore)
@@ -290,8 +290,8 @@ struct HamiltonianPropertyTests {
         graph.addEdge(from: a, to: b)
 
         var observationCalls: [String] = []
-        typealias Cases = StandardDiracPropertyAlgorithm<TestGraph>.EventCases
-        let observed = StandardDiracPropertyAlgorithm<TestGraph>()
+        typealias Cases = DiracProperty<TestGraph>.EventCases
+        let observed = DiracProperty<TestGraph>()
             .observing(Cases.insufficientVertexCount) { count in
                 observationCalls.append("insufficientVertexCount(\(count))")
             }
@@ -317,8 +317,8 @@ struct HamiltonianPropertyTests {
         graph.addEdge(from: a, to: b)
 
         var observationCalls: [String] = []
-        typealias Cases = StandardOrePropertyAlgorithm<TestGraph>.EventCases
-        let observed = StandardOrePropertyAlgorithm<TestGraph>()
+        typealias Cases = OreProperty<TestGraph>.EventCases
+        let observed = OreProperty<TestGraph>()
             .observing(Cases.insufficientVertexCount) { count in
                 observationCalls.append("insufficientVertexCount(\(count))")
             }
@@ -361,8 +361,8 @@ struct HamiltonianPropertyTests {
         var checkMinDegree2 = 0
         var checkVtxDegree2 = 0
 
-        typealias Cases = StandardDiracPropertyAlgorithm<TestGraph>.EventCases
-        let observed = StandardDiracPropertyAlgorithm<TestGraph>()
+        typealias Cases = DiracProperty<TestGraph>.EventCases
+        let observed = DiracProperty<TestGraph>()
             .observing(Cases.minimumDegreeComputed) { _ in checkMinDegree += 1 }
             .observing(Cases.vertexDegreeChecked) { _ in checkVtxDegree += 1 }
             .observing(Cases.minimumDegreeComputed) { _ in checkMinDegree2 += 1 }
@@ -394,8 +394,8 @@ struct HamiltonianPropertyTests {
         var checkCount2 = 0
         var checkDegSum2 = 0
 
-        typealias Cases = StandardOrePropertyAlgorithm<TestGraph>.EventCases
-        let observed = StandardOrePropertyAlgorithm<TestGraph>()
+        typealias Cases = OreProperty<TestGraph>.EventCases
+        let observed = OreProperty<TestGraph>()
             .observing(Cases.vertexPairChecked) { _ in checkCount += 1 }
             .observing(Cases.degreeSumChecked) { _ in checkDegSum += 1 }
             .observing(Cases.vertexPairChecked) { _ in checkCount2 += 1 }

@@ -364,8 +364,8 @@
             var back1 = 0
             var back2 = 0
 
-            typealias Cases = BronKerboschCliqueDetectionAlgorithm<AdjacencyList>.EventCases
-            let algorithm = BronKerboschCliqueDetectionAlgorithm<AdjacencyList>()
+            typealias Cases = BronKerboschCliqueDetection<AdjacencyList>.EventCases
+            let algorithm = BronKerboschCliqueDetection<AdjacencyList>()
                 .observing(Cases.cliqueExplorationStarted) { _ in explore1 += 1 }
                 .observing(Cases.cliqueFound) { _ in found1 += 1 }
                 .observing(Cases.pivotChosen) { _ in pivot1 += 1 }

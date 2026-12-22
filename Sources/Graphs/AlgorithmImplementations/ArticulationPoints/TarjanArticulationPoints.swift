@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension TarjanArticulationPointsAlgorithm {
+    extension TarjanArticulationPoints {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -55,12 +55,12 @@
         }
     }
 
-    /// One run of ``TarjanArticulationPointsAlgorithm`` over a graph.
+    /// One run of ``TarjanArticulationPoints`` over a graph.
     @usableFromInline
     struct TarjanArticulationPointsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
-        @usableFromInline typealias Vertex = TarjanArticulationPointsAlgorithm<Graph>.Vertex
-        @usableFromInline typealias Edge = TarjanArticulationPointsAlgorithm<Graph>.Edge
-        @usableFromInline typealias Event = TarjanArticulationPointsAlgorithm<Graph>.Event
+        @usableFromInline typealias Vertex = TarjanArticulationPoints<Graph>.Vertex
+        @usableFromInline typealias Edge = TarjanArticulationPoints<Graph>.Edge
+        @usableFromInline typealias Event = TarjanArticulationPoints<Graph>.Event
 
         /// Low-link state for one active DFS vertex. The forest owns the row iterators.
         @usableFromInline
@@ -241,7 +241,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension TarjanArticulationPointsAlgorithm.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension TarjanArticulationPoints.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

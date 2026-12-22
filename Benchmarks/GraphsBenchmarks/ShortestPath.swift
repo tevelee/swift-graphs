@@ -127,7 +127,7 @@ func registerShortestPathBenchmarks() {
         let source = vertices[0]
         let target = vertices[vertices.count - 1]
         let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
-        let algorithm: BidirectionalDijkstraShortestPath<BenchGraph, Nonnegative<Double>> = .bidirectionalDijkstra(weight: .nonnegative(weight))
+        let algorithm: BidirectionalDijkstra<BenchGraph, Nonnegative<Double>> = .bidirectionalDijkstra(weight: .nonnegative(weight))
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             let path = graph.shortestPath(from: source, to: target, using: algorithm)

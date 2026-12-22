@@ -37,7 +37,7 @@
                 let input = Input(stop: stop)
                 let result = try? input.withTaskCancellation { graph in
                     input.record("before")
-                    let search = BronKerboschCliqueDetectionAlgorithm<CancellableGraphView<Input>>()
+                    let search = BronKerboschCliqueDetection<CancellableGraphView<Input>>()
                     let configured = reciprocal ? search.requiringReciprocalEdges() : search
                     let result = graph.findCliques(
                         using: configured.observing { event in
@@ -78,7 +78,7 @@
             await Task {
                 let input = Input(stop: "found")
                 _ = try? input.withTaskCancellation { graph in
-                    let search = BronKerboschCliqueDetectionAlgorithm<CancellableGraphView<Input>>()
+                    let search = BronKerboschCliqueDetection<CancellableGraphView<Input>>()
                     let iterator = graph.maximalCliques(using: required ? search.containing(2) : search)
                         .observing { if case .cliqueFound = $0 { input.record("found") } }
                         .makeIterator()

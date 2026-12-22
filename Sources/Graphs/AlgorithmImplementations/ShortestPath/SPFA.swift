@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import DequeModule
 
-    extension SPFAShortestPath {
+    extension SPFA {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
         /// Details about a successful edge relaxation.
@@ -52,7 +52,7 @@
         }
     }
 
-    /// One run of ``SPFAShortestPath`` over a graph.
+    /// One run of ``SPFA`` over a graph.
     @usableFromInline
     struct SPFARun<
         Graph: IncidenceGraph & VertexListGraph,
@@ -61,10 +61,10 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        @usableFromInline typealias Vertex = SPFAShortestPath<Graph, Weight>.Vertex
-        @usableFromInline typealias Edge = SPFAShortestPath<Graph, Weight>.Edge
-        @usableFromInline typealias Relaxation = SPFAShortestPath<Graph, Weight>.Relaxation
-        @usableFromInline typealias Event = SPFAShortestPath<Graph, Weight>.Event
+        @usableFromInline typealias Vertex = SPFA<Graph, Weight>.Vertex
+        @usableFromInline typealias Edge = SPFA<Graph, Weight>.Edge
+        @usableFromInline typealias Relaxation = SPFA<Graph, Weight>.Relaxation
+        @usableFromInline typealias Event = SPFA<Graph, Weight>.Event
 
         /// A result from the SPFA algorithm.
         ///
@@ -222,7 +222,7 @@
 
     }
 
-    extension SPFAShortestPath.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension SPFA.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -239,7 +239,7 @@
 
         /// Returns successful edge-relaxation details carried by the event.
         @inlinable
-        public static func relaxation(from event: Self) -> SPFAShortestPath.Relaxation? {
+        public static func relaxation(from event: Self) -> SPFA.Relaxation? {
             guard case .edgeRelaxed(let relaxation) = event else { return nil }
             return relaxation
         }

@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension BacktrackingDijkstraAllShortestPathsAlgorithm {
+    extension BacktrackingDijkstra {
 
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -69,7 +69,7 @@
         }
     }
 
-    /// One run of ``BacktrackingDijkstraAllShortestPathsAlgorithm`` over a graph.
+    /// One run of ``BacktrackingDijkstra`` over a graph.
     @usableFromInline
     struct BacktrackingDijkstraRun<
         Graph: IncidenceGraph,
@@ -78,11 +78,11 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        @usableFromInline typealias Vertex = BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>.Vertex
-        @usableFromInline typealias Edge = BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>.Edge
-        @usableFromInline typealias FoundPath = BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>.FoundPath
-        @usableFromInline typealias Event = BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>.Event
-        @usableFromInline typealias Weight = BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>.Weight
+        @usableFromInline typealias Vertex = BacktrackingDijkstra<Graph, EdgeWeight>.Vertex
+        @usableFromInline typealias Edge = BacktrackingDijkstra<Graph, EdgeWeight>.Edge
+        @usableFromInline typealias FoundPath = BacktrackingDijkstra<Graph, EdgeWeight>.FoundPath
+        @usableFromInline typealias Event = BacktrackingDijkstra<Graph, EdgeWeight>.Event
+        @usableFromInline typealias Weight = BacktrackingDijkstra<Graph, EdgeWeight>.Weight
 
         /// The result of finding all shortest paths.
         @usableFromInline struct Result {
@@ -277,7 +277,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension BacktrackingDijkstraAllShortestPathsAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension BacktrackingDijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

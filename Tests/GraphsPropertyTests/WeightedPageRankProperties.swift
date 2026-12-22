@@ -29,7 +29,7 @@
                 }
 
                 var snapshots: [[Int: Double]] = []
-                let strategy = PageRankCentralityAlgorithm<InlineGraph<Int, SimpleEdge<Int>>>(dampingFactor: 0.75, maxIterations: 4, tolerance: 0)
+                let strategy = PageRankCentrality<InlineGraph<Int, SimpleEdge<Int>>>(dampingFactor: 0.75, maxIterations: 4, tolerance: 0)
                     .weighted(by: .edge { strengths[3 * $0.source + $0.destination] })
                     .personalized(by: weights)
                     .observing { event in

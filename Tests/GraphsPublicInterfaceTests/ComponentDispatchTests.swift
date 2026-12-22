@@ -15,7 +15,7 @@
             var graph = AdjacencyList()
             graph.addVertex()
             var handlers: [Int] = []
-            let strategy = DFSConnectedComponentsAlgorithm<AdjacencyList>()
+            let strategy = DFSConnectedComponents<AdjacencyList>()
                 .observing(.vertexDiscovered) { _ in handlers.append(1) }
                 .observing(.vertexDiscovered) { _ in handlers.append(2) }
             _ = strategy.connectedComponents(
@@ -29,7 +29,7 @@
 
         private func check<G: BidirectionalGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
             var visits = 0
-            let dfs = DFSConnectedComponentsAlgorithm<G>.dfs().observing(.vertexDiscovered) { _ in visits += 1 }
+            let dfs = DFSConnectedComponents<G>.dfs().observing(.vertexDiscovered) { _ in visits += 1 }
             #expect(graph.connectedComponents(using: dfs).componentCount == 1)
             #expect(visits == 2)
             #expect(graph.connectedComponents(using: .dfs()).componentCount == 1)

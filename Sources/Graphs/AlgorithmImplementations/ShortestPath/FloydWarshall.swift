@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import OrderedCollections
 
-    extension FloydWarshallAllPairs {
+    extension FloydWarshall {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -64,7 +64,7 @@
         }
     }
 
-    /// One run of ``FloydWarshallAllPairs`` over a graph.
+    /// One run of ``FloydWarshall`` over a graph.
     @usableFromInline
     struct FloydWarshallRun<
         Graph: IncidenceGraph & VertexListGraph,
@@ -73,10 +73,10 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        @usableFromInline typealias Vertex = FloydWarshallAllPairs<Graph, Weight>.Vertex
-        @usableFromInline typealias Edge = FloydWarshallAllPairs<Graph, Weight>.Edge
-        @usableFromInline typealias DistanceUpdate = FloydWarshallAllPairs<Graph, Weight>.DistanceUpdate
-        @usableFromInline typealias Event = FloydWarshallAllPairs<Graph, Weight>.Event
+        @usableFromInline typealias Vertex = FloydWarshall<Graph, Weight>.Vertex
+        @usableFromInline typealias Edge = FloydWarshall<Graph, Weight>.Edge
+        @usableFromInline typealias DistanceUpdate = FloydWarshall<Graph, Weight>.DistanceUpdate
+        @usableFromInline typealias Event = FloydWarshall<Graph, Weight>.Event
 
         @usableFromInline
         let graph: Graph
@@ -273,7 +273,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension FloydWarshallAllPairs.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension FloydWarshall.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

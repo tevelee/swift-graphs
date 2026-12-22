@@ -140,24 +140,19 @@ _ = tree.reversed().vertices()
     'needsRoot(tree.filterVertices { $0 != 0 })' \
     'needsRoot(tree.reversed())'
 
-# Each strategy owns its events. The former name of a second type stays as a deprecated alias of the strategy.
+# One type names an algorithm: it is the strategy and owns the events. A run over a graph is internal.
 if [[ ${CHECK_CORE_TRAITS:-0} == 0 ]]; then
     check_client '
 import Graphs
-let network = WeightedGraph<Int, Int> { (0, 1, 1) }
+typealias Network = WeightedGraph<Int, Int>
+let network = Network { (0, 1, 1) }
 ' '
-_ = network.stronglyConnectedComponents(using: .kosaraju())
+let strategy = Kosaraju<Network>()
+_ = network.stronglyConnectedComponents(using: strategy.observing(Kosaraju<Network>.EventCases.componentFinished) { _ in })
 ' \
         '_ = Kosaraju(on: network)' \
-        '_ = KosarajuRun(on: network)'
-    swiftc -typecheck "${flags[@]}" - >"$work/alias" 2>&1 <<< '
-import Graphs
-typealias Network = WeightedGraph<Int, Int>
-func name(_ event: Kosaraju<Network>.Event) -> KosarajuStronglyConnectedComponentsAlgorithm<Network>.Event { event }'
-    if [[ $(<"$work/alias") != *"'Kosaraju' is deprecated: renamed to 'KosarajuStronglyConnectedComponentsAlgorithm'"* ]]; then
-        echo "Missing the deprecated alias of Kosaraju" >&2
-        failed=1
-    fi
+        '_ = KosarajuRun(on: network)' \
+        '_ = KosarajuStronglyConnectedComponentsAlgorithm<Network>()'
 fi
 
 # A binary forest can have several roots. A general tree lacks child positions.

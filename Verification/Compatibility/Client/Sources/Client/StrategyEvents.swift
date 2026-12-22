@@ -1,6 +1,6 @@
 import Graphs
 
-/// Clients written for a release with separate event types name them here. Each name must still match its strategy.
+/// An observer can name an algorithm's events before and after its strategy took over that name.
 func strategyEvents() {
     typealias Roads = WeightedGraph<Int, UInt>
     let roads = Roads {
@@ -10,53 +10,55 @@ func strategyEvents() {
         (2, 0, 1)
     }
 
-    func check<S: AlgorithmObserving, Value>(
-        _ selector: AlgorithmEventCase<S.Event, Value>,
-        of strategy: S,
-        run: (ObservedAlgorithm<S>) -> Void
-    ) {
+    func check(_ query: (_ matched: @escaping () -> Void) -> Void) {
         var matches = 0
-        run(strategy.observing(selector) { _ in matches += 1 })
+        query { matches += 1 }
         precondition(matches > 0)
     }
 
-    check(DiracProperty<Roads>.EventCases.minimumDegreeComputed, of: .init()) { (strategy: ObservedAlgorithm<StandardDiracPropertyAlgorithm<Roads>>) in
-        _ = roads.satisfiesDirac(using: strategy)
+    check { matched in
+        _ = roads.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
     }
-    check(OreProperty<Roads>.EventCases.vertexPairChecked, of: .init()) { (strategy: ObservedAlgorithm<StandardOrePropertyAlgorithm<Roads>>) in
-        _ = roads.satisfiesOre(using: strategy)
+    check { matched in
+        _ = roads.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
     }
 
     #if !CORE
-        check(DFSConnectedComponents<Roads>.EventCases.componentFinished, of: DFSConnectedComponentsAlgorithm()) {
-            _ = roads.connectedComponents(using: $0)
+        check { matched in
+            _ = roads.connectedComponents(using: .dfs().observing(DFSConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }
-        check(UnionFindConnectedComponents<Roads>.EventCases.componentFinished, of: UnionFindConnectedComponentsAlgorithm()) {
-            _ = roads.connectedComponents(using: $0)
+        check { matched in
+            let selector = UnionFindConnectedComponents<Roads>.EventCases.componentFinished
+            _ = roads.connectedComponents(using: .unionFind().observing(selector) { _ in matched() })
         }
-        check(Tarjan<Roads>.EventCases.componentFinished, of: TarjanStronglyConnectedComponentsAlgorithm()) {
-            _ = roads.stronglyConnectedComponents(using: $0)
+        check { matched in
+            _ = roads.stronglyConnectedComponents(using: .tarjan().observing(Tarjan<Roads>.EventCases.componentFinished) { _ in matched() })
         }
-        check(Kosaraju<Roads>.EventCases.componentFinished, of: KosarajuStronglyConnectedComponentsAlgorithm()) {
-            _ = roads.stronglyConnectedComponents(using: $0)
+        check { matched in
+            _ = roads.stronglyConnectedComponents(using: .kosaraju().observing(Kosaraju<Roads>.EventCases.componentFinished) { _ in matched() })
         }
-        check(TarjanArticulationPoints<Roads>.EventCases.vertexDiscovered, of: TarjanArticulationPointsAlgorithm()) {
-            _ = roads.articulationPoints(using: $0)
+        check { matched in
+            _ = roads.articulationPoints(using: .tarjan().observing(TarjanArticulationPoints<Roads>.EventCases.vertexDiscovered) { _ in matched() })
         }
-        check(BellmanFord<Roads, UInt>.EventCases.edgeRelaxed, of: BellmanFordShortestPath(weight: .value)) {
-            _ = roads.shortestPath(from: 0, to: 2, using: $0)
+        check { matched in
+            let selector = BellmanFord<Roads, UInt>.EventCases.edgeRelaxed
+            _ = roads.shortestPath(from: 0, to: 2, using: .bellmanFord(weight: .value).observing(selector) { _ in matched() })
         }
-        check(SPFA<Roads, UInt>.EventCases.edgeRelaxed, of: SPFAShortestPath(weight: .value)) {
-            _ = roads.shortestPath(from: 0, to: 2, using: $0)
+        check { matched in
+            let selector = SPFA<Roads, UInt>.EventCases.edgeRelaxed
+            _ = roads.shortestPath(from: 0, to: 2, using: .spfa(weight: .value).observing(selector) { _ in matched() })
         }
-        check(BidirectionalDijkstra<Roads, UInt>.EventCases.meetingFound, of: BidirectionalDijkstraShortestPath(weight: .value)) {
-            _ = roads.shortestPath(from: 0, to: 2, using: $0)
+        check { matched in
+            let selector = BidirectionalDijkstra<Roads, UInt>.EventCases.meetingFound
+            _ = roads.shortestPath(from: 0, to: 2, using: .bidirectionalDijkstra(weight: .value).observing(selector) { _ in matched() })
         }
-        check(BacktrackingDijkstra<Roads, UInt>.EventCases.vertexExamined, of: BacktrackingDijkstraAllShortestPathsAlgorithm(weight: .value)) {
-            _ = roads.allShortestPaths(from: 0, to: 2, using: $0)
+        check { matched in
+            let selector = BacktrackingDijkstra<Roads, UInt>.EventCases.vertexExamined
+            _ = roads.allShortestPaths(from: 0, to: 2, using: .backtrackingDijkstra(weight: .value).observing(selector) { _ in matched() })
         }
-        check(FloydWarshall<Roads, UInt>.EventCases.vertexExamined, of: FloydWarshallAllPairs(weight: .value)) {
-            _ = roads.shortestPathsForAllPairs(using: $0)
+        check { matched in
+            let selector = FloydWarshall<Roads, UInt>.EventCases.vertexExamined
+            _ = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: .value).observing(selector) { _ in matched() })
         }
 
         // A handler can also spell out the event and its payload.
@@ -69,16 +71,26 @@ func strategyEvents() {
     #endif
 
     #if FULL
-        check(DegreeCentrality<Roads>.EventCases.degreeComputed, of: DegreeCentralityAlgorithm()) { _ = roads.centrality(using: $0) }
-        check(ClosenessCentrality<Roads>.EventCases.vertexExamined, of: ClosenessCentralityAlgorithm()) { _ = roads.centrality(using: $0) }
-        check(BetweennessCentrality<Roads>.EventCases.vertexExamined, of: BetweennessCentralityAlgorithm()) { _ = roads.centrality(using: $0) }
-        check(EigenvectorCentrality<Roads>.EventCases.iterationFinished, of: EigenvectorCentralityAlgorithm()) { _ = roads.centrality(using: $0) }
-        check(PageRankCentrality<Roads>.EventCases.iterationFinished, of: PageRankCentralityAlgorithm()) { _ = roads.centrality(using: $0) }
-        check(LouvainCommunityDetection<Roads>.EventCases.vertexMoved, of: LouvainCommunityDetectionAlgorithm()) {
-            _ = roads.detectCommunities(using: $0)
+        check { matched in
+            _ = roads.centrality(using: .degree().observing(DegreeCentrality<Roads>.EventCases.degreeComputed) { _ in matched() })
         }
-        check(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound, of: BronKerboschCliqueDetectionAlgorithm()) {
-            _ = roads.findCliques(using: $0)
+        check { matched in
+            _ = roads.centrality(using: .closeness().observing(ClosenessCentrality<Roads>.EventCases.vertexExamined) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.centrality(using: .betweenness().observing(BetweennessCentrality<Roads>.EventCases.vertexExamined) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.centrality(using: .eigenvector().observing(EigenvectorCentrality<Roads>.EventCases.iterationFinished) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.centrality(using: .pageRank().observing(PageRankCentrality<Roads>.EventCases.iterationFinished) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.detectCommunities(using: .louvain().observing(LouvainCommunityDetection<Roads>.EventCases.vertexMoved) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
     #endif
     print("Verified \(#function)")

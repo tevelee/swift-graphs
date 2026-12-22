@@ -2066,7 +2066,7 @@ let centrality = graph.centrality(using: .pageRank(dampingFactor: 0.85))
 To compare readership across audiences, keep the same damping factor and convergence tolerance and supply a different personalization map for each run. The personalized query throws if the weights are invalid.
 
 ```swift
-let rank = PageRankCentralityAlgorithm<AdjacencyList>(dampingFactor: 0.9).converging(to: 1e-8)
+let rank = PageRankCentrality<AdjacencyList>(dampingFactor: 0.9).converging(to: 1e-8)
 let global = articles.centrality(using: rank)
 let local = try articles.centrality(using: rank.personalized(by: readership))
 ```
@@ -2108,7 +2108,7 @@ let bridges = roads.centrality(
 
 Each source needs a complete search. Use positive costs so that distance strictly increases along every predecessor edge. If a search is interrupted or an optimal predecessor has equal or greater distance, the whole query returns empty `values`. Parallel edges count as distinct routes. The algorithm sorts reachable vertices by distance, counts routes, then accumulates dependencies in reverse order without enumerating paths. Observers receive the inner search events. Use `.betweenness(using: search, normalized: false, isDirected: false)` for raw unordered pairs on a graph storing both directions.
 
-Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. For raw scores on an undirected graph, `BetweennessCentralityAlgorithm(normalized: false, isDirected: false)` halves the total to count each pair once.
+Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. For raw scores on an undirected graph, `BetweennessCentrality(normalized: false, isDirected: false)` halves the total to count each pair once.
 
 **Characteristics:**
 - **Time Complexity:** O(V × (V + E)) by default. A supplied search adds O(V log V + E) processing per source to its own search cost.

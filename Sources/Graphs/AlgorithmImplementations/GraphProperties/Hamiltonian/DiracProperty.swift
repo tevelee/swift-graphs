@@ -1,4 +1,4 @@
-extension StandardDiracPropertyAlgorithm {
+extension DiracProperty {
     /// An event emitted while checking Dirac's condition.
     public enum Event {
         /// The graph has too few vertices for the theorem.

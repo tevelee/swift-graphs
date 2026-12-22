@@ -11,7 +11,7 @@
     /// by accumulating dependencies during a single BFS pass from each source vertex.
     ///
     /// - Complexity: O(V × (V + E)) time and O(V + E) auxiliary space.
-    public struct BetweennessCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct BetweennessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Whether to normalize the centrality values.
         ///
         /// When normalized, values are scaled to the range [0, 1]:
@@ -91,7 +91,7 @@
         }
     }
 
-    extension BetweennessCentralityAlgorithm {
+    extension BetweennessCentrality {
         /// An event emitted while betweenness centrality is computed.
         public enum Event {
             /// A source vertex is about to be examined.
@@ -118,10 +118,10 @@
         }
     }
 
-    /// One run of ``BetweennessCentralityAlgorithm`` over a graph.
+    /// One run of ``BetweennessCentrality`` over a graph.
     @usableFromInline
     struct BetweennessCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Event = BetweennessCentralityAlgorithm<Graph>.Event
+        @usableFromInline typealias Event = BetweennessCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -236,7 +236,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension BetweennessCentralityAlgorithm.Event: VertexExaminedEvent {
+    extension BetweennessCentrality.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

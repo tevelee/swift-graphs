@@ -7,7 +7,7 @@
         @inlinable
         public static func floydWarshall<Graph: IncidenceGraph & VertexListGraph, Weight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == FloydWarshallAllPairs<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == FloydWarshall<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -15,7 +15,7 @@
         @_disfavoredOverload
         @inlinable
         public static func floydWarshall<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == FloydWarshallAllPairs<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {
+        where Self == FloydWarshall<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {
             .init(weight: .value)
         }
     }
@@ -31,7 +31,7 @@
     ///
     /// - Complexity: O(E + V³) time and O(V²) space. Each recomputed row adds
     ///   O(VA) time for A distinct ordered endpoint pairs.
-    public struct FloydWarshallAllPairs<
+    public struct FloydWarshall<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >: ShortestPathsForAllPairsAlgorithm, ShortestPathAlgorithm
@@ -65,5 +65,5 @@
         }
     }
 
-    extension FloydWarshallAllPairs: AlgorithmObserving {}
+    extension FloydWarshall: AlgorithmObserving {}
 #endif

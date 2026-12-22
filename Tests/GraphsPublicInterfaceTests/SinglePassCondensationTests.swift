@@ -125,7 +125,7 @@
         @Test func tarjanKeepsEventsAndParallelEdges() throws {
             let graph = Input()
             var events: [String] = []
-            let algorithm = TarjanStronglyConnectedComponentsAlgorithm<Input>().observing { events.append(String(describing: $0)) }
+            let algorithm = Tarjan<Input>().observing { events.append(String(describing: $0)) }
             let groups = Input().stronglyConnectedComponents(using: algorithm).components
             let expected = events
             events.removeAll()
@@ -137,7 +137,7 @@
         @Test func kosarajuKeepsBothPassesAndParallelEdges() throws {
             let graph = Input()
             var events: [String] = []
-            let algorithm = KosarajuStronglyConnectedComponentsAlgorithm<Input>().observing { events.append(String(describing: $0)) }
+            let algorithm = Kosaraju<Input>().observing { events.append(String(describing: $0)) }
             let groups = Input().stronglyConnectedComponents(using: algorithm).components
             let expected = events
             events.removeAll()

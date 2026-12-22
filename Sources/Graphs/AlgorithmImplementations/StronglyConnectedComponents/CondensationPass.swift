@@ -80,7 +80,7 @@
         }
     }
 
-    extension TarjanStronglyConnectedComponentsAlgorithm: Condensing {
+    extension Tarjan: Condensing {
         fileprivate func collapse(
             _ graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -89,7 +89,7 @@
         }
     }
 
-    extension KosarajuStronglyConnectedComponentsAlgorithm: Condensing {
+    extension Kosaraju: Condensing {
         fileprivate func collapse(
             _ graph: Graph,
             observation: AlgorithmObservation<Event>?

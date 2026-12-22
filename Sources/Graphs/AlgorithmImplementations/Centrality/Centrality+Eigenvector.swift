@@ -13,7 +13,7 @@
         public static func eigenvector<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>(
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
-        ) -> Self where Self == EigenvectorCentralityAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == EigenvectorCentrality<Graph>, Graph.VertexDescriptor: Hashable {
             .init(maxIterations: maxIterations, tolerance: tolerance)
         }
     }

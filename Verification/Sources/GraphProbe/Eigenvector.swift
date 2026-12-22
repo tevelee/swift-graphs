@@ -35,11 +35,11 @@ extension Fixture {
         func trace<G: BidirectionalGraph & VertexListGraph>(_ graph: G) -> [[Double?]]
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
             var steps: [[Double?]] = []
-            var algorithm = EigenvectorCentralityAlgorithm<G>(maxIterations: 4, tolerance: 0)
+            var algorithm = EigenvectorCentrality<G>(maxIterations: 4, tolerance: 0)
             if strategy == "weighted" {
                 algorithm = algorithm.weighted(by: .edge { Double(input.edges[$0].weight) })
             }
-            let observed = algorithm.observing(EigenvectorCentralityAlgorithm<G>.EventCases.iterationFinished) { step in
+            let observed = algorithm.observing(EigenvectorCentrality<G>.EventCases.iterationFinished) { step in
                 steps.append((0 ..< input.count).map { step.values[$0] })
             }
             let result = graph.centrality(using: observed)

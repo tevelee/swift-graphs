@@ -3,9 +3,9 @@ extension OrePropertyAlgorithm {
     ///
     /// - Returns: A new standard Ore property algorithm
     @inlinable
-    public static func standard<Graph>() -> Self where Self == StandardOrePropertyAlgorithm<Graph> {
+    public static func standard<Graph>() -> Self where Self == OreProperty<Graph> {
         .init()
     }
 }
 
-extension StandardOrePropertyAlgorithm: OrePropertyAlgorithm {}
+extension OreProperty: OrePropertyAlgorithm {}

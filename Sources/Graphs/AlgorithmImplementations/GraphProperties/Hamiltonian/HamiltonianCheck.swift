@@ -5,8 +5,8 @@ protocol HamiltonianCheck: AlgorithmObserving {
     func check(_ input: HamiltonianInput<InputGraph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool
 }
 
-extension StandardDiracPropertyAlgorithm: HamiltonianCheck {}
-extension StandardOrePropertyAlgorithm: HamiltonianCheck {}
+extension DiracProperty: HamiltonianCheck {}
+extension OreProperty: HamiltonianCheck {}
 
 extension ObservedAlgorithm: HamiltonianCheck where Base: HamiltonianCheck {
     func check(_ input: HamiltonianInput<Base.InputGraph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
@@ -20,8 +20,8 @@ extension ObservedAlgorithm: HamiltonianCheck where Base: HamiltonianCheck {
         func checkStandardHamiltonianConditions(closed: Bool) -> Bool {
             let input = HamiltonianInput(self)
             return decideHamiltonian(
-                dirac: StandardDiracPropertyAlgorithm<Self>().check(input, closed: closed, observation: nil),
-                ore: StandardOrePropertyAlgorithm<Self>().check(input, closed: closed, observation: nil),
+                dirac: DiracProperty<Self>().check(input, closed: closed, observation: nil),
+                ore: OreProperty<Self>().check(input, closed: closed, observation: nil),
                 search: BacktrackingHamiltonian<Self>().search(for: closed ? .cycle : .path, from: nil, in: input, observation: nil) != nil
             )
         }

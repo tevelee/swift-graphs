@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     import OrderedCollections
 
-    extension BronKerboschCliqueDetectionAlgorithm {
+    extension BronKerboschCliqueDetection {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -55,13 +55,13 @@
         }
     }
 
-    /// One run of ``BronKerboschCliqueDetectionAlgorithm`` over a graph.
+    /// One run of ``BronKerboschCliqueDetection`` over a graph.
     @usableFromInline
     struct BronKerboschCliqueDetectionRun<Graph: IncidenceGraph & VertexListGraph>
     where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Vertex = BronKerboschCliqueDetectionAlgorithm<Graph>.Vertex
-        @usableFromInline typealias Edge = BronKerboschCliqueDetectionAlgorithm<Graph>.Edge
-        @usableFromInline typealias Event = BronKerboschCliqueDetectionAlgorithm<Graph>.Event
+        @usableFromInline typealias Vertex = BronKerboschCliqueDetection<Graph>.Vertex
+        @usableFromInline typealias Edge = BronKerboschCliqueDetection<Graph>.Edge
+        @usableFromInline typealias Event = BronKerboschCliqueDetection<Graph>.Event
 
         /// The graph to find cliques in.
         @usableFromInline

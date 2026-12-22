@@ -99,7 +99,7 @@ Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to 
 
 ```swift
 let routes = InlineGraph(edges: [(0, 1), (1, 2)])
-let strategy = BellmanFordShortestPath<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
+let strategy = BellmanFord<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
 let costs = routes.shortestDistances(from: 0, using: strategy.distancesOnly())
 let table = routes.shortestPathsForAllPairs(using: strategy.allPairs())
 precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
@@ -211,8 +211,8 @@ protocol ConnectedComponentsAlgorithm<Graph>: AlgorithmObserving {
 ```
 
 **Implementations:**
-- `DFSConnectedComponentsAlgorithm` - DFS-based, O(V + E)
-- `UnionFindConnectedComponentsAlgorithm` - Union-Find, O(E α(V))
+- `DFSConnectedComponents` - DFS-based, O(V + E)
+- `UnionFindConnectedComponents` - Union-Find, O(E α(V))
 
 **Usage:**
 
@@ -235,7 +235,7 @@ protocol ArticulationPointsAlgorithm<Graph>: AlgorithmObserving {
 ```
 
 **Implementations:**
-- `TarjanArticulationPointsAlgorithm` - Single DFS pass, O(V + E)
+- `TarjanArticulationPoints` - Single DFS pass, O(V + E)
 
 **Usage:**
 

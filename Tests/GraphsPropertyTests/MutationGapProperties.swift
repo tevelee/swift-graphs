@@ -163,8 +163,8 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
                 let symmetric = spec.symmetric
                 let built = Built(symmetric)
                 let expected = symmetric.betweenness.map { $0 / 2 }
-                let raw = built.graph.centrality(using: BetweennessCentralityAlgorithm(normalized: false, isDirected: false))
-                let normalized = built.graph.centrality(using: BetweennessCentralityAlgorithm(normalized: true, isDirected: false))
+                let raw = built.graph.centrality(using: BetweennessCentrality(normalized: false, isDirected: false))
+                let normalized = built.graph.centrality(using: BetweennessCentrality(normalized: true, isDirected: false))
                 let n = Double(spec.vertexCount)
                 let scale = n > 2 ? 2 / ((n - 1) * (n - 2)) : 0
                 for v in spec.vertices {
@@ -198,7 +198,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
         let b = graph.addVertex()
         let c = graph.addVertex()
         for (u, v) in [(a, b), (b, a), (b, c), (c, b)] { _ = graph.addEdge(from: u, to: v) }
-        let result = graph.centrality(using: BetweennessCentralityAlgorithm(normalized: true, isDirected: false))
+        let result = graph.centrality(using: BetweennessCentrality(normalized: true, isDirected: false))
         let center = result.values[b] ?? .nan
         #expect(close(center, 1), "the center of a three-vertex path lies on every route: \(center)")
     }

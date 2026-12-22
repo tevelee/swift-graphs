@@ -61,7 +61,7 @@
             let graph = Input()
             var costs: [Int] = []
             var events: [Int] = []
-            let strategy = SPFAShortestPath<Input, Int>(
+            let strategy = SPFA<Input, Int>(
                 weight: .edge { edge in
                     costs.append(edge)
                     return [6, 2, 5, -3, 4][edge]
@@ -86,7 +86,7 @@
         @Test func aNegativeLoopImprovesTheNextEdgeInTheSameRow() {
             let graph = Input([(0, 0), (0, 1)])
             var costs: [Int] = []
-            let strategy = SPFAShortestPath<Input, Int>(weight: .uniform(-1))
+            let strategy = SPFA<Input, Int>(weight: .uniform(-1))
                 .observing(.edgeRelaxed) { costs.append($0.newCost) }
             let row = graph.shortestPaths(from: 0, using: strategy)
             #expect(row.hasNegativeCycle)
@@ -103,7 +103,7 @@
         }
 
         @Test func allPairsAndDistanceRowsShareOnlyTheirOwnInput() {
-            let strategy = SPFAShortestPath<Input, Int>(weight: .uniform(1))
+            let strategy = SPFA<Input, Int>(weight: .uniform(1))
             let first = Input([(0, 1), (1, 2)])
             let table = first.shortestPathsForAllPairs(using: strategy.allPairs())
             #expect(table.distance(from: 1, to: 2) == .finite(1))
@@ -141,7 +141,7 @@
                 let graph = InlineGraph(edges: [(source, target)])
                 let completed: Void? = try? graph.withTaskCancellation { view in
                     typealias View = CancellableGraphView<InlineGraph<Vertex, SimpleEdge<Vertex>>>
-                    let strategy = SPFAShortestPath<View, Int>(weight: .uniform(1))
+                    let strategy = SPFA<View, Int>(weight: .uniform(1))
                         .observing(.vertexExamined) { vertex in probe.cancelOnRead = vertex == target }
                     if shared {
                         let rows = Array(view.shortestPathRows(using: strategy))
@@ -164,7 +164,7 @@
                 var observed = 0
                 var costs = 0
                 let completed: Void? = try? graph.withTaskCancellation { view in
-                    let strategy = SPFAShortestPath<CancellableGraphView<Input>, Int>(
+                    let strategy = SPFA<CancellableGraphView<Input>, Int>(
                         weight: .edge { edge in
                             costs += 1
                             return [6, 2, 5, -3, 4][edge]

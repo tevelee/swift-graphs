@@ -56,7 +56,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             var finishedComponent: [AdjacencyList.VertexDescriptor] = []
             let result = graph.connectedComponents(
                 using: .dfs()
-                    .observing(DFSConnectedComponentsAlgorithm<AdjacencyList>.EventCases.componentFinished) { component in
+                    .observing(DFSConnectedComponents<AdjacencyList>.EventCases.componentFinished) { component in
                         finishedComponent = component
                     }
             )
@@ -121,7 +121,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             var computedDegree: Int?
             let result = graph.centrality(
                 using: .degree(normalized: false)
-                    .observing(DegreeCentralityAlgorithm<AdjacencyList>.EventCases.degreeComputed) { computation in
+                    .observing(DegreeCentrality<AdjacencyList>.EventCases.degreeComputed) { computation in
                         if computation.vertex == source { computedDegree = computation.degree }
                     }
             )
@@ -142,7 +142,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             var foundClique: [AdjacencyList.VertexDescriptor] = []
             let result = graph.findCliques(
                 using: .bronKerbosch()
-                    .observing(BronKerboschCliqueDetectionAlgorithm<AdjacencyList>.EventCases.cliqueFound) { clique in
+                    .observing(BronKerboschCliqueDetection<AdjacencyList>.EventCases.cliqueFound) { clique in
                         foundClique = clique
                     }
             )

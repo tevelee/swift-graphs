@@ -1,4 +1,4 @@
-extension StandardOrePropertyAlgorithm {
+extension OreProperty {
     /// An event emitted while checking Ore's condition.
     public enum Event {
         /// The graph has too few vertices for the theorem.

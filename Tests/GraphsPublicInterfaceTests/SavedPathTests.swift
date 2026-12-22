@@ -109,8 +109,8 @@ struct SavedPathTests {
 
         @Test func savedRoutesUseTheirOriginalSourceAcrossSeveralQueries() {
             let line = Line(edges: [("A", "B"), ("B", "C")])
-            let bellman = BellmanFordShortestPath<Line, Int>(weight: .uniform(0))
-            let spfa = SPFAShortestPath<Line, Int>(weight: .uniform(0))
+            let bellman = BellmanFord<Line, Int>(weight: .uniform(0))
+            let spfa = SPFA<Line, Int>(weight: .uniform(0))
             for saved in [bellman.shortestPaths(from: "A", in: line), line.shortestPaths(from: "A", using: spfa), spfa.shortestPaths(from: "A", in: line)] {
                 #expect(saved.path(to: "C", in: line)?.vertices == ["A", "B", "C"])
                 #expect(saved.path(to: "B", in: line)?.edges.count == 1)

@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension UnionFindConnectedComponentsAlgorithm {
+    extension UnionFindConnectedComponents {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -27,12 +27,12 @@
         }
     }
 
-    /// One run of ``UnionFindConnectedComponentsAlgorithm`` over a graph.
+    /// One run of ``UnionFindConnectedComponents`` over a graph.
     @usableFromInline
     struct UnionFindConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Vertex = UnionFindConnectedComponentsAlgorithm<Graph>.Vertex
-        @usableFromInline typealias Edge = UnionFindConnectedComponentsAlgorithm<Graph>.Edge
-        @usableFromInline typealias Event = UnionFindConnectedComponentsAlgorithm<Graph>.Event
+        @usableFromInline typealias Vertex = UnionFindConnectedComponents<Graph>.Vertex
+        @usableFromInline typealias Edge = UnionFindConnectedComponents<Graph>.Edge
+        @usableFromInline typealias Event = UnionFindConnectedComponents<Graph>.Event
 
         /// The graph to find connected components in.
         @usableFromInline
@@ -95,7 +95,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension UnionFindConnectedComponentsAlgorithm.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension UnionFindConnectedComponents.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

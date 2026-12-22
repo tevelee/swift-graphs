@@ -5,7 +5,7 @@
     /// It processes edges to union vertices and then groups them by their root.
     ///
     /// - Complexity: O(V + E α(V)) where V is the number of vertices, E is the number of edges, and α is the inverse Ackermann function
-    public struct UnionFindConnectedComponentsAlgorithm<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
+    public struct UnionFindConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new Union-Find connected components algorithm.
         @inlinable
@@ -27,7 +27,7 @@
         /// - Returns: A new Union-Find connected components algorithm
         @inlinable
         public static func unionFind<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == UnionFindConnectedComponentsAlgorithm<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == UnionFindConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension BellmanFordShortestPath {
+    extension BellmanFord {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
         /// Details about a successful edge relaxation.
@@ -59,7 +59,7 @@
         }
     }
 
-    /// One run of ``BellmanFordShortestPath`` over a graph.
+    /// One run of ``BellmanFord`` over a graph.
     @usableFromInline
     struct BellmanFordRun<
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
@@ -68,10 +68,10 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        @usableFromInline typealias Vertex = BellmanFordShortestPath<Graph, Weight>.Vertex
-        @usableFromInline typealias Edge = BellmanFordShortestPath<Graph, Weight>.Edge
-        @usableFromInline typealias Relaxation = BellmanFordShortestPath<Graph, Weight>.Relaxation
-        @usableFromInline typealias Event = BellmanFordShortestPath<Graph, Weight>.Event
+        @usableFromInline typealias Vertex = BellmanFord<Graph, Weight>.Vertex
+        @usableFromInline typealias Edge = BellmanFord<Graph, Weight>.Edge
+        @usableFromInline typealias Relaxation = BellmanFord<Graph, Weight>.Relaxation
+        @usableFromInline typealias Event = BellmanFord<Graph, Weight>.Event
 
         /// A result from the Bellman-Ford algorithm.
         ///
@@ -176,7 +176,7 @@
         }
     }
 
-    extension BellmanFordShortestPath.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension BellmanFord.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -193,7 +193,7 @@
 
         /// Returns successful edge-relaxation details carried by the event.
         @inlinable
-        public static func relaxation(from event: Self) -> BellmanFordShortestPath.Relaxation? {
+        public static func relaxation(from event: Self) -> BellmanFord.Relaxation? {
             guard case .edgeRelaxed(let relaxation) = event else { return nil }
             return relaxation
         }

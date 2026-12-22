@@ -3,14 +3,14 @@
         /// Selects one path from an SPFA run. A reachable negative cycle invalidates the result.
         public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == SPFA<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         public static func spfa<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == SPFAShortestPath<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == SPFA<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
     }
@@ -20,14 +20,14 @@
         @_disfavoredOverload
         public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
-        ) -> Self where Self == SPFAShortestPath<G, W>, G.VertexDescriptor: Hashable {
+        ) -> Self where Self == SPFA<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == SPFAShortestPath<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+        where Self == SPFA<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
     }
@@ -37,12 +37,12 @@
         @_disfavoredOverload
         public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
-        ) -> Self where Self == SPFAShortestPath<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+        ) -> Self where Self == SPFA<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == SPFAShortestPath<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+        where Self == SPFA<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
     }
@@ -51,17 +51,17 @@
         /// Configures repeated single-source searches with `allPairs()`.
         public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
-        ) -> SPFAShortestPath<G, W> where Self == RepeatedSingleSource<SPFAShortestPath<G, W>>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+        ) -> SPFA<G, W> where Self == RepeatedSingleSource<SPFA<G, W>>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
-        public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> SPFAShortestPath<G, G.Payload>
-        where Self == RepeatedSingleSource<SPFAShortestPath<G, G.Payload>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+        public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> SPFA<G, G.Payload>
+        where Self == RepeatedSingleSource<SPFA<G, G.Payload>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
         }
     }
 
-    extension SPFAShortestPath: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm, ShortestPathUntilAlgorithm {
+    extension SPFA: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm, ShortestPathUntilAlgorithm {
         /// The cost accumulated along a route.
         public typealias Distance = Weight
     }
@@ -76,7 +76,7 @@
         @inlinable
         public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == SPFA<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -84,7 +84,7 @@
         @_disfavoredOverload
         @inlinable
         public static func spfa<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == SPFAShortestPath<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
+        where Self == SPFA<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
             .init(weight: .value)
         }
     }
@@ -96,7 +96,7 @@
     /// Each reachable row is read once. Repeated examinations reuse the edges and destinations
     /// but still evaluate the weight and send events in queue order.
     /// Average case O(V + E), worst case O(VE + V). Uses O(V + E) auxiliary space.
-    public struct SPFAShortestPath<
+    public struct SPFA<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
     >: SingleSourceShortestPathAlgorithm, ShortestPathAlgorithm
@@ -143,9 +143,9 @@
         }
     }
 
-    extension SPFAShortestPath: AlgorithmObserving {}
+    extension SPFA: AlgorithmObserving {}
 
-    extension SPFAShortestPath: RowListingStrategy {
+    extension SPFA: RowListingStrategy {
         func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self {
             var copy = self
             copy.listing = .init(vertices)

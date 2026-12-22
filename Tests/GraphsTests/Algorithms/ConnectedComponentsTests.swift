@@ -28,8 +28,8 @@
             let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
             var examined: [SimpleEdge<Int>] = []
             var completed: [[Int]] = []
-            typealias Cases = DFSConnectedComponentsAlgorithm<Roads>.EventCases
-            let dfs = DFSConnectedComponentsAlgorithm<Roads>()
+            typealias Cases = DFSConnectedComponents<Roads>.EventCases
+            let dfs = DFSConnectedComponents<Roads>()
                 .observing(Cases.edgeExamined) { examined.append($0) }
                 .observing(Cases.componentFinished) { completed.append($0) }
             let result = graph.connectedComponents(using: dfs)
@@ -177,8 +177,8 @@
             var components1 = 0
             var components2 = 0
 
-            typealias Cases = DFSConnectedComponentsAlgorithm<AdjacencyList>.EventCases
-            let observed = DFSConnectedComponentsAlgorithm<AdjacencyList>()
+            typealias Cases = DFSConnectedComponents<AdjacencyList>.EventCases
+            let observed = DFSConnectedComponents<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.componentFinished) { _ in components1 += 1 }
@@ -212,8 +212,8 @@
             var components1 = 0
             var components2 = 0
 
-            typealias Cases = UnionFindConnectedComponentsAlgorithm<AdjacencyList>.EventCases
-            let observed = UnionFindConnectedComponentsAlgorithm<AdjacencyList>()
+            typealias Cases = UnionFindConnectedComponents<AdjacencyList>.EventCases
+            let observed = UnionFindConnectedComponents<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.componentFinished) { _ in components1 += 1 }

@@ -9,7 +9,7 @@
     /// total degree (in-degree + out-degree) with a `BidirectionalGraph`.
     ///
     /// - Complexity: O(V + E)
-    public struct DegreeCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct DegreeCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Whether to normalize by maximum possible degree.
         ///
         /// When normalized, values are divided by the maximum degree in the graph,
@@ -37,7 +37,7 @@
         }
     }
 
-    extension DegreeCentralityAlgorithm {
+    extension DegreeCentrality {
         /// An event emitted while degree centrality is computed.
         public enum Event {
             /// A vertex is about to be examined.
@@ -63,10 +63,10 @@
         }
     }
 
-    /// One run of ``DegreeCentralityAlgorithm`` over a graph.
+    /// One run of ``DegreeCentrality`` over a graph.
     @usableFromInline
     struct DegreeCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Event = DegreeCentralityAlgorithm<Graph>.Event
+        @usableFromInline typealias Event = DegreeCentrality<Graph>.Event
 
         @usableFromInline
         let graph: Graph
@@ -113,7 +113,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension DegreeCentralityAlgorithm.Event: VertexExaminedEvent {
+    extension DegreeCentrality.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

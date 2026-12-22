@@ -45,7 +45,7 @@
             let floyd = graph.shortestPath(
                 from: 0,
                 to: 2,
-                using: FloydWarshallAllPairs<Roads, Int>(weight: weight).observing { event in
+                using: FloydWarshall<Roads, Int>(weight: weight).observing { event in
                     if case .intermediateVertexCompleted(let index) = event { intermediates.append(index) }
                 }
             )
@@ -250,7 +250,7 @@
             var updated1 = 0
             var updated2 = 0
 
-            let algorithm = FloydWarshallAllPairs<AdjacencyList, Double>(weight: .property(\.weight))
+            let algorithm = FloydWarshall<AdjacencyList, Double>(weight: .property(\.weight))
                 .observing { event in
                     switch event {
                         case .vertexExamined: examined1 += 1
@@ -332,7 +332,7 @@
 
             var cycleDetected = false
             let bellmanFord = BellmanFordRun(on: graph, edgeWeight: .property(\.weight))
-            let observation = AlgorithmObservation<BellmanFordShortestPath<AdjacencyList, Double>.Event> { event in
+            let observation = AlgorithmObservation<BellmanFord<AdjacencyList, Double>.Event> { event in
                 guard case .negativeCycleDetected = event else { return }
                 cycleDetected = true
             }
@@ -357,7 +357,7 @@
             var notRelaxedCount = 0
             var iterationsCompleted = 0
             let bellmanFord = BellmanFordRun(on: graph, edgeWeight: .property(\.weight))
-            let observation = AlgorithmObservation<BellmanFordShortestPath<AdjacencyList, Double>.Event> { event in
+            let observation = AlgorithmObservation<BellmanFord<AdjacencyList, Double>.Event> { event in
                 switch event {
                     case .edgeNotRelaxed: notRelaxedCount += 1
                     case .relaxationIterationCompleted: iterationsCompleted += 1
@@ -401,7 +401,7 @@
             var iterations1 = 0
             var iterations2 = 0
 
-            let algorithm = BellmanFordShortestPath<AdjacencyList, Double>(weight: .property(\.weight))
+            let algorithm = BellmanFord<AdjacencyList, Double>(weight: .property(\.weight))
                 .observing { event in
                     switch event {
                         case .vertexExamined: examined1 += 1
@@ -458,11 +458,11 @@
             var detected1 = 0
             var detected2 = 0
 
-            let algorithm = BellmanFordShortestPath<AdjacencyList, Double>(weight: .property(\.weight))
-                .observing(BellmanFordShortestPath<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
+            let algorithm = BellmanFord<AdjacencyList, Double>(weight: .property(\.weight))
+                .observing(BellmanFord<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
                     detected1 += 1
                 }
-                .observing(BellmanFordShortestPath<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
+                .observing(BellmanFord<AdjacencyList, Double>.EventCases.negativeCycleDetected) { _ in
                     detected2 += 1
                 }
             _ = graph.shortestPaths(from: a, using: algorithm)
@@ -505,7 +505,7 @@
             var meetings1 = 0
             var meetings2 = 0
 
-            let algorithm = BidirectionalDijkstraShortestPath<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
+            let algorithm = BidirectionalDijkstra<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing { event in
                     switch event {
                         case .vertexExamined: examined1 += 1
@@ -582,7 +582,7 @@
             var pathsFound1 = 0
             var pathsFound2 = 0
 
-            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>(
+            let algorithm = BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>(
                 weight: .nonnegative(.property(\.weight))
             )
             .observing { event in

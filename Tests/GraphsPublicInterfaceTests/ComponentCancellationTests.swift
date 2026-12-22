@@ -67,24 +67,24 @@
                     #expect(partition.groups.isEmpty && partition.vertexToGroup.isEmpty)
                 }
                 typealias View = CancellableGraphView<Isolates>
-                let tarjan = TarjanStronglyConnectedComponentsAlgorithm<View>().observing(
-                    TarjanStronglyConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                let tarjan = Tarjan<View>().observing(
+                    Tarjan<View>.EventCases.componentFinished,
                     finish
                 )
-                let kosaraju = KosarajuStronglyConnectedComponentsAlgorithm<View>().observing(
-                    KosarajuStronglyConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                let kosaraju = Kosaraju<View>().observing(
+                    Kosaraju<View>.EventCases.componentFinished,
                     finish
                 )
                 switch method {
                     case .depthFirst:
-                        let strategy = DFSConnectedComponentsAlgorithm<View>().observing(
-                            DFSConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                        let strategy = DFSConnectedComponents<View>().observing(
+                            DFSConnectedComponents<View>.EventCases.componentFinished,
                             finish
                         )
                         check(graph.connectedComponents(using: strategy).partition)
                     case .unionFind:
-                        let strategy = UnionFindConnectedComponentsAlgorithm<View>().observing(
-                            UnionFindConnectedComponentsAlgorithm<View>.EventCases.componentFinished,
+                        let strategy = UnionFindConnectedComponents<View>().observing(
+                            UnionFindConnectedComponents<View>.EventCases.componentFinished,
                             finish
                         )
                         check(graph.connectedComponents(using: strategy).partition)

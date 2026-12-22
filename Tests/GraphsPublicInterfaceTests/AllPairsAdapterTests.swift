@@ -14,7 +14,7 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func discardsPartialRowsOnNegativeCycle() {
         let graph = InlineGraph(edges: [(1, 2), (3, 3)])
-        let strategy = BellmanFordShortestPath<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
+        let strategy = BellmanFord<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
         let paths = graph.shortestPathsForAllPairs(using: strategy.allPairs())
         #expect(paths.distances.isEmpty && paths.predecessors.isEmpty)
     }

@@ -185,8 +185,8 @@
                 graph.addEdge(from: center, to: leaf)
             }
 
-            typealias Cases = DegreeCentralityAlgorithm<AdjacencyList>.EventCases
-            let algorithm = DegreeCentralityAlgorithm<AdjacencyList>(normalized: true)
+            typealias Cases = DegreeCentrality<AdjacencyList>.EventCases
+            let algorithm = DegreeCentrality<AdjacencyList>(normalized: true)
                 .observing(Cases.vertexExamined) { vertex in
                     examinedVertices.insert(vertex)
                 }
@@ -329,8 +329,8 @@
                 graph.addEdge(from: vertices[i], to: vertices[i + 1])
                 graph.addEdge(from: vertices[i + 1], to: vertices[i])
             }
-            let raw = graph.centrality(using: BetweennessCentralityAlgorithm(normalized: false, isDirected: false))
-            let normalized = graph.centrality(using: BetweennessCentralityAlgorithm(normalized: true, isDirected: false))
+            let raw = graph.centrality(using: BetweennessCentrality(normalized: false, isDirected: false))
+            let normalized = graph.centrality(using: BetweennessCentrality(normalized: true, isDirected: false))
 
             #expect(raw.centrality(for: vertices[0]) == 0.0)
             #expect(raw.centrality(for: vertices[1]) == 2.0)
@@ -349,8 +349,8 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: c)
 
-            typealias Cases = BetweennessCentralityAlgorithm<AdjacencyList>.EventCases
-            let algorithm = BetweennessCentralityAlgorithm<AdjacencyList>(normalized: false)
+            typealias Cases = BetweennessCentrality<AdjacencyList>.EventCases
+            let algorithm = BetweennessCentrality<AdjacencyList>(normalized: false)
                 .observing(Cases.vertexExamined) { vertex in
                     examinedVertices.insert(vertex)
                 }
@@ -450,11 +450,11 @@
             let graph = Roads(edges: [(0, 1), (0, 1), (0, 2), (1, 3), (2, 3), (3, 0), (3, 3)])
             var closenessVisits: [[Int]] = []
             var betweennessVisits: [[Int]] = []
-            let closeness = ClosenessCentralityAlgorithm<Roads>().observing(ClosenessCentralityAlgorithm<Roads>.EventCases.distanceComputed) {
+            let closeness = ClosenessCentrality<Roads>().observing(ClosenessCentrality<Roads>.EventCases.distanceComputed) {
                 if $0.source == 0 { closenessVisits.append([$0.destination, $0.distance]) }
             }
-            let betweenness = BetweennessCentralityAlgorithm<Roads>(normalized: false).observing(
-                BetweennessCentralityAlgorithm<Roads>.EventCases.shortestPathFound
+            let betweenness = BetweennessCentrality<Roads>(normalized: false).observing(
+                BetweennessCentrality<Roads>.EventCases.shortestPathFound
             ) {
                 if $0.source == 0 { betweennessVisits.append([$0.destination, $0.distance]) }
             }
@@ -477,8 +477,8 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: c)
 
-            typealias Cases = ClosenessCentralityAlgorithm<AdjacencyList>.EventCases
-            let algorithm = ClosenessCentralityAlgorithm<AdjacencyList>()
+            typealias Cases = ClosenessCentrality<AdjacencyList>.EventCases
+            let algorithm = ClosenessCentrality<AdjacencyList>()
                 .observing(Cases.vertexExamined) { vertex in
                     examinedVertices.insert(vertex)
                 }
@@ -523,8 +523,8 @@
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
             var steps = 0
-            let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>(maxIterations: limit)
-                .observing(EigenvectorCentralityAlgorithm<AdjacencyList>.EventCases.iterationStarted) { _ in steps += 1 }
+            let algorithm = EigenvectorCentrality<AdjacencyList>(maxIterations: limit)
+                .observing(EigenvectorCentrality<AdjacencyList>.EventCases.iterationStarted) { _ in steps += 1 }
             let result = graph.centrality(using: algorithm)
             #expect(steps == 0)
             #expect(result.values == [a: 1, b: 1])
@@ -634,8 +634,8 @@
             }
 
             typealias G = AdjacencyList
-            typealias Cases = DegreeCentralityAlgorithm<G>.EventCases
-            let algorithm = DegreeCentralityAlgorithm<G>(normalized: true)
+            typealias Cases = DegreeCentrality<G>.EventCases
+            let algorithm = DegreeCentrality<G>(normalized: true)
                 .observing(Cases.vertexExamined) { _ in callCount1 += 1 }
                 .observing(Cases.vertexExamined) { _ in callCount2 += 1 }
             _ = algorithm.centrality(in: graph, observation: nil)
@@ -665,8 +665,8 @@
             var foundPath1 = 0
             var foundPath2 = 0
 
-            typealias Cases = BetweennessCentralityAlgorithm<AdjacencyList>.EventCases
-            let algorithm = BetweennessCentralityAlgorithm<AdjacencyList>(normalized: false)
+            typealias Cases = BetweennessCentrality<AdjacencyList>.EventCases
+            let algorithm = BetweennessCentrality<AdjacencyList>(normalized: false)
                 .observing(Cases.vertexExamined) { _ in examVtx1 += 1 }
                 .observing(Cases.shortestPathFound) { _ in foundPath1 += 1 }
                 .observing(Cases.vertexExamined) { _ in examVtx2 += 1 }
@@ -706,8 +706,8 @@
             var compDist1 = 0
             var compDist2 = 0
 
-            typealias Cases = ClosenessCentralityAlgorithm<AdjacencyList>.EventCases
-            let algorithm = ClosenessCentralityAlgorithm<AdjacencyList>()
+            typealias Cases = ClosenessCentrality<AdjacencyList>.EventCases
+            let algorithm = ClosenessCentrality<AdjacencyList>()
                 .observing(Cases.vertexExamined) { _ in examVtx1 += 1 }
                 .observing(Cases.distanceComputed) { _ in compDist1 += 1 }
                 .observing(Cases.vertexExamined) { _ in examVtx2 += 1 }
@@ -738,10 +738,10 @@
             _ = fixture.populate(&graph)
 
             do {
-                typealias Cases = EigenvectorCentralityAlgorithm<AdjacencyList>.EventCases
+                typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
                 var first: [Step] = []
                 var second: [Step] = []
-                let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
+                let algorithm = EigenvectorCentrality<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
                     .observing(Cases.iterationStarted) { first.append(.started($0)) }
                     .observing(Cases.iterationFinished) { first.append(.finished($0.iteration, $0.values)) }
                     .observing(Cases.converged) { first.append(.converged($0.iteration, $0.values)) }
@@ -754,10 +754,10 @@
             }
 
             do {
-                typealias Cases = PageRankCentralityAlgorithm<AdjacencyList>.EventCases
+                typealias Cases = PageRankCentrality<AdjacencyList>.EventCases
                 var first: [Step] = []
                 var second: [Step] = []
-                let algorithm = PageRankCentralityAlgorithm<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
+                let algorithm = PageRankCentrality<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
                     .observing(Cases.iterationStarted) { first.append(.started($0)) }
                     .observing(Cases.iterationFinished) { first.append(.finished($0.iteration, $0.values)) }
                     .observing(Cases.converged) { first.append(.converged($0.iteration, $0.values)) }
@@ -771,11 +771,11 @@
         }
 
         @Test func eigenvectorPathConvergesOverMultipleIterations() {
-            typealias Cases = EigenvectorCentralityAlgorithm<AdjacencyList>.EventCases
+            typealias Cases = EigenvectorCentrality<AdjacencyList>.EventCases
             var starts: [Int] = []
             var finishes: [Int] = []
             var convergence: [Step] = []
-            let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>()
+            let algorithm = EigenvectorCentrality<AdjacencyList>()
                 .observing(Cases.iterationStarted) { starts.append($0) }
                 .observing(Cases.iterationFinished) { finishes.append($0.iteration) }
                 .observing(Cases.converged) { convergence.append(.converged($0.iteration, $0.values)) }
