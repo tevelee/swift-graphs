@@ -43,6 +43,16 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         reachableVertices(fromAnyOf: CollectionOfOne(source))
     }
 
+    /// Returns whether the destination can be reached from the source along outgoing edges.
+    ///
+    /// A vertex always reaches itself. The search stops at the destination. To ask about many destinations of one source,
+    /// save `reachableVertices(from:)` instead.
+    /// - Complexity: O(V + E) over the vertices that are no farther from the source than the destination.
+    @inlinable
+    public func hasPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> Bool {
+        unweightedDistance(from: source, to: destination) != nil
+    }
+
     /// The union of the sources' reachable sets, visiting each vertex once.
     /// - Complexity: O(V + E) time and O(V) space over the reachable graph.
     @inlinable

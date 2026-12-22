@@ -54,7 +54,7 @@ The first route goes straight to the airport. The faster route prints `Center â†
 
 | You want | Start with |
 | --- | --- |
-| A yes or no answer about reachability | `graph.unweightedDistance(from: start, to: goal) != nil` |
+| A yes or no answer about reachability | `graph.hasPath(from: start, to: goal)` |
 | All reachable vertices | `graph.reachableVertices(from: start)` |
 | Vertices and edges in traversal order | `graph.traverse(from: start)` |
 | Visits you can stop consuming early | `graph.search(from: start)` |
