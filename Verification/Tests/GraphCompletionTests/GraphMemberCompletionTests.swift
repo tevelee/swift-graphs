@@ -219,6 +219,10 @@ struct GraphMemberCompletionTests {
             reversed() → ReversedGraphView<WeightedGraph<Int, UInt>>
             rooted(at: Int) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
             rootedForest() → IndexedRootedForest<WeightedGraph<Int, UInt>>?
+            runInTopologicalOrder(maxConcurrentTasks: Int, operation: (Int) async throws -> Void) async throws → Void
+            runInTopologicalOrder(maxConcurrentTasks: Int, operation: (Int, [Int : Sendable]) async throws -> Sendable) async throws → [Int : Sendable]
+            runInTopologicalOrder(operation: (Int) async throws -> Void) async throws → Void
+            runInTopologicalOrder(operation: (Int, [Int : Sendable]) async throws -> Sendable) async throws → [Int : Sendable]
             satisfiesDirac() → Bool
             satisfiesDirac(using: DiracPropertyAlgorithm) → Bool
             satisfiesOre() → Bool
