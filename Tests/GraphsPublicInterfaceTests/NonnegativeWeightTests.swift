@@ -24,13 +24,10 @@
             return graph
         }
 
-        /// The compiler rejects these types as weights of Dijkstra's algorithm, because they can hold negative values.
-        @Test func signedTypesAreNotNonnegativeWeights() {
-            let signed: [Any.Type] = [Int.self, Int8.self, Int64.self, Float.self, Double.self]
+        /// Signed types are rejected while compiling, which `Verification/check-public-api` covers.
+        @Test func unsignedAndCheckedTypesAreNonnegativeWeights() {
             let unsigned: [Any.Type] = [UInt.self, UInt8.self, UInt16.self, UInt32.self, UInt64.self, Nonnegative<Int>.self, Nonnegative<Double>.self]
-            let accepted = signed.filter { $0 is any NonnegativeWeight.Type }
             let rejected = unsigned.filter { !($0 is any NonnegativeWeight.Type) }
-            #expect(accepted.isEmpty)
             #expect(rejected.isEmpty)
         }
 

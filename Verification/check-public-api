@@ -251,6 +251,32 @@ if CommandLine.arguments.last != "1" {
 SWIFT
 
 if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
+    # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
+    expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
+import Graphs
+struct Road { var miles: Int }
+let graph = WeightedGraph<Int, Double> { (0, 1, 2.5) }
+let roads = KeyedGraph<Int, Int, Road>()
+' '
+_ = graph.shortestPath(from: 0, to: 1)
+_ = graph.shortestPath(from: 0, to: 1, weight: .nonnegative(.value))
+_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra())
+_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .unit))
+_ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord(weight: .value))
+_ = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
+_ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value(\.miles))))
+' \
+        '_ = graph.shortestPath(from: 0, to: 1, weight: .value)' \
+        '_ = graph.shortestDistance(from: 0, to: 1, weight: .value)' \
+        '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))' \
+        '_ = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))' \
+        '_ = graph.shortestPath(from: 0, to: 1, using: .aStar(weight: .value, heuristic: .init { _, _ in 0 }))' \
+        '_ = graph.shortestPath(from: 0, to: 1, using: .bidirectionalDijkstra(weight: .value))' \
+        '_ = graph.kShortestPaths(from: 0, to: 1, k: 2, using: .yen(weight: .value))' \
+        '_ = graph.shortestPath(from: 0, to: 1, using: .uniformCostSearch(weight: .uniform(Float(1))))' \
+        '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .uniform(Int64(1))))' \
+        '_ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value(\.miles)))'
+
     # Sharing a constructor does not make the strategy its own adapter.
     check_client '
 import Graphs
