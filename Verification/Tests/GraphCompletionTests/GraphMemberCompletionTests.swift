@@ -63,6 +63,8 @@ struct GraphMemberCompletionTests {
             centrality(storingIn: &MutablePropertyMap, using: PersonalizedPageRankAlgorithm) throws → PageRankConvergence
             centrality(using: CentralityAlgorithm) → CentralityResult<Hashable>
             centrality(using: PersonalizedPageRankAlgorithm) throws → CentralityResult<Hashable>
+            cheapestNetwork(connecting: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → ConnectingNetwork<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
+            cheapestNetwork(connecting: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>, using: ConnectingNetworkStrategy) → ConnectingNetwork<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
             colorGraph() → GraphColoring<Int, Int>
             colorGraph(storingIn: &MutablePropertyMap) → ColoringSummary // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             colorGraph(storingIn: &MutablePropertyMap, using: ColoringAlgorithm) → ColoringSummary

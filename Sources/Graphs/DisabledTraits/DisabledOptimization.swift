@@ -194,5 +194,10 @@
         public func minimumSpanningForest<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumSpanningForest<Self, Weight> { disabledTrait() }
+        public func cheapestNetwork<Weight: NonnegativeWeight>(
+            connecting places: some Sequence<VertexDescriptor>,
+            weight: CostDefinition<Self, Weight>,
+            using strategy: ConnectingNetworkStrategy = .automatic
+        ) -> ConnectingNetwork<VertexDescriptor, EdgeDescriptor, Weight.Distance>? { disabledTrait() }
     }
 #endif

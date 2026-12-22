@@ -569,6 +569,13 @@ let trip = tree?.path(from: "C", to: "A")
 let hierarchy = tree?.rooted(at: "B")
 ```
 
+To connect only some of the places, [find the cheapest network between them](Snippets/CableNetwork.swift) with `swift run --traits Optimization CableNetwork`. It passes through other places where that saves money.
+
+```swift
+let cables = streets.cheapestNetwork(connecting: ["Library", "School", "Station"], weight: .value)
+print(cables?.edges ?? [], cables?.cost ?? 0)
+```
+
 [Compare three trees on the same network](Sources/Graphs/Graphs.docc/Concepts/ProducingTrees.md) with `swift run --enable-all-traits ThreeTrees`. Try [a bounded search on an infinite graph](Snippets/DiscoveryTree.swift) with `swift run DiscoveryTree`.
 
 ```swift
