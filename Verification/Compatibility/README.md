@@ -42,6 +42,10 @@ indexed ordered store through a generic `EdgeStorage` constraint and assigns
 the result to both `AdjacencyList` and its explicit four-store type. It checks
 that removing a vertex leaves the original incoming row intact in a copy.
 
+[Labeled edges](Client/Sources/Client/LabeledEdges.swift) adds batches of
+named modules as statements and inside a closure that returns nothing. Both
+keep compiling now that `addEdges(providing:edges:)` returns the vertices.
+
 The [custom binary graph](Client/Sources/Client/CustomGraph.swift) supplies
 left and right edges separately. An in-order traversal through a cancellable
 view checks that a right-only root still comes before its descendants.
@@ -132,5 +136,11 @@ lists when saved alongside the new stored-value overloads. The review requires
 covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`, and the rename of `cacheInOutEdges()` to `indexed()`. All three
 require `adjacencyStorage()` in all three configurations.
+The hop-count searches that now consume their distance map require `hopMaps()`,
+which also reuses the map and saves references to the functions.
+The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
+which calls every form as a statement.
+The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
+which encodes graphs directly and inside a codable owner.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.
