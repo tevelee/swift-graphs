@@ -329,3 +329,41 @@ extension InlineGraph: AdjacencyGraph {
 }
 
 extension InlineGraph: Sendable where Vertex: Sendable, Edge: Sendable {}
+
+// MARK: - Coding
+
+extension InlineGraph {
+    private enum CodingKeys: String, CodingKey { case vertices, edges }
+}
+
+extension InlineGraph: Encodable where Vertex: Encodable, Edge: Encodable {
+    /// Encodes every vertex, including isolated ones, then every edge with all its fields.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Array(adjacency.keys), forKey: .vertices)
+        try container.encode(edges(), forKey: .edges)
+    }
+}
+
+extension InlineGraph: Decodable where Vertex: Decodable, Edge: Decodable {
+    /// Decodes a graph in its saved order, rejecting repeated vertices and edges whose endpoints are missing.
+    public init(from decoder: any Decoder) throws {
+        self.init(edges: EmptyCollection<Edge>())
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        for vertex in try container.decode([Vertex].self, forKey: .vertices) {
+            guard adjacency.updateValue([], forKey: vertex) == nil else {
+                throw DecodingError.dataCorruptedError(forKey: .vertices, in: container, debugDescription: "Repeated vertex \(vertex)")
+            }
+        }
+        for edge in try container.decode([Edge].self, forKey: .edges) {
+            guard let row = adjacency.index(forKey: edge.source), adjacency[edge.destination] != nil else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .edges,
+                    in: container,
+                    debugDescription: "The edge from \(edge.source) to \(edge.destination) references a missing vertex"
+                )
+            }
+            adjacency.values[row].append(edge)
+        }
+    }
+}
