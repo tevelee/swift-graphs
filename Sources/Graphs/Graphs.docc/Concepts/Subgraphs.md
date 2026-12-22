@@ -28,6 +28,9 @@ with the same descriptors as the input graph. Selections consume their
 input once. You can pass a path's vertices, an algorithm's edges, or a
 sequence that generates descriptors as you iterate.
 
+Print a view to check what it kept. Each line is a vertex with its remaining
+edges, such as `A → B (1), C (9)`.
+
 ## A route and its chords
 
 Three trails form a triangle. Walking the two short legs takes two minutes.
