@@ -818,6 +818,12 @@ if let dag = network.acyclicView(),
 [Propagate custom labels](Snippets/PropagatedLabels.swift) with `swift run PropagatedLabels` to count distinct dependents and calculate readiness times.
 The [guide to ordered passes](Sources/Graphs/Graphs.docc/Concepts/TopologicalPropagation.md) explains when to use each operation and how to handle overflow.
 
+### Draw the diagram
+
+`layeredDrawing()` places the modules in layers and keeps the lines apart. [This program](Snippets/DrawDependencies.swift) turns the positions into an SVG. The red line closes a cycle.
+
+<img src="Sources/Graphs/Graphs.docc/Resources/layered-drawing.svg" width="360" alt="Modules in six layers. App is at the top and Core at the bottom. A red line leads from Storage up to Profile.">
+
 ### Pair up the whole group
 
 Dee can only pair with Bo. Pairing Ana with Bo first leaves two people out. Edmonds’ blossom algorithm finds **two pairs** by matching Ana with Cam instead.
@@ -905,7 +911,7 @@ Select `["Full"]` for all features. Older Swift toolchains include everything. S
 
 | Trait | What it adds |
 | --- | --- |
-| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, views and cancellation |
+| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, drawings, views and cancellation |
 | Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
 | Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
 | Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |

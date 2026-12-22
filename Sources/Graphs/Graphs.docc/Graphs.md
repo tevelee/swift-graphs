@@ -261,4 +261,6 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``PlanarEmbedding``
 - ``PlanarEmbeddingResult``
 - ``PlanarDrawing``
+- ``LayeredDrawing``
+- ``DrawingPoint``
 - ``VertexOrdering``

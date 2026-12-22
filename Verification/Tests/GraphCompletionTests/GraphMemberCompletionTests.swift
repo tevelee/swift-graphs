@@ -158,6 +158,8 @@ struct GraphMemberCompletionTests {
             labelWeaklyConnectedComponents(storingIn: &MutablePropertyMap) → Int // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             landmarks(count: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             landmarks(landmarks: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
+            layeredDrawing() → LayeredDrawing<Int, KeyedEdge<Int>>
+            layeredDrawing(spacing: Double, layerSpacing: Double, width: (Int) -> Double) → LayeredDrawing<Int, KeyedEdge<Int>>
             lexicographicProduct(with: IncidenceGraph & VertexListGraph) → LexicographicProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph & VertexListGraph>
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → Path<Int, KeyedEdge<Int>>?

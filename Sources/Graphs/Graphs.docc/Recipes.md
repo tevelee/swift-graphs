@@ -34,6 +34,12 @@ Run `swift run ModuleDependencies`. Each edge points from a module to its depend
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
 
+## Draw a dependency diagram
+
+Run `swift run DrawDependencies > modules.svg` and open the file in a browser. The drawing puts each module below the modules that use it. A red line marks an import that closes a cycle.
+
+In SwiftUI, pass the measured width of each label, then place the labels with `position(x:y:)` and draw the routes in a `Canvas`. See <doc:AlgorithmsCatalog#Layered-Drawing> for the picture.
+
 ## Schedule independent tasks together
 
 Run `swift run BuildOrder` with Connectivity, enabled by default. Each pair points from a prerequisite to a module that needs it. If you already store imports in the opposite direction, use `reversed()` as shown above. Build the batches in sequence. Within one batch, modules can build concurrently.

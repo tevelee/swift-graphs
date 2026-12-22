@@ -2297,6 +2297,30 @@ if let saved = graph.planarEmbedding().embedding {
 - Generating layouts for rendering
 - Embedding graphs on a coordinate grid
 
+### Layered Drawing
+
+**Best for:** Diagrams of dependencies, workflows and class hierarchies
+
+`layeredDrawing()` works for every graph. Edges point down, except those that close a cycle. You get positions and draw them with the tools of your platform.
+
+```swift
+let drawing = modules.layeredDrawing(spacing: 24, layerSpacing: 72) { Double($0.count * 9 + 20) }
+drawing.layers              // [["App"], ["Profile", "Feed", "Settings"], …]
+drawing.positions["Core"]   // the center of its box
+drawing.routes              // the points along each edge
+```
+
+![Modules in six layers. App is at the top and Core at the bottom. A red line leads from Storage up to Profile.](layered-drawing)
+
+This program prints the picture above as an SVG. The red line is the edge that closes a cycle.
+
+@Snippet(path: "Graphs/Snippets/DrawDependencies")
+
+- **Layers:** As few as possible for the chosen edge directions.
+- **Crossings:** Few, but not always the fewest possible. Trees have none.
+- **Undirected graphs:** Each edge gets one route. Directions follow the order of the vertices.
+- **Time:** On an M-series Mac, about 0.1 s for 1,000 vertices and 1,500 edges, and 2 s for 5,000 vertices and 7,500 edges. Edges that pass many layers add most of the time.
+
 ## Vertex Ordering
 
 Uses the **Analysis** trait.
@@ -2405,6 +2429,7 @@ writes made before cancellation remain in the map. Start a new query with an emp
 | All simple paths | All Paths (DFS) |
 | Planarity testing | Left-Right |
 | Planar layout | Chrobak-Payne straight-line drawing |
+| Diagram of dependencies | `layeredDrawing()` |
 | Vertex ordering | Largest degree first or smallest-last for coloring, reverse Cuthill–McKee for bandwidth |
 | Tree properties | Rooted DFS or BFS, or separate connectivity and cycle checks |
 | Strong components | Kosaraju or Tarjan |
