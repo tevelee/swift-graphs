@@ -837,6 +837,18 @@ if let partner = pairs.partner(of: "Ana") {
 
 [`swift run --traits Optimization MatchFriends`](Snippets/MatchFriends.swift)
 
+### Accept bookings that do not overlap
+
+Connect all bookings that need the hall at the same time. Then choose as many as possible, or the ones that pay the most.
+
+```swift
+let most = conflicts.maximumIndependentSet()
+let best = conflicts.maximumIndependentSet(value: \.price)
+print(best.vertices.map(\.name), best.value)  // ["Wedding", "Choir"] 980
+```
+
+[`swift run --traits Optimization AcceptBookings`](Snippets/AcceptBookings.swift)
+
 ### Assign workers to shifts
 
 **`BipartiteAdjacencyList` keeps two groups separate.** Put people on the left and shifts on the right. Each edge means someone is available. Ada can work either shift, but Ben can only work mornings.

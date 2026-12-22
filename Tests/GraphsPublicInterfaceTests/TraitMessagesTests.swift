@@ -128,6 +128,8 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = graph.spanningTreeEdges(using: .kruskal(weight: .uniform(1)))
     _ = graph.maximumMatching()
     _ = graph.maximumMatching(using: .blossom())
+    _ = graph.maximumIndependentSet()
+    _ = graph.maximumIndependentSet { _ in 2.5 }
     _ = pairs.maximumMatching()
     _ = pairs.maximumMatching(using: .hopcroftKarp())
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
