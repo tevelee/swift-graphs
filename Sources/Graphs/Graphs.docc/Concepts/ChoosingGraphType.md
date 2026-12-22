@@ -63,6 +63,12 @@ Edges loaded at run time use the same tuples. Pass any sequence of them:
 let trains = WeightedGraph(edges: timetable.map { ($0.from, $0.to, $0.minutes) })
 ```
 
+Read or change a value by naming its two endpoints. With a default, this totals repeated pairs into one edge each:
+
+@Snippet(path: "Graphs/Snippets/CountTrips")
+
+Among parallel edges, a pair of endpoints stands for the earliest one, and assigning `nil` removes them all. Use `edges(from:to:)` for each edge’s own descriptor.
+
 ## When records change
 
 Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` and `()` when you need only identity. Each parallel edge has a distinct descriptor.

@@ -124,6 +124,65 @@ extension KeyedGraph {
         }
     }
 
+    /// The value of the edge from one vertex to another, or `nil` when none connects them.
+    ///
+    /// ```swift
+    /// roads[from: "SF", to: "LA"]        // 380
+    /// roads[from: "SF", to: "LA"] = 400  // replaces the value, or adds the edge
+    /// roads[from: "SF", to: "LA"] = nil  // removes the edge
+    /// ```
+    ///
+    /// A new edge in a ``WeightedGraph`` also adds the endpoints the graph does not have yet.
+    ///
+    /// Among parallel edges, this reads and replaces the value of the earliest one, and assigning `nil` removes them all.
+    /// Use ``edges(from:to:)`` to address each one, and `addEdge(from:to:value:)` to add another.
+    ///
+    /// - Precondition: A graph with vertex values has both vertices before you add an edge between them.
+    @inlinable
+    public subscript(from source: Key, to destination: Key) -> EdgeValue? {
+        get { edge(from: source, to: destination).map { self[$0] } }
+        set {
+            guard let newValue else {
+                for edge in edges(from: source, to: destination) { remove(edge: edge) }
+                return
+            }
+            if let edge = edge(from: source, to: destination) {
+                self[edge] = newValue
+            } else {
+                insertEdge(from: source, to: destination, value: newValue)
+            }
+        }
+    }
+
+    /// The value of the edge from one vertex to another, or a default when none connects them.
+    ///
+    /// Changing the value adds the missing edge first, so this can count or total repeated pairs:
+    ///
+    /// ```swift
+    /// var trips = WeightedGraph<String, Int>()
+    /// for ride in rides { trips[from: ride.start, to: ride.end, default: 0] += 1 }
+    /// ```
+    ///
+    /// Among parallel edges, this uses the earliest one.
+    ///
+    /// - Precondition: A graph with vertex values has both vertices before you add an edge between them.
+    @inlinable
+    public subscript(from source: Key, to destination: Key, default defaultValue: @autoclosure () -> EdgeValue) -> EdgeValue {
+        get { self[from: source, to: destination] ?? defaultValue() }
+        _modify {
+            let edge = edge(from: source, to: destination) ?? insertEdge(from: source, to: destination, value: defaultValue())
+            yield &self[edge]
+        }
+    }
+
+    @discardableResult
+    @inlinable
+    mutating func insertEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key> {
+        let added: KeyedEdge<Key>? = addEdge(from: source, to: destination, value: value)
+        guard let added else { preconditionFailure("Add both vertices before the edge between them") }
+        return added
+    }
+
     /// Returns whether the graph has a vertex with the given key.
     @inlinable
     public func contains(vertex key: Key) -> Bool {
