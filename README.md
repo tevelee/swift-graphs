@@ -689,6 +689,17 @@ try formatter.read(
 print(copy.edges().map { copy[$0][Miles.self] })  // [380]
 ```
 
+`WeightedGraph` and `KeyedGraph` store their values directly, so there are no properties to list. The formatter saves the values and restores the graph under the same keys.
+
+```swift
+let routes = WeightedGraph<String, UInt> { ("San Francisco", "Los Angeles", 380) }
+let saved = try formatter.string(from: routes, using: .json())
+
+var restored = WeightedGraph<String, UInt>()
+try formatter.read(saved, using: .json(), into: &restored)
+print(restored.edges().map { restored[$0] })  // [380]
+```
+
 ### Count flights or routes
 
 Two flights leave the same airport for the same hub. An `AdjacencyList` keeps both departures. An `AdjacencyMatrix` stores a single connection for each ordered pair. It gives you fast direct lookups on a dense network, at the cost of quadratic storage.

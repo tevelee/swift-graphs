@@ -14,10 +14,11 @@
         init(
             _ types: [any GraphProperty.Type],
             domain: String,
+            reservedName: String? = nil,
             select: (any GraphProperty.Type) -> Property?
         ) throws {
             var seen: Set<ObjectIdentifier> = []
-            var names: Set<String> = []
+            var names = Set([reservedName].compactMap { $0 })
             for type in types {
                 guard let property = select(type), seen.insert(ObjectIdentifier(type)).inserted else { continue }
                 let name = type.serializedName
@@ -54,11 +55,14 @@
     /// Lets an optional be recognized when only its dynamic type is known.
     protocol OptionalValue {
         static var wrappedType: Any.Type { get }
+        /// The optional without a value.
+        static var missing: Any { get }
         var wrappedValue: Any? { get }
     }
 
     extension Optional: OptionalValue {
         static var wrappedType: Any.Type { Wrapped.self }
+        static var missing: Any { Self.none as Any }
         var wrappedValue: Any? { self }
     }
 #endif

@@ -17,6 +17,26 @@
         private(set) var vertices: [[String: SerializedValue]] = []
         private(set) var edges: [Edge] = []
 
+        /// The name of each vertex as ``DOTFormat`` received it, in the order of ``vertices``.
+        var vertexNames: [String] {
+            var names = Array(repeating: "", count: vertices.count)
+            for (name, position) in positions { names[position] = Self.unescaped(name) }
+            return names
+        }
+
+        /// Undoes the writer's escaping. It doubles each backslash, because one before the closing quote would escape the quote.
+        /// Graphviz keeps both in the name, and so does the scanner.
+        private static func unescaped(_ name: String) -> String {
+            guard name.unicodeScalars.contains("\\") else { return name }
+            var result = ""
+            var scalars = name.unicodeScalars[...]
+            while let scalar = scalars.popFirst() {
+                result.unicodeScalars.append(scalar)
+                if scalar == "\\", scalars.first == "\\" { scalars.removeFirst() }
+            }
+            return result
+        }
+
         private var positions: [String: Int] = [:]
         private var isStrict = false
         private var isDirected = true

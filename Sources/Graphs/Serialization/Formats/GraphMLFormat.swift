@@ -26,7 +26,8 @@
     /// A serialization format for GraphML (XML-based).
     ///
     /// This format allows graphs to be represented in a standardized XML format,
-    /// supporting complex graph structures and custom data.
+    /// supporting complex graph structures and custom data. Values that the graph itself stores,
+    /// such as the weights of a ``WeightedGraph``, are saved under a key named `value`.
     public struct GraphMLFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat where G.VertexDescriptor: SerializableDescriptor {
         private let directed: Bool
         private let includeSchema: Bool
@@ -40,6 +41,35 @@
         }
 
         public func serialize(_ graph: G) throws -> Data {
+            var keys = GraphMLKeys()
+            let stored = try storedData(of: graph, keys: &keys)
+            return try render(graph, keys: keys, vertexData: stored.vertex, edgeData: stored.edge)
+        }
+
+        /// Writes the `<data>` elements of one vertex or edge.
+        fileprivate typealias DataWriter<Element> = (Element, inout String) throws -> Void
+
+        /// Writers for the values that `graph` itself stores, with their keys added to `keys`.
+        private func storedData(
+            of graph: G,
+            keys: inout GraphMLKeys
+        ) throws -> (vertex: DataWriter<G.VertexDescriptor>?, edge: DataWriter<G.EdgeDescriptor>?) {
+            func writer<Element>(_ value: ((Element) -> Any)?, domain: String) throws -> DataWriter<Element>? {
+                guard let value else { return nil }
+                let key = try keys.add(storedValueName, domain: domain)
+                return { try Self.appendData(value($0), key: key, to: &$1) }
+            }
+            let stored = StoredValues(of: graph)
+            return try (writer(stored.vertex, domain: "node"), writer(stored.edge, domain: "edge"))
+        }
+
+        /// Without a writer, vertices or edges are empty elements.
+        private func render(
+            _ graph: G,
+            keys: GraphMLKeys,
+            vertexData: DataWriter<G.VertexDescriptor>?,
+            edgeData: DataWriter<G.EdgeDescriptor>?
+        ) throws -> Data {
             var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
 
             if includeSchema {
@@ -50,13 +80,17 @@
                 xml.append("<graphml>\n")
             }
 
+            // Keys come before the graph, as the GraphML schema requires.
+            xml.append(keys.xml)
+
             let edgeDefaultValue = directed ? "directed" : "undirected"
             xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
 
             // Vertices
             for vertex in graph.vertices() {
-                let id = try Self.escaped(vertex.serializedIdentifier, inAttribute: true)
-                xml.append("    <node id=\"\(id)\"/>\n")
+                let id = try escaped(vertex.serializedIdentifier, inAttribute: true)
+                xml.append("    <node id=\"\(id)\"")
+                try Self.close("node", with: vertexData, of: vertex, in: &xml)
             }
 
             // Edges
@@ -66,9 +100,10 @@
                 else {
                     throw SerializationError.missingDescriptorIdentifier
                 }
-                let sourceId = try Self.escaped(source.serializedIdentifier, inAttribute: true)
-                let targetId = try Self.escaped(destination.serializedIdentifier, inAttribute: true)
-                xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\"/>\n")
+                let sourceId = try escaped(source.serializedIdentifier, inAttribute: true)
+                let targetId = try escaped(destination.serializedIdentifier, inAttribute: true)
+                xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\"")
+                try Self.close("edge", with: edgeData, of: edge, in: &xml)
             }
 
             xml.append("  </graph>\n")
@@ -80,31 +115,22 @@
             return data
         }
 
-        /// `text` escaped for XML. In attributes, tabs and line breaks are written as character
-        /// references, because an XML parser turns literal ones into spaces.
-        ///
-        /// - Throws: `SerializationError.encodingFailed` for control characters that XML 1.0 cannot represent.
-        static func escaped(_ text: String, inAttribute: Bool) throws -> String {
-            var result = ""
-            for scalar in text.unicodeScalars {
-                switch scalar {
-                    case "&": result += "&amp;"
-                    case "<": result += "&lt;"
-                    case ">": result += "&gt;"
-                    case "\"": result += "&quot;"
-                    case "'": result += "&apos;"
-                    case "\r": result += "&#13;"
-                    case "\n" where inAttribute: result += "&#10;"
-                    case "\t" where inAttribute: result += "&#9;"
-                    case "\n", "\t": result.unicodeScalars.append(scalar)
-                    case _ where scalar.value < 0x20 || scalar.value == 0xFFFE || scalar.value == 0xFFFF:
-                        let code = String(scalar.value, radix: 16, uppercase: true)
-                        let reason = "XML 1.0 cannot represent U+\(String(repeating: "0", count: max(0, 4 - code.count)))\(code)"
-                        throw SerializationError.encodingFailed(NSError(domain: "XML", code: -1, userInfo: [NSLocalizedDescriptionKey: reason]))
-                    default: result.unicodeScalars.append(scalar)
-                }
+        private static func close<Element>(
+            _ tag: String,
+            with data: DataWriter<Element>?,
+            of element: Element,
+            in xml: inout String
+        ) throws {
+            guard let data else { return xml.append("/>\n") }
+            xml.append(">\n")
+            try data(element, &xml)
+            xml.append("    </\(tag)>\n")
+        }
+
+        private static func appendData(_ value: Any, key: String, to xml: inout String) throws {
+            if let text = serializedText(of: value) {
+                xml.append("      <data key=\"\(key)\">\(try escaped(text, inAttribute: false))</data>\n")
             }
-            return result
         }
     }
 
@@ -284,19 +310,25 @@
             }
             return fields
         }
+
+        /// Reads the values that the graph itself stored. Undeclared values are found under their raw name.
+        func storedValues(keys: OrderedDictionary<String, Key>) throws -> (Values) -> SerializedValue? {
+            let matches = keys.filter { $0.value.name == storedValueName }
+            guard matches.count < 2 else {
+                throw SerializationError.invalidFormat("Several GraphML keys are named '\(storedValueName)'")
+            }
+            let id = matches.keys.first ?? storedValueName
+            let defaultValue = matches.values.first?.defaultValue
+            return { values in (values[id] ?? defaultValue).map(SerializedValue.text) }
+        }
     }
 
-    extension GraphMLFormat: DeserializationFormat where G: MutableGraph {
-        /// Reconstructs a graph from GraphML produced by ``serialize(_:)``.
-        ///
-        /// Reads `<node id="…"/>` and `<edge source="…" target="…"/>` elements. Node ids serve only
-        /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
-        /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
-        public func deserialize(_ data: Data, into graph: inout G) throws {
-            try add(parse(data), to: &graph)
-        }
-
-        private func parse(_ data: Data, readsNodeProperties: Bool = false, readsEdgeProperties: Bool = false) throws -> GraphMLParserDelegate {
+    extension GraphMLFormat {
+        fileprivate static func parse(
+            _ data: Data,
+            readsNodeProperties: Bool = false,
+            readsEdgeProperties: Bool = false
+        ) throws -> GraphMLParserDelegate {
             let parser = XMLParser(data: data)
             let delegate = GraphMLParserDelegate(readsNodeProperties: readsNodeProperties, readsEdgeProperties: readsEdgeProperties)
             parser.shouldProcessNamespaces = true
@@ -309,6 +341,41 @@
             if let error = delegate.error { throw error }
 
             return delegate
+        }
+    }
+
+    extension GraphMLFormat: KeyedDeserializationFormat {
+        /// Reconstructs a ``KeyedGraph`` from GraphML.
+        ///
+        /// Node ids become keys. Stored values come from the key whose `attr.name` is `value`, including the default that it
+        /// declares. GraphML stores text, so a value is readable when its type is `LosslessStringConvertible` or is coded as
+        /// its description. Use ``JSONFormat`` for structured values.
+        public func deserialize<Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
+            _ data: Data,
+            into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
+        ) throws {
+            let document = try Self.parse(
+                data,
+                readsNodeProperties: VertexValue.self != Void.self,
+                readsEdgeProperties: EdgeValue.self != Void.self
+            )
+            let vertexValue = try document.storedValues(keys: document.nodeKeys)
+            let edgeValue = try document.storedValues(keys: document.edgeKeys)
+            try graph.add(
+                vertices: document.nodes.map { SerializedVertex(id: $0.id, value: vertexValue($0.values)) },
+                edges: document.edges.map { SerializedEdge(source: $0.source, destination: $0.target, value: edgeValue($0.values)) }
+            )
+        }
+    }
+
+    extension GraphMLFormat: DeserializationFormat where G: MutableGraph {
+        /// Reconstructs a graph from GraphML produced by ``serialize(_:)``.
+        ///
+        /// Reads `<node id="…"/>` and `<edge source="…" target="…"/>` elements. Node ids serve only
+        /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
+        /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
+        public func deserialize(_ data: Data, into graph: inout G) throws {
+            try add(Self.parse(data), to: &graph)
         }
 
         private func add(
@@ -346,7 +413,7 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
-            let document = try parse(
+            let document = try Self.parse(
                 data,
                 readsNodeProperties: !vertexProperties.isEmpty,
                 readsEdgeProperties: !edgeProperties.isEmpty
@@ -379,92 +446,84 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
-            var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-
-            if includeSchema {
-                xml.append(
-                    "<graphml xmlns=\"http://graphml.graphdrawing.org/xmlns\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd\">\n"
-                )
-            } else {
-                xml.append("<graphml>\n")
-            }
-
-            // Keys come before the graph, as the GraphML schema requires.
-            // GraphML key ids are unique in a document, so edge keys continue after the vertex keys.
-            let vertexKeys = try appendKeys(vertexProperties, domain: "node", startingAt: 0, to: &xml) {
-                $0 as? any VertexProperty.Type
-            }
-            let edgeKeys = try appendKeys(edgeProperties, domain: "edge", startingAt: vertexProperties.count, to: &xml) {
-                $0 as? any EdgeProperty.Type
-            }
-
-            let edgeDefaultValue = directed ? "directed" : "undirected"
-            xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
-
-            // Vertices
-            for vertex in graph.vertices() {
-                let id = try Self.escaped(vertex.serializedIdentifier, inAttribute: true)
-                xml.append("    <node id=\"\(id)\">\n")
-                if !vertexKeys.isEmpty {
-                    let properties = graph[vertex]
-                    for (id, property) in vertexKeys {
-                        try appendData(properties[property], key: id, to: &xml)
+            var keys = GraphMLKeys()
+            let vertexKeys = try keys.add(vertexProperties, domain: "node") { $0 as? any VertexProperty.Type }
+            let edgeKeys = try keys.add(edgeProperties, domain: "edge") { $0 as? any EdgeProperty.Type }
+            let stored = try storedData(of: graph, keys: &keys)
+            return try render(
+                graph,
+                keys: keys,
+                vertexData: { vertex, xml in
+                    if !vertexKeys.isEmpty {
+                        let properties = graph[vertex]
+                        for (id, property) in vertexKeys { try Self.appendData(properties[property], key: id, to: &xml) }
                     }
-                }
-                xml.append("    </node>\n")
-            }
-
-            // Edges
-            for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
-
-                let sourceId = try Self.escaped(source.serializedIdentifier, inAttribute: true)
-                let targetId = try Self.escaped(destination.serializedIdentifier, inAttribute: true)
-                xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\">\n")
-                if !edgeKeys.isEmpty {
-                    let properties = graph[edge]
-                    for (id, property) in edgeKeys {
-                        try appendData(properties[property], key: id, to: &xml)
+                    try stored.vertex?(vertex, &xml)
+                },
+                edgeData: { edge, xml in
+                    if !edgeKeys.isEmpty {
+                        let properties = graph[edge]
+                        for (id, property) in edgeKeys { try Self.appendData(properties[property], key: id, to: &xml) }
                     }
+                    try stored.edge?(edge, &xml)
                 }
-                xml.append("    </edge>\n")
-            }
+            )
+        }
+    }
 
-            xml.append("  </graph>\n")
-            xml.append("</graphml>")
-
-            guard let data = xml.data(using: .utf8) else {
-                throw SerializationError.encodingFailed(NSError(domain: "UTF8", code: -1))
+    /// `text` escaped for XML. In attributes, tabs and line breaks are written as character
+    /// references, because an XML parser turns literal ones into spaces.
+    ///
+    /// - Throws: `SerializationError.encodingFailed` for control characters that XML 1.0 cannot represent.
+    private func escaped(_ text: String, inAttribute: Bool) throws -> String {
+        var result = ""
+        for scalar in text.unicodeScalars {
+            switch scalar {
+                case "&": result += "&amp;"
+                case "<": result += "&lt;"
+                case ">": result += "&gt;"
+                case "\"": result += "&quot;"
+                case "'": result += "&apos;"
+                case "\r": result += "&#13;"
+                case "\n" where inAttribute: result += "&#10;"
+                case "\t" where inAttribute: result += "&#9;"
+                case "\n", "\t": result.unicodeScalars.append(scalar)
+                case _ where scalar.value < 0x20 || scalar.value == 0xFFFE || scalar.value == 0xFFFF:
+                    let code = String(scalar.value, radix: 16, uppercase: true)
+                    let reason = "XML 1.0 cannot represent U+\(String(repeating: "0", count: max(0, 4 - code.count)))\(code)"
+                    throw SerializationError.encodingFailed(NSError(domain: "XML", code: -1, userInfo: [NSLocalizedDescriptionKey: reason]))
+                default: result.unicodeScalars.append(scalar)
             }
-            return data
+        }
+        return result
+    }
+
+    /// The `<key>` elements of a document being written.
+    private struct GraphMLKeys {
+        private(set) var xml = ""
+        // GraphML key ids are unique in a document, so all domains share the numbering.
+        private var count = 0
+
+        mutating func add(_ name: String, domain: String) throws -> String {
+            let id = "d\(count)"
+            count += 1
+            let name = try escaped(name, inAttribute: true)
+            xml.append("  <key id=\"\(id)\" for=\"\(domain)\" attr.name=\"\(name)\" attr.type=\"string\"/>\n")
+            return id
         }
 
         // Keep declaration order and numbering even for properties outside the domain.
-        private func appendKeys<Property>(
+        mutating func add<Property>(
             _ types: [any GraphProperty.Type],
             domain: String,
-            startingAt firstIndex: Int,
-            to xml: inout String,
             select: (any GraphProperty.Type) -> Property?
         ) throws -> [(String, Property)] {
             var keys: [(String, Property)] = []
-            for (index, type) in types.enumerated() {
-                let id = "d\(firstIndex + index)"
-                let name = try Self.escaped(type.serializedName, inAttribute: true)
-                xml.append("  <key id=\"\(id)\" for=\"\(domain)\" attr.name=\"\(name)\" attr.type=\"string\"/>\n")
+            for type in types {
+                let id = try add(type.serializedName, domain: domain)
                 if let property = select(type) { keys.append((id, property)) }
             }
             return keys
-        }
-
-        private func appendData(_ value: Any, key: String, to xml: inout String) throws {
-            if let text = serializedText(of: value) {
-                xml.append("      <data key=\"\(key)\">\(try Self.escaped(text, inAttribute: false))</data>\n")
-            }
         }
     }
 #endif

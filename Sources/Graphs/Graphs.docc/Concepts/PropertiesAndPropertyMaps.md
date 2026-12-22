@@ -811,6 +811,26 @@ try formatter.read(
 - GraphML matches node and edge keys separately. Prefer distinct property names within each group. If several keys share a name, pass all the matching properties in the order the file declares those keys, or omit that name. Asking for only some of them throws before any vertices are added.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
 
+### Saving Keys and Stored Values
+
+A ``KeyedGraph`` keeps its values itself, and so does a ``WeightedGraph``. Every format saves them without a property list, and reading restores them under the same keys:
+
+```swift
+let routes = WeightedGraph<String, UInt> { ("SF", "LA", 380) }
+let text = try GraphFormatter().string(from: routes, using: .json())
+
+var restored = WeightedGraph<String, UInt>()
+try GraphFormatter().read(text, using: .json(), into: &restored)
+let miles = restored.edges().map { restored[$0] }  // [380]
+```
+
+- JSON stores each value as `value` beside the endpoints. DOT uses an attribute named `value`, and GraphML a key with that name.
+- A value of type `Void` is left out. A missing value is `nil` for an optional type. For any other type it throws an error that names the vertex or edge.
+- JSON needs values that are `Encodable` and throws for others, such as an infinite `Double`. DOT and GraphML write the description of a value, so use JSON to restore structured values.
+- Keys are created from the identifiers in the file. `String` and `Int` work. Make your own key type ``SerializableDescriptor`` to save it and `LosslessStringConvertible` to read it, with a `description` that equals its `serializedIdentifier`.
+- Reading into a graph with contents adds to them. A vertex that is already there keeps its edges and takes the value in the file. If reading throws, the graph is unchanged.
+- A view, such as `routes.reversed()`, saves the edge values of its base graph but not the vertex values.
+
 ### Style a DOT export
 
 Use the original descriptors to look up a label or highlight the edges of a route. The closures return attribute names and plain string values. The DOT writer quotes and escapes the values for you.

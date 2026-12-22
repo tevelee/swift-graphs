@@ -7,7 +7,7 @@
         return type is String?.Type
     }
 
-    /// A property value as a file stores it.
+    /// A property value, or a value that the graph itself stores, as a file holds it.
     enum SerializedValue {
         /// A value in a format without types, such as GraphML or DOT.
         case text(String)
@@ -19,15 +19,33 @@
         /// - Throws: ``SerializationError/unsupportedPropertyType(_:)`` when the type of the value has no way to be read,
         ///   and ``SerializationError/invalidFormat(_:)`` when the stored value does not fit it.
         func value<Property: GraphProperty>(of property: Property.Type) throws -> Property.Value {
-            if case .text(let text) = self, let value = Self.parse(text, as: Property.Value.self) { return value }
-            // JSONSerialization already unescaped the string. Leave null and type mismatches to JSONDecoder.
-            if case .json(let object) = self, isJSONString(Property.Value.self),
-                let value = object as? Property.Value
-            {
-                return value
+            try value(as: Property.Value.self, typeName: "\(property)", subject: "property '\(Property.serializedName)'")
+        }
+
+        /// The value that a graph stored on `element` when it was written. Nothing needs to be saved for `Void`,
+        /// and formats that store text leave out optional values that are `nil`.
+        ///
+        /// - Throws: Like ``value(of:)``, and ``SerializationError/invalidFormat(_:)`` when a value is missing.
+        static func stored<Value>(_ stored: Self?, as type: Value.Type, on element: @autoclosure () -> String) throws -> Value {
+            if type == Void.self, let void = () as? Value { return void }
+            if let stored {
+                return try stored.value(as: type, typeName: "\(type)", subject: "the value of the \(element())")
             }
-            guard let type = Property.Value.self as? any Decodable.Type else {
-                throw SerializationError.unsupportedPropertyType("\(property)")
+            if let optional = type as? any OptionalValue.Type, let missing = optional.missing as? Value { return missing }
+            throw SerializationError.invalidFormat("the \(element()) has no value")
+        }
+
+        // Errors name an unreadable type by `typeName`, and a stored value that does not fit by `subject`.
+        private func value<Value>(
+            as _: Value.Type,
+            typeName: @autoclosure () -> String,
+            subject: @autoclosure () -> String
+        ) throws -> Value {
+            if case .text(let text) = self, let value = Self.parse(text, as: Value.self) { return value }
+            // JSONSerialization already unescaped the string. Leave null and type mismatches to JSONDecoder.
+            if case .json(let object) = self, isJSONString(Value.self), let value = object as? Value { return value }
+            guard let type = Value.self as? any Decodable.Type else {
+                throw SerializationError.unsupportedPropertyType(typeName())
             }
             do {
                 let decoded: Any
@@ -38,11 +56,11 @@
                         // Types such as UUID and URL, and enums named like their raw values, are coded as their text.
                         decoded = try Self.decode(type, from: text)
                 }
-                if let value = decoded as? Property.Value { return value }
+                if let value = decoded as? Value { return value }
             } catch {
-                throw SerializationError.invalidFormat("property '\(Property.serializedName)' cannot be read as \(Property.Value.self): \(error)")
+                throw SerializationError.invalidFormat("\(subject()) cannot be read as \(Value.self): \(error)")
             }
-            throw SerializationError.unsupportedPropertyType("\(property)")
+            throw SerializationError.unsupportedPropertyType(typeName())
         }
 
         private static func decode<Value: Decodable>(_ type: Value.Type, from object: Any) throws -> Any {

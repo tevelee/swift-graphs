@@ -139,6 +139,46 @@
             try format.deserialize(data, into: &graph)
         }
 
+        /// Reads a graph with its keys and stored values from serialized `Data` into the given keyed graph.
+        ///
+        /// - Parameters:
+        ///   - data: The serialized representation to read.
+        ///   - format: The deserialization format describing how to parse `data`.
+        ///   - graph: The graph to populate. Existing contents are preserved.
+        /// - Throws: ``SerializationError`` if the data is malformed, or if a key or value is missing or does not fit its type.
+        ///   `graph` is unchanged then.
+        public func read<F: KeyedDeserializationFormat, Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
+            _ data: Data,
+            using format: F,
+            into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
+        ) throws where F.G == KeyedGraph<Key, VertexValue, EdgeValue> {
+            try format.deserialize(data, into: &graph)
+        }
+
+        /// Reads a graph with its keys and stored values from a serialized `String` into the given keyed graph.
+        ///
+        /// ```swift
+        /// let routes = WeightedGraph<String, UInt> { ("SF", "LA", 380) }
+        /// let text = try formatter.string(from: routes, using: .json())
+        ///
+        /// var restored = WeightedGraph<String, UInt>()
+        /// try formatter.read(text, using: .json(), into: &restored)
+        /// ```
+        ///
+        /// - Parameters:
+        ///   - string: The serialized representation to read.
+        ///   - format: The deserialization format describing how to parse `string`.
+        ///   - graph: The graph to populate. Existing contents are preserved.
+        /// - Throws: ``SerializationError`` if the string is malformed, or if a key or value is missing or does not fit its type.
+        ///   `graph` is unchanged then.
+        public func read<F: KeyedDeserializationFormat, Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
+            _ string: String,
+            using format: F,
+            into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
+        ) throws where F.G == KeyedGraph<Key, VertexValue, EdgeValue> {
+            try format.deserialize(Data(string.utf8), into: &graph)
+        }
+
         /// Reads a graph and its properties from serialized `Data` into the given mutable graph.
         ///
         /// Pass the property types that were passed for writing. A property without a stored value keeps its default.

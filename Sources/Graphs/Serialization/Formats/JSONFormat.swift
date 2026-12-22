@@ -25,6 +25,7 @@
     /// A serialization format for JSON.
     ///
     /// This format represents graphs as JSON objects with vertices and edges arrays.
+    /// Values that the graph itself stores, such as the weights of a ``WeightedGraph``, are saved as `value`.
     public struct JSONFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat where G.VertexDescriptor: SerializableDescriptor {
         private let prettyPrint: Bool
         private let includeMetadata: Bool
@@ -50,6 +51,7 @@
             edgeValues: (G.EdgeDescriptor) throws -> [String: Any]
         ) throws -> Data {
             var result: [String: Any] = [:]
+            let stored = StoredValues(of: graph)
 
             if includeMetadata {
                 if let directed {
@@ -67,6 +69,9 @@
                 let props = try vertexValues(vertex)
                 if !props.isEmpty {
                     vertexDict["properties"] = props
+                }
+                if let value = stored.vertex?(vertex) {
+                    vertexDict[storedValueName] = try Self.jsonValue(value, typeName: "\(type(of: value))")
                 }
 
                 vertices.append(vertexDict)
@@ -90,6 +95,9 @@
                 let props = try edgeValues(edge)
                 if !props.isEmpty {
                     edgeDict["properties"] = props
+                }
+                if let value = stored.edge?(edge) {
+                    edgeDict[storedValueName] = try Self.jsonValue(value, typeName: "\(type(of: value))")
                 }
 
                 edges.append(edgeDict)
@@ -130,6 +138,46 @@
             addedVertex: (inout G, G.VertexDescriptor, [String: Any]) throws -> Void,
             addedEdge: (inout G, G.EdgeDescriptor, [String: Any]) throws -> Void
         ) throws {
+            let elements = try JSONElements(data)
+            try appendGraph(
+                vertices: elements.vertices,
+                edges: elements.edges,
+                to: &graph,
+                vertexID: JSONElements.id,
+                endpoints: JSONElements.endpoints,
+                addedVertex: addedVertex,
+                addedEdge: addedEdge
+            )
+        }
+    }
+
+    extension JSONFormat: KeyedDeserializationFormat {
+        /// Reconstructs a ``KeyedGraph`` from JSON produced by ``serialize(_:)``.
+        ///
+        /// Each `id` becomes a key, and each `value` is decoded through `Codable`.
+        public func deserialize<Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
+            _ data: Data,
+            into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
+        ) throws {
+            let elements = try JSONElements(data)
+            try graph.add(
+                vertices: elements.vertices.map { vertex in
+                    SerializedVertex(id: try JSONElements.id(of: vertex), value: vertex[storedValueName].map(SerializedValue.json))
+                },
+                edges: elements.edges.map { edge in
+                    let (source, target) = try JSONElements.endpoints(of: edge)
+                    return SerializedEdge(source: source, destination: target, value: edge[storedValueName].map(SerializedValue.json))
+                }
+            )
+        }
+    }
+
+    /// The vertex and edge objects of a JSON document.
+    private struct JSONElements {
+        let vertices: [[String: Any]]
+        let edges: [[String: Any]]
+
+        init(_ data: Data) throws {
             let object: Any
             do {
                 object = try JSONSerialization.jsonObject(with: data)
@@ -148,29 +196,24 @@
                 return entries
             }
 
-            let vertices = try entries("vertices")
-            let edges = try entries("edges")
-            try appendGraph(
-                vertices: vertices,
-                edges: edges,
-                to: &graph,
-                vertexID: { vertex in
-                    guard let id = vertex["id"] as? String else {
-                        throw SerializationError.invalidFormat("vertex entry missing string 'id'")
-                    }
-                    return id
-                },
-                endpoints: { edge in
-                    guard let source = edge["source"] as? String,
-                        let target = edge["target"] as? String
-                    else {
-                        throw SerializationError.invalidFormat("edge entry missing string 'source'/'target'")
-                    }
-                    return (source, target)
-                },
-                addedVertex: addedVertex,
-                addedEdge: addedEdge
-            )
+            vertices = try entries("vertices")
+            edges = try entries("edges")
+        }
+
+        static func id(of vertex: [String: Any]) throws -> String {
+            guard let id = vertex["id"] as? String else {
+                throw SerializationError.invalidFormat("vertex entry missing string 'id'")
+            }
+            return id
+        }
+
+        static func endpoints(of edge: [String: Any]) throws -> (source: String, target: String) {
+            guard let source = edge["source"] as? String,
+                let target = edge["target"] as? String
+            else {
+                throw SerializationError.invalidFormat("edge entry missing string 'source'/'target'")
+            }
+            return (source, target)
         }
     }
 
@@ -218,13 +261,16 @@
             return try render(
                 graph,
                 vertexValues: { vertex in
-                    try vertices.values(from: graph[vertex]) { try Self.jsonValue($0[$1], of: $1) }
+                    try vertices.values(from: graph[vertex]) { try Self.jsonValue($0[$1], typeName: "\($1)") }
                 },
                 edgeValues: { edge in
-                    try edges.values(from: graph[edge]) { try Self.jsonValue($0[$1], of: $1) }
+                    try edges.values(from: graph[edge]) { try Self.jsonValue($0[$1], typeName: "\($1)") }
                 }
             )
         }
+    }
+
+    extension JSONFormat {
 
         /// `value` as an object for `JSONSerialization`, ready for the enclosing JSON document.
         ///
@@ -233,7 +279,7 @@
         ///
         /// - Throws: `SerializationError.unsupportedPropertyType` when the value is not `Encodable`, and
         ///   `SerializationError.encodingFailed` when encoding fails, as it does for NaN and infinite numbers.
-        private static func jsonValue(_ value: Any, of property: any GraphProperty.Type) throws -> Any {
+        fileprivate static func jsonValue(_ value: Any, typeName: @autoclosure () -> String) throws -> Any {
             // Check the concrete type before bridging. NSNumber casts can conflate booleans and integers.
             let valueType = type(of: value)
             if isJSONString(valueType), let string = value as? String { return string }
@@ -244,7 +290,7 @@
                 return wrapped
             }
             guard let encodable = value as? any Encodable else {
-                throw SerializationError.unsupportedPropertyType("\(property)")
+                throw SerializationError.unsupportedPropertyType(typeName())
             }
             do {
                 let data = try JSONEncoder().encode(encodable)

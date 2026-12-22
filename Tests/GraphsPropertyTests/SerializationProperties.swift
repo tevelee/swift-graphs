@@ -331,6 +331,44 @@
             }
         }
 
+        /// Keys, vertex values and edge values must read back unchanged, including isolated vertices,
+        /// loops and parallel edges with different values. JSON has no infinite numbers, so every number is finite.
+        @Test func keyedGraphsRestoreTheirStoredValues() async {
+            let finite = Self.numbers.filter(\.isFinite)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), NameGen.names) { spec, names in
+                var graph = KeyedGraph<String, String, Double>()
+                for vertex in spec.vertices { graph[names[vertex]] = names[names.count - 1 - vertex] }
+                for (index, arc) in spec.arcs.enumerated() {
+                    graph.addEdge(from: names[arc.source], to: names[arc.target], value: finite[index % finite.count])
+                }
+                checkStoredValues(of: graph, format: JSONFormat())
+                checkStoredValues(of: graph, format: GraphMLFormat())
+                checkStoredValues(of: graph, format: DOTFormat())
+            }
+        }
+
+        private func checkStoredValues<F: KeyedDeserializationFormat>(
+            of graph: KeyedGraph<String, String, Double>,
+            format: F
+        ) where F.G == KeyedGraph<String, String, Double> {
+            func names(_ graph: KeyedGraph<String, String, Double>) -> [[String]] {
+                graph.vertices().map { [$0, graph[$0] ?? "missing"] } + graph.edges().map { [$0.source, $0.destination] }
+            }
+            // Compare numbers rather than text, because JSON reads -0.0 as 0.
+            func weights(_ graph: KeyedGraph<String, String, Double>) -> [Double] { graph.edges().map { graph[$0] } }
+            do {
+                let text = try GraphFormatter().string(from: graph, using: format)
+                var restored = KeyedGraph<String, String, Double>()
+                try GraphFormatter().read(text, using: format, into: &restored)
+                let sameNames = names(restored) == names(graph)
+                #expect(sameNames, "\(F.self) reads \(text)")
+                let sameWeights = weights(restored) == weights(graph)
+                #expect(sameWeights, "\(F.self) reads \(text)")
+            } catch {
+                Issue.record("\(F.self) round trip threw \(error)")
+            }
+        }
+
         /// Vertex labels with DOT and XML syntax and vertex weights with extreme values must read back
         /// unchanged from JSON and GraphML, or the write must throw a `SerializationError`.
         /// Vertices list `Label` then `Weight`, edges the reverse, so mixed-up keys show.
