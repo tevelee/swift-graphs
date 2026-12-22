@@ -81,6 +81,7 @@ struct GraphMemberCompletionTests {
             detectCommunities() → CommunityDetectionResult<Int>
             detectCommunities(using: CommunityDetectionAlgorithm) → CommunityDetectionResult<Hashable>
             diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             distanceRows(using: ShortestDistancesAlgorithm) → Sequence<(source: KeyedGraph<Int, Void, UInt>.VertexDescriptor, distances: Dictionary<KeyedGraph<Int, Void, UInt>.VertexDescriptor, D>)>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?
@@ -88,7 +89,9 @@ struct GraphMemberCompletionTests {
             dominatorTree(from: Int) → DominatorTree<Int>?
             earliestArrival(from: Equatable, to: Equatable, using: EarliestArrivalAlgorithm) → (time: Comparable, path: Path<Equatable, IncidenceGraph.EdgeDescriptor>)?
             eccentricities(using: ShortestDistancesAlgorithm) → Eccentricities<Int, Comparable>
+            eccentricities(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Eccentricities<Int, AdditiveArithmetic & Comparable>
             eccentricity(of: Int, using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            eccentricity(of: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             edge(from: Int, to: Int) → KeyedEdge<Int>?
             edgeCount → Int
             edgeIndex() → DescriptorIndex<KeyedEdge<Int>>
@@ -200,6 +203,7 @@ struct GraphMemberCompletionTests {
             quotient(by: VertexPartition<Int>) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             quotient(by: VertexPartition<Int>, initialEdgeValue: Value, accumulate: (inout Value, KeyedEdge<Int>) -> Void) → KeyedGraph<Int, [Int], Value>
             radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            radius(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             reachableVertices(from: Hashable, using: TraversalAlgorithm) → Set<Hashable>
             reachableVertices(from: Int) → Set<Int>
             reachableVertices(fromAnyOf: Sequence) → Set<Int>
