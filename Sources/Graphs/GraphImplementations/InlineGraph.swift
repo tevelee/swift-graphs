@@ -361,6 +361,27 @@ extension InlineGraph: AdjacencyGraph {
     }
 }
 
+/// Looks up an edge by scanning the edges that leave its source.
+extension InlineGraph: EdgeLookupGraph {}
+
+extension InlineGraph {
+    /// Returns whether the graph has the vertex.
+    /// - Complexity: O(1) on average.
+    @inlinable
+    public func contains(vertex: Vertex) -> Bool {
+        adjacency[vertex] != nil
+    }
+}
+
+extension InlineGraph where Edge: Equatable {
+    /// Returns whether the graph has an equal edge.
+    /// - Complexity: O(out-degree of the source) on average.
+    @inlinable
+    public func contains(edge: Edge) -> Bool {
+        outgoingEdges(of: edge.source).contains(edge)
+    }
+}
+
 extension InlineGraph: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 // MARK: - Coding
