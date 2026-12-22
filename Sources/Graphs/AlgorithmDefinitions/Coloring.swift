@@ -60,14 +60,29 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     /// Whether the coloring is proper (no adjacent vertices have the same color).
     public let isProper: Bool
 
-    /// Creates a new graph coloring result.
+    // A dictionary iterates in a different order in every process. Listings follow this order instead.
+    @usableFromInline let vertices: [Vertex]
+
+    /// Creates a new graph coloring result that lists vertices in an unspecified order.
     ///
     /// - Parameters:
     ///   - vertexColors: The mapping of vertices to colors.
     ///   - isProper: Whether the coloring is proper.
     @inlinable
     public init(vertexColors: [Vertex: Color], isProper: Bool) {
+        self.init(vertexColors: vertexColors, vertices: vertexColors.keys, isProper: isProper)
+    }
+
+    /// Creates a new graph coloring result that lists vertices in the given order.
+    ///
+    /// - Parameters:
+    ///   - vertexColors: The mapping of vertices to colors.
+    ///   - vertices: Every colored vertex, once each, usually in the order of the graph.
+    ///   - isProper: Whether the coloring is proper.
+    @inlinable
+    public init(vertexColors: [Vertex: Color], vertices: some Sequence<Vertex>, isProper: Bool) {
         self.vertexColors = vertexColors
+        self.vertices = Array(vertices)
         self.colorCount = Set(vertexColors.values).count
         self.isProper = isProper
     }
@@ -84,12 +99,11 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     /// Gets all vertices that are assigned a specific color.
     ///
     /// - Parameter color: The color to find vertices for.
-    /// - Returns: An array of vertices with the specified color.
+    /// - Returns: The vertices with the specified color, in the order the algorithm colored them.
+    ///   Greedy coloring follows the order of the graph.
     @inlinable
     public func vertices(with color: Color) -> [Vertex] {
-        vertexColors.compactMap { vertex, vertexColor in
-            vertexColor == color ? vertex : nil
-        }
+        vertices.filter { vertexColors[$0] == color }
     }
 }
 

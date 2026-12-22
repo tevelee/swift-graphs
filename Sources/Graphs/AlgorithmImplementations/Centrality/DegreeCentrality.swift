@@ -86,6 +86,7 @@
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             var degree: [Graph.VertexDescriptor: Double] = [:]
+            var vertices: [Graph.VertexDescriptor] = []
             var maxDegree = 0
 
             for vertex in graph.vertices() {
@@ -97,6 +98,7 @@
                 let deg = graph.outDegree(of: vertex)
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 degree[vertex] = Double(deg)
+                vertices.append(vertex)
                 maxDegree = max(maxDegree, deg)
                 observation?.receive(.degreeComputed(vertex: vertex, degree: deg))
             }
@@ -104,9 +106,9 @@
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             if normalized && maxDegree > 0 {
                 let maximum = Double(maxDegree)
-                return CentralityResult(values: degree.mapValues { $0 / maximum })
+                return CentralityResult(values: degree.mapValues { $0 / maximum }, vertices: vertices)
             }
-            return CentralityResult(values: degree)
+            return CentralityResult(values: degree, vertices: vertices)
         }
     }
 

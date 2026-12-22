@@ -83,9 +83,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     /// Computes personalized PageRank and returns raw and normalized scores.
     public func centrality(using algorithm: some PersonalizedPageRankAlgorithm<Self>) throws -> CentralityResult<VertexDescriptor> {
-        var scores = DictionaryPropertyMap<VertexDescriptor, Double>(defaultValue: 0)
+        var scores = KeyOrderRecorder(DictionaryPropertyMap<VertexDescriptor, Double>(defaultValue: 0))
         _ = try centrality(storingIn: &scores, using: algorithm)
-        return CentralityResult(values: scores.values)
+        return CentralityResult(values: scores.base.values, vertices: scores.keys)
     }
 
     /// Writes raw personalized probabilities once per graph vertex. Invalid weights throw

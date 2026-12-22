@@ -48,8 +48,8 @@
                 else { return CentralityResult(values: [:]) }
             }
             // Small graphs still need valid rows, but have no intermediate vertices to normalize.
-            guard vertices.count > 2 else { return CentralityResult(values: scores) }
-            return betweennessScores(scores, normalized: normalized, isDirected: isDirected)
+            guard vertices.count > 2 else { return CentralityResult(values: scores, vertices: vertices) }
+            return betweennessScores(scores, vertices: vertices, normalized: normalized, isDirected: isDirected)
         }
 
         private func accumulate(

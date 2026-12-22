@@ -23,10 +23,10 @@
 
     extension GraphColoring {
         @inlinable
-        init(assigning assign: (inout SparsePropertyMap<Vertex, Color>) -> ColoringSummary) {
-            var colors = SparsePropertyMap<Vertex, Color>()
+        init(assigning assign: (inout KeyOrderRecorder<SparsePropertyMap<Vertex, Color>>) -> ColoringSummary) {
+            var colors = KeyOrderRecorder(SparsePropertyMap<Vertex, Color>())
             let summary = assign(&colors)
-            self.init(vertexColors: colors.values, isProper: summary.isProper)
+            self.init(vertexColors: colors.base.values, vertices: colors.keys, isProper: summary.isProper)
         }
     }
 

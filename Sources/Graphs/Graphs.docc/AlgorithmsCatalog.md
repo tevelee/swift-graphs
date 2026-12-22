@@ -2031,7 +2031,7 @@ Use `communityIndex(for:)` and `areInSameCommunity(_:_:)` on the result. To trea
 
 Uses the **Analysis** trait.
 
-Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
+Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. Tied vertices keep the order of the graph, so every run gives the same ranking. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
 
 ### Degree Centrality
 

@@ -204,7 +204,7 @@
             func values(_ vector: [Double]) -> [Graph.VertexDescriptor: Double] {
                 Dictionary(uniqueKeysWithValues: zip(vertices, vector))
             }
-            guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores)) }
+            guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores), vertices: vertices) }
             observation?.receive(.iterationStarted(0))
             guard let (rows, weights, safeSteps) = incomingRows(index), !cancellation.hasRunOut else { return interrupted }
             var next = Array(repeating: 0.0, count: vertices.count)
@@ -233,11 +233,11 @@
                     guard !cancellation.hasRunOut else { return interrupted }
                     if converged { observation.receive(.converged(snapshot)) }
                     guard !cancellation.hasRunOut else { return interrupted }
-                    if converged || iteration == maxIterations - 1 { return CentralityResult(values: snapshot.values) }
+                    if converged || iteration == maxIterations - 1 { return CentralityResult(values: snapshot.values, vertices: vertices) }
                 }
                 if converged { break }
             }
-            return CentralityResult(values: values(scores))
+            return CentralityResult(values: values(scores), vertices: vertices)
         }
     }
 

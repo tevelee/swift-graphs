@@ -79,7 +79,7 @@
             var closeness: [Graph.VertexDescriptor: Double] = [:]
             guard count > 1 else {
                 if let vertex = vertices.first { closeness[vertex] = 0 }
-                return CentralityResult(values: closeness)
+                return CentralityResult(values: closeness, vertices: vertices)
             }
             var search = CentralitySearch(graph, index: index)
             for (i, source) in vertices.enumerated() {
@@ -93,7 +93,7 @@
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 closeness[source] = search.order.count == count - 1 ? closenessScore(count: count, total: total) : 0
             }
-            return CentralityResult(values: closeness)
+            return CentralityResult(values: closeness, vertices: vertices)
         }
     }
 
