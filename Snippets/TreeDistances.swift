@@ -24,8 +24,8 @@ if let network = links.undirected().tree(), let tree = network.rooted(at: "A") {
     print(best.key, best.value)  // B 10
 
     let hops = network.eccentricities()
-    print(hops.radius!)  // finite(3)
-    print(hops.diameter!)  // finite(5)
+    print(hops.radius!)  // 3
+    print(hops.diameter!)  // 5
 
     let farthest = network.rerootedValues(
         initial: { _ in 0 },

@@ -500,6 +500,7 @@ struct GraphMemberCompletionTests {
             """
             bound(to: IncidenceGraph) → BoundPaths<IncidenceGraph, DijkstraSearch<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>
             closestVertex(where: (KeyedGraph<Int, Void, UInt>.VertexDescriptor) -> Bool) → KeyedGraph<Int, Void, UInt>.VertexDescriptor?
+            description → String
             distance(to: KeyedGraph<Int, Void, UInt>.VertexDescriptor) → Cost<DijkstraSearch<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>?
             distanceMap → PropertyMap<KeyedGraph<Int, Void, UInt>.VertexDescriptor, Optional<Cost<DijkstraSearch<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>>>
             distances → [KeyedGraph<Int, Void, UInt>.VertexDescriptor : Cost<DijkstraSearch<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>]
