@@ -100,6 +100,8 @@ struct GraphMemberCompletionTests {
             edgeMap(read: (KeyedEdge<Int>) -> Value) → ComputedPropertyMap<KeyedEdge<Int>, Value>
             edges() → [KeyedEdge<Int>]
             edges(from: Int, to: Int) → [KeyedEdge<Int>]
+            edgesBreakingCycles() → [KeyedEdge<Int>]
+            edgesBreakingCycles(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [KeyedEdge<Int>]
             encode(to: any Encoder) throws → Void
             eulerianCycle() → Path<Int, KeyedEdge<Int>>?
             eulerianCycle(using: EulerianCycleAlgorithm) → Path<Hashable, (BidirectionalGraph & VertexListGraph).EdgeDescriptor>?
