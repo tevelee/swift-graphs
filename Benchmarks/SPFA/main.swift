@@ -39,14 +39,16 @@ func heapSample(_ graph: Line) -> (first: Int, last: Int, retained: Int) {
     var first = 0
     var last = 0
     var visits = 0
-    let strategy = SPFAShortestPath<Line, Int>(weight: .uniform(1)).observing(.vertexExamined) { vertex in
-        precondition(vertex == visits)
-        visits += 1
-        if vertex == 0 { first = liveBytes() }
-        if vertex == graph.reached - 1 { last = liveBytes() }
-    }
     let before = liveBytes()
-    let row = graph.shortestPaths(from: 0, using: strategy)
+    let row = graph.shortestPaths(
+        from: 0,
+        using: .spfa(weight: .uniform(1)).observing(.vertexExamined) { vertex in
+            precondition(vertex == visits)
+            visits += 1
+            if vertex == 0 { first = liveBytes() }
+            if vertex == graph.reached - 1 { last = liveBytes() }
+        }
+    )
     let after = liveBytes()
     precondition(visits == graph.reached)
     graph.check(row)
