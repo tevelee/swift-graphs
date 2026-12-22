@@ -37,5 +37,32 @@
         public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             eccentricities(using: strategy).diameter
         }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            /// Returns the largest outgoing cost using Dijkstra, infinite if a destination is missing.
+            /// An incomplete search or invalid source returns nil.
+            ///
+            /// Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``. For negative weights, pass a strategy such as
+            /// `.bellmanFord(weight:)` to `eccentricity(of:using:)`.
+            public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+                eccentricity(of: source, using: .dijkstra(weight: weight))
+            }
+
+            /// Computes one row at a time using Dijkstra. Read both radius and diameter from this result to share the searches.
+            /// If any row is incomplete, the result has no values and both extrema are nil.
+            public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
+                eccentricities(using: .dijkstra(weight: weight))
+            }
+
+            /// The minimum outgoing eccentricity of the graph using Dijkstra.
+            public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+                eccentricities(weight: weight).radius
+            }
+
+            /// The maximum outgoing eccentricity of the graph using Dijkstra.
+            public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+                eccentricities(weight: weight).diameter
+            }
+        #endif
     }
 #endif

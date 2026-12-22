@@ -148,6 +148,14 @@
         }
         public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
         public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
+        public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
+            disabledTrait()
+        }
+        public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
+            disabledTrait()
+        }
+        public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+        public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
         public func centrality() -> CentralityResult<VertexDescriptor> { disabledTrait() }
         public func colorGraph() -> GraphColoring<VertexDescriptor, Int> { disabledTrait() }
     }

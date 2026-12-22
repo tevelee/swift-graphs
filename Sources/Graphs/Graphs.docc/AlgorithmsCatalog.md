@@ -2149,14 +2149,14 @@ Use the Analysis trait to compare outgoing distances. Both `.closeness()` and `.
 ```swift
 let closeness = roads.centrality(using: .closeness(using: .dijkstra(weight: .value)))
 let harmonic = roads.centrality(using: .harmonic(using: .bfs()))
-let reach = roads.eccentricities(using: .dijkstra(weight: .value))
+let reach = roads.eccentricities(weight: .value)
 let radius = reach.radius
 let diameter = reach.diameter
 ```
 
 Closeness is the reciprocal of the mean distance to the other vertices. A missing destination or a zero total gives zero. Harmonic centrality sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero. Use nonnegative finite distances for both measures.
 
-Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches. Empty graphs have neither.
+Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
 
 A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. A budget that lets the search finish gives the same results as an unlimited search.
 
