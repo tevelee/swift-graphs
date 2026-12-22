@@ -54,7 +54,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> MultiSourceVisits<SearchSequence, Weight> {
+        ) -> MultiSourceVisits<ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>>, Weight> {
             seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
                 $0.state.seedAdditionalRoots($1)
             }
