@@ -15,6 +15,8 @@
         }
     }
 
+    extension ParetoRoute: Sendable where Vertex: Sendable, Edge: Sendable, Costs: Sendable {}
+
     /// A lazy search for nondominated routes with a typed cost for each label.
     public protocol ParetoRouteAlgorithm<Graph, Costs>: AlgorithmObserving {
         /// Graph on which the routes are computed.

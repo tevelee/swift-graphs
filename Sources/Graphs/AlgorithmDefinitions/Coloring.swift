@@ -178,7 +178,7 @@ extension IntegerBasedColor where Self: RawRepresentable, Self.RawValue == Int {
 }
 
 /// A named color enum for graph coloring.
-public enum NamedColor: Int, CaseIterable, IntegerBasedColor {
+public enum NamedColor: Int, CaseIterable, IntegerBasedColor, Sendable {
     /// Red color.
     case red = 0
     /// Green color.

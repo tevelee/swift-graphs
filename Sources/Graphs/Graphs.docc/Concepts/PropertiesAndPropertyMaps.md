@@ -37,7 +37,7 @@ A second call does not look up names from the first one. It creates a new vertex
 
 ## Sharing property values across actors
 
-On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and the default adjacency list's vertex and edge property bags conform to `Sendable`. Sharing a graph across actors relies on every stored value satisfying that requirement.
+On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and vertex and edge property bags conform to `Sendable`. So do ``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``. Sharing a graph across actors relies on every stored value satisfying that requirement.
 
 Swift 6.3.3 accepts `PredecessorEdgeProperty<MyClass>` as a key even when `MyClass` has mutable state and lacks a `Sendable` conformance. A copy of the bag still holds the same object. Keep a graph with such a payload on its owning actor. A traversal can return a `TraversalResult` across isolation when its vertex and edge descriptors are sendable. On older compilers, the property bags use `Any` storage and have no `Sendable` conformance.
 
