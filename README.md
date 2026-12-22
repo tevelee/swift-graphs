@@ -43,6 +43,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [Roads with distances](#api-showcase) | `WeightedGraph` | `roads.shortestPath(from: "SF", to: "LA", weight: .value)` |
 | [Module IDs and versions](#build-independent-modules-in-parallel) | `KeyedGraph` | `modules.reversed().reachableVertices(from: "Core")` |
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
+| [Pages behind a server](Snippets/CrawlSite.swift) | `AsyncIncidenceGraph` | `try await site.shortestPath(from: "/", to: "/pricing")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
 | [Workers and shifts](#assign-workers-to-shifts) | `BipartiteAdjacencyList` | `roster.maximumMatching(using: .hopcroftKarp())` |
 | [All links between two groups](#graph-families-and-bipartite-matching) | `CompleteGraph` | `CompleteGraph(m: 3, n: 3).isPlanar()` |

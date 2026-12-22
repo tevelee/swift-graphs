@@ -43,6 +43,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 - ``BipartiteAdjacencyList`` - Two-colored graphs for matching problems
 - ``GridGraph`` - 2D spatial graphs for pathfinding
 - ``LazyIncidenceGraph`` - On-demand computation for large graphs
+- ``AsyncIncidenceGraph`` - Edges that take time to load, such as links between web pages
 - ``LazyTree`` - A root and an on-demand collection of children for each vertex
 - ``IndexedRootedTree`` - Indexed parent links, depths and subtree views. See <doc:RootedTrees>.
 
@@ -180,6 +181,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``BipartiteAdjacencyList``
 - ``GridGraph``
 - ``LazyIncidenceGraph``
+- ``AsyncIncidenceGraph``
+- ``AsyncBreadthFirstSearch``
 - ``LazyTree``
 
 ### Tree Queries

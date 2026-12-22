@@ -11,6 +11,7 @@ Start with how your application identifies a vertex. Then check which operations
 | IDs with editable records and costs | `KeyedGraph` | Your stable key |
 | A mutable network with multiple independent properties | `AdjacencyList` | A descriptor from `addVertex()` |
 | A function that generates next states | `LazyIncidenceGraph` | The state passed to the function |
+| A server, file system or database you query one item at a time | `AsyncIncidenceGraph` | The value passed to the async function |
 | Rows of tiles or a rectangular board | `GridGraph` | An integer coordinate |
 | A dense relation with frequent endpoint lookups | `AdjacencyMatrix` | A descriptor from `addVertex()` |
 | Two known groups such as applicants and jobs | `BipartiteAdjacencyList` | A descriptor with a declared partition |
@@ -104,6 +105,16 @@ Use ``LazyIncidenceGraph`` when you can compute successors cheaply or the search
 The Connectivity trait supplies topological sorting. Supply each vertex once, including isolated tasks. The view relies on you to provide a complete list.
 
 For repeated searches, `memoized()` caches each row on first use. Use `memoized(capacity: 128)` to keep the 128 most recently accessed vertices. See <doc:ReusingResults> for caching search progress and complete routes. Copies share the cache. Use it in one execution context and call `invalidate()` when the neighbor rule changes. For a finite region, `snapshot(reachableFrom:)` captures the reachable outgoing incidences and endpoints as a directed graph. A graph with a vertex list also supports `snapshot()` for all components. Original descriptors can still index separate property maps.
+
+## When edges take time to load
+
+Use ``AsyncIncidenceGraph`` when you find out where a vertex leads by asking a server or reading a file. It loads several vertices at once, each of them only once, and visits them in breadth-first order.
+
+@Snippet(path: "Graphs/Snippets/CrawlSite")
+
+The algorithms in this library read edges synchronously, so an async graph has its own search and path query. For anything else, call `snapshot(from:maximumDepth:)` and use the ``InlineGraph`` it returns.
+
+Leaving the loop cancels the loads in progress. An error from your function ends the search. To skip a broken page instead, catch the error in the function and return no links.
 
 ## Specialized representations
 

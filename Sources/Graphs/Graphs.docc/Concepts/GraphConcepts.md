@@ -416,6 +416,7 @@ Swift Graphs provides multiple implementations:
 - **`GridGraph`** - 2D spatial grids
 - **`BipartiteAdjacencyList`** - Two-colored graphs
 - **`LazyIncidenceGraph`** - Computed on-demand
+- **`AsyncIncidenceGraph`** - Loaded on demand with an async function
 
 See <doc:ChoosingGraphType> for detailed comparison.
 
