@@ -225,10 +225,16 @@ struct LayeredDrawingCore {
     private mutating func sort(_ index: Int, by neighbors: [[Int]], isMirrored: Bool) {
         let nodes = layers[index]
         let movable = nodes.indices.filter { !neighbors[nodes[$0]].isEmpty }
-        let sorted = movable.map { slot -> (average: Double, slot: Int) in
+        // Older compilers need the steps one by one to check the types in time.
+        let entries: [(average: Double, slot: Int)] = movable.map { slot in
             let near = neighbors[nodes[slot]]
-            return (Double(near.reduce(0) { $0 + place[$1] }) / Double(near.count), slot)
-        }.sorted { $0.average == $1.average ? ($0.slot < $1.slot) != isMirrored : $0.average < $1.average }
+            let sum = near.reduce(0) { $0 + place[$1] }
+            return (Double(sum) / Double(near.count), slot)
+        }
+        let sorted = entries.sorted { left, right in
+            guard left.average == right.average else { return left.average < right.average }
+            return isMirrored ? left.slot > right.slot : left.slot < right.slot
+        }
         for (slot, entry) in zip(movable, sorted) { layers[index][slot] = nodes[entry.slot] }
         updatePlaces(index)
     }
