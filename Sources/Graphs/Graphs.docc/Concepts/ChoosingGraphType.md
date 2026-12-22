@@ -77,7 +77,7 @@ Among parallel edges, a pair of endpoints stands for the earliest one, and assig
 
 ## When records change
 
-Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` and `()` when you need only identity. Each parallel edge has a distinct descriptor.
+Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` for either one when you need only identity. Edges without a value need just `addEdge(from:to:)`. Each parallel edge has a distinct descriptor.
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
 

@@ -6,7 +6,7 @@
     var roads = KeyedGraph<String, Void, Void>()
     roads["A"] = ()
     roads["B"] = ()
-    roads.addEdge(from: "A", to: "B", value: ())
+    roads.addEdge(from: "A", to: "B")
 
     let trail = roads.undirected()
     print(roads.isConnected())  // true

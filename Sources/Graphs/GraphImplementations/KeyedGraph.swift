@@ -407,6 +407,30 @@ extension KeyedGraph: EdgeListGraph {
 
 extension KeyedGraph: AdjacencyGraph {}
 
+extension KeyedGraph: EdgeMutableGraph where EdgeValue == Void {
+    /// Adds an edge without a value between two existing vertices, alongside any edge that already connects them.
+    ///
+    /// A graph that stores nothing on its vertices either adds a missing endpoint instead.
+    ///
+    /// - Returns: The new edge, or `nil` when either vertex is missing.
+    @discardableResult
+    @inlinable
+    public mutating func addEdge(from source: Key, to destination: Key) -> KeyedEdge<Key>? {
+        addEdge(from: source, to: destination, value: ())
+    }
+}
+
+extension KeyedGraph where VertexValue == Void, EdgeValue == Void {
+    /// Adds an edge without a value, together with any endpoint the graph does not have yet.
+    ///
+    /// - Returns: The new edge.
+    @discardableResult
+    @inlinable
+    public mutating func addEdge(from source: Key, to destination: Key) -> KeyedEdge<Key> {
+        addEdge(from: source, to: destination, value: ())
+    }
+}
+
 extension KeyedGraph: EdgeLookupGraph {
     /// Returns the earliest added edge between two vertices, or `nil` when none connects them.
     /// - Complexity: O(1 + min(out-degree of source, in-degree of destination)) on average.
