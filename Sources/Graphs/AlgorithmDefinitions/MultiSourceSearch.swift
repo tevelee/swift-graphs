@@ -14,6 +14,7 @@ extension IncidenceGraph {
     /// The finite input sequence is saved once. Each iteration starts a fresh search.
     /// If task cancellation interrupts setup, the returned sequence stays empty.
     /// A later iteration can restart a search whose setup completed.
+    @inlinable
     public func search<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
@@ -28,6 +29,7 @@ extension IncidenceGraph {
     }
 
     /// Records distances from the nearest source, omitting vertices outside the search budget.
+    @inlinable
     public func shortestDistances<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
@@ -38,6 +40,7 @@ extension IncidenceGraph {
     }
 
     /// Writes each settled distance into the caller's initially empty map.
+    @inlinable
     public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn map: inout M,
@@ -49,6 +52,7 @@ extension IncidenceGraph {
     }
 
     /// Returns the supplied map populated with costs from the nearest root.
+    @inlinable
     public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn emptyMap: M,
@@ -60,6 +64,7 @@ extension IncidenceGraph {
     }
 
     /// Stops as soon as the destination settles.
+    @inlinable
     public func shortestDistance<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor,
@@ -71,6 +76,7 @@ extension IncidenceGraph {
     }
 
     /// Reconstructs one shortest path from a nearest source.
+    @inlinable
     public func shortestPath<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor,
@@ -85,6 +91,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
     /// The path starts at the source that it uses.
+    @inlinable
     public func shortestPath(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor
@@ -96,6 +103,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Returns the cheapest path from any of the sources using Dijkstra, or nil if none reaches the destination.
         ///
         /// The path starts at the source that it uses. Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``.
+        @inlinable
         public func shortestPath<Weight: NonnegativeWeight>(
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             to destination: VertexDescriptor,
@@ -108,6 +116,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 extension ObservedAlgorithm: MultiSourceSearchAlgorithm where Base: MultiSourceSearchAlgorithm {
     /// Carries the observer into each independent iteration.
+    @inlinable
     public func search(
         fromAnyOf sources: [Base.Graph.VertexDescriptor],
         in graph: Base.Graph,
@@ -125,19 +134,21 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     public typealias Edge = Base.Element.Edge
     /// The graph used for reconstruction.
     public let searchedGraph: Graph
-    private let setup:
+    @usableFromInline let setup:
         (
             start: (AlgorithmObservation<Event>?) -> Base.Iterator?,
             distance: (Base.Element) -> Distance
         )?
 
-    fileprivate init(interruptedIn graph: Graph) {
+    @inlinable
+    init(interruptedIn graph: Graph) {
         searchedGraph = graph
         setup = nil
     }
 
     /// Adapts a strategy's seeded iterators to the distance type of its map queries.
     /// Each call to `start` must produce a fresh iterator, or nil for an empty search.
+    @inlinable
     public init(
         searchedGraph: Graph,
         start: @escaping (AlgorithmObservation<Event>?) -> Base.Iterator?,
@@ -154,13 +165,35 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         public let currentVertex: Vertex
         public let settledDistance: Distance
         public let settledPredecessor: Edge?
+
+        @inlinable
+        init(
+            originPredecessors: ((Vertex) -> Edge?)?,
+            origin: Vertex,
+            currentVertex: Vertex,
+            settledDistance: Distance,
+            settledPredecessor: Edge?
+        ) {
+            self.originPredecessors = originPredecessors
+            self.origin = origin
+            self.currentVertex = currentVertex
+            self.settledDistance = settledDistance
+            self.settledPredecessor = settledPredecessor
+        }
     }
 
     /// Adapts the original iterator to nearest-source labels.
     public struct Iterator: IteratorProtocol {
-        let visits: MultiSourceVisits
-        var base: Base.Iterator?
+        @usableFromInline let visits: MultiSourceVisits
+        @usableFromInline var base: Base.Iterator?
 
+        @inlinable
+        init(visits: MultiSourceVisits, base: Base.Iterator?) {
+            self.visits = visits
+            self.base = base
+        }
+
+        @inlinable
         public mutating func next() -> Visit? {
             // Cancellation is task-local, but exhaustion belongs to the iterator.
             let result = advance()
@@ -168,7 +201,8 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
             return result
         }
 
-        private mutating func advance() -> Visit? {
+        @inlinable
+        mutating func advance() -> Visit? {
             guard !visits.searchedGraph.hasRunOut, let visit = base?.next(),
                 !visits.searchedGraph.hasRunOut, let setup = visits.setup
             else { return nil }
@@ -192,9 +226,11 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         }
     }
 
+    @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         Iterator(visits: self, base: searchedGraph.hasRunOut ? nil : setup?.start(observation))
     }
 
+    @inlinable
     public func makeIterator() -> Iterator { makeIterator(observation: nil) }
 }

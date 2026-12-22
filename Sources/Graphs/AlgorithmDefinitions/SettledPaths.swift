@@ -1,3 +1,5 @@
+import HashTreeCollections
+
 /// One finalized distance in a search. Predecessors must settle before their children.
 public protocol SettledVisit {
     /// Vertex descriptor in the searched graph.
@@ -21,12 +23,16 @@ public protocol SettledVisit {
 
 extension BreadthFirstSearch.Result: SettledVisit {
     /// Root of this breadth-first search.
+    @inlinable
     public var origin: Vertex { source }
     /// Minimum number of allowed steps.
+    @inlinable
     public var settledDistance: Int { Int(depth()) }
     /// Tree edge into the current vertex.
+    @inlinable
     public var settledPredecessor: Edge? { predecessorEdge(of: currentVertex) }
 
+    @inlinable
     public var originPredecessors: ((Vertex) -> Edge?)? {
         guard case .discoveries(let discoveries) = storage, discoveries.forest != nil else { return nil }
         let tree = discoveries.vertices
@@ -36,16 +42,20 @@ extension BreadthFirstSearch.Result: SettledVisit {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension Dijkstra.Result: SettledVisit {
         /// Root of this search.
+        @inlinable
         public var origin: Vertex { source }
         /// Final distance at extraction from the queue.
+        @inlinable
         public var settledDistance: Weight { currentDistance() }
         /// Final predecessor of the current vertex.
+        @inlinable
         public var settledPredecessor: Edge? { predecessorEdge(of: currentVertex) }
     }
 #endif
 
 extension SettledVisit {
     /// By default every winning route follows the settled predecessors.
+    @inlinable
     public var originPredecessors: ((Vertex) -> Edge?)? { nil }
 }
 
@@ -56,15 +66,16 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     public typealias Key = Search.Element.Vertex
     public typealias Value = Search.Element.SettledDistance?
     public typealias Edge = Search.Element.Edge
-    private let search: Search
-    private let checksCancellation: Bool
-    private var iterator: Search.Iterator?
-    private var finished = false
-    private var trees: [Key: (Key) -> Edge?] = [:]
-    private typealias Label = (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)
-    private var labels: [Key: Label] = [:]
+    @usableFromInline let search: Search
+    @usableFromInline let checksCancellation: Bool
+    @usableFromInline var iterator: Search.Iterator?
+    @usableFromInline var finished = false
+    @usableFromInline var trees: [Key: (Key) -> Edge?] = [:]
+    @usableFromInline typealias Label = (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)
+    @usableFromInline var labels: [Key: Label] = [:]
 
-    fileprivate init(_ search: Search) {
+    @inlinable
+    init(_ search: Search) {
         self.search = search
         // A graph-bound search follows the graph's opt-in. Other sequences can
         // end early on cancellation without exposing a graph to check.
@@ -72,12 +83,15 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     }
 
     /// Checks the settled prefix without advancing the search.
+    @inlinable
     public func hasReached(_ vertex: Key) -> Bool { labels[vertex] != nil }
 
     /// Advances only until the key settles. Cancellation during a cached read preserves the settled prefix.
+    @inlinable
     public subscript(key: Key) -> Value { label(for: key)?.distance }
 
-    private func label(for key: Key, checkingCancellation: Bool = false) -> Label? {
+    @inlinable
+    func label(for key: Key, checkingCancellation: Bool = false) -> Label? {
         let enabled = checksCancellation || checkingCancellation
         var interrupted: Bool { enabled && Task.isCancelled }
 
@@ -129,6 +143,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     }
 
     /// Settles the destination if necessary, then reads its winning root without building a path.
+    @inlinable
     public func origin(of destination: Key) -> Key? {
         label(for: destination)?.origin
     }
@@ -136,6 +151,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// Settles the destination if necessary, then reconstructs its path in the original graph.
     /// Either graph can opt into task cancellation. An interruption during reconstruction
     /// leaves the settled labels available to later queries.
+    @inlinable
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> Path<Key, Edge>? {
         let explicit = GraphCancellation(type(of: graph))
         guard let source = label(for: destination, checkingCancellation: explicit.enabled)?.origin else { return nil }
@@ -157,6 +173,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
 extension AlgorithmObservationSequence where Element: SettledVisit {
     /// Shares one search across queries, for example `graph.search(from: a, using: .bfs()).settledPaths()`.
     /// Use a stable graph and traversal policy for the lifetime of the index.
+    @inlinable
     public func settledPaths() -> SettledPaths<Self> { .init(self) }
 }
 
@@ -169,39 +186,45 @@ public protocol SettledSearch: AlgorithmObservationSequence where Element: Settl
 }
 
 extension SettledSearch {
-    fileprivate static var usesCancellableGraph: Bool { GraphCancellation(SearchedGraph.self).enabled }
+    @inlinable static var usesCancellableGraph: Bool { GraphCancellation(SearchedGraph.self).enabled }
 }
 
 extension BreadthFirstSearch: SettledSearch {
     /// The graph used for this breadth-first search.
+    @inlinable
     public var searchedGraph: Graph { graph }
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension Dijkstra: SettledSearch {
         /// The graph used for this Dijkstra search.
+        @inlinable
         public var searchedGraph: Graph { graph }
     }
 #endif
 
 extension ObservedAlgorithm: SettledSearch where Base: SettledSearch {
     /// The graph of the observed search.
+    @inlinable
     public var searchedGraph: Base.SearchedGraph { base.searchedGraph }
 }
 
 extension SettledPaths {
     /// Advances the shared search only until the destination settles or the search ends.
+    @inlinable
     public func distance(to destination: Key) -> Value { self[destination] }
 }
 
 extension SettledPaths where Search: SettledSearch {
     /// Settles the destination if necessary and reconstructs its path in the original graph.
+    @inlinable
     public func path(to destination: Key) -> Path<Key, Edge>? {
         path(to: destination, in: search.searchedGraph)
     }
 
     /// Projects destinations to paths, sharing this search across all reads.
     /// Each read reconstructs the path. Apply `memoized()` to retain requested paths.
+    @inlinable
     public func paths() -> ComputedPropertyMap<Key, Path<Key, Edge>?> {
         .init { self.path(to: $0) }
     }

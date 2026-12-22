@@ -113,6 +113,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         }
 
         /// Returns the minimum cost from the nearest source to each reachable vertex using Dijkstra.
+        @inlinable
         public func shortestDistances<W: NonnegativeWeight>(
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             weight: CostDefinition<Self, W>

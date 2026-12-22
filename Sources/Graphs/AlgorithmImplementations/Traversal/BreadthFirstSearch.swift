@@ -76,7 +76,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline var rows: TreeDictionary<Vertex, TreeDictionary<Vertex, Discovery>> = .init()
         @usableFromInline var count = 0
 
-        @usableFromInline init() {}
+        @inlinable init() {}
     }
 
     /// Retained visits share the unchanged branches of the discovery table.
@@ -313,6 +313,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             observation?.receive(.vertexDiscovered(root))
         }
 
+        @inlinable
         mutating func seedAdditionalRoots(_ roots: ArraySlice<Vertex>, separatingOrigins: Bool) {
             origins = [source: source]
             for root in roots {

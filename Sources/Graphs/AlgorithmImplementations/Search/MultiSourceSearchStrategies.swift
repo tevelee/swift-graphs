@@ -1,5 +1,6 @@
 extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistance == Distance {
     // Defer both observation and seeding until iteration. Every pass owns a fresh frontier.
+    @inlinable
     func seededVisits(
         from sources: [Graph.VertexDescriptor],
         in graph: Graph,
@@ -23,6 +24,7 @@ extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistanc
 extension BFSSearch: MultiSourceSearchAlgorithm {
     /// Enqueues distinct roots in input order. Each root consumes one discovery.
     /// Endpoint rules and hop limits share one discovery table across all roots.
+    @inlinable
     public func search(
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
@@ -31,6 +33,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
         search(fromAnyOf: sources, in: graph, observation: observation, separatingOrigins: false)
     }
 
+    @inlinable
     func search(
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
@@ -46,11 +49,12 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension DijkstraSearch: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Seeds one priority queue with each distinct starting vertex at zero cost.
+        @inlinable
         public func search(
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> MultiSourceVisits<SearchSequence, Weight> {
+        ) -> MultiSourceVisits<ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>>, Weight> {
             seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
                 $0.state.seedAdditionalRoots($1)
             }
@@ -59,6 +63,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
 
     extension UniformCostSearchAlgorithm: MultiSourceSearchAlgorithm {
         /// Seeds distinct roots at zero cost and skips weight reads into settled vertices.
+        @inlinable
         public func search(
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,

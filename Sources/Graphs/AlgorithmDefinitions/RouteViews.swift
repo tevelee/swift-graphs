@@ -4,26 +4,36 @@
 public struct FlowField<Search: SettledSearch> {
     /// Vertex in the original graph.
     public typealias Vertex = Search.Element.Vertex
-    let routes: SettledPaths<Search>
-    let next: (Search.Element.Edge) -> Vertex?
+    @usableFromInline let routes: SettledPaths<Search>
+    @usableFromInline let next: (Search.Element.Edge) -> Vertex?
+
+    @inlinable
+    init(routes: SettledPaths<Search>, next: @escaping (Search.Element.Edge) -> Vertex?) {
+        self.routes = routes
+        self.next = next
+    }
 
     /// One edge toward a nearest destination, or nil at a destination or outside the field.
     /// If the final endpoint lookup cancels the task on a cancellable graph,
     /// this returns nil and keeps the settled distances for subsequent queries.
+    @inlinable
     public func nextStep(from start: Vertex) -> Vertex? {
         routes.predecessorEdge(of: start).flatMap(next)
     }
 
     /// The winning destination, using the underlying strategy's tie order.
+    @inlinable
     public func destination(from start: Vertex) -> Vertex? { routes.origin(of: start) }
 
     /// Minimum cost to any destination reached within the search budget.
+    @inlinable
     public func distance(from start: Vertex) -> Search.Element.SettledDistance? { routes[start] }
 }
 
 extension BidirectionalGraph {
     /// Shares a multi-source search across agents. The strategy runs on the reversed
     /// graph and receives the original edge descriptors. Use path-independent costs.
+    @inlinable
     public func flowField<A: MultiSourceSearchAlgorithm>(
         toward destinations: some Sequence<VertexDescriptor>,
         using strategy: A

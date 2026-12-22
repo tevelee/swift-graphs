@@ -166,6 +166,7 @@
             queue.insert(.init(vertex: root, cost: .finite(distance)))
         }
 
+        @inlinable
         mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
             origins = [source: source]
             for root in roots {
