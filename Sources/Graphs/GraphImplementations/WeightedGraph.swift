@@ -33,3 +33,21 @@ extension KeyedGraph where VertexValue == Void {
         }
     }
 }
+
+extension KeyedGraph where VertexValue == Void {
+    /// Adds an edge, together with any endpoint the graph does not have yet.
+    ///
+    /// ```swift
+    /// var roads = WeightedGraph<String, UInt>()
+    /// roads.addEdge(from: "SF", to: "LA", value: 380)
+    /// ```
+    ///
+    /// The edge joins any other edge between the same endpoints. A new source comes before a new destination in vertex order.
+    @discardableResult
+    @inlinable
+    public mutating func addEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key> {
+        let sourceIndex = index(of: source, addingWith: ())
+        let destinationIndex = index(of: destination, addingWith: ())
+        return appendEdge(from: source, at: sourceIndex, to: destination, at: destinationIndex, value: value)
+    }
+}

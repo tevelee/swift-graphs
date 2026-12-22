@@ -86,15 +86,13 @@ struct KeyedGraphTests {
         #expect(copy.incomingEdges(of: destination) == edges)
     }
 
-    @Test func removingAnEdgeFromAnotherGraphChecksEndpointsBeforeItsID() throws {
+    @Test func removingAnEdgeFromAnotherGraphChecksEndpointsBeforeItsID() {
         var graph = KeyedGraph<Int, Void, Int>()
         graph[0] = ()
         graph[1] = ()
         var other = graph
-        let local = graph.addEdge(from: 0, to: 0, value: 1)
-        let foreign = other.addEdge(from: 0, to: 1, value: 2)
-        let loop = try #require(local)
-        let edge = try #require(foreign)
+        let loop = graph.addEdge(from: 0, to: 0, value: 1)
+        let edge = other.addEdge(from: 0, to: 1, value: 2)
         graph.remove(edge: edge)
         #expect(graph.contains(edge: loop))
         #expect(graph.outgoingEdges(of: 0) == [loop])
@@ -148,7 +146,7 @@ struct KeyedGraphTests {
         #expect(original.incomingEdges(of: 2) == [first])
     }
 
-    @Test func repeatedEdgeUpdatesReuseUniqueStorage() throws {
+    @Test func repeatedEdgeUpdatesReuseUniqueStorage() {
         final class Buffer {}
         struct Payload {
             var buffer = Buffer()
@@ -164,8 +162,7 @@ struct KeyedGraphTests {
 
         var graph = KeyedGraph<Int, Void, Payload>()
         graph[0] = ()
-        let inserted = graph.addEdge(from: 0, to: 0, value: Payload())
-        let edge = try #require(inserted)
+        let edge = graph.addEdge(from: 0, to: 0, value: Payload())
         for _ in 0 ..< 64 { graph[edge].update() }
         #expect(graph[edge].copies == 0)
 
@@ -184,10 +181,8 @@ struct KeyedGraphTests {
 
         var graph = KeyedGraph<Int, Void, [Int]?>()
         graph[0] = ()
-        let first = graph.addEdge(from: 0, to: 0, value: nil)
-        let second = graph.addEdge(from: 0, to: 0, value: [3])
-        let edge = try #require(first)
-        let parallel = try #require(second)
+        let edge = graph.addEdge(from: 0, to: 0, value: nil)
+        let parallel = graph.addEdge(from: 0, to: 0, value: [3])
         #expect(throws: Stop.requested) { try update(&graph[edge]) }
         graph[edge]?.append(2)
         #expect(graph[edge] == [1, 2])
@@ -280,7 +275,7 @@ struct KeyedGraphTests {
         func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
-    @Test func pairLookupBoundsWorkByTheSmallerIncidenceRow() throws {
+    @Test func pairLookupBoundsWorkByTheSmallerIncidenceRow() {
         let counter = Counter()
         let keys = (0 ... 1_024).map { CountedKey(id: $0, counter: counter) }
         let source = keys[0]
@@ -288,11 +283,9 @@ struct KeyedGraphTests {
         var graph = KeyedGraph<CountedKey, Void, Int>()
         for key in keys { graph[key] = () }
         for key in keys.dropFirst(2) { graph.addEdge(from: source, to: key, value: 0) }
-        let one = graph.addEdge(from: source, to: destination, value: 1)
+        let first = graph.addEdge(from: source, to: destination, value: 1)
         graph.addEdge(from: destination, to: destination, value: 2)
-        let two = graph.addEdge(from: source, to: destination, value: 3)
-        let first = try #require(one)
-        let second = try #require(two)
+        let second = graph.addEdge(from: source, to: destination, value: 3)
 
         counter.comparisons = 0
         let earliest = graph.edge(from: source, to: destination)
@@ -308,7 +301,7 @@ struct KeyedGraphTests {
         #expect(graph.edges(from: source, to: destination).isEmpty)
     }
 
-    @Test func firstEdgeLookupSkipsIncomingEdgesOlderThanTheSourceRow() throws {
+    @Test func firstEdgeLookupSkipsIncomingEdgesOlderThanTheSourceRow() {
         let counter = Counter()
         let keys = (0 ... 3).map { CountedKey(id: $0, counter: counter) }
         let source = keys[0]
@@ -317,10 +310,8 @@ struct KeyedGraphTests {
         for key in keys { graph[key] = () }
         for i in 0 ..< 1_024 { graph.addEdge(from: keys[2], to: destination, value: i) }
         for i in 0 ..< 8 { graph.addEdge(from: source, to: keys[3], value: i) }
-        let edge = graph.addEdge(from: source, to: destination, value: 1)
-        let first = try #require(edge)
-        let parallel = graph.addEdge(from: source, to: destination, value: 2)
-        let second = try #require(parallel)
+        let first = graph.addEdge(from: source, to: destination, value: 1)
+        let second = graph.addEdge(from: source, to: destination, value: 2)
         for i in 0 ..< 1_040 { graph.addEdge(from: source, to: keys[3], value: i) }
 
         counter.comparisons = 0
@@ -333,18 +324,16 @@ struct KeyedGraphTests {
         #expect(graph.edge(from: source, to: destination) == nil)
     }
 
-    @Test func pairLookupKeepsTheEarliestEdgeWhenBothRowsAreLong() throws {
+    @Test func pairLookupKeepsTheEarliestEdgeWhenBothRowsAreLong() {
         var graph = KeyedGraph<Int, Void, Int>()
         for key in 0 ... 256 { graph[key] = () }
         for key in 1 ... 256 {
             graph.addEdge(from: key, to: 0, value: key)
             if key <= 128 { graph.addEdge(from: 0, to: key, value: key) }
         }
-        let loop = graph.addEdge(from: 0, to: 0, value: 1)
-        let first = try #require(loop)
+        let first = graph.addEdge(from: 0, to: 0, value: 1)
         graph.addEdge(from: 0, to: 1, value: 2)
-        let another = graph.addEdge(from: 0, to: 0, value: 3)
-        let second = try #require(another)
+        let second = graph.addEdge(from: 0, to: 0, value: 3)
         #expect(graph.edge(from: 0, to: 0) == first)
         #expect(graph.edges(from: 0, to: 0) == [first, second])
         #expect(graph.edge(from: 0, to: 1) == graph.outgoingEdges(of: 0).first)

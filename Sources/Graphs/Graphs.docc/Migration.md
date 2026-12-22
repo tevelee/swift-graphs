@@ -139,6 +139,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |
 | Point-query `.yen` | Use `kShortestPaths(from:to:k:using:)` for ranked alternatives. |
 | `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
+| `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
 | `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
 | `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |

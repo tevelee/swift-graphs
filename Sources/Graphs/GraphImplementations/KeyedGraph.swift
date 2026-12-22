@@ -142,13 +142,40 @@ extension KeyedGraph {
 extension KeyedGraph {
     /// Adds an edge between two existing vertices, alongside any edge that already connects them.
     ///
+    /// A ``WeightedGraph`` stores nothing on its vertices, so it adds a missing endpoint instead.
+    ///
     /// - Returns: The new edge, or `nil` when either vertex is missing.
     @discardableResult
     @inlinable
     public mutating func addEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key>? {
+        // An optional context selects this method for a `WeightedGraph` too. Both spellings must add the edge.
+        if VertexValue.self == Void.self, let void = () as? VertexValue {
+            let sourceIndex = index(of: source, addingWith: void)
+            let destinationIndex = index(of: destination, addingWith: void)
+            return appendEdge(from: source, at: sourceIndex, to: destination, at: destinationIndex, value: value)
+        }
         guard let sourceIndex = storage.index(forKey: source),
             let destinationIndex = storage.index(forKey: destination)
         else { return nil }
+        return appendEdge(from: source, at: sourceIndex, to: destination, at: destinationIndex, value: value)
+    }
+
+    /// The position of a vertex, which is added with the given value if it is missing.
+    @inlinable
+    mutating func index(of key: Key, addingWith value: VertexValue) -> Int {
+        if let index = storage.index(forKey: key) { return index }
+        storage[key] = Vertex(value: value)
+        return storage.count - 1
+    }
+
+    @inlinable
+    mutating func appendEdge(
+        from source: Key,
+        at sourceIndex: Int,
+        to destination: Key,
+        at destinationIndex: Int,
+        value: EdgeValue
+    ) -> KeyedEdge<Key> {
         let edge = KeyedEdge(source: source, destination: destination, id: nextEdgeID)
         nextEdgeID += 1
         storage.values[sourceIndex].outgoing.append(edge)
@@ -440,13 +467,14 @@ extension KeyedGraph: Decodable where Key: Decodable, EdgeValue: Decodable {
             let source = try entry.decode(Key.self, forKey: .source)
             let destination = try entry.decode(Key.self, forKey: .destination)
             let value = try entry.decode(EdgeValue.self, forKey: .value)
-            guard addEdge(from: source, to: destination, value: value) != nil else {
+            guard contains(vertex: source), contains(vertex: destination) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .source,
                     in: entry,
                     debugDescription: "The edge from \(source) to \(destination) references a missing vertex"
                 )
             }
+            addEdge(from: source, to: destination, value: value)
         }
     }
 }

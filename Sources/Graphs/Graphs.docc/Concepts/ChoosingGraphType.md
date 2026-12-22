@@ -43,7 +43,7 @@ If your app already defines `Vertex`, qualify the row as `Graphs.Vertex("Island"
 
 ## When each edge carries one value
 
-``WeightedGraph`` is shorthand for `KeyedGraph<Key, Void, Weight>`. Supply a tuple per directed edge. The endpoints create their own vertices. List isolated vertices separately.
+``WeightedGraph`` is shorthand for `KeyedGraph<Key, Void, Weight>`. Supply a tuple per directed edge. The endpoints create their own vertices, both here and in a later `addEdge(from:to:value:)`. List isolated vertices separately.
 
 ```swift
 let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {

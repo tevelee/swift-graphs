@@ -40,14 +40,12 @@ struct ShortestPathStrategyTests {
             #expect(paths.distance(to: 3) == .infinite)
         }
 
-        @Test func savedDijkstraTracksTheWinningParallelEdgeAndIsolatedVertices() throws {
+        @Test func savedDijkstraTracksTheWinningParallelEdgeAndIsolatedVertices() {
             var graph = KeyedGraph<String, Void, UInt>()
             for city in ["A", "B", "C", "D"] { graph[city] = () }
             graph.addEdge(from: "A", to: "B", value: 9)
-            let cheapEdge = graph.addEdge(from: "A", to: "B", value: 1)
-            let cheap = try #require(cheapEdge)
-            let lastEdge = graph.addEdge(from: "B", to: "C", value: 2)
-            let last = try #require(lastEdge)
+            let cheap = graph.addEdge(from: "A", to: "B", value: 1)
+            let last = graph.addEdge(from: "B", to: "C", value: 2)
             var settled: [String] = []
             let saved = graph.shortestPaths(
                 from: "A",
