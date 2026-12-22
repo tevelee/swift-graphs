@@ -8,6 +8,8 @@ The headings below give the SwiftPM trait for each group of examples. Core opera
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 
+Print a result to see its answer. `print(graph.connectedComponents())` lists one component per line, such as `App, Core`, and `print(graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: .value)))` lists the edges that carry flow. The text is for reading and can change between versions, so take values from the properties of the result.
+
 For an introduction to choosing a strategy, passing a comparison closure and combining algorithms, see <doc:AlgorithmInterfaces>. For rules shared across searches, including edge filters, work limits and event handlers, see <doc:ObservingAlgorithms>.
 
 ## Shortest Path Algorithms
