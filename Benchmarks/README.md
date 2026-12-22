@@ -76,6 +76,40 @@ array. The second keeps the original graph alive while adding a loop to a
 copy. These readings include allocator rounding and can vary with dictionary
 capacity. Use the benchmark package for peak resident memory.
 
+## SPFA reachability and live heap
+
+On macOS, compile the [SPFA client](SPFA/main.swift) against a fresh release
+build of each revision. Use the same client, toolchain and dependencies for
+each comparison. Run from the checkout containing the client and set
+`checkout` to the library revision to measure.
+
+```sh
+checkout=.
+build=$(mktemp -d)
+swift build --package-path "$checkout" -c release --target Graphs --scratch-path "$build"
+swiftc -O -swift-version 6 -I "$build/release/Modules" Benchmarks/SPFA/main.swift \
+  "$build"/release/*.build/*.swift.o -o "$build/spfa"
+SWIFT_DETERMINISTIC_HASHING=1 "$build/spfa"
+```
+
+All cases list 262,144 vertices. A directed chain of unit-cost edges starts
+at zero and reaches the first `reached` vertices. The rest are isolated.
+Compare the 4,096 and 4,097 cases to see whether storage jumps when the
+predecessor count reaches 1/64 of the listing. The last case reaches every vertex.
+
+Each case warms up once and prints nine CSV samples. Compare medians by
+`reached`, alternating revision order across runs. Each sample uses two
+searches and checks all distances and predecessor edges in both.
+
+- `first_bytes` and `last_bytes` measure live heap when SPFA examines the
+  first and last reachable vertices. `retained_bytes` measures live heap
+  after the search returns with the result still alive. All three are
+  changes from immediately before the observed query. Darwin reports
+  process-wide allocations including allocator rounding. These samples
+  can miss temporary allocations during resizing.
+- `search_ns` times a separate search in nanoseconds without observation,
+  heap sampling or result validation in the timed interval.
+
 ## Client compilation
 
 Measure how long a small application takes to build with the default traits.
