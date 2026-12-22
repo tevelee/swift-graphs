@@ -5,7 +5,7 @@ BEGIN {
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts"
     required = required " composedViews memoizedRows boundRoutes visitProperties derivedProperties"
     if (trait != "core") required = required " factoryReferences"
-    if (trait == "full") required = required " tourFactories observedFlows"
+    if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs"
     split(required, names)
     for (i in names) checks[names[i]] = 1
 }
