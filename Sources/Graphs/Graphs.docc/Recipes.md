@@ -46,6 +46,10 @@ Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`.
 
 When a single worker builds the modules, try `build.topologicalSort(using: .kahn().prioritizing(by: <))`. The worker chooses the alphabetically first ready module after each completion. Network now precedes UI. The two still belong to the same parallel batch.
 
+To build as well as plan, let the graph run the jobs. UI and Network overlap, and App receives what both produced.
+
+@Snippet(path: "Graphs/Snippets/ParallelBuild")
+
 ## Decide who can pair up
 
 Run `swift run --traits Optimization MatchFriends`. Any two friends joined by an edge can be paired. Pairing Ana with Bo first would leave both Cam and Dee without partners. A maximum matching can rearrange that choice.

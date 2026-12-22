@@ -800,6 +800,14 @@ let affected = modules.reversed().reachableVertices(from: "Core")
 print(affected.sorted())  // ["App", "Core"]
 ```
 
+Or let the graph run the jobs. Each one starts as soon as its own prerequisites finish and receives their outputs. Here’s the [complete example](Snippets/ParallelBuild.swift).
+
+```swift
+let products = try await build.runInTopologicalOrder(maxConcurrentTasks: 4) { module, dependencies in
+    try await compile(module, linking: Array(dependencies.values))
+}
+```
+
 Need both a schedule and a simpler dependency diagram? [`swift run BuildOrder`](Snippets/BuildOrder.swift) shows how to reuse one topological order for the batches and the transitive reduction.
 
 [Compute dependency depths](Snippets/DependencyDepth.swift) with `swift run DependencyDepth`. One checked order supports the full build, a filtered build and a backward pass. [Read about directed acyclic graphs and trees](Sources/Graphs/Graphs.docc/Concepts/DirectedAcyclicGraphs.md).

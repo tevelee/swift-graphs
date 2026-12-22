@@ -123,6 +123,13 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
 }
 
 @available(*, unavailable)
+private func concurrentRun(jobs: InlineGraph<String, SimpleEdge<String>>) async throws {
+    try await jobs.runInTopologicalOrder { _ in }
+    try await jobs.runInTopologicalOrder(maxConcurrentTasks: 2) { job in print(job) }
+    let _: [String: Int] = try await jobs.runInTopologicalOrder { job, inputs in job.count + inputs.count }
+}
+
+@available(*, unavailable)
 private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, from a: Vertex, to b: Vertex) {
     _ = graph.spanningTreeEdges(using: .prim(weight: .uniform(1)))
     _ = graph.spanningTreeEdges(using: .kruskal(weight: .uniform(1)))

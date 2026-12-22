@@ -1471,6 +1471,22 @@ For a stream of ready batches, use `readyGenerations()`. It can yield a partial 
 
 - **Time Complexity:** O(V + E)
 
+### Run async work
+
+**Best for:** Building, downloading or starting things that depend on each other
+
+```swift
+let products = try await build.runInTopologicalOrder(maxConcurrentTasks: 4) { module, dependencies in
+    try await compile(module, linking: Array(dependencies.values))
+}
+```
+
+Each operation starts as soon as its own prerequisites have finished, so one slow job does not hold up a whole generation. It receives their outputs. When the limit leaves several jobs ready, the one with the longest chain of dependents starts first.
+
+- **Edges:** From a prerequisite to the vertex that needs it. For the other direction, call it on `modules.reversed()`.
+- **Cycle:** Throws ``CyclicGraphError`` with the vertices of the cycle before any operation starts
+- **Failure or cancellation:** Cancels the running operations, starts no more and throws
+
 ### Transitive Reduction
 
 **Best for:** Finding redundant dependencies and simplifying drawings

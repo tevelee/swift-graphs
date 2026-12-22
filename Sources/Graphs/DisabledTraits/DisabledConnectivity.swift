@@ -92,6 +92,18 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable & Sendable {
+        public func runInTopologicalOrder<Output: Sendable>(
+            maxConcurrentTasks: Int = .max,
+            operation: @escaping @Sendable (VertexDescriptor, [VertexDescriptor: Output]) async throws -> Output
+        ) throws -> [VertexDescriptor: Output] { disabledTrait() }
+        public func runInTopologicalOrder(
+            maxConcurrentTasks: Int = .max,
+            operation: @escaping @Sendable (VertexDescriptor) async throws -> Void
+        ) throws { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         public func articulationPoints() -> ArticulationPointsResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
         public func transitiveReduction(using algorithm: some TopologicalSortAlgorithm<Self>) -> FilteredGraphView<Self>? { disabledTrait() }
