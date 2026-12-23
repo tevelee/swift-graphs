@@ -36,9 +36,21 @@ Run `swift run ModuleDependencies`. Each edge points from a module to its depend
 
 ## Draw a dependency diagram
 
-Run `swift run DrawDependencies > modules.svg` and open the file in a browser. The drawing puts each module below the modules that use it. A red line marks an import that closes a cycle.
+Run `swift run DrawDependencies > modules.svg` and open the file in a browser. The drawing puts each module below the modules that use it. A red line marks an import that closes a cycle. See <doc:AlgorithmsCatalog#Layered-Drawing> for the picture.
 
-In SwiftUI, pass the measured width of each label, then place the labels with `position(x:y:)` and draw the routes in a `Canvas`. See <doc:AlgorithmsCatalog#Layered-Drawing> for the picture.
+In SwiftUI, add the `GraphsUI` product to your target and use `GraphDiagram`. It measures the labels, arranges them and draws the lines. Here the styles depend on the selected module:
+
+@Snippet(path: "Graphs/Snippets/DrawInSwiftUI")
+
+![Eight modules as cards in columns, from App on the left to Core on the right. Player, Images, Storage and Core are orange, and so are the lines between them.](swiftui-diagram)
+
+Run `swift run DrawInSwiftUI modules.png` on a Mac to save this picture.
+
+- **Labels:** Pass closures for vertices and edges, such as `Text("\(roads[road]) min")`.
+- **Positions:** Choose `.layered()`, `.circular()`, `.fixed { … }` or `.custom { … }`.
+- **Vertices:** Use `.bordered`, `.filled`, `.circle` or `.plain`, or write a `GraphVertexStyle`.
+- **Edges:** Pass a color, a stroke, a route and an arrowhead to `.line(…)`, or write a `GraphEdgeStyle`.
+- **Around the diagram:** `graphBackground` and `graphOverlay` tell you where vertices and layers are, for a box around a group or a note next to a module.
 
 ## Schedule independent tasks together
 

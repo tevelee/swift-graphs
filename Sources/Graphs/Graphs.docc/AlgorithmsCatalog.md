@@ -2301,7 +2301,7 @@ if let saved = graph.planarEmbedding().embedding {
 
 **Best for:** Diagrams of dependencies, workflows and class hierarchies
 
-`layeredDrawing()` works for every graph. Edges point down, except those that close a cycle. You get positions and draw them with the tools of your platform.
+`layeredDrawing()` works for every graph. Edges point down, except those that close a cycle. You get positions and draw them with the tools of your platform. In SwiftUI, `GraphDiagram` from the `GraphsUI` product does that for you. See <doc:Recipes#Draw-a-dependency-diagram>.
 
 ```swift
 let drawing = modules.layeredDrawing(spacing: 24, layerSpacing: 72) { Double($0.count * 9 + 20) }

@@ -17,6 +17,10 @@ let package = Package(
         .library(
             name: "Graphs",
             targets: ["Graphs"]
+        ),
+        .library(
+            name: "GraphsUI",
+            targets: ["GraphsUI"]
         )
     ],
     dependencies: [
@@ -32,9 +36,17 @@ let package = Package(
                 .product(name: "OrderedCollections", package: "swift-collections")
             ]
         ),
+        .target(
+            name: "GraphsUI",
+            dependencies: ["Graphs"]
+        ),
         .testTarget(
             name: "GraphsTests",
             dependencies: ["Graphs"]
+        ),
+        .testTarget(
+            name: "GraphsUITests",
+            dependencies: ["Graphs", "GraphsUI"]
         ),
         .testTarget(
             name: "GraphsPublicInterfaceTests",

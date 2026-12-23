@@ -44,7 +44,11 @@ let package = Package(
         .library(
             name: "Graphs",
             targets: ["Graphs"]
-        )
+        ),
+        .library(
+            name: "GraphsUI",
+            targets: ["GraphsUI"]
+        ),
     ],
     traits: [
         .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity"]),
@@ -89,9 +93,19 @@ let package = Package(
             ],
             swiftSettings: graphSettings
         ),
+        .target(
+            name: "GraphsUI",
+            dependencies: ["Graphs"],
+            swiftSettings: graphSettings
+        ),
         .testTarget(
             name: "GraphsTests",
             dependencies: ["Graphs"],
+            swiftSettings: graphSettings
+        ),
+        .testTarget(
+            name: "GraphsUITests",
+            dependencies: ["Graphs", "GraphsUI"],
             swiftSettings: graphSettings
         ),
         .testTarget(

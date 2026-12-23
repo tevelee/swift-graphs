@@ -58,8 +58,9 @@ def readme_listings():
 
 
 def compile_listing(source, modules):
-    # The optional macro package is built separately.
-    mode = "-parse" if "import GraphFields" in source.splitlines() else "-typecheck"
+    # The macro package and the SwiftUI views are built separately. The snippet check compiles the views.
+    separate = {"import GraphFields", "import GraphsUI"}
+    mode = "-typecheck" if separate.isdisjoint(source.splitlines()) else "-parse"
     # Swift 6.2 can assert when parsing standard input without a .swift suffix.
     with tempfile.NamedTemporaryFile(mode="w", suffix=".swift") as example:
         example.write(source)

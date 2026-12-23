@@ -11,7 +11,8 @@ cat > docs/data/documentation/graphs/guide.json <<'JSON'
 {"kind":"article","primaryContentSections":[{"content":[
     {"type":"codeListing","syntax":"swift","code":["import Graphs","bad()"]},
     {"type":"codeListing","syntax":"swift","code":["fragment()"]},
-    {"type":"codeListing","syntax":"swift","code":["import Graphs","import GraphFields","macroExample()"]}
+    {"type":"codeListing","syntax":"swift","code":["import Graphs","import GraphFields","macroExample()"]},
+    {"type":"codeListing","syntax":"swift","code":["import Graphs","import GraphsUI","viewExample()"]}
 ]}]}
 JSON
 cat > README.md <<'MD'
@@ -39,6 +40,7 @@ chmod +x swiftc
 
 if ./check-rendered-examples docs Modules 2>errors; then exit 1; fi
 test "$(LC_ALL=C sort calls)" = '-parse macroExample()
+-parse viewExample()
 -typecheck bad()
 -typecheck good()'
 test "$(cat errors)" = 'guide — -typecheck

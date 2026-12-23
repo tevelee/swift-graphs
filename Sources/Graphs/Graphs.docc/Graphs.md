@@ -8,6 +8,7 @@ Find routes, schedule dependencies, match pairs and analyze networks in Swift.
 - <doc:ReusingResults> shows when to save, resume or memoize a search.
 - <doc:VerifyingResults> checks saved orders, cycles, bipartitions, matchings and flows.
 - <doc:Recipes> starts from a real problem and shows a runnable solution.
+- <doc:Recipes#Draw-a-dependency-diagram> puts a graph on the screen with SwiftUI.
 - <doc:APIShowcase> compares strategies on one road network and shows how to generate, combine and save graphs.
 - <doc:ChoosingGraphType> helps you select storage for your existing data.
 - <doc:GraphConcepts> explains capabilities, direction and connectivity.

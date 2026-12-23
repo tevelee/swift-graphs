@@ -820,7 +820,19 @@ The [guide to ordered passes](Sources/Graphs/Graphs.docc/Concepts/TopologicalPro
 
 ### Draw the diagram
 
-`layeredDrawing()` places the modules in layers and keeps the lines apart. [This program](Snippets/DrawDependencies.swift) turns the positions into an SVG. The red line closes a cycle.
+In SwiftUI, `GraphDiagram` from the `GraphsUI` product draws any graph. Here, orange marks everything that Player needs.
+
+```swift
+GraphDiagram(modules, arrangement: .layered(toward: .trailing))
+    .graphVertexStyle { .filled(needed.contains($0) ? Color.orange.opacity(0.25) : .gray.opacity(0.15)) }
+    .graphEdgeStyle { .line(needed.contains($0.source) ? Color.orange : .gray, arrowhead: .triangle()) }
+```
+
+<img src="Sources/Graphs/Graphs.docc/Resources/swiftui-diagram.png" width="720" alt="Eight modules as cards in columns, from App on the left to Core on the right. Player, Images, Storage and Core are orange, and so are the lines between them.">
+
+Styles work like the ones of a button: use a built-in style or write your own `makeBody(configuration:)`. Labels, positions, lines and arrowheads can be anything. [See the view behind the picture](Snippets/DrawInSwiftUI.swift). It needs iOS 16, macOS 13, tvOS 16, watchOS 9 or visionOS 1.
+
+Drawing without SwiftUI? `layeredDrawing()` gives you the positions and keeps the lines apart. [This program](Snippets/DrawDependencies.swift) turns them into an SVG. The red line closes a cycle.
 
 <img src="Sources/Graphs/Graphs.docc/Resources/layered-drawing.svg" width="360" alt="Modules in six layers. App is at the top and Core at the bottom. A red line leads from Storage up to Profile.">
 
@@ -880,7 +892,7 @@ The [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost
 
 Upgrading an existing client? See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) for trait selection, renamed strategies and result changes.
 
-In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
+In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. Add **GraphsUI**, too, if you want to draw graphs in SwiftUI. With Swift Package Manager, add these entries to your package and target dependencies.
 
 ```swift
 // Package dependencies

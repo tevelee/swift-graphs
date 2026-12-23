@@ -17,6 +17,10 @@ let package = Package(
         .library(
             name: "Graphs",
             targets: ["Graphs"]
+        ),
+        .library(
+            name: "GraphsUI",
+            targets: ["GraphsUI"]
         )
     ],
     dependencies: [
@@ -33,9 +37,19 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .target(
+            name: "GraphsUI",
+            dependencies: ["Graphs"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         .testTarget(
             name: "GraphsTests",
             dependencies: ["Graphs"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "GraphsUITests",
+            dependencies: ["Graphs", "GraphsUI"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
