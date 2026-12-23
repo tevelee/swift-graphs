@@ -262,7 +262,7 @@
             #expect(isClose(line?.point(at: 0), CGPoint(x: 5, y: 15), within: 0.01) && isClose(line?.point(at: 1), CGPoint(x: 5, y: 55), within: 0.01))
         }
 
-        /// Both diagrams have a vertex A. Only the inner one has round vertices.
+        /// All diagrams have a vertex A. Only the first inner one has round vertices, and only B says where its lines end.
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func aDiagramInALabelKeepsItsOutlinesToItself() throws {
             let graph = InlineGraph(edges: [("A", "B")])
@@ -281,7 +281,10 @@
                         GraphDiagram(graph) { _ in box(.red, width: 20, height: 20) }
                             .graphDiagramStyle(row).graphEdgeStyle(TestEdgeStyle { note($0, 1) })
                     } else {
-                        box(.blue, width: 60, height: 20)
+                        HStack(spacing: 0) {
+                            GraphDiagram(InlineGraph(vertices: ["A"], edges: [])) { _ in box(.red, width: 20, height: 20) }.graphDiagramStyle(row)
+                            box(.blue).graphOutline(Rectangle())
+                        }
                     }
                 }
                 .graphVertexStyle(.plain)
@@ -289,8 +292,9 @@
                 .graphDiagramStyle(.fixed(places))
             )
             #expect(isClose(lines[1]?.point(at: 0), CGPoint(x: 20, y: 10)) && isClose(lines[1]?.point(at: 1), CGPoint(x: 40, y: 10)))
-            // The frame of the label is 60 by 20 points around 50, 10.
-            #expect(isClose(lines[2]?.point(at: 0), CGPoint(x: 50 + 100 / 7, y: 20)))
+            // The label of A is 60 by 20 points around 50, 10. The blue box in B is 40 by 20 points around 160, 80.
+            #expect(isClose(lines[2]?.point(at: 0), CGPoint(x: 50 + 110.0 / 7, y: 20), within: 0.01))
+            #expect(isClose(lines[2]?.point(at: 1), CGPoint(x: 160 - 110.0 / 7, y: 70), within: 0.01))
         }
 
         // MARK: - Styles in styles
