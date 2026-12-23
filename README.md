@@ -414,6 +414,15 @@ let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
 print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 ```
 
+### Plan a delivery round
+
+In which order should the van visit its customers? For up to 12 stops the answer is the best one. Longer lists get a good one. Here’s the [complete example](Snippets/DeliveryRound.swift).
+
+```swift
+let round = streets.shortestRoute(from: "Depot", to: "Depot", visiting: customers, weight: .value)
+print(round?.stops ?? [], round?.cost ?? 0)
+```
+
 ### Choose a route when priorities compete
 
 A faster train can cost more. Ask for the routes where improving either time or fare would make the other worse. On Swift 6.2 and later, add `traits: [.defaults, "Routing"]` to your package dependency.
