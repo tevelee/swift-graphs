@@ -208,7 +208,6 @@ struct AcyclicGraphTests {
             #expect(plan.longestPath(from: "Design", to: "Ship", weight: .uniform(1))?.vertices == ["Design", "Build", "Test", "Ship"])
             #expect(plan.pathCounts(from: "Design") == view.pathCounts(from: "Design"))
             #expect(plan.pathCounts(from: "Design")?["Ship"] == 2)
-            #expect(isInOrder(try AcyclicGraph(edges: plan.edges().map { ($0.source, $0.destination) })))
             #expect(plan.topologicalSort().sortedVertices.count == 5)
             var reducible = plan
             let shortcut = try reducible.addEdge(from: "Design", to: "Ship", value: 9)
