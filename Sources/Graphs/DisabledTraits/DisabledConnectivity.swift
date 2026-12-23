@@ -114,7 +114,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }
 #endif

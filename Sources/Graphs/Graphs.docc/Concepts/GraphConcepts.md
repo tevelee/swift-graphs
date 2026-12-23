@@ -371,8 +371,8 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Explore from a start, count hops, find a fewest-edge path | None | Core |
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
-| Get components, sort dependencies or call `stronglyConnectedComponents(using: .tarjan())` | `VertexListGraph` | Connectivity |
-| Call `stronglyConnectedComponents()` with the default Kosaraju strategy | `VertexListGraph` and `BidirectionalGraph` | Connectivity |
+| Get components, sort dependencies or call `stronglyConnectedComponents()` | `VertexListGraph` | Connectivity |
+| Call `stronglyConnectedComponents(using: .kosaraju())` | `VertexListGraph` and `BidirectionalGraph` | Connectivity |
 | Search backward with `reversed()` | `BidirectionalGraph` | Core |
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
