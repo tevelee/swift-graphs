@@ -79,7 +79,8 @@
             #expect(found.frames == ["Home": CGRect(x: 10, y: 10, width: 40, height: 20), "Office": CGRect(x: 110, y: 110, width: 40, height: 20)])
             #expect(picture.paint(x: 80, y: 70) == .black)
             // The line leaves through the bottom of the first label and enters through the top of the second.
-            let bounds = try #require(found.line?.path(in: .zero).boundingRect)
+            let line = try #require(found.line)
+            let bounds = line.path(in: .zero).boundingRect
             #expect(isClose(bounds.minY, 30) && isClose(bounds.maxY, 110))
         }
 

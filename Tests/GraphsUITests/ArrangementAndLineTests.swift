@@ -115,7 +115,8 @@
             ]
             let sizes = Dictionary(uniqueKeysWithValues: Set(edges.flatMap { [$0, $1] }).map { ($0, CGSize(width: 9 * $0.count + 20, height: 20)) })
             for (source, destination) in edges {
-                let line = try #require(Drawing(edges, sizes: sizes).line(source, destination)?.routing(.stepped(cornerRadius: 0)).arrowhead(nil))
+                let drawn = try #require(Drawing(edges, sizes: sizes).line(source, destination))
+                let line = drawn.routing(.stepped(cornerRadius: 0)).arrowhead(nil)
                 var (steps, last) = ([CGFloat](), CGPoint.zero)
                 line.path(in: .zero).forEach { element in
                     switch element {
