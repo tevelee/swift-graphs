@@ -250,6 +250,15 @@ if CommandLine.arguments.last != "1" {
 }
 SWIFT
 
+# A graph that lists only outgoing edges needs an index before it can be followed backward. The diagnostic names it.
+expected_diagnostic="is unavailable: This graph lists only outgoing edges. Call 'indexingIncomingEdges()' first." check_client '
+import Graphs
+let trains = InlineGraph(edges: [("London", "Paris")])
+' '
+_ = trains.indexingIncomingEdges().undirected().hasPath(from: "Paris", to: "London")
+_ = trains.indexingIncomingEdges().reversed().hasPath(from: "Paris", to: "London")
+' '_ = trains.undirected().hasPath(from: "Paris", to: "London")' '_ = trains.reversed().hasPath(from: "Paris", to: "London")'
+
 if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
