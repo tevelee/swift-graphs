@@ -50,6 +50,17 @@
             #expect(graphML.contains(#"<data key="d0">12</data>"#))
         }
 
+        @Test func anAcyclicGraphIsWrittenLikeAKeyedGraph() throws {
+            var keyed = KeyedGraph<String, Int, Double>()
+            keyed["A"] = 1
+            keyed["B"] = 2
+            keyed.addEdge(from: "A", to: "B", value: 0.5)
+            let acyclic = try AcyclicGraph(keyed)
+            let json = try formatter.string(from: acyclic, using: .json())
+            #expect(try json == formatter.string(from: keyed, using: .json()))
+            #expect(try formatter.string(from: acyclic, using: .dot()) == formatter.string(from: keyed, using: .dot()))
+        }
+
         @Test func graphsWithoutValuesKeepTheirOutput() throws {
             var keyed = KeyedGraph<String, Void, Void>()
             keyed["A"] = ()

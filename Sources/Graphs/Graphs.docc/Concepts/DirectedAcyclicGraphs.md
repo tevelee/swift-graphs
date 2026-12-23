@@ -30,6 +30,7 @@ costs or find the vertices that every longest path passes through.
 | Starting point | Use | What you get |
 | --- | --- | --- |
 | A graph that may contain a cycle | `topologicalSort(using: .kahn())` | A result you can inspect for a cycle or use for generations |
+| A graph you edit that must never have a cycle | `AcyclicGraph` | A keyed graph that refuses such an edge and keeps its order up to date |
 | A graph you intend to query repeatedly | `acyclicView()` | An optional `DAGView` with a checked order |
 | An existing sort strategy | `acyclicView(using:)` | The same validation for an order produced by your strategy |
 | A graph known to have no directed cycles | `DirectedAcyclicGraph` | Acyclicity with outgoing edges |
@@ -55,6 +56,25 @@ snapshot first. With hashable vertex and edge descriptors, use
 `graph.snapshot().acyclicView()`. The snapshot keeps parallel edges and
 isolated vertices. Read edge payloads from the original graph using the
 retained descriptors.
+
+## Keep a graph acyclic while you edit it
+
+A view checks a finished graph. In an app, people add one dependency at a time, and the wrong one should be
+refused right away, with a reason. ``AcyclicGraph`` stores keys and values like a ``KeyedGraph``, and adding an edge can throw.
+
+@Snippet(path: "Graphs/Snippets/EditPlan")
+
+Run `swift run EditPlan` to see the output. An edge that is refused changes nothing. The error lists the vertices of a shortest cycle that
+the edge would close, so you can show people what is in the way. `canAddEdge(from:to:)` answers the same question without
+an attempt, for example to dim a row while someone drags an arrow over it. To find every task that Furnish must not point to, use
+`plan.reversed().reachableVertices(from: "Furnish")`.
+
+The order is always ready. When a new edge points against it, the graph searches from both ends of the edge and moves only the vertices in
+the way. On a graph with 160,000 vertices, this takes less than a microsecond per edge on average. To load many edges, build a
+`KeyedGraph` first and pass it to `AcyclicGraph(_:)`, which checks them all in O(V + E). `KeyedGraph(_:)` converts back. Both keep every
+edge descriptor.
+
+Save it as `Codable`, in the format of a keyed graph. Decoding a file with a cycle throws an error.
 
 ## Navigate a tree from its root
 

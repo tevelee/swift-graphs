@@ -58,6 +58,13 @@ struct SendableConformanceTests {
         #expect(count == 1)
     }
 
+    @Test func acyclicGraphIsSendable() async throws {
+        var graph = AcyclicGraph<String, Void, Void>()
+        try graph.addEdge(from: "A", to: "B")
+        let count = await detachedCount(graph) { $0.topologicalOrder.count }
+        #expect(count == 2)
+    }
+
     @Test func defaultAdjacencyListCrossesTaskBoundary() async {
         var graph = AdjacencyList()
         let a = graph.addVertex()

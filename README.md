@@ -42,6 +42,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [A street map you edit](#build-a-street-map) | `AdjacencyList` | `streets.addEdge(from: home, to: park)` |
 | [Roads with distances](#api-showcase) | `WeightedGraph` | `roads.shortestPath(from: "SF", to: "LA", weight: .value)` |
 | [Module IDs and versions](#build-independent-modules-in-parallel) | `KeyedGraph` | `modules.reversed().reachableVertices(from: "Core")` |
+| [Tasks that wait for each other](#build-independent-modules-in-parallel) | `AcyclicGraph` | `try plan.addEdge(from: "Paint", to: "Furnish")` |
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
 | [Workers and shifts](#assign-workers-to-shifts) | `BipartiteAdjacencyList` | `roster.maximumMatching(using: .hopcroftKarp())` |
@@ -799,6 +800,22 @@ modules["Core"]?.version = 5
 let affected = modules.reversed().reachableVertices(from: "Core")
 print(affected.sorted())  // ["App", "Core"]
 ```
+
+Editing dependencies in your app? An `AcyclicGraph` **refuses an edge that would close a cycle** and says why. Its order is always up to date.
+
+```swift
+import Graphs
+
+var plan = try AcyclicGraph(edges: [("Paint", "Furnish"), ("Sand", "Paint")])
+print(Array(plan.topologicalOrder))  // ["Sand", "Paint", "Furnish"]
+do {
+    try plan.addEdge(from: "Furnish", to: "Sand")
+} catch {
+    print(error)  // The graph would have a cycle: Furnish → Sand → Paint → Furnish
+}
+```
+
+[Work out when each task ends](Snippets/EditPlan.swift) with `swift run EditPlan`.
 
 Need both a schedule and a simpler dependency diagram? [`swift run BuildOrder`](Snippets/BuildOrder.swift) shows how to reuse one topological order for the batches and the transitive reduction.
 

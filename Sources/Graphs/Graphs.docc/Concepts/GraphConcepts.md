@@ -358,6 +358,7 @@ Read across to see which information a query can get from a representation. **In
 | `InlineGraph` | Yes | Yes | Yes | No | Core |
 | `IncidenceSnapshot` | Yes | Yes | Yes | No | Core |
 | `KeyedGraph` | Yes | Yes | Yes | Yes | Core |
+| `AcyclicGraph` | Yes | Yes | Yes | Yes | Core |
 | `AdjacencyList` | Yes | Yes | Yes | Yes | Core |
 | `AdjacencyMatrix` | Yes | Yes | Yes | Yes | Core |
 | `GridGraph` | Yes | Yes | Yes | Yes | GridGraph |

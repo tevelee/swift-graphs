@@ -42,6 +42,10 @@
         }
     }
 
+    extension AcyclicGraph: VertexValuedGraph {
+        func storedValue(of vertex: Key) -> VertexValue { base.storedValue(of: vertex) }
+    }
+
     // MARK: - Reading
 
     /// A vertex as a file describes it.

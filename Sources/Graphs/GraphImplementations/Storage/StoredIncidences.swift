@@ -14,5 +14,6 @@ extension KeyedGraph: StoredIncidences {}
     protocol StoredGraphInput {}
     extension InlineGraph: StoredGraphInput {}
     extension KeyedGraph: StoredGraphInput {}
+    extension AcyclicGraph: StoredGraphInput {}
     extension StorageBackedAdjacencyList: StoredGraphInput where VertexStore == OrderedVertexStorage, EdgeStore: StoredIncidences {}
 #endif

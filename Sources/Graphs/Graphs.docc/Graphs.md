@@ -38,6 +38,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 
 - ``AdjacencyList`` - Mutable sparse graphs with library-generated descriptors
 - ``KeyedGraph`` - Your own identifiers as vertices, with a value on every vertex and edge
+- ``AcyclicGraph`` - A keyed graph that refuses any edge that would close a cycle
 - ``InlineGraph`` - Vertices and edges that are the data themselves
 - ``AdjacencyMatrix`` - Dense graphs with O(1) edge lookup
 - ``BipartiteAdjacencyList`` - Two-colored graphs for matching problems
@@ -175,6 +176,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``AdjacencyList``
 - ``KeyedGraph``
 - ``WeightedGraph``
+- ``AcyclicGraph``
+- ``AcyclicGraphError``
 - ``InlineGraph``
 - ``AdjacencyMatrix``
 - ``BipartiteAdjacencyList``

@@ -9,6 +9,7 @@ Start with how your application identifies a vertex. Then check which operations
 | Pairs of values or edges you already own | `InlineGraph` | The value itself |
 | Endpoint pairs with a single cost per edge | `WeightedGraph` | Your stable key |
 | IDs with editable records and costs | `KeyedGraph` | Your stable key |
+| Tasks or modules that must never depend on themselves | `AcyclicGraph` | Your stable key |
 | A mutable network with multiple independent properties | `AdjacencyList` | A descriptor from `addVertex()` |
 | A function that generates next states | `LazyIncidenceGraph` | The state passed to the function |
 | Rows of tiles or a rectangular board | `GridGraph` | An integer coordinate |
@@ -83,6 +84,19 @@ Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Ea
 
 Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. `GraphFormatter` saves and restores the keys and records, as described in <doc:PropertiesAndPropertyMaps#Saving-Keys-and-Stored-Values>. Incoming edges are indexed. Use `.value(\.minutes)` to read a field of an edge record. For signed data, see <doc:PropertiesAndPropertyMaps>.
 
+## When a cycle would be a mistake
+
+Use ``AcyclicGraph`` for tasks that wait for each other, or cells with formulas. It works like a keyed graph, except that adding an edge can throw. The error names the cycle.
+
+```swift
+var formulas = AcyclicGraph<String, Void, Void>()
+try formulas.addEdge(from: "Price", to: "Tax")
+try formulas.addEdge(from: "Tax", to: "Total")
+formulas.canAddEdge(from: "Total", to: "Price")  // false
+```
+
+Its `topologicalOrder` lists every cell after the ones it reads, and stays up to date as you edit. See <doc:DirectedAcyclicGraphs#Keep-a-graph-acyclic-while-you-edit-it>.
+
 ## When the graph owns the identifiers
 
 Use ``AdjacencyList`` when the library should allocate descriptors. Store them with your application records. Keep descriptors with the graph that created them.
@@ -93,7 +107,7 @@ Run `swift run ParallelFlights` to compare two flights with one direct route. An
 
 The default list caches incoming and outgoing edges and stores typed properties. Use <doc:PropertiesAndPropertyMaps> to attach data. The configurable ``StorageBackedAdjacencyList`` lets you change the storage while retaining the same graph operations. See <doc:ChoosingStorageBackend>.
 
-The list, inline and keyed representations take O(V + E) storage. For a dense graph, ``AdjacencyMatrix`` takes O(V²) space and provides expected constant-time edge lookup. Adding a second edge for the same ordered pair returns the original descriptor. Converting a list to a matrix can therefore collapse parallel edges. Build a dictionary from old vertex descriptors to new ones, then add edges through that dictionary and explicitly transfer any properties.
+The list, inline, keyed and acyclic representations take O(V + E) storage. For a dense graph, ``AdjacencyMatrix`` takes O(V²) space and provides expected constant-time edge lookup. Adding a second edge for the same ordered pair returns the original descriptor. Converting a list to a matrix can therefore collapse parallel edges. Build a dictionary from old vertex descriptors to new ones, then add edges through that dictionary and explicitly transfer any properties.
 
 ## When the graph is a rule
 

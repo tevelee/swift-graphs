@@ -187,7 +187,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Topological order**. An ordering of all **vertices** in a directed graph in which every **edge** goes from an earlier vertex to a later one. Such an order exists exactly when the graph has no directed cycle.
 
-**Directed acyclic graph (DAG)**. A directed graph with no directed cycle. A **topological order** lists each vertex once, including isolated vertices. Reversing every edge reverses a valid order.
+**Directed acyclic graph (DAG)**. A directed graph with no directed cycle. A **topological order** lists each vertex once, including isolated vertices. Reversing every edge reverses a valid order. A graph can be checked once, or refuse every edge that would close a cycle as you edit it.
 
 **Forest**. A graph with no cycles after forgetting edge directions. Each component is a tree. A forest can be empty, and each isolated vertex counts as one tree.
 

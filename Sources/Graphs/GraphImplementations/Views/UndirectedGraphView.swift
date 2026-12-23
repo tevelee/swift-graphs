@@ -319,6 +319,7 @@ extension UndirectedGraphView: UndirectedIncidenceGraph {
 // Custom edge stores can reuse descriptors, so opt in only known representations.
 private protocol DistinctEdgeStorage {}
 extension KeyedGraph: DistinctEdgeStorage {}
+extension AcyclicGraph: DistinctEdgeStorage {}
 extension AdjacencyMatrix: DistinctEdgeStorage {}
 extension StorageBackedAdjacencyList: DistinctEdgeStorage where EdgeStore == OrderedEdgeStorage<VertexStore.Vertex> {}
 

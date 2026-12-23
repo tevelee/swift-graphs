@@ -56,6 +56,7 @@ struct CapabilityMatrixTests {
         indexed(AdjacencyList())
         indexed(AdjacencyMatrix())
         indexed(KeyedGraph<String, Void, Int>())
+        indexed(AcyclicGraph<String, Void, Int>())
         #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
             indexed(GridGraph(width: 2, height: 2))
         #endif
