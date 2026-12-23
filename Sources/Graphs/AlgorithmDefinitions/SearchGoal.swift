@@ -3,6 +3,7 @@ extension ShortestPathUntilAlgorithm {
     ///
     /// The most recent goal wins. An explicit `to:` or `until:` on a graph
     /// operation takes precedence over this default.
+    @inlinable
     public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> WithGoal<Self, Graph> {
         WithGoal(base: self, isGoal: isGoal)
     }
@@ -13,6 +14,7 @@ extension ShortestPathUntilAlgorithm {
 extension ShortestDistanceAlgorithm {
     /// Supplies a default goal for minimum-distance queries.
     @_disfavoredOverload
+    @inlinable
     public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> WithGoal<Self, Graph> {
         WithGoal(base: self, isGoal: isGoal)
     }
@@ -21,6 +23,7 @@ extension ShortestDistanceAlgorithm {
 extension AllShortestPathsUntilAlgorithm {
     /// Supplies a default goal for finding all tied routes.
     @_disfavoredOverload
+    @inlinable
     public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> WithGoal<Self, Graph> {
         WithGoal(base: self, isGoal: isGoal)
     }
@@ -29,6 +32,7 @@ extension AllShortestPathsUntilAlgorithm {
 extension AllShortestPathsUntilAlgorithm where Self: ShortestDistanceAlgorithm {
     /// Supplies one goal for both minimum distances and tied routes.
     @_disfavoredOverload
+    @inlinable
     public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> WithGoal<Self, Graph> {
         WithGoal(base: self, isGoal: isGoal)
     }
@@ -45,11 +49,18 @@ public protocol HasSearchGoal<GoalVertex> {
 /// A reusable strategy with a goal attached by `until(_:)`.
 public struct WithGoal<Base: AlgorithmObserving, Graph: IncidenceGraph>: HasSearchGoal, AlgorithmObserving {
     public typealias Event = Base.Event
-    let base: Base
+    @usableFromInline let base: Base
     /// The default goal for this strategy.
     public let isGoal: (Graph.VertexDescriptor) -> Bool
 
+    @inlinable
+    init(base: Base, isGoal: @escaping (Graph.VertexDescriptor) -> Bool) {
+        self.base = base
+        self.isGoal = isGoal
+    }
+
     /// Replaces the default goal while preserving the original strategy.
+    @inlinable
     public func until(_ isGoal: @escaping (Graph.VertexDescriptor) -> Bool) -> Self {
         Self(base: base, isGoal: isGoal)
     }
@@ -57,11 +68,13 @@ public struct WithGoal<Base: AlgorithmObserving, Graph: IncidenceGraph>: HasSear
 
 extension ObservedAlgorithm: HasSearchGoal where Base: HasSearchGoal {
     /// Observing a search preserves its goal.
+    @inlinable
     public var isGoal: (Base.GoalVertex) -> Bool { base.isGoal }
 }
 
 extension IncidenceGraph {
     /// Finds a shortest path to a vertex matching the strategy's goal.
+    @inlinable
     public func shortestPath<A: ShortestPathUntilAlgorithm & HasSearchGoal>(
         from source: VertexDescriptor,
         using algorithm: A
@@ -70,6 +83,7 @@ extension IncidenceGraph {
     }
 
     /// Returns the minimum cost of reaching a vertex matching the strategy's goal.
+    @inlinable
     public func shortestDistance<A: ShortestDistanceAlgorithm & HasSearchGoal>(
         from source: VertexDescriptor,
         using algorithm: A
@@ -78,6 +92,7 @@ extension IncidenceGraph {
     }
 
     /// Returns all minimum-cost paths to the closest matching vertices.
+    @inlinable
     public func allShortestPaths<A: AllShortestPathsUntilAlgorithm & HasSearchGoal>(
         from source: VertexDescriptor,
         using algorithm: A
@@ -87,6 +102,7 @@ extension IncidenceGraph {
 }
 
 extension WithGoal: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Base: ShortestPathUntilAlgorithm<Graph> {
+    @inlinable
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
@@ -96,6 +112,7 @@ extension WithGoal: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Base
         base.shortestPath(from: source, to: destination, in: graph, observation: observation)
     }
 
+    @inlinable
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
@@ -107,6 +124,7 @@ extension WithGoal: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Base
 }
 
 extension WithGoal: ShortestDistanceAlgorithm where Base: ShortestDistanceAlgorithm, Base.Graph == Graph {
+    @inlinable
     public func shortestDistance(
         from source: Graph.VertexDescriptor,
         until condition: (Graph.VertexDescriptor) -> Bool,
@@ -120,6 +138,7 @@ extension WithGoal: ShortestDistanceAlgorithm where Base: ShortestDistanceAlgori
 extension WithGoal: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm where Base: AllShortestPathsUntilAlgorithm, Base.Graph == Graph {
     public typealias Weight = Base.Weight
 
+    @inlinable
     public func allShortestPaths(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
@@ -129,6 +148,7 @@ extension WithGoal: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm wh
         base.allShortestPaths(from: source, to: destination, in: graph, observation: observation)
     }
 
+    @inlinable
     public func allShortestPaths(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,

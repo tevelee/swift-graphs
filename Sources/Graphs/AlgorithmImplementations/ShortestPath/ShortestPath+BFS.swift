@@ -9,6 +9,7 @@ extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & Shortest
 
 extension BFSSearch: ShortestPathUntilAlgorithm {
     /// Finds the first goal in breadth-first order. An observed search yields the goal's usual visit events.
+    @inlinable
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,

@@ -352,7 +352,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             }
         }
 
-        private func discoveredPath(to vertex: Vertex) -> Path<Vertex, Edge>? {
+        @inlinable
+        func discoveredPath(to vertex: Vertex) -> Path<Vertex, Edge>? {
             Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
                 discoveries.vertices[$0]?.predecessor
             }
@@ -372,6 +373,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
+        @inlinable
         mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
                 if observation != nil {
