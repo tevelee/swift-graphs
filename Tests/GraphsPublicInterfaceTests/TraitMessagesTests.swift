@@ -1,3 +1,4 @@
+import Foundation
 import Graphs
 
 // These functions never run. They are compiled with every combination of traits, against the real declarations when a trait is
@@ -242,6 +243,21 @@ private func serialization(graph: Network) throws {
     _ = try formatter.string(from: graph, using: .json(prettyPrint: true))
     _ = try formatter.format(graph, using: .json(), vertexProperties: [], edgeProperties: [])
     try formatter.read("{}", using: .json(), into: &copy)
+}
+
+@available(*, unavailable)
+private func fileGraph(roads: WeightedGraph<String, UInt>, streets: Network, url: URL) throws {
+    try roads.save(to: url)
+    try roads.save(to: url, value: .value)
+    try roads.save(to: url, value: .none)
+    try streets.save(to: url, key: { "\($0)" }, value: .property(\.distance))
+    let map = try FileGraph<String, UInt>(contentsOf: url)
+    try map.verify()
+    if let home = map.vertex(for: "Home"), let edge = map.edge(from: home, to: home) {
+        print(map.key(of: edge.destination), map[edge], home.position, edge.position)
+        print(map.vertices().count, map.edges().count, map.outgoingEdges(of: home).count, map.incomingEdges(of: home).count)
+        _ = map.shortestPath(from: home, to: home)
+    }
 }
 
 @available(*, unavailable)

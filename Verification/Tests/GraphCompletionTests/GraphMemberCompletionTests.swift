@@ -225,6 +225,9 @@ struct GraphMemberCompletionTests {
             satisfiesOre(using: OrePropertyAlgorithm) → Bool
             satisfiesPlanarEdgeBound() → Bool
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
+            save(to: URL) throws → Void
+            save(to: URL, key: (Int) throws -> Hashable & LosslessStringConvertible, value: CostDefinition<WeightedGraph<Int, UInt>, FileGraphValue>) throws → Void
+            save(to: URL, value: CostDefinition<WeightedGraph<Int, UInt>, FileGraphValue>) throws → Void
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
             search(from: Int) → DepthFirstSearch<WeightedGraph<Int, UInt>>
             search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
@@ -368,6 +371,7 @@ struct GraphMemberCompletionTests {
             init(costToExplore: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> NonnegativeWeight) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             map(costs: PropertyMap) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             map(costs: [KeyedEdge<Int> : NonnegativeWeight], default: NonnegativeWeight) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
+            none → CostDefinition<WeightedGraph<Int, UInt>, Never>
             nonnegative(cost: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             nonnegativeEdge(extract: (KeyedEdge<Int>) -> AdditiveArithmetic & Comparable) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
             nonnegativeValue(extract: (UInt) -> AdditiveArithmetic & Comparable) → CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>
