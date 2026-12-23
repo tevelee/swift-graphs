@@ -15,7 +15,7 @@ struct CoreTeamTests {
         #expect(coreCount(limit: 2, vertexCount: 100, edgeCount: 500) == 2)
         #expect(coreCount(limit: 1, vertexCount: 100_000, edgeCount: 500_000) == 1)
         #expect(coreCount(limit: 8, vertexCount: 100_000, edgeCount: 500_000) == 8)
-        #expect(coreCount(limit: nil, vertexCount: 1 << 40, edgeCount: 1 << 40) >= 64)
+        #expect(coreCount(limit: nil, vertexCount: 1 << 30, edgeCount: 1 << 30) >= 64)
     }
 
     @Test(arguments: [1, 3, 64]) func rowsComeBackInOrder(size: Int) {
