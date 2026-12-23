@@ -40,6 +40,7 @@ A cost definition can read a property map, an edge descriptor or an edge value.
 | How can many A* queries share preprocessing? | `landmarks(_:weight:)` (Routing) | Incoming and outgoing edges, stable nonnegative costs |
 | Which route remains after an edge closes? | `planner(from:to:using:)` (Routing) | Incoming and outgoing edges with stable, hashable descriptors |
 | How can I use a feasible answer while searching for a better one? | `pathSolutions(from:to:using:)` (Routing) | An admissible estimate and integer distances for anytime A* |
+| How can I find a route on a map that a server holds? | `shortestPath(from:to:weight:heuristic:)` on an `AsyncIncidenceGraph` | An async function that returns the edges of one vertex |
 
 @Snippet(path: "Graphs/Snippets/RouteStrategies")
 

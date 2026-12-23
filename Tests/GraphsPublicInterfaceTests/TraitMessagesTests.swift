@@ -17,6 +17,13 @@ extension EdgePropertyValues {
 }
 
 @available(*, unavailable)
+private func asyncPathfinding(graph: AsyncIncidenceGraph<Int, SimpleEdge<Int>>) async throws {
+    _ = try await graph.shortestPath(from: 0, to: 1, weight: { _ in 1 as UInt })
+    _ = try await graph.shortestPath(from: 0, to: 1, weight: { _ in 1 as UInt }, heuristic: { _ in 0 }, maximumCost: 2, maxConcurrentLoads: 1)
+    _ = try await graph.shortestPath(from: 0, until: { $0 == 1 }, weight: { _ in Nonnegative(1.0) }, heuristic: { _ in 0 }, maximumCost: 2)
+}
+
+@available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))

@@ -112,7 +112,11 @@ Use ``AsyncIncidenceGraph`` when you find out where a vertex leads by asking a s
 
 @Snippet(path: "Graphs/Snippets/CrawlSite")
 
-The algorithms in this library read edges synchronously, so an async graph has its own search and path query. For anything else, call `snapshot(from:maximumDepth:)` and use the ``InlineGraph`` it returns.
+With the Pathfinding trait, pass `weight:` to find the cheapest path instead of the one with the fewest edges. The search loads the closest places first and stops at the destination, so it reads a small part of a large map. Add `heuristic:` if you can estimate the remaining cost, such as the straight-line distance, and it loads even less.
+
+@Snippet(path: "Graphs/Snippets/AskForRoads")
+
+The other algorithms in this library read edges synchronously. To use them, call `snapshot(from:maximumDepth:)` and work with the ``InlineGraph`` it returns.
 
 Leaving the loop cancels the loads in progress. An error from your function ends the search. To skip a broken page instead, catch the error in the function and return no links.
 

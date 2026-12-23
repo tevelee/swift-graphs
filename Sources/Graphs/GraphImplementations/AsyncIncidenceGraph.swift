@@ -2,8 +2,8 @@ import DequeModule
 
 /// A graph whose edges take time to load, such as the links of a web page.
 ///
-/// Supply an async function that returns what a vertex leads to. Explore the graph with a search, find a path, or load part of it into
-/// an ``InlineGraph`` to use any algorithm.
+/// Supply an async function that returns what a vertex leads to. Explore the graph with a search, find the shortest or cheapest path, or
+/// load part of it into an ``InlineGraph`` to use any algorithm.
 ///
 /// ```swift
 /// let site = AsyncIncidenceGraph { (page: URL) in try await links(on: page) }

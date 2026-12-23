@@ -587,6 +587,30 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension AsyncIncidenceGraph {
+        // The placeholders never wait, but callers write `await`.
+        // swiftlint:disable async_without_await
+        public func shortestPath<Weight: NonnegativeWeight>(
+            from source: Vertex,
+            to destination: Vertex,
+            weight: @Sendable (Edge) -> Weight,
+            heuristic: (@Sendable (Vertex) -> Weight.Distance)? = nil,
+            maximumCost: Weight.Distance? = nil,
+            maxConcurrentLoads: Int = 4
+        ) async throws -> Path<Vertex, Edge>? { disabledTrait() }
+
+        public func shortestPath<Weight: NonnegativeWeight>(
+            from source: Vertex,
+            until condition: @Sendable (Vertex) -> Bool,
+            weight: @Sendable (Edge) -> Weight,
+            heuristic: (@Sendable (Vertex) -> Weight.Distance)? = nil,
+            maximumCost: Weight.Distance? = nil,
+            maxConcurrentLoads: Int = 4
+        ) async throws -> Path<Vertex, Edge>? { disabledTrait() }
+        // swiftlint:enable async_without_await
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         public func kShortestPaths<Weight>(
             from source: VertexDescriptor,
