@@ -217,6 +217,9 @@ struct GraphMemberCompletionTests {
             readyGenerations() → AlgorithmResults<[Int], Kahn<WeightedGraph<Int, UInt>>.Event>
             remove(edge: KeyedEdge<Int>) → Void
             remove(vertex: Int) → Void
+            removeEdges(where: (KeyedEdge<Int>, UInt) throws -> Bool) rethrows → Void
+            removeVertices(where: (Int) throws -> Bool) rethrows → Void
+            removeVertices(where: (Int, Void) throws -> Bool) rethrows → Void
             retainingEdges(edges: Sequence) → SelectedEdges<WeightedGraph<Int, UInt>>
             reversed() → ReversedGraphView<WeightedGraph<Int, UInt>>
             rooted(at: Int) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
