@@ -168,6 +168,8 @@ struct GraphMemberCompletionTests {
             makeVertexCollection(factory: () -> Collection) → Collection
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
             makeVertexPropertyMap() → DictionaryPropertyMap<Int, VertexPropertyValues>
+            mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, Void, NewValue>
+            mapVertexValues(transform: (Void) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
             maximalCliques() → AlgorithmResults<[Int], BronKerboschCliqueDetection<WeightedGraph<Int, UInt>>.Event>
             maximalCliques(using: MaximalCliqueSequenceAlgorithm) → AlgorithmResults<[Hashable], MaximalCliqueSequenceAlgorithm.Event>
             maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaxFlowAlgorithm) → AdditiveArithmetic & Comparable
