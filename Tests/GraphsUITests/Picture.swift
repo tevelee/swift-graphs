@@ -22,7 +22,7 @@
 
         let width: Int
         let height: Int
-        private var bytes: [UInt8]
+        private let bytes: [UInt8]
 
         @MainActor
         init(of view: some View) throws {
@@ -31,21 +31,27 @@
 
         @MainActor
         init(_ renderer: ImageRenderer<some View>) throws {
-            let image = try #require(renderer.cgImage)
-            width = image.width
-            height = image.height
-            bytes = [UInt8](repeating: 0, count: width * height * 4)
+            // The `cgImage` of a renderer needs a graphics processor. The virtual machines of a build server can lack one.
             let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-            let context = CGContext(
-                data: &bytes,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: width * 4,
-                space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            )
-            try #require(context).draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var picture: (width: Int, height: Int, bytes: [UInt8])?
+            renderer.render(rasterizationScale: 1) { size, draw in
+                let (width, height) = (Int(size.width.rounded(.up)), Int(size.height.rounded(.up)))
+                var bytes = [UInt8](repeating: 0, count: width * height * 4)
+                bytes.withUnsafeMutableBytes { buffer in
+                    CGContext(
+                        data: buffer.baseAddress,
+                        width: width,
+                        height: height,
+                        bitsPerComponent: 8,
+                        bytesPerRow: width * 4,
+                        space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                    )
+                    .map(draw)
+                }
+                picture = (width, height, bytes)
+            }
+            (width, height, bytes) = try #require(picture)
         }
 
         /// The color at a point, or nil if nothing, or a mix of colors, is there.
