@@ -38,7 +38,7 @@ Run `swift run ModuleDependencies`. Each edge points from a module to its depend
 
 Run `swift run DrawDependencies > modules.svg` and open the file in a browser. The drawing puts each module below the modules that use it. A red line marks an import that closes a cycle. See <doc:AlgorithmsCatalog#Layered-Drawing> for the picture.
 
-In SwiftUI, add the `GraphsUI` product to your target and use `GraphDiagram`. It measures the labels, arranges them and draws the lines. Here the styles depend on the selected module:
+In SwiftUI, add the `GraphsUI` product to your target and use `GraphDiagram`. It measures the vertices, arranges them and draws the lines. Here the styles depend on the selected module:
 
 @Snippet(path: "Graphs/Snippets/DrawInSwiftUI")
 
@@ -47,10 +47,34 @@ In SwiftUI, add the `GraphsUI` product to your target and use `GraphDiagram`. It
 Run `swift run DrawInSwiftUI modules.png` on a Mac to save this picture.
 
 - **Labels:** Pass closures for vertices and edges, such as `Text("\(roads[road]) min")`.
-- **Positions:** Choose `.layered()`, `.circular()`, `.fixed { … }` or `.custom { … }`.
 - **Vertices:** Use `.bordered`, `.filled`, `.circle` or `.plain`, or write a `GraphVertexStyle`.
 - **Edges:** Pass a color, a stroke, a route and an arrowhead to `.line(…)`, or write a `GraphEdgeStyle`.
+- **Structure:** Use `.layered(…)`, `.circular()` or `.fixed([…])`, or write a `GraphDiagramStyle`.
+- **Actions:** `vertexAction { … }` and `edgeAction { … }` turn vertices and lines into buttons. Your own styles can call the actions from any gesture.
 - **Around the diagram:** `graphBackground` and `graphOverlay` tell you where vertices and layers are, for a box around a group or a note next to a module.
+
+A diagram style receives the vertices and edges as views. This one shows a column for each team, with lines between the columns:
+
+```swift
+struct TeamStyle: GraphDiagramStyle {
+    var teams: [[String]]
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .top, spacing: 60) {
+            ForEach(teams, id: \.self) { team in
+                VStack(spacing: 20) {
+                    configuration.vertices.filter { team.map(AnyHashable.init).contains($0.id) }
+                }
+                .padding()
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .graphOverlay { _ in configuration.edges }
+    }
+}
+```
+
+If a formula decides the positions, write a `GraphLayout` and pass it to `.arranged(by:)`.
 
 ## Schedule independent tasks together
 

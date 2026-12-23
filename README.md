@@ -823,14 +823,26 @@ The [guide to ordered passes](Sources/Graphs/Graphs.docc/Concepts/TopologicalPro
 In SwiftUI, `GraphDiagram` from the `GraphsUI` product draws any graph. Here, orange marks everything that Player needs.
 
 ```swift
-GraphDiagram(modules, arrangement: .layered(toward: .trailing))
+GraphDiagram(modules)
     .graphVertexStyle { .filled(needed.contains($0) ? Color.orange.opacity(0.25) : .gray.opacity(0.15)) }
     .graphEdgeStyle { .line(needed.contains($0.source) ? Color.orange : .gray, arrowhead: .triangle()) }
+    .graphDiagramStyle(.layered(toward: .trailing))
 ```
 
 <img src="Sources/Graphs/Graphs.docc/Resources/swiftui-diagram.png" width="720" alt="Eight modules as cards in columns, from App on the left to Core on the right. Player, Images, Storage and Core are orange, and so are the lines between them.">
 
-Styles work like the ones of a button: use a built-in style or write your own `makeBody(configuration:)`. Labels, positions, lines and arrowheads can be anything. [See the view behind the picture](Snippets/DrawInSwiftUI.swift). It needs iOS 16, macOS 13, tvOS 16, watchOS 9 or visionOS 1.
+Styles work like the ones of a button. A diagram style gets the vertices and edges as views, with their actions, and puts them wherever it wants. The lines find the vertices in any container:
+
+```swift
+struct ColumnStyle: GraphDiagramStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 40) { configuration.vertices }
+            .graphBackground { _ in configuration.edges }
+    }
+}
+```
+
+`.layered`, `.circular` and `.fixed` are styles of the same kind. [See the view behind the picture](Snippets/DrawInSwiftUI.swift). It needs iOS 16, macOS 13, tvOS 16, watchOS 9 or visionOS 1.
 
 Drawing without SwiftUI? `layeredDrawing()` gives you the positions and keeps the lines apart. [This program](Snippets/DrawDependencies.swift) turns them into an SVG. The red line closes a cycle.
 

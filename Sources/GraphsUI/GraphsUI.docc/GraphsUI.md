@@ -20,38 +20,77 @@ struct ModuleDiagram: View {
 }
 ```
 
-You can change every part of the picture:
+A diagram consists of three kinds of styles, which work like the style of a button. Each one gets a configuration and returns a view:
 
-| To change | Use |
-| --- | --- |
-| What a vertex or an edge says | The `vertex` and `edge` closures of the diagram |
-| Where vertices go | ``GraphArrangement`` |
-| What surrounds a label | ``GraphVertexStyle`` |
-| How edges look | ``GraphEdgeStyle``, ``GraphLineRouting`` and ``GraphArrowhead`` |
-| The whole look, under one name | ``GraphDiagramStyle`` |
-| What is behind or in front of the diagram | `graphBackground` and `graphOverlay` with a ``GraphProxy`` |
+| Style | Gets | Built in |
+| --- | --- | --- |
+| ``GraphVertexStyle`` | The label and action of a vertex | `.bordered`, `.filled`, `.circle`, `.plain` |
+| ``GraphEdgeStyle`` | The line, label and action of an edge | `.line` |
+| ``GraphDiagramStyle`` | All vertices and edges as views | `.layered`, `.circular`, `.fixed` |
 
-Styles work like the styles of a button. Set one on a diagram or on any view around it, and write your own with `makeBody(configuration:)`. To
-make the look depend on your data, pass a closure instead:
+Set a style on a diagram or on any view around it. To make the look depend on your data, pass a closure instead:
 
 ```swift
 GraphDiagram(modules)
     .graphVertexStyle { module in .filled(module == selection ? Color.orange : .gray.opacity(0.2)) }
 ```
 
+### Put a diagram together
+
+A diagram style puts vertices into any container. Edges go behind or in front of them, and find their vertices by themselves:
+
+```swift
+struct ColumnStyle: GraphDiagramStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 40) { configuration.vertices }
+            .graphBackground { _ in configuration.edges }
+    }
+}
+```
+
+The built-in styles have the same structure. They only replace the stack with a ``GraphLayout``, which computes positions from the edges:
+
+```swift
+configuration.vertices.arranged(by: .layered(toward: .trailing))
+    .graphBackground { _ in configuration.edges }
+```
+
+Each of the smaller parts can be your own, too:
+
+| To change | Use |
+| --- | --- |
+| Where vertices go, and which way lines take around them | ``GraphLayout`` |
+| The way of a line from one point to the next | ``GraphLineRouting`` |
+| The mark at the end of a line | ``GraphArrowhead`` |
+| The shape at which lines end | `graphOutline` with any `Shape` |
+| What is behind or in front of a diagram | `graphBackground` and `graphOverlay` with a ``GraphProxy`` |
+
 ## Topics
 
 ### Drawing a graph
 
 - ``GraphDiagram``
-- ``GraphArrangement``
+
+### Putting a diagram together
+
+- ``GraphDiagramStyle``
+- ``GraphDiagramStyleConfiguration``
+- ``ArrangedGraphDiagramStyle``
+- ``GraphProxy``
+
+### Computing positions
+
+- ``GraphLayout``
 - ``GraphPlacement``
+- ``GraphRoute``
+- ``LayeredGraphLayout``
+- ``CircularGraphLayout``
+- ``FixedGraphLayout``
 
 ### Styling vertices
 
 - ``GraphVertexStyle``
 - ``GraphVertexStyleConfiguration``
-- ``GraphVertexOutline``
 - ``BorderedGraphVertexStyle``
 - ``FilledGraphVertexStyle``
 - ``CircleGraphVertexStyle``
@@ -63,11 +102,13 @@ GraphDiagram(modules)
 - ``GraphEdgeStyleConfiguration``
 - ``LineGraphEdgeStyle``
 - ``GraphLine``
-- ``GraphLineRouting``
 - ``GraphArrowhead``
 
-### Styling a whole diagram
+### Leading lines from point to point
 
-- ``GraphDiagramStyle``
-- ``GraphDiagramStyleConfiguration``
-- ``GraphProxy``
+- ``GraphLineRouting``
+- ``GraphLineRoutingConfiguration``
+- ``CurvedGraphLineRouting``
+- ``StraightGraphLineRouting``
+- ``SteppedGraphLineRouting``
+- ``ArcGraphLineRouting``

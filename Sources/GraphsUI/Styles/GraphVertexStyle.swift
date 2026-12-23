@@ -18,7 +18,17 @@
     /// GraphDiagram(modules).graphVertexStyle(CardStyle())
     /// ```
     ///
-    /// A style can read the environment with `@Environment`.
+    /// If the diagram has a ``GraphDiagram/vertexAction(_:)``, the style decides what triggers it:
+    ///
+    /// ```swift
+    /// func makeBody(configuration: Configuration) -> some View {
+    ///     Button { configuration.action?() } label: { configuration.label }
+    ///         .buttonStyle(.borderedProminent)
+    /// }
+    /// ```
+    ///
+    /// Lines end at the frame of the view, or at the shape that you pass to `graphOutline`. A style can have its own `@State`, and read the
+    /// environment with `@Environment`.
     @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
     @MainActor
     public protocol GraphVertexStyle: DynamicProperty {
@@ -31,14 +41,6 @@
         /// Creates the view of a vertex.
         @ViewBuilder
         func makeBody(configuration: Configuration) -> Body
-
-        /// The shape at which lines end. It is a rectangle by default.
-        func outline(configuration: Configuration) -> GraphVertexOutline
-    }
-
-    @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-    extension GraphVertexStyle {
-        public func outline(configuration _: Configuration) -> GraphVertexOutline { .rectangle }
     }
 
     /// The properties of a vertex that a ``GraphVertexStyle`` draws.
@@ -61,14 +63,11 @@
 
         /// The number of edges that leave the vertex.
         public let outgoingCount: Int
-    }
 
-    /// The shape at which lines end when they reach a vertex.
-    public enum GraphVertexOutline: Hashable, Sendable {
-        /// The frame of the view.
-        case rectangle
-        /// A circle or an ellipse that fills the frame.
-        case ellipse
+        /// What ``GraphDiagram/vertexAction(_:)`` does for this vertex, or nil if the diagram has no action.
+        ///
+        /// Call it from a `Button`, a gesture or anything else in your style.
+        public let action: (() -> Void)?
     }
 
     // MARK: - Built-in styles
@@ -77,7 +76,9 @@
     @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
     public struct PlainGraphVertexStyle: GraphVertexStyle {
         public init() {}
-        public func makeBody(configuration: Configuration) -> some View { configuration.label }
+        public func makeBody(configuration: Configuration) -> some View {
+            configuration.label.triggers(configuration.action, in: Rectangle())
+        }
     }
 
     /// Puts a border around labels.
@@ -92,6 +93,8 @@
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(shape.strokeBorder(border, lineWidth: lineWidth))
+                .triggers(configuration.action, in: shape)
+                .graphOutline(shape)
         }
     }
 
@@ -106,6 +109,8 @@
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(shape.fill(fill))
+                .triggers(configuration.action, in: shape)
+                .graphOutline(shape)
         }
     }
 
@@ -115,10 +120,11 @@
         let fill: AnyShapeStyle
 
         public func makeBody(configuration: Configuration) -> some View {
-            Enclosure { configuration.label }.background(Circle().fill(fill))
+            Enclosure { configuration.label }
+                .background(Circle().fill(fill))
+                .triggers(configuration.action, in: Circle())
+                .graphOutline(Circle())
         }
-
-        public func outline(configuration _: Configuration) -> GraphVertexOutline { .ellipse }
 
         /// A square whose circle encloses the label.
         private struct Enclosure: Layout {
@@ -129,6 +135,20 @@
 
             func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout Void) {
                 for subview in subviews { subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: .unspecified) }
+            }
+        }
+    }
+
+    @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+    extension View {
+        /// Turns the view into a button if there is an action. The whole shape reacts, not only what is visible in it.
+        @MainActor
+        @ViewBuilder
+        fileprivate func triggers(_ action: (() -> Void)?, in shape: some Shape) -> some View {
+            if let action {
+                Button(action: action) { contentShape(shape) }.buttonStyle(.plain)
+            } else {
+                self
             }
         }
     }
@@ -177,47 +197,5 @@
 
         /// Puts labels in circles that are large enough for them.
         public static func circle(_ fill: some ShapeStyle) -> Self { .init(fill: AnyShapeStyle(fill)) }
-    }
-
-    // MARK: - Outlines
-
-    extension GraphVertexOutline {
-        /// The distance from the middle to the top of the shape, at a horizontal offset from the center.
-        func halfHeight(_ size: CGSize, at offset: CGFloat) -> CGFloat {
-            guard self == .ellipse, size.width > 0 else { return size.height / 2 }
-            let share = min(1, abs(offset) / (size.width / 2))
-            return size.height / 2 * (1 - share * share).squareRoot()
-        }
-
-        /// The point where a line from inside the shape crosses its border.
-        ///
-        /// - Parameters:
-        ///   - size: The size of the shape.
-        ///   - offset: Where the line starts, measured from the center.
-        ///   - target: Where the line goes.
-        ///   - center: The center of the shape.
-        /// - Returns: The point on the border.
-        func border(_ size: CGSize, from offset: CGSize, toward target: CGPoint, center: CGPoint) -> CGPoint {
-            let start = center + offset
-            let length = start.distance(to: target)
-            let (a, b) = (size.width / 2, size.height / 2)
-            guard length > 0, a > 0, b > 0 else { return start }
-            let (dx, dy) = ((target.x - start.x) / length, (target.y - start.y) / length)
-            let distance: CGFloat
-            switch self {
-                case .rectangle:
-                    func exit(_ half: CGFloat, _ offset: CGFloat, _ step: CGFloat) -> CGFloat {
-                        step == 0 ? .infinity : (half - offset * (step > 0 ? 1 : -1)) / abs(step)
-                    }
-                    distance = min(exit(a, offset.width, dx), exit(b, offset.height, dy))
-                case .ellipse:
-                    // Solve ((x + t dx) / a)² + ((y + t dy) / b)² = 1 for t.
-                    let (px, py, qx, qy) = (offset.width / a, offset.height / b, dx / a, dy / b)
-                    let (square, half) = (qx * qx + qy * qy, px * qx + py * qy)
-                    let root = half * half - square * (px * px + py * py - 1)
-                    distance = root > 0 ? ((root.squareRoot() - half) / square) : 0
-            }
-            return CGPoint(x: start.x + dx * max(0, distance), y: start.y + dy * max(0, distance))
-        }
     }
 #endif

@@ -18,9 +18,10 @@
         var body: some View {
             // The selected module and everything it needs.
             let needed = Set(modules.reachableVertices(from: selection))
-            GraphDiagram(modules, arrangement: .layered(toward: .trailing, attachment: .spread))
+            GraphDiagram(modules)
                 .graphVertexStyle { CardStyle(isHighlighted: needed.contains($0)) }
                 .graphEdgeStyle { edge in .line(needed.contains(edge.source) ? Color.orange : .gray, arrowhead: .triangle()) }
+                .graphDiagramStyle(.layered(toward: .trailing, spreadsLines: true))
         }
     }
 

@@ -51,9 +51,10 @@
                 let frames = try Drawing(graph, .layered(spacing: 30, layerSpacing: 50), sizes: sizes).frames
                 // The labels take space but show nothing, so any color inside them is a line.
                 let picture = try Picture(
-                    of: GraphDiagram(graph, arrangement: .layered(spacing: 30, layerSpacing: 50)) {
+                    of: GraphDiagram(graph) {
                         Color.clear.frame(width: size($0).width, height: size($0).height)
                     }
+                    .graphDiagramStyle(.layered(spacing: 30, layerSpacing: 50))
                     .graphVertexStyle(.plain)
                     .graphEdgeStyle(.line(Picture.Paint.black.color, stroke: StrokeStyle(lineWidth: 2, lineJoin: .round)))
                 )
@@ -73,29 +74,31 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func labelsCanHaveFixedPositions() throws {
             let places = ["Home": CGPoint(x: 30, y: 20), "Office": CGPoint(x: 130, y: 120)]
-            let found = try Drawing(WeightedGraph<String, UInt> { ("Home", "Office", 12) }, .fixed { places[$0] ?? .zero })
+            let found = try Drawing(WeightedGraph<String, UInt> { ("Home", "Office", 12) }, .fixed(places))
             let picture = try #require(found.picture)
             #expect((picture.width, picture.height) == (150, 130))
             #expect(found.frames == ["Home": CGRect(x: 10, y: 10, width: 40, height: 20), "Office": CGRect(x: 110, y: 110, width: 40, height: 20)])
             #expect(picture.paint(x: 80, y: 70) == .black)
             // The line leaves through the bottom of the first label and enters through the top of the second.
-            let bounds = try #require(found.line?.path(in: .zero).boundingRect)
+            let bounds = try #require(found.line).path(in: .zero).boundingRect
             #expect(isClose(bounds.minY, 30) && isClose(bounds.maxY, 110))
         }
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test(arguments: [false, true])
         func edgesBetweenTheSameVerticesStayApart(isFixed: Bool) throws {
-            let arrangement: GraphArrangement<String> = isFixed ? .fixed { CGPoint(x: 40, y: $0 == "A" ? 20 : 100) } : .layered()
-            let found = try Drawing([("A", "B"), ("A", "B"), ("B", "A")], arrangement)
+            let edges = [("A", "B"), ("A", "B"), ("B", "A")]
+            let places = ["A": CGPoint(x: 40, y: 20), "B": CGPoint(x: 40, y: 100)]
+            let found = isFixed ? try Drawing(edges, .fixed(places)) : try Drawing(edges)
             #expect(Set(found.edges.map { ($0.line.midpoint.x * 10).rounded() }).count == 3)
         }
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test(arguments: [false, true])
         func aLoopIsVisibleNextToItsLabel(isFixed: Bool) throws {
-            let arrangement: GraphArrangement<String> = isFixed ? .fixed { CGPoint(x: 40, y: $0 == "A" ? 10 : 80) } : .layered()
-            let found = try Drawing([("A", "A"), ("A", "A"), ("A", "B")], arrangement)
+            let edges = [("A", "A"), ("A", "A"), ("A", "B")]
+            let places = ["A": CGPoint(x: 40, y: 10), "B": CGPoint(x: 40, y: 80)]
+            let found = isFixed ? try Drawing(edges, .fixed(places)) : try Drawing(edges)
             let (picture, label) = (try #require(found.picture), try #require(found.frames["A"]))
             let loops = found.edges.filter(\.isLoop).map { $0.line.path(in: .zero).boundingRect }
             #expect(!loops.isEmpty)
@@ -120,10 +123,11 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func aLabelCanConsistOfSeveralViews() throws {
             let picture = try Picture(
-                of: GraphDiagram(InlineGraph(edges: [("A", "B")]), arrangement: .layered(layerSpacing: 40)) { vertex in
+                of: GraphDiagram(InlineGraph(edges: [("A", "B")])) { vertex in
                     box(.red)
                     if vertex == "A" { box(.blue, width: 10, height: 10) }
                 }
+                .graphDiagramStyle(.layered(layerSpacing: 40))
                 .graphVertexStyle(.plain)
             )
             #expect((picture.width, picture.height) == (40, 80))
@@ -133,7 +137,8 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func theDiagramFollowsItsGraphAndLabels() throws {
             func diagram(_ edges: [(source: Int, destination: Int)], height: CGFloat) -> some View {
-                GraphDiagram(InlineGraph(edges: edges), arrangement: .layered(layerSpacing: 30)) { _ in box(.red, height: height) }
+                GraphDiagram(InlineGraph(edges: edges)) { _ in box(.red, height: height) }
+                    .graphDiagramStyle(.layered(layerSpacing: 30))
                     .graphVertexStyle(.plain)
             }
             let renderer = ImageRenderer(content: diagram([(1, 2)], height: 20))
@@ -176,8 +181,8 @@
                 of: VStack(spacing: 0) {
                     box(.red)
                     GraphDiagram(empty)
-                    GraphDiagram(empty, arrangement: .fixed { _ in .zero })
-                    GraphDiagram(empty, arrangement: .circular())
+                    GraphDiagram(empty).graphDiagramStyle(.fixed([:] as [String: CGPoint]))
+                    GraphDiagram(empty).graphDiagramStyle(.circular())
                 }
             )
             #expect((picture.width, picture.height) == (40, 20))
@@ -192,13 +197,14 @@
                 return .clear
             }
             let picture = try Picture(
-                of: GraphDiagram(InlineGraph(edges: [("A", "B")]), arrangement: .layered(layerSpacing: 40)) { vertex in
+                of: GraphDiagram(InlineGraph(edges: [("A", "B")])) { vertex in
                     if vertex == "A" {
-                        GraphDiagram(inner, arrangement: .layered(layerSpacing: 10)) { _ in box(.red, width: 10, height: 10) }
+                        GraphDiagram(inner) { _ in box(.red, width: 10, height: 10) }.graphDiagramStyle(.layered(layerSpacing: 10))
                     } else {
                         box(.blue)
                     }
                 }
+                .graphDiagramStyle(.layered(layerSpacing: 40))
                 .graphVertexStyle(.plain)
                 .graphOverlay { note($0) }
             )

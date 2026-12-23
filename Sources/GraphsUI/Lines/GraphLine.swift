@@ -1,39 +1,9 @@
 #if canImport(SwiftUI)
     import SwiftUI
 
-    /// How a ``GraphLine`` gets from one label to the other.
-    @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-    public struct GraphLineRouting: Hashable, Sendable {
-        enum Kind: Hashable, Sendable {
-            case curved, straight
-            case stepped(cornerRadius: CGFloat)
-            case arc(bend: CGFloat)
-        }
-
-        let kind: Kind
-
-        /// Smooth curves. In a layered diagram, they leave and enter the labels at a right angle.
-        public static var curved: Self { .init(kind: .curved) }
-
-        /// Straight lines, with a corner where the line goes around a label.
-        public static var straight: Self { .init(kind: .straight) }
-
-        /// Horizontal and vertical lines.
-        ///
-        /// - Parameter cornerRadius: The radius of the corners. Pass zero for sharp corners.
-        /// - Returns: A route of horizontal and vertical lines.
-        public static func stepped(cornerRadius: CGFloat = 8) -> Self { .init(kind: .stepped(cornerRadius: cornerRadius)) }
-
-        /// A single arc, which does not go around labels. It suits circles and maps.
-        ///
-        /// - Parameter bend: How far the arc is from a straight line, as a share of the distance. Negative values bend to the other side.
-        /// - Returns: A route along an arc.
-        public static func arc(bend: CGFloat = 0.15) -> Self { .init(kind: .arc(bend: bend)) }
-    }
-
     /// The line of an edge in a ``GraphDiagram``. A ``GraphEdgeStyle`` draws it.
     ///
-    /// Change its route and arrowheads, then draw it like any other shape:
+    /// Change its ``GraphLineRouting`` and arrowheads, then draw it like any other shape:
     ///
     /// ```swift
     /// configuration.line
@@ -50,7 +20,7 @@
     ///     .position(line.point(at: 0.5))
     /// ```
     ///
-    /// When the diagram changes in an animation, the line moves along with the labels.
+    /// When the diagram changes in an animation, the line moves along with the vertices.
     @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
     public struct GraphLine: Shape {
         /// An end of a line.
@@ -59,26 +29,26 @@
         }
 
         private var points: Points
-        /// The direction in which the line leaves and enters labels, or nil if it takes the shortest way.
-        private let heading: CGVector?
+        /// The direction of the line at each point, or nil if any will do.
+        private let directions: [CGVector?]
         private let isLoop: Bool
 
-        private var routing = GraphLineRouting.curved
+        private var routing: any GraphLineRouting = CurvedGraphLineRouting()
         private var gap: CGFloat = 0
         private var sourceArrowhead: GraphArrowhead?
         private var destinationArrowhead: GraphArrowhead?
 
-        init(points: [CGPoint], heading: CGVector?, isLoop: Bool, arrowhead: GraphArrowhead?) {
+        init(points: [CGPoint], directions: [CGVector?], isLoop: Bool = false, arrowhead: GraphArrowhead?) {
             self.points = Points(points)
-            self.heading = heading
+            self.directions = directions
             self.isLoop = isLoop
             destinationArrowhead = arrowhead
         }
 
         // MARK: Appearance
 
-        /// Changes how the line gets from one label to the other.
-        public func routing(_ routing: GraphLineRouting) -> Self {
+        /// Changes how the line gets from one vertex to the other.
+        public func routing(_ routing: some GraphLineRouting) -> Self {
             var line = self
             line.routing = routing
             return line
@@ -99,7 +69,7 @@
         /// The arrowhead at one end, or nil if there is none.
         public func arrowhead(at end: End) -> GraphArrowhead? { end == .source ? sourceArrowhead : destinationArrowhead }
 
-        /// Leaves some space between the line and the labels.
+        /// Leaves some space between the line and the vertices.
         public func gap(_ gap: CGFloat) -> Self {
             var line = self
             line.gap = gap
@@ -122,6 +92,19 @@
                 GraphLinePart(line: self, part: .openArrowheads).stroke(content, style: solid)
                 GraphLinePart(line: self, part: .filledArrowheads).fill(content)
             }
+        }
+
+        private var chain: CurveChain {
+            var stops: [CGPoint] = []
+            var headings: [CGVector?] = []
+            for (index, point) in points.values.enumerated() where (stops.last?.distance(to: point) ?? 1) > 0.001 {
+                stops.append(point)
+                // In an animation, there can be more points than the line has at the end.
+                headings.append(directions[min(index, directions.count - 1)])
+            }
+            // Vertices that touch leave no room for a line.
+            guard stops.count > 1 else { return CurveChain([]) }
+            return CurveChain(routing.path(for: .init(points: stops, directions: headings, isLoop: isLoop)))
         }
 
         // MARK: Positions
@@ -208,71 +191,6 @@
                         return CGPoint(x: operation(a.x, b.x), y: operation(a.y, b.y))
                     }
                 )
-            }
-        }
-    }
-
-    // MARK: - Routes
-
-    @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-    extension GraphLine {
-        private var chain: CurveChain {
-            let points = points.values
-            guard let first = points.first, let last = points.last, points.count > 1 else { return CurveChain([]) }
-            if isLoop { return loop(points) }
-            let steps = zip(points, points.dropFirst())
-            switch routing.kind {
-                case .straight: return CurveChain(corners: points)
-                case .arc(let bend):
-                    // A quadratic curve gets halfway to its control point, and a cubic curve has its own at two thirds of the way there.
-                    let side = CGSize(width: (last.y - first.y) * 2 * bend, height: (first.x - last.x) * 2 * bend)
-                    let control = first.toward(last, 0.5) + side
-                    return CurveChain([.init(first, first.toward(control, 2 / 3), last.toward(control, 2 / 3), last)])
-                case .stepped(let radius):
-                    let corners = steps.flatMap { start, end in
-                        let across = heading.map { $0.dx != 0 } ?? (abs(end.x - start.x) > abs(end.y - start.y))
-                        let middle = start.toward(end, 0.5)
-                        return across
-                            ? [start, CGPoint(x: middle.x, y: start.y), CGPoint(x: middle.x, y: end.y), end]
-                            : [start, CGPoint(x: start.x, y: middle.y), CGPoint(x: end.x, y: middle.y), end]
-                    }
-                    return CurveChain(corners: corners, radius: radius)
-                case .curved:
-                    guard let heading else { return CurveChain(smoothCurves(points)) }
-                    return CurveChain(
-                        steps.map { start, end in
-                            // If someone moved the destination in front of the source, the line still leaves and enters on the usual sides.
-                            let ahead = (end.x - start.x) * heading.dx + (end.y - start.y) * heading.dy
-                            let pull = ahead > 0 ? ahead / 2 : min(40, -ahead / 2)
-                            let step = CGSize(width: heading.dx * pull, height: heading.dy * pull)
-                            return .init(start, start + step, end + CGSize(width: -step.width, height: -step.height), end)
-                        }
-                    )
-            }
-        }
-
-        /// Passes through all points without corners (Catmull and Rom).
-        private func smoothCurves(_ points: [CGPoint]) -> [CurveChain.Curve] {
-            func slope(_ index: Int) -> CGSize {
-                let (before, after) = (points[max(index - 1, 0)], points[min(index + 1, points.count - 1)])
-                let share: CGFloat = index == 0 || index == points.count - 1 ? 1 / 3 : 1 / 6
-                return CGSize(width: (after.x - before.x) * share, height: (after.y - before.y) * share)
-            }
-            return (1 ..< points.count).map { index in
-                let (start, end) = (slope(index - 1), slope(index))
-                return .init(points[index - 1], points[index - 1] + start, points[index] + CGSize(width: -end.width, height: -end.height), points[index])
-            }
-        }
-
-        /// A loop has four corners: two on the label, and two away from it.
-        private func loop(_ corners: [CGPoint]) -> CurveChain {
-            guard corners.count == 4 else { return CurveChain(corners: corners) }
-            switch routing.kind {
-                case .straight: return CurveChain(corners: corners)
-                case .stepped(let radius): return CurveChain(corners: corners, radius: radius)
-                // A curve gets three quarters of the way to its control points.
-                case .curved, .arc:
-                    return CurveChain([.init(corners[0], corners[0].toward(corners[1], 4 / 3), corners[3].toward(corners[2], 4 / 3), corners[3])])
             }
         }
     }

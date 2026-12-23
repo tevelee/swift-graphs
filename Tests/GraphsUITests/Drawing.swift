@@ -12,6 +12,22 @@
         func makeBody(configuration: Configuration) -> some View { content(configuration) }
     }
 
+    /// Puts a diagram together with a closure.
+    @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+    struct TestDiagramStyle<Content: View>: GraphDiagramStyle {
+        @ViewBuilder let content: (Configuration) -> Content
+
+        func makeBody(configuration: Configuration) -> some View { content(configuration) }
+    }
+
+    /// Places vertices with a closure.
+    @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+    struct TestLayout: GraphLayout {
+        let place: @Sendable (inout GraphPlacement) -> Void
+
+        func arrange(_ placement: inout GraphPlacement) { place(&placement) }
+    }
+
     /// The lines that a diagram draws, and the frames of its labels.
     @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
     @MainActor
@@ -21,19 +37,20 @@
         private(set) var picture: Picture?
 
         /// Draws labels as blue boxes, 40 by 20 points unless a size is given, and edges as black lines.
-        init<Graph>(
+        init<Graph, Style: GraphDiagramStyle>(
             _ graph: Graph,
-            _ arrangement: GraphArrangement<Graph.VertexDescriptor> = .layered(),
+            _ style: Style = ArrangedGraphDiagramStyle<LayeredGraphLayout>.layered,
             sizes: [String: CGSize] = [:],
-            direction: LayoutDirection = .leftToRight,
-            configure: (GraphDiagram<Graph, AnyView, EmptyView>) -> GraphDiagram<Graph, AnyView, EmptyView> = { $0 }
+            direction: LayoutDirection = .leftToRight
         ) throws where Graph: IncidenceGraph & VertexListGraph & EdgeListGraph, Graph.VertexDescriptor: Hashable {
-            let diagram = GraphDiagram(graph, arrangement: arrangement) { vertex in
+            let diagram = GraphDiagram(graph) { vertex in
                 let size = sizes["\(vertex)"] ?? CGSize(width: 40, height: 20)
                 AnyView(Picture.Paint.blue.color.frame(width: size.width, height: size.height))
             }
             picture = try Picture(
-                of: configure(diagram)
+                of:
+                    diagram
+                    .graphDiagramStyle(style)
                     .graphVertexStyle(.plain)
                     .graphEdgeStyle(TestEdgeStyle { self.add($0).line.stroke(Picture.Paint.black.color, style: StrokeStyle(lineWidth: 2, lineJoin: .round)) })
                     .graphOverlay { self.add($0, Array(graph.vertices())) }
@@ -42,17 +59,14 @@
         }
 
         /// Draws edges between names.
-        convenience init(
+        convenience init<Style: GraphDiagramStyle>(
             _ edges: [(String, String)],
-            _ arrangement: GraphArrangement<String> = .layered(),
+            _ style: Style = ArrangedGraphDiagramStyle<LayeredGraphLayout>.layered,
             sizes: [String: CGSize] = [:],
-            direction: LayoutDirection = .leftToRight,
-            configure: (GraphDiagram<InlineGraph<String, SimpleEdge<String>>, AnyView, EmptyView>) -> GraphDiagram<
-                InlineGraph<String, SimpleEdge<String>>, AnyView, EmptyView
-            > = { $0 }
+            direction: LayoutDirection = .leftToRight
         ) throws {
             let graph = InlineGraph(edges: edges.map { (source: $0.0, destination: $0.1) })
-            try self.init(graph, arrangement, sizes: sizes, direction: direction, configure: configure)
+            try self.init(graph, style, sizes: sizes, direction: direction)
         }
 
         private func add(_ configuration: GraphEdgeStyleConfiguration) -> GraphEdgeStyleConfiguration {

@@ -5,12 +5,12 @@
     import Testing
 
     @MainActor
-    struct ArrangementAndLineTests {
+    struct LayoutAndLineTests {
         private func isClose(_ a: CGPoint?, _ b: CGPoint, within distance: CGFloat = 0.5) -> Bool {
             a.map { hypot($0.x - b.x, $0.y - b.y) <= distance } ?? false
         }
 
-        // MARK: - Arrangements
+        // MARK: - Layouts
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func layersCanPointInEveryDirection() throws {
@@ -32,7 +32,7 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func labelsCanAlignInTheirLayer() throws {
             let sizes = ["B": CGSize(width: 40, height: 60)]
-            func height(_ alignment: GraphArrangement<String>.LayerAlignment) throws -> CGFloat? {
+            func height(_ alignment: LayeredGraphLayout.Alignment) throws -> CGFloat? {
                 let found = try Drawing([("A", "B"), ("A", "C")], .layered(layerSpacing: 30, alignment: alignment), sizes: sizes)
                 // Each layer is only as high as its highest label.
                 #expect(found.picture?.height == 20 + 30 + 60)
@@ -41,23 +41,24 @@
             #expect(try height(.start) == 50)
             #expect(try height(.center) == 70)
             #expect(try height(.end) == 90)
+            #expect(try height(.init(position: 0.25)) == 60)
         }
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func linesCanSpreadAlongALabel() throws {
             let edges = [("A", "B"), ("A", "C"), ("A", "D"), ("B", "E"), ("C", "E"), ("D", "E")]
-            func ends(_ attachment: GraphArrangement<String>.LineAttachment) throws -> (starts: Set<CGFloat>, ends: [CGFloat]) {
+            func ends(spreadsLines: Bool) throws -> (starts: Set<CGFloat>, ends: [CGFloat]) {
                 let found = try Drawing(
                     edges,
-                    .layered(attachment: attachment),
+                    .layered(spreadsLines: spreadsLines),
                     sizes: ["A": CGSize(width: 80, height: 20), "E": CGSize(width: 80, height: 20)]
                 )
                 let order = ["B", "C", "D"].sorted { (found.frames[$0]?.minX ?? 0) < (found.frames[$1]?.minX ?? 0) }
                 let starts = Set(["B", "C", "D"].compactMap { found.line("A", $0)?.point(at: 0).x })
                 return (starts, order.compactMap { found.line($0, "E")?.point(at: 1).x })
             }
-            #expect(try ends(.center).starts.count == 1)
-            let spread = try ends(.spread)
+            #expect(try ends(spreadsLines: false).starts.count == 1)
+            let spread = try ends(spreadsLines: true)
             #expect(spread.starts.count == 3)
             // The ends have the order of the labels they come from, so that the lines do not cross.
             #expect(spread.ends == spread.ends.sorted() && Set(spread.ends).count == 3)
@@ -83,19 +84,18 @@
         }
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-        @Test func anArrangementCanBeYourOwn() throws {
-            let stairs = GraphArrangement<String>.custom { placement in
+        @Test func aLayoutCanBeYourOwn() throws {
+            let stairs = TestLayout { placement in
                 var corner = CGPoint.zero
                 for vertex in placement.vertices {
-                    let size = placement.size(of: vertex)
-                    placement.place(vertex, at: CGPoint(x: corner.x + size.width / 2, y: corner.y + size.height / 2))
-                    corner = CGPoint(x: corner.x + size.width + 20, y: corner.y + size.height + 20)
+                    placement.place(vertex, at: CGPoint(x: corner.x + vertex.size.width / 2, y: corner.y + vertex.size.height / 2))
+                    corner = CGPoint(x: corner.x + vertex.size.width + 20, y: corner.y + vertex.size.height + 20)
                 }
-                for edge in placement.edges where edge.source == "A" && edge.destination == "C" {
-                    placement.route(edge, through: [CGPoint(x: 20, y: 90)])
+                for edge in placement.edges where edge.source.id == AnyHashable("A") && edge.destination.id == AnyHashable("C") {
+                    placement.route(edge, along: GraphRoute(through: [CGPoint(x: 20, y: 90)]))
                 }
             }
-            let found = try Drawing([("A", "B"), ("B", "C"), ("A", "C")], stairs, sizes: ["B": CGSize(width: 60, height: 20)])
+            let found = try Drawing([("A", "B"), ("B", "C"), ("A", "C")], .arranged(by: stairs), sizes: ["B": CGSize(width: 60, height: 20)])
             #expect(found.frames["B"] == CGRect(x: 60, y: 40, width: 60, height: 20))
             #expect(found.frames["C"] == CGRect(x: 140, y: 80, width: 40, height: 20))
             #expect(found.picture?.width == 180 && found.picture?.height == 100)
@@ -107,6 +107,73 @@
         }
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+        @Test func aRouteChoosesTheSidesOfTheVertices() throws {
+            let sides = TestLayout { placement in
+                for (index, vertex) in placement.vertices.enumerated() { placement.place(vertex, at: CGPoint(x: 20 + 100 * index, y: 10 + 100 * index)) }
+                for edge in placement.edges {
+                    placement.route(edge, along: GraphRoute(from: .init(side: .bottom, offset: 5, length: 40), to: .init(side: .leading, offset: -3)))
+                }
+            }
+            let line = try #require(Drawing([("A", "B")], .arranged(by: sides)).line)
+            #expect(isClose(line.point(at: 0), CGPoint(x: 25, y: 20)) && isClose(line.point(at: 1), CGPoint(x: 100, y: 107)))
+            #expect(abs(line.angle(at: 0).degrees - 90) < 1 && abs(line.angle(at: 1).degrees) < 1)
+            // The line is straight for 40 points from the middle, 30 of them outside the vertex.
+            #expect(isClose(line.point(at: 29 / line.length), CGPoint(x: 25, y: 49), within: 0.1))
+            // One corner is enough.
+            let steps = line.routing(.stepped(cornerRadius: 0))
+            #expect(abs(steps.length - 87 - 75) < 0.01)
+            #expect(isClose(steps.point(at: 86 / steps.length), CGPoint(x: 25, y: 106), within: 0.1))
+        }
+
+        @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+        @Test func aLayoutKnowsWhichEdgesShareTheirSpace() throws {
+            final class Notes: @unchecked Sendable { var all: [String] = [] }
+            let notes = Notes()
+            let spy = TestLayout { placement in
+                notes.all = placement.edges.map { "\($0.source.id)\($0.destination.id) \($0.parallelIndex) of \($0.parallelCount)" }
+                notes.all += placement.vertices.filter { placement.position(of: $0) == nil }.map { "\($0.id) at \($0.index)" }
+                notes.all.append(placement.vertex("C").map { "\($0.size.width)" } ?? "none")
+                notes.all.append(placement.vertex("missing") == nil ? "none" : "one")
+            }
+            _ = try Drawing([("A", "B"), ("C", "C"), ("B", "A"), ("B", "C")], .arranged(by: spy))
+            #expect(notes.all == ["AB 0 of 2", "BA 1 of 2", "BC 0 of 1", "CC 0 of 1", "A at 0", "B at 1", "C at 2", "40.0", "none"])
+        }
+
+        @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+        @Test func aLayoutKnowsTheReadingDirectionAndMarksAreas() throws {
+            let row = TestLayout { placement in
+                let isMirrored = placement.layoutDirection == .rightToLeft
+                for (index, vertex) in placement.vertices.enumerated() {
+                    placement.place(vertex, at: CGPoint(x: isMirrored ? 180 - 60 * index : 20 + 60 * index, y: 20))
+                }
+                placement.size = CGSize(width: 200, height: 40)
+                placement.areas = [CGRect(x: 0, y: 0, width: 200, height: 40)]
+            }
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                var areas: [CGRect] = []
+                func note(_ proxy: GraphProxy) -> Color {
+                    areas = proxy.areas
+                    return .clear
+                }
+                let picture = try Picture(
+                    of: GraphDiagram(InlineGraph(edges: [("A", "B")])) { vertex in
+                        (vertex == "A" ? Picture.Paint.red : .blue).color.frame(width: 40, height: 20)
+                    }
+                    .graphVertexStyle(.plain)
+                    .graphDiagramStyle(.arranged(by: row))
+                    .padding(5)
+                    .graphOverlay { note($0) }
+                    .environment(\.layoutDirection, direction)
+                )
+                #expect((picture.width, picture.height) == (210, 50))
+                #expect(areas == [CGRect(x: 5, y: 5, width: 200, height: 40)])
+                let isMirrored = direction == .rightToLeft
+                #expect(picture.bounds(of: .red) == CGRect(x: isMirrored ? 165 : 5, y: 15, width: 40, height: 20))
+                #expect(picture.bounds(of: .blue) == CGRect(x: isMirrored ? 105 : 65, y: 15, width: 40, height: 20))
+            }
+        }
+
+        @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func longLinesDoNotWiggle() throws {
             let edges = [
                 ("App", "Profile"), ("App", "Feed"), ("App", "Settings"), ("Profile", "Images"), ("Profile", "Network"), ("Feed", "Player"),
@@ -115,7 +182,7 @@
             ]
             let sizes = Dictionary(uniqueKeysWithValues: Set(edges.flatMap { [$0, $1] }).map { ($0, CGSize(width: 9 * $0.count + 20, height: 20)) })
             for (source, destination) in edges {
-                let line = try #require(Drawing(edges, sizes: sizes).line(source, destination)?.routing(.stepped(cornerRadius: 0)).arrowhead(nil))
+                let line = try #require(Drawing(edges, sizes: sizes).line(source, destination)).routing(.stepped(cornerRadius: 0)).arrowhead(nil)
                 var (steps, last) = ([CGFloat](), CGPoint.zero)
                 line.path(in: .zero).forEach { element in
                     switch element {
@@ -138,8 +205,10 @@
             let line = try #require(Drawing([("A", "B"), ("A", "C")], .layered(spacing: 40, layerSpacing: 60)).line("A", "B"))
             let (start, end) = (line.point(at: 0), line.point(at: 1))
             #expect(abs(start.x - end.x) > 30)
-            for routing in [GraphLineRouting.curved, .straight, .stepped(cornerRadius: 6), .stepped(), .arc(bend: 0.3)] {
-                let line = line.routing(routing)
+            for line in [
+                line.routing(.curved), line.routing(.straight), line.routing(.stepped(cornerRadius: 6)), line.routing(.stepped()),
+                line.routing(.arc(bend: 0.3)),
+            ] {
                 #expect(isClose(line.point(at: 0), start) && isClose(line.point(at: 1), end))
             }
             // The curve and the steps leave the label at a right angle. A straight line does not.
@@ -159,7 +228,7 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func pointsAndAnglesFollowTheLine() throws {
             let places = ["A": CGPoint(x: 20, y: 10), "B": CGPoint(x: 160, y: 10)]
-            let line = try #require(Drawing([("A", "B")], .fixed { places[$0] ?? .zero }).line("A", "B"))
+            let line = try #require(Drawing([("A", "B")], .fixed(places)).line("A", "B"))
             #expect(line.length == 100)
             #expect(isClose(line.point(at: 0.25), CGPoint(x: 65, y: 10), within: 0.01))
             #expect(isClose(line.midpoint, CGPoint(x: 90, y: 10), within: 0.01))
@@ -170,7 +239,7 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func arrowheadsCanBeAnything() throws {
             let places = ["A": CGPoint(x: 20, y: 30), "B": CGPoint(x: 160, y: 30)]
-            let line = try #require(Drawing([("A", "B")], .fixed { places[$0] ?? .zero }).line("A", "B"))
+            let line = try #require(Drawing([("A", "B")], .fixed(places)).line("A", "B"))
             func bounds(_ line: GraphLine) -> CGRect { line.path(in: .zero).boundingRect }
             #expect(bounds(line.arrowhead(nil)).height < 0.01)
             #expect(abs(bounds(line.arrowhead(.triangle(length: 12, width: 14))).height - 14) < 0.01)
@@ -190,7 +259,7 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func aLineCanKeepADistance() throws {
             let places = ["A": CGPoint(x: 20, y: 30), "B": CGPoint(x: 160, y: 30)]
-            let line = try #require(Drawing([("A", "B")], .fixed { places[$0] ?? .zero }).line("A", "B"))
+            let line = try #require(Drawing([("A", "B")], .fixed(places)).line("A", "B"))
             let bounds = line.gap(5).path(in: .zero).boundingRect
             #expect(abs(bounds.minX - 45) < 0.01 && abs(bounds.maxX - 135) < 0.01)
             // Nothing is left of a line that is shorter than its gaps.
@@ -200,7 +269,7 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func dashesDoNotReachTheArrowhead() throws {
             let places = ["A": CGPoint(x: 20, y: 30), "B": CGPoint(x: 160, y: 30)]
-            let line = try #require(Drawing([("A", "B")], .fixed { places[$0] ?? .zero }).line("A", "B"))
+            let line = try #require(Drawing([("A", "B")], .fixed(places)).line("A", "B"))
             // A single dash covers the first ten points only.
             let style = StrokeStyle(lineWidth: 2, dash: [10, 1_000])
             let picture = try Picture(
@@ -217,16 +286,49 @@
             #expect(sides == [.red, .red])
         }
 
-        // MARK: - Moving labels
+        @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+        @Test func aRoutingCanBeYourOwn() throws {
+            // Goes to the destination by way of a point below.
+            struct Detour: GraphLineRouting {
+                func path(for configuration: Configuration) -> SwiftUI.Path {
+                    let (start, end) = (configuration.start, configuration.end)
+                    return SwiftUI.Path { path in
+                        path.move(to: start)
+                        path.addLine(to: CGPoint(x: (start.x + end.x) / 2, y: start.y + 50))
+                        path.addQuadCurve(to: end, control: CGPoint(x: end.x, y: start.y + 50))
+                    }
+                }
+            }
+            let places = ["A": CGPoint(x: 20, y: 30), "B": CGPoint(x: 160, y: 30)]
+            let line = try #require(Drawing([("A", "B")], .fixed(places)).line).routing(Detour())
+            // Points, angles, gaps and arrowheads follow the path.
+            #expect(isClose(line.point(at: 0), CGPoint(x: 40, y: 30)) && isClose(line.point(at: 1), CGPoint(x: 140, y: 30)))
+            #expect(isClose(line.point(at: hypot(50, 50) / line.length), CGPoint(x: 90, y: 80)))
+            #expect(abs(line.angle(at: 0).degrees - 45) < 1 && abs(line.angle(at: 1).degrees + 90) < 1)
+            let arrowhead = line.arrowhead(.triangle(length: 10, width: 20)).path(in: .zero).boundingRect
+            #expect(abs(arrowhead.maxX - 150) < 0.5)
+            #expect(isClose(line.gap(10).path(in: .zero).currentPoint, CGPoint(x: 140, y: 40), within: 11))
+            // A line can always take the shape of its routing, also for a loop.
+            #expect(try #require(Drawing([("A", "A")], .fixed(places)).line).routing(Detour()).length > 50)
+        }
+
+        // MARK: - Moving vertices
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test(arguments: [false, true])
-        func linesFollowALabelThatMoves(isFixed: Bool) throws {
+        func linesFollowAVertexThatMoves(isFixed: Bool) throws {
             let places = ["A": CGPoint(x: 100, y: 50), "B": CGPoint(x: 60, y: 150), "C": CGPoint(x: 140, y: 150)]
-            let arrangement: GraphArrangement<String> = isFixed ? .fixed { places[$0] ?? .zero } : .layered(spacing: 40)
             let edges = [("A", "B"), ("A", "C"), ("B", "B")]
-            let before = try Drawing(edges, arrangement)
-            let after = try Drawing(edges, arrangement) { $0.vertexOffset { $0 == "B" ? CGSize(width: 12, height: -9) : .zero } }
+            func draw(_ offset: CGSize, _ layout: some GraphLayout) throws -> Drawing {
+                let style = TestDiagramStyle { configuration in
+                    configuration.vertices.arranged(by: layout) { $0.offset($0.id == AnyHashable("B") ? offset : .zero) }
+                        .graphBackground { _ in configuration.edges }
+                }
+                return try Drawing(edges, style)
+            }
+            func draw(_ offset: CGSize) throws -> Drawing { isFixed ? try draw(offset, .fixed(places)) : try draw(offset, .layered(spacing: 40)) }
+            let before = try draw(.zero)
+            let after = try draw(CGSize(width: 12, height: -9))
             #expect(after.frames["A"] == before.frames["A"] && after.frames["C"] == before.frames["C"])
             #expect(after.frames["B"] == before.frames["B"]?.offsetBy(dx: 12, dy: -9))
             #expect(after.line("A", "C")?.point(at: 1) == before.line("A", "C")?.point(at: 1))

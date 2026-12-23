@@ -33,6 +33,26 @@
                 return atan2(to.y - from.y, to.x - from.x)
             }
 
+            /// How far from a point the curve crosses a line in some direction. Adds every crossing to a list.
+            ///
+            /// - Parameters:
+            ///   - direction: The direction as a vector of length 1.
+            ///   - origin: The start of the line.
+            ///   - distances: The list. Crossings on the other side of the start are negative.
+            func addCrossings(toward direction: CGVector, from origin: CGPoint, to distances: inout [CGFloat]) {
+                // A curve stays between its control points. If all of them are on one side of the line, so is the curve.
+                let sides = [start, control1, control2, end].map { direction.dx * ($0.y - origin.y) - direction.dy * ($0.x - origin.x) }
+                guard let low = sides.min(), let high = sides.max(), low <= 1e-9, high >= -1e-9 else { return }
+                let isOnLine = low >= -1e-9 && high <= 1e-9
+                if isOnLine || max(start.distance(to: control1), control1.distance(to: control2), control2.distance(to: end)) < 0.001 {
+                    for point in [start, end] { distances.append(direction.dx * (point.x - origin.x) + direction.dy * (point.y - origin.y)) }
+                } else {
+                    let (first, second) = split(at: 0.5)
+                    first.addCrossings(toward: direction, from: origin, to: &distances)
+                    second.addCrossings(toward: direction, from: origin, to: &distances)
+                }
+            }
+
             static let steps = 16
 
             /// The length up to each of a few positions.
@@ -53,6 +73,30 @@
         init(_ curves: [Curve]) {
             // Lines without length come from labels that touch, and from the middle of an animation.
             self.curves = curves.filter { max($0.start.distance(to: $0.control1), $0.start.distance(to: $0.control2), $0.start.distance(to: $0.end)) > 0.001 }
+        }
+
+        init(_ path: Path) {
+            var curves: [Curve] = []
+            var (start, position) = (CGPoint.zero, CGPoint.zero)
+            path.forEach { element in
+                switch element {
+                    case .move(let point): (start, position) = (point, point)
+                    case .line(let point):
+                        curves.append(Curve(from: position, to: point))
+                        position = point
+                    case .quadCurve(let point, let control):
+                        // A cubic curve has its control points at two thirds of the way to the one of a quadratic curve.
+                        curves.append(Curve(position, position.toward(control, 2 / 3), point.toward(control, 2 / 3), point))
+                        position = point
+                    case .curve(let point, let control1, let control2):
+                        curves.append(Curve(position, control1, control2, point))
+                        position = point
+                    case .closeSubpath:
+                        curves.append(Curve(from: position, to: start))
+                        position = start
+                }
+            }
+            self.init(curves)
         }
 
         init(corners: [CGPoint]) { self.init(zip(corners, corners.dropFirst()).map { Curve(from: $0, to: $1) }) }
@@ -102,6 +146,13 @@
         func point(at distance: CGFloat) -> CGPoint? { locate(distance).map { curves[$0.index].point(at: $0.t) } }
 
         func angle(at distance: CGFloat) -> CGFloat? { locate(distance).map { curves[$0.index].angle(at: $0.t) } }
+
+        /// The distance to the last crossing with a line that starts at a point, or nil if there is none.
+        func lastCrossing(toward direction: CGVector, from origin: CGPoint) -> CGFloat? {
+            var distances: [CGFloat] = []
+            for curve in curves { curve.addCrossings(toward: direction, from: origin, to: &distances) }
+            return distances.filter { $0 >= 0 }.max()
+        }
 
         /// The chain without some length at either end. Empty if nothing is left.
         func trimmed(start: CGFloat, end: CGFloat) -> CurveChain {

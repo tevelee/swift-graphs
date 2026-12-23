@@ -18,9 +18,9 @@
 
     @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
     private struct Dot: GraphVertexStyle {
-        func makeBody(configuration _: Configuration) -> some View { Picture.Paint.green.color.clipShape(Circle()).frame(width: 40, height: 40) }
-
-        func outline(configuration _: Configuration) -> GraphVertexOutline { .ellipse }
+        func makeBody(configuration _: Configuration) -> some View {
+            Picture.Paint.green.color.clipShape(Circle()).frame(width: 40, height: 40).graphOutline(Circle())
+        }
     }
 
     /// A whole look: tiles, blue lines in front of them, a black first layer and a black frame.
@@ -31,7 +31,7 @@
                 .graphVertexStyle(Tile())
                 .graphEdgeStyle(.line(Picture.Paint.blue.color, stroke: StrokeStyle(lineWidth: 4), arrowhead: nil))
                 .graphBackground { proxy in
-                    if let layer = proxy.layers.first {
+                    if let layer = proxy.areas.first {
                         Picture.Paint.black.color.frame(width: layer.width + 20, height: layer.height).position(x: layer.midX, y: layer.midY)
                     }
                 }
@@ -52,7 +52,7 @@
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func aVertexStyleWrapsTheLabel() throws {
-            let diagram = GraphDiagram(pair, arrangement: .layered(layerSpacing: 40)) { _ in box(.blue) }
+            let diagram = GraphDiagram(pair) { _ in box(.blue) }.graphDiagramStyle(.layered(layerSpacing: 40))
             // The style can sit on any view around the diagram, like a button style.
             let picture = try Picture(of: VStack { diagram }.graphVertexStyle(Tile()))
             #expect((picture.width, picture.height) == (50, 30 + 40 + 30))
@@ -71,8 +71,9 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func eachVertexCanHaveItsOwnStyle() throws {
             let picture = try Picture(
-                of: GraphDiagram(pair, arrangement: .layered(layerSpacing: 40)) { _ in box(.blue) }
+                of: GraphDiagram(pair) { _ in box(.blue) }
                     .graphVertexStyle { Tile(paint: $0 == "A" ? .green : .black) }
+                    .graphDiagramStyle(.layered(layerSpacing: 40))
                     .graphVertexStyle(Tile())
             )
             #expect(picture.paint(x: 2, y: 2) == .green)
@@ -103,7 +104,8 @@
                 return configuration.line
             }
             _ = try Picture(
-                of: GraphDiagram(pair, arrangement: .fixed { places[$0] ?? .zero })
+                of: GraphDiagram(pair)
+                    .graphDiagramStyle(.fixed(places))
                     .graphVertexStyle(Dot())
                     .graphEdgeStyle(TestEdgeStyle { note($0).stroke() })
             )
@@ -135,11 +137,12 @@
         @Test func anEdgeStyleDrawsTheLineAndTheLabel() throws {
             let roads = WeightedGraph<String, UInt> { ("A", "B", 7) }
             let picture = try Picture(
-                of: GraphDiagram(roads, arrangement: .layered(layerSpacing: 60)) { _ in
+                of: GraphDiagram(roads) { _ in
                     box(.blue)
                 } edge: { road in
                     box(.green, width: CGFloat(roads[road]) * 2, height: 6)
                 }
+                .graphDiagramStyle(.layered(layerSpacing: 60))
                 .graphVertexStyle(.plain)
                 .graphEdgeStyle(
                     TestEdgeStyle { configuration in
@@ -155,11 +158,12 @@
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func theLineStyleShowsTheLabelInTheMiddle() throws {
-            let diagram = GraphDiagram(pair, arrangement: .layered(layerSpacing: 60)) { _ in
+            let diagram = GraphDiagram(pair) { _ in
                 box(.blue)
             } edge: { _ in
                 box(.green, width: 12, height: 6)
             }
+            .graphDiagramStyle(.layered(layerSpacing: 60))
             let picture = try Picture(of: diagram.graphVertexStyle(.plain))
             #expect(picture.bounds(of: .green) == CGRect(x: 14, y: 47, width: 12, height: 6))
         }
@@ -181,11 +185,12 @@
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func theLabelOnALineTakesTheBackgroundStyle() throws {
-            let diagram = GraphDiagram(pair, arrangement: .layered(layerSpacing: 60)) { _ in
+            let diagram = GraphDiagram(pair) { _ in
                 box(.blue)
             } edge: { _ in
                 box(.green, width: 12, height: 6)
             }
+            .graphDiagramStyle(.layered(layerSpacing: 60))
             let picture = try Picture(of: diagram.graphVertexStyle(.plain).backgroundStyle(Picture.Paint.red.color))
             #expect(picture.bounds(of: .red) == CGRect(x: 12, y: 45, width: 16, height: 10))
         }
@@ -219,7 +224,7 @@
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func aDiagramStyleBundlesALook() throws {
             let picture = try Picture(
-                of: GraphDiagram(pair, arrangement: .layered(layerSpacing: 40)) { _ in box(.green) }.graphDiagramStyle(Look())
+                of: GraphDiagram(pair) { _ in box(.green) }.graphDiagramStyle(Look()).graphDiagramStyle(.layered(layerSpacing: 40))
             )
             #expect((picture.width, picture.height) == (70, 120))
             #expect(picture.paint(x: 5, y: 25) == .black)
@@ -230,15 +235,14 @@
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
         @Test func linesCanBeInFrontOfTheLabels() throws {
-            let row = GraphArrangement<String>.custom { placement in
-                for (index, vertex) in placement.vertices.enumerated() { placement.place(vertex, at: CGPoint(x: 20 + 60 * index, y: 10)) }
-            }
             // The line from A to C passes B.
             let graph = InlineGraph(edges: [("A", "B"), ("B", "C"), ("A", "C")])
-            let diagram = GraphDiagram(graph, arrangement: row) { _ in box(.blue) }
+            let diagram = GraphDiagram(graph) { _ in box(.blue) }
                 .graphVertexStyle(.plain).graphEdgeStyle(.line(Picture.Paint.black.color, stroke: .init(lineWidth: 4)))
-            #expect(try Picture(of: diagram).paint(x: 80, y: 10) == .blue)
-            #expect(try Picture(of: diagram.graphEdgesInFront()).paint(x: 80, y: 10) == .black)
+            let behind = TestDiagramStyle { configuration in HStack(spacing: 20) { configuration.vertices }.graphBackground { _ in configuration.edges } }
+            let inFront = TestDiagramStyle { configuration in HStack(spacing: 20) { configuration.vertices }.graphOverlay { _ in configuration.edges } }
+            #expect(try Picture(of: diagram.graphDiagramStyle(behind)).paint(x: 80, y: 10) == .blue)
+            #expect(try Picture(of: diagram.graphDiagramStyle(inFront)).paint(x: 80, y: 10) == .black)
         }
 
         @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
@@ -246,7 +250,7 @@
             let graph = InlineGraph(edges: [("A", "B"), ("A", "C")])
             // The padding lies between the diagram and the views that refer to it.
             let picture = try Picture(
-                of: GraphDiagram(graph, arrangement: .layered(spacing: 20, layerSpacing: 40)) { _ in box(.blue) }
+                of: GraphDiagram(graph) { _ in box(.blue) }.graphDiagramStyle(.layered(spacing: 20, layerSpacing: 40))
                     .graphVertexStyle(.plain)
                     .graphEdgeStyle(TestEdgeStyle { _ in EmptyView() })
                     .padding(10)
@@ -268,11 +272,11 @@
         @Test func positionsFollowTheScaleOfTheDiagram() throws {
             var frames: [CGRect?] = []
             func note(_ proxy: GraphProxy) -> Color {
-                frames = [proxy.frame(of: "A"), proxy.frame(of: "B"), proxy.frame(of: "missing"), proxy.layers.last, proxy.frame]
+                frames = [proxy.frame(of: "A"), proxy.frame(of: "B"), proxy.frame(of: "missing"), proxy.areas.last, proxy.frame]
                 return .clear
             }
             _ = try Picture(
-                of: GraphDiagram(pair, arrangement: .layered(layerSpacing: 40)) { _ in box(.blue) }
+                of: GraphDiagram(pair) { _ in box(.blue) }.graphDiagramStyle(.layered(layerSpacing: 40))
                     .graphVertexStyle(.plain)
                     .scaleEffect(0.5, anchor: .topLeading)
                     .graphOverlay { note($0) }
@@ -287,25 +291,53 @@
                 @Environment(\.layoutDirection) private var direction
                 var body: some View { (direction == .rightToLeft ? Picture.Paint.red : .green).color.frame(width: 10, height: 10) }
             }
-            var middle: CGPoint?
-            func note(_ line: GraphLine) -> CGPoint {
-                middle = line.midpoint
-                return line.midpoint
-            }
             let picture = try Picture(
                 of: GraphDiagram(InlineGraph(edges: [("A", "B"), ("A", "C")])) { _ in
                     Direction()
                 } edge: { _ in
                     Direction()
                 }
-                .graphEdgeStyle(TestEdgeStyle { $0.label?.position(note($0.line)) })
-                .graphOverlay { _ in Direction() }
                 .environment(\.layoutDirection, .rightToLeft)
             )
-            #expect(picture.bounds(of: .green) == nil)
-            // Labels on lines are where the line is.
-            let point = try #require(middle)
-            #expect(picture.paint(x: point.x, y: point.y) == .red)
+            #expect(picture.bounds(of: .red) != nil && picture.bounds(of: .green) == nil)
+        }
+
+        @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+        @Test(arguments: [LayoutDirection.leftToRight, .rightToLeft])
+        func linesAndLabelsMatchInEveryReadingDirection(direction: LayoutDirection) throws {
+            var line: GraphLine?
+            func note(_ configuration: GraphEdgeStyleConfiguration) -> GraphLine {
+                line = configuration.line
+                return configuration.line
+            }
+            // The columns are of different width, so that nothing is symmetric.
+            let picture = try Picture(
+                of: GraphDiagram(pair) {
+                    box(.blue, width: $0 == "A" ? 20 : 80)
+                } edge: { _ in
+                    box(.red, width: 8, height: 8)
+                }
+                .graphVertexStyle(.plain)
+                .graphEdgeStyle(
+                    TestEdgeStyle { configuration in
+                        note(configuration).stroke(Picture.Paint.black.color, lineWidth: 4)
+                        configuration.label?.position(configuration.line.midpoint)
+                    }
+                )
+                .graphDiagramStyle(
+                    TestDiagramStyle { configuration in
+                        VStack(alignment: .leading, spacing: 40) { configuration.vertices }.graphBackground { _ in configuration.edges }
+                    }
+                )
+                .graphOverlay { proxy in
+                    if let frame = proxy.frame(of: "A") { box(.green, width: 6, height: 6).position(x: frame.midX, y: frame.midY) }
+                }
+                .environment(\.layoutDirection, direction)
+            )
+            let start: CGFloat = direction == .leftToRight ? 10 : 70
+            #expect(picture.bounds(of: .green) == CGRect(x: start - 3, y: 7, width: 6, height: 6))
+            let (middle, early) = (try #require(line?.midpoint), try #require(line?.point(at: 0.1)))
+            #expect(picture.paint(x: middle.x, y: middle.y) == .red && picture.paint(x: early.x, y: early.y) == .black)
         }
     }
 #endif
