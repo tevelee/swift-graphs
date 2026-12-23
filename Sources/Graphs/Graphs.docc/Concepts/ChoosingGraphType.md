@@ -33,7 +33,7 @@ let ferries = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C")])
 
 Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carry fields such as travel time. The edge-list initializer accepts edges without a hashing conformance. Adding a custom edge later requires equality. Equal edges share one descriptor, even when they occur multiple times. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
 
-An inline graph is `Codable` when its vertices and edges are. Decoding restores isolated vertices, parallel edges and their order.
+An inline graph is `Codable` when its vertices and edges are. Decoding restores isolated vertices, parallel edges and their order. Compare two graphs with `==`. They are equal when they have the same vertices and edges, whatever the order you added them in.
 
 For a small graph written by hand, list the destinations of each vertex. An empty list keeps a vertex that no edge touches:
 
@@ -65,7 +65,7 @@ let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
 let trip = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 ```
 
-A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices.
+A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices. Comparing two graphs with `==` includes these values and ignores the order. Only a weighted graph conforms to `Equatable`. A graph with vertex records has just the operators.
 
 In a small graph written by hand, give the weight next to each destination:
 
