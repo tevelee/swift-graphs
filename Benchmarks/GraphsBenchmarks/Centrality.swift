@@ -31,6 +31,25 @@ func registerCentralityBenchmarks() {
         }
     }
 
+    // Cores that share storage slow each other down without changing a score. Compare these with one core.
+    for cores in [1, 4] {
+        Benchmark("Centrality/Closeness/sparse-2k-d8-cores-\(cores)") { benchmark in
+            let (graph, _) = makeSparseGraph(n: 2_000, avgDegree: 8)
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                blackHole(graph.centrality(using: .closeness().multicore(limit: cores)))
+            }
+        }
+
+        Benchmark("Centrality/Betweenness/sparse-2k-d8-cores-\(cores)") { benchmark in
+            let (graph, _) = makeSparseGraph(n: 2_000, avgDegree: 8)
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                blackHole(graph.centrality(using: .betweenness().multicore(limit: cores)))
+            }
+        }
+    }
+
     Benchmark("Centrality/Degree/sparse-10k-d8") { benchmark in
         let (graph, _) = makeSparseGraph(n: 10_000, avgDegree: 8)
         benchmark.startMeasurement()

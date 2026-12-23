@@ -50,7 +50,7 @@
 
     @usableFromInline
     struct CentralitySearch {
-        @usableFromInline let rows: CentralityRows
+        @usableFromInline var rows: CentralityRows
         @usableFromInline let cancellation: GraphCancellation
         @usableFromInline var distances: IndexedPropertyMap<Int, Int?>
         @usableFromInline var order: [Int] = []
@@ -60,6 +60,14 @@
             rows = CentralityRows(graph, index: index)
             cancellation = GraphCancellation(G.self)
             distances = .indexed(count: index.descriptors.count, repeating: nil)
+        }
+
+        /// The same search with storage of its own, for one core.
+        @usableFromInline
+        func separateCopy() -> Self {
+            var copy = self
+            copy.rows = CentralityRows(offsets: rows.offsets.separateCopy(), neighbors: rows.neighbors.separateCopy())
+            return copy
         }
 
         @inlinable

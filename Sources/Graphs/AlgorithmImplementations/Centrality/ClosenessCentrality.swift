@@ -12,16 +12,40 @@
     ///
     /// - Complexity: O(V × (V + E)) for unweighted graphs
     public struct ClosenessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+        /// The most cores to use, or nil for all of them.
+        @usableFromInline var coreLimit: Int? = 1
+
         /// Creates a new closeness centrality algorithm.
         @inlinable
         public init() {}
+
+        /// Searches from several vertices at the same time, each on its own core. The scores stay exactly the same.
+        ///
+        /// ```swift
+        /// let scores = graph.centrality(using: .closeness().multicore())
+        /// ```
+        ///
+        /// The call still returns when all scores are ready. It reads the graph on the calling thread before the
+        /// searches start. An observed run uses one core, so that its events arrive in order.
+        ///
+        /// - Parameter limit: The most cores to use at once. Leave it out to use every core.
+        /// - Returns: The same strategy, running on several cores.
+        /// - Precondition: `limit` is at least one.
+        public func multicore(limit: Int? = nil) -> Self {
+            precondition(limit.map { $0 > 0 } ?? true, "A search needs at least one core.")
+            var copy = self
+            copy.coreLimit = limit
+            return copy
+        }
 
         @inlinable
         public func centrality(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let closeness = ClosenessCentralityRun(on: graph)
+            var closeness = ClosenessCentralityRun(on: graph)
+            // Events have to arrive one at a time and in source order.
+            if observation == nil { closeness.coreLimit = coreLimit }
             return closeness.compute(observation: observation)
         }
     }
@@ -60,6 +84,8 @@
 
         @usableFromInline
         let graph: Graph
+        @usableFromInline
+        var coreLimit: Int? = 1
 
         @inlinable
         init(on graph: Graph) {
@@ -82,6 +108,18 @@
                 return CentralityResult(values: closeness, vertices: vertices)
             }
             var search = CentralitySearch(graph, index: index)
+            let cores = coreCount(limit: coreLimit, vertexCount: count, edgeCount: search.rows.neighbors.count)
+            guard cores == 1 else {
+                let team = CoreTeam(size: cores, cancellation: cancellation) { [search] in search.separateCopy() }
+                let scores = team.rows(for: 0 ..< count) { search, i -> Double? in
+                    var total = 0.0
+                    search.run(from: i) { _, distance in total += Double(distance) }
+                    guard !cancellation.hasRunOut else { return nil }
+                    return search.order.count == count - 1 ? closenessScore(count: count, total: total) : 0
+                }
+                guard let scores else { return CentralityResult(values: [:]) }
+                return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores)), vertices: vertices)
+            }
             for (i, source) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 observation?.receive(.vertexExamined(source))

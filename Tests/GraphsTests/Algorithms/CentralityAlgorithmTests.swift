@@ -121,6 +121,14 @@
             #expect(result.mostCentralVertex() == center)
         }
 
+        @Test func unnormalizedBetweennessKeepsTheCoreLimit() {
+            // The scores are the same on any number of cores, so only the setting can show this.
+            typealias Strategy = BetweennessCentrality<InlineGraph<Int, SimpleEdge<Int>>>
+            #expect(Strategy().unnormalized().coreLimit == 1)
+            #expect(Strategy().multicore(limit: 3).unnormalized().coreLimit == 3)
+            #expect(Strategy().multicore().unnormalized().coreLimit == nil)
+        }
+
         @Test func degreeCentralityStarGraphExactValues() {
             var graph = AdjacencyList()
             let center = graph.addVertex()

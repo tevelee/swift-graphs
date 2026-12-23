@@ -547,6 +547,8 @@ in travel order. If floating-point rounding lets a cheaper path reach an
 already settled vertex, Johnson recomputes that source with Bellman-Ford
 over the captured edges. This adds O(VE) time per affected source.
 
+Add `.multicore()` to search from several vertices at the same time. See <doc:AlgorithmsCatalog#Using-Several-Cores>.
+
 ### Yen's K-Shortest Paths
 
 **Best for:** Finding multiple paths between vertices
@@ -2112,6 +2114,8 @@ Each source needs a complete search. Use positive costs so that distance strictl
 
 Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. For raw scores on an undirected graph, `BetweennessCentrality(normalized: false, isDirected: false)` halves the total to count each pair once.
 
+On a large graph, `.betweenness().multicore()` returns the same scores sooner. See <doc:AlgorithmsCatalog#Using-Several-Cores>.
+
 **Characteristics:**
 - **Time Complexity:** O(V × (V + E)) by default. A supplied search adds O(V log V + E) processing per source to its own search cost.
 - **Space Complexity:** O(V + E) beyond the supplied search
@@ -2353,6 +2357,31 @@ let ordering = graph.orderVertices(using: .reverseCuthillMcKee())
 - Sparse matrix reordering for numerical solvers
 - Cache-friendly graph layouts
 - Reducing fill-in for matrix factorization
+
+## Using Several Cores
+
+Betweenness and closeness use the Analysis trait. Johnson uses Pathfinding.
+
+These three run one search per vertex, and the searches do not depend on each other. Add `multicore()` to divide them
+among the cores of the machine.
+
+```swift
+let scores = network.centrality(using: .betweenness().multicore())
+let table = network.shortestPathsForAllPairs(using: .johnson(weight: .value).multicore())
+let gentle = network.centrality(using: .closeness().multicore(limit: 4))  // At most four cores at once
+```
+
+The call is still synchronous. The calling thread does its share of the work and returns when the result is complete. That
+result is the same as on one core, down to the last digit of each score.
+
+- Only the calling thread reads the graph, so the graph itself does not have to be `Sendable`. For Johnson, the vertices,
+  edges and weights do, because the other cores hash and add them.
+- Each core keeps its own copy of the rows. This takes O(V + E) more memory per core.
+- Small graphs use fewer cores, or just the calling thread, because starting a core takes longer than their searches.
+- An observed run uses one core, so that its events arrive in order.
+- Cancellation works as described below. Each core first finishes the search it is working on.
+
+Other strategies run on one core. That includes `.closeness(using:)` and `.betweenness(using:)`, which run your own search.
 
 ## Cancelling an Algorithm
 

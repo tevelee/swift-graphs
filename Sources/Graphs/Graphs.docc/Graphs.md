@@ -134,6 +134,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - **PageRank** - Link-based importance for web graphs
 - **Betweenness Centrality** - Bottleneck and bridge identification
 - **Closeness and harmonic centrality** - Rank vertices by outgoing distances
+- **Several cores** - Add `multicore()` to betweenness, closeness or Johnson's algorithm on a large graph
 - **Eigenvector Centrality** - Recursive importance measure
 
 ### Random Graphs

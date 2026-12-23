@@ -86,6 +86,9 @@
         /// Edge costs used for every query.
         public let weight: CostDefinition<Graph, Weight>
 
+        /// The most cores to use, or nil for all of them.
+        @usableFromInline var coreLimit: Int? = 1
+
         /// Creates a new Johnson algorithm instance.
         ///
         /// - Parameter weight: The cost definition for edge weights.
@@ -198,10 +201,15 @@
             let pollMask = simple ? 63 : 0
             // Only entries in reached belong to this source. A first offer always
             // overwrites any incoming arc left by an earlier source.
-            var incoming = Array(repeating: 0, count: vertices.count)
-            var reached: [Int] = []
+            typealias Workspace = (incoming: [Int], reached: [Int])
+            let workspace: Workspace = (Array(repeating: 0, count: vertices.count), [])
 
-            func materialize(from source: Vertex, labels: IndexedPropertyMap<Int, Distance?>) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
+            func materialize(
+                from source: Vertex,
+                labels: IndexedPropertyMap<Int, Distance?>,
+                incoming: [Int],
+                reached: [Int]
+            ) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
                 var distances = unreachable
                 distances[source] = .finite(.zero)
                 guard !cancellation.hasRunOut else { return nil }
@@ -215,11 +223,12 @@
                 return (distances, predecessors)
             }
 
-            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, source in
+            func row(from i: Int, reusing workspace: inout Workspace) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
+                let source = vertices[i]
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
                 guard !cancellation.hasRunOut else { return nil }
-                reached.removeAll(keepingCapacity: true)
+                workspace.reached.removeAll(keepingCapacity: true)
                 var best = IndexedPropertyMap<Int, Distance?>(count: vertices.count, repeating: nil)
                 var frontier = HeapFrontier<Int, Distance>()
                 best[i] = .zero
@@ -241,7 +250,7 @@
                         if let previous = best[v] {
                             if previous <= offer { continue }
                         } else {
-                            reached.append(v)
+                            workspace.reached.append(v)
                         }
                         if settled[v] {
                             needsRepair = true
@@ -249,7 +258,7 @@
                         }
                         guard !cancellation.hasRunOut else { return nil }
                         best[v] = offer
-                        incoming[v] = index
+                        workspace.incoming[v] = index
                         frontier.insert(v, at: offer - offsets[v])
                     }
                 }
@@ -263,11 +272,22 @@
                         cancellation: cancellation,
                         negativeCycle: { observation?.receive(.negativeCycleDetected) }
                     )
-                    : materialize(from: source, labels: best)
+                    : materialize(from: source, labels: best, incoming: workspace.incoming, reached: workspace.reached)
                 guard let row, !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
                 return cancellation.hasRunOut ? nil : row
             }
+
+            // Events have to arrive one at a time and in source order.
+            let cores = observation == nil ? coreCount(limit: coreLimit, vertexCount: vertices.count, edgeCount: arcs.count) : 1
+            guard cores == 1 else {
+                let team = CoreTeam(size: cores, cancellation: cancellation) { workspace }
+                let rows = team.rows(for: 0 ..< vertices.count) { row(from: $1, reusing: &$0) }
+                guard let rows else { return .empty }
+                return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, _ in rows[i] }
+            }
+            var reused = workspace
+            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, _ in row(from: i, reusing: &reused) }
         }
     }
 
@@ -279,6 +299,28 @@
     }
 
     extension Johnson: AlgorithmObserving {}
+
+    // Other cores hash the vertices, copy the edges and add the weights.
+    extension Johnson where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Weight: Sendable {
+        /// Searches from several vertices at the same time, each on its own core. The table stays exactly the same.
+        ///
+        /// ```swift
+        /// let table = roads.shortestPathsForAllPairs(using: .johnson(weight: .property(\.minutes)).multicore())
+        /// ```
+        ///
+        /// The call still returns when the whole table is ready. It reads the graph and its weights on the calling thread
+        /// before the searches start. An observed run uses one core, so that its events arrive in order.
+        ///
+        /// - Parameter limit: The most cores to use at once. Leave it out to use every core.
+        /// - Returns: The same strategy, running on several cores.
+        /// - Precondition: `limit` is at least one.
+        public func multicore(limit: Int? = nil) -> Self {
+            precondition(limit.map { $0 > 0 } ?? true, "A search needs at least one core.")
+            var copy = self
+            copy.coreLimit = limit
+            return copy
+        }
+    }
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

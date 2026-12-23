@@ -66,6 +66,11 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm where Value: AdditiveArithmetic & Comparable {
+        public func multicore(limit: Int? = nil) -> Self { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension ShortestDistanceAlgorithm {
         public static func dial<G: IncidenceGraph>(
             maximumEdgeWeight: Int,

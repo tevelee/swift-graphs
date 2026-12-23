@@ -36,6 +36,7 @@
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
         public func unnormalized() -> Self { disabledTrait() }
+        public func multicore(limit: Int? = nil) -> Self { disabledTrait() }
         public func weighted(by strength: CostDefinition<Graph, Double>) -> Self { disabledTrait() }
         public func converging(to tolerance: Double) -> Self { disabledTrait() }
         public func personalized<Weights: PropertyMap<Graph.VertexDescriptor, Double>>(by weights: Weights) -> PersonalizedPageRank<Graph, Weights> {

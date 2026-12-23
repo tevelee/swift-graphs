@@ -28,6 +28,18 @@ func registerAllPairsBenchmarks() {
             blackHole(result)
         }
     }
+
+    // Cores that share storage slow each other down without changing the table. Compare these with one core.
+    for cores in [1, 4] {
+        Benchmark("AllPairs/Johnson/sparse-1k-d8-cores-\(cores)") { benchmark in
+            let (graph, _) = makeSparseGraph(n: 1_000, avgDegree: 8)
+            let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                blackHole(graph.shortestPathsForAllPairs(using: .johnson(weight: weight).multicore(limit: cores)))
+            }
+        }
+    }
 }
 
 private func registerSnapshotRows() {

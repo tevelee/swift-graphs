@@ -26,8 +26,34 @@
         /// so normalized scores are unchanged.
         public let isDirected: Bool
 
+        /// The most cores to use, or nil for all of them.
+        @usableFromInline var coreLimit: Int? = 1
+
         /// Returns raw betweenness scores while preserving the directed pair convention.
-        public func unnormalized() -> Self { .init(normalized: false, isDirected: isDirected) }
+        public func unnormalized() -> Self {
+            var copy = Self(normalized: false, isDirected: isDirected)
+            copy.coreLimit = coreLimit
+            return copy
+        }
+
+        /// Searches from several vertices at the same time, each on its own core. The scores stay exactly the same.
+        ///
+        /// ```swift
+        /// let scores = graph.centrality(using: .betweenness().multicore())
+        /// ```
+        ///
+        /// The call still returns when all scores are ready. It reads the graph on the calling thread before the
+        /// searches start. An observed run uses one core, so that its events arrive in order.
+        ///
+        /// - Parameter limit: The most cores to use at once. Leave it out to use every core.
+        /// - Returns: The same strategy, running on several cores.
+        /// - Precondition: `limit` is at least one.
+        public func multicore(limit: Int? = nil) -> Self {
+            precondition(limit.map { $0 > 0 } ?? true, "A search needs at least one core.")
+            var copy = self
+            copy.coreLimit = limit
+            return copy
+        }
 
         /// Creates a new betweenness centrality algorithm.
         ///
@@ -45,7 +71,9 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let betweenness = BetweennessCentralityRun(on: graph, normalized: normalized, isDirected: isDirected)
+            var betweenness = BetweennessCentralityRun(on: graph, normalized: normalized, isDirected: isDirected)
+            // Events have to arrive one at a time and in source order.
+            if observation == nil { betweenness.coreLimit = coreLimit }
             return betweenness.compute(observation: observation)
         }
     }
@@ -129,6 +157,8 @@
         let normalized: Bool
         @usableFromInline
         let isDirected: Bool
+        @usableFromInline
+        var coreLimit: Int? = 1
 
         @inlinable
         init(on graph: Graph, normalized: Bool, isDirected: Bool = true) {
@@ -150,42 +180,37 @@
             var scores = Array(repeating: 0.0, count: count)
             guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores)), vertices: vertices) }
 
-            var search = CentralitySearch(graph, index: index)
-            var pathCounts = Array(repeating: ShortestPathCount(0), count: count)
-            var predecessors = Array(repeating: [Int](), count: count)
-            var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)
-            for (i, source) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-                observation?.receive(.vertexExamined(source))
-                pathCounts[i] = ShortestPathCount(1)
-                search.run(
-                    from: i,
-                    onDiscovery: { vertex, distance in
-                        observation?.receive(.shortestPathFound(source: source, destination: vertices[vertex], distance: distance))
-                    },
-                    onNextLevelEdge: { from, to in
-                        let count = pathCounts[from]
-                        pathCounts[to].add(count)
-                        predecessors[to].append(from)
+            let search = CentralitySearch(graph, index: index)
+            let cores = coreCount(limit: coreLimit, vertexCount: count, edgeCount: search.rows.neighbors.count)
+            if cores == 1 {
+                var workspace = BetweennessWorkspace(search, count: count)
+                for (i, source) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                    observation?.receive(.vertexExamined(source))
+                    let complete = workspace.search(
+                        from: i,
+                        cancellation: cancellation,
+                        onDiscovery: { vertex, distance in
+                            observation?.receive(.shortestPathFound(source: source, destination: vertices[vertex], distance: distance))
+                        },
+                        addScore: { scores[$0] += $1 }
+                    )
+                    guard complete else { return CentralityResult(values: [:]) }
+                }
+            } else {
+                let team = CoreTeam(size: cores, cancellation: cancellation) { BetweennessWorkspace(search.separateCopy(), count: count) }
+                // Each source has a row with its share of every score. Adding the rows in source order rounds
+                // the same way as one core does. A block limits how many rows wait for their turn.
+                for start in stride(from: 0, to: count, by: 128) {
+                    let rows = team.rows(for: start ..< min(start + 128, count)) { workspace, i -> [Double]? in
+                        var row = Array(repeating: 0.0, count: count)
+                        let complete = workspace.search(from: i, cancellation: cancellation, addScore: { row[$0] = $1 })
+                        return complete ? row : nil
                     }
-                )
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-                accumulateDependencies(
-                    cancellation: cancellation,
-                    order: search.order,
-                    predecessors: { predecessors[$0] },
-                    pathCounts: { pathCounts[$0] },
-                    dependencies: &dependencies,
-                    addScore: { scores[$0] += $1 }
-                )
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-                // Only clear reached vertices. The source receives dependencies but never contributes a score.
-                dependencies[i] = 0
-                pathCounts[i] = ShortestPathCount(0)
-                for vertex in search.order {
-                    dependencies[vertex] = 0
-                    pathCounts[vertex] = ShortestPathCount(0)
-                    predecessors[vertex].removeAll(keepingCapacity: true)
+                    guard let rows else { return CentralityResult(values: [:]) }
+                    for row in rows {
+                        for vertex in 0 ..< count { scores[vertex] += row[vertex] }
+                    }
                 }
             }
             return betweennessScores(
@@ -194,6 +219,86 @@
                 normalized: normalized,
                 isDirected: isDirected
             )
+        }
+    }
+
+    /// The arrays behind one search at a time, reused from source to source.
+    @usableFromInline
+    struct BetweennessWorkspace {
+        @usableFromInline var search: CentralitySearch
+        @usableFromInline var pathCounts: [ShortestPathCount]
+        @usableFromInline var predecessors: [[Int]]
+        @usableFromInline var dependencies: IndexedPropertyMap<Int, Double>
+
+        @inlinable
+        init(_ search: CentralitySearch, count: Int) {
+            self.search = search
+            pathCounts = Array(repeating: ShortestPathCount(0), count: count)
+            predecessors = Array(repeating: [], count: count)
+            dependencies = IndexedPropertyMap(count: count, repeating: 0)
+        }
+
+        /// Adds one source's share to the score of each vertex it reaches. Returns false if it was cancelled.
+        @inlinable
+        mutating func search(
+            from source: Int,
+            cancellation: GraphCancellation,
+            onDiscovery: (Int, Int) -> Void = { _, _ in },
+            addScore: (Int, Double) -> Void
+        ) -> Bool {
+            // Separate arguments let a closure read one array while another one changes.
+            Self.search(
+                from: source,
+                cancellation: cancellation,
+                search: &search,
+                pathCounts: &pathCounts,
+                predecessors: &predecessors,
+                dependencies: &dependencies,
+                onDiscovery: onDiscovery,
+                addScore: addScore
+            )
+        }
+
+        @inlinable
+        static func search(
+            from source: Int,
+            cancellation: GraphCancellation,
+            search: inout CentralitySearch,
+            pathCounts: inout [ShortestPathCount],
+            predecessors: inout [[Int]],
+            dependencies: inout IndexedPropertyMap<Int, Double>,
+            onDiscovery: (Int, Int) -> Void,
+            addScore: (Int, Double) -> Void
+        ) -> Bool {
+            pathCounts[source] = ShortestPathCount(1)
+            search.run(
+                from: source,
+                onDiscovery: onDiscovery,
+                onNextLevelEdge: { from, to in
+                    let count = pathCounts[from]
+                    pathCounts[to].add(count)
+                    predecessors[to].append(from)
+                }
+            )
+            guard !cancellation.hasRunOut else { return false }
+            accumulateDependencies(
+                cancellation: cancellation,
+                order: search.order,
+                predecessors: { predecessors[$0] },
+                pathCounts: { pathCounts[$0] },
+                dependencies: &dependencies,
+                addScore: addScore
+            )
+            guard !cancellation.hasRunOut else { return false }
+            // Only clear reached vertices. The source receives dependencies but never contributes a score.
+            dependencies[source] = 0
+            pathCounts[source] = ShortestPathCount(0)
+            for vertex in search.order {
+                dependencies[vertex] = 0
+                pathCounts[vertex] = ShortestPathCount(0)
+                predecessors[vertex].removeAll(keepingCapacity: true)
+            }
+            return true
         }
     }
 

@@ -517,6 +517,7 @@ print(groups.maximumCliqueSize)  // 3
 let degree = roads.centrality(using: .degree())
 let rank = roads.centrality(using: .pageRank(dampingFactor: 0.85))
 let through = roads.centrality(using: .betweenness())
+let sooner = roads.centrality(using: .betweenness().multicore())  // The same scores, using every core on large graphs
 let closeness = roads.centrality(using: .closeness())
 let influence = twoWay.centrality(using: .eigenvector())
 if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
