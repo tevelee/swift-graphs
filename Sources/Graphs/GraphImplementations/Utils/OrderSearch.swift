@@ -1,28 +1,21 @@
-import HeapModule
-
 /// One half of the search that ``AcyclicGraph`` runs when an edge points against its order.
 ///
 /// It looks at vertices in the order of their distance from the start, and follows one edge at a time.
 @usableFromInline
 struct OrderSearch {
     @usableFromInline
-    struct Stop: Comparable {
+    struct Stop {
         @usableFromInline let slot: Int
         let distance: UInt64
         let edgeCount: Int
         /// The edge to follow next.
         @usableFromInline var edge = 0
-
-        @usableFromInline
-        static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
-
-        @usableFromInline
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
     }
 
     private let isBackward: Bool
     @usableFromInline var visited: Set<Int> = []
-    private var waiting = Heap<Stop>()
+    // A binary heap: each stop is at least as near as its children. Core does not link a heap.
+    private var waiting: [Stop] = []
     /// The nearest vertex with edges left to follow.
     @usableFromInline var current: Stop?
 
@@ -42,11 +35,36 @@ struct OrderSearch {
     @usableFromInline
     mutating func visit(_ slot: Int, in order: SlotOrder, edgeCount: Int) {
         if visited.insert(slot).inserted, edgeCount > 0 {
-            waiting.insert(stop(at: slot, in: order, edgeCount: edgeCount))
+            insert(stop(at: slot, in: order, edgeCount: edgeCount))
         }
         guard var stop = current else { return }
         stop.edge += 1
-        current = stop.edge < stop.edgeCount ? stop : waiting.popMin()
+        current = stop.edge < stop.edgeCount ? stop : removeNearest()
+    }
+
+    private mutating func insert(_ stop: Stop) {
+        var index = waiting.count
+        waiting.append(stop)
+        while index > 0, stop.distance < waiting[(index - 1) / 2].distance {
+            waiting[index] = waiting[(index - 1) / 2]
+            index = (index - 1) / 2
+        }
+        waiting[index] = stop
+    }
+
+    private mutating func removeNearest() -> Stop? {
+        guard let last = waiting.popLast() else { return nil }
+        guard let nearest = waiting.first else { return last }
+        var index = 0
+        while true {
+            var child = 2 * index + 1
+            if child + 1 < waiting.count, waiting[child + 1].distance < waiting[child].distance { child += 1 }
+            guard child < waiting.count, waiting[child].distance < last.distance else { break }
+            waiting[index] = waiting[child]
+            index = child
+        }
+        waiting[index] = last
+        return nearest
     }
 }
 
