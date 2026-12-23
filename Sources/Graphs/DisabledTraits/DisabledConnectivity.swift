@@ -82,6 +82,8 @@
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? { disabledTrait() }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func edgesBreakingCycles() -> [EdgeDescriptor] { disabledTrait() }
+        public func edgesBreakingCycles<Weight: NonnegativeWeight>(weight: CostDefinition<Self, Weight>) -> [EdgeDescriptor] { disabledTrait() }
         public func condensation(
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
         ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }

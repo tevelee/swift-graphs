@@ -1,0 +1,132 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    import Graphs
+    import Testing
+
+    struct CycleBreakingTests {
+        private func pairs(_ edges: [SimpleEdge<String>]) -> [String] { edges.map { "\($0.source)\($0.destination)" } }
+
+        @Test func anAcyclicGraphNeedsNoCut() {
+            #expect(InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")]).edgesBreakingCycles().isEmpty)
+            #expect(InlineGraph<String, SimpleEdge<String>>().edgesBreakingCycles().isEmpty)
+        }
+
+        /// Both cycles share the edge from A to B, so one cut is enough.
+        @Test func oneCutCanBreakSeveralCycles() {
+            let modules = InlineGraph(edges: [("A", "B"), ("B", "C"), ("C", "A"), ("B", "D"), ("D", "A")])
+            #expect(pairs(modules.edgesBreakingCycles()) == ["AB"])
+        }
+
+        @Test func loopsAndParallelEdgesAreAllCut() {
+            let modules = InlineGraph(edges: [("A", "A"), ("A", "B"), ("A", "B"), ("B", "A"), ("C", "C")])
+            #expect(pairs(modules.edgesBreakingCycles()).sorted() == ["AA", "BA", "CC"])
+            let busy = InlineGraph(edges: [("A", "B"), ("B", "A"), ("B", "A"), ("B", "A")])
+            #expect(pairs(busy.edgesBreakingCycles()) == ["AB"])
+        }
+
+        @Test func cheapEdgesAreCutFirst() {
+            let imports = WeightedGraph<String, UInt>(edges: [("App", "Feed", 9), ("Feed", "Core", 4), ("Core", "App", 6), ("Core", "Feed", 1)])
+            let cut = imports.edgesBreakingCycles(weight: .value)
+            #expect(cut.map { "\($0.source) → \($0.destination)" } == ["Feed → Core"])
+            #expect(cut.reduce(0) { $0 + imports[$1] } == 4)
+        }
+
+        @Test func aFilterRemovesTheCuts() throws {
+            let modules = KeyedGraph<Int, Void, Int>(edges: [(1, 2, 10), (2, 3, 20), (3, 1, 30), (3, 4, 40)])
+            let cut = Set(modules.edgesBreakingCycles())
+            let clean = modules.filterEdges { !cut.contains($0) }
+            #expect(cut.count == 1)
+            #expect(clean.findCycle() == nil)
+            #expect(clean.topologicalSort().isValid)
+        }
+
+        private struct Example: CustomStringConvertible {
+            var vertices: Int
+            var edges: [(Int, Int, UInt)]
+            var graph: WeightedGraph<Int, UInt> { WeightedGraph(vertices: Array(0 ..< vertices), edges: edges) }
+            var description: String { "\(edges)" }
+
+            static func random(vertices: Int, edges: Int, weights: ClosedRange<UInt>) -> Self {
+                Self(
+                    vertices: vertices,
+                    edges: (0 ..< edges).map { _ in
+                        (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices), UInt.random(in: weights))
+                    }
+                )
+            }
+        }
+
+        /// The cheapest cut leaves the vertices in some order, so trying every order finds it.
+        private func cheapestCut(_ example: Example) -> UInt {
+            func orders(_ items: [Int]) -> [[Int]] {
+                guard !items.isEmpty else { return [[]] }
+                return items.indices.flatMap { index in
+                    var rest = items
+                    let first = rest.remove(at: index)
+                    return orders(rest).map { [first] + $0 }
+                }
+            }
+            return orders(Array(0 ..< example.vertices)).map { order in
+                example.edges.reduce(0) { order.firstIndex(of: $1.0)! < order.firstIndex(of: $1.1)! ? $0 : $0 + $1.2 }
+            }.min()!
+        }
+
+        @Test func smallCyclesGetTheCheapestCut() {
+            for round in 0 ..< 120 {
+                let example = Example.random(vertices: 2 + round % 5, edges: Int.random(in: 0 ... 14), weights: 0 ... 5)
+                let graph = example.graph
+                let cut = graph.edgesBreakingCycles(weight: .value)
+                #expect(cut.reduce(0) { $0 + graph[$1] } == cheapestCut(example), "\(example)")
+
+                let few = graph.edgesBreakingCycles()
+                let single = Example(vertices: example.vertices, edges: example.edges.map { ($0.0, $0.1, 1) })
+                #expect(few.count == cheapestCut(single), "\(example)")
+            }
+        }
+
+        /// Without the cut nothing is cyclic, and putting any one edge back creates a cycle again.
+        @Test func everyCutIsNeeded() {
+            for (vertices, edges) in [(5, 12), (12, 30), (13, 60), (40, 120), (150, 700)] {
+                for weights in [1 ... 1, 0 ... 50] as [ClosedRange<UInt>] {
+                    let example = Example.random(vertices: vertices, edges: edges, weights: weights)
+                    let graph = example.graph
+                    let cut = Set(graph.edgesBreakingCycles(weight: .value))
+                    #expect(graph.filterEdges { !cut.contains($0) }.findCycle() == nil, "\(example)")
+                    for edge in cut {
+                        #expect(graph.filterEdges { $0 == edge || !cut.contains($0) }.findCycle() != nil, "\(edge) of \(example)")
+                    }
+                }
+            }
+        }
+
+        /// Hides a few edges that point backward in a large acyclic graph. The cuts must not outnumber them.
+        /// A single graph can need one more, because a large group does not always get the smallest cut.
+        @Test func aFewMistakesNeedOnlyAFewCuts() {
+            var cuts = 0
+            for _ in 0 ..< 10 {
+                let forward = (0 ..< 900).map { _ -> (Int, Int) in
+                    let a = Int.random(in: 0 ..< 299)
+                    return (a, Int.random(in: a + 1 ..< 300))
+                }
+                let mistakes = (0 ..< 5).map { _ -> (Int, Int) in
+                    let a = Int.random(in: 1 ..< 300)
+                    return (a, Int.random(in: 0 ..< a))
+                }
+                cuts += InlineGraph(edges: forward + mistakes).edgesBreakingCycles().count
+            }
+            #expect(cuts <= 50)
+        }
+
+        #if compiler(>=6.2) && (os(macOS) || os(Linux))
+            @Test func anUndirectedGraphIsRejected() async {
+                await #expect(processExitsWith: .failure) {
+                    _ = WeightedGraph<String, UInt>(edges: [("A", "B", 1), ("B", "C", 1), ("C", "A", 1)]).undirected().edgesBreakingCycles()
+                }
+            }
+        #endif
+
+        @Test func signedWeightsCanBeMarked() {
+            let roads = WeightedGraph<String, Double>(edges: [("A", "B", 2.5), ("B", "A", 1.5)])
+            #expect(roads.edgesBreakingCycles(weight: .nonnegative(.value)).map(\.source) == ["B"])
+        }
+    }
+#endif

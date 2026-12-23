@@ -796,6 +796,8 @@ App
 
 Try adding `("App", "Core")` to see the cycle. The last vertex points back to the first. Use `topologicalGenerations()` if you only need the batches. If your edges point from a module to its imports, reverse the graph to see who depends on Core. Here’s the [complete rebuild example](Snippets/ModuleDependencies.swift).
 
+If the modules are already tangled, `edgesBreakingCycles()` finds [which imports to cut](Snippets/UntangleImports.swift).
+
 ```swift
 import Graphs
 

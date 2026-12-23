@@ -44,6 +44,8 @@ The output is `Core`, then `UI + Network`, then `App`. The same topological orde
 
 Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalSort(using: .kahn()).generationsResult(in: build)` directly.
 
+If there are many cycles, `edgesBreakingCycles()` suggests what to cut. See <doc:AlgorithmsCatalog#Breaking-Every-Cycle>.
+
 When a single worker builds the modules, try `build.topologicalSort(using: .kahn().prioritizing(by: <))`. The worker chooses the alphabetically first ready module after each completion. Network now precedes UI. The two still belong to the same parallel batch.
 
 ## Decide who can pair up

@@ -116,6 +116,8 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.topologicalGenerations(using: .dfs())
     _ = graph.transitiveReduction(using: .kahn())
     _ = graph.findCycle()
+    _ = graph.edgesBreakingCycles()
+    _ = graph.edgesBreakingCycles(weight: .nonnegative(.property(\.distance)))
     _ = graph.condensation()
     _ = graph.condensation(using: .tarjan())
     _ = graph.transitiveReduction()
