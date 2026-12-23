@@ -31,21 +31,27 @@
 
         @MainActor
         init(_ renderer: ImageRenderer<some View>) throws {
-            let image = try #require(renderer.cgImage)
-            width = image.width
-            height = image.height
-            bytes = [UInt8](repeating: 0, count: width * height * 4)
             let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-            let context = CGContext(
-                data: &bytes,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: width * 4,
-                space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            )
-            try #require(context).draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var drawing: CGContext?
+            // The `cgImage` of a renderer comes from the GPU. The machines that test on macOS 15 have none that works, and Metal
+            // stops the process there. This draws on the CPU.
+            renderer.render { size, draw in
+                drawing = CGContext(
+                    data: nil,
+                    width: Int(size.width.rounded(.up)),
+                    height: Int(size.height.rounded(.up)),
+                    bitsPerComponent: 8,
+                    bytesPerRow: Int(size.width.rounded(.up)) * 4,
+                    space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+                if let drawing { draw(drawing) }
+            }
+            let context = try #require(drawing)
+            let pixels = try #require(context.data)
+            width = context.width
+            height = context.height
+            bytes = [UInt8](UnsafeRawBufferPointer(start: pixels, count: width * height * 4))
         }
 
         /// The color at a point, or nil if nothing, or a mix of colors, is there.
