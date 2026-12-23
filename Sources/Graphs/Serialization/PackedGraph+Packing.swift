@@ -2,30 +2,26 @@
     import Foundation
 
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Saves the graph in a file that a ``FileGraph`` opens instantly.
+        /// Copies the graph into a compact, read-only one that you can write to a file or send somewhere else.
         ///
         /// ```swift
-        /// try streets.save(to: url, key: { streets[$0].name }, value: .property(\.meters))
-        /// let map = try FileGraph<String, Double>(contentsOf: url)
+        /// let map = try streets.packed(key: { streets[$0].name }, value: .property(\.meters))
         /// ```
         ///
-        /// The file replaces an existing one in a single step, so a failure leaves the old file as it was. It keeps the order of the
-        /// vertices and edges. An undirected graph becomes a graph with an edge in both directions.
+        /// The copy keeps the order of the vertices and edges. An undirected graph becomes a graph with an edge in both directions.
         ///
         /// - Parameters:
-        ///   - url: The location of the file.
         ///   - key: The key that identifies a vertex, different for each one.
-        ///   - value: The number to keep on each edge. Pass `.none` to keep only the structure, for a `FileGraph<Key, Never>`.
-        /// - Throws: ``SerializationError`` if two vertices have the same key, or an edge leads to a vertex that is not in the list. An
-        ///   error from Foundation if the file cannot be written.
-        /// - Complexity: O(V log V + E). The whole file is in memory before it is written.
+        ///   - value: The number to keep on each edge. Pass `.none` to keep only the structure, in a `PackedGraph<Key, Never>`.
+        /// - Returns: The compact graph.
+        /// - Throws: ``SerializationError`` if two vertices have the same key, or an edge leads to a vertex that is not in the list.
+        /// - Complexity: O(V log V + E)
         @inlinable
-        public func save<Key: Hashable & LosslessStringConvertible, Value: FileGraphValue>(
-            to url: URL,
+        public func packed<Key: Hashable & LosslessStringConvertible, Value: PackedGraphValue>(
             key: (VertexDescriptor) throws -> Key,
             value: CostDefinition<Self, Value>
-        ) throws {
-            var contents = FileGraphContents<Value.FileBits>()
+        ) throws -> PackedGraph<Key, Value> {
+            var contents = PackedGraphContents<Value.PackedBits>()
             var positions: [VertexDescriptor: UInt32] = [:]
             var order: [VertexDescriptor] = []
             for vertex in vertices() {
@@ -40,52 +36,49 @@
                     }
                     contents.sources.append(UInt32(truncatingIfNeeded: position))
                     contents.destinations.append(end)
-                    if Value.self != Never.self { contents.values.append(value.costToExplore(edge, self).fileBits) }
+                    if Value.self != Never.self { contents.values.append(value.costToExplore(edge, self).packedBits) }
                 }
                 contents.outgoingOffsets.append(UInt32(truncatingIfNeeded: contents.sources.count))
             }
-            try contents.write(to: url, valueType: Value.fileType)
+            return try PackedGraph(contents.data(valueType: Value.packedType))
         }
     }
 
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable & LosslessStringConvertible {
-        /// Saves the graph in a file that a ``FileGraph`` opens instantly, with its vertices as the keys.
+        /// Copies the graph into a compact, read-only one, with its vertices as the keys.
         ///
-        /// See ``save(to:key:value:)`` for what the file keeps.
+        /// See ``packed(key:value:)`` for what the copy keeps.
         ///
-        /// - Parameters:
-        ///   - url: The location of the file.
-        ///   - value: The number to keep on each edge. Pass `.none` to keep only the structure, for a `FileGraph<Key, Never>`.
-        /// - Throws: ``SerializationError`` if an edge leads to a vertex that is not in the list. An error from Foundation if the file
-        ///   cannot be written.
+        /// - Parameter value: The number to keep on each edge. Pass `.none` to keep only the structure, in a `PackedGraph<Key, Never>`.
+        /// - Returns: The compact graph.
+        /// - Throws: ``SerializationError`` if an edge leads to a vertex that is not in the list.
         @inlinable
-        public func save<Value: FileGraphValue>(to url: URL, value: CostDefinition<Self, Value>) throws {
-            try save(to: url, key: { $0 }, value: value)
+        public func packed<Value: PackedGraphValue>(value: CostDefinition<Self, Value>) throws -> PackedGraph<VertexDescriptor, Value> {
+            try packed(key: { $0 }, value: value)
         }
     }
 
-    extension IncidenceGraph where Self: VertexListGraph & EdgeValuedGraph, VertexDescriptor: Hashable & LosslessStringConvertible, Payload: FileGraphValue {
-        /// Saves the graph and its edge values in a file that a ``FileGraph`` opens instantly.
+    extension IncidenceGraph where Self: VertexListGraph & EdgeValuedGraph, VertexDescriptor: Hashable & LosslessStringConvertible, Payload: PackedGraphValue {
+        /// Copies the graph and its edge values into a compact, read-only graph that you can write to a file or send somewhere else.
         ///
         /// ```swift
-        /// try roads.save(to: url)  // a WeightedGraph<String, UInt>
-        /// let map = try FileGraph<String, UInt>(contentsOf: url)
+        /// let map = try roads.packed()  // from a WeightedGraph<String, UInt>
+        /// try map.write(to: url)
         /// ```
         ///
-        /// See ``save(to:key:value:)`` for what the file keeps.
+        /// See ``packed(key:value:)`` for what the copy keeps.
         ///
-        /// - Parameter url: The location of the file.
-        /// - Throws: ``SerializationError`` if an edge leads to a vertex that is not in the list. An error from Foundation if the file
-        ///   cannot be written.
+        /// - Returns: The compact graph.
+        /// - Throws: ``SerializationError`` if an edge leads to a vertex that is not in the list.
         @inlinable
-        public func save(to url: URL) throws {
-            try save(to: url, key: { $0 }, value: .value)
+        public func packed() throws -> PackedGraph<VertexDescriptor, Payload> {
+            try packed(key: { $0 }, value: .value)
         }
     }
 
-    /// The sections of a file while it is being written. ``FileGraphSection`` describes them.
+    /// The sections of a graph while it is being packed. ``PackedGraphSection`` describes them.
     @usableFromInline
-    struct FileGraphContents<Bits: FixedWidthInteger> {
+    struct PackedGraphContents<Bits: FixedWidthInteger> {
         @usableFromInline var keys: [String] = []
         @usableFromInline var outgoingOffsets: [UInt32] = [0]
         @usableFromInline var sources: [UInt32] = []
@@ -96,9 +89,9 @@
         init() {}
 
         @usableFromInline
-        func write(to url: URL, valueType: String) throws {
+        func data(valueType: String) throws -> Data {
             guard keys.count < 1 << 32, sources.count < 1 << 32 else {
-                throw SerializationError.invalidFormat("a file holds fewer than \(UInt64(1) << 32) vertices and edges")
+                throw SerializationError.invalidFormat("a packed graph holds fewer than \(UInt64(1) << 32) vertices and edges")
             }
             precondition(valueType.utf8.count <= 8 && valueType.allSatisfy(\.isASCII), "The type name '\(valueType)' does not fit")
 
@@ -108,15 +101,21 @@
             keyOffsets.reserveCapacity(keys.count + 1)
             for key in keys { keyOffsets.append(keyOffsets[keyOffsets.count - 1] + UInt64(key.utf8.count)) }
 
-            var body = Data()
+            // The header comes first, but it needs to know where the sections are. Leave room and fill it in at the end.
+            var data = Data(count: PackedGraphStorage.headerSize)
+            let numbers = 2 * outgoingOffsets.count + 3 * sources.count + keyOrder.count
+            data.reserveCapacity(
+                data.count + numbers * 4 + values.count * MemoryLayout<Bits>.size + keyOffsets.count * 8 + Int(keyOffsets[keys.count])
+                    + PackedGraphSection.allCases.count * 8
+            )
             var table: [UInt64] = []
             func add(_ append: (inout Data) -> Void) {
-                body.append(contentsOf: repeatElement(0, count: (8 - body.count % 8) % 8))
-                let start = body.count
-                append(&body)
-                table += [UInt64(FileGraphStorage.headerSize + start), UInt64(body.count - start)]
+                data.append(contentsOf: repeatElement(0, count: (8 - data.count % 8) % 8))
+                let start = data.count
+                append(&data)
+                table += [UInt64(start), UInt64(data.count - start)]
             }
-            // The order of `FileGraphSection`.
+            // The order of `PackedGraphSection`.
             add { $0.append(littleEndian: outgoingOffsets) }
             add { $0.append(littleEndian: sources) }
             add { $0.append(littleEndian: destinations) }
@@ -127,13 +126,13 @@
             add { data in for key in keys { data.append(contentsOf: key.utf8) } }
             add { $0.append(littleEndian: keyOrder) }
 
-            var file = Data(FileGraphStorage.signature)
-            file.append(littleEndian: [FileGraphStorage.version, UInt64(keys.count), UInt64(sources.count)])
-            file.append(contentsOf: valueType.utf8)
-            file.append(contentsOf: repeatElement(0, count: 8 - valueType.utf8.count))
-            file.append(littleEndian: table)
-            file.append(body)
-            try file.write(to: url, options: .atomic)
+            var header = Data(PackedGraphStorage.signature)
+            header.append(littleEndian: [PackedGraphStorage.version, UInt64(keys.count), UInt64(sources.count)])
+            header.append(contentsOf: valueType.utf8)
+            header.append(contentsOf: repeatElement(0, count: 8 - valueType.utf8.count))
+            header.append(littleEndian: table)
+            data.replaceSubrange(0 ..< header.count, with: header)
+            return data
         }
 
         private func sortedKeys() throws -> [UInt32] {

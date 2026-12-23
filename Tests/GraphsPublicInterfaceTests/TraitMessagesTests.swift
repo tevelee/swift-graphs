@@ -246,12 +246,12 @@ private func serialization(graph: Network) throws {
 }
 
 @available(*, unavailable)
-private func fileGraph(roads: WeightedGraph<String, UInt>, streets: Network, url: URL) throws {
-    try roads.save(to: url)
-    try roads.save(to: url, value: .value)
-    try roads.save(to: url, value: .none)
-    try streets.save(to: url, key: { "\($0)" }, value: .property(\.distance))
-    let map = try FileGraph<String, UInt>(contentsOf: url)
+private func packedGraph(roads: WeightedGraph<String, UInt>, streets: Network, url: URL) throws {
+    try roads.packed().write(to: url)
+    print(try roads.packed(value: .value).data, try roads.packed(value: .none).edgeCount)
+    print(try streets.packed(key: { "\($0)" }, value: .property(\.distance)).vertexCount)
+    var map = try PackedGraph<String, UInt>(contentsOf: url)
+    map = try PackedGraph(map.data)
     try map.verify()
     if let home = map.vertex(for: "Home"), let edge = map.edge(from: home, to: home) {
         print(map.key(of: edge.destination), map[edge], home.position, edge.position)

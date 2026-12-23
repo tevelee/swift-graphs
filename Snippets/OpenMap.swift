@@ -12,10 +12,10 @@
         ("Station", "Office", 24)
         ("Home", "Office", 55)
     }
-    try roads.save(to: url)
+    try roads.packed().write(to: url)
 
     // Whenever you need the graph.
-    let map = try FileGraph<String, UInt>(contentsOf: url)
+    let map = try PackedGraph<String, UInt>(contentsOf: url)
     if let home = map.vertex(for: "Home"), let office = map.vertex(for: "Office") {
         let route = map.shortestPath(from: home, to: office, weight: .value)
         print(route?.vertices.map { map.key(of: $0) } ?? [])  // ["Home", "Station", "Office"]

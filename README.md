@@ -42,7 +42,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [A street map you edit](#build-a-street-map) | `AdjacencyList` | `streets.addEdge(from: home, to: park)` |
 | [Roads with distances](#api-showcase) | `WeightedGraph` | `roads.shortestPath(from: "SF", to: "LA", weight: .value)` |
 | [Module IDs and versions](#build-independent-modules-in-parallel) | `KeyedGraph` | `modules.reversed().reachableVertices(from: "Core")` |
-| [A large map in a file](Snippets/OpenMap.swift) | `FileGraph` | `try FileGraph<String, UInt>(contentsOf: url)` |
+| [A large map in a file](Snippets/OpenMap.swift) | `PackedGraph` | `try PackedGraph<String, UInt>(contentsOf: url)` |
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
 | [Workers and shifts](#assign-workers-to-shifts) | `BipartiteAdjacencyList` | `roster.maximumMatching(using: .hopcroftKarp())` |
@@ -701,11 +701,11 @@ try formatter.read(saved, using: .json(), into: &restored)
 print(restored.edges().map { restored[$0] })  // [380]
 ```
 
-For a large graph that does not change, `save(to:)` writes a file that a `FileGraph` opens in a few milliseconds. It runs the same algorithms without reading the whole file.
+For a large graph that does not change, `packed()` makes a compact copy. It works directly on its bytes, so a file opens in a few milliseconds and runs the same algorithms without being read in full. `PackedGraph(data)` takes the bytes from anywhere else, such as a download.
 
 ```swift
-try routes.save(to: url)
-let map = try FileGraph<String, UInt>(contentsOf: url)
+try routes.packed().write(to: url)
+let map = try PackedGraph<String, UInt>(contentsOf: url)
 ```
 
 [Open a map from a file](Snippets/OpenMap.swift)

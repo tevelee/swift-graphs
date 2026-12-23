@@ -58,13 +58,13 @@
         static var name: String { get }
     }
 
-    /// An edge value that a file graph can read straight from its file.
+    /// An edge value that a packed graph can read straight from its bytes.
     @available(*, unavailable, message: "Enable the \"Serialization\" trait of swift-graphs in Package.swift.")
-    public protocol FileGraphValue {}
+    public protocol PackedGraphValue {}
 
-    /// A graph that stays in its file.
+    /// A compact, read-only graph that works directly on its bytes, in a file or in memory.
     @available(*, unavailable, message: "Enable the \"Serialization\" trait of swift-graphs in Package.swift.")
-    public struct FileGraph<Key: Hashable & LosslessStringConvertible, Value>: BidirectionalGraph, VertexListGraph, EdgeListGraph, EdgeLookupGraph,
+    public struct PackedGraph<Key: Hashable & LosslessStringConvertible, Value>: BidirectionalGraph, VertexListGraph, EdgeListGraph, EdgeLookupGraph,
         EdgeValuedGraph
     {
         public struct Vertex: Hashable {
@@ -76,7 +76,10 @@
             public var position: Int { disabledTrait() }
         }
 
+        public init(_ data: Data) throws { disabledTrait() }
         public init(contentsOf url: URL) throws { disabledTrait() }
+        public var data: Data { disabledTrait() }
+        public func write(to url: URL) throws { disabledTrait() }
         public func verify() throws { disabledTrait() }
         public func vertex(for key: Key) -> Vertex? { disabledTrait() }
         public func key(of vertex: Vertex) -> Key { disabledTrait() }
@@ -91,21 +94,20 @@
 
     @available(*, unavailable, message: "Enable the \"Serialization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        public func save<Key: Hashable & LosslessStringConvertible, Value>(
-            to url: URL,
+        public func packed<Key: Hashable & LosslessStringConvertible, Value>(
             key: (VertexDescriptor) throws -> Key,
             value: CostDefinition<Self, Value>
-        ) throws { disabledTrait() }
+        ) throws -> PackedGraph<Key, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Serialization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable & LosslessStringConvertible {
-        public func save<Value>(to url: URL, value: CostDefinition<Self, Value>) throws { disabledTrait() }
+        public func packed<Value>(value: CostDefinition<Self, Value>) throws -> PackedGraph<VertexDescriptor, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Serialization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & EdgeValuedGraph, VertexDescriptor: Hashable & LosslessStringConvertible {
-        public func save(to url: URL) throws { disabledTrait() }
+        public func packed() throws -> PackedGraph<VertexDescriptor, Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Serialization\" trait of swift-graphs in Package.swift.")

@@ -1,52 +1,82 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SERIALIZATION
     import Foundation
 
-    /// A graph that stays in its file. Opening it takes a few milliseconds, even with ten million edges.
+    /// A compact, read-only graph that works directly on its bytes, in a file or in memory.
     ///
-    /// Save a graph once, for example when you build your app. Then open the file wherever you need the graph:
+    /// Pack a graph once, for example when you build your app, and open it wherever you need it. Opening a file takes a few
+    /// milliseconds, even with ten million edges:
     ///
     /// ```swift
-    /// try roads.save(to: url)  // a WeightedGraph<String, UInt>
+    /// try roads.packed().write(to: url)  // a WeightedGraph<String, UInt>
     ///
-    /// let map = try FileGraph<String, UInt>(contentsOf: url)
+    /// let map = try PackedGraph<String, UInt>(contentsOf: url)
     /// if let home = map.vertex(for: "Home"), let office = map.vertex(for: "Office") {
     ///     let route = map.shortestPath(from: home, to: office, weight: .value)
     ///     print(route?.vertices.map { map.key(of: $0) } ?? [])
     /// }
     /// ```
     ///
-    /// The system loads the parts of the file that an algorithm reads, and can drop them again when memory runs low. Copies and tasks
-    /// share them. A vertex is a position in the file, which is faster to work with than its key.
+    /// The bytes can come from anywhere, such as a download:
     ///
-    /// You cannot change the graph. Saving another graph to the same place is safe while this one is open, because
-    /// `save(to:)` replaces the file. Do not change the bytes of an open file in any other way.
+    /// ```swift
+    /// let (data, _) = try await URLSession.shared.data(from: server)
+    /// let map = try PackedGraph<String, UInt>(data)
+    /// ```
+    ///
+    /// The system loads the parts of a file that an algorithm reads, and can drop them again when memory runs low. Copies and tasks
+    /// share the bytes. A vertex is a position in the graph, which is faster to work with than its key.
+    ///
+    /// You cannot change the graph. Writing another graph to the same file is safe while this one is open, because ``write(to:)``
+    /// replaces the file. Do not change the bytes of an open file in any other way.
     ///
     /// Opening checks the size of every part, but not what is in it. A read that finds damage stops the program.
-    /// Call ``verify()`` first if you do not trust where the file came from.
-    public struct FileGraph<Key: Hashable & LosslessStringConvertible, Value: FileGraphValue>: Sendable {
-        @usableFromInline let storage: FileGraphStorage
+    /// Call ``verify()`` first if you do not trust where the bytes came from.
+    public struct PackedGraph<Key: Hashable & LosslessStringConvertible, Value: PackedGraphValue>: Sendable {
+        @usableFromInline let storage: PackedGraphStorage
 
-        /// Opens a graph that `save(to:)` wrote.
+        /// Creates a graph from the ``data`` of another one.
+        ///
+        /// The graph shares the bytes with `data` where it can. A slice can need a copy, because the bytes have to start at a multiple of
+        /// eight in memory. Some versions of Swift on Linux always copy. For a file, prefer ``init(contentsOf:)``.
+        ///
+        /// - Parameter data: The bytes.
+        /// - Throws: ``SerializationError`` if the data is not a packed graph, is incomplete, or has edge values of another type.
+        public init(_ data: Data) throws {
+            storage = try PackedGraphStorage(data as NSData, valueType: Value.packedType, valueWidth: PackedGraphStorage.width(of: Value.self))
+        }
+
+        /// Opens a file that ``write(to:)`` created, without reading all of it.
         ///
         /// - Parameter url: The location of the file.
-        /// - Throws: ``SerializationError`` if the file is not a saved graph, is incomplete, or has edge values of another type.
+        /// - Throws: ``SerializationError`` if the file is not a packed graph, is incomplete, or has edge values of another type.
         ///   An error from Foundation if the file cannot be read.
         public init(contentsOf url: URL) throws {
-            storage = try FileGraphStorage(contentsOf: url, valueType: Value.fileType, valueWidth: FileGraphStorage.width(of: Value.self))
+            storage = try PackedGraphStorage(contentsOf: url, valueType: Value.packedType, valueWidth: PackedGraphStorage.width(of: Value.self))
         }
+
+        /// The bytes of the graph. Store or send them, and create an equal graph from them with ``init(_:)``.
+        public var data: Data { storage.data as Data }
+
+        /// Writes the graph to a file for ``init(contentsOf:)``.
+        ///
+        /// The file replaces an existing one in a single step, so a failure leaves the old file as it was.
+        ///
+        /// - Parameter url: The location of the file.
+        /// - Throws: An error from Foundation if the file cannot be written.
+        public func write(to url: URL) throws { try storage.data.write(to: url, options: .atomic) }
     }
 
     // MARK: - Vertices and edges
 
-    extension FileGraph {
-        /// A vertex, identified by its position in the file.
+    extension PackedGraph {
+        /// A vertex, identified by its position in the graph.
         public struct Vertex: Hashable, Comparable, Sendable, CustomStringConvertible {
             @usableFromInline let index: UInt32
 
             @inlinable
             init(_ position: Int) { index = UInt32(truncatingIfNeeded: position) }
 
-            /// The position of the vertex in ``FileGraph/vertices()``, counted from zero.
+            /// The position of the vertex in ``PackedGraph/vertices()``, counted from zero.
             @inlinable public var position: Int { Int(index) }
 
             @inlinable
@@ -55,7 +85,7 @@
             public var description: String { "v\(index)" }
         }
 
-        /// An edge, identified by its position in the file.
+        /// An edge, identified by its position in the graph.
         public struct Edge: EdgeProtocol, Hashable, Sendable, CustomStringConvertible {
             /// The vertex the edge leaves.
             public let source: Vertex
@@ -70,7 +100,7 @@
                 index = UInt32(truncatingIfNeeded: position)
             }
 
-            /// The position of the edge in ``FileGraph/edges()``, counted from zero.
+            /// The position of the edge in ``PackedGraph/edges()``, counted from zero.
             @inlinable public var position: Int { Int(index) }
 
             @inlinable
@@ -82,7 +112,7 @@
             public var description: String { "\(source) → \(destination)" }
         }
 
-        /// The vertices, in the order of the graph that was saved.
+        /// The vertices, in the order of the graph that was packed.
         public struct Vertices: RandomAccessCollection, Sendable {
             public let endIndex: Int
             @inlinable public var startIndex: Int { 0 }
@@ -97,14 +127,14 @@
             }
         }
 
-        /// Edges that are next to each other in the file: all of them, or the ones that leave a vertex.
+        /// Edges that are next to each other in the bytes: all of them, or the ones that leave a vertex.
         public struct Edges: RandomAccessCollection, Sendable {
-            @usableFromInline let storage: FileGraphStorage
+            @usableFromInline let storage: PackedGraphStorage
             public let startIndex: Int
             public let endIndex: Int
 
             @inlinable
-            init(storage: FileGraphStorage, range: Range<Int>) {
+            init(storage: PackedGraphStorage, range: Range<Int>) {
                 self.storage = storage
                 startIndex = range.lowerBound
                 endIndex = range.upperBound
@@ -123,13 +153,13 @@
 
         /// The edges that enter a vertex.
         public struct IncomingEdges: RandomAccessCollection, Sendable {
-            @usableFromInline let storage: FileGraphStorage
+            @usableFromInline let storage: PackedGraphStorage
             @usableFromInline let vertex: Vertex
             public let startIndex: Int
             public let endIndex: Int
 
             @inlinable
-            init(storage: FileGraphStorage, vertex: Vertex, range: Range<Int>) {
+            init(storage: PackedGraphStorage, vertex: Vertex, range: Range<Int>) {
                 self.storage = storage
                 self.vertex = vertex
                 startIndex = range.lowerBound
@@ -147,7 +177,7 @@
 
     // MARK: - Keys and values
 
-    extension FileGraph {
+    extension PackedGraph {
         /// Returns the vertex with a key, or nil if there is none.
         ///
         /// - Complexity: O(log V) comparisons.
@@ -157,10 +187,10 @@
 
         /// Returns the key of a vertex.
         ///
-        /// - Precondition: The vertex belongs to this graph, and its key was saved as this type.
+        /// - Precondition: The vertex belongs to this graph, and its key was packed as this type.
         public func key(of vertex: Vertex) -> Key {
             precondition(vertex.position < storage.vertexCount, "The vertex is not in the graph")
-            guard let text = storage.key(at: vertex.position) else { preconditionFailure("The saved graph is damaged") }
+            guard let text = storage.key(at: vertex.position) else { preconditionFailure("The packed graph is damaged") }
             guard let key = Key(text) else { preconditionFailure("The key '\(text)' cannot be read as \(Key.self)") }
             return key
         }
@@ -171,13 +201,13 @@
         @inlinable
         public subscript(edge: Edge) -> Value {
             precondition(edge.position < storage.edgeCount, "The edge is not in the graph")
-            guard Value.self != Never.self, let value = Value(fileBits: storage.bits(at: edge.position)) else {
-                preconditionFailure("The file has no \(Value.self) for this edge")
+            guard Value.self != Never.self, let value = Value(packedBits: storage.bits(at: edge.position)) else {
+                preconditionFailure("The packed graph has no \(Value.self) for this edge")
             }
             return value
         }
 
-        /// Reads the whole file and checks that every part fits together.
+        /// Reads the whole graph and checks that every part fits together.
         ///
         /// A graph that passes can be used without surprises. A changed digit in a weight or a letter in a key can go unnoticed, because
         /// the result is another valid graph.
@@ -187,7 +217,7 @@
         public func verify() throws {
             try storage.verifyStructure()
             if Value.self != Never.self {
-                for edge in 0 ..< storage.edgeCount where Value(fileBits: storage.bits(at: edge)) == nil {
+                for edge in 0 ..< storage.edgeCount where Value(packedBits: storage.bits(at: edge)) == nil {
                     throw SerializationError.invalidFormat("the value of edge \(edge) is not a \(Value.self)")
                 }
             }
@@ -197,7 +227,7 @@
 
     // MARK: - Graph capabilities
 
-    extension FileGraph: BidirectionalGraph, VertexListGraph, EdgeListGraph, EdgeLookupGraph, EdgeValuedGraph {
+    extension PackedGraph: BidirectionalGraph, VertexListGraph, EdgeListGraph, EdgeLookupGraph, EdgeValuedGraph {
         public typealias VertexDescriptor = Vertex
         public typealias EdgeDescriptor = Edge
         public typealias OutgoingEdges = Edges
@@ -227,8 +257,8 @@
         public func destination(of edge: Edge) -> Vertex? { edge.destination }
     }
 
-    extension FileGraph: CustomStringConvertible {
-        /// The number of vertices and edges. The file can be too large to print.
-        public var description: String { "\(vertexCount) vertices and \(edgeCount) edges in a file" }
+    extension PackedGraph: CustomStringConvertible {
+        /// The number of vertices and edges. The graph can be too large to print.
+        public var description: String { "\(vertexCount) vertices and \(edgeCount) edges" }
     }
 #endif

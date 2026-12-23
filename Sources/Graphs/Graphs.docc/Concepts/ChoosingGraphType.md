@@ -11,7 +11,7 @@ Start with how your application identifies a vertex. Then check which operations
 | IDs with editable records and costs | `KeyedGraph` | Your stable key |
 | A mutable network with multiple independent properties | `AdjacencyList` | A descriptor from `addVertex()` |
 | A function that generates next states | `LazyIncidenceGraph` | The state passed to the function |
-| A large map or network that ships with your app | `FileGraph` | Its position in the file |
+| A large map or network that ships with your app or comes from a server | `PackedGraph` | Its position in the graph |
 | Rows of tiles or a rectangular board | `GridGraph` | An integer coordinate |
 | A dense relation with frequent endpoint lookups | `AdjacencyMatrix` | A descriptor from `addVertex()` |
 | Two known groups such as applicants and jobs | `BipartiteAdjacencyList` | A descriptor with a declared partition |
@@ -108,13 +108,15 @@ For repeated searches, `memoized()` caches each row on first use. Use `memoized(
 
 ## When the graph is large and does not change
 
-With the Serialization trait, `save(to:)` writes a graph to a file and ``FileGraph`` works with it right there. Build a road map once, ship the file with your app, and every launch opens it in a few milliseconds. JSON would have to be read in full first, and the whole graph would have to fit in memory.
+With the Serialization trait, `packed()` copies a graph into a ``PackedGraph``, which works directly on its bytes. Build a road map once, ship the file with your app, and every launch opens it in a few milliseconds. JSON would have to be read in full first, and the whole graph would have to fit in memory.
 
 @Snippet(path: "Graphs/Snippets/OpenMap")
 
-A vertex is a position in the file. Look one up with `vertex(for:)`, and get its key back with `key(of:)`. Algorithms work with the positions, so they are often faster than on the graph you saved. Edges have one value each: an integer, a floating-point number or an enum with an integer raw value. For an `AdjacencyList`, choose the key and the value with `save(to:key:value:)`. Pass `.none` as the value to save only the structure.
+A vertex is a position in the graph. Look one up with `vertex(for:)`, and get its key back with `key(of:)`. Algorithms work with the positions, so they are often faster than on the original graph. Edges have one value each: an integer, a floating-point number or an enum with an integer raw value. For an `AdjacencyList`, choose the key and the value with `packed(key:value:)`. Pass `.none` as the value to keep only the structure.
 
-You cannot edit the file in place. Change the original graph and save it again. A graph that is already open keeps its contents. If you download files instead of shipping them, call `verify()` before you use one, because a damaged file otherwise stops the program when an algorithm reaches the damage.
+The bytes do not have to be in a file. ``PackedGraph/data`` returns them, and `PackedGraph(data)` creates a graph from any `Data`, such as a download or an entry of a database. A packed graph in memory takes much less space than the original. For a file, use `PackedGraph(contentsOf:)`, because it loads only the parts that an algorithm reads.
+
+You cannot edit a packed graph. Change the original graph and pack it again. If you write it to the same file, a graph that is already open keeps its contents. When the bytes come from somewhere else, call `verify()` before you use them, because damage otherwise stops the program when an algorithm reaches it.
 
 ## Specialized representations
 

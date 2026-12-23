@@ -1,6 +1,14 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SERIALIZATION
     import Foundation
 
+    #if canImport(Glibc)
+        import Glibc
+    #elseif canImport(Musl)
+        import Musl
+    #elseif canImport(Android)
+        import Android
+    #endif
+
     // The format, version 1. Every number is little-endian, and every section starts at a multiple of eight bytes.
     //
     //   0    signature (8 bytes). It has a byte above 127 and both kinds of line ending, so a transfer as text damages it.
@@ -8,14 +16,14 @@
     //   16   vertex count V (UInt64, below 2^32)
     //   24   edge count E (UInt64, below 2^32)
     //   32   type of the edge values (8 ASCII bytes, padded with zeros)
-    //   40   offset and size in bytes of each section (2 x UInt64), in the order of `Section`
+    //   40   offset and size in bytes of each section (2 x UInt64), in the order of `PackedGraphSection`
     //
     // Readers find a section by its entry. Another section can follow the known ones without a new version.
     // Any other change needs a new version, and readers have to keep accepting the older ones.
 
-    /// The parts of a saved graph.
+    /// The parts of a packed graph.
     @usableFromInline
-    enum FileGraphSection: Int, CaseIterable {
+    enum PackedGraphSection: Int, CaseIterable {
         /// V + 1 numbers (UInt32). The edges that leave vertex `v` are at the positions `offsets[v] ..< offsets[v + 1]`.
         case outgoingOffsets
         /// For each edge, its source (UInt32).
@@ -36,15 +44,16 @@
         case keyOrder
     }
 
-    /// The bytes of a saved graph. They never change, so any number of tasks can read them.
+    /// The bytes of a packed graph. They never change, so any number of tasks can read them.
     @usableFromInline
-    final class FileGraphStorage: @unchecked Sendable {
+    final class PackedGraphStorage: @unchecked Sendable {
         static let signature: [UInt8] = [0x89, 0x53, 0x47, 0x46, 0x0D, 0x0A, 0x1A, 0x0A]
         static let version: UInt64 = 1
-        static let headerSize = 40 + FileGraphSection.allCases.count * 16
+        static let headerSize = 40 + PackedGraphSection.allCases.count * 16
 
         // An `NSData` keeps its bytes at one address for as long as it lives.
-        private let data: NSData
+        let data: NSData
+        /// The first byte, at a multiple of eight bytes.
         @usableFromInline let base: UnsafeRawPointer
         @usableFromInline let vertexCount: Int
         @usableFromInline let edgeCount: Int
@@ -60,39 +69,61 @@
         private let keys: Int
         private let keyOrder: Int
 
-        static func width<Value: FileGraphValue>(of _: Value.Type) -> Int {
-            Value.self == Never.self ? 0 : MemoryLayout<Value.FileBits>.size
+        static func width<Value: PackedGraphValue>(of _: Value.Type) -> Int {
+            Value.self == Never.self ? 0 : MemoryLayout<Value.PackedBits>.size
         }
 
-        init(contentsOf url: URL, valueType: String, valueWidth: Int) throws {
-            // Some systems cannot map an empty file.
-            let size = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber
-            guard size?.intValue != 0 else { throw SerializationError.invalidFormat("the file is not a saved graph") }
-            let data = try NSData(contentsOf: url, options: .alwaysMapped)
-            let base = data.bytes
+        convenience init(contentsOf url: URL, valueType: String, valueWidth: Int) throws {
+            try self.init(Self.map(url), valueType: valueType, valueWidth: valueWidth)
+        }
+
+        /// Maps a file into memory, so that the system loads only the parts that are read.
+        private static func map(_ url: URL) throws -> NSData {
+            #if os(Windows) || os(WASI)
+                return try NSData(contentsOf: url)
+            #else
+                // `NSData` has an option for this, but on Linux it ignores the option and reads the whole file.
+                let file = try FileHandle(forReadingFrom: url)
+                var status = stat()
+                guard fstat(file.fileDescriptor, &status) == 0 else { throw readError(at: url) }
+                let size = Int(status.st_size)
+                // An empty file cannot be mapped.
+                guard size > 0 else { return NSData() }
+                guard let bytes = mmap(nil, size, PROT_READ, MAP_PRIVATE, file.fileDescriptor, 0), bytes != MAP_FAILED else { throw readError(at: url) }
+                return NSData(bytesNoCopy: bytes, length: size) { bytes, size in _ = munmap(bytes, size) }
+            #endif
+        }
+
+        /// The error of the last system call.
+        private static func readError(at url: URL) -> NSError {
+            NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSFilePathErrorKey: url.path])
+        }
+
+        init(_ data: NSData, valueType: String, valueWidth: Int) throws {
+            let (data, base) = Self.aligned(data)
             let count = data.length
             guard count >= Self.signature.count, Self.signature.indices.allSatisfy({ base.load(fromByteOffset: $0, as: UInt8.self) == Self.signature[$0] })
-            else { throw SerializationError.invalidFormat("the file is not a saved graph") }
-            guard count >= Self.headerSize else { throw SerializationError.invalidFormat("the file is incomplete") }
+            else { throw SerializationError.invalidFormat("the data is not a packed graph") }
+            guard count >= Self.headerSize else { throw SerializationError.invalidFormat("the data is incomplete") }
 
             func number(at offset: Int) -> UInt64 { UInt64(littleEndian: base.load(fromByteOffset: offset, as: UInt64.self)) }
             guard number(at: 8) == Self.version else {
-                throw SerializationError.invalidFormat("the file has version \(number(at: 8)), and this version of the library reads \(Self.version)")
+                throw SerializationError.invalidFormat("the data has version \(number(at: 8)), and this version of the library reads \(Self.version)")
             }
             let name = (32 ..< 40).map { base.load(fromByteOffset: $0, as: UInt8.self) }.prefix { $0 != 0 }
-            let savedType = String(bytes: name, encoding: .ascii) ?? "unknown"
-            guard savedType == valueType else {
-                throw SerializationError.invalidFormat("the edges have values of type \(savedType), not \(valueType)")
+            let packedType = String(bytes: name, encoding: .ascii) ?? "unknown"
+            guard packedType == valueType else {
+                throw SerializationError.invalidFormat("the edges have values of type \(packedType), not \(valueType)")
             }
             guard number(at: 16) < 1 << 32, number(at: 24) < 1 << 32 else { throw SerializationError.invalidFormat("the graph is too large") }
             let vertexCount = Int(number(at: 16))
             let edgeCount = Int(number(at: 24))
 
-            func section(_ section: FileGraphSection, count elements: Int?, width: Int = 1) throws -> (offset: Int, size: Int) {
+            func section(_ section: PackedGraphSection, count elements: Int?, width: Int = 1) throws -> (offset: Int, size: Int) {
                 let entry = 40 + section.rawValue * 16
                 guard let offset = Int(exactly: number(at: entry)), let size = Int(exactly: number(at: entry + 8)),
                     offset.isMultiple(of: 8), offset <= count, size <= count - offset, elements.map({ $0 * width == size }) ?? true
-                else { throw SerializationError.invalidFormat("the file is incomplete or damaged") }
+                else { throw SerializationError.invalidFormat("the data is incomplete or damaged") }
                 return (offset, size)
             }
             outgoingOffsets = try section(.outgoingOffsets, count: vertexCount + 1, width: 4).offset
@@ -110,12 +141,31 @@
             self.vertexCount = vertexCount
             self.edgeCount = edgeCount
         }
+
+        /// Returns the bytes at an address where every number can be read. Only a slice of other data can need a copy.
+        ///
+        /// Reading unaligned numbers instead takes about twice as many processor instructions, in every algorithm.
+        private static func aligned(_ data: NSData) -> (data: NSData, base: UnsafeRawPointer) {
+            func align() -> (data: NSData, base: UnsafeRawPointer) {
+                let bytes = data.bytes
+                guard !Int(bitPattern: bytes).isMultiple(of: 8) else { return (data, bytes) }
+                let copy = UnsafeMutableRawPointer.allocate(byteCount: data.length, alignment: 8)
+                copy.copyMemory(from: bytes, byteCount: data.length)
+                return (NSData(bytesNoCopy: copy, length: data.length) { bytes, _ in bytes.deallocate() }, UnsafeRawPointer(copy))
+            }
+            #if canImport(ObjectiveC)
+                // Asking for `bytes` adds the data to the autorelease pool. A command-line tool can keep that until it ends.
+                return autoreleasepool(invoking: align)
+            #else
+                return align()
+            #endif
+        }
     }
 
     // MARK: - Reading
 
     // The size of every section was checked. What a section says about another one was not, so each read checks that.
-    extension FileGraphStorage {
+    extension PackedGraphStorage {
         @usableFromInline enum Endpoint { case sources, destinations }
         @usableFromInline enum Rows { case outgoingOffsets, incomingOffsets }
 
@@ -133,7 +183,7 @@
             let offsets = rows == .outgoingOffsets ? outgoingOffsets : incomingOffsets
             let start = number(at: offsets, vertex)
             let end = number(at: offsets, vertex + 1)
-            precondition(start <= end && end <= edgeCount, "The saved graph is damaged")
+            precondition(start <= end && end <= edgeCount, "The packed graph is damaged")
             return start ..< end
         }
 
@@ -141,14 +191,14 @@
         @inlinable
         func vertex(in endpoint: Endpoint, at edge: Int) -> Int {
             let vertex = number(at: endpoint == .sources ? sources : destinations, edge)
-            precondition(vertex < vertexCount, "The saved graph is damaged")
+            precondition(vertex < vertexCount, "The packed graph is damaged")
             return vertex
         }
 
         @inlinable
         func incomingEdge(at index: Int) -> Int {
             let edge = number(at: incomingEdges, index)
-            precondition(edge < edgeCount, "The saved graph is damaged")
+            precondition(edge < edgeCount, "The packed graph is damaged")
             return edge
         }
 
@@ -176,7 +226,7 @@
             while low < high {
                 let middle = low + (high - low) / 2
                 let vertex = number(at: keyOrder, middle)
-                guard vertex < vertexCount, let candidate = self.key(at: vertex) else { preconditionFailure("The saved graph is damaged") }
+                guard vertex < vertexCount, let candidate = self.key(at: vertex) else { preconditionFailure("The packed graph is damaged") }
                 if candidate == key { return vertex }
                 if candidate < key {
                     low = middle + 1
@@ -190,7 +240,7 @@
 
     // MARK: - Verification
 
-    extension FileGraphStorage {
+    extension PackedGraphStorage {
         func verifyStructure() throws {
             try verifyRows(at: outgoingOffsets) { vertex, edge in number(at: sources, edge) == vertex }
             // Each edge has to be in the row of its destination, so this also finds a destination that does not exist.

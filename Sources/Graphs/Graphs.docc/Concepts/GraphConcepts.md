@@ -358,7 +358,7 @@ Read across to see which information a query can get from a representation. **In
 | `InlineGraph` | Yes | Yes | Yes | No | Core |
 | `IncidenceSnapshot` | Yes | Yes | Yes | No | Core |
 | `KeyedGraph` | Yes | Yes | Yes | Yes | Core |
-| `FileGraph` | Yes | Yes | Yes | Yes | Serialization |
+| `PackedGraph` | Yes | Yes | Yes | Yes | Serialization |
 | `AdjacencyList` | Yes | Yes | Yes | Yes | Core |
 | `AdjacencyMatrix` | Yes | Yes | Yes | Yes | Core |
 | `GridGraph` | Yes | Yes | Yes | Yes | GridGraph |
@@ -417,7 +417,7 @@ Swift Graphs provides multiple implementations:
 - **`GridGraph`** - 2D spatial grids
 - **`BipartiteAdjacencyList`** - Two-colored graphs
 - **`LazyIncidenceGraph`** - Computed on-demand
-- **`FileGraph`** - Read-only, stays in its file
+- **`PackedGraph`** - Read-only and compact, works directly on a file or other data
 
 See <doc:ChoosingGraphType> for detailed comparison.
 

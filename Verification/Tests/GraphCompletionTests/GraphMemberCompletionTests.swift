@@ -194,6 +194,9 @@ struct GraphMemberCompletionTests {
             orderingOutgoingEdges(by: (KeyedEdge<Int>, KeyedEdge<Int>) -> Bool) → OrderedIncidences<WeightedGraph<Int, UInt>>
             outDegree(of: Int) → Int
             outgoingEdges(of: Int) → [KeyedEdge<Int>]
+            packed() throws → PackedGraph<Int, UInt>
+            packed(key: (Int) throws -> Hashable & LosslessStringConvertible, value: CostDefinition<WeightedGraph<Int, UInt>, PackedGraphValue>) throws → PackedGraph<Hashable & LosslessStringConvertible, PackedGraphValue>
+            packed(value: CostDefinition<WeightedGraph<Int, UInt>, PackedGraphValue>) throws → PackedGraph<Int, PackedGraphValue>
             paretoPaths(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ParetoRouteAlgorithm) → AlgorithmResults<ParetoRoute<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor, ParetoRouteAlgorithm.Costs>, ParetoRouteAlgorithm.Event>
             pathCount(from: Int, to: Int) → Numeric?
             pathCount(from: Int, to: Int, as: Numeric.Type) → Numeric?
@@ -225,9 +228,6 @@ struct GraphMemberCompletionTests {
             satisfiesOre(using: OrePropertyAlgorithm) → Bool
             satisfiesPlanarEdgeBound() → Bool
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
-            save(to: URL) throws → Void
-            save(to: URL, key: (Int) throws -> Hashable & LosslessStringConvertible, value: CostDefinition<WeightedGraph<Int, UInt>, FileGraphValue>) throws → Void
-            save(to: URL, value: CostDefinition<WeightedGraph<Int, UInt>, FileGraphValue>) throws → Void
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
             search(from: Int) → DepthFirstSearch<WeightedGraph<Int, UInt>>
             search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
