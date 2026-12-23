@@ -35,7 +35,13 @@ Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carr
 
 An inline graph is `Codable` when its vertices and edges are. Decoding restores isolated vertices, parallel edges and their order.
 
-For a small graph written by hand, use one row per vertex. A row without destinations declares a vertex even when no edge touches it.
+For a small graph written by hand, list the destinations of each vertex. An empty list keeps a vertex that no edge touches:
+
+```swift
+let modules: InlineGraph = ["App": ["UI", "Core"], "UI": ["Core"], "Mock": []]
+```
+
+You can also build the rows with conditions and loops:
 
 ```swift
 let stops = InlineGraph {
@@ -60,6 +66,12 @@ let trip = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 ```
 
 A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices.
+
+In a small graph written by hand, give the weight next to each destination:
+
+```swift
+let roads: WeightedGraph = ["SF": ["LA": 380, "Vegas": 570], "LA": ["Vegas": 270], "Island": [:]]
+```
 
 Use `.value` for the entire stored value. If your edges are already records with source and destination fields, `InlineGraph` with `.edge(\.minutes)` avoids copying them into a new representation.
 
