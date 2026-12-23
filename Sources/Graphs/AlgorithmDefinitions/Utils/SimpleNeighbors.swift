@@ -4,6 +4,7 @@ struct SimpleNeighbors<Vertex: Hashable> {
     @usableFromInline let vertices: [Vertex]
     /// The positions of the neighbors in `vertices`, in increasing order.
     @usableFromInline let rows: [[Int]]
+    @usableFromInline let hasLoop: [Bool]
 
     /// Interrupted work leaves out some neighbors.
     @inlinable
@@ -15,9 +16,14 @@ struct SimpleNeighbors<Vertex: Hashable> {
             vertices.append(vertex)
         }
         var rows = [[Int]](repeating: [], count: vertices.count)
+        var hasLoop = [Bool](repeating: false, count: vertices.count)
         for (number, vertex) in vertices.enumerated() {
             for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
-                guard let neighbor = graph.destination(of: edge).flatMap({ numbers[$0] }), neighbor != number else { continue }
+                guard let neighbor = graph.destination(of: edge).flatMap({ numbers[$0] }) else { continue }
+                guard neighbor != number else {
+                    hasLoop[number] = true
+                    continue
+                }
                 rows[number].append(neighbor)
                 rows[neighbor].append(number)
             }
@@ -34,5 +40,6 @@ struct SimpleNeighbors<Vertex: Hashable> {
         }
         self.vertices = vertices
         self.rows = rows
+        self.hasLoop = hasLoop
     }
 }

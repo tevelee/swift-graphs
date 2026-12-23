@@ -1312,6 +1312,29 @@ let coloring = graph.colorGraph(using: .welshPowell())
 - Want balance of speed/quality
 - Practical applications
 
+## Choosing without Conflicts
+
+Uses the **Optimization** trait.
+
+Connect everything that cannot go together, such as bookings that need the same hall. `maximumIndependentSet()` chooses as many vertices as possible without choosing two that are connected. Pass a value for each vertex to choose the most valuable selection instead:
+
+@Snippet(path: "Graphs/Snippets/AcceptBookings")
+
+Every edge touches a vertex that was not chosen, so `vertexCover` answers the opposite question: the fewest crossings that need a camera to watch every street.
+
+Finding the best set can take very long on some graphs. The search has a limit and returns the best set it has found, with `isOptimal` set to `false` if it could not prove that no better one exists. The same graph always gives the same set.
+
+| Graph | Result | Time in a release build on a Mac |
+| --- | --- | --- |
+| 10,000 bookings with 50,000 overlaps | Best set | 7 ms |
+| 100,000 vertices with 100,000 random edges | Best set | 32 ms |
+| 400 vertices with 4,000 random edges | Good set without proof | 0.6 s |
+
+**Use when:**
+- Accepting bookings, jobs or bids that exclude each other
+- Placing masts, labels or shops that must not be neighbors
+- Placing guards or cameras so that every edge is covered
+
 ## Matching without partitions
 
 Use the Optimization trait to form as many disjoint pairs as possible, even when three people can all pair with one another. Each directed edge allows a pair in either direction. A loop cannot pair a person with themselves. Parallel edges contribute a single choice. The result retains one original edge per pair.
@@ -2431,6 +2454,7 @@ writes made before cancellation remain in the map. Start a new query with an emp
 | Minimum cost flow | Successive Shortest Paths |
 | Global minimum cut | Stoer-Wagner |
 | Graph coloring | Greedy (fast), DSatur (quality) |
+| Most vertices without conflicts, fewest vertices that touch every edge | `maximumIndependentSet()` |
 | Maximum matching with possible odd cycles | Edmonds’ blossom |
 | Bipartite matching | Hopcroft-Karp |
 | Assignment at the lowest cost | Hungarian |

@@ -175,6 +175,8 @@ struct GraphMemberCompletionTests {
             maximumFlow(from: Hashable, to: Hashable, using: MaxFlowAlgorithm) → MaxFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaxFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
+            maximumIndependentSet() → IndependentSet<Int, Int>
+            maximumIndependentSet(value: (Int) throws -> AdditiveArithmetic & Comparable) rethrows → IndependentSet<Int, AdditiveArithmetic & Comparable>
             maximumMatching() → GeneralMatchingResult<Int, KeyedEdge<Int>>
             maximumMatching(storingPartnersIn: &MutablePropertyMap, using: GeneralMatchingAlgorithm) → Int
             maximumMatching(using: GeneralMatchingAlgorithm) → GeneralMatchingResult<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>

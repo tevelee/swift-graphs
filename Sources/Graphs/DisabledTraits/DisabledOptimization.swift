@@ -17,6 +17,10 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_disfavoredOverload
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        public func maximumIndependentSet() -> IndependentSet<VertexDescriptor, Int> { disabledTrait() }
+        public func maximumIndependentSet<Value: AdditiveArithmetic & Comparable>(
+            value: (VertexDescriptor) throws -> Value
+        ) rethrows -> IndependentSet<VertexDescriptor, Value> { disabledTrait() }
     }
 
     extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
