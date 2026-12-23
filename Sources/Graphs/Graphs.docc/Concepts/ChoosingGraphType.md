@@ -119,7 +119,7 @@ Run `swift run ParallelFlights` to compare two flights with one direct route. An
 
 The default list caches incoming and outgoing edges and stores typed properties. Use <doc:PropertiesAndPropertyMaps> to attach data. The configurable ``StorageBackedAdjacencyList`` lets you change the storage while retaining the same graph operations. See <doc:ChoosingStorageBackend>.
 
-The list, inline and keyed representations take O(V + E) storage. For a dense graph, ``AdjacencyMatrix`` takes O(V²) space and provides expected constant-time edge lookup. Adding a second edge for the same ordered pair returns the original descriptor. Converting a list to a matrix can therefore collapse parallel edges. Build a dictionary from old vertex descriptors to new ones, then add edges through that dictionary and explicitly transfer any properties.
+The list, inline and keyed representations take O(V + E) storage. For a dense graph, ``AdjacencyMatrix`` takes O(V²) space and provides expected constant-time edge lookup. In the other three, `edge(from:to:)` and `edges(from:to:)` scan the edges at an endpoint. Adding a second edge for the same ordered pair returns the original descriptor. Converting a list to a matrix can therefore collapse parallel edges. Build a dictionary from old vertex descriptors to new ones, then add edges through that dictionary and explicitly transfer any properties.
 
 ## When the graph is a rule
 

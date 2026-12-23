@@ -24,6 +24,13 @@ extension EdgeLookupGraph where Self: IncidenceGraph, VertexDescriptor: Equatabl
         return nil
     }
 
+    /// Returns every edge from source to destination, in the order of the outgoing row.
+    /// - Complexity: One outgoing row lookup and one destination check per edge in that row.
+    @inlinable
+    public func edges(from source: VertexDescriptor, to destination: VertexDescriptor) -> [EdgeDescriptor] {
+        outgoingEdges(of: source).filter { self.destination(of: $0) == destination }
+    }
+
     // Only library views can inherit the cancellation policy. Keep the
     // default scan for client graphs free of a runtime conformance check.
     @inlinable

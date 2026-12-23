@@ -184,6 +184,10 @@ extension StorageBackedAdjacencyList: EdgeListGraph {
     }
 }
 extension StorageBackedAdjacencyList: AdjacencyGraph {}
+
+/// Looks up an edge by scanning the edges that leave its source.
+extension StorageBackedAdjacencyList: EdgeLookupGraph {}
+
 extension StorageBackedAdjacencyList: MutableGraph {
     @discardableResult
     @inlinable
