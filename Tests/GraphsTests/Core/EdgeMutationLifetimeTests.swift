@@ -243,6 +243,56 @@ struct EdgeMutationLifetimeTests {
         #expect(store.inDegree(of: neighbor) == 0)
     }
 
+    @Test(arguments: [2, 8, 64, 600], [0, 40, 1_500])
+    func removingAVertexMatchesRemovingItsEdgesOneAtATime(incident: Int, others: Int) {
+        func check<Store: EdgeStorage>(_ empty: Store) where Store.Vertex == Int {
+            var store = empty
+            var properties = DictionaryPropertyMap<Store.Edge, EdgePropertyValues>(defaultValue: .init())
+            // Spread the incident edges over the whole table. Vertex 0 has edges in both
+            // directions, loops and parallel edges.
+            let total = incident + others
+            for i in 0 ..< total {
+                let edge =
+                    if i * incident / total != (i + 1) * incident / total {
+                        i.isMultiple(of: 7)
+                            ? store.addEdge(from: 0, to: 0)
+                            : i.isMultiple(of: 2) ? store.addEdge(from: 0, to: 1 + i % 5) : store.addEdge(from: 1 + i % 50, to: 0)
+                    } else {
+                        store.addEdge(from: 1 + i % 13, to: 1 + i % 17)
+                    }
+                properties[edge].label = "\(i)"
+            }
+            let original = store
+            var expected = store
+            var expectedProperties = properties
+            for edge in store.edges() {
+                guard let (source, destination) = store.endpoints(of: edge), source == 0 || destination == 0 else { continue }
+                expected.remove(edge: edge)
+                expectedProperties.removeValue(forKey: edge, defaultValue: .init())
+            }
+
+            store.removeIncidentEdges(of: 0, properties: &properties)
+            #expect(store.edgeCount == others)
+            #expect(store.edges().elementsEqual(expected.edges()))
+            for vertex in 0 ... 50 {
+                #expect(store.outgoingEdges(of: vertex).elementsEqual(expected.outgoingEdges(of: vertex)))
+                #expect(store.incomingEdges(of: vertex).elementsEqual(expected.incomingEdges(of: vertex)))
+            }
+            for edge in original.edges() { #expect(properties[edge].label == expectedProperties[edge].label) }
+            #expect(original.edgeCount == total)
+            #expect(original.outDegree(of: 0) + original.inDegree(of: 0) >= incident)
+
+            // The table keeps accepting edges and removals after a rebuild.
+            let added = store.addEdge(from: 0, to: 1)
+            #expect(!original.edges().contains(added))
+            #expect(store.outgoingEdges(of: 0).elementsEqual([added]))
+            store.remove(edge: added)
+            #expect(store.edges().elementsEqual(expected.edges()))
+        }
+        check(OrderedEdgeStorage<Int>())
+        check(OrderedEdgeStorage<Int>().indexed())
+    }
+
     @Test func matrixRemovalClearsOnlyRetiredPropertiesAndPreservesCopies() throws {
         var graph = AdjacencyMatrix()
         let a = graph.addVertex { $0.label = "a" }
