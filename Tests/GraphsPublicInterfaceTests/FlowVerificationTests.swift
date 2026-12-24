@@ -40,6 +40,39 @@ import Testing
             #expect(throws: VerificationError.invalidFlow) { try check(3, 2, [a]) }
         }
 
+        @Test func terminalsMustBeListed() throws {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+            let flow = graph.maximumFlow(from: 0, to: 2, capacity: .uniform(3))
+            #expect(throws: VerificationError.invalidTerminals) {
+                try flow.verify(in: graph, from: 9, to: 2, capacity: .uniform(3))
+            }
+            #expect(throws: VerificationError.invalidTerminals) {
+                try flow.verify(in: graph, from: 0, to: 9, capacity: .uniform(3))
+            }
+        }
+
+        /// No edge with capacity crosses these cuts. Only the sides themselves show that a zero flow is not proven maximum.
+        @Test func cutMustSeparateTheTerminals() throws {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+            let a = graph.edges()[0]
+            let b = graph.edges()[1]
+            func check(_ sourceSide: Set<Int>, _ sinkSide: Set<Int>, cut: [SimpleEdge<Int>], second: Int) throws {
+                let flow = MaxFlowResult(
+                    flowValue: 0,
+                    edgeFlows: [a: 0, b: 0],
+                    residualCapacities: [a: 3, b: second],
+                    minCutEdges: cut,
+                    sourceSideVertices: sourceSide,
+                    sinkSideVertices: sinkSide
+                )
+                try flow.verify(in: graph, from: 0, to: 2, capacity: .edge { $0 == a ? 3 : second })
+            }
+            try check([0, 1], [2], cut: [b], second: 0)
+            #expect(throws: VerificationError.invalidCut) { try check([], [0, 1, 2], cut: [], second: 3) }
+            #expect(throws: VerificationError.invalidCut) { try check([0, 1, 2], [], cut: [], second: 3) }
+            #expect(throws: VerificationError.invalidCut) { try check([0, 1], [0, 2], cut: [b], second: 0) }
+        }
+
         @Test func zeroCapacityEdgesStillCrossTheCut() throws {
             let graph = InlineGraph(edges: [(0, 1), (1, 0), (1, 2)])
             let flow = graph.maximumFlow(from: 0, to: 2, using: .dinic(capacity: .uniform(0)))

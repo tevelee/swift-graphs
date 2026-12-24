@@ -193,14 +193,27 @@ extension ComplementGraphView: IncidenceGraph {
             self.source = source
         }
 
+        /// Only a listed vertex has missing edges. A collection can be checked and then read again.
+        /// Any other listing is read once, so the vertices ahead of the source wait in the iterator.
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(graph: graph, source: source, it: graph.base.vertices().makeIterator())
+            let vertices = graph.base.vertices()
+            var destinations = vertices.makeIterator()
+            if Base.Vertices.self is any Collection.Type {
+                return Iterator(graph: graph, source: source, it: vertices.contains(source) ? destinations : nil)
+            }
+            var earlier: [VertexDescriptor] = []
+            while let vertex = destinations.next() {
+                if vertex == source { return Iterator(graph: graph, source: source, earlier: earlier[...], it: destinations) }
+                earlier.append(vertex)
+            }
+            return Iterator(graph: graph, source: source, it: nil)
         }
 
         public struct Iterator: IteratorProtocol {
             @usableFromInline let graph: ComplementGraphView
             @usableFromInline let source: VertexDescriptor
+            @usableFromInline var earlier: ArraySlice<VertexDescriptor>
             @usableFromInline var it: Base.Vertices.Iterator?
 
             @inlinable
@@ -209,20 +222,35 @@ extension ComplementGraphView: IncidenceGraph {
             }
 
             @inlinable
-            init(graph: ComplementGraphView, source: VertexDescriptor, it: Base.Vertices.Iterator) {
+            init(
+                graph: ComplementGraphView,
+                source: VertexDescriptor,
+                earlier: ArraySlice<VertexDescriptor> = [],
+                it: Base.Vertices.Iterator?
+            ) {
                 self.graph = graph
                 self.source = source
+                self.earlier = earlier
                 self.it = it
             }
 
             @inlinable
             @inline(__always)
             public mutating func next() -> EdgeDescriptor? {
-                graph.nextEdge(from: source, in: &it)
+                while !graph.cancellation.hasRunOut, let destination = earlier.popFirst() {
+                    if let edge = graph.missingEdge(from: source, to: destination) { return edge }
+                }
+                // An interrupted row must not resume with the vertices it still holds.
+                earlier = []
+                return graph.nextEdge(from: source, in: &it)
             }
         }
     }
 
+    /// Returns the missing edges from a vertex to the other vertices, in vertex order.
+    ///
+    /// A vertex outside the graph has none. Each iterator requests one vertex sequence. If that is
+    /// not a collection, the iterator first reads it up to the vertex, using up to O(V) extra space.
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges { .init(graph: self, source: vertex) }
 

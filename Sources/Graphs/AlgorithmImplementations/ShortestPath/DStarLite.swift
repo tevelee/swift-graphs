@@ -2,6 +2,7 @@
     extension IncrementalPathAlgorithm {
         /// D* Lite estimates cost from the moving start to each vertex. Supply a nonnegative,
         /// consistent lower bound, zero at identity, valid after all cost changes.
+        @inlinable
         public static func dStarLite<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
         where Self == DStarLite<G, W> {
             .init(weight: weight, heuristic: heuristic)
@@ -9,6 +10,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload)? = nil) -> Self
         where Self == DStarLite<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value), heuristic: heuristic)
@@ -20,8 +22,8 @@
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        let weight: CostDefinition<G, W>
-        let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
+        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
 
         /// Configures the original costs of traversable edges.
         public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
@@ -30,6 +32,7 @@
         }
 
         /// Shares previously computed suffixes between starts and repairs only inconsistent labels.
+        @inlinable
         public func planner(
             from start: G.VertexDescriptor,
             to goal: G.VertexDescriptor,
@@ -52,46 +55,73 @@
         /// Edge in the original graph.
         public typealias Edge = G.EdgeDescriptor
 
-        private struct Rank: Comparable {
-            let cost: W.Distance
-            let hops: Int
+        @usableFromInline
+        struct Rank: Comparable {
+            @usableFromInline let cost: W.Distance
+            @usableFromInline let hops: Int
+
+            @inlinable
+            init(cost: W.Distance, hops: Int) {
+                self.cost = cost
+                self.hops = hops
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool {
                 lhs.cost == rhs.cost ? lhs.hops < rhs.hops : lhs.cost < rhs.cost
             }
         }
 
         // The best edge can change while the cost and hop count stay equal.
-        private struct Offer {
-            let rank: Rank
-            let successor: Edge?
+        @usableFromInline
+        struct Offer {
+            @usableFromInline let rank: Rank
+            @usableFromInline let successor: Edge?
+
+            @inlinable
+            init(rank: Rank, successor: Edge?) {
+                self.rank = rank
+                self.successor = successor
+            }
         }
 
-        private var start: Vertex
-        private let goal: Vertex
-        private let graph: G
+        @usableFromInline var start: Vertex
+        @usableFromInline let goal: Vertex
+        @usableFromInline let graph: G
         // Repairs revisit both directions, and a switch to forward search can
         // occur after reverse repair has already consumed an outgoing row.
-        private let retainedRows: MemoizedGraph<G>?
-        private let cancellation = GraphCancellation(G.self)
-        private let weight: CostDefinition<G, W>
-        private let observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?
-        private var overrides: [Edge: Cost<W.Distance>] = [:]
-        private var changed: Set<Vertex> = []
-        private var distances: [Vertex: Rank] = [:]
-        private var lookahead: [Vertex: Offer] = [:]
-        private var precision = ReverseSumPrecision()
-        private let checksPrecision: Bool
-        private typealias ForwardRoute = (path: Path<Vertex, Edge>, cost: W.Distance)
+        @usableFromInline let retainedRows: MemoizedGraph<G>?
+        @usableFromInline let cancellation = GraphCancellation(G.self)
+        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?
+        @usableFromInline var overrides: [Edge: Cost<W.Distance>] = [:]
+        @usableFromInline var changed: Set<Vertex> = []
+        @usableFromInline var distances: [Vertex: Rank] = [:]
+        @usableFromInline var lookahead: [Vertex: Offer] = [:]
+        @usableFromInline var precision = ReverseSumPrecision()
+        @usableFromInline let checksPrecision: Bool
+        @usableFromInline
+        typealias ForwardRoute = (path: Path<Vertex, Edge>, cost: W.Distance)
         // A completed search can have no route. Cancellation leaves no entry.
-        private var forwardResult: (source: Vertex, route: ForwardRoute?)?
-        private struct Key: Comparable {
-            let estimate: Cost<W.Distance>
-            let rank: Rank
+        @usableFromInline var forwardResult: (source: Vertex, route: ForwardRoute?)?
+        @usableFromInline
+        struct Key: Comparable {
+            @usableFromInline let estimate: Cost<W.Distance>
+            @usableFromInline let rank: Rank
+
+            @inlinable
+            init(estimate: Cost<W.Distance>, rank: Rank) {
+                self.estimate = estimate
+                self.rank = rank
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.estimate == rhs.estimate ? lhs.rank < rhs.rank : lhs.estimate < rhs.estimate }
         }
-        private let heuristic: ((Vertex, Vertex) -> W.Distance)?
-        private var queue = HeapFrontier<Vertex, Key>()
+        @usableFromInline let heuristic: ((Vertex, Vertex) -> W.Distance)?
+        @usableFromInline var queue = HeapFrontier<Vertex, Key>()
 
+        @inlinable
         init(
             start: Vertex,
             goal: Vertex,
@@ -109,14 +139,21 @@
             self.start = start
             self.goal = goal
             self.graph = graph
-            retainedRows = G.self is any RepeatableIncidenceRows.Type ? nil : graph.memoized()
+            retainedRows = Self.rowsToRetain(from: graph)
             self.weight = weight
             self.observation = observation
             changed.insert(goal)
         }
 
+        // Not inlinable: the check on an internal protocol cannot appear in inlinable code.
+        @usableFromInline
+        static func rowsToRetain(from graph: G) -> MemoizedGraph<G>? {
+            G.self is any RepeatableIncidenceRows.Type ? nil : graph.memoized()
+        }
+
         /// Changes the origin without discarding already repaired distances.
         /// With a heuristic, recomputes priorities for the remaining frontier.
+        @inlinable
         public func moveStart(to vertex: Vertex) {
             guard start != vertex else { return }
             start = vertex
@@ -132,18 +169,21 @@
         }
 
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
+        @inlinable
         public func setCost(_ cost: W?, for edge: Edge) {
             overrides[edge] = cost.map { .finite($0.distance) } ?? .infinite
             invalidateRoutes(using: edge)
         }
 
         /// Discards an override and returns to the original edge cost.
+        @inlinable
         public func restoreCost(for edge: Edge) {
             overrides[edge] = nil
             invalidateRoutes(using: edge)
         }
 
-        private func invalidateRoutes(using edge: Edge) {
+        @inlinable
+        func invalidateRoutes(using edge: Edge) {
             if !cancellation.hasRunOut, let source = graph.source(of: edge) {
                 changed.insert(source)
             } else if cancellation.hasRunOut {
@@ -153,15 +193,18 @@
         }
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
+        @inlinable
         public func distance() -> W.Distance? { repairedRank()?.cost }
 
-        private func repairedRank() -> Rank? {
+        @inlinable
+        func repairedRank() -> Rank? {
             guard !cancellation.hasRunOut else { return nil }
             if let retainedRows { return repairedRank(in: retainedRows) }
             return repairedRank(in: graph)
         }
 
-        private func repairedRank<Input: BidirectionalGraph>(in rows: Input) -> Rank?
+        @inlinable
+        func repairedRank<Input: BidirectionalGraph>(in rows: Input) -> Rank?
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             if !precision.requiresForward { repair(in: rows) }
             guard !cancellation.hasRunOut else { return nil }
@@ -174,6 +217,7 @@
         }
 
         /// Repairs affected costs and follows the best successor at each step.
+        @inlinable
         public func path() -> Path<Vertex, Edge>? {
             guard let rank = repairedRank() else { return nil }
             if precision.requiresForward { return forwardResult?.route?.path }
@@ -193,7 +237,8 @@
 
         // Floating-point addition can round differently when edges are summed from
         // the goal. Accumulate in travel order, including for overridden costs.
-        private func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> ForwardRoute? {
+        @inlinable
+        func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> ForwardRoute? {
             if changed.isEmpty, let cached = forwardResult {
                 let matches = cached.source == start
                 guard !cancellation.hasRunOut else { return nil }
@@ -220,7 +265,8 @@
             return nil
         }
 
-        private func key(_ vertex: Vertex, offer: Rank?) -> Key? {
+        @inlinable
+        func key(_ vertex: Vertex, offer: Rank?) -> Key? {
             guard let rank = inconsistentRank(distances[vertex], offer) else { return nil }
             let estimate: W.Distance
             if let heuristic {
@@ -234,13 +280,15 @@
             return Key(estimate: Cost.finite(rank.cost).addingNonnegative(estimate), rank: rank)
         }
 
-        private func inconsistentRank(_ old: Rank?, _ offer: Rank?) -> Rank? {
+        @inlinable
+        func inconsistentRank(_ old: Rank?, _ offer: Rank?) -> Rank? {
             guard old != offer else { return nil }
             if let old, let offer { return min(old, offer) }
             return old ?? offer
         }
 
-        private func update(_ vertex: Vertex, in rows: some IncidenceGraph<Vertex, Edge>) {
+        @inlinable
+        func update(_ vertex: Vertex, in rows: some IncidenceGraph<Vertex, Edge>) {
             guard !cancellation.hasRunOut else { return }
             let offer: Offer?
             if vertex == goal {
@@ -269,11 +317,13 @@
             enqueueIfInconsistent(vertex, offer: offer?.rank)
         }
 
-        private func enqueueIfInconsistent(_ vertex: Vertex, offer: Rank?) {
+        @inlinable
+        func enqueueIfInconsistent(_ vertex: Vertex, offer: Rank?) {
             if let priority = key(vertex, offer: offer) { queue.insert(vertex, at: priority) }
         }
 
-        private func repair<Input: BidirectionalGraph>(in rows: Input)
+        @inlinable
+        func repair<Input: BidirectionalGraph>(in rows: Input)
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             for vertex in changed {
                 update(vertex, in: rows)
@@ -323,7 +373,8 @@
         }
 
         // Keep the selected endpoint and edge overrides for the next query.
-        private func resetRepair() {
+        @inlinable
+        func resetRepair() {
             distances.removeAll()
             lookahead.removeAll()
             queue = .init()

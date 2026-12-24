@@ -22,6 +22,10 @@ struct StructureVerificationTests {
         #expect(throws: VerificationError.invalidCycle) { try dag.verifyOddCycle([0, 1, 0]) }
         #expect(throws: VerificationError.invalidCycle) { try dag.verifyOddCycle([0, 1, 3]) }
         try cycle.verify(in: InlineGraph(edges: [(0, 1), (1, 2), (2, 0)]))
+        // Every link exists, but only against the direction of the listed cycle.
+        #expect(throws: VerificationError.invalidCycle) { try cycle.verify(in: InlineGraph(edges: [(1, 0), (2, 1), (0, 2)])) }
+        // The last vertex does not lead back to the first.
+        #expect(throws: VerificationError.invalidCycle) { try InlineGraph(edges: [(0, 1), (1, 2)]).verifyOddCycle([0, 1, 2]) }
         let loop = InlineGraph(edges: [(0, 0)])
         try loop.verifyOddCycle([0])
         try TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0]).verify(in: loop)

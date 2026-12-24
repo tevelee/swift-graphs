@@ -86,7 +86,7 @@
             }
         }
 
-        @usableFromInline
+        @inlinable
         func neighborSets(_ vertices: OrderedSet<Vertex>, reciprocal: Bool, cancellation: GraphCancellation) -> [Set<Int>]? {
             // Build both relations from the same single pass over outgoing incidences.
             var neighbors = Array(repeating: Set<Int>(), count: vertices.count)
@@ -193,7 +193,7 @@
             }
         }
 
-        @usableFromInline
+        @inlinable
         static func choosePivot(from choices: Set<Int>, in candidates: Set<Int>, neighbors: [Set<Int>], cancellation: GraphCancellation) -> Int? {
             // Ties go to the earliest vertex in list order, independently of set iteration order.
             var best: (vertex: Int, degree: Int)?
