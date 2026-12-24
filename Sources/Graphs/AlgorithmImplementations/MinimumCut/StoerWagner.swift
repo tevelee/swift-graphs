@@ -130,27 +130,56 @@
         }
 
         /// Internal representation of the contracted graph for vertex merging without mutating the input.
+        ///
+        /// Super-vertices are positions in the graph's vertex list, so no phase hashes a vertex.
         @usableFromInline
         struct ContractedGraph {
-            /// The super-vertices still active in the contracted graph.
+            @usableFromInline typealias Link = (neighbor: Int, weight: Weight)
+
+            /// The super-vertices still active in the contracted graph, in vertex-list order.
             @usableFromInline
-            var activeVertices: Set<Vertex>
-            /// Combined edge weights between super-vertices: adjacency[u][v] = total weight.
+            var activeVertices: [Int]
+            /// Combined edge weights between super-vertices. A row holds each neighbor once.
             @usableFromInline
-            var adjacency: [Vertex: [Vertex: Weight]]
+            var adjacency: [[Link]]
             /// Original vertices contained in each super-vertex.
             @usableFromInline
-            var members: [Vertex: Set<Vertex>]
-            /// Each vertex's position in the graph's vertex list, which breaks ties instead of set order.
+            var members: [[Int]]
+            /// Where each neighbor sits in the row being edited, or -1. Every edit leaves it cleared.
             @usableFromInline
-            let rank: [Vertex: Int]
+            var positions: [Int]
 
+            /// Starts without edges. A vertex that the list repeats is active only at its first position.
             @usableFromInline
-            init(activeVertices: Set<Vertex>, adjacency: [Vertex: [Vertex: Weight]], members: [Vertex: Set<Vertex>], rank: [Vertex: Int]) {
+            init(activeVertices: [Int], count: Int) {
                 self.activeVertices = activeVertices
-                self.adjacency = adjacency
-                self.members = members
-                self.rank = rank
+                adjacency = Array(repeating: [], count: count)
+                members = (0 ..< count).map { [$0] }
+                positions = Array(repeating: -1, count: count)
+            }
+
+            /// Opens a row for constant-time lookups. Balance with ``endEditing(_:)``.
+            @inlinable
+            mutating func beginEditing(_ vertex: Int) {
+                for (position, link) in adjacency[vertex].enumerated() { positions[link.neighbor] = position }
+            }
+
+            @inlinable
+            mutating func endEditing(_ vertex: Int) {
+                for link in adjacency[vertex] { positions[link.neighbor] = -1 }
+            }
+
+            /// Adds weight to a link in the row opened with ``beginEditing(_:)``.
+            @inlinable
+            mutating func add(_ weight: Weight, to neighbor: Int, from vertex: Int) {
+                let position = positions[neighbor]
+                if position == -1 {
+                    positions[neighbor] = adjacency[vertex].count
+                    adjacency[vertex].append((neighbor, .zero + weight))
+                } else {
+                    let current = adjacency[vertex][position].weight
+                    adjacency[vertex][position].weight = current + weight
+                }
             }
         }
 
@@ -176,7 +205,7 @@
             guard var contracted = buildContractedGraph(from: graph, vertices: allVertices, incidences: &incidences) else { return nil }
 
             var bestCutWeight: Weight?
-            var bestPartition: Set<Vertex>?
+            var bestPartition: [Int]?
 
             var phase = 0
             while contracted.activeVertices.count > 1 {
@@ -205,7 +234,7 @@
 
                 // Merge t into s
                 mergeVertices(s: s, t: t, in: &contracted)
-                observation?.receive(.verticesMerged(.init(retained: s, removed: t)))
+                observation?.receive(.verticesMerged(.init(retained: allVertices[s], removed: allVertices[t])))
 
                 phase += 1
             }
@@ -213,7 +242,7 @@
             guard !cancellation.hasRunOut, let partition = bestPartition else { return nil }
 
             // Build the two partitions from original vertices
-            let partitionB = partition
+            let partitionB = Set(partition.map { allVertices[$0] })
             let partitionA = Set(allVertices).subtracting(partitionB)
 
             func crossesCut(_ edge: Edge) -> Bool {
@@ -260,62 +289,56 @@
         @inlinable
         func buildContractedGraph(from graph: Graph, vertices: [Vertex], incidences: inout [Edge]?) -> ContractedGraph? {
             let cancellation = GraphCancellation(Graph.self)
-            var adjacency: [Vertex: [Vertex: Weight]] = [:]
-            var members: [Vertex: Set<Vertex>] = [:]
-            let activeVertices = Set(vertices)
-
-            for vertex in vertices {
-                adjacency[vertex] = [:]
-                members[vertex] = [vertex]
-            }
+            let rank = Dictionary(vertices.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            var activeVertices: [Int] = []
+            activeVertices.reserveCapacity(rank.count)
+            for (index, vertex) in vertices.enumerated() where rank[vertex] == index { activeVertices.append(index) }
+            var contracted = ContractedGraph(activeVertices: activeVertices, count: vertices.count)
 
             // Build symmetric adjacency from outgoing edges
             for vertex in vertices {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !cancellation.hasRunOut, let source = rank[vertex] else { return nil }
+                contracted.beginEditing(source)
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
                     guard let destination = graph.destination(of: edge) else { continue }
                     guard !cancellation.hasRunOut else { return nil }
-                    guard activeVertices.contains(destination) else { continue }
-                    guard vertex != destination else { continue }
+                    guard let neighbor = rank[destination], neighbor != source else { continue }
                     incidences?.append(edge)
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    let current = adjacency[vertex]?[destination] ?? Weight.zero
-                    adjacency[vertex, default: [:]][destination] = current + weight
+                    contracted.add(edgeWeight.costToExplore(edge, graph), to: neighbor, from: source)
                 }
+                contracted.endEditing(source)
             }
-
-            let rank = Dictionary(vertices.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-            return ContractedGraph(activeVertices: activeVertices, adjacency: adjacency, members: members, rank: rank)
+            return contracted
         }
 
         /// Performs one minimum cut phase: maximum adjacency ordering.
         ///
-        /// Returns the last two vertices (s, t) in the ordering and the cut-of-the-phase weight.
+        /// Returns the positions of the last two vertices (s, t) in the ordering and the cut-of-the-phase weight.
         @inlinable
         func minimumCutPhase(
             vertices: [Vertex],
             contracted: ContractedGraph,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
-        ) -> (s: Vertex, t: Vertex, cutWeight: Weight)? {
+        ) -> (s: Int, t: Int, cutWeight: Weight)? {
             // The first listed vertex always starts the phase. Only the last
             // vertex is removed by contraction, so the first stays active.
-            let current = vertices[0]
-            observation?.receive(.vertexAdded(.init(vertex: current, weight: .zero)))
+            let current = 0
+            observation?.receive(.vertexAdded(.init(vertex: vertices[current], weight: .zero)))
             guard !cancellation.hasRunOut else { return nil }
 
-            // Keep the remaining candidates contiguous. Their original ranks
-            // break ties without hashing vertex descriptors in the inner scan.
-            var candidates: [(rank: Int, weight: Weight)] = []
+            // Keep the remaining candidates contiguous. Their positions in the
+            // vertex list break ties.
+            var candidates: [(vertex: Int, weight: Weight)] = []
             candidates.reserveCapacity(contracted.activeVertices.count - 1)
-            var position = [Int?](repeating: nil, count: vertices.count)
-            let initial = contracted.adjacency[current]
+            var position = Array(repeating: -1, count: vertices.count)
             for vertex in contracted.activeVertices where vertex != current {
-                guard !cancellation.hasRunOut else { return nil }
-                guard let rank = contracted.rank[vertex], !cancellation.hasRunOut else { return nil }
-                position[rank] = candidates.count
-                candidates.append((rank, initial?[vertex] ?? .zero))
+                position[vertex] = candidates.count
+                candidates.append((vertex, .zero))
+            }
+            for (neighbor, weight) in contracted.adjacency[current] where position[neighbor] != -1 {
+                candidates[position[neighbor]].weight = weight
             }
 
             var s = current
@@ -326,28 +349,24 @@
                 var best = 0
                 for i in 1 ..< candidates.count {
                     let weight = candidates[i].weight
-                    if weight > candidates[best].weight || (weight == candidates[best].weight && candidates[i].rank < candidates[best].rank) {
+                    if weight > candidates[best].weight || (weight == candidates[best].weight && candidates[i].vertex < candidates[best].vertex) {
                         best = i
                     }
                 }
                 guard !cancellation.hasRunOut else { return nil }
                 candidates.swapAt(best, candidates.count - 1)
                 let next = candidates.removeLast()
-                position[next.rank] = nil
-                if best < candidates.count { position[candidates[best].rank] = best }
+                position[next.vertex] = -1
+                if best < candidates.count { position[candidates[best].vertex] = best }
 
                 s = t
-                t = vertices[next.rank]
+                t = next.vertex
                 cutOfPhaseWeight = next.weight
-                observation?.receive(.vertexAdded(.init(vertex: t, weight: next.weight)))
+                observation?.receive(.vertexAdded(.init(vertex: vertices[t], weight: next.weight)))
                 guard !cancellation.hasRunOut else { return nil }
-                if !candidates.isEmpty, let neighbors = contracted.adjacency[t] {
-                    for (neighbor, weight) in neighbors {
-                        guard !cancellation.hasRunOut else { return nil }
-                        guard let rank = contracted.rank[neighbor], !cancellation.hasRunOut else { return nil }
-                        if let i = position[rank] {
-                            candidates[i].weight += weight
-                        }
+                if !candidates.isEmpty {
+                    for (neighbor, weight) in contracted.adjacency[t] where position[neighbor] != -1 {
+                        candidates[position[neighbor]].weight += weight
                     }
                 }
             }
@@ -357,30 +376,39 @@
 
         /// Merges vertex t into vertex s in the contracted graph.
         @inlinable
-        func mergeVertices(s: Vertex, t: Vertex, in contracted: inout ContractedGraph) {
+        func mergeVertices(s: Int, t: Int, in contracted: inout ContractedGraph) {
+            let links = contracted.adjacency[t]
+            contracted.adjacency[t] = []
+
             // Combine adjacency: for each neighbor of t, add its weight to s's neighbor
-            if let tNeighbors = contracted.adjacency[t] {
-                for (neighbor, weight) in tNeighbors where neighbor != s {
-                    let currentSN = contracted.adjacency[s]?[neighbor] ?? Weight.zero
-                    contracted.adjacency[s, default: [:]][neighbor] = currentSN + weight
-                    let currentNS = contracted.adjacency[neighbor]?[s] ?? Weight.zero
-                    contracted.adjacency[neighbor, default: [:]][s] = currentNS + weight
-                    // Remove t from neighbor's adjacency
-                    contracted.adjacency[neighbor]?[t] = nil
+            contracted.beginEditing(s)
+            for (neighbor, weight) in links where neighbor != s {
+                contracted.add(weight, to: neighbor, from: s)
+            }
+            contracted.endEditing(s)
+            contracted.adjacency[s].removeAll { $0.neighbor == t }
+
+            // Point each neighbor of t at s instead
+            for (neighbor, weight) in links where neighbor != s {
+                // Rows can be one-sided, so a neighbor may hold no link back to t.
+                let toS = contracted.adjacency[neighbor].firstIndex { $0.neighbor == s }
+                let toT = contracted.adjacency[neighbor].firstIndex { $0.neighbor == t }
+                if let toS {
+                    contracted.adjacency[neighbor][toS].weight += weight
+                    if let toT { contracted.adjacency[neighbor].remove(at: toT) }
+                } else if let toT {
+                    contracted.adjacency[neighbor][toT] = (s, .zero + weight)
+                } else {
+                    contracted.adjacency[neighbor].append((s, .zero + weight))
                 }
             }
 
-            // Remove t's adjacency entry and s->t edge
-            contracted.adjacency[t] = nil
-            contracted.adjacency[s]?[t] = nil
-
             // Merge members
-            let tMembers = contracted.members[t] ?? []
-            contracted.members[s, default: []].formUnion(tMembers)
-            contracted.members[t] = nil
+            contracted.members[s] += contracted.members[t]
+            contracted.members[t] = []
 
             // Remove t from active vertices
-            contracted.activeVertices.remove(t)
+            contracted.activeVertices.removeAll { $0 == t }
         }
     }
 
