@@ -83,6 +83,19 @@
             }
         }
 
+        /// The result has no cost, so weights can add up to more than their type holds.
+        @Test func weightsCanAddUpToMoreThanTheirTypeHolds() {
+            let imports = WeightedGraph<String, UInt8>(edges: [("App", "Core", 200), ("App", "Core", 200), ("Core", "App", 250)])
+            #expect(imports.edgesBreakingCycles(weight: .value).map(\.source) == ["Core"])
+            for (vertices, edges) in [(2, 5), (6, 20), (12, 40), (13, 60), (40, 200)] {
+                for _ in 0 ..< 5 {
+                    let wide = Example.random(vertices: vertices, edges: edges, weights: 0 ... 255).graph
+                    let narrow = wide.mapEdgeValues { UInt8($0) }
+                    #expect(narrow.edgesBreakingCycles(weight: .value) == wide.edgesBreakingCycles(weight: .value))
+                }
+            }
+        }
+
         /// Without the cut nothing is cyclic, and putting any one edge back creates a cycle again.
         @Test func everyCutIsNeeded() {
             for (vertices, edges) in [(5, 12), (12, 30), (13, 60), (40, 120), (150, 700)] {

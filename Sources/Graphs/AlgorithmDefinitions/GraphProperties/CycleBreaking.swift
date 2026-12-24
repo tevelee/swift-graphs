@@ -44,7 +44,8 @@
                 for (number, vertex) in component.enumerated() { numbers[vertex] = number }
             }
             var inside: [(edge: EdgeDescriptor, component: Int, source: Int, destination: Int)] = []
-            var cutters: [Int: CycleCutter<Weight.Distance>] = [:]
+            // The result has no cost, so sums that do not fit the weight type must not stop it.
+            var cutters: [Int: CycleCutter<RelaxationDistance<Weight.Distance>>] = [:]
             for vertex in vertices() {
                 guard !cancellation.hasRunOut, let component = components.vertexToComponent[vertex] else { return [] }
                 let source = numbers[vertex] ?? 0
@@ -55,7 +56,7 @@
                     guard source != destination else { continue }
                     let size = components.components[component].count
                     cutters[component, default: CycleCutter(vertexCount: size)]
-                        .add(from: source, to: destination, weight: weight.costToExplore(edge, self).distance)
+                        .add(from: source, to: destination, weight: RelaxationDistance(weight.costToExplore(edge, self).distance))
                 }
             }
             let cuts = cutters.mapValues { (cutter: $0, links: $0.cut(cancellation)) }
