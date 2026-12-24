@@ -29,6 +29,41 @@
 
         // MARK: - Basic correctness
 
+        /// Rounding can make going back and forth between two vertices look cheaper than going there once.
+        @Test func decimalCostsDoNotSendThePathInCircles() {
+            let roads = WeightedGraph<String, Double>(
+                vertices: ["Depot", "Hub", "Shop", "Customers"],
+                edges: [("Depot", "Hub", 0.1), ("Hub", "Shop", 0), ("Hub", "Shop", 0.1), ("Shop", "Customers", 1.3)]
+            )
+            let lanes = CostDefinition<WeightedGraph<String, Double>, Double> { edge, graph in
+                graph.source(of: edge) == "Hub" ? 1 : 2
+            }
+
+            let result = roads.minimumCostFlow(from: "Depot", to: "Customers", capacity: lanes, unitCost: .value)
+
+            #expect(result.flowValue == 2)
+            #expect(abs(result.totalCost - 2.9) < 1e-12)
+        }
+
+        /// Costs in tenths and thirds must give the same flow as the exact whole-number costs.
+        @Test(arguments: [10.0, 3, 7])
+        func fractionalCostsMatchWholeNumberCosts(denominator: Double) {
+            for seed in 0 ..< 60 {
+                func value(_ worker: Int, _ job: Int) -> Int { (seed * 31 + worker * 17 + job * 23 + worker * job * 7) % 29 }
+                // Vertices 1...5 are workers and 6...10 are jobs.
+                var edges = (1 ... 5).flatMap { worker in (6 ... 10).map { (worker, $0, value(worker, $0)) } }
+                edges += (1 ... 5).map { (0, $0, value($0, $0)) } + (6 ... 10).map { ($0, 11, value($0, 0)) }
+                let whole = WeightedGraph(vertices: Array(0 ... 11), edges: edges)
+                let fractions = WeightedGraph(vertices: Array(0 ... 11), edges: edges.map { ($0.0, $0.1, Double($0.2) / denominator) })
+
+                let exact = whole.minimumCostFlow(from: 0, to: 11, capacity: .uniform(1), unitCost: .value)
+                let rounded = fractions.minimumCostFlow(from: 0, to: 11, capacity: .uniform(1), unitCost: .value)
+
+                #expect(rounded.flowValue == Double(exact.flowValue))
+                #expect(abs(rounded.totalCost * denominator - Double(exact.totalCost)) < 1e-9)
+            }
+        }
+
         @Test func minimumIntegerUnitCostCanBeSentAndRerouted() throws {
             var graph = AdjacencyList()
             let s = graph.addVertex()
