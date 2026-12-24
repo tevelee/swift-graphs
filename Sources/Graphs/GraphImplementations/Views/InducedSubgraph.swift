@@ -18,52 +18,61 @@ where Base.VertexDescriptor: Hashable {
 
     /// The graph on which the selection was made. Resolve crossing edges here.
     public let base: Base
-    private let selected: OrderedSet<VertexDescriptor>
-    private let selection = EndpointSelection<Base>()
+    @usableFromInline let selected: OrderedSet<VertexDescriptor>
+    @usableFromInline let selection = EndpointSelection<Base>()
 
-    @usableFromInline
+    @inlinable
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
         self.base = base
         self.selected = selected
     }
 
-    private var view: FilteredGraphView<Base> {
+    @inlinable var view: FilteredGraphView<Base> {
         base.filterVertices(where: selected.contains)
     }
 
     /// Whether a vertex belongs to the selection, in expected O(1) time.
+    @inlinable
     public func contains(vertex: VertexDescriptor) -> Bool { selected.contains(vertex) }
 
     /// The distinct selected vertices in first-occurrence order.
+    @inlinable
     public func vertices() -> [VertexDescriptor] { selected.elements }
 
     /// The number of selected vertices, including isolates.
-    public var vertexCount: Int { selected.count }
+    @inlinable public var vertexCount: Int { selected.count }
 
     /// The outgoing incidences whose destinations also belong to the selection.
+    @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> FilteredGraphView<Base>.OutgoingEdges {
         view.outgoingEdges(of: vertex)
     }
 
     /// Counts retained outgoing incidences by scanning the base row.
+    @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int { view.outDegree(of: vertex) }
 
+    @inlinable
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
         selection.resolve(edge, in: base, including: selected.contains)
     }
 
     /// The source of a retained edge, or nil if either endpoint is outside.
+    @inlinable
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.source }
 
     /// The destination of a retained edge, or nil if either endpoint is outside.
+    @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.destination }
 
     /// Returns the first retained edge from the source to the destination.
+    @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         view.edge(from: source, to: destination)
     }
 
     /// Lifts a cost that needs the original graph, including its excluded edges.
+    @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
         cost.lifted { $0.base }
     }
@@ -141,11 +150,13 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 extension InducedSubgraph: BidirectionalGraph where Base: BidirectionalGraph {
     /// The incoming incidences whose sources also belong to the selection.
+    @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
         view.incomingEdges(of: vertex)
     }
 
     /// Counts retained incoming incidences by scanning the base row.
+    @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { view.inDegree(of: vertex) }
 
     /// The incoming cut, in selection order and then base row order.
@@ -172,23 +183,32 @@ private protocol InducedIncidences: Sequence {
 extension InducedSubgraph: EdgeListGraph {
     /// A fresh scan of the selected rows, retaining each symmetric edge once.
     public struct Edges: Sequence {
-        fileprivate let vertices: [VertexDescriptor]
-        fileprivate var view: FilteredGraphView<Base>
+        @usableFromInline let vertices: [VertexDescriptor]
+        @usableFromInline var view: FilteredGraphView<Base>
+
+        @inlinable
+        init(vertices: [VertexDescriptor], view: FilteredGraphView<Base>) {
+            self.vertices = vertices
+            self.view = view
+        }
 
         /// Starts an independent scan in selected vertex order.
+        @inlinable
         public func makeIterator() -> Iterator { Iterator(self) }
 
         /// Visits internal edges in selected vertex order.
         public struct Iterator: IteratorProtocol {
-            private let view: FilteredGraphView<Base>
-            private var vertices: IndexingIterator<[VertexDescriptor]>
-            private var row: FilteredGraphView<Base>.OutgoingEdges.Iterator?
-            private let accept: ((EdgeDescriptor) -> Bool)?
-            private var projected: IndexingIterator<[EdgeDescriptor]>?
-            private var finished = false
-            private let cancellation = GraphCancellation(Base.self)
+            @usableFromInline let view: FilteredGraphView<Base>
+            @usableFromInline var vertices: IndexingIterator<[VertexDescriptor]>
+            @usableFromInline var row: FilteredGraphView<Base>.OutgoingEdges.Iterator?
+            @usableFromInline let accept: ((EdgeDescriptor) -> Bool)?
+            @usableFromInline var projected: IndexingIterator<[EdgeDescriptor]>?
+            @usableFromInline var finished = false
+            @usableFromInline let cancellation = GraphCancellation(Base.self)
 
-            fileprivate init(_ edges: Edges) {
+            // Not inlinable: preparing an undirected scan reads internal protocols.
+            @usableFromInline
+            init(_ edges: Edges) {
                 view = edges.view
                 vertices = edges.vertices.makeIterator()
                 func prepare<G: InducedIncidences>(_ selection: G) -> InducedEdgeScan<EdgeDescriptor>? {
@@ -213,6 +233,7 @@ extension InducedSubgraph: EdgeListGraph {
             }
 
             /// Returns the next visible edge in base incidence order.
+            @inlinable
             public mutating func next() -> EdgeDescriptor? {
                 guard !finished else { return nil }
                 let edge = advance()
@@ -220,7 +241,8 @@ extension InducedSubgraph: EdgeListGraph {
                 return edge
             }
 
-            private mutating func advance() -> EdgeDescriptor? {
+            @inlinable
+            mutating func advance() -> EdgeDescriptor? {
                 if projected != nil { return cancellation.hasRunOut ? nil : projected?.next() }
                 while !cancellation.hasRunOut {
                     if let edge = row?.next() {
@@ -240,14 +262,16 @@ extension InducedSubgraph: EdgeListGraph {
     /// When a filter can split pairs, the iterator buffers the internal incidences
     /// to decide whether every pair survives without reopening any selected row.
     /// Use a memoized base for separate passes over single-pass rows.
+    @inlinable
     public func edges() -> Edges { Edges(vertices: vertices(), view: view) }
 
     /// Counts internal edges by scanning the selected incidence rows.
-    public var edgeCount: Int { GraphCancellation(Base.self).readCount(edges().count) ?? 0 }
+    @inlinable public var edgeCount: Int { GraphCancellation(Base.self).readCount(edges().count) ?? 0 }
 }
 
 extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// Preserves the original edge identity in both orientations.
+    @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether every internal edge retains both incidences. Restriction can
@@ -281,11 +305,13 @@ extension InducedSubgraph.Edges: InducedIncidences where Base: UndirectedInciden
 
 extension InducedSubgraph: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the original vertex properties.
+    @inlinable
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
 
 extension InducedSubgraph: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the original edge properties.
+    @inlinable
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
@@ -293,21 +319,25 @@ extension InducedSubgraph: PropertyGraph where Base: VertexPropertyGraph & EdgeP
 
 extension InducedSubgraph: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge payload.
+    @inlinable
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 
 extension InducedSubgraph: BipartiteGraph where Base: BipartiteGraph {
     /// Lists selected left vertices in selection order, including isolates.
+    @inlinable
     public func leftPartition() -> LazyFilterSequence<[VertexDescriptor]> {
         vertices().lazy.filter { base.partition(of: $0) == .left }
     }
 
     /// Lists selected right vertices in selection order, including isolates.
+    @inlinable
     public func rightPartition() -> LazyFilterSequence<[VertexDescriptor]> {
         vertices().lazy.filter { base.partition(of: $0) == .right }
     }
 
     /// The original partition of a selected vertex, or nil if it is absent.
+    @inlinable
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
         selected.contains(vertex) ? base.partition(of: vertex) : nil
     }
@@ -318,7 +348,7 @@ extension InducedSubgraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph
 extension InducedSubgraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
     /// The base order restricted to selected vertices. This may differ from
     /// the order returned by `vertices()`.
-    public var topologicalOrder: LazyFilterSequence<Base.TopologicalOrder> { view.topologicalOrder }
+    @inlinable public var topologicalOrder: LazyFilterSequence<Base.TopologicalOrder> { view.topologicalOrder }
 }
 
 extension InducedSubgraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
@@ -326,14 +356,17 @@ extension InducedSubgraph: Sendable where Base: Sendable, VertexDescriptor: Send
 
 extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Reads both positions together, leaving excluded positions empty.
+    @inlinable
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         view.binaryEdges(of: vertex)
     }
 
     /// The retained left edge, if present.
+    @inlinable
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
 
     /// The retained right edge, if present.
+    @inlinable
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.rightEdge(of: vertex) }
 }
 
@@ -357,6 +390,7 @@ extension InducedSubgraph: FilterInput, FilterLookup, RowLookup {
 }
 
 extension InducedSubgraph {
+    @inlinable
     func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges {
         var listing = edges()
         // The supplied rows have already passed the selection's endpoint checks.
