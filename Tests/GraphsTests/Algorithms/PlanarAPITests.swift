@@ -209,6 +209,34 @@ struct PlanarAPITests {
         for bv in cert.branchVertices { #expect(degree[bv]! >= 3) }
     }
 
+    @Test func certificateTestsManyEdgesAtOnce() throws {
+        // A complete graph on five vertices hangs off a long planar ladder.
+        let length = 200
+        let hub = 2 * length
+        var links = [(0, hub), (1, hub)]
+        for left in stride(from: 2, to: hub, by: 2) {
+            links += [(left - 2, left), (left - 1, left + 1), (left, left + 1)]
+        }
+        for a in 0 ..< 5 {
+            for b in a + 1 ..< 5 { links.append((hub + a, hub + b)) }
+        }
+        let graph = InlineGraph(edges: links)
+        let indexed = try #require(PlanarityCore.indexed(graph))
+        var checks = 0
+        let certificate = try #require(
+            PlanarityCore.kuratowski(
+                indexed,
+                while: {
+                    checks += 1
+                    return true
+                }
+            )
+        )
+        #expect(certificate.kind == .k5)
+        // Listing the edges checks once per vertex. The ladder adds only a few tests on top.
+        #expect(checks - indexed.vertices.count < 60)
+    }
+
     // MARK: - Default routing
 
     @Test func defaultIsPlanarUsesLeftRightCore() {
