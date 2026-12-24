@@ -2,6 +2,7 @@
     extension AnytimePathAlgorithm {
         /// Starts with weighted A* and halves the inflation toward one. Use an admissible,
         /// nonnegative, integer estimate that is zero at the destination.
+        @inlinable
         public static func anytimeAStar<G, W>(
             weight: CostDefinition<G, W>,
             heuristic: Heuristic<G, W.Distance>,
@@ -13,6 +14,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
         where Self == AnytimeAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             precondition(initialInflation >= 1)
@@ -23,6 +25,7 @@
     extension AnytimePathAlgorithm {
         /// Anytime Repairing A* with deferred reopening. Supply a consistent,
         /// nonnegative integer heuristic that is zero at the goal.
+        @inlinable
         public static func araStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>, initialInflation: Int = 3) -> Self
         where Self == AnytimeRepairingAStar<G, W> {
             precondition(initialInflation >= 1)
@@ -31,6 +34,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
         where Self == AnytimeRepairingAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             precondition(initialInflation >= 1)
@@ -46,8 +50,15 @@
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
-        let search: AnytimeAStar<G, W>
+        @usableFromInline let search: AnytimeAStar<G, W>
+
+        @inlinable
+        init(search: AnytimeAStar<G, W>) {
+            self.search = search
+        }
+
         /// Returns successively better solutions and an optimality certificate.
+        @inlinable
         public func pathSolutions(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -66,16 +77,33 @@
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
-        let weight: CostDefinition<G, W>
-        let heuristic: Heuristic<G, Distance>
-        let inflation: Int
+        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let heuristic: Heuristic<G, Distance>
+        @usableFromInline let inflation: Int
 
-        private struct Label: RouteLabel {
-            let vertex: G.VertexDescriptor
-            let cost: Distance
-            let estimate: Distance
-            let arrival: (parent: Int, edge: G.EdgeDescriptor)?
+        @inlinable
+        init(weight: CostDefinition<G, W>, heuristic: Heuristic<G, Distance>, inflation: Int) {
+            self.weight = weight
+            self.heuristic = heuristic
+            self.inflation = inflation
+        }
 
+        @usableFromInline
+        struct Label: RouteLabel {
+            @usableFromInline let vertex: G.VertexDescriptor
+            @usableFromInline let cost: Distance
+            @usableFromInline let estimate: Distance
+            @usableFromInline let arrival: (parent: Int, edge: G.EdgeDescriptor)?
+
+            @inlinable
+            init(vertex: G.VertexDescriptor, cost: Distance, estimate: Distance, arrival: (parent: Int, edge: G.EdgeDescriptor)?) {
+                self.vertex = vertex
+                self.cost = cost
+                self.estimate = estimate
+                self.arrival = arrival
+            }
+
+            @inlinable
             func priority(_ factor: Int) -> Distance {
                 if estimate == .zero { return cost }
                 guard let multiplier = Distance(exactly: factor) else { return .max }
@@ -85,6 +113,7 @@
         }
 
         /// Yields strictly cheaper routes and a final proof, which may confirm the preceding route.
+        @inlinable
         public func pathSolutions(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -94,7 +123,8 @@
         {
             pathSolutions(from: source, to: destination, in: graph, repairing: false)
         }
-        fileprivate func pathSolutions(
+        @inlinable
+        func pathSolutions(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
             in graph: G,
