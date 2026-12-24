@@ -7,7 +7,39 @@
     /// weigh little, and cuts those.
     @usableFromInline
     struct CycleCutter<Weight: AdditiveArithmetic & Comparable> {
-        @usableFromInline typealias Link = (vertex: Int, weight: Weight)
+        @usableFromInline typealias Link = (vertex: Int, weight: Total)
+
+        /// A sum that counts infinite weights apart, because subtracting infinity from itself gives no number.
+        @usableFromInline
+        struct Total: AdditiveArithmetic, Comparable {
+            @usableFromInline var infinite: Int
+            @usableFromInline var finite: Weight
+
+            @inlinable
+            init(infinite: Int, finite: Weight) {
+                self.infinite = infinite
+                self.finite = finite
+            }
+
+            @inlinable
+            init(_ weight: Weight) {
+                self = weight - weight == .zero ? Self(infinite: 0, finite: weight) : Self(infinite: 1, finite: .zero)
+            }
+
+            @inlinable
+            static var zero: Self { Self(infinite: 0, finite: .zero) }
+
+            @inlinable
+            static func + (lhs: Self, rhs: Self) -> Self { Self(infinite: lhs.infinite + rhs.infinite, finite: lhs.finite + rhs.finite) }
+
+            @inlinable
+            static func - (lhs: Self, rhs: Self) -> Self { Self(infinite: lhs.infinite - rhs.infinite, finite: lhs.finite - rhs.finite) }
+
+            @inlinable
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                lhs.infinite == rhs.infinite ? lhs.finite < rhs.finite : lhs.infinite < rhs.infinite
+            }
+        }
 
         // Parallel edges form one link with their total weight.
         @usableFromInline var outgoing: [[Link]]
@@ -26,9 +58,14 @@
 
         @inlinable
         mutating func add(from source: Int, to destination: Int, weight: Weight) {
+            var weight = Total(weight)
             if let slot = slots[link(from: source, to: destination)] {
-                outgoing[source][slot.outgoing].weight += weight
-                incoming[destination][slot.incoming].weight += weight
+                let sum = outgoing[source][slot.outgoing].weight + weight
+                // Finite weights can have an infinite sum.
+                weight = Total(sum.finite)
+                weight.infinite += sum.infinite
+                outgoing[source][slot.outgoing].weight = weight
+                incoming[destination][slot.incoming].weight = weight
             } else {
                 slots[link(from: source, to: destination)] = (outgoing[source].count, incoming[destination].count)
                 outgoing[source].append((destination, weight))
@@ -50,7 +87,7 @@
         func cheapestOrder() -> [Int] {
             let count = outgoing.count
             let sets = 1 << count
-            var costs = [Weight?](repeating: nil, count: sets)
+            var costs = [Total?](repeating: nil, count: sets)
             var last = [Int](repeating: 0, count: sets)
             costs[0] = .zero
             for set in 0 ..< sets {
@@ -78,11 +115,11 @@
         @usableFromInline
         struct Candidate: Comparable {
             @usableFromInline var vertex: Int
-            @usableFromInline var outgoing: Weight
-            @usableFromInline var incoming: Weight
+            @usableFromInline var outgoing: Total
+            @usableFromInline var incoming: Total
 
             @inlinable
-            init(vertex: Int, outgoing: Weight, incoming: Weight) {
+            init(vertex: Int, outgoing: Total, incoming: Total) {
                 self.vertex = vertex
                 self.outgoing = outgoing
                 self.incoming = incoming
@@ -101,8 +138,8 @@
         @inlinable
         func greedyOrder(_ cancellation: GraphCancellation) -> [Int] {
             let count = outgoing.count
-            var outWeight = outgoing.map { $0.reduce(Weight.zero) { $0 + $1.weight } }
-            var inWeight = incoming.map { $0.reduce(Weight.zero) { $0 + $1.weight } }
+            var outWeight = outgoing.map { $0.reduce(Total.zero) { $0 + $1.weight } }
+            var inWeight = incoming.map { $0.reduce(Total.zero) { $0 + $1.weight } }
             var outDegree = outgoing.map(\.count)
             var inDegree = incoming.map(\.count)
             var isPlaced = [Bool](repeating: false, count: count)
@@ -161,7 +198,7 @@
                         + incoming[vertex].map { (position: positions[$0.vertex], weight: $0.weight, leaves: false) })
                         .sorted { $0.position < $1.position }
                     // At the front, every incoming link points backward. Each neighbor passed changes that.
-                    var cost = incoming[vertex].reduce(Weight.zero) { $0 + $1.weight }
+                    var cost = incoming[vertex].reduce(Total.zero) { $0 + $1.weight }
                     var current = cost
                     var best = (cost: cost, position: -1)
                     for (index, link) in links.enumerated() {
