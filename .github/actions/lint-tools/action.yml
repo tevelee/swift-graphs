@@ -9,8 +9,9 @@ runs:
       run: |
         mkdir -p "$RUNNER_TEMP/lint-tools"
         # Mount the checkout at its own path so reported locations match the runner's.
+        # The images' temporary directories are not writable by the runner's user.
         add() {
-          printf '#!/bin/sh\nexec docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:$PWD" --workdir "$PWD" --entrypoint %s %s "$@"\n' \
+          printf '#!/bin/sh\nexec docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:$PWD" --workdir "$PWD" --tmpfs /tmp --tmpfs /var/tmp --entrypoint %s %s "$@"\n' \
             "$1" "$2" > "$RUNNER_TEMP/lint-tools/$1"
           chmod +x "$RUNNER_TEMP/lint-tools/$1"
           docker pull --quiet "$2" &
