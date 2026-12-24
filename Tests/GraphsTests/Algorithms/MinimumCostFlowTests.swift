@@ -403,6 +403,28 @@
             #expect(snapshots.map(\.1) == [2, 11])
         }
 
+        // MARK: - Narrow integers
+
+        /// The detour costs 200, which Int8 cannot hold. The direct edge costs 5.
+        @Test func expensivePathsCanCostMoreThanTheTypeHolds() {
+            let costs: [Int8] = [100, 5, 100]
+            let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 1), ("s", "t", 1), ("a", "t", 1)])
+            let prices = Dictionary(uniqueKeysWithValues: zip(roads.edges(), costs))
+            let result = roads.minimumCostFlow(from: "s", to: "t", capacity: .value, unitCost: .edge { prices[$0]! }, demand: 1)
+            #expect(result.isFeasible)
+            #expect(result.totalCost == 5)
+        }
+
+        /// A credit at the end can bring an expensive path back into range.
+        @Test func aNegativeCostCanBringAPathBackIntoRange() {
+            let costs: [Int8] = [100, 100, -100]
+            let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 1), ("a", "b", 1), ("b", "t", 1)])
+            let prices = Dictionary(uniqueKeysWithValues: zip(roads.edges(), costs))
+            let result = roads.minimumCostFlow(from: "s", to: "t", capacity: .value, unitCost: .edge { prices[$0]! })
+            #expect(result.flowValue == 1)
+            #expect(result.totalCost == 100)
+        }
+
         // MARK: - Using `.using:` overload explicitly
 
         @Test func usingAlgorithmOverload() {

@@ -189,7 +189,7 @@
             }
             var totalFlow = Value.zero
             var totalCost = Value.zero
-            var distances: [Value?] = []
+            var distances: [RelaxationDistance<Value>?] = []
             var parents: [Int] = []
             var queued: [Bool] = []
             var queue: Deque<Int> = []
@@ -243,10 +243,12 @@
 
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
+        ///
+        /// Paths that lose can cost more than the value type holds, so distances need more room than the result.
         @inlinable
         func cheapestAugmentingPath(
             costs: [Flow],
-            distances: inout [Flow?],
+            distances: inout [RelaxationDistance<Flow>?],
             parents: inout [Int],
             queued: inout [Bool],
             queue: inout Deque<Int>
@@ -274,7 +276,7 @@
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     // Subtract on the backward arc. The minimum signed cost has no representable negation.
-                    let cost = costs[arc / 2]
+                    let cost = RelaxationDistance(costs[arc / 2])
                     let candidate = arc.isMultiple(of: 2) ? distance + cost : distance - cost
                     if let previous = distances[next], !(candidate < previous) { continue }
                     distances[next] = candidate
@@ -286,7 +288,8 @@
                 }
             }
 
-            guard let cost = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
+            guard let distance = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
+            guard case .finite(let cost) = distance.cost else { preconditionFailure("The cost of the cheapest path does not fit the value type") }
             return (path.arcs, path.bottleneck, cost)
         }
     }
