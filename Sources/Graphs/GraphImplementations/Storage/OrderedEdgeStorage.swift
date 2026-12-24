@@ -165,9 +165,10 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     ///
     /// - Complexity: O(E).
     @inlinable
-    public mutating func remove(edges: OrderedSet<Edge>) {
+    public mutating func remove(edges: [Edge]) {
         guard !edges.isEmpty else { return }
-        _edges.removeAll { edges.contains($0.key) }
+        let removed = Set(edges)
+        _edges.removeAll { removed.contains($0.key) }
     }
 
     /// Creates a new empty ordered edge storage.

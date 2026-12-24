@@ -1,5 +1,3 @@
-import OrderedCollections
-
 /// The changes made by inserting an edge into storage.
 ///
 /// An insertion may also evict existing edges, such as a binary store replacing
@@ -51,7 +49,7 @@ public protocol EdgeStorage<Vertex> {
     ///
     /// The default removes one edge at a time. A store that moves the remaining edges
     /// on every removal can take out all of them in a single pass instead.
-    mutating func remove(edges: OrderedSet<Edge>)
+    mutating func remove(edges: [Edge])
     /// Releases auxiliary storage for a vertex after all incident edges are removed.
     ///
     /// The default does nothing for stores without per-vertex cached state.
@@ -78,7 +76,7 @@ extension EdgeStorage {
 
     /// Removes the edges one at a time.
     @inlinable
-    public mutating func remove(edges: OrderedSet<Edge>) {
+    public mutating func remove(edges: [Edge]) {
         for edge in edges { remove(edge: edge) }
     }
 

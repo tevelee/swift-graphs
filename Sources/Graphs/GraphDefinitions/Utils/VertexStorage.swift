@@ -1,5 +1,3 @@
-import OrderedCollections
-
 public protocol VertexStorage {
     associatedtype Vertex: Hashable
     associatedtype Vertices: Sequence<Vertex>
@@ -9,7 +7,7 @@ public protocol VertexStorage {
     /// Removes several vertices and skips any that are absent.
     ///
     /// The default removes one vertex at a time.
-    mutating func remove(vertices: OrderedSet<Vertex>)
+    mutating func remove(vertices: [Vertex])
     func contains(_ vertex: Vertex) -> Bool
     func vertices() -> Vertices
     var vertexCount: Int { get }
@@ -18,7 +16,7 @@ public protocol VertexStorage {
 extension VertexStorage {
     /// Removes the vertices one at a time.
     @inlinable
-    public mutating func remove(vertices: OrderedSet<Vertex>) {
+    public mutating func remove(vertices: [Vertex]) {
         for vertex in vertices { remove(vertex: vertex) }
     }
 }

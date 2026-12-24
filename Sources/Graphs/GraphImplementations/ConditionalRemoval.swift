@@ -115,7 +115,7 @@ extension StorageBackedAdjacencyList {
     /// - Complexity: O(V + E) with ordered storage. Other stores remove one edge at a time.
     @inlinable
     public mutating func removeEdges(where shouldRemove: (EdgeDescriptor, EdgeProperties) throws -> Bool) rethrows {
-        remove(edges: OrderedSet(try edges().filter { try shouldRemove($0, self[$0]) }))
+        remove(edges: try edges().filter { try shouldRemove($0, self[$0]) })
     }
 
     /// Removes every vertex that matches a condition, together with its properties and the edges that touch it.
@@ -130,22 +130,23 @@ extension StorageBackedAdjacencyList {
     /// - Complexity: O(V + E) with ordered storage. Other stores remove one edge at a time.
     @inlinable
     public mutating func removeVertices(where shouldRemove: (VertexDescriptor, VertexProperties) throws -> Bool) rethrows {
-        let removed = OrderedSet(try vertices().filter { try shouldRemove($0, self[$0]) })
-        guard !removed.isEmpty else { return }
+        let vertices = try vertices().filter { try shouldRemove($0, self[$0]) }
+        guard !vertices.isEmpty else { return }
+        let removed = Set(vertices)
         let incident = edges().filter { edge in
             guard let (source, destination) = edgeStorage.endpoints(of: edge) else { return false }
             return removed.contains(source) || removed.contains(destination)
         }
-        remove(edges: OrderedSet(incident))
-        vertexStorage.remove(vertices: removed)
-        for vertex in removed {
+        remove(edges: incident)
+        vertexStorage.remove(vertices: vertices)
+        for vertex in vertices {
             edgeStorage.removeIsolatedVertex(vertex)
             vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
         }
     }
 
     @inlinable
-    mutating func remove(edges: OrderedSet<EdgeDescriptor>) {
+    mutating func remove(edges: [EdgeDescriptor]) {
         edgeStorage.remove(edges: edges)
         for edge in edges { edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init()) }
     }

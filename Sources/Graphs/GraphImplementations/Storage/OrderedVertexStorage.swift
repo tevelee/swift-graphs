@@ -72,9 +72,9 @@ public struct OrderedVertexStorage: VertexStorage {
     ///
     /// - Complexity: O(V).
     @inlinable
-    public mutating func remove(vertices: OrderedSet<Vertex>) {
+    public mutating func remove(vertices: [Vertex]) {
         guard !vertices.isEmpty else { return }
-        _vertices.removeAll(where: vertices.contains)
+        _vertices.removeAll(where: Set(vertices).contains)
     }
 
     /// Creates a new empty ordered vertex storage.

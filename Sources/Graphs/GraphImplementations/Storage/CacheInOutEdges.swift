@@ -160,7 +160,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
 
     /// Removes several edges, and reads each affected row once.
     @inlinable
-    public mutating func remove(edges: OrderedSet<Edge>) {
+    public mutating func remove(edges: [Edge]) {
         var sources: Set<Vertex> = []
         var destinations: Set<Vertex> = []
         for edge in edges {
@@ -169,8 +169,9 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
             destinations.insert(destination)
         }
         _base.remove(edges: edges)
-        for source in sources { rows[source, default: Row()].outgoing.removeAll(where: edges.contains) }
-        for destination in destinations { rows[destination, default: Row()].incoming.removeAll(where: edges.contains) }
+        let removed = Set(edges)
+        for source in sources { rows[source, default: Row()].outgoing.removeAll(where: removed.contains) }
+        for destination in destinations { rows[destination, default: Row()].incoming.removeAll(where: removed.contains) }
     }
 
     @inlinable
