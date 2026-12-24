@@ -68,6 +68,15 @@ public struct OrderedVertexStorage: VertexStorage {
         _vertices.remove(vertex)
     }
 
+    /// Removes several vertices in one pass, because each separate removal shifts the vertices after it.
+    ///
+    /// - Complexity: O(V).
+    @inlinable
+    public mutating func remove(vertices: OrderedSet<Vertex>) {
+        guard !vertices.isEmpty else { return }
+        _vertices.removeAll(where: vertices.contains)
+    }
+
     /// Creates a new empty ordered vertex storage.
     @inlinable
     public init() {}
