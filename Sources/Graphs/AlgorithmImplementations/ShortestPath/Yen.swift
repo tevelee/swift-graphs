@@ -164,10 +164,29 @@
         // returns that same array instead of assembling a second copy from a prefix.
         @usableFromInline
         struct Ranking {
+            /// A queued route and the index of the first edge where it left the route it came from.
+            @usableFromInline
+            struct Entry: Comparable {
+                @usableFromInline let item: PriorityItem
+                @usableFromInline let deviation: Int
+
+                @inlinable
+                init(item: PriorityItem, deviation: Int) {
+                    self.item = item
+                    self.deviation = deviation
+                }
+
+                // Only the cost orders the queue, so equal costs leave it in the same order as the items alone.
+                @inlinable static func == (lhs: Self, rhs: Self) -> Bool { lhs.item == rhs.item }
+                @inlinable static func < (lhs: Self, rhs: Self) -> Bool { lhs.item < rhs.item }
+            }
+
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
             @usableFromInline let rows = SearchRows<Graph>.forReopening()
             @usableFromInline var result: [Path<Vertex, Edge>] = []
-            @usableFromInline var candidates = Heap<PriorityItem>()
+            @usableFromInline var candidates = Heap<Entry>()
+            /// Where the last route in `result` left the route it came from.
+            @usableFromInline var deviation = 0
             @usableFromInline var seen: Set<[Edge]> = []
 
             @inlinable init() {}
@@ -192,9 +211,22 @@
             var rootVertices: Set<Vertex> = []
             var rootCost = Weight.zero
 
+            func extendPrefix(at index: Int) {
+                let rootEdge = previous.edges[index]
+                rootVertices.insert(previous.vertices[index])
+                rootCost += weight.costToExplore(rootEdge, graph).distance
+                matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
+            }
+
             for index in previous.edges.indices {
                 guard !ranking.cancellation.hasRunOut else { return nil }
                 let spur = previous.vertices[index]
+                // The route shares every edge before its deviation with the route it came from. Those
+                // prefixes exclude the same edges as their last search, which already queued its result.
+                guard index >= ranking.deviation else {
+                    extendPrefix(at: index)
+                    continue
+                }
                 // Only paths sharing the exact root edges can forbid their next edge.
                 // Parallel edges can produce distinct paths with identical vertex lists.
                 let removed = Set(matchingPrefix.map { $0.edges[index] })
@@ -220,7 +252,7 @@
                     let path = Path(from: source, following: steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
                         let cost = match.distance(to: destination)
-                        ranking.candidates.insert(.init(path: path, cost: cost))
+                        ranking.candidates.insert(.init(item: .init(path: path, cost: cost), deviation: index))
                         observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
                     }
                 }
@@ -228,16 +260,15 @@
                 // Only the next spur needs a longer prefix.
                 guard !ranking.cancellation.hasRunOut else { return nil }
                 if index + 1 == previous.edges.count { break }
-                let rootEdge = previous.edges[index]
-                rootVertices.insert(spur)
-                rootCost += weight.costToExplore(rootEdge, graph).distance
-                matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
+                extendPrefix(at: index)
             }
 
-            guard !ranking.cancellation.hasRunOut, let next = ranking.candidates.popMin() else { return nil }
+            guard !ranking.cancellation.hasRunOut, let entry = ranking.candidates.popMin() else { return nil }
+            let next = entry.item
             observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))
             guard !ranking.cancellation.hasRunOut else { return nil }
             ranking.result.append(next.path)
+            ranking.deviation = entry.deviation
             return next.path
         }
     }
