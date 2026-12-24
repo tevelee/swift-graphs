@@ -11,33 +11,40 @@ where Base.VertexDescriptor: Hashable {
 
     /// The graph supplying outgoing edges, endpoints and properties.
     public let base: Base
-    fileprivate let incoming: [VertexDescriptor: [EdgeDescriptor]]
+    @usableFromInline let incoming: [VertexDescriptor: [EdgeDescriptor]]
 
-    @usableFromInline
+    @inlinable
     init(base: Base, incoming: [VertexDescriptor: [EdgeDescriptor]]) {
         self.base = base
         self.incoming = incoming
     }
 
     /// Lists vertices in the original order, including isolates.
+    @inlinable
     public func vertices() -> Base.Vertices { base.vertices() }
     /// The original number of vertices.
-    public var vertexCount: Int { base.vertexCount }
+    @inlinable public var vertexCount: Int { base.vertexCount }
     /// Reads the base's outgoing row on demand.
+    @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> Base.OutgoingEdges { base.outgoingEdges(of: vertex) }
     /// Returns the original out-degree.
+    @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
     /// Returns the original source.
+    @inlinable
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
     /// Returns the original destination.
+    @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
 
     /// Returns the stored row in scan order, or an empty array for an absent vertex. Expected O(1).
+    @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
         indexedValue(incoming[vertex] ?? [], or: [])
     }
 
     /// Adapts a cost defined on the original graph.
+    @inlinable
     public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {
         cost.lifted { $0.base }
     }
@@ -67,13 +74,15 @@ extension IncomingEdgeIndex: TaskCancellableGraph, TaskCancellationView where Ba
 
 extension IncomingEdgeIndex: EdgeListGraph where Base: EdgeListGraph {
     /// Lists the base's logical edges in their original order.
+    @inlinable
     public func edges() -> Base.Edges { base.edges() }
     /// The number of logical edges.
-    public var edgeCount: Int { base.edgeCount }
+    @inlinable public var edgeCount: Int { base.edgeCount }
 }
 
 extension IncomingEdgeIndex: EdgeLookupGraph where Base: EdgeLookupGraph {
     /// Uses the base's endpoint lookup.
+    @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         base.edge(from: source, to: destination)
     }
@@ -81,57 +90,68 @@ extension IncomingEdgeIndex: EdgeLookupGraph where Base: EdgeLookupGraph {
 
 extension IncomingEdgeIndex: AdjacencyGraph where Base: AdjacencyGraph {
     /// Preserves the base's adjacency order and multiplicity.
+    @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
 }
 
 extension IncomingEdgeIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// The identity shared by both orientations.
+    @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
     /// Whether both orientations are visible.
-    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
+    @inlinable public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 
 extension IncomingEdgeIndex: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the original vertex properties.
+    @inlinable
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
 extension IncomingEdgeIndex: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the original edge properties.
+    @inlinable
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 extension IncomingEdgeIndex: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension IncomingEdgeIndex: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
+    @inlinable
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 
 extension IncomingEdgeIndex: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
 extension IncomingEdgeIndex: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
     /// The original topological order.
-    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+    @inlinable public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
 }
 extension IncomingEdgeIndex: Forest where Base: Forest {}
 extension IncomingEdgeIndex: Tree where Base: Tree {}
 extension IncomingEdgeIndex: RootedForest where Base: RootedForest {}
 extension IncomingEdgeIndex: RootedTree where Base: RootedTree {
     /// The original root.
-    public var root: VertexDescriptor { base.root }
+    @inlinable public var root: VertexDescriptor { base.root }
 }
 
 extension IncomingEdgeIndex: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Reads both child positions together.
+    @inlinable
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) { base.binaryEdges(of: vertex) }
     /// The original left edge.
+    @inlinable
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
     /// The original right edge.
+    @inlinable
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
 }
 
 extension IncomingEdgeIndex: BipartiteGraph where Base: BipartiteGraph {
     /// The original left partition.
+    @inlinable
     public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
     /// The original right partition.
+    @inlinable
     public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
     /// The original assignment, including for isolates.
+    @inlinable
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
 }
