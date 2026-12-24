@@ -12,7 +12,18 @@ inputs:
 runs:
   using: composite
   steps:
+    # Only main saves. Each PR's own copy would evict the caches every branch can read.
     - uses: actions/cache@v6
+      if: github.ref == 'refs/heads/main'
+      with:
+        path: |
+          .build
+          Package.resolved
+        key: spm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.toolchain }}-${{ inputs.configuration }}-${{ hashFiles('Package*.swift') }}
+        restore-keys: |
+          spm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.toolchain }}-${{ inputs.configuration }}-
+    - uses: actions/cache/restore@v6
+      if: github.ref != 'refs/heads/main'
       with:
         path: |
           .build

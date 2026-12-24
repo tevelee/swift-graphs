@@ -1,0 +1,23 @@
+name: Lint tools
+description: Puts pinned Linux builds of the Swift linters and actionlint in PATH.
+
+runs:
+  using: composite
+  steps:
+    - name: Add linters to PATH
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/lint-tools"
+        # Mount the checkout at its own path so reported locations match the runner's.
+        add() {
+          printf '#!/bin/sh\nexec docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:$PWD" --workdir "$PWD" --entrypoint %s %s "$@"\n' \
+            "$1" "$2" > "$RUNNER_TEMP/lint-tools/$1"
+          chmod +x "$RUNNER_TEMP/lint-tools/$1"
+          docker pull --quiet "$2" &
+        }
+        add swift-format swift:6.3-noble
+        add swiftformat ghcr.io/nicklockwood/swiftformat:0.64.8
+        add swiftlint ghcr.io/realm/swiftlint:0.65.1
+        add actionlint rhysd/actionlint:1.7.12
+        wait
+        echo "$RUNNER_TEMP/lint-tools" >> "$GITHUB_PATH"

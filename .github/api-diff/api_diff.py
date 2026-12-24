@@ -1,4 +1,4 @@
-"""Compare the public Graphs module in two checkouts using the selected Xcode."""
+"""Compare the public Graphs module in two checkouts using the selected Swift toolchain."""
 
 import argparse
 import json
@@ -16,27 +16,38 @@ from links import location
 TRAITS = {"default": ("Default", []), "full": ("All", ["--enable-all-traits"])}
 
 
+def tool(name):
+    """Prefer the selected Xcode's tools. Linux toolchains put theirs in PATH."""
+    return ["xcrun", name] if sys.platform == "darwin" else [name]
+
+
+def target_flags():
+    if sys.platform != "darwin":
+        info = subprocess.check_output(["swiftc", "-print-target-info"], text=True)
+        return ["-target", json.loads(info)["target"]["triple"]]
+    sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
+    return ["-sdk", Path(sdk).resolve(), "-target", f"{platform.machine()}-apple-macosx10.15"]
+
+
 def snapshot(package, output, traits=None):
     """Extract the test job's existing module, or build a specified configuration."""
     if traits is not None:
         subprocess.run(["swift", "build", "--target", "Graphs", "--disable-index-store", *traits], cwd=package,
                        stdout=sys.stderr, check=True)
     build_dir = (package / ".build/debug").resolve()
-    flags = ["-I", build_dir / "Modules",
-             "-sdk", Path(subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()).resolve(),
-             "-target", f"{platform.machine()}-apple-macosx10.15"]
+    flags = ["-I", build_dir / "Modules", *target_flags()]
     # Clang modules imported by Swift dependencies (e.g. _NumericsShims).
     for module_map in (package / ".build/checkouts").glob("*/Sources/*/include/module.modulemap"):
         flags.extend(["-I", module_map.parent])
     output.mkdir()
-    subprocess.run(["xcrun", "swift-symbolgraph-extract", "-module-name", "Graphs", *flags,
+    subprocess.run([*tool("swift-symbolgraph-extract"), "-module-name", "Graphs", *flags,
                     "-minimum-access-level", "public", "-skip-synthesized-members",
                     "-omit-extension-block-symbols", "-output-dir", output], check=True)
     diagnose(flags, "-module", "Graphs", "-dump-sdk", "-o", output / "baseline.json")
 
 
 def diagnose(flags, *options):
-    result = subprocess.run(["xcrun", "swift-api-digester", *flags,
+    result = subprocess.run([*tool("swift-api-digester"), *flags,
                              *options], capture_output=True, text=True)
     print(result.stderr, file=sys.stderr, end="")
     result.check_returncode()

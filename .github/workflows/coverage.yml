@@ -27,13 +27,21 @@ concurrency:
 jobs:
   coverage:
     name: Codecov
-    runs-on: macos-26
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/swift-build-env
+      - name: Install the Codecov uploader's requirements
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends curl jq
+      - uses: ./.github/actions/spm-cache
         with:
-          xcode-version: "26.4"
+          toolchain: swift-6.3
           configuration: atomic-test-coverage
 
       - name: Test with coverage
@@ -48,9 +56,9 @@ jobs:
 
       - name: Convert to lcov
         run: |
-          BINARY=$(find -L .build/debug -name "GraphsPackageTests" -type f -not -path "*.dSYM/*" | head -1)
+          BINARY=$(find -L .build/debug -name "GraphsPackageTests.xctest" -type f | head -1)
           PROFDATA=$(find -L .build/debug/codecov -name "default.profdata" | head -1)
-          xcrun llvm-cov export \
+          llvm-cov export \
             -format=lcov \
             "$BINARY" \
             -instr-profile "$PROFDATA" \

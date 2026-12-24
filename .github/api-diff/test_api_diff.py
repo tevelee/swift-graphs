@@ -1,4 +1,5 @@
 import io
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,7 +12,7 @@ from release import CONFIGURATIONS, check
 
 
 class APIDiffTests(unittest.TestCase):
-    @unittest.skipUnless(sys.platform == "darwin", "requires Xcode")
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
     def test_real_modules(self):
         # A non-default trait must be enabled on BOTH sides of the comparison.
         with tempfile.TemporaryDirectory() as root:
@@ -94,7 +95,7 @@ class APIDiffTests(unittest.TestCase):
             self.assertNotIn("changed()", report)
             self.assertEqual(report.count("+ func cost()"), 1)
 
-    @unittest.skipUnless(sys.platform == "darwin", "requires Xcode")
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
     def test_overload_preference_changes_a_saved_factory(self):
         with tempfile.TemporaryDirectory() as root:
             base, pr = Path(root) / "base", Path(root) / "pr"

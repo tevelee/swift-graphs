@@ -38,6 +38,7 @@ jobs:
   scope:
     runs-on: ubuntu-latest
     outputs:
+      macos: ${{ steps.macos.outputs.matrix }}
       build: ${{ steps.paths.outputs.build }}
       completions: ${{ steps.paths.outputs.completions }}
       api: ${{ steps.paths.outputs.api }}
@@ -74,6 +75,25 @@ jobs:
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
+      # The account runs only five macOS jobs at a time across all branches and
+      # workflows. Each PR gets one so that a batch of PRs cannot starve the queue.
+      # Pushes to main and manual runs (including /ci on a PR) cover every Xcode.
+      - id: macos
+        shell: bash
+        run: |
+          # Only macOS 15 ships Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
+          # Swift 6.0 and 6.1 validate Package@swift-6.0.swift, later ones Package@swift-6.2.swift.
+          matrix='[
+            {"os": "macos-26", "xcode": "26.4", "swift": "6.3", "traits": "full"},
+            {"os": "macos-26", "xcode": "26.4", "swift": "6.3", "traits": "default"},
+            {"os": "macos-26-intel", "xcode": "26.0", "swift": "6.2"},
+            {"os": "macos-15-intel", "xcode": "16.4", "swift": "6.1"},
+            {"os": "macos-15-intel", "xcode": "16.2", "swift": "6.0"}
+          ]'
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            matrix=$(jq '.[:1]' <<< "$matrix")
+          fi
+          echo "matrix=$(jq --compact-output . <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
   release-comparison:
     needs: scope
@@ -103,20 +123,21 @@ jobs:
     name: Test the API comparison
     needs: scope
     if: needs.scope.outputs.reporter == 'true'
-    # A rerun can use the other Xcode pool when Intel runners are unavailable.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-xcode
-        with:
-          xcode-version: "26.4"
+      - name: Install Python
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
       - run: python3 -B -m unittest discover -s .github/api-diff
 
   api-report:
-    needs: [scope, test-macos]
+    needs: [scope, test-linux]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     permissions:
       contents: read
@@ -129,15 +150,17 @@ jobs:
     needs: scope
     if: needs.scope.outputs.build == 'true' || needs.scope.outputs.completions == 'true'
     name: Algorithm completions
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-xcode
-        with:
-          xcode-version: "26.4"
+      - name: Install jq
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends jq
       - name: Check completion target selection
         working-directory: Verification
         shell: bash
@@ -162,35 +185,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Spread jobs across Intel and Apple Silicon. Only macOS 15 ships Xcode 16.
-          # The Linux matrix builds Swift 5.9 and 5.10.
-          # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
-          - os: macos-15-intel
-            xcode: "16.2"
-            swift: "6.0"
-          # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain
-          - os: macos-15-intel
-            xcode: "16.4"
-            swift: "6.1"
-          # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
-          - os: macos-26-intel
-            xcode: "26.0"
-            swift: "6.2"
-          # Xcode 26.4 / Swift 6.3 default traits
-          - os: macos-26
-            xcode: "26.4"
-            swift: "6.3"
-            traits: "default"
-          # Xcode 26.4 / Swift 6.3 all traits
-          - os: macos-26
-            xcode: "26.4"
-            swift: "6.3"
-            traits: "full"
+        include: ${{ fromJSON(needs.scope.outputs.macos) }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
           persist-credentials: false
       - uses: ./.github/actions/swift-build-env
         with:
@@ -208,24 +206,15 @@ jobs:
           ${{ matrix.swift == '6.3' && '--disable-index-store -Xswiftc -gnone' || '' }}
           ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
           --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
+      # The Linux jobs run these compiler checks on PRs.
       - name: Check unsupported public calls
-        if: matrix.swift == '6.3'
+        if: matrix.swift == '6.3' && github.event_name != 'pull_request'
         env:
           CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
         run: Verification/check-public-api -I .build/debug/Modules
       - name: Check observed strategy substitution
-        if: matrix.swift == '6.3'
+        if: matrix.swift == '6.3' && github.event_name != 'pull_request'
         run: Verification/check-strategy-families
-      - name: Public API snapshot
-        if: >-
-          !cancelled() && matrix.swift == '6.3' &&
-          (needs.scope.outputs.api == 'true' ||
-           (github.ref == 'refs/heads/main' && steps.test.outcome == 'success'))
-        continue-on-error: true
-        uses: ./.github/api-diff
-        with:
-          traits: ${{ matrix.traits }}
-          test-outcome: ${{ steps.test.outcome }}
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
@@ -242,7 +231,7 @@ jobs:
     if: needs.scope.outputs.build == 'true'
     name: Test · Linux · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     container:
       image: swift:${{ matrix.swift }}
     strategy:
@@ -273,6 +262,9 @@ jobs:
             trait_flags: --disable-default-traits
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - uses: ./.github/actions/spm-cache
         with:
           toolchain: swift-${{ matrix.swift }}
@@ -281,10 +273,29 @@ jobs:
         if: matrix.build_only
         run: swift build -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
       - name: Test
+        id: test
         if: ${{ !matrix.build_only }}
         env:
           GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
+      - name: Check unsupported public calls
+        if: matrix.traits == 'default' || matrix.traits == 'full'
+        env:
+          CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
+        run: Verification/check-public-api -I .build/debug/Modules
+      - name: Check observed strategy substitution
+        if: matrix.traits
+        run: Verification/check-strategy-families
+      - name: Public API snapshot
+        if: >-
+          !cancelled() && (matrix.traits == 'default' || matrix.traits == 'full') &&
+          (needs.scope.outputs.api == 'true' ||
+           (github.ref == 'refs/heads/main' && steps.test.outcome == 'success'))
+        continue-on-error: true
+        uses: ./.github/api-diff
+        with:
+          traits: ${{ matrix.traits }}
+          test-outcome: ${{ steps.test.outcome }}
       - name: Test compiler failure handling
         if: matrix.traits == 'core'
         run: Verification/test-public-api
@@ -293,9 +304,6 @@ jobs:
         env:
           CHECK_CORE_TRAITS: "1"
         run: Verification/check-public-api -I .build/debug/Modules
-      - name: Check core strategy substitution
-        if: matrix.traits == 'core'
-        run: Verification/check-strategy-families
       - name: Check grid routes without Pathfinding
         if: matrix.traits == 'core'
         run: |
@@ -306,12 +314,11 @@ jobs:
     needs: scope
     if: needs.scope.outputs.build == 'true'
     name: Lint
-    # Homebrew provides prebuilt Swift lint tools on Apple Silicon.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/brew-bundle
+      - uses: ./.github/actions/lint-tools
       - name: actionlint
         run: actionlint
       - name: swift-format
