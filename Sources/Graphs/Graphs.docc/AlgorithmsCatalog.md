@@ -330,6 +330,7 @@ In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best ord
 
 - **Time:** One search per stop, which ends once it has reached the other stops, plus the choice of the order. Held–Karp is O(2ᵏ · k²) for k stops.
 - **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this.
+- **Narrow costs:** Orders whose cost does not fit the weight type are skipped. ``HeldKarp`` still finds the best one that fits. ``TwoOpt`` returns `nil` if the order it settles on does not fit, so choose a type wide enough for a whole route.
 - **Endless graphs:** A search for a stop that cannot be reached never ends. Limit the graph first.
 
 ### Small integer costs
