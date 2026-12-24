@@ -7,7 +7,6 @@ on:
       - "PropertyTesting/check-traits"
       - "PropertyTesting/test-manifest"
       - "PropertyTesting/test-shards"
-      - ".github/actions/spm-cache/**"
       - "Verification/run"
       - "Verification/test-run"
       - ".github/workflows/properties.yml"
@@ -35,11 +34,6 @@ jobs:
         run: Verification/test-run
       - name: Check trait partitioning
         run: PropertyTesting/test-shards
-      - uses: ./.github/actions/spm-cache
-        if: github.event_name != 'pull_request'
-        with:
-          toolchain: swift-6.3-noble
-          configuration: properties-full
       - name: Check generated and exhaustive inputs
         if: github.event_name != 'pull_request'
         run: Verification/run --runner properties --profile nightly
@@ -55,9 +49,5 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/spm-cache
-        with:
-          toolchain: swift-6.3-noble
-          configuration: traits-${{ matrix.shard }}-of-${{ strategy.job-total }}
       - name: Test assigned trait configurations
         run: PropertyTesting/check-traits ${{ matrix.shard }} ${{ strategy.job-total }}
