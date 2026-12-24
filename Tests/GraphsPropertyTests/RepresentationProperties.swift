@@ -20,7 +20,7 @@ struct RepresentationProperties {
             GraphLaws.incidence(built.graph, vertices: built.vertices, arcs: arcs, "AdjacencyList")
             GraphLaws.edgeList(built.graph, arcs: arcs, "AdjacencyList")
             GraphLaws.bidirectional(built.graph, arcs: arcs, "AdjacencyList")
-            GraphLaws.neighborhood(built.graph, "AdjacencyList")
+            GraphLaws.adjacency(built.graph, "AdjacencyList")
         }
     }
 
@@ -31,7 +31,7 @@ struct RepresentationProperties {
             for arc in spec.arcs { _ = matrix.addEdge(from: vertices[arc.source], to: vertices[arc.target]) }
             let arcs = spec.arcs.map { Endpoints(vertices[$0.source], vertices[$0.target]) }
             GraphLaws.all(matrix, vertices: vertices, arcs: arcs, "AdjacencyMatrix")
-            GraphLaws.neighborhood(matrix, "AdjacencyMatrix")
+            GraphLaws.adjacency(matrix, "AdjacencyMatrix")
         }
     }
 
@@ -70,7 +70,7 @@ struct RepresentationProperties {
             for _ in 0 ..< 2 {
                 GraphLaws.incidence(memoized, vertices: built.vertices, arcs: arcs, "memoized")
                 GraphLaws.bidirectional(memoized, arcs: arcs, "memoized")
-                GraphLaws.neighborhood(memoized, "memoized")
+                GraphLaws.adjacency(memoized, "memoized")
             }
 
             let snapshot = graph.snapshot()
@@ -88,8 +88,8 @@ struct RepresentationProperties {
         let a = graph.addVertex()
         let b = graph.addVertex()
         _ = graph.addEdge(from: a, to: b)
-        GraphLaws.neighborhood(graph, "AdjacencyList")
-        GraphLaws.neighborhood(MemoizedGraph(graph), "memoized")
+        GraphLaws.adjacency(graph, "AdjacencyList")
+        GraphLaws.adjacency(MemoizedGraph(graph), "memoized")
     }
 
     @Test func reachableSnapshotsKeepExactlyTheReachablePart() async {

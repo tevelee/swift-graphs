@@ -154,4 +154,8 @@ Each algorithm whose strategy and engine became one type has a group of its own.
 `strategyEvents()` observes all of them through the event names that both releases
 share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
 
+`adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
+and keyed graphs. `neighborDirection()` reads the same answers from both releases
+by naming the direction it needs.
+
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

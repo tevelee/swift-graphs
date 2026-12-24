@@ -2,25 +2,30 @@ import OrderedCollections
 
 /// A protocol for graphs that provide direct access to adjacent vertices.
 ///
-/// The representation determines which neighbors are returned. Adjacency lists
-/// and matrices include predecessors and successors once each. Inline graphs
-/// and directed graph families list the destinations of outgoing edges.
-/// Use `successors(of:)` or `predecessors(of:)` when direction or multiplicity matters.
-/// Use `weakNeighbors(of:)` or `weakNeighborIndex()` for distinct neighbors in either direction.
+/// Adjacency follows the direction of the edges. The adjacent vertices are the destinations
+/// of the outgoing edges, so a single road from A to B lists B for A and nothing for B.
+/// An edge of an undirected graph leaves both of its endpoints, and each lists the other.
+///
+/// Use `predecessors(of:)` for the sources of incoming edges, and `weakNeighbors(of:)` or
+/// `weakNeighborIndex()` for distinct neighbors in either direction.
 public protocol AdjacencyGraph: Graph {
     associatedtype AdjacentVertices: Sequence<VertexDescriptor>
 
-    /// Returns the representation's sequence of adjacent vertices.
+    /// Returns the destination of each outgoing edge, in the order of `outgoingEdges(of:)`.
+    ///
+    /// Parallel edges list their destination once each, and a loop lists the vertex itself.
     ///
     /// - Parameter vertex: The vertex to query
     /// - Returns: A sequence of adjacent vertex descriptors
     func adjacentVertices(of vertex: VertexDescriptor) -> AdjacentVertices
 }
 
-extension AdjacencyGraph where Self: BidirectionalGraph, VertexDescriptor: Hashable {
+extension AdjacencyGraph where Self: IncidenceGraph {
+    /// Returns the destination of each outgoing edge, in the order of `outgoingEdges(of:)`.
     @inlinable
-    public func adjacentVertices(of vertex: VertexDescriptor) -> OrderedSet<VertexDescriptor> {
-        weakNeighbors(of: vertex)
+    public func adjacentVertices(of vertex: VertexDescriptor) -> [VertexDescriptor] {
+        let neighbors = Array(successors(of: vertex))
+        return hasRunOut ? [] : neighbors
     }
 }
 

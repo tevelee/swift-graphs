@@ -120,7 +120,7 @@ struct ExhaustiveRepresentationChecks {
                 GraphLaws.incidence(built.graph, vertices: built.vertices, arcs: arcs, "AdjacencyList")
                 GraphLaws.edgeList(built.graph, arcs: arcs, "AdjacencyList")
                 GraphLaws.bidirectional(built.graph, arcs: arcs, "AdjacencyList")
-                GraphLaws.neighborhood(built.graph, "AdjacencyList")
+                GraphLaws.adjacency(built.graph, "AdjacencyList")
                 GraphLaws.incidence(built.graph.reversed(), vertices: built.vertices, arcs: reversed, "reversed")
                 GraphLaws.bidirectional(built.graph.reversed(), arcs: reversed, "reversed")
                 GraphLaws.incidence(built.graph.undirected(), vertices: built.vertices, arcs: arcs + reversed, "undirected")
@@ -135,7 +135,7 @@ struct ExhaustiveRepresentationChecks {
             let arcs = spec.arcs.map { Endpoints(vertices[$0.source], vertices[$0.target]) }
             let broken = GraphLaws.violations {
                 GraphLaws.all(matrix, vertices: vertices, arcs: arcs, "AdjacencyMatrix")
-                GraphLaws.neighborhood(matrix, "AdjacencyMatrix")
+                GraphLaws.adjacency(matrix, "AdjacencyMatrix")
             }
             return broken.first
         }

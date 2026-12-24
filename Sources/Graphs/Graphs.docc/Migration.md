@@ -36,6 +36,17 @@ Restoration repeats preprocessing in the saved contraction order for these
 snapshots. Store the result of `snapshot()` on the restored hierarchy to use
 the version 3 format. Later restores reuse the saved shortcuts.
 
+## Read neighbors in the direction of the edges
+
+`adjacentVertices(of:)` lists the destinations of outgoing edges on every graph.
+Adjacency lists, adjacency matrices and keyed graphs used to include the sources
+of incoming edges and list each neighbor once. They now list a neighbor once per
+parallel edge and return an `Array`, as other representations already did.
+
+Use `weakNeighbors(of:)` where you relied on both directions or on distinct
+neighbors. It returns the same vertices in the same order as before. Use
+`predecessors(of:)` for the sources of incoming edges alone.
+
 ## Replacing a binary child
 
 If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,

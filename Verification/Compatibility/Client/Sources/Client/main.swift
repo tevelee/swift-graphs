@@ -199,6 +199,7 @@ try savedGraphs()
 visitProperties()
 derivedProperties()
 strategyEvents()
+neighborDirection()
 
 #if FULL
     func tourFactories() {
