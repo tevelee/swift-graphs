@@ -152,9 +152,21 @@ extension FilteredGraphView {
     // Reuse the normal endpoint and predicate checks in original selection order.
     var inListingOrder: Self {
         guard let listing = inputs?.listing else { return self }
-        var copy = self
+        var copy = listingBothEnds
         copy.inputs = Inputs()
         copy.inputs?.row = listing
+        return copy
+    }
+
+    // A reversed selection lists each edge under the vertex where it ends.
+    // The row check of that end would miss an excluded source at the other.
+    fileprivate var listingBothEnds: Self {
+        guard (Base.self as? any SelectedRowListing.Type)?.capturesBothDirections == true, let vertexRule = remainingVertexRule else { return self }
+        var copy = Self(base: base, includeVertex: includeVertex) { [base, includeEdge, cancellation] edge in
+            guard includeEdge(edge), !cancellation.hasRunOut, let source = base.source(of: edge), !cancellation.hasRunOut else { return false }
+            return vertexRule(source)
+        }
+        copy.remainingVertexRule = vertexRule
         return copy
     }
 }
@@ -193,7 +205,7 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
                 let reader = base.selectedReader(at: vertex), let original = reader.listing
             else { return nil }
             traversal = reading { _, incoming, policy in streamIncidences(reader(incoming, policy)) }
-            listing = reading { _, _, policy in reader.startListing?(policy) ?? streamIncidences(original(policy)) }
+            listing = listingBothEnds.reading { _, _, policy in reader.startListing?(policy) ?? streamIncidences(original(policy)) }
         }
         let sorted = traversal.rowReader(at: vertex)
         let original = listing.directedReader(at: vertex)
@@ -215,11 +227,11 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
             )
         }
         guard let source = base.orderedSelection() else { return nil }
-        func view(_ read: @escaping Rows.Read) -> Self {
-            reading { vertex, _, policy in streamIncidences(read(vertex, policy)) }
+        func view(_ read: @escaping Rows.Read, of filter: Self? = nil) -> Self {
+            (filter ?? self).reading { vertex, _, policy in streamIncidences(read(vertex, policy)) }
         }
         return .init(
-            listing: filtered(view(source.listing)),
+            listing: filtered(view(source.listing, of: listingBothEnds)),
             outgoing: filtered(view(source.outgoing)),
             incoming: source.incoming.map { filtered(view($0), incoming: true) }
         )
