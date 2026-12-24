@@ -188,8 +188,8 @@
                 edgeFlows[edge] = .zero
             }
             var totalFlow = Value.zero
-            var totalCost = Value.zero
-            var distances: [Value?] = []
+            var totalCost = RelaxationDistance<Value>.zero
+            var distances: [RelaxationDistance<Value>?] = []
             var parents: [Int] = []
             var queued: [Bool] = []
             var queue: Deque<Int> = []
@@ -223,8 +223,8 @@
                 }
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
-                totalCost += amount * path.unitCost
-                observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
+                totalCost += path.unitCost.multiplied(by: amount)
+                observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost.nearestValue)))
             }
 
             // Cancellation can split an augmentation between two edge updates.
@@ -232,9 +232,10 @@
             guard !cancellation.hasRunOut else {
                 return .init(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: false)
             }
+            guard case .finite(let cost) = totalCost.cost else { preconditionFailure("The total cost does not fit the value type") }
             return MinimumCostFlowResult(
                 flowValue: totalFlow,
-                totalCost: totalCost,
+                totalCost: cost,
                 edgeFlows: edgeFlows,
                 isFeasible: demand.map { totalFlow >= $0 } ?? true
             )
@@ -243,14 +244,16 @@
 
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
+        ///
+        /// Paths that lose can cost more than the value type holds, so distances need more room than the result.
         @inlinable
         func cheapestAugmentingPath(
             costs: [Flow],
-            distances: inout [Flow?],
+            distances: inout [RelaxationDistance<Flow>?],
             parents: inout [Int],
             queued: inout [Bool],
             queue: inout Deque<Int>
-        ) -> (arcs: [Int], bottleneck: Flow, unitCost: Flow)? {
+        ) -> (arcs: [Int], bottleneck: Flow, unitCost: RelaxationDistance<Flow>)? {
             if distances.isEmpty {
                 distances = Array(repeating: nil, count: vertices.count)
                 parents = Array(repeating: -1, count: vertices.count)
@@ -274,7 +277,7 @@
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     // Subtract on the backward arc. The minimum signed cost has no representable negation.
-                    let cost = costs[arc / 2]
+                    let cost = RelaxationDistance(costs[arc / 2])
                     let candidate = arc.isMultiple(of: 2) ? distance + cost : distance - cost
                     if let previous = distances[next], !(candidate < previous) { continue }
                     distances[next] = candidate
@@ -286,8 +289,36 @@
                 }
             }
 
-            guard let cost = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
-            return (path.arcs, path.bottleneck, cost)
+            guard let distance = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
+            return (path.arcs, path.bottleneck, distance)
+        }
+    }
+
+    extension RelaxationDistance where Weight: Numeric {
+        /// The exact product. Paths with negative costs can offset it later.
+        @inlinable
+        func multiplied(by amount: Weight) -> Self {
+            func multiply<Integer: FixedWidthInteger>(_ lhs: Integer) -> Self {
+                guard let rhs = amount as? Integer else { preconditionFailure("Cost and flow types must match") }
+                let (high, magnitude) = lhs.multipliedFullWidth(by: rhs)
+                let low = Integer(truncatingIfNeeded: magnitude)
+                guard let result = low as? Weight else { preconditionFailure("Product and cost types must match") }
+                // A low word with its top bit set reads as negative, one wrap below the product.
+                return Self(result, wraps: Int(high) + (low < 0 ? 1 : 0) + wraps * Int(rhs))
+            }
+            if Weight.self != Double.self, Weight.self != Float.self, let integer = value as? any FixedWidthInteger {
+                return multiply(integer)
+            }
+            return Self(value * amount)
+        }
+
+        /// The value itself, or the bound of its type that lies closest to an exact value outside the range.
+        @inlinable
+        var nearestValue: Weight {
+            guard wraps != 0, let type = Weight.self as? any FixedWidthInteger.Type,
+                let bound = (wraps < 0 ? type.min : type.max) as? Weight
+            else { return value }
+            return bound
         }
     }
 #endif

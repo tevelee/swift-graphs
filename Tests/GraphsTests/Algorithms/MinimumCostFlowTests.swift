@@ -403,6 +403,44 @@
             #expect(snapshots.map(\.1) == [2, 11])
         }
 
+        // MARK: - Narrow integers
+
+        /// The detour costs 200, which Int8 cannot hold. The direct edge costs 5.
+        @Test func expensivePathsCanCostMoreThanTheTypeHolds() {
+            let costs: [Int8] = [100, 5, 100]
+            let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 1), ("s", "t", 1), ("a", "t", 1)])
+            let prices = Dictionary(uniqueKeysWithValues: zip(roads.edges(), costs))
+            let result = roads.minimumCostFlow(from: "s", to: "t", capacity: .value, unitCost: .edge { prices[$0]! }, demand: 1)
+            #expect(result.isFeasible)
+            #expect(result.totalCost == 5)
+        }
+
+        /// Two units earn 100 each before one unit pays 100. Only the total of -100 fits Int8.
+        @Test func partialCostsCanLeaveTheValueType() {
+            let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 2), ("a", "t", 2), ("s", "t", 1)])
+            var totals: [Int8] = []
+            typealias Strategy = SuccessiveShortestPaths<WeightedGraph<String, Int8>, Int8>
+            let strategy = Strategy(
+                capacity: .value,
+                unitCost: .edge { $0.source == "a" ? 0 : $0.destination == "a" ? -100 : 100 }
+            )
+            let observed = strategy.observing(Strategy.EventCases.iterationCompleted) { totals.append($0.totalCost) }
+            let result = roads.minimumCostFlow(from: "s", to: "t", using: observed)
+            #expect(result.flowValue == 3)
+            #expect(result.totalCost == -100)
+            #expect(totals == [.min, -100])
+        }
+
+        /// A credit at the end can bring an expensive path back into range.
+        @Test func aNegativeCostCanBringAPathBackIntoRange() {
+            let costs: [Int8] = [100, 100, -100]
+            let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 1), ("a", "b", 1), ("b", "t", 1)])
+            let prices = Dictionary(uniqueKeysWithValues: zip(roads.edges(), costs))
+            let result = roads.minimumCostFlow(from: "s", to: "t", capacity: .value, unitCost: .edge { prices[$0]! })
+            #expect(result.flowValue == 1)
+            #expect(result.totalCost == 100)
+        }
+
         // MARK: - Using `.using:` overload explicitly
 
         @Test func usingAlgorithmOverload() {
