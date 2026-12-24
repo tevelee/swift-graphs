@@ -13,10 +13,17 @@ where Base.Event: VertexExaminedEvent, Base.Event.ExaminedVertex == Base.Graph.V
     public typealias Graph = Base.Graph
     /// The original search events.
     public typealias Event = Base.Event
-    fileprivate let base: Base
-    fileprivate let edge: (Event) -> Graph.EdgeDescriptor?
+    @usableFromInline let base: Base
+    @usableFromInline let edge: (Event) -> Graph.EdgeDescriptor?
+
+    @inlinable
+    init(base: Base, edge: @escaping (Event) -> Graph.EdgeDescriptor?) {
+        self.base = base
+        self.edge = edge
+    }
 
     /// Exhausts a fresh search, forwarding every event to the observer.
+    @inlinable
     public func traverse(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -40,11 +47,13 @@ where
     Event.ExaminedVertex == Graph.VertexDescriptor, Event.ExaminedEdge == Graph.EdgeDescriptor
 {
     /// Collects every examined vertex and edge.
+    @inlinable
     public func traversal() -> SearchTraversal<Self> {
         SearchTraversal(base: self, edge: Event.examinedEdge)
     }
 
     /// Collects examined vertices and either examined or successfully relaxed edges.
+    @inlinable
     public func traversal<Weight>(edges: TraversalEdges) -> SearchTraversal<Self>
     where Event: EdgeRelaxedEvent, Event.Relaxation == EdgeRelaxation<Graph.EdgeDescriptor, Weight> {
         switch edges {

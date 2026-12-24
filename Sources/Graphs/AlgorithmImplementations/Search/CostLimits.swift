@@ -1,5 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension WeightedSearchConfiguration {
+        @inlinable
         mutating func limitCost(to limit: EdgeWeight.Distance) {
             precondition(limit >= .zero)
             maximumCost = min(maximumCost ?? limit, limit)
@@ -8,6 +9,7 @@
 
     extension DijkstraSearch: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
+        @inlinable
         public func withinCost(_ limit: Weight) -> Self {
             var copy = self
             copy.configuration.limitCost(to: limit)
@@ -17,6 +19,7 @@
 
     extension UniformCostSearchAlgorithm: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
+        @inlinable
         public func withinCost(_ limit: Weight) -> Self {
             var copy = self
             copy.configuration.limitCost(to: limit)
@@ -26,6 +29,7 @@
 
     extension AStarSearch: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
+        @inlinable
         public func withinCost(_ limit: Weight) -> Self {
             var copy = self
             copy.configuration.limitCost(to: limit)
