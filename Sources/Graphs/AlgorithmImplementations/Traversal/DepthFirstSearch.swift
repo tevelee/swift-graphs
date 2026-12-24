@@ -360,6 +360,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
         // Called immediately after discovery when a bounded tree index must
         // finish the vertex without asking its provider to generate a row.
+        @inlinable
         mutating func pruneCurrentVertex() {
             stack[stack.count - 1].isFirstVisit = false
         }
