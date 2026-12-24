@@ -17,6 +17,7 @@ extension BFSSearch {
 
     /// Retains every allowed predecessor from the preceding BFS level.
     /// Endpoint rules and hop limits support ties. An interrupted search yields no paths and an incomplete saved result.
+    @inlinable
     public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
         AllPredecessors { graph, rows, source, condition, observation in
             var search = self
@@ -71,6 +72,7 @@ extension ShortestPathCountAlgorithm where Self: SearchAlgorithm & TraversalAlgo
 
 extension AllShortestPathsAlgorithm {
     /// Configures BFS before selecting `recordingAllPredecessors()`.
+    @inlinable
     public static func bfs<G: IncidenceGraph>() -> BFSSearch<G>
     where Self == AllPredecessors<G, BFSSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
 }
