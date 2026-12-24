@@ -23,6 +23,7 @@ extension IndexedRootedTree where EdgeDescriptor: Equatable {
 
 extension IndexedRootedTree {
     // A forest shares the same child table across its disjoint components.
+    @inlinable
     init?(
         base: Base,
         root: VertexDescriptor,
