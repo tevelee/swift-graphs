@@ -57,6 +57,39 @@
         ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: StopRouteAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func shortestRoute(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor?,
+            visiting stops: some Sequence<Graph.VertexDescriptor>,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> StopRoute<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension StopRouteAlgorithm {
+        public static func heldKarp<Graph: IncidenceGraph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func heldKarp<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
+        public static func twoOpt<Graph: IncidenceGraph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func twoOpt<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: ShortestPathsForAllPairsAlgorithm
     where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func shortestPathsForAllPairs(
@@ -565,8 +598,7 @@
             from source: VertexDescriptor,
             to destination: VertexDescriptor? = nil,
             visiting stops: some Sequence<VertexDescriptor>,
-            weight: CostDefinition<Self, Weight>,
-            using strategy: StopOrderStrategy = .automatic
+            weight: CostDefinition<Self, Weight>
         ) -> StopRoute<VertexDescriptor, EdgeDescriptor, Weight.Distance>? { disabledTrait() }
 
         public func shortestPath<Weight>(
