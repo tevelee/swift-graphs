@@ -3,6 +3,9 @@
     #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     #endif
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
         /// The search examined this vertex. A vertex may be examined more than once.
         case vertexExamined(Vertex)

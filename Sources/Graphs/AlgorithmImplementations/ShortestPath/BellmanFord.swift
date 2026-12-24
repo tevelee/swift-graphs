@@ -6,6 +6,9 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Bellman-Ford runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was examined during initialization.
             case vertexExamined(Vertex)

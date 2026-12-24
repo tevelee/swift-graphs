@@ -8,6 +8,9 @@
         public typealias Edge = Graph.EdgeDescriptor
 
         /// An event emitted while Bron-Kerbosch clique detection advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// Exploration of a clique candidate started.
             case cliqueExplorationStarted([Vertex])

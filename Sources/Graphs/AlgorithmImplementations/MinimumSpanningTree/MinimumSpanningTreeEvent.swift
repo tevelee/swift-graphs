@@ -1,4 +1,7 @@
 /// An event emitted by a minimum-spanning-tree algorithm.
+#if hasAttribute(nonexhaustive)
+    @nonexhaustive
+#endif
 public enum MinimumSpanningTreeEvent<Vertex, Edge, Weight> {
     /// A vertex is about to be examined.
     case vertexExamined(Vertex)

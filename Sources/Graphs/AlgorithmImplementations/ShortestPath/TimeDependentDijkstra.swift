@@ -12,6 +12,9 @@
     public struct TimeDependentDijkstra<G: IncidenceGraph, Time: Comparable>: EarliestArrivalAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         /// Progress of a timetable search.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event: VertexExaminedEvent {
             /// A stop and its earliest arrival time.
             case settled(vertex: G.VertexDescriptor, time: Time)

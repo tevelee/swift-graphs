@@ -62,6 +62,9 @@
         }
 
         /// An event emitted while Yen's algorithm runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// The initial shortest path was found.
             case pathFound(Path<Vertex, Edge>)

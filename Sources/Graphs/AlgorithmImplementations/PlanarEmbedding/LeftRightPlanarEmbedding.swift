@@ -8,6 +8,9 @@ where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
 
     /// An event emitted while computing a planar embedding.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         /// Embedding computation started.
         case started

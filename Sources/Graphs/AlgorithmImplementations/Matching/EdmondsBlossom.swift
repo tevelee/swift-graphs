@@ -12,6 +12,9 @@
     /// - Complexity: O(V³ + E) time and O(V + E) space with expected constant-time hashing.
     public struct EdmondsBlossom<Graph: VertexListGraph & IncidenceGraph>: GeneralMatchingAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Events emitted during alternating-tree searches.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// An even-depth vertex was removed from the queue.
             case vertexExamined(Graph.VertexDescriptor)
