@@ -92,9 +92,10 @@ def compare(base, pr, *, configurations=TRAITS):
 
 
 def constrained(declaration, constraints):
-    # Swift 6.4 symbol graphs spell out the conformances that every generic parameter implies.
-    implicit = ("Copyable", "Escapable")
-    constraints = [c for c in constraints or [] if c["kind"] != "conformance" or c["rhs"] not in implicit]
+    # Swift 6.4 symbol graphs also list Copyable and Escapable when another constraint implies them.
+    implied = lambda c: c["kind"] == "conformance" and c["rhs"] in ("Copyable", "Escapable")
+    specific = {c["lhs"] for c in constraints or [] if not implied(c)}
+    constraints = [c for c in constraints or [] if not implied(c) or c["lhs"] not in specific]
     if not constraints:
         return declaration
     predicates = []

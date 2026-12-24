@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from api_diff import TRAITS, changes, compare, diagnose, main, modules, render
+from api_diff import TRAITS, changes, compare, constrained, diagnose, main, modules, render
 from release import CONFIGURATIONS, check
 
 
@@ -134,6 +134,20 @@ class APIDiffTests(unittest.TestCase):
             ])
             self.assertTrue(check("default", edits, warnings, [], set()))
             self.assertFalse(any(additions.values()))
+
+    def test_implied_conformances_are_shown_only_without_another_constraint(self):
+        def conformances(*protocols):
+            return [dict(kind="conformance", lhs="T", rhs=name) for name in protocols]
+
+        for protocols, expected in [
+            (("Copyable", "Escapable", "Hashable"), "extension Grid where T : Hashable"),
+            (("Copyable", "Escapable"), "extension Grid where T : Copyable, T : Escapable"),
+            ((), "extension Grid"),
+        ]:
+            self.assertEqual(constrained("extension Grid", conformances(*protocols)), expected)
+        other = [dict(kind="conformance", lhs="Key", rhs="Hashable")]
+        self.assertEqual(constrained("extension Grid", conformances("Copyable") + other),
+                         "extension Grid where Key : Hashable, T : Copyable")
 
     def test_ambiguous_overloads_are_not_arbitrarily_paired(self):
         def overloads(*types):

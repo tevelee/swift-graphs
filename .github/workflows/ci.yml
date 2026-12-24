@@ -162,8 +162,9 @@ jobs:
     needs: scope
     if: needs.scope.outputs.build == 'true'
     name: Test · macOS · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # A rerun uses Intel when GitHub runs out of Apple Silicon runners. Xcode 27 has no Intel image.
+    runs-on: ${{ github.run_attempt > 1 && matrix.rerun-os || matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -172,18 +173,22 @@ jobs:
           # Only macOS 15 ships Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
           # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
           - os: macos-15
+            rerun-os: macos-15-intel
             xcode: "16.2"
             swift: "6.0"
           # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain
           - os: macos-15
+            rerun-os: macos-15-intel
             xcode: "16.4"
             swift: "6.1"
           # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
           - os: macos-26
+            rerun-os: macos-26-intel
             xcode: "26.0"
             swift: "6.2"
           # Xcode 26.4 / Swift 6.3 — validates Package@swift-6.2.swift on 6.3 toolchain
           - os: macos-26
+            rerun-os: macos-26-intel
             xcode: "26.4"
             swift: "6.3"
           # Xcode 27.2 / Swift 6.4 default traits
