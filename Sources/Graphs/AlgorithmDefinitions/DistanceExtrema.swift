@@ -2,6 +2,7 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Returns the largest outgoing distance, infinite if a destination is missing.
         /// An incomplete search or invalid source returns nil.
+        @inlinable
         public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             let listed = Array(vertices())
             guard !hasRunOut, listed.contains(source) else { return nil }
@@ -13,6 +14,7 @@
 
         /// Computes one row at a time. Read both radius and diameter from this result to share the searches.
         /// If any row is incomplete, the result has no values and both extrema are nil.
+        @inlinable
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable {
             let listed = Array(vertices())
@@ -23,17 +25,20 @@
             return .init(values: complete ? values : [:])
         }
 
-        private func maximumDistance<D: Comparable>(in row: [VertexDescriptor: D], vertexCount: Int) -> Cost<D> {
+        @inlinable
+        func maximumDistance<D: Comparable>(in row: [VertexDescriptor: D], vertexCount: Int) -> Cost<D> {
             guard row.count == vertexCount, let maximum = row.values.max() else { return .infinite }
             return .finite(maximum)
         }
 
         /// The minimum outgoing eccentricity of the graph.
+        @inlinable
         public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             eccentricities(using: strategy).radius
         }
 
         /// The maximum outgoing eccentricity of the graph.
+        @inlinable
         public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             eccentricities(using: strategy).diameter
         }
@@ -44,22 +49,26 @@
             ///
             /// Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``. For negative weights, pass a strategy such as
             /// `.bellmanFord(weight:)` to `eccentricity(of:using:)`.
+            @inlinable
             public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
                 eccentricity(of: source, using: .dijkstra(weight: weight))
             }
 
             /// Computes one row at a time using Dijkstra. Read both radius and diameter from this result to share the searches.
             /// If any row is incomplete, the result has no values and both extrema are nil.
+            @inlinable
             public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
                 eccentricities(using: .dijkstra(weight: weight))
             }
 
             /// The minimum outgoing eccentricity of the graph using Dijkstra.
+            @inlinable
             public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
                 eccentricities(weight: weight).radius
             }
 
             /// The maximum outgoing eccentricity of the graph using Dijkstra.
+            @inlinable
             public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
                 eccentricities(weight: weight).diameter
             }
