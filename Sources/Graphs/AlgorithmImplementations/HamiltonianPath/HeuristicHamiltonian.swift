@@ -1,16 +1,19 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     extension BacktrackingHamiltonian {
         /// Orders the unvisited successors tried at each step. The search still backtracks.
+        @inlinable
         public func orderingCandidates(by heuristic: HeuristicHamiltonian<Graph>.Heuristic) -> HeuristicHamiltonian<Graph> {
             .init(heuristic: heuristic)
         }
 
         /// Tries unvisited successors in the supplied order, preserving ties in edge order.
+        @inlinable
         public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> HeuristicHamiltonian<Graph> {
             .init(order: { _, lhs, rhs in precedes(lhs, rhs) })
         }
 
         /// Compares two unvisited successors relative to the vertex being expanded.
+        @inlinable
         public func orderingCandidates(
             by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
         ) -> HeuristicHamiltonian<Graph> {
@@ -81,6 +84,7 @@
 
         @usableFromInline let order: CandidateOrder
 
+        @inlinable
         init(order: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) {
             self.order = .custom(order)
         }
@@ -149,7 +153,7 @@
             search(for: .cycle, from: nil, in: HamiltonianInput(graph), observation: observation)
         }
 
-        @usableFromInline
+        @inlinable
         func search(
             for goal: HamiltonianGoal<Graph.VertexDescriptor>,
             from source: Graph.VertexDescriptor?,
