@@ -2,6 +2,7 @@
     extension ShortestPathAlgorithm {
         /// Supply the earliest possible arrival when ready at the given time, including waiting.
         /// The function must be nondecreasing (FIFO). Nil means no later service exists.
+        @inlinable
         public static func timeDependentDijkstra<G, T>(departingAt time: T, arrival: @escaping (G.EdgeDescriptor, T) -> T?) -> Self
         where Self == TimeDependentDijkstra<G, T> {
             .init(departure: time, arrival: arrival)
@@ -17,6 +18,7 @@
             case settled(vertex: G.VertexDescriptor, time: Time)
 
             /// Selects the settled stop.
+            @inlinable
             public static func examinedVertex(from event: Self) -> G.VertexDescriptor? {
                 switch event {
                     case .settled(let vertex, _): return vertex
@@ -24,10 +26,17 @@
             }
         }
 
-        let departure: Time
-        let arrival: (G.EdgeDescriptor, Time) -> Time?
+        @usableFromInline let departure: Time
+        @usableFromInline let arrival: (G.EdgeDescriptor, Time) -> Time?
+
+        @inlinable
+        init(departure: Time, arrival: @escaping (G.EdgeDescriptor, Time) -> Time?) {
+            self.departure = departure
+            self.arrival = arrival
+        }
 
         /// Relaxes each leg using its actual departure time. The clock must never run backwards.
+        @inlinable
         public func earliestArrival(
             from source: G.VertexDescriptor,
             until goal: (G.VertexDescriptor) -> Bool,
