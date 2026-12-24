@@ -28,7 +28,13 @@ where Base.VertexDescriptor: Hashable {
     /// The graph supplying vertex and edge properties.
     public let base: Base
     /// Sum of the selected edge weights across all covered components.
-    public let totalWeight: Weight
+    /// The sum must fit the weight type. Partial sums and the rest of the forest have no such limit.
+    public var totalWeight: Weight {
+        guard case .finite(let weight) = total else { preconditionFailure("The total weight does not fit the weight type") }
+        return weight
+    }
+    // Infinite when the sum does not fit. A disconnected graph has no tree, whatever its forest weighs.
+    let total: Cost<Weight>
     private let selected: [EdgeDescriptor]
     private let rows: OrderedDictionary<VertexDescriptor, Row>
 
@@ -88,7 +94,7 @@ where Base.VertexDescriptor: Hashable {
             guard first != second else { return nil }
             components.joinRoots(first, second)
         }
-        self.init(unchecked: graph, vertices: covered, edges: edges, totalWeight: totalWeight)
+        self.init(unchecked: graph, vertices: covered, edges: edges, total: RelaxationDistance(totalWeight))
         guard !graph.hasRunOut else { return nil }
     }
 
@@ -98,7 +104,7 @@ where Base.VertexDescriptor: Hashable {
         unchecked graph: Base,
         vertices: some Sequence<VertexDescriptor>,
         edges: [EdgeDescriptor],
-        totalWeight: Weight,
+        total: RelaxationDistance<Weight>,
         reverseEdges: [EdgeDescriptor]? = nil
     ) {
         base = graph
@@ -129,7 +135,7 @@ where Base.VertexDescriptor: Hashable {
         }
         // A cancelled selection cannot certify any component as fully spanned.
         let interrupted = cancellation.hasRunOut
-        self.totalWeight = interrupted ? .zero : totalWeight
+        self.total = interrupted ? .finite(.zero) : total.cost
         selected = interrupted ? [] : edges
         self.rows = interrupted ? [:] : rows
         self.incidences = interrupted ? [:] : incidences
