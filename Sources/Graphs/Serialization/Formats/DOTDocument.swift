@@ -45,17 +45,32 @@
 
         /// The statements between two braces.
         private struct Scope {
-            var name: String?
+            /// Tells this subgraph apart from others, including those with the same name in another subgraph.
+            let id: Int
+            var key: SubgraphKey?
             var vertices: OrderedSet<Int> = []
             var vertexDefaults: [String: SerializedValue] = [:]
             var edgeDefaults: [String: SerializedValue] = [:]
-            /// The statement being read: one group of vertices for each side of an edge operator.
-            var statement: [OrderedSet<Int>] = []
+            /// The statement being read, with one entry for each side of an edge operator.
+            var statement: [Side] = []
+        }
+
+        /// A subgraph name and the scope around it. The same name in another scope is another subgraph.
+        private struct SubgraphKey: Hashable {
+            let parent: Int
+            let name: String
+        }
+
+        /// One side of an edge operator, or a vertex or subgraph on its own.
+        private struct Side {
+            var vertices: OrderedSet<Int>
+            var subgraph: SubgraphKey?
         }
 
         /// The open scopes, from the whole graph to the innermost subgraph. Nesting uses no call stack.
         private var scopes: [Scope] = []
-        private var subgraphs: [String: Scope] = [:]
+        private var scopeCount = 0
+        private var subgraphs: [SubgraphKey: Scope] = [:]
 
         // Cache only the active defaults. Named subgraphs store their local
         // declarations and can reopen under a different set of outer defaults.
@@ -65,6 +80,18 @@
         private mutating func invalidateDefaults(for scope: Scope) {
             if !scope.vertexDefaults.isEmpty { cachedVertexDefaults = nil }
             if !scope.edgeDefaults.isEmpty { cachedEdgeDefaults = nil }
+        }
+
+        /// Opens a new scope, or continues the subgraph that already has this name in the current scope.
+        private mutating func openScope(named name: String? = nil) {
+            let key = name.map { SubgraphKey(parent: scopes[scopes.count - 1].id, name: $0) }
+            if let key, let existing = subgraphs[key] {
+                invalidateDefaults(for: existing)
+                scopes.append(existing)
+            } else {
+                scopes.append(Scope(id: scopeCount, key: key))
+                scopeCount += 1
+            }
         }
 
         /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text does not follow the grammar.
@@ -87,7 +114,7 @@
                     throw scanner.error("Expected a graph name followed by '{' or just '{'")
                 }
             }
-            scopes.append(Scope())
+            openScope()
             while !scopes.isEmpty { try readStatementPart(from: &scanner) }
             guard scanner.isAtEnd else { throw scanner.error("The text continues after the end of the graph") }
         }
@@ -96,22 +123,22 @@
         private mutating func readStatementPart(from scanner: inout DOTScanner) throws {
             let isEdgeOpen = !scopes[scopes.count - 1].statement.isEmpty
             if scanner.skip("{") {
-                scopes.append(Scope())
+                openScope()
             } else if !isEdgeOpen, scanner.skip(";") {
                 return
             } else if !isEdgeOpen, scanner.skip("}") {
                 let closed = scopes.removeLast()
                 invalidateDefaults(for: closed)
-                if let name = closed.name { subgraphs[name] = closed }
-                if !scopes.isEmpty { try finishSide(closed.vertices, isSubgraph: true, scanner: &scanner) }
+                if let key = closed.key { subgraphs[key] = closed }
+                if !scopes.isEmpty {
+                    try finishSide(Side(vertices: closed.vertices, subgraph: closed.key), isSubgraph: true, scanner: &scanner)
+                }
             } else if let name = try scanner.name() {
                 switch name.keyword {
                     case "subgraph":
                         let name = try scanner.name()?.text
                         guard scanner.skip("{") else { throw scanner.error("A subgraph has no '{ … }' body") }
-                        let opened = name.flatMap { subgraphs[$0] } ?? Scope(name: name)
-                        invalidateDefaults(for: opened)
-                        scopes.append(opened)
+                        openScope(named: name)
                     case "graph" where !isEdgeOpen:
                         _ = try scanner.attributes(required: true)
                     case "node" where !isEdgeOpen:
@@ -131,7 +158,7 @@
                             guard let next = try scanner.name(), next.keyword == nil else { throw scanner.error("A name is missing after ','") }
                             side.append(try vertex(named: next.text, scanner: &scanner))
                         }
-                        try finishSide(side, isSubgraph: false, scanner: &scanner)
+                        try finishSide(Side(vertices: side), isSubgraph: false, scanner: &scanner)
                 }
             } else {
                 throw scanner.unexpected(isEdgeOpen ? "An edge has no end" : nil)
@@ -152,14 +179,14 @@
         }
 
         /// Adds one side to the open statement, and completes the statement unless an edge operator follows.
-        private mutating func finishSide(_ side: OrderedSet<Int>, isSubgraph: Bool, scanner: inout DOTScanner) throws {
+        private mutating func finishSide(_ side: Side, isSubgraph: Bool, scanner: inout DOTScanner) throws {
             let scope = scopes.count - 1
             // Only a subgraph can become a side of an edge statement.
             if scope > 0 {
                 if scopes[scope].vertices.isEmpty {
-                    scopes[scope].vertices = side
+                    scopes[scope].vertices = side.vertices
                 } else {
-                    scopes[scope].vertices.formUnion(side)
+                    scopes[scope].vertices.formUnion(side.vertices)
                 }
             }
             scopes[scope].statement.append(side)
@@ -170,7 +197,7 @@
             scopes[scope].statement = []
             if statement.count == 1 {
                 // Attributes after a subgraph alone describe the subgraph.
-                if !isSubgraph { for vertex in side { vertices[vertex].merge(attributes) { $1 } } }
+                if !isSubgraph { for vertex in side.vertices { vertices[vertex].merge(attributes) { $1 } } }
                 return
             }
             let defaults = cachedEdgeDefaults ?? scopes.reduce(into: [:]) { $0.merge($1.edgeDefaults) { $1 } }
@@ -179,7 +206,9 @@
             // edge takes only explicit attributes, preserving its old defaults.
             let initial = attributes.isEmpty ? defaults : defaults.merging(attributes) { $1 }
             // Each vertex on one side connects to each vertex on the next.
-            for (sources, destinations) in zip(statement, statement.dropFirst()) {
+            // A named subgraph can gain vertices from a later side, so look up what it holds now.
+            let sides = statement.map { side in side.subgraph.flatMap { subgraphs[$0]?.vertices } ?? side.vertices }
+            for (sources, destinations) in zip(sides, sides.dropFirst()) {
                 for source in sources {
                     for destination in destinations { addEdge(from: source, to: destination, attributes, initial: initial) }
                 }
