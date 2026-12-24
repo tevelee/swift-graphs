@@ -219,8 +219,10 @@
 
             /// The keyword this is, in lower case. A quoted name is never a keyword.
             var keyword: String? {
+                // Every keyword has between 4 and 8 letters.
+                guard !isQuoted, (4 ... 8).contains(text.utf8.count) else { return nil }
                 let word = text.lowercased()
-                return !isQuoted && DOTKeywords.all.contains(word) ? word : nil
+                return DOTKeywords.all.contains(word) ? word : nil
             }
         }
 
@@ -332,7 +334,9 @@
 
         /// White space, including the byte order mark that some editors put at the start of a file.
         private static func isSpace(_ character: Unicode.Scalar) -> Bool {
-            character.properties.isWhitespace || character == "\u{FEFF}"
+            // Most of the text is ASCII, which needs no Unicode table.
+            guard character.isASCII else { return character.properties.isWhitespace || character == "\u{FEFF}" }
+            return character == " " || ("\t" ... "\r").contains(character)
         }
 
         /// Moves past white space and comments: `//` to the end of the line, `/* … */`, and lines that start with `#`,
