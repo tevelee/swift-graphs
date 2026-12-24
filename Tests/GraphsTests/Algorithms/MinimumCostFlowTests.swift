@@ -415,6 +415,22 @@
             #expect(result.totalCost == 5)
         }
 
+        /// Two units earn 100 each before one unit pays 100. Only the total of -100 fits Int8.
+        @Test func partialCostsCanLeaveTheValueType() {
+            let roads = WeightedGraph<String, Int8>(edges: [("s", "a", 2), ("a", "t", 2), ("s", "t", 1)])
+            var totals: [Int8] = []
+            typealias Strategy = SuccessiveShortestPaths<WeightedGraph<String, Int8>, Int8>
+            let strategy = Strategy(
+                capacity: .value,
+                unitCost: .edge { $0.source == "a" ? 0 : $0.destination == "a" ? -100 : 100 }
+            )
+            let observed = strategy.observing(Strategy.EventCases.iterationCompleted) { totals.append($0.totalCost) }
+            let result = roads.minimumCostFlow(from: "s", to: "t", using: observed)
+            #expect(result.flowValue == 3)
+            #expect(result.totalCost == -100)
+            #expect(totals == [.min, -100])
+        }
+
         /// A credit at the end can bring an expensive path back into range.
         @Test func aNegativeCostCanBringAPathBackIntoRange() {
             let costs: [Int8] = [100, 100, -100]
