@@ -47,12 +47,85 @@ struct StopRouteTests {
     @Test func thereMayBeNoRoute() {
         let oneWay = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "D"), ("C", "D")])
         #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"]) == nil)
-        #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"], using: .localSearch) == nil)
+        #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"], using: .twoOpt(using: .bfs())) == nil)
         #expect(oneWay.shortestRoute(from: "A", to: "A", visiting: ["B"]) == nil)
         #expect(oneWay.shortestRoute(from: "D", visiting: ["A"]) == nil)
     }
 
+    @Test func theSearchThatMeasuresTheLegsCanBeChosen() throws {
+        let best = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"], using: .heldKarp(using: .bfs())))
+        #expect(best.cost == 6)
+        #expect(best.isOptimal)
+        let good = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"], using: .twoOpt(using: .bfs())))
+        #expect(good.cost == 6)
+        #expect(!good.isOptimal)
+        // D is out of bounds, so E is out of reach.
+        #expect(street.shortestRoute(from: "C", visiting: ["E"], using: .heldKarp(using: .bfs().excluding(["D"]))) == nil)
+    }
+
+    @Test func observersSeeTheLegsAndTheChosenOrder() throws {
+        var legs: [StopLeg<String, Int>] = []
+        var orders: [[String]] = []
+        typealias Strategy = HeldKarp<BFSSearch<InlineGraph<String, SimpleEdge<String>>>>
+        let strategy = Strategy(using: .init())
+            .observing(Strategy.EventCases.legMeasured) { legs.append($0) }
+            .observing(Strategy.EventCases.orderSelected) { orders.append($0) }
+        let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B"], using: strategy))
+        #expect(orders == [["B", "D"]])
+        #expect(route.stops == ["A", "B", "D", "E"])
+        // Two stops and an endpoint on each side: every row skips the leg from a stop to itself.
+        #expect(legs.count == 7)
+        #expect(legs.contains(StopLeg(source: "D", destination: "B", distance: 2)))
+    }
+
+    @Test func twoOptReportsEveryImprovement() throws {
+        var starts = 0
+        var last: [String: Int] = [:]
+        let strategy = TwoOpt(using: BFSSearch<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
+            switch event {
+                case .orderStarted: starts += 1
+                case .sectionReversed(let order), .stopsRelocated(let order), .orderSelected(let order):
+                    last = Dictionary(uniqueKeysWithValues: zip(order, order.indices))
+                case .legMeasured: break
+            }
+        }
+        let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B", "C"], using: strategy))
+        #expect(starts == 2)
+        #expect(last == ["B": 0, "C": 1, "D": 2])
+        #expect(route.cost == 4)
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func strategiesReadTheStoredWeight() throws {
+            let roads = WeightedGraph<String, Int>(edges: [("A", "B", 9), ("A", "C", 1), ("C", "B", 2), ("B", "C", 1)])
+            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp())?.cost == 3)
+            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .twoOpt())?.cost == 3)
+            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp(using: .dijkstra()))?.cost == 3)
+        }
+
+        /// Without relocations only reversals remain, which can end at a worse order but never at a wrong one.
+        @Test func relocationsAreConfigurable() {
+            for round in 0 ..< 60 {
+                let example = randomExample(stops: 3 + round % 6, vertices: 12, edges: 70)
+                let best = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .heldKarp(weight: .value))
+                var relocations = 0
+                typealias Strategy = TwoOpt<DijkstraSearch<WeightedGraph<Int, UInt>, UInt>>
+                let reversals = Strategy(using: .init(weight: .value)).relocatingStops(upTo: 0)
+                let route = example.graph.shortestRoute(
+                    from: 0,
+                    to: example.end,
+                    visiting: example.stops,
+                    using: reversals.observing(Strategy.EventCases.stopsRelocated) { _ in relocations += 1 }
+                )
+                #expect(relocations == 0)
+                #expect((best == nil) == (route == nil))
+                if let best, let route {
+                    check(route, for: example)
+                    #expect(route.cost >= best.cost)
+                }
+            }
+        }
+
         @Test func aCheaperDetourBeatsTheDirectRoad() throws {
             let roads = WeightedGraph<String, UInt>(edges: [
                 ("Depot", "North", 9), ("Depot", "East", 2), ("East", "North", 3), ("North", "Depot", 4), ("East", "Depot", 2), ("North", "East", 3),
@@ -117,11 +190,11 @@ struct StopRouteTests {
             #expect(route.path.destination == example.end ?? route.stops.last)
         }
 
-        @Test func exactRoutesMatchEveryPermutation() {
+        @Test func heldKarpMatchesEveryPermutation() {
             var solved = 0
             for round in 0 ..< 150 {
                 let example = randomExample(stops: round % 6, vertices: 10, edges: Int.random(in: 10 ... 40))
-                let route = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, weight: .value, using: .exact)
+                let route = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .heldKarp(weight: .value))
                 #expect(route?.cost == cheapest(example), "\(example)")
                 if let route {
                     check(route, for: example)
@@ -132,13 +205,13 @@ struct StopRouteTests {
             #expect(solved > 20)
         }
 
-        /// Local search may cost more, but it finds a route whenever there is one.
-        @Test func localSearchFindsARouteWheneverThereIsOne() {
+        /// 2-opt may cost more, but it finds a route whenever there is one.
+        @Test func twoOptFindsARouteWheneverThereIsOne() {
             var ratios: [Double] = []
             for round in 0 ..< 150 {
                 let example = randomExample(stops: 1 + round % 9, vertices: 14, edges: Int.random(in: 14 ... 70))
-                let exact = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, weight: .value, using: .exact)
-                let quick = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, weight: .value, using: .localSearch)
+                let exact = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .heldKarp(weight: .value))
+                let quick = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .twoOpt(weight: .value))
                 #expect((exact == nil) == (quick == nil), "\(example)")
                 if let exact, let quick {
                     check(quick, for: example)
@@ -150,7 +223,7 @@ struct StopRouteTests {
             #expect(ratios.reduce(0, +) / Double(ratios.count) < 1.1)
         }
 
-        @Test func longListsUseLocalSearchByDefault() throws {
+        @Test func longListsUseTwoOptByDefault() throws {
             let example = randomExample(stops: 40, vertices: 60, edges: 600)
             let route = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops, weight: .value))
             #expect(!route.isOptimal)

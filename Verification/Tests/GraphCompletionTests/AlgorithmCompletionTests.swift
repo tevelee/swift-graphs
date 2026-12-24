@@ -371,6 +371,21 @@ struct AlgorithmCompletionTests {
         }
     }
 
+    @Test func shortestRoute() {
+        assertCompletions(matching: \.isStaticMethod) {
+            client("shortestRoute(from: 0, visiting: [1], using: .1️⃣)")
+        } matches: {
+            """
+            heldKarp() → StopRouteAlgorithm
+            heldKarp(using: SearchAlgorithm) → StopRouteAlgorithm
+            heldKarp(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → StopRouteAlgorithm
+            twoOpt() → StopRouteAlgorithm
+            twoOpt(using: SearchAlgorithm) → StopRouteAlgorithm
+            twoOpt(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → StopRouteAlgorithm
+            """
+        }
+    }
+
     @Test func minimumCut() {
         assertCompletions(matching: \.isStaticMethod) {
             client("minimumCut(using: .1️⃣)")

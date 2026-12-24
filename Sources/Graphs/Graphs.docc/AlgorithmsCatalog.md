@@ -310,21 +310,25 @@ Choose a count type large enough for intermediate levels. A result of zero means
 ```swift
 let round = streets.shortestRoute(from: "Depot", to: "Depot", visiting: customers, weight: .value)
 let hike = maze.shortestRoute(from: start, visiting: keys)  // fewest steps, ends at any key
+let best = streets.shortestRoute(from: "Depot", to: "Depot", visiting: customers, using: .heldKarp(weight: .value))
 ```
 
-The stops can come in any order, and the route picks one that keeps the cost low. Leave out `to:` to end at whichever stop is best. The ``StopRoute`` holds the stops in visiting order, the whole path and its cost. If the order is fixed, join the shortest paths between the stops instead.
+The stops can come in any order, and the route picks one that keeps the cost low. This is the travelling salesman problem (TSP), except that the route can also end away from its start. Leave out `to:` to end at whichever stop is best. The ``StopRoute`` holds the stops in visiting order, the whole path and its cost. If the order is fixed, join the shortest paths between the stops instead.
 
 @Snippet(path: "Graphs/Snippets/DeliveryRound")
 
 | Strategy | Stops | Result |
 | --- | --- | --- |
-| `.exact` | Up to 16 | The best order |
-| `.localSearch` | A few hundred | A good order. `isOptimal` is `false`. |
-| `.automatic` (default) | Any | `.exact` for up to 12 stops, `.localSearch` for more |
+| `.heldKarp(weight:)` | Up to 16 | The best order |
+| `.twoOpt(weight:)` | A few hundred | A good order. `isOptimal` is `false`. |
 
-In a test on a map with 2,000 places and 8 to 16 stops, local search found the best order in 87 of 90 round trips. The worst one cost 1.6% more.
+Without a strategy, `shortestRoute` uses ``HeldKarp`` for up to 12 stops and ``TwoOpt`` for more. Both measure the way between the stops with Dijkstra’s algorithm, or with any search that you pass, such as `.heldKarp(using: .bfs())`. To plug in your own way to order the stops, conform to ``StopRouteAlgorithm``.
 
-- **Time:** One search per stop, which ends once it has reached the other stops, plus the choice of the order. Exact is O(2ᵏ · k²) for k stops.
+``TwoOpt`` starts from a nearest neighbor order. It reverses sections of the route (2-opt) and moves up to three consecutive stops (Or-opt) while that makes the route cheaper. Change that number with ``TwoOpt/relocatingStops(upTo:)``.
+
+In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best order in 87 of 90 round trips. The worst one cost 1.6% more.
+
+- **Time:** One search per stop, which ends once it has reached the other stops, plus the choice of the order. Held–Karp is O(2ᵏ · k²) for k stops.
 - **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this.
 - **Endless graphs:** A search for a stop that cannot be reached never ends. Limit the graph first.
 

@@ -526,6 +526,8 @@ struct CancellationTests {
             },
             .init(name: "shortestPaths bellmanFord") { _ = $0.shortestPaths(from: 0, using: .bellmanFord(weight: one)) },
             .init(name: "shortestPaths spfa") { _ = $0.shortestPaths(from: 0, using: .spfa(weight: one)) },
+            .init(name: "shortestRoute heldKarp") { _ = $0.shortestRoute(from: 0, visiting: [3, 5, 1], using: .heldKarp(weight: .nonnegative(one))) },
+            .init(name: "shortestRoute twoOpt") { _ = $0.shortestRoute(from: 0, visiting: [3, 5, 1], using: .twoOpt(weight: .nonnegative(one))) },
             .init(name: "blossom") { _ = $0.maximumMatching(using: .blossom()) },
             .init(name: "shortestPath bfs") { _ = $0.shortestPath(from: 0, to: 5) },
             .init(name: "shortestDistances bfs") { _ = $0.shortestDistances(from: 0, using: .bfs()) },
