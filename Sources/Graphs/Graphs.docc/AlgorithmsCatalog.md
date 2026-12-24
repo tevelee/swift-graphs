@@ -4,7 +4,7 @@ A comprehensive guide to all graph algorithms available in Swift Graphs.
 
 ## Overview
 
-The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding and Connectivity are enabled by default on Swift 6.2 and later. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
+The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding and Connectivity are enabled by default. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 

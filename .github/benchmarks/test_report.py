@@ -54,7 +54,7 @@ class BenchmarkReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             base, head = Path(root) / "base", Path(root) / "head"
             inputs = ["Sources/Graphs/BFS.swift", "Benchmarks/GraphsBenchmarks/BFS.swift",
-                      "Package.swift", "Package@swift-6.2.swift", "Benchmarks/Package.swift",
+                      "Package.swift", "Benchmarks/Package.swift",
                       "Benchmarks/Package.resolved"]
             for directory in (base, head):
                 for name in inputs:

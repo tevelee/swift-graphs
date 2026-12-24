@@ -4,12 +4,14 @@ Find a route between two stations, then decide whether you want fewer stops or a
 
 ## Install the package
 
+Swift Graphs requires Swift 6.2, which ships with Xcode 26.
+
 In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/tevelee/swift-graphs.git` and add the **Graphs** product to your target.
 
 For a command-line app, run `swift package init --type executable --name Trip` in an empty directory. Replace `Package.swift` with this manifest.
 
 ```swift
-// swift-tools-version: 5.9
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
@@ -36,7 +38,7 @@ The result is `2`. A station name is a vertex. Each pair is a directed edge from
 
 Both route examples work with the released package. To try local changes, put your Trip folder next to the repository folder named `swift-graphs`. Replace the package dependency with `.package(path: "../swift-graphs")`. Keep the target dependency on `Graphs`.
 
-With Swift 6.2 or newer, traversal and unweighted routes are always available. Default traits add `Pathfinding` and `Connectivity`. To add a grid, set the manifest's tools version to 6.2 and use `.package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])`. Earlier Swift toolchains include all features. See <doc:Architecture> for the full trait list.
+Traversal and unweighted routes are always available. Default traits add `Pathfinding` and `Connectivity`. To add a grid, use `.package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])`. See <doc:Architecture> for the full trait list.
 
 ## Choose a route
 

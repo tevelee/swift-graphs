@@ -70,7 +70,7 @@ jobs:
             fi
           }
           changed build '^(Sources/|Tests/|Verification/(check-(public-api|strategy-families)|test-public-api)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
-          changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/GraphCompletionTests/))'
+          changed completions '^(Verification/(check-algorithm-completions$|Package[^/]*\.swift$|Tests/GraphCompletionTests/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
@@ -163,17 +163,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Spread jobs across Intel and Apple Silicon. Only macOS 15 ships Xcode 16.
-          # The Linux matrix builds Swift 5.9 and 5.10.
-          # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
-          - os: macos-15-intel
-            xcode: "16.2"
-            swift: "6.0"
-          # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain
-          - os: macos-15-intel
-            xcode: "16.4"
-            swift: "6.1"
-          # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
+          # Spread jobs across Intel and Apple Silicon.
+          # Xcode 26.0 / Swift 6.2 — the oldest supported toolchain
           - os: macos-26-intel
             xcode: "26.0"
             swift: "6.2"
@@ -249,17 +240,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Swift 5.9 — validates Package.swift on Linux (build only)
-          - swift: "5.9"
-            build_only: true
-          # Swift 5.10 — validates Package.swift on Linux (build only)
-          - swift: "5.10"
-            build_only: true
-          # Swift 6.0 — validates Package@swift-6.0.swift on Linux
-          - swift: "6.0"
-          # Swift 6.1 — validates Package@swift-6.0.swift on Linux 6.1 toolchain
-          - swift: "6.1"
-          # Swift 6.2 — validates Package@swift-6.2.swift on Linux
+          # Swift 6.2 — the oldest supported toolchain
           - swift: "6.2"
           # Swift 6.3 — newest toolchain on Linux
           - swift: "6.3"
@@ -277,11 +258,7 @@ jobs:
         with:
           toolchain: swift-${{ matrix.swift }}
           configuration: ${{ matrix.traits || 'default' }}
-      - name: Build
-        if: matrix.build_only
-        run: swift build -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
       - name: Test
-        if: ${{ !matrix.build_only }}
         env:
           GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}

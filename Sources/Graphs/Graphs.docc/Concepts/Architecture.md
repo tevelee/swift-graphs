@@ -104,7 +104,7 @@ that adapt a cost defined on their base graph. See
 
 Traversal, unweighted routes, planarity and the standard list, matrix, inline, keyed and lazy representations are part of the core. Trait names are case-sensitive. To try the examples in this checkout, run `swift run QuickStart`, `swift run --traits GraphFamilies UtilityGraph` or `swift run --traits Optimization MatchFriends`.
 
-Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compilation. Traits let you include only the algorithm families and graph types your project needs, reducing compile time and binary size.
+Swift Graphs uses **SPM traits** for modular compilation. Traits let you include only the algorithm families and graph types your project needs, reducing compile time and binary size.
 
 ### Available Traits
 

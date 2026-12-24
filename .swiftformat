@@ -1,4 +1,4 @@
-# Use the oldest supported compiler for syntax shared by all manifests.
+# Newer versions turn more closures into key paths. Adopt that in a change of its own.
 --swift-version 5.9
 
 # swift-format owns indentation, wrapping and import order. Keep SwiftFormat

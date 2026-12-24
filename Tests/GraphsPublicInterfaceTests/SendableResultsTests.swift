@@ -10,27 +10,24 @@ struct SendableResultsTests {
         await Task.detached { read(value) }.value
     }
 
-    // The property values of a graph are Sendable from Swift 6.2.
-    #if compiler(>=6.2)
-        @Test func anAdjacencyMatrixCrossesTasks() async {
-            var matrix = AdjacencyMatrix()
-            let first = matrix.addVertex()
-            let second = matrix.addVertex()
-            matrix.addEdge(from: first, to: second)
-            let isConnected = await inAnotherTask(matrix) { $0.edge(from: first, to: second) != nil }
-            #expect(isConnected)
-        }
+    @Test func anAdjacencyMatrixCrossesTasks() async {
+        var matrix = AdjacencyMatrix()
+        let first = matrix.addVertex()
+        let second = matrix.addVertex()
+        matrix.addEdge(from: first, to: second)
+        let isConnected = await inAnotherTask(matrix) { $0.edge(from: first, to: second) != nil }
+        #expect(isConnected)
+    }
 
-        #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
-            @Test func aBipartiteListCrossesTasks() async {
-                var jobs = BipartiteAdjacencyList()
-                let worker = jobs.addVertex(to: .left)
-                let task = jobs.addVertex(to: .right)
-                jobs.addEdge(from: worker, to: task)
-                let partition = await inAnotherTask(jobs) { $0.partition(of: task) }
-                #expect(partition == .right)
-            }
-        #endif
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func aBipartiteListCrossesTasks() async {
+            var jobs = BipartiteAdjacencyList()
+            let worker = jobs.addVertex(to: .left)
+            let task = jobs.addVertex(to: .right)
+            jobs.addEdge(from: worker, to: task)
+            let partition = await inAnotherTask(jobs) { $0.partition(of: task) }
+            #expect(partition == .right)
+        }
     #endif
 
     @Test func aColoringWithNamedColorsCrossesTasks() async {

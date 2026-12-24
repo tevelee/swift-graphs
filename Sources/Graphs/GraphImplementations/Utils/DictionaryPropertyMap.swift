@@ -40,27 +40,16 @@ extension DictionaryPropertyMap: MutablePropertyMap {
         values.removeValue(forKey: key)
     }
 
-    // Swift 5.9–6.1 crash in the SIL DiagnoseStaticExclusivity pass when _read/_modify
-    // coroutines appear in @inlinable code (stack: DiagnoseStaticExclusivity::run()).
-    // Fixed in Swift 6.2+. Plain get/set is the fallback.
-    #if compiler(>=6.2)
-        @inlinable
-        public subscript(key: Key) -> Value {
-            set { values[key] = newValue }
-            _read { yield values[key] ?? defaultValue }
-            // Yield the stored value directly so appends can reuse its buffer.
-            _modify {
-                let fallback = defaultValue
-                yield &values[key, default: fallback]
-            }
+    @inlinable
+    public subscript(key: Key) -> Value {
+        set { values[key] = newValue }
+        _read { yield values[key] ?? defaultValue }
+        // Yield the stored value directly so appends can reuse its buffer.
+        _modify {
+            let fallback = defaultValue
+            yield &values[key, default: fallback]
         }
-    #else
-        @inlinable
-        public subscript(key: Key) -> Value {
-            get { values[key] ?? defaultValue }
-            set { values[key] = newValue }
-        }
-    #endif
+    }
 }
 
 extension DictionaryPropertyMap: Sendable where Key: Sendable, Value: Sendable {}
@@ -84,24 +73,16 @@ extension Dictionary {
     ///
     /// Pass `&distances.propertyMap` to write results into this dictionary.
     /// Assigning the map to a separate variable gives it independent value semantics.
-    #if compiler(>=6.2)
-        @inlinable
-        public var propertyMap: SparsePropertyMap<Key, Value> {
-            get { SparsePropertyMap(self) }
-            set { self = newValue.values }
-            _modify {
-                var map = SparsePropertyMap(consume self)
-                defer { self = map.values }
-                yield &map
-            }
+    @inlinable
+    public var propertyMap: SparsePropertyMap<Key, Value> {
+        get { SparsePropertyMap(self) }
+        set { self = newValue.values }
+        _modify {
+            var map = SparsePropertyMap(consume self)
+            defer { self = map.values }
+            yield &map
         }
-    #else
-        @inlinable
-        public var propertyMap: SparsePropertyMap<Key, Value> {
-            get { SparsePropertyMap(self) }
-            set { self = newValue.values }
-        }
-    #endif
+    }
 }
 
 /// A dictionary's optional values, accessed through `dictionary.propertyMap`.

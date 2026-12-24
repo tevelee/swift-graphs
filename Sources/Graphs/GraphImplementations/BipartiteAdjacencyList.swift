@@ -186,34 +186,19 @@
         public typealias VertexProperties = VertexPropertyValues
         public typealias EdgeProperties = EdgePropertyValues
 
-        // Use the same compiler fallback as DictionaryPropertyMap.
-        #if compiler(>=6.2)
-            @inlinable
-            public subscript(vertex: VertexDescriptor) -> VertexProperties {
-                set { vertexPropertyStorage[vertex] = newValue }
-                _read { yield vertexPropertyStorage[vertex] }
-                _modify { yield &vertexPropertyStorage[vertex] }
-            }
+        @inlinable
+        public subscript(vertex: VertexDescriptor) -> VertexProperties {
+            set { vertexPropertyStorage[vertex] = newValue }
+            _read { yield vertexPropertyStorage[vertex] }
+            _modify { yield &vertexPropertyStorage[vertex] }
+        }
 
-            @inlinable
-            public subscript(edge: EdgeDescriptor) -> EdgeProperties {
-                set { edgePropertyStorage[edge] = newValue }
-                _read { yield edgePropertyStorage[edge] }
-                _modify { yield &edgePropertyStorage[edge] }
-            }
-        #else
-            @inlinable
-            public subscript(vertex: VertexDescriptor) -> VertexProperties {
-                get { vertexPropertyStorage[vertex] }
-                set { vertexPropertyStorage[vertex] = newValue }
-            }
-
-            @inlinable
-            public subscript(edge: EdgeDescriptor) -> EdgeProperties {
-                get { edgePropertyStorage[edge] }
-                set { edgePropertyStorage[edge] = newValue }
-            }
-        #endif
+        @inlinable
+        public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+            set { edgePropertyStorage[edge] = newValue }
+            _read { yield edgePropertyStorage[edge] }
+            _modify { yield &edgePropertyStorage[edge] }
+        }
     }
 
     extension StorageBackedBipartiteAdjacencyList: MutablePropertyGraph {}
@@ -264,27 +249,15 @@
             addVertex(to: .left)
         }
 
-        #if swift(>=6.2)
-            @inlinable
-            public mutating func remove(vertex: consuming VertexDescriptor) {
-                edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
-                edgeStorage.removeIsolatedVertex(vertex)
+        @inlinable
+        public mutating func remove(vertex: consuming VertexDescriptor) {
+            edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
+            edgeStorage.removeIsolatedVertex(vertex)
 
-                vertexPartitions.removeValue(forKey: vertex)
-                vertexStorage.remove(vertex: vertex)
-                vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
-            }
-        #else
-            @inlinable
-            public mutating func remove(vertex: VertexDescriptor) {
-                edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
-                edgeStorage.removeIsolatedVertex(vertex)
-
-                vertexPartitions.removeValue(forKey: vertex)
-                vertexStorage.remove(vertex: vertex)
-                vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
-            }
-        #endif
+            vertexPartitions.removeValue(forKey: vertex)
+            vertexStorage.remove(vertex: vertex)
+            vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
+        }
 
         @discardableResult
         @inlinable
@@ -306,19 +279,11 @@
             return insertion.edge
         }
 
-        #if swift(>=6.2)
-            @inlinable
-            public mutating func remove(edge: consuming EdgeDescriptor) {
-                edgeStorage.remove(edge: edge)
-                edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
-            }
-        #else
-            @inlinable
-            public mutating func remove(edge: EdgeDescriptor) {
-                edgeStorage.remove(edge: edge)
-                edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
-            }
-        #endif
+        @inlinable
+        public mutating func remove(edge: consuming EdgeDescriptor) {
+            edgeStorage.remove(edge: edge)
+            edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
+        }
     }
 
     extension StorageBackedBipartiteAdjacencyList: MutableGraph {}

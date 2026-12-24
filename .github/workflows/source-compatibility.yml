@@ -42,12 +42,6 @@ jobs:
       matrix:
         swift: ["6.2", "6.3"]
         traits: [core, default, full]
-        # The older manifests expose all algorithms without SwiftPM traits.
-        include:
-          - { swift: "5.9", traits: full }
-          - { swift: "5.10", traits: full }
-          - { swift: "6.0", traits: full }
-          - { swift: "6.1", traits: full }
     steps:
       - uses: actions/checkout@v7
         with:

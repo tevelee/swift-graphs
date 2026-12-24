@@ -124,25 +124,14 @@ extension InlineGraph where Edge: Equatable {
         return edge
     }
 
-    #if swift(>=6.2)
-        /// Removes every occurrence of this edge descriptor from the graph.
-        ///
-        /// - Parameter edge: The edge to remove
-        @inlinable
-        public mutating func remove(edge: consuming Edge) {
-            guard let index = adjacency.index(forKey: edge.source) else { return }
-            Self.removeEdges(from: &adjacency.values[index]) { $0 == edge }
-        }
-    #else
-        /// Removes every occurrence of this edge descriptor from the graph.
-        ///
-        /// - Parameter edge: The edge to remove
-        @inlinable
-        public mutating func remove(edge: Edge) {
-            guard let index = adjacency.index(forKey: edge.source) else { return }
-            Self.removeEdges(from: &adjacency.values[index]) { $0 == edge }
-        }
-    #endif
+    /// Removes every occurrence of this edge descriptor from the graph.
+    ///
+    /// - Parameter edge: The edge to remove
+    @inlinable
+    public mutating func remove(edge: consuming Edge) {
+        guard let index = adjacency.index(forKey: edge.source) else { return }
+        Self.removeEdges(from: &adjacency.values[index]) { $0 == edge }
+    }
 }
 
 extension InlineGraph where Edge == SimpleEdge<Vertex> {
@@ -323,33 +312,18 @@ extension InlineGraph {
         return vertex
     }
 
-    #if swift(>=6.2)
-        /// Removes a vertex from the graph.
-        ///
-        /// This also removes all edges to and from this vertex.
-        ///
-        /// - Parameter vertex: The vertex to remove
-        @inlinable
-        public mutating func remove(vertex: consuming Vertex) {
-            guard adjacency.removeValue(forKey: vertex) != nil else { return }
-            for index in adjacency.values.indices {
-                Self.removeEdges(from: &adjacency.values[index]) { $0.destination == vertex }
-            }
+    /// Removes a vertex from the graph.
+    ///
+    /// This also removes all edges to and from this vertex.
+    ///
+    /// - Parameter vertex: The vertex to remove
+    @inlinable
+    public mutating func remove(vertex: consuming Vertex) {
+        guard adjacency.removeValue(forKey: vertex) != nil else { return }
+        for index in adjacency.values.indices {
+            Self.removeEdges(from: &adjacency.values[index]) { $0.destination == vertex }
         }
-    #else
-        /// Removes a vertex from the graph.
-        ///
-        /// This also removes all edges to and from this vertex.
-        ///
-        /// - Parameter vertex: The vertex to remove
-        @inlinable
-        public mutating func remove(vertex: Vertex) {
-            guard adjacency.removeValue(forKey: vertex) != nil else { return }
-            for index in adjacency.values.indices {
-                Self.removeEdges(from: &adjacency.values[index]) { $0.destination == vertex }
-            }
-        }
-    #endif
+    }
 }
 
 extension InlineGraph: AdjacencyGraph {

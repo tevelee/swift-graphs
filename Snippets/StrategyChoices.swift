@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || Analysis
+#if Analysis
     // snippet.show
     import Graphs
 

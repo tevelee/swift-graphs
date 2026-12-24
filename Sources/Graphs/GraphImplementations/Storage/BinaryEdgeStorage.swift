@@ -100,17 +100,10 @@
             return EdgeInsertion(edge: edge, removedEdges: [(previous, endpoints.source, endpoints.destination)])
         }
 
-        #if swift(>=6.2)
-            @inlinable
-            public mutating func remove(edge: consuming Edge) {
-                _ = removeEdgeWithEndpoints(edge)
-            }
-        #else
-            @inlinable
-            public mutating func remove(edge: Edge) {
-                _ = removeEdgeWithEndpoints(edge)
-            }
-        #endif
+        @inlinable
+        public mutating func remove(edge: consuming Edge) {
+            _ = removeEdgeWithEndpoints(edge)
+        }
 
         /// Removes a child edge and returns its former endpoints.
         @inlinable

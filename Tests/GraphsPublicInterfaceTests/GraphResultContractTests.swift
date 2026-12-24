@@ -36,7 +36,7 @@ import Testing
     #expect(cut != Cut(cutWeight: 4, partitionA: [0], partitionB: [1, 2], cutEdges: [7, 8]))
 }
 
-#if compiler(>=6.2) && (os(macOS) || os(Linux)) && (!GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS)
+#if (os(macOS) || os(Linux)) && (!GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS)
     @Test func negativeLinkStrengthIsRejected() async {
         await #expect(processExitsWith: .failure) {
             let graph = InlineGraph(edges: [(0, 1)])

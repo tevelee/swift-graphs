@@ -80,7 +80,7 @@ extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, 
 
 extension ObservedAlgorithm: MinimumCutAlgorithm where Base: MinimumCutAlgorithm {
     // swift-format-ignore
-    #if compiler(>=6.2) && compiler(<6.3)
+    #if compiler(<6.3)
         // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
         @_spi(Swift62)
         @_implements(MinimumCutAlgorithm, Weight)

@@ -36,10 +36,7 @@ public struct AdjacencyMatrix {
     public init() {}
 }
 
-// The property values of a graph are Sendable from Swift 6.2.
-#if compiler(>=6.2)
-    extension AdjacencyMatrix: Sendable {}
-#endif
+extension AdjacencyMatrix: Sendable {}
 
 extension AdjacencyMatrix: Graph {
     /// A vertex in the adjacency matrix graph.
@@ -148,13 +145,8 @@ extension AdjacencyMatrix: MutableGraph {
         return e
     }
 
-    #if swift(>=6.2)
-        @inlinable
-        public mutating func remove(edge: consuming Edge) { removeStoredEdge(edge) }
-    #else
-        @inlinable
-        public mutating func remove(edge: Edge) { removeStoredEdge(edge) }
-    #endif
+    @inlinable
+    public mutating func remove(edge: consuming Edge) { removeStoredEdge(edge) }
 
     @inlinable
     mutating func removeStoredEdge(_ edge: Edge) {
@@ -177,13 +169,8 @@ extension AdjacencyMatrix: MutableGraph {
         return v
     }
 
-    #if swift(>=6.2)
-        @inlinable
-        public mutating func remove(vertex: consuming Vertex) { removeStoredVertex(vertex) }
-    #else
-        @inlinable
-        public mutating func remove(vertex: Vertex) { removeStoredVertex(vertex) }
-    #endif
+    @inlinable
+    public mutating func remove(vertex: consuming Vertex) { removeStoredVertex(vertex) }
 
     @usableFromInline
     mutating func removeStoredVertex(_ vertex: Vertex) {

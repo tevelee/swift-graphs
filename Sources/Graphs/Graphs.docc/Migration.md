@@ -100,7 +100,17 @@ the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
 
 ## Choose package traits
 
-On Swift 6.2 and later, keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
+Keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature.
+
+## Move to Swift 6.2
+
+Swift Graphs now requires Swift 6.2, which ships with Xcode 26. Older toolchains
+keep resolving to the last release that supports them. That release built every
+feature, so enable the traits you use when you upgrade. The compiler names the
+trait for a feature you have not enabled.
+
+`GraphProperty.Value` requires `Sendable` for every client. Before, the same
+property compiled with Swift 6.1 and failed with Swift 6.2.
 
 | Enable | When you use |
 | --- | --- |

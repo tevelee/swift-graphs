@@ -63,12 +63,7 @@ struct SendableConformanceTests {
         let a = graph.addVertex()
         let b = graph.addVertex()
         graph.addEdge(from: a, to: b)
-        #if compiler(>=6.2)
-            let count = await detachedCount(graph) { $0.edgeCount }
-        #else
-            // Older property bags support transferring this locally created graph to one task.
-            let count = await Task.detached { graph.edgeCount }.value
-        #endif
+        let count = await detachedCount(graph) { $0.edgeCount }
         #expect(count == 1)
     }
 

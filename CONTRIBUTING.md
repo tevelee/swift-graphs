@@ -7,7 +7,7 @@ Thank you for your interest in contributing! swift-graphs is a protocol-oriented
 ## Getting started
 
 **Prerequisites:**
-- Xcode 16+ or a Swift 6.2+ toolchain (download from [swift.org](https://swift.org/download/))
+- Xcode 26+ or a Swift 6.2+ toolchain (download from [swift.org](https://swift.org/download/))
 - `git clone https://github.com/tevelee/swift-graphs.git && cd swift-graphs`
 
 **Build:**
@@ -20,15 +20,15 @@ swift build
 # Default traits only (Pathfinding + Connectivity) — what most users get
 swift test -Xswiftc -warnings-as-errors
 
-# All traits and property tests (Swift 6.2+)
+# All traits and property tests
 GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-errors
 ```
 
-On Swift 6.2 and newer, `GRAPHS_PROPERTY_TESTS=1` adds `GraphChecks`, `GraphsPropertyTests` and their test dependency `swift-property-based` for that command. Ordinary builds and tests omit them, even with all traits enabled. CI opts in for the test and coverage jobs. To run just the [property tests](PropertyTesting/README.md), use `Verification/run --runner properties --profile quick`.
+`GRAPHS_PROPERTY_TESTS=1` adds `GraphChecks`, `GraphsPropertyTests` and their test dependency `swift-property-based` for that command. Ordinary builds and tests omit them, even with all traits enabled. CI opts in for the test and coverage jobs. To run just the [property tests](PropertyTesting/README.md), use `Verification/run --runner properties --profile quick`.
 
 CI treats Swift compiler warnings as errors and requires all [code style checks](#code-style) to pass.
 
-> **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
+> **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
 ### Swift 6.2 debug builds
 
@@ -86,7 +86,7 @@ Run `Verification/check-algorithm-completions` to compare [SourceKit suggestions
 
 Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
 
-For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@swift-6.2.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available on toolchains that use the earlier manifests. Verify the default and all-traits builds when changing guards.
+For a trait-gated feature, choose a trait in [Package.swift](Package.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available in builds that compile the sources without this manifest. Verify the default and all-traits builds when changing guards.
 
 ---
 

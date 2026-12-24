@@ -105,7 +105,7 @@ and recording all predecessors can require scanning the whole optimal level for 
 
 ## What the runners share
 
-[GraphChecks](../Tests/GraphChecks/README.md) describes the input, computes expected answers from the original edges and validates results. It depends only on the Swift standard library. The [root manifest](../Package@swift-6.2.swift) compiles these sources only when `GRAPHS_PROPERTY_TESTS=1`. The launcher sets this for the property test command. The standalone tools import the same sources through a [local package](../Tests/GraphChecks/Package.swift). Library clients still depend only on the `Graphs` product.
+[GraphChecks](../Tests/GraphChecks/README.md) describes the input, computes expected answers from the original edges and validates results. It depends only on the Swift standard library. The [root manifest](../Package.swift) compiles these sources only when `GRAPHS_PROPERTY_TESTS=1`. The launcher sets this for the property test command. The standalone tools import the same sources through a [local package](../Tests/GraphChecks/Package.swift). Library clients still depend only on the `Graphs` product.
 
 ```mermaid
 flowchart TD

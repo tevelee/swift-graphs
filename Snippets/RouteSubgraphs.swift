@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || (Pathfinding && Connectivity)
+#if Pathfinding && Connectivity
     // snippet.show
     import Graphs
 

@@ -425,7 +425,7 @@ print(round?.stops ?? [], round?.cost ?? 0)
 
 ### Choose a route when priorities compete
 
-A faster train can cost more. Ask for the routes where improving either time or fare would make the other worse. On Swift 6.2 and later, add `traits: [.defaults, "Routing"]` to your package dependency.
+A faster train can cost more. Ask for the routes where improving either time or fare would make the other worse. Add `traits: [.defaults, "Routing"]` to your package dependency.
 
 ```swift
 let options = trains.paretoPaths(
@@ -898,7 +898,7 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 ## Using optional features
 
-The default build includes `Pathfinding` and `Connectivity`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
+The default build includes `Pathfinding` and `Connectivity`. You can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
 
 ```swift
 .package(name: "swift-graphs", path: "../swift-graphs", traits: ["Pathfinding"])
@@ -910,7 +910,7 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 .package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])
 ```
 
-Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
+Select `["Full"]` for all features. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
 ## Algorithms by trait
 

@@ -116,7 +116,7 @@
             #expect(cuts <= 50)
         }
 
-        #if compiler(>=6.2) && (os(macOS) || os(Linux))
+        #if (os(macOS) || os(Linux))
             @Test func anUndirectedGraphIsRejected() async {
                 await #expect(processExitsWith: .failure) {
                     _ = WeightedGraph<String, UInt>(edges: [("A", "B", 1), ("B", "C", 1), ("C", "A", 1)]).undirected().edgesBreakingCycles()

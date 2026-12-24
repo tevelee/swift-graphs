@@ -270,7 +270,7 @@
             #expect(mismatches.isEmpty)
         }
 
-        #if compiler(>=6.2) && (os(macOS) || os(Linux))
+        #if (os(macOS) || os(Linux))
             /// Distances to all vertices need every edge, so the search reads the negative weight.
             @Test func readingANegativeWeightStopsTheSearch() async {
                 await #expect(processExitsWith: .failure) {

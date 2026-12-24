@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || Connectivity
+#if Connectivity
     // snippet.show
     import Graphs
 

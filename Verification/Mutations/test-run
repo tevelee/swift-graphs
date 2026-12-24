@@ -79,13 +79,13 @@ class DetectionTests(unittest.TestCase):
                 source = root / name
                 source.mkdir(parents=True)
                 (source / "Example.swift").write_text("// fixture")
-            for name in ("Package.swift", "Package@swift-6.2.swift", "Package.resolved"):
+            for name in ("Package.swift", "Package.resolved"):
                 (root / name).write_text(name)
             with patch.dict(instrument.__globals__, ROOT=root):
                 instrument(package, [])
             self.assertFalse((package / "Snippets").exists())
             for name in ("Sources/Graphs/Example.swift", "Tests/GraphChecks/Example.swift",
-                         "Package.swift", "Package@swift-6.2.swift", "Package.resolved"):
+                         "Package.swift", "Package.resolved"):
                 self.assertEqual((package / name).read_bytes(), (root / name).read_bytes())
 
     def result(self, status, body, name="example", extra=None):

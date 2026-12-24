@@ -16,21 +16,12 @@ public struct IndexedPropertyMap<Key, Value>: MutablePropertyMap {
         self.index = index
     }
 
-    #if compiler(>=6.2)
-        /// Accesses the value in the slot addressed by `key`.
-        @inlinable
-        public subscript(key: Key) -> Value {
-            _read { yield values[index(key)] }
-            _modify { yield &values[index(key)] }
-        }
-    #else
-        /// Accesses the value in the slot addressed by `key`.
-        @inlinable
-        public subscript(key: Key) -> Value {
-            get { values[index(key)] }
-            set { values[index(key)] = newValue }
-        }
-    #endif
+    /// Accesses the value in the slot addressed by `key`.
+    @inlinable
+    public subscript(key: Key) -> Value {
+        _read { yield values[index(key)] }
+        _modify { yield &values[index(key)] }
+    }
 }
 
 extension MutablePropertyMap {

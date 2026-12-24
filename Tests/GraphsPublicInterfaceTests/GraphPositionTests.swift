@@ -27,7 +27,7 @@ import Testing
     }
 }
 
-#if compiler(>=6.2) && (os(macOS) || os(Linux)) && (!GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH)
+#if (os(macOS) || os(Linux)) && (!GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH)
     @Test func columnPastTheEndCannotAliasTheNextRow() async {
         await #expect(processExitsWith: .failure) {
             let map = GridGraph(width: 2, height: 2).vertexMap(repeating: 0)

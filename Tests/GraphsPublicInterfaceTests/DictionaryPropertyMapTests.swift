@@ -2,38 +2,36 @@ import Graphs
 import Testing
 
 struct DictionaryPropertyMapTests {
-    #if compiler(>=6.2)
-        @Test func appendingPredecessorsOnlyCopiesSharedRows() {
-            final class Row {
-                var vertices: [Int] = []
-            }
-
-            var predecessors = DictionaryPropertyMap<Int, Row>(defaultValue: Row())
-            var copies = 0
-            func append(_ vertex: Int, to row: inout Row) {
-                if !isKnownUniquelyReferenced(&row) {
-                    let copy = Row()
-                    copy.vertices = row.vertices
-                    row = copy
-                    copies += 1
-                }
-                row.vertices.append(vertex)
-            }
-
-            for vertex in 0 ..< 32 {
-                append(vertex, to: &predecessors[42])
-            }
-            #expect(copies == 1)
-            let snapshot = predecessors
-            for vertex in 32 ..< 64 {
-                append(vertex, to: &predecessors[42])
-            }
-            #expect(copies == 2)
-            #expect(predecessors[42].vertices == Array(0 ..< 64))
-            #expect(snapshot[42].vertices == Array(0 ..< 32))
-            #expect(predecessors[0].vertices.isEmpty)
+    @Test func appendingPredecessorsOnlyCopiesSharedRows() {
+        final class Row {
+            var vertices: [Int] = []
         }
-    #endif
+
+        var predecessors = DictionaryPropertyMap<Int, Row>(defaultValue: Row())
+        var copies = 0
+        func append(_ vertex: Int, to row: inout Row) {
+            if !isKnownUniquelyReferenced(&row) {
+                let copy = Row()
+                copy.vertices = row.vertices
+                row = copy
+                copies += 1
+            }
+            row.vertices.append(vertex)
+        }
+
+        for vertex in 0 ..< 32 {
+            append(vertex, to: &predecessors[42])
+        }
+        #expect(copies == 1)
+        let snapshot = predecessors
+        for vertex in 32 ..< 64 {
+            append(vertex, to: &predecessors[42])
+        }
+        #expect(copies == 2)
+        #expect(predecessors[42].vertices == Array(0 ..< 64))
+        #expect(snapshot[42].vertices == Array(0 ..< 32))
+        #expect(predecessors[0].vertices.isEmpty)
+    }
 
     @Test func mutationPreservesStoredNilAndWritesBackOnThrow() {
         enum Stop: Error { case requested }

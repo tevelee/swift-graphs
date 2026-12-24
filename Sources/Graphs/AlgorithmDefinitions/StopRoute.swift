@@ -92,7 +92,7 @@ extension StopRouteAlgorithm {
 
 extension ObservedAlgorithm: StopRouteAlgorithm where Base: StopRouteAlgorithm {
     // swift-format-ignore
-    #if compiler(>=6.2) && compiler(<6.3)
+    #if compiler(<6.3)
         // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
         @_spi(Swift62)
         @_implements(StopRouteAlgorithm, Weight)

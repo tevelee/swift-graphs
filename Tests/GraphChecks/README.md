@@ -9,7 +9,7 @@
 | [ShortestPaths.swift](Sources/GraphChecks/ShortestPaths.swift) | Compute bounded walk costs and detect reachable negative cycles. Check a returned `Route` against the original arcs and report a `PathIssue` with a stable rule and evidence. |
 | [PathExample.swift](Sources/GraphChecks/PathExample.swift) | Keep small, nonnegative shortest-path queries that Swift Testing, the isolated verifier and the algorithm fuzzer all exercise. |
 
-The [root manifest](../../Package@swift-6.2.swift) compiles these sources for the property tests. The [local package](Package.swift) exposes them to the two standalone tools. Keep this module independent of Graphs, Testing, the worker protocol and libFuzzer.
+The [root manifest](../../Package.swift) compiles these sources for the property tests. The [local package](Package.swift) exposes them to the two standalone tools. Keep this module independent of Graphs, Testing, the worker protocol and libFuzzer.
 
 ## Adding a check
 

@@ -18,7 +18,7 @@ A separate local trial used NetworkX 3.6.1 and the existing GraphProbe at `96307
 
 ## Properties in Swift Testing
 
-PropertyBased composes typed generators and shrinkers inside a Swift Testing test. The [Swift 6.2 manifest](../Package@swift-6.2.swift) adds it only when `GRAPHS_PROPERTY_TESTS=1` enables the property test target. The verifier uses its own graph-aware reduction and JSON replay. [PropertyBased](https://github.com/x-sheep/swift-property-based/tree/2.1.0) · [CI matrix](../.github/workflows/ci.yml)
+PropertyBased composes typed generators and shrinkers inside a Swift Testing test. The [root manifest](../Package.swift) adds it only when `GRAPHS_PROPERTY_TESTS=1` enables the property test target. The verifier uses its own graph-aware reduction and JSON replay. [PropertyBased](https://github.com/x-sheep/swift-property-based/tree/2.1.0) · [CI matrix](../.github/workflows/ci.yml)
 
 A disposable SwiftPM test used PropertyBased 2.1.0 and Swift 6.3.3 on macOS. Its generator chose a list of destinations for the left factor's outgoing edges. The right factor had one vertex and returned its self-loop through a single-pass iterator. With exactly one choice on the right, the tensor product must emit one edge for every left edge.
 

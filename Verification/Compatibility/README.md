@@ -16,7 +16,7 @@ git worktree remove "$work/published"
 
 The comparison runs the Core, default and Full clients before comparing declarations. To run just one configuration on macOS or Linux, use `Verification/Compatibility/check-clients "$work/published" . default` or replace `default` with `core` or `full` while the release checkout exists.
 
-The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
+The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 6.2 and 6.3 each run Core, default and Full configurations.
 
 The [log checker](verified-clients.awk) requires each baseline check once per
 package. Additional checks may land independently but must finish on both

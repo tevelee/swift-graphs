@@ -6,11 +6,7 @@ public protocol GraphProperty<Value> {
     // On 6.2+ the heterogeneous bag uses this requirement to store values as any Sendable.
     // Generic traversal keys can still admit non-Sendable specializations on these compilers.
     // Earlier toolchains use Any storage to support actor-local edge and weight types.
-    #if compiler(>=6.2)
-        associatedtype Value: Sendable
-    #else
-        associatedtype Value
-    #endif
+    associatedtype Value: Sendable
 
     /// The default value for this property.
     static var defaultValue: Value { get }

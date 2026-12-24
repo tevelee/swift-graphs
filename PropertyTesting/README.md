@@ -1,6 +1,6 @@
 # Property-based tests
 
-The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. With `GRAPHS_PROPERTY_TESTS=1`, the [Swift 6.2 manifest](../Package@swift-6.2.swift) adds `GraphChecks`, `GraphsPropertyTests` and [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1 for typed generators, shrinking and seed replay. Earlier manifests omit the target.
+The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. With `GRAPHS_PROPERTY_TESTS=1`, the [root manifest](../Package.swift) adds `GraphChecks`, `GraphsPropertyTests` and [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1 for typed generators, shrinking and seed replay. Earlier manifests omit the target.
 
 ## One launcher for verification
 
