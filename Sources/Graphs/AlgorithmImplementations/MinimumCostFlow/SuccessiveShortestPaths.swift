@@ -14,6 +14,7 @@
     ///
     /// - Complexity: O(V · E · F) where V is vertex count, E edge count, and F total flow.
     ///   Each SPFA call is O(V · E); the number of augmentations is at most F for integer flows.
+    ///   Costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
     ///
     /// - Note: Assumes no negative-cost cycles in the original graph. Negative cost edges are
     ///   supported, but negative cycles would cause SPFA to loop indefinitely.
@@ -187,6 +188,7 @@
                 guard !cancellation.hasRunOut else { break }
                 edgeFlows[edge] = .zero
             }
+            let sumsAreExact = Self.addsExactly(costs)
             var totalFlow = Value.zero
             var totalCost = Value.zero
             var distances: [Value?] = []
@@ -199,6 +201,7 @@
                 guard !cancellation.hasRunOut else { break }
                 guard
                     let path = network.cheapestAugmentingPath(
+                        sumsAreExact: sumsAreExact,
                         costs: costs,
                         distances: &distances,
                         parents: &parents,
@@ -239,12 +242,31 @@
                 isFeasible: demand.map { totalFlow >= $0 } ?? true
             )
         }
+
+        /// Whether no sum of the costs, in any order, needs rounding.
+        @inlinable
+        static func addsExactly(_ costs: [Value]) -> Bool {
+            func check<Number: BinaryFloatingPoint>(_ type: Number.Type) -> Bool {
+                var total = Number.zero
+                var smallestBit = Int.max
+                for case let cost as Number in costs where cost != 0 {
+                    guard cost.isFinite else { return false }
+                    total += abs(cost)
+                    smallestBit = min(smallestBit, Int(cost.exponent) - cost.significandWidth)
+                }
+                return total.isFinite && Int(total.ulp.exponent) <= smallestBit
+            }
+            if Value.self is any FixedWidthInteger.Type { return true }
+            guard let type = Value.self as? any BinaryFloatingPoint.Type else { return false }
+            return check(type)
+        }
     }
 
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
         @inlinable
         func cheapestAugmentingPath(
+            sumsAreExact: Bool,
             costs: [Flow],
             distances: inout [Flow?],
             parents: inout [Int],
@@ -276,7 +298,11 @@
                     // Subtract on the backward arc. The minimum signed cost has no representable negation.
                     let cost = costs[arc / 2]
                     let candidate = arc.isMultiple(of: 2) ? distance + cost : distance - cost
-                    if let previous = distances[next], !(candidate < previous) { continue }
+                    if let previous = distances[next] {
+                        guard candidate < previous else { continue }
+                        // No cycle costs less than zero. Only rounding can make a second visit look cheaper.
+                        if !sumsAreExact, path(to: vertex, visits: next, parents: parents) { continue }
+                    }
                     distances[next] = candidate
                     parents[next] = arc
                     if !queued[next] {
@@ -288,6 +314,17 @@
 
             guard let cost = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
             return (path.arcs, path.bottleneck, cost)
+        }
+
+        /// Whether the path found so far from the source to `vertex` already visits `other`.
+        @inlinable
+        func path(to vertex: Int, visits other: Int, parents: [Int]) -> Bool {
+            var visited = vertex
+            while visited != source {
+                if visited == other { return true }
+                visited = destination[parents[visited] ^ 1]
+            }
+            return other == source
         }
     }
 #endif
