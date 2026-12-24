@@ -3,6 +3,7 @@
 
     extension GeneralMatchingAlgorithm {
         /// Selects Edmonds' blossom algorithm for maximum-cardinality matching in a general graph.
+        @inlinable
         public static func blossom<Graph>() -> Self where Self == EdmondsBlossom<Graph> { .init() }
     }
 
@@ -22,9 +23,11 @@
         }
 
         /// Creates a maximum-cardinality matching strategy.
+        @inlinable
         public init() {}
 
         /// Searches the underlying undirected graph while preserving original edge descriptors.
+        @inlinable
         public func maximumMatching(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -93,11 +96,12 @@
     ///
     /// A search only resets the vertices that the previous one reached, and a contraction only visits
     /// the vertices of the cycle. The work follows the size of the tree instead of the whole graph.
-    private struct AlternatingForest {
-        private(set) var partner: [Int]
-        private(set) var parent: [Int]
-        private(set) var base: [Int]
-        private(set) var outer: [Bool]
+    @usableFromInline
+    struct AlternatingForest {
+        @usableFromInline private(set) var partner: [Int]
+        @usableFromInline private(set) var parent: [Int]
+        @usableFromInline private(set) var base: [Int]
+        @usableFromInline private(set) var outer: [Bool]
         private var queue: [Int] = []
         private var head = 0
         private var reached: [Int] = []
@@ -110,6 +114,7 @@
         private var marks: [Int]
         private var stamp = 0
 
+        @usableFromInline
         init(count: Int) {
             partner = Array(repeating: -1, count: count)
             parent = partner
@@ -120,6 +125,7 @@
             marks = Array(repeating: 0, count: count)
         }
 
+        @usableFromInline
         mutating func start(at root: Int) {
             for vertex in reached {
                 parent[vertex] = -1
@@ -136,17 +142,20 @@
         }
 
         /// Adds a vertex below `parent`. Its partner, if it has one, joins the tree with it.
+        @usableFromInline
         mutating func reach(_ vertex: Int, from parent: Int) {
             self.parent[vertex] = parent
             reached.append(vertex)
             if partner[vertex] != -1 { reached.append(partner[vertex]) }
         }
 
+        @usableFromInline
         mutating func enqueue(_ vertex: Int) {
             outer[vertex] = true
             queue.append(vertex)
         }
 
+        @usableFromInline
         mutating func dequeue() -> Int? {
             guard head < queue.count else { return nil }
             defer { head += 1 }
@@ -168,6 +177,7 @@
             return current
         }
 
+        @usableFromInline
         mutating func contract(_ u: Int, _ v: Int) -> Int {
             let root = commonBase(u, v)
             stamp += 1
@@ -214,6 +224,7 @@
             absorbed.append(base)
         }
 
+        @usableFromInline
         mutating func augment(endingAt end: Int) {
             var vertex = end
             while vertex != -1 {
