@@ -236,7 +236,7 @@ extension StopOrder {
                     if accept(candidate, .reversal) { isImproving = true }
                 }
             }
-            for length in 1 ..< min(maximumRelocation + 1, max(stopCount, 1)) {
+            for length in 1 ..< min(maximumRelocation, max(stopCount - 1, 0)) + 1 {
                 for first in 1 ... stopCount - length + 1 {
                     guard !cancellation.hasRunOut else { return route }
                     if let candidate = relocation(of: first ..< first + length, in: route), accept(candidate, .relocation) { isImproving = true }

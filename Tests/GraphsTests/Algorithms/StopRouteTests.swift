@@ -126,6 +126,17 @@ struct StopRouteTests {
             }
         }
 
+        @Test func relocationsCanBeUnlimited() throws {
+            let roads = WeightedGraph<Int, UInt>(edges: (0 ..< 6).flatMap { a in (0 ..< 6).map { b in (a, b, UInt(a.distance(to: b).magnitude)) } })
+            for stops in 0 ... 5 {
+                let strategy = TwoOpt(using: DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value))
+                let all = roads.shortestRoute(from: 0, visiting: (1 ... 5).suffix(stops), using: strategy.relocatingStops(upTo: stops))
+                let unlimited = roads.shortestRoute(from: 0, visiting: (1 ... 5).suffix(stops), using: strategy.relocatingStops(upTo: .max))
+                #expect(unlimited == all)
+                #expect(unlimited?.cost == (stops == 0 ? 0 : 5))
+            }
+        }
+
         @Test func aCheaperDetourBeatsTheDirectRoad() throws {
             let roads = WeightedGraph<String, UInt>(edges: [
                 ("Depot", "North", 9), ("Depot", "East", 2), ("East", "North", 3), ("North", "Depot", 4), ("East", "Depot", 2), ("North", "East", 3),
