@@ -142,9 +142,13 @@ struct StopRouteTests {
             var stops: [Int]
         }
 
-        private func randomExample(stops: Int, vertices: Int, edges: Int) -> Example {
-            let pairs = (0 ..< edges).map { _ in
+        /// Some stops may be out of reach, unless a cycle through all vertices joins the random edges.
+        private func randomExample(stops: Int, vertices: Int, edges: Int, addingCycle: Bool = false) -> Example {
+            var pairs = (0 ..< edges).map { _ in
                 (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices), UInt.random(in: 0 ... 20))
+            }
+            if addingCycle {
+                pairs += (0 ..< vertices).map { ($0, ($0 + 1) % vertices, UInt.random(in: 0 ... 20)) }
             }
             return Example(
                 graph: WeightedGraph(vertices: Array(0 ..< vertices), edges: pairs),
@@ -224,7 +228,7 @@ struct StopRouteTests {
         }
 
         @Test func longListsUseTwoOptByDefault() throws {
-            let example = randomExample(stops: 40, vertices: 60, edges: 600)
+            let example = randomExample(stops: 40, vertices: 60, edges: 600, addingCycle: true)
             let route = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops, weight: .value))
             #expect(!route.isOptimal)
             let short = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops.prefix(12), weight: .value))
