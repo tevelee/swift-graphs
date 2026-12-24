@@ -41,6 +41,9 @@
         }
 
         /// An event emitted while the heuristic Hamiltonian algorithm runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             case vertexExamined(Graph.VertexDescriptor)
             case edgeExamined(Graph.EdgeDescriptor)

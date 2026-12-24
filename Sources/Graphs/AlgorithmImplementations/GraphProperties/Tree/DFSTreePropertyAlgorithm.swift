@@ -13,6 +13,9 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
         }
     }
 
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         case edgeCountChecked(EdgeCount)
         case edgeCountMismatchDetected(EdgeCount)

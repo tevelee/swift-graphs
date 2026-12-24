@@ -24,6 +24,9 @@ where
     public typealias Vertex = Graph.VertexDescriptor
 
     /// An event emitted while the order of the stops is chosen.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         /// The distance between two places on the route was measured. It is nil if there is no path.
         case legMeasured(StopLeg<Vertex, Weight>)

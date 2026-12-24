@@ -154,4 +154,7 @@ Each algorithm whose strategy and engine became one type has a group of its own.
 `strategyEvents()` observes all of them through the event names that both releases
 share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
 
+Event enums are now nonexhaustive. `openEvents()` lists every current case of one
+event and ends with `@unknown default`, which compiles with both releases.
+
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

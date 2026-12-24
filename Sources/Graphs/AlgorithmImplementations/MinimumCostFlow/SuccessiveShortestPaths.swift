@@ -92,6 +92,9 @@
         }
 
         /// An event emitted synchronously while Successive Shortest Paths advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A minimum-cost augmenting-path search started.
             case pathSearchStarted(PathSearch)

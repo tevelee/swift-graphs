@@ -12,6 +12,9 @@
         public typealias Vertex = Graph.VertexDescriptor
 
         /// An event emitted while generating an Erdos-Renyi graph.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was added.
             case vertexAdded(Vertex)

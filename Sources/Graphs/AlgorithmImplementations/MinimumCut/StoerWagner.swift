@@ -65,6 +65,9 @@
         }
 
         /// An event emitted synchronously while Stoer-Wagner advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A minimum-cut phase started.
             case phaseStarted(Int)

@@ -6,6 +6,9 @@
         public typealias Edge = Graph.EdgeDescriptor
 
         /// An event emitted while Louvain community detection advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A phase started.
             case phaseStarted(Int)
