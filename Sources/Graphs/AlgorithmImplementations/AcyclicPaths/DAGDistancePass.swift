@@ -20,6 +20,7 @@
     extension DAGPaths: ReplayingRowStrategy {}
 
     extension DAGPaths where G: TopologicallyOrderedGraph {
+        @usableFromInline
         typealias Total = RelaxationDistance<Weight>
         typealias CriticalLabel = OrderedPathLabel<G.VertexDescriptor, G.EdgeDescriptor, Weight>
 
@@ -38,7 +39,8 @@
 
         // Distance-only queries store just the total. Critical paths also keep every
         // optimal incidence in the same label, so both need one lookup per edge.
-        private func row<Label>(
+        @inlinable
+        func row<Label>(
             from source: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Event>?,
@@ -79,6 +81,7 @@
             return complete && !row.isEmpty ? row : nil
         }
 
+        @inlinable
         func writeDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(
             from source: G.VertexDescriptor,
             in graph: G,
@@ -115,6 +118,7 @@
 
         /// Writes minimum costs into a map initially containing nil at every vertex.
         /// Use the inout overload to distinguish incomplete rows from unreachable vertices.
+        @inlinable
         public func shortestDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(
             from source: G.VertexDescriptor,
             in graph: G,
@@ -131,6 +135,7 @@
         /// Examines only edges whose sources are reachable. Takes O(V + E) expected
         /// time and O(V) auxiliary storage for the extended-range totals.
         @discardableResult
+        @inlinable
         public func shortestDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(
             from source: G.VertexDescriptor,
             in graph: G,
@@ -144,11 +149,13 @@
     extension ShortestDistancesAlgorithm {
         /// Uses a graph's supplied topological order to minimize costs, including negative weights.
         @_disfavoredOverload
+        @inlinable
         public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func dag<G: TopologicallyOrderedGraph & EdgeValuedGraph>() -> Self
         where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
