@@ -29,13 +29,18 @@ def target_flags():
     return ["-sdk", Path(sdk).resolve(), "-target", f"{platform.machine()}-apple-macosx10.15"]
 
 
+def modules(package):
+    path = Path(subprocess.check_output(["swift", "build", "--show-bin-path"], cwd=package, text=True).strip())
+    # SwiftPM 6.4 puts modules next to the products. Older releases use a subdirectory.
+    return path / "Modules" if (path / "Modules").is_dir() else path
+
+
 def snapshot(package, output, traits=None):
     """Extract the test job's existing module, or build a specified configuration."""
     if traits is not None:
         subprocess.run(["swift", "build", "--target", "Graphs", "--disable-index-store", *traits], cwd=package,
                        stdout=sys.stderr, check=True)
-    build_dir = (package / ".build/debug").resolve()
-    flags = ["-I", build_dir / "Modules", *target_flags()]
+    flags = ["-I", modules(package), *target_flags()]
     # Clang modules imported by Swift dependencies (e.g. _NumericsShims).
     for module_map in (package / ".build/checkouts").glob("*/Sources/*/include/module.modulemap"):
         flags.extend(["-I", module_map.parent])
@@ -87,6 +92,9 @@ def compare(base, pr, *, configurations=TRAITS):
 
 
 def constrained(declaration, constraints):
+    # Swift 6.4 symbol graphs spell out the conformances that every generic parameter implies.
+    implicit = ("Copyable", "Escapable")
+    constraints = [c for c in constraints or [] if c["kind"] != "conformance" or c["rhs"] not in implicit]
     if not constraints:
         return declaration
     predicates = []

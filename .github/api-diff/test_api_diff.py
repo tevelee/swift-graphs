@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from api_diff import TRAITS, changes, compare, diagnose, main, render
+from api_diff import TRAITS, changes, compare, diagnose, main, modules, render
 from release import CONFIGURATIONS, check
 
 
@@ -68,7 +68,7 @@ class APIDiffTests(unittest.TestCase):
             """)
             results = compare(base, pr, configurations=CONFIGURATIONS)
             for package in (base, pr):
-                self.assertFalse((package / ".build/debug/index/store").exists())
+                self.assertEqual(list((package / ".build").rglob("v5/units")), [], "built an index store")
             for trait, (name, _) in CONFIGURATIONS.items():
                 edits, warnings, _ = results[name]
                 problems = check(trait, edits, warnings, [], set())
@@ -119,7 +119,7 @@ class APIDiffTests(unittest.TestCase):
 
             edits, warnings, additions = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
             for package in (base, pr):
-                result = subprocess.run(["swiftc", "-typecheck", "-I", package / ".build/debug/Modules", client],
+                result = subprocess.run(["swiftc", "-typecheck", "-I", modules(package), client],
                                         capture_output=True, text=True)
                 if package == base:
                     self.assertEqual(result.returncode, 0, result.stderr)

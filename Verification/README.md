@@ -336,7 +336,7 @@ Run the verifier’s tests with `swift test --package-path Verification` from th
 After building Graphs, run [check-public-api](check-public-api) from the repository root. The script forwards its arguments to `swiftc -typecheck` so you can select the built module and its dependencies.
 
 ```sh
-Verification/check-public-api -I .build/debug/Modules
+Verification/check-public-api -I "$(Verification/modules-path)"
 ```
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Once the control compiles, the checker runs up to four independent compilers at a time and reports errors in declaration order. A rejected call needs exit status 1 and an error diagnostic. If the check names a required diagnostic, that text must also appear. Run `Verification/test-public-api` to exercise mixed compiler outcomes without building the package.
@@ -349,7 +349,7 @@ name the missing trait even when a caller supplies a predicate or observes cells
 
 ```sh
 swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
-CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+CHECK_GRID_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-path)"
 ```
 
 For a default build, prefix the command with `CHECK_DEFAULT_TRAITS=1` to check that custom strategies can still use their protocols directly and that unavailable graph operations name their required traits.

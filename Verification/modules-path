@@ -1,0 +1,7 @@
+#!/bin/bash
+# Print the directory of the modules in the current SwiftPM debug build.
+set -euo pipefail
+bin=$(swift build --show-bin-path)
+# SwiftPM 6.4 puts modules next to the products. Older releases use a subdirectory.
+if [[ -d $bin/Modules ]]; then bin+=/Modules; fi
+echo "$bin"
