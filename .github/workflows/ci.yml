@@ -38,7 +38,6 @@ jobs:
   scope:
     runs-on: ubuntu-latest
     outputs:
-      macos: ${{ steps.macos.outputs.matrix }}
       build: ${{ steps.paths.outputs.build }}
       completions: ${{ steps.paths.outputs.completions }}
       api: ${{ steps.paths.outputs.api }}
@@ -75,25 +74,6 @@ jobs:
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
-      # The account runs only five macOS jobs at a time across all branches and
-      # workflows. Each PR gets one so that a batch of PRs cannot starve the queue.
-      # Pushes to main and manual runs (including /ci on a PR) cover every Xcode.
-      - id: macos
-        shell: bash
-        run: |
-          # Only macOS 15 ships Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
-          # Swift 6.0 and 6.1 validate Package@swift-6.0.swift, later ones Package@swift-6.2.swift.
-          matrix='[
-            {"os": "macos-26", "xcode": "26.4", "swift": "6.3", "traits": "full"},
-            {"os": "macos-26", "xcode": "26.4", "swift": "6.3", "traits": "default"},
-            {"os": "macos-26-intel", "xcode": "26.0", "swift": "6.2"},
-            {"os": "macos-15-intel", "xcode": "16.4", "swift": "6.1"},
-            {"os": "macos-15-intel", "xcode": "16.2", "swift": "6.0"}
-          ]'
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            matrix=$(jq '.[:1]' <<< "$matrix")
-          fi
-          echo "matrix=$(jq --compact-output . <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
   release-comparison:
     needs: scope
@@ -176,6 +156,8 @@ jobs:
           ' "$RUNNER_TEMP/ordinary.json" "$RUNNER_TEMP/isolated.json" "$RUNNER_TEMP/combined.json"
       - run: Verification/check-algorithm-completions
 
+  # The account runs only five macOS jobs at a time across all branches and
+  # workflows. Each PR gets this one so that a batch of PRs cannot starve the queue.
   test-macos:
     needs: scope
     if: needs.scope.outputs.build == 'true'
@@ -185,8 +167,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.scope.outputs.macos) }}
-    steps:
+        include:
+          # Xcode 26.4 / Swift 6.3 all traits
+          - os: macos-26
+            xcode: "26.4"
+            swift: "6.3"
+            traits: "full"
+    steps: &macos-steps
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -196,7 +183,6 @@ jobs:
           # Avoid restoring cached snippet debug bundles from the previous build configuration.
           configuration: ${{ matrix.swift == '6.3' && format('tests-{0}', matrix.traits) || matrix.traits || 'default' }}
       - name: Test
-        id: test
         env:
           GRAPHS_PROPERTY_TESTS: "1"
         # Skip the IDE index and debugger symbols for Swift 6.3 on macOS.
@@ -225,6 +211,38 @@ jobs:
             /tmp/test-results-${{ matrix.swift }}.xml
             /tmp/test-results-${{ matrix.swift }}-*.xml
           retention-days: 7
+
+  # Pushes to main and manual runs (including /ci on a PR) cover the other toolchains.
+  test-macos-others:
+    needs: scope
+    if: needs.scope.outputs.build == 'true' && github.event_name != 'pull_request'
+    name: Test · macOS · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Spread jobs across Intel and Apple Silicon. Only macOS 15 ships Xcode 16.
+          # The Linux matrix builds Swift 5.9 and 5.10.
+          # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
+          - os: macos-15-intel
+            xcode: "16.2"
+            swift: "6.0"
+          # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain
+          - os: macos-15-intel
+            xcode: "16.4"
+            swift: "6.1"
+          # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
+          - os: macos-26-intel
+            xcode: "26.0"
+            swift: "6.2"
+          # Xcode 26.4 / Swift 6.3 default traits
+          - os: macos-26
+            xcode: "26.4"
+            swift: "6.3"
+            traits: "default"
+    steps: *macos-steps
 
   test-linux:
     needs: scope
