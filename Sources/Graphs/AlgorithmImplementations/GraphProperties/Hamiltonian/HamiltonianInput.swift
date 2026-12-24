@@ -11,7 +11,7 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
         @usableFromInline var edges: [Edge] = []
         @usableFromInline var predecessors: Int?
 
-        @usableFromInline init() {}
+        @inlinable init() {}
     }
 
     @usableFromInline let graph: Graph
@@ -20,13 +20,16 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
     @usableFromInline let vertices: Set<Vertex>
     @usableFromInline let retainingRows: Bool
     @usableFromInline var rows: [Vertex: Row] = [:]
-    private struct Choices {
-        var destinations: [Vertex] = []
-        var edges: [Vertex: [Edge]] = [:]
-    }
-    private var grouped: [Vertex: Choices] = [:]
-
     @usableFromInline
+    struct Choices {
+        @usableFromInline var destinations: [Vertex] = []
+        @usableFromInline var edges: [Vertex: [Edge]] = [:]
+
+        @inlinable init() {}
+    }
+    @usableFromInline var grouped: [Vertex: Choices] = [:]
+
+    @inlinable
     init(_ graph: Graph, retainingRows: Bool = true) {
         self.graph = graph
         self.retainingRows = retainingRows
@@ -49,6 +52,7 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
 
     /// Parallel edges lead to the same remaining vertex search. Keep the first
     /// encounter order and every descriptor for observation and reconstruction.
+    @inlinable
     func destinations(from vertex: Vertex) -> [Vertex] {
         let row = row(vertex)
         guard row.neighbors.count > 1 else { return row.neighbors }
@@ -56,6 +60,7 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
         return group(from: vertex, row: row).destinations
     }
 
+    @inlinable
     func edges(from vertex: Vertex, to next: Vertex) -> [Edge] {
         if let choices = grouped[vertex] { return choices.edges[next] ?? [] }
         let row = row(vertex)
@@ -63,7 +68,8 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
         return group(from: vertex, row: row).edges[next] ?? []
     }
 
-    private func group(from vertex: Vertex, row: Row) -> Choices {
+    @inlinable
+    func group(from vertex: Vertex, row: Row) -> Choices {
         var choices = Choices()
         let capacity = min(row.neighbors.count, listing.count)
         choices.destinations.reserveCapacity(capacity)
