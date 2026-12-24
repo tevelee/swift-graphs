@@ -124,6 +124,33 @@
             }
         #endif
 
+        /// Only the way back can be cut. Sixteen vertices are too many to try every order.
+        @Test func infiniteWeightsProtectEdges() {
+            let kept = (0 ..< 15).flatMap { step in
+                [(step, step + 1, Double.infinity), (step, min(step + 2, 15), .infinity), (step, step + 1, .infinity)]
+            }
+            let tasks = WeightedGraph<Int, Double>(edges: kept + [(15, 7, 3), (15, 0, 2), (9, 4, 1)])
+            let cut = tasks.edgesBreakingCycles(weight: .nonnegative(.value))
+            #expect(cut.map(\.destination).sorted() == [0, 4, 7])
+        }
+
+        /// Some cycles have only infinite weights, so the cut has to include one.
+        @Test func infiniteWeightsStillBreakEveryCycle() {
+            for vertices in [6, 12, 13, 20] {
+                for _ in 0 ..< 60 {
+                    let edges = (0 ..< vertices * 2).map { index in
+                        (
+                            index % vertices, index < vertices ? (index + 1) % vertices : Int.random(in: 0 ..< vertices),
+                            Bool.random() ? Double.infinity : Double(Int.random(in: 0 ... 9))
+                        )
+                    }
+                    let graph = WeightedGraph<Int, Double>(edges: edges)
+                    let cut = Set(graph.edgesBreakingCycles(weight: .nonnegative(.value)))
+                    #expect(graph.filterEdges { !cut.contains($0) }.findCycle() == nil, "\(edges)")
+                }
+            }
+        }
+
         @Test func signedWeightsCanBeMarked() {
             let roads = WeightedGraph<String, Double>(edges: [("A", "B", 2.5), ("B", "A", 1.5)])
             #expect(roads.edgesBreakingCycles(weight: .nonnegative(.value)).map(\.source) == ["B"])
