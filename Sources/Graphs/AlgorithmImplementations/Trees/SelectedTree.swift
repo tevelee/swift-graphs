@@ -15,6 +15,7 @@ struct TreeRows<Vertex: Hashable, Edge> {
 }
 
 extension IndexedRootedTree where EdgeDescriptor: Equatable {
+    @inlinable
     init?(base: Base, root: VertexDescriptor, rows: TreeRows<VertexDescriptor, EdgeDescriptor>) {
         self.init(base: base, root: root, component: rows, matches: sameTreeEdge)
         guard edgeCount == rows.count else { return nil }
@@ -59,6 +60,7 @@ extension IndexedRootedTree {
 // A function reference avoids capturing a potentially actor-isolated
 // Equatable conformance in the sendable tree storage.
 @Sendable
+@inlinable
 func sameTreeEdge<Edge: Equatable>(_ first: Edge, _ second: Edge) -> Bool {
     first == second
 }

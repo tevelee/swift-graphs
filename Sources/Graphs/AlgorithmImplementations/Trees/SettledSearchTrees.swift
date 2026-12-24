@@ -6,6 +6,7 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Grap
     /// and each other vertex once, after its parent. An expansion budget can
     /// leave vertices with tentative costs. Those vertices stay outside the tree.
     /// No vertex list or second pass over outgoing edges is needed.
+    @inlinable
     public func searchTree(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
