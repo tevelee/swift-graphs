@@ -11,7 +11,7 @@
     public struct GreedyColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
-    > where Graph.VertexDescriptor: Hashable {
+    >: Sendable where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while greedy coloring advances.
         #if hasAttribute(nonexhaustive)

@@ -44,6 +44,8 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
     }
 }
 
+extension DistanceProjection: Sendable where Base: Sendable {}
+
 extension DistanceProjection: RowListingStrategy where Base: RowListingStrategy {
     func sharingListing(_ vertices: [Base.RowVertex]) -> Self {
         .init(base: base.sharingListing(vertices))

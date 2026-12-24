@@ -10,7 +10,7 @@ extension OrbitAlgorithm {
 
 /// Finds the cycle entry from the recorded index of the first repeated vertex.
 /// Calls the successor once per distinct vertex and uses O(n) storage for n distinct vertices.
-public struct FirstVisitOrbit<Vertex: Hashable>: OrbitAlgorithm {
+public struct FirstVisitOrbit<Vertex: Hashable>: OrbitAlgorithm, Sendable {
     public typealias Event = OrbitEvent<Vertex>
 
     /// Creates a hash-based first-visit strategy.
