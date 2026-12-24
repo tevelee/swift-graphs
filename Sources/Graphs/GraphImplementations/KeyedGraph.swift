@@ -379,8 +379,8 @@ extension KeyedGraph: BidirectionalGraph {
 extension KeyedGraph: VertexListGraph {
     /// Returns the keys in insertion order.
     @inlinable
-    public func vertices() -> OrderedSet<Key> {
-        storage.keys
+    public func vertices() -> UniqueElements<Key> {
+        UniqueElements(storage.keys)
     }
 
     /// The number of vertices.

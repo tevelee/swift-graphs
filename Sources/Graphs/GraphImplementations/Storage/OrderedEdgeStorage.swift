@@ -49,8 +49,8 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
 
     /// Returns all edges in storage.
     @inlinable
-    public func edges() -> OrderedSet<Edge> {
-        _edges.keys
+    public func edges() -> UniqueElements<Edge> {
+        UniqueElements(_edges.keys)
     }
 
     /// Returns the endpoints of an edge.
@@ -71,7 +71,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Parameter vertex: The vertex to query
     /// - Returns: A set of edges originating from the vertex
     @inlinable
-    public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+    public func outgoingEdges(of vertex: Vertex) -> [Edge] {
         incidences { $0.source == vertex }
     }
 
@@ -79,9 +79,9 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     // to amortize loop overhead and read keys only for matching endpoints.
     @inlinable
     @inline(__always)
-    internal func incidences(where matches: ((source: Vertex, destination: Vertex)) -> Bool) -> OrderedSet<Edge> {
+    internal func incidences(where matches: ((source: Vertex, destination: Vertex)) -> Bool) -> [Edge] {
         let values = _edges.values
-        var result: OrderedSet<Edge> = []
+        var result: [Edge] = []
         var i = 0
         while i <= values.count - 4 {
             var mask = matches(values[i]) ? 1 : 0
@@ -117,7 +117,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Parameter vertex: The vertex to query
     /// - Returns: A set of edges terminating at the vertex
     @inlinable
-    public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+    public func incomingEdges(of vertex: Vertex) -> [Edge] {
         incidences { $0.destination == vertex }
     }
 

@@ -341,6 +341,9 @@ Verification/check-public-api -I "$(Verification/modules-path)"
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Once the control compiles, the checker runs up to four independent compilers at a time and reports errors in declaration order. A rejected call needs exit status 1 and an error diagnostic. If the check names a required diagnostic, that text must also appear. Run `Verification/test-public-api` to exercise mixed compiler outcomes without building the package.
 
+Run [check-public-dependencies](check-public-dependencies) on the same build to
+confirm that no public declaration names a type from Swift Collections.
+
 Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
 
 To check grid routes without Pathfinding, build with only the GridGraph trait.

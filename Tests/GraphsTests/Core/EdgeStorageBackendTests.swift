@@ -1,5 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-    import OrderedCollections
     import Testing
 
     @testable import Graphs
@@ -66,7 +65,7 @@
 
             let edges = store.outgoingEdges(of: 0)
             #expect(edges.elementsEqual(row))
-            #expect(edges == OrderedSet(row))
+            #expect(Set(edges).count == row.count)
             #expect(row.indices.allSatisfy { edges.firstIndex(of: row[$0]) == $0 })
             #expect(!store.outgoingEdges(of: 1).contains(row[0]))
         }

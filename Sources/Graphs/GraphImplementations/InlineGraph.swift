@@ -271,8 +271,8 @@ extension InlineGraph: IncidenceGraph {
 
 extension InlineGraph: VertexListGraph {
     @inlinable
-    public func vertices() -> OrderedSet<Vertex> {
-        OrderedSet(adjacency.keys)
+    public func vertices() -> UniqueElements<Vertex> {
+        UniqueElements(adjacency.keys)
     }
 
     @inlinable

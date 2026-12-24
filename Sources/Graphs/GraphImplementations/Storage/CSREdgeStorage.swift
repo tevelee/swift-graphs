@@ -17,6 +17,19 @@
             }
         }
 
+        /// The edges leaving one vertex, in insertion order.
+        ///
+        /// A row reads the stored descriptors in place, so listing a vertex's edges copies nothing.
+        /// It keeps its contents if the graph changes later.
+        public struct Row {
+            @usableFromInline let edges: ArraySlice<Edge>
+
+            @inlinable
+            init(_ edges: ArraySlice<Edge>) {
+                self.edges = edges
+            }
+        }
+
         /// Creates a new empty CSR edge storage.
         @inlinable
         public init() {}
@@ -61,8 +74,8 @@
         /// Returns a copy-on-write snapshot in insertion order.
         /// - Complexity: O(1) on average. A later mutation can copy the shared storage.
         @inlinable
-        public func edges() -> OrderedSet<Edge> {
-            alive
+        public func edges() -> UniqueElements<Edge> {
+            UniqueElements(alive)
         }
 
         @inlinable
@@ -77,9 +90,8 @@
         }
 
         @inlinable
-        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            // Every live edge has its own identifier, so a row cannot repeat one.
-            OrderedSet(uncheckedUniqueElements: outgoingRow(of: vertex))
+        public func outgoingEdges(of vertex: Vertex) -> Row {
+            Row(outgoingRow(of: vertex))
         }
 
         @inlinable
@@ -90,8 +102,8 @@
         /// Returns a copy-on-write snapshot in insertion order.
         /// - Complexity: O(1) on average. A later mutation can copy the shared storage.
         @inlinable
-        public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            incomingBuckets[vertex] ?? []
+        public func incomingEdges(of vertex: Vertex) -> UniqueElements<Edge> {
+            UniqueElements(incomingBuckets[vertex] ?? [])
         }
 
         @inlinable
@@ -159,11 +171,38 @@
         }
     }
 
+    extension CSREdgeStorage.Row: RandomAccessCollection {
+        @inlinable public var startIndex: Int { 0 }
+        @inlinable public var endIndex: Int { edges.count }
+        @inlinable public subscript(position: Int) -> CSREdgeStorage.Edge { edges[edges.startIndex + position] }
+
+        @inlinable
+        public func makeIterator() -> IndexingIterator<ArraySlice<CSREdgeStorage.Edge>> {
+            edges.makeIterator()
+        }
+
+        @inlinable
+        public func withContiguousStorageIfAvailable<Result>(
+            _ body: (UnsafeBufferPointer<CSREdgeStorage.Edge>) throws -> Result
+        ) rethrows -> Result? {
+            try edges.withContiguousStorageIfAvailable(body)
+        }
+    }
+
+    extension CSREdgeStorage.Row: ExpressibleByArrayLiteral {
+        @inlinable
+        public init(arrayLiteral elements: CSREdgeStorage.Edge...) {
+            self.init(elements[...])
+        }
+    }
+
+    extension CSREdgeStorage.Row: Hashable {}
+    extension CSREdgeStorage.Row: Sendable where Vertex: Sendable {}
     extension CSREdgeStorage: Sendable where Vertex: Sendable {}
     extension CSREdgeStorage.Edge: Sendable {}
 
     // A traversal can read the stored descriptors in insertion order without
-    // building the ordered set promised by the public storage API.
+    // the wrapper returned by the public storage API.
     @usableFromInline
     protocol ContiguousOutgoingRows: IncidenceGraph {
         func outgoingRow(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor>

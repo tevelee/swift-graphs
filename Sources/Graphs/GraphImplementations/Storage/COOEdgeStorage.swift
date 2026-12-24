@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-    import OrderedCollections
-
     /// A coordinate (COO) format edge storage implementation.
     ///
     /// COOEdgeStorage stores edges as coordinate pairs (source, destination) in reusable slots.
@@ -29,11 +27,11 @@
         }
 
         @inlinable
-        public func edges() -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
+        public func edges() -> [Edge] {
+            var result: [Edge] = []
             result.reserveCapacity(edgeCount)
             for index in slots.records.indices where slots.records[index] != nil {
-                result.updateOrAppend(Edge(id: index))
+                result.append(Edge(id: index))
             }
             return result
         }
@@ -44,10 +42,10 @@
         }
 
         @inlinable
-        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
+        public func outgoingEdges(of vertex: Vertex) -> [Edge] {
+            var result: [Edge] = []
             for index in slots.records.indices where slots.records[index]?.source == .some(vertex) {
-                result.updateOrAppend(Edge(id: index))
+                result.append(Edge(id: index))
             }
             return result
         }
@@ -62,10 +60,10 @@
         }
 
         @inlinable
-        public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
+        public func incomingEdges(of vertex: Vertex) -> [Edge] {
+            var result: [Edge] = []
             for index in slots.records.indices where slots.records[index]?.destination == .some(vertex) {
-                result.updateOrAppend(Edge(id: index))
+                result.append(Edge(id: index))
             }
             return result
         }

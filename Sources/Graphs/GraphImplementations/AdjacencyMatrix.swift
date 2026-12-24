@@ -71,7 +71,7 @@ extension AdjacencyMatrix: EdgeLookupGraph {
 
 extension AdjacencyMatrix: VertexListGraph {
     @inlinable
-    public func vertices() -> OrderedSet<Vertex> { verticesStore }
+    public func vertices() -> UniqueElements<Vertex> { UniqueElements(verticesStore) }
 
     @inlinable
     public var vertexCount: Int { verticesStore.count }
@@ -79,7 +79,7 @@ extension AdjacencyMatrix: VertexListGraph {
 
 extension AdjacencyMatrix: EdgeListGraph {
     @inlinable
-    public func edges() -> OrderedSet<Edge> { edgesStore.keys }
+    public func edges() -> UniqueElements<Edge> { UniqueElements(edgesStore.keys) }
 
     @inlinable
     public var edgeCount: Int { edgesStore.count }
@@ -87,15 +87,14 @@ extension AdjacencyMatrix: EdgeListGraph {
 
 extension AdjacencyMatrix: IncidenceGraph {
     @inlinable
-    public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        guard let row = edgeLookup[vertex], let i = index(of: vertex) else { return .init() }
+    public func outgoingEdges(of vertex: Vertex) -> [Edge] {
+        guard let row = edgeLookup[vertex], let i = index(of: vertex) else { return [] }
         var result: [Edge] = []
         result.reserveCapacity(row.count)
         for j in matrix.indices where matrix[i][j] {
             if let edge = row[verticesStore[j]] { result.append(edge) }
         }
-        // Each occupied cell owns a distinct descriptor.
-        return OrderedSet(uncheckedUniqueElements: result)
+        return result
     }
 
     @inlinable
@@ -111,13 +110,13 @@ extension AdjacencyMatrix: IncidenceGraph {
 
 extension AdjacencyMatrix: BidirectionalGraph {
     @inlinable
-    public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        guard !edgesStore.isEmpty, let j = index(of: vertex) else { return .init() }
+    public func incomingEdges(of vertex: Vertex) -> [Edge] {
+        guard !edgesStore.isEmpty, let j = index(of: vertex) else { return [] }
         var result: [Edge] = []
         for i in matrix.indices where matrix[i][j] {
             if let edge = edgeLookup[verticesStore[i]]?[vertex] { result.append(edge) }
         }
-        return OrderedSet(uncheckedUniqueElements: result)
+        return result
     }
 
     /// - Complexity: O(V), with constant extra space.

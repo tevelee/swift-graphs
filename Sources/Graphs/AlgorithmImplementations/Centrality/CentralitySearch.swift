@@ -9,7 +9,7 @@
             guard cancellation.enabled else { return vertexIndex() }
             var descriptors: OrderedSet<VertexDescriptor> = []
             cancellation.forEach(vertices()) { descriptors.append($0) }
-            return DescriptorIndex(descriptors: descriptors)
+            return DescriptorIndex(descriptors: UniqueElements(descriptors))
         }
     }
 

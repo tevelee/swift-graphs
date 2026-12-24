@@ -78,8 +78,8 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     /// - Parameter vertex: The vertex to query
     /// - Returns: A set of edges originating from the vertex
     @inlinable
-    public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        rows[vertex]?.outgoing ?? []
+    public func outgoingEdges(of vertex: Vertex) -> UniqueElements<Edge> {
+        UniqueElements(rows[vertex]?.outgoing ?? [])
     }
 
     /// Returns the out-degree of a vertex.
@@ -96,8 +96,8 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     /// - Parameter vertex: The vertex to query
     /// - Returns: A set of edges terminating at the vertex
     @inlinable
-    public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        rows[vertex]?.incoming ?? []
+    public func incomingEdges(of vertex: Vertex) -> UniqueElements<Edge> {
+        UniqueElements(rows[vertex]?.incoming ?? [])
     }
 
     /// Returns the in-degree of a vertex.

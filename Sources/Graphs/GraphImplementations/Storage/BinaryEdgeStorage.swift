@@ -33,7 +33,7 @@
 
     extension BinaryEdgeStore: EdgeStorage {
         @inlinable
-        public func edges() -> OrderedSet<Edge> { edgesStore.keys }
+        public func edges() -> UniqueElements<Edge> { UniqueElements(edgesStore.keys) }
 
         @inlinable
         public var edgeCount: Int { edgesStore.count }
@@ -44,10 +44,10 @@
         }
 
         @inlinable
-        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
-            if let e = leftEdgeMap[vertex] { result.updateOrAppend(e) }
-            if let e = rightEdgeMap[vertex] { result.updateOrAppend(e) }
+        public func outgoingEdges(of vertex: Vertex) -> [Edge] {
+            var result: [Edge] = []
+            if let e = leftEdgeMap[vertex] { result.append(e) }
+            if let e = rightEdgeMap[vertex] { result.append(e) }
             return result
         }
 
@@ -57,10 +57,10 @@
         }
 
         @inlinable
-        public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
+        public func incomingEdges(of vertex: Vertex) -> [Edge] {
+            var result: [Edge] = []
             for (edge, endpoints) in edgesStore where endpoints.destination == vertex {
-                result.updateOrAppend(edge)
+                result.append(edge)
             }
             return result
         }

@@ -204,6 +204,7 @@ derivedProperties()
 strategyEvents()
 openEvents()
 neighborDirection()
+storedCollections()
 
 #if FULL
     func tourFactories() {

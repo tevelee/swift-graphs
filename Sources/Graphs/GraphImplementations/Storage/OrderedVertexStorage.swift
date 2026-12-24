@@ -36,8 +36,8 @@ public struct OrderedVertexStorage: VertexStorage {
 
     /// Returns all vertices in storage.
     @inlinable
-    public func vertices() -> OrderedSet<Vertex> {
-        _vertices
+    public func vertices() -> UniqueElements<Vertex> {
+        UniqueElements(_vertices)
     }
 
     /// Checks if a vertex exists in storage.

@@ -598,9 +598,9 @@ private struct ReplacingLegacyStorage<Vertex: Hashable>: EdgeStorage {
     }
 
     func endpoints(of edge: Int) -> (source: Vertex, destination: Vertex)? { edge == 0 ? endpoints : nil }
-    func edges() -> OrderedSet<Int> { endpoints == nil ? [] : [0] }
-    func outgoingEdges(of vertex: Vertex) -> OrderedSet<Int> { endpoints?.source == vertex ? [0] : [] }
-    func incomingEdges(of vertex: Vertex) -> OrderedSet<Int> { endpoints?.destination == vertex ? [0] : [] }
+    func edges() -> UniqueElements<Int> { endpoints == nil ? [] : [0] }
+    func outgoingEdges(of vertex: Vertex) -> UniqueElements<Int> { endpoints?.source == vertex ? [0] : [] }
+    func incomingEdges(of vertex: Vertex) -> UniqueElements<Int> { endpoints?.destination == vertex ? [0] : [] }
     func outDegree(of vertex: Vertex) -> Int { outgoingEdges(of: vertex).count }
     func inDegree(of vertex: Vertex) -> Int { incomingEdges(of: vertex).count }
 }
@@ -626,12 +626,12 @@ private struct IncrementalReplacementStorage<Vertex: Hashable>: EdgeStorage {
 
     mutating func remove(edge: Int) { base.remove(edge: edge) }
     func endpoints(of edge: Int) -> (source: Vertex, destination: Vertex)? { base.endpoints(of: edge) }
-    func edges() -> OrderedSet<Int> {
+    func edges() -> UniqueElements<Int> {
         counter.reads += 1
         return base.edges()
     }
-    func outgoingEdges(of vertex: Vertex) -> OrderedSet<Int> { base.outgoingEdges(of: vertex) }
-    func incomingEdges(of vertex: Vertex) -> OrderedSet<Int> { base.incomingEdges(of: vertex) }
+    func outgoingEdges(of vertex: Vertex) -> UniqueElements<Int> { base.outgoingEdges(of: vertex) }
+    func incomingEdges(of vertex: Vertex) -> UniqueElements<Int> { base.incomingEdges(of: vertex) }
     func outDegree(of vertex: Vertex) -> Int { base.outDegree(of: vertex) }
     func inDegree(of vertex: Vertex) -> Int { base.inDegree(of: vertex) }
 }

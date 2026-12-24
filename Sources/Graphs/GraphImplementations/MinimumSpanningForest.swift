@@ -149,7 +149,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Covered vertices in strategy order.
     @inlinable
-    public func vertices() -> OrderedSet<VertexDescriptor> { hasRunOut ? [] : rows.keys }
+    public func vertices() -> UniqueElements<VertexDescriptor> { hasRunOut ? [] : UniqueElements(rows.keys) }
 
     /// One representative per selected link in acceptance order.
     @inlinable
@@ -250,7 +250,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Covered vertices in strategy order.
     @inlinable
-    public func vertices() -> OrderedSet<VertexDescriptor> { forest.vertices() }
+    public func vertices() -> UniqueElements<VertexDescriptor> { forest.vertices() }
 
     /// One representative per selected link in acceptance order.
     @inlinable
