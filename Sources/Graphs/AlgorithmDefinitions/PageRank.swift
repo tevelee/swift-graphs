@@ -1,3 +1,5 @@
+import OrderedCollections
+
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
@@ -59,6 +61,7 @@ public protocol PersonalizedPageRankAlgorithm<Graph>: AlgorithmObserving {
 extension ObservedAlgorithm: PersonalizedPageRankAlgorithm where Base: PersonalizedPageRankAlgorithm {
     public typealias Graph = Base.Graph
 
+    @inlinable
     public func centrality(
         in graph: Base.Graph,
         storingIn scores: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Double>,
@@ -82,6 +85,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     /// Computes personalized PageRank and returns raw and normalized scores.
+    @inlinable
     public func centrality(using algorithm: some PersonalizedPageRankAlgorithm<Self>) throws -> CentralityResult<VertexDescriptor> {
         var scores = KeyOrderRecorder(DictionaryPropertyMap<VertexDescriptor, Double>(defaultValue: 0))
         _ = try centrality(storingIn: &scores, using: algorithm)
@@ -90,6 +94,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     /// Writes raw personalized probabilities once per graph vertex. Invalid weights throw
     /// before any writes. Entries outside this graph retain their values.
+    @inlinable
     public func centrality(
         storingIn scores: inout some MutablePropertyMap<VertexDescriptor, Double>,
         using algorithm: some PersonalizedPageRankAlgorithm<Self>
