@@ -95,6 +95,7 @@
     /// it maintains a FIFO queue of vertices whose distances were updated, relaxing only their outgoing edges.
     /// Each reachable row is read once. Repeated examinations reuse the edges and destinations
     /// but still evaluate the weight and send events in queue order.
+    /// A cycle that only seems negative because of rounding does not count as one.
     /// Average case O(V + E), worst case O(VE + V). Uses O(V + E) auxiliary space.
     public struct SPFA<
         Graph: IncidenceGraph & VertexListGraph,

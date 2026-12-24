@@ -158,7 +158,7 @@
                 }
                 if !cancellation.hasRunOut { listing?.arcs = edges }
             }
-            let cycle = labels.relax(
+            let outcome = labels.relax(
                 cancellation: cancellation,
                 vertexCount: vertexCount,
                 along: edges,
@@ -169,8 +169,34 @@
                     if case .finite(let value) = cost { observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value))) }
                 },
                 unchanged: { observation?.receive(.edgeNotRelaxed($0)) },
-                passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) }
+                passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) },
+                hasPredecessorCycle: {
+                    let cycle = RelaxationLabels<Vertex, Weight>.predecessorCycle(among: predecessors.keys, cancellation: cancellation) { vertex in
+                        predecessors[vertex, default: nil].flatMap(graph.source(of:))
+                    }
+                    return cycle != nil
+                }
             )
+            var cycle: Edge?
+            switch outcome {
+                case .settled: break
+                case .negativeCycle(let edge): cycle = edge
+                case .tangled:
+                    var arcs: [(source: Vertex, weight: Weight, destination: Vertex)] = []
+                    cancellation.forEach(edges) { from, edge, to in arcs.append((from, edgeWeight.costToExplore(edge, graph), to)) }
+                    switch labels.untangle(from: CollectionOfOne(source), along: arcs, cancellation: cancellation) {
+                        case .negativeCycle(let arc): cycle = edges[arc].1
+                        case .arrivals(let arrivals):
+                            predecessors.removeAll(keepingCapacity: true)
+                            cancellation.forEach(arrivals) { vertex, arc in
+                                predecessors[vertex] = edges[arc].1
+                                if case .finite(let value) = labels.costs[vertex] {
+                                    observation?.receive(.edgeRelaxed(.init(edge: edges[arc].1, newCost: value)))
+                                }
+                            }
+                        case nil: break
+                    }
+            }
             if let cycle { observation?.receive(.negativeCycleDetected(cycle)) }
             return Result(distances: labels.costs, predecessors: predecessors, hasNegativeCycle: cycle != nil)
         }

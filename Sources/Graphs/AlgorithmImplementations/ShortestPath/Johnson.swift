@@ -113,9 +113,8 @@
                 guard !cancellation.hasRunOut else { return nil }
                 potentials.costs[i] = .finite(.zero)
             }
-            let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertexCount, along: arcs, weight: { $0.cost })
-            guard !cancellation.hasRunOut else { return nil }
-            guard cycle == nil else {
+            guard potentials.settle(from: 0 ..< vertexCount, vertexCount: vertexCount, along: arcs, cancellation: cancellation) != nil else {
+                guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.negativeCycleDetected)
                 return nil
             }
@@ -128,10 +127,11 @@
             guard let observation else { return offsets }
             for arc in arcs {
                 if cancellation.hasRunOut { return nil }
-                // Match the relaxation order to avoid negative rounding errors.
+                // Match the relaxation order to avoid negative rounding errors. A cycle that
+                // costs nothing can still leave one, because no labels satisfy all its edges.
                 let candidate = offsets[arc.source] + RelaxationDistance(arc.edge.cost)
                 guard !cancellation.hasRunOut else { return nil }
-                let reduced = candidate - offsets[arc.destination]
+                let reduced = max(.zero, candidate - offsets[arc.destination])
                 guard !cancellation.hasRunOut else { return nil }
                 if case .finite(let value) = reduced.cost {
                     observation.receive(.edgeReweighted(.init(edge: arc.edge.original, weight: value)))

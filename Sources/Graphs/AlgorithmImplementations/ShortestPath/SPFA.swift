@@ -174,7 +174,21 @@
 
             let rows = listing ?? Listing()
             rows.ranges.reserveCapacity(capacity)
+            // Rounding can enqueue vertices on a cycle again and again. Look for one after 8V, 16V, 32V…
+            // visits, so that short searches need only the final check.
+            let canRound = RelaxationLabels<Vertex, Weight>.canRound
+            var needsCycleChecks = false
+            var visits = 0
+            var nextCheck = 8 * vertexCount
+            func hasPredecessorCycle() -> Bool {
+                let cycle = RelaxationLabels<Vertex, Weight>.predecessorCycle(among: predecessors.keys, cancellation: cancellation) { vertex in
+                    predecessors[vertex, default: nil].flatMap(graph.source(of:))
+                }
+                return cycle != nil
+            }
+
             var hasNegativeCycle = false
+            var isTangled = false
             while !cancellation.hasRunOut, let vertex = queue.popFirst() {
                 enqueues[vertex].pending = false
                 guard !cancellation.hasRunOut else { break }
@@ -186,6 +200,7 @@
                     guard !cancellation.hasRunOut else { return false }
                     let weight = edgeWeight.costToExplore(edge, graph)
                     guard !cancellation.hasRunOut else { return false }
+                    if canRound, weight < .zero { needsCycleChecks = true }
                     guard let candidate = labels.improvement(startingAt: start, to: destination, weight: weight) else {
                         if !cancellation.hasRunOut { observation?.receive(.edgeNotRelaxed(edge)) }
                         return true
@@ -216,6 +231,11 @@
                             rows.ranges.reserveCapacity(vertexCount)
                         }
                         if count > vertexCount && !cancellation.hasRunOut {
+                            // Finish this row. A graph may list its edges only once.
+                            guard !canRound else {
+                                isTangled = true
+                                return true
+                            }
                             observation?.receive(.negativeCycleDetected(destination))
                             hasNegativeCycle = true
                             return false
@@ -223,7 +243,42 @@
                     }
                     return true
                 }
-                if hasNegativeCycle { break }
+                visits += 1
+                if needsCycleChecks, visits == nextCheck || queue.isEmpty {
+                    nextCheck = 2 * visits
+                    if hasPredecessorCycle() { isTangled = true }
+                }
+                if hasNegativeCycle || isTangled { break }
+            }
+
+            if isTangled {
+                // Read every reachable row, reusing the ones this search has seen.
+                var arcs: [(source: Vertex, weight: Weight, destination: Vertex)] = []
+                var edges: [Edge] = []
+                var reached = [source]
+                var seen: Set<Vertex> = [source]
+                while !cancellation.hasRunOut, let vertex = reached.popLast() {
+                    rows.examine(from: vertex, in: graph, cancellation: cancellation) { edge, destination in
+                        arcs.append((vertex, edgeWeight.costToExplore(edge, graph), destination))
+                        edges.append(edge)
+                        if seen.insert(destination).inserted { reached.append(destination) }
+                        return true
+                    }
+                }
+                switch labels.untangle(from: CollectionOfOne(source), along: arcs, cancellation: cancellation) {
+                    case .negativeCycle(let arc):
+                        observation?.receive(.negativeCycleDetected(arcs[arc].destination))
+                        hasNegativeCycle = true
+                    case .arrivals(let arrivals):
+                        predecessors.removeAll(keepingCapacity: true)
+                        cancellation.forEach(arrivals) { vertex, arc in
+                            predecessors[vertex] = edges[arc]
+                            if case .finite(let cost) = labels.costs[vertex] {
+                                observation?.receive(.edgeRelaxed(.init(edge: edges[arc], newCost: cost)))
+                            }
+                        }
+                    case nil: break
+                }
             }
 
             return Result(
