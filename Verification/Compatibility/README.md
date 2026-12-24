@@ -4,7 +4,7 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 ## Run locally
 
-From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison requires macOS and Xcode. The client runs on macOS and Linux.
+From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. Declarations that require Apple’s `simd` module are compared only on macOS, which CI uses for pushes to `main`.
 
 ```bash
 tag=$(gh api repos/tevelee/swift-graphs/releases/latest --jq .tag_name)

@@ -21,8 +21,7 @@ jobs:
     name: Apply SwiftLint, SwiftFormat and swift-format fixes
     # Forks don't have write access — skip silently; CI lint will catch issues.
     if: github.event.action != 'closed' && github.event.pull_request.head.repo.fork == false
-    # Match the lint job's Homebrew packages and architecture.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -30,7 +29,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: ./.github/actions/brew-bundle
+      - uses: ./.github/actions/lint-tools
 
       - name: SwiftLint auto-fix
         run: swiftlint lint --fix
