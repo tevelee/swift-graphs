@@ -1,6 +1,6 @@
 import unittest
 
-from changelog import NOTES_LIMIT, late_entries, name_version, names_version, notes, parse
+from changelog import NOTES_LIMIT, late_entries, name_version, names_version, notes, parse, require, required_versions
 
 CHANGELOG = """# Changelog
 
@@ -96,6 +96,18 @@ class NameTests(unittest.TestCase):
         self.assertFalse(names_version(CHANGELOG.replace("- A crash.", "- A crash in a search."), CHANGELOG))
         self.assertFalse(names_version(CHANGELOG + "\n## 0.10.0\n", CHANGELOG))
         self.assertFalse(names_version(CHANGELOG, None))
+
+
+class GuideTests(unittest.TestCase):
+    def test_every_requirement_gets_the_version(self):
+        guide = """
+        .package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))
+        .package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"), traits: ["Full"])
+        macOS 10.15.0 or later
+        """
+        self.assertEqual(required_versions(guide), ["0.12.0", "0.12.0"])
+        self.assertEqual(require(guide, "0.13.0"), guide.replace("0.12.0", "0.13.0"))
+        self.assertEqual(required_versions("No requirement"), [])
 
 
 class NotesTests(unittest.TestCase):

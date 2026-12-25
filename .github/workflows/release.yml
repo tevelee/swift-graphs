@@ -25,6 +25,10 @@ on:
   pull_request:
     paths:
       - "CHANGELOG.md"
+      # These tell readers which version to install.
+      - "README.md"
+      - "Sources/Graphs/Graphs.docc/GettingStarted.md"
+      - "Sources/Graphs/Graphs.docc/Concepts/Architecture.md"
       - ".github/release/**"
       - ".github/workflows/release.yml"
 
@@ -125,7 +129,7 @@ jobs:
           if ! git rev-parse --verify --quiet "refs/tags/$VERSION" > /dev/null; then
             refs=("refs/tags/$VERSION")
             if ! git diff --quiet; then
-              git commit --quiet --message "Release $VERSION" CHANGELOG.md
+              git commit --quiet --all --message "Release $VERSION"
               refs+=("HEAD:$GITHUB_REF")
             fi
             git tag --annotate --message "$NAME" "$VERSION"
@@ -134,9 +138,14 @@ jobs:
           fi
           gh release create "$VERSION" --verify-tag --title "$NAME" --notes-file "$RUNNER_TEMP/notes.md"
 
-      # GitHub starts no workflows for a tag that this job's token pushes.
+      # GitHub starts no workflows for what this job's token pushes.
       - name: Compare benchmarks with the previous release
         if: steps.release.outputs.pending && !inputs.dry-run
         env:
           VERSION: ${{ steps.newest.outputs.version }}
         run: gh workflow run benchmarks.yml --ref "$VERSION" -f compare-releases=true
+
+      # A commit that names the version starts this workflow by itself.
+      - name: Publish the documentation with the new version
+        if: github.event_name == 'workflow_dispatch' && steps.release.outputs.pending && !inputs.dry-run
+        run: gh workflow run docc.yml

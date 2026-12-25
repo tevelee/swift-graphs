@@ -1,6 +1,7 @@
 #!/bin/bash
 # Compile and run the same downstream source against two independent packages.
-# RELEASED enables the old names in ReleasedNames.swift and must change nothing else.
+# The release sees its own version, such as RELEASED_0_12_0. ReleasedNames.swift gives it the
+# current names, and the version must change nothing else.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ $# != 3 || ( $3 != core && $3 != default && $3 != full ) ]]; then
@@ -18,6 +19,13 @@ if [[ "$1" -ef "$2" ]]; then
     echo "Use separate checkouts for the published release and candidate" >&2
     exit 2
 fi
+# CI checks out the release by its commit, so it passes the tag.
+tag=${RELEASE_TAG:-$(git -C "$1" describe --tags --exact-match 2>/dev/null || true)}
+if [[ ! $tag =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Set RELEASE_TAG to the version in $1" >&2
+    exit 2
+fi
+tag=${tag#v}
 run_client() {
     local root="$work/$1" log="$work/$CLIENT_TRAITS-$1.log"
     echo "Testing $1 ($CLIENT_TRAITS) against $2"
@@ -27,7 +35,7 @@ run_client() {
     cp "$here"/Client/Package*.swift "$root/Client/"
     cp -R "$here/Client/Sources" "$root/Client/"
     local flags=()
-    if [[ $1 == release ]]; then flags=(-Xswiftc -DRELEASED); fi
+    if [[ $1 == release ]]; then flags=(-Xswiftc "-DRELEASED_${tag//./_}"); fi
     swift run --disable-index-store ${flags[@]+"${flags[@]}"} --package-path "$root/Client" Client | tee "$log"
 }
 # The release never changes. Whoever sets SAVED_RELEASE_LOG must tie the file to the

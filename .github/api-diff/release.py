@@ -41,10 +41,10 @@ def completed_clients(directory, trait):
     return set(result.stdout.splitlines())
 
 
-def run_clients(published, directory):
+def run_clients(tag, published, directory):
     for trait in CONFIGURATIONS:
         subprocess.run([COMPATIBILITY / "check-clients", published, Path.cwd(), trait],
-                       env=dict(os.environ, CLIENT_RESULTS=str(directory)), stdout=sys.stderr, check=True)
+                       env=dict(os.environ, CLIENT_RESULTS=str(directory), RELEASE_TAG=tag), stdout=sys.stderr, check=True)
 
 
 def check(trait, edits, warnings, reviews, clients):
@@ -113,7 +113,7 @@ def main():
     with tempfile.TemporaryDirectory() as work:
         directory = args.client_results or Path(work)
         if args.client_results is None:
-            run_clients(args.published.resolve(), directory)
+            run_clients(args.tag, args.published.resolve(), directory)
         completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
     if args.baselines:
         directory, key = args.baselines

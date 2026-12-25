@@ -71,6 +71,7 @@ jobs:
             matrix.traits }}-${{ hashFiles('Verification/Compatibility/Client/**', 'Verification/Compatibility/*clients*') }}
       - run: Verification/Compatibility/check-clients .published . ${{ matrix.traits }}
         env:
+          RELEASE_TAG: ${{ needs.published.outputs.tag }}
           CLIENT_RESULTS: client-results
           SAVED_RELEASE_LOG: release-results/client.log
       - uses: actions/upload-artifact@v7
