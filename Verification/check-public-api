@@ -351,6 +351,25 @@ else
     check_client "$tourSetup" "$(printf '%s\n' "${tourCalls[@]}")"
 fi
 
+conditionSetup='
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges()
+'
+conditionCalls=(
+    '_ = graph.satisfiesDirac()'
+    '_ = graph.satisfiesDirac(using: .standard())'
+    '_ = graph.satisfiesOre()'
+    '_ = graph.satisfiesOre(using: .standard())'
+    '_ = graph.hasHamiltonianCycle()'
+    '_ = graph.hasHamiltonianPath(using: .standard(), oreAlgorithm: .standard(), pathAlgorithm: .backtracking())'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
+        check_client "$conditionSetup" '_ = graph.hasEulerianCycle()' "${conditionCalls[@]}"
+else
+    check_client "$conditionSetup" "$(printf '%s\n' "${conditionCalls[@]}")"
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs

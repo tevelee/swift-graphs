@@ -117,7 +117,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 | **Routing** | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules | No |
 | **Optimization** | Max Flow, Min Cut, MST, Matching | No |
 | **Analysis** | Coloring, Centrality, Community Detection | No |
-| **Advanced** | Isomorphism, Cliques, Eulerian/Hamiltonian | No |
+| **Advanced** | Isomorphism, Cliques, Eulerian and Hamiltonian routes, Dirac and Ore conditions | No |
 | **Generation** | Random graph generators | No |
 | **Serialization** | DOT, GraphML, JSON | No |
 | **GridGraph** | 2D grid-based graphs | No |

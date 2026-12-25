@@ -127,6 +127,11 @@ planarity strategy and reads a rotation system in every configuration. The
 default and Full clients also check the built-in decision, embedding and
 drawing, which need the Planarity trait after 0.12.0.
 
+[Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
+implements the Dirac and Ore protocols and runs the strategy directly in every
+configuration. The Full client also checks the built-in conditions, which need
+the Advanced trait after 0.12.0.
+
 [Scale-free graphs](Client/Sources/Client/ScaleFreeGraphs.swift) uses the default
 density, which is the same under the old and the new parameter name. Each
 vertex after the second must add two edges on both releases.

@@ -105,12 +105,6 @@ func graphProperties() {
     precondition(graph.isBipartite(using: .dfs()))
     precondition(graph.isTree(using: .dfs()))
     precondition(graph.bipartition(using: .bfs()) != nil)
-    var pair = AdjacencyList()
-    let a = pair.addVertex()
-    let b = pair.addVertex()
-    pair.addEdge(from: a, to: b)
-    precondition(pair.satisfiesDirac(using: .standard()) == pair.satisfiesDirac())
-    precondition(pair.satisfiesOre(using: .standard()) == pair.satisfiesOre())
 
     // Results can be read without the names that were removed.
     let coloring = GraphColoring(vertexColors: ["a": 0, "b": 1, "c": 0], isProper: true)
@@ -207,6 +201,7 @@ openEvents()
 neighborDirection()
 derivedGraphs()
 planarGraphs()
+hamiltonianConditions()
 
 #if FULL
     func tourFactories() {

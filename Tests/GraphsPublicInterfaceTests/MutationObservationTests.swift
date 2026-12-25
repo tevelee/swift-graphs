@@ -2,25 +2,27 @@ import Graphs
 import Testing
 
 struct MutationObservationTests {
-    @Test func oddVertexCountsReportTheIntegerDegreeRequiredByDirac() {
-        var graph = AdjacencyList()
-        let vertices = (0 ..< 3).map { _ in graph.addVertex() }
-        for i in vertices.indices {
-            graph.addEdge(from: vertices[i], to: vertices[(i + 1) % vertices.count])
-        }
-        var minima: [Int] = []
-        let passes = graph.satisfiesDirac(
-            using: .standard().observing { event in
-                switch event {
-                    case .minimumDegreeComputed(let minimum), .vertexDegreeChecked(_, _, let minimum), .vertexDegreeTooLow(_, _, let minimum):
-                        minima.append(minimum)
-                    default: break
-                }
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        @Test func oddVertexCountsReportTheIntegerDegreeRequiredByDirac() {
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 3).map { _ in graph.addVertex() }
+            for i in vertices.indices {
+                graph.addEdge(from: vertices[i], to: vertices[(i + 1) % vertices.count])
             }
-        )
-        #expect(!passes)
-        #expect(minima == [2, 2, 2])
-    }
+            var minima: [Int] = []
+            let passes = graph.satisfiesDirac(
+                using: .standard().observing { event in
+                    switch event {
+                        case .minimumDegreeComputed(let minimum), .vertexDegreeChecked(_, _, let minimum), .vertexDegreeTooLow(_, _, let minimum):
+                            minima.append(minimum)
+                        default: break
+                    }
+                }
+            )
+            #expect(!passes)
+            #expect(minima == [2, 2, 2])
+        }
+    #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GENERATION
         private struct RejectingGraph: RandomGraphConstructible, BidirectionalGraph {
