@@ -7,12 +7,16 @@
     /// directly; this lets serialization fail loudly (throwing ``SerializationError``) rather than
     /// silently dropping edges whose endpoints cannot be determined.
     public protocol SerializationFormat {
+        /// The graph to save.
         associatedtype G: VertexListGraph & EdgeListGraph & IncidenceGraph where G.VertexDescriptor: SerializableDescriptor
 
+        /// Writes the vertices and edges of a graph.
         func serialize(_ graph: G) throws -> Data
     }
 
+    /// A serialization format that also writes selected properties of vertices and edges.
     public protocol PropertySerializationFormat: SerializationFormat where G: PropertyGraph, G: IncidenceGraph {
+        /// Writes the vertices and edges of a graph together with the listed properties.
         func serialize(
             _ graph: G,
             vertexProperties: [any GraphProperty.Type],
@@ -184,10 +188,15 @@
 
     /// Errors that can occur during graph serialization or deserialization.
     public enum SerializationError: Error, CustomStringConvertible {
+        /// A vertex has no identifier to write, because its descriptor does not conform to ``SerializableDescriptor``.
         case missingDescriptorIdentifier
+        /// A property’s type, named here, does not conform to `Codable`.
         case unsupportedPropertyType(String)
+        /// A value could not be written. Holds the error of the encoder.
         case encodingFailed(Error)
+        /// The input does not follow the format. Holds a description of the problem.
         case invalidFormat(String)
+        /// An edge names a vertex that the input does not declare. Holds the identifier.
         case unknownVertexReference(String)
 
         public var description: String {

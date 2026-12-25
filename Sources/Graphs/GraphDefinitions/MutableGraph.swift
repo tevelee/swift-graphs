@@ -8,12 +8,11 @@ public protocol VertexMutableGraph: Graph {
     /// - Returns: The descriptor of the newly added vertex
     mutating func addVertex() -> VertexDescriptor
 
-    /// Removes a vertex from the graph.
-    ///
-    /// - Parameter vertex: The vertex to remove
     #if swift(>=6.2)
+        /// Removes a vertex and its incident edges.
         mutating func remove(vertex: consuming VertexDescriptor)
     #else
+        /// Removes a vertex and its incident edges.
         mutating func remove(vertex: VertexDescriptor)
     #endif
 }
@@ -32,12 +31,11 @@ public protocol EdgeMutableGraph: Graph {
     @discardableResult
     mutating func addEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor?
 
-    /// Removes an edge from the graph.
-    ///
-    /// - Parameter edge: The edge to remove
     #if swift(>=6.2)
+        /// Removes an edge. Its endpoints stay in the graph.
         mutating func remove(edge: consuming EdgeDescriptor)
     #else
+        /// Removes an edge. Its endpoints stay in the graph.
         mutating func remove(edge: EdgeDescriptor)
     #endif
 }

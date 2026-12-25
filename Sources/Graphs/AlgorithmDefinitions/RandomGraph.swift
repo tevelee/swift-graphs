@@ -105,7 +105,7 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
     }
 #endif
 
-// A wrapper that fixes a particular RNG to an algorithm.
+/// A strategy with its own random number generator, so that every run creates the same graph.
 public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm, RNG: RandomNumberGenerator>: RandomGraphAlgorithm {
     public typealias Graph = Algorithm.Graph
     public typealias Event = Algorithm.Event

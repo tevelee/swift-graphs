@@ -7,6 +7,7 @@ public protocol MutableVertexPropertyGraph: VertexPropertyGraph, VertexMutableGr
 }
 
 extension MutableVertexPropertyGraph {
+    /// Adds a vertex and sets its properties.
     @discardableResult
     @inlinable
     public mutating func addVertex(configure: (inout VertexProperties) -> Void) -> VertexDescriptor {
@@ -27,6 +28,7 @@ public protocol MutableEdgePropertyGraph: EdgePropertyGraph, EdgeMutableGraph {
 }
 
 extension MutableEdgePropertyGraph {
+    /// Adds an edge and sets its properties. Returns `nil` if the graph rejects the edge.
     @discardableResult
     @inlinable
     public mutating func addEdge(

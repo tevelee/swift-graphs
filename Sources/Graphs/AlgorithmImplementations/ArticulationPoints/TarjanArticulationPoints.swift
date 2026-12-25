@@ -5,50 +5,66 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An event emitted while the search for articulation points and bridges runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// The search reached a vertex for the first time.
             case vertexDiscovered(Vertex)
+            /// An edge was read from one of its endpoints. Both endpoints read it, whatever its direction.
             case edgeExamined(Edge)
+            /// An edge led to a new vertex. Sent before that vertex is discovered.
             case treeEdgeEncountered(Edge)
+            /// An edge led back to a vertex on the active path, other than the edge that the search arrived by.
             case backEdgeEncountered(Edge)
+            /// Every edge of a vertex has been examined.
             case vertexFinished(Vertex)
+            /// Removing this vertex splits its component. Sent once for each such vertex.
             case articulationPointFound(Vertex)
+            /// Removing this edge splits its component.
             case bridgeFound(Edge)
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexDiscovered)`.
         public enum EventCases {
+            /// Selects vertices as the search discovers them.
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
                 .vertexDiscovered
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects edges that lead to new vertices.
             public static var treeEdgeEncountered: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .treeEdgeEncountered(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects edges back to the active path.
             public static var backEdgeEncountered: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .backEdgeEncountered(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects vertices as the search leaves them.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .vertexFinished(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects articulation points.
             public static var articulationPointFound: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .articulationPointFound(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects bridges.
             public static var bridgeFound: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .bridgeFound(let value) = $0 else { return nil }

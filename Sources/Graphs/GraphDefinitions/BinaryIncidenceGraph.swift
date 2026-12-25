@@ -36,11 +36,13 @@ extension BinaryIncidenceGraph {
         (leftEdge(of: vertex), rightEdge(of: vertex))
     }
 
+    /// The left child of a vertex, or `nil` if that position is empty.
     @inlinable
     public func leftNeighbor(of v: VertexDescriptor) -> VertexDescriptor? {
         leftEdge(of: v).flatMap(destination)
     }
 
+    /// The right child of a vertex, or `nil` if that position is empty.
     @inlinable
     public func rightNeighbor(of v: VertexDescriptor) -> VertexDescriptor? {
         rightEdge(of: v).flatMap(destination)

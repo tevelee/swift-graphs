@@ -6,7 +6,9 @@ import OrderedCollections
 /// takes time proportional to its degree. Removing an edge preserves the
 /// order of the surviving edges in each row.
 public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
+    /// The type of the endpoints.
     public typealias Vertex = Base.Vertex
+    /// The type that identifies an edge.
     public typealias Edge = Base.Edge
 
     // Only the edges within a row have observable order. Retiring a vertex
