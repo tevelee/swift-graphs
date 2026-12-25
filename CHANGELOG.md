@@ -1,0 +1,508 @@
+# Changelog
+
+Changes that affect people who use Swift Graphs, newest first. [Add an entry](CONTRIBUTING.md#changelog) when your change is one of them.
+
+## Unreleased
+
+The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md) shows how to update code that the changes below affect.
+
+### Changed
+
+- `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
+- `VF2Isomorphism` no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
+- Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
+- Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
+- Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
+- Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
+- `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
+- Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
+- A spanning forest exists even when its total weight does not fit the weight type. Reading `totalWeight` then stops the program.
+
+### Added
+
+- Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`.
+- Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
+- Check whether one vertex can reach another with `hasPath(from:to:)`.
+- Leave out the weight to use the stored edge value, as in `.dijkstra()`.
+- Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
+- Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
+- Read, replace, add or remove the edge between two vertices with `roads[from: "SF", to: "LA"]`.
+- Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
+- Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
+- Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.
+- Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
+- Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`.
+- Look up edges by their endpoints in an `InlineGraph` or `AdjacencyList` with `edge(from:to:)`. Every graph with that lookup and outgoing edges also has `edges(from:to:)` for parallel edges.
+- Connect the vertices of a `KeyedGraph` without passing an empty edge value.
+- Use the vertices that `addEdges(providing:edges:)` creates. The call now returns them.
+- Compare graphs with `==`. Compare paths, store them in a `Set` or use them as dictionary keys.
+- Encode and decode `InlineGraph`, `WeightedGraph` and more keyed graphs with `Codable`.
+- Pass a property key directly, as in `.property(Minutes.self)`, and write results into a dictionary through its `propertyMap`.
+- Share `AdjacencyMatrix`, `BipartiteAdjacencyList`, `ParetoRoute` and `PathSolution` between tasks.
+- Query one `ContractionHierarchy` or `LandmarkIndex` from several tasks. Strategies without closures, such as `Tarjan`, can be shared too.
+- Name the vertices and edges that a function accepts in angle brackets, as in `some VertexListGraph<String, SimpleEdge<String>>`.
+- Print graphs, views, paths and search visits as readable text.
+- Read in the compiler error what to do about signed weights in Dijkstra's algorithm, or about following a one-way graph backward.
+
+### Fixed
+
+- `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
+- `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
+- `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
+- Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
+- Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
+- Searches and views stop cleanly when their task is cancelled. Some returned partial results.
+- Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
+- `complement()` gives no edges to vertices that are not in the graph.
+- A reversed induced subgraph no longer lists the edges of vertices that a filter hides.
+- Restoring a saved contraction hierarchy rebuilds it if its ranks or shortcuts are invalid.
+- The DOT reader follows Graphviz when a file uses a subgraph name more than once.
+- GraphML keeps the values of properties that share a name. JSON and DOT refuse to export them, because one would overwrite the other.
+- An import that fails removes the vertices it added.
+
+### Performance
+
+- Swift can specialize far more algorithms and views for the graph types in your app.
+- Following the edges of a default `AdjacencyList` takes less than half the time.
+- Removing a vertex with many edges is much faster in keyed graphs, adjacency matrices and adjacency lists.
+- Reading DOT, GraphML and JSON takes less time.
+
+## [0.12.0](https://github.com/tevelee/swift-graphs/releases/tag/0.12.0) - 2026-12-19 — Binary trees, reusable search goals and graph indexes
+
+Rebuild binary clients when you upgrade. The [migration guide](https://github.com/tevelee/swift-graphs/blob/0.12.0/Sources/Graphs/Graphs.docc/Migration.md) covers the changes below.
+
+### Changed
+
+- A generic helper that also supports 0.11.0 may need the concrete strategy type, such as `DijkstraSearch<Network, UInt>(weight: .value)`.
+- The default setters of `MutableBinaryIncidenceGraph` keep a child that is already there and return `nil`. Implement `setLeftNeighbor(of:to:)` and `setRightNeighbor(of:to:)` if your graph can replace a child.
+- Contraction hierarchies have a new snapshot format. Restore an older snapshot with `ContractionHierarchy.restore(from:graph:weight:)` and the original graph and costs, then save the result.
+
+### Added
+
+- Stop a search at a condition with `.until`, as in `.dijkstra(weight: .value).until { $0 == "Depot" }`. Reuse the goal with `shortestDistance` or `shortestPath` from any starting point.
+- Describe a binary tree on demand with `LazyBinaryTree`, and index part of it with `indexed(throughDepth:)`.
+- Find a vertex by its turns with `descendant(at: [.left, .right])`. Flip a tree with `mirrored()` and read it in order with `inorder()`.
+- Search backward with `indexingIncomingEdges()`, which keeps the original edge descriptors.
+- Build a `vertexIndex()` or `edgeIndex()` once and create independent property maps from it.
+
+### Fixed
+
+- Views, searches and algorithms work on graphs whose sequences can be read only once. Memoized, filtered, sorted and reversed views share that single pass.
+- A cancelled task stops more algorithms and views, and their partial results are discarded instead of cached.
+- Older contraction hierarchy snapshots recover shortcuts that they were missing.
+- Parallel edges stay distinct in matchings, undirected views, cycles and Eulerian trails.
+- An undirected view of an undirected view no longer turns a single edge into a cycle.
+- Graph products keep listing valid moves after an edge is removed.
+- Bipartitions, topological orders and isomorphism searches reject a graph that lists the same vertex twice.
+- Path counts that do not fit the number type return `nil`.
+- Yen's algorithm returns the path without edges when the source is the destination.
+
+### Performance
+
+- D\* Lite and LPA\* skip repairs that cannot change the route, and no longer do quadratic work on parallel edges.
+- Dijkstra's algorithm skips outdated heap entries and repeated distance reads.
+- Closeness, betweenness, PageRank and Johnson reuse indexed rows across sources.
+- Memoized graphs answer repeated lookups without a dictionary, and sorted selections skip an index that they do not need.
+- Kruskal's algorithm stops as soon as the graph is connected.
+- Updating a property in a dictionary map changes it in place.
+
+## [0.11.0](https://github.com/tevelee/swift-graphs/releases/tag/0.11.0) - 2026-12-16 — Trees, forests and route planning
+
+This release breaks source compatibility. The [migration guide](https://github.com/tevelee/swift-graphs/blob/0.11.0/Sources/Graphs/Graphs.docc/Migration.md) lists the replacements for calls and custom strategies.
+
+### Changed
+
+- `minimumSpanningTree` returns `nil` when the graph is not connected. Use `minimumSpanningForest` to cover every component.
+- `Tree` no longer promises a root. Use `RootedTree` if you read `root`. The former `RootedTree<Base>` is `IndexedRootedTree<Base>`.
+- `.depthLimitedDFS(maxDepth: n)` is `.dfs().withinDepth(n, revisiting: .whenShallower)`.
+- Traversal rules use `.allowing` and `.excluding` in place of `.applying`.
+- Strategies take `weight:` and `capacity:` in place of `edgeWeight:` and `capacityCost:`.
+- `transpose()` is `reversed()`, `isBipartiteSimple()` is `isBipartite()`, `PetersonGraph` is `PetersenGraph` and `distance(of:)` is `distance(to:)`.
+- `BFSTraversal` is `BFSSearch`, `DFSTraversal` is `DFSOrderedSearch`, `YenShortestPath` is `Yen` and `MinCostFlow` types start with `MinimumCostFlow`.
+- `.leftRight()` replaces `.boyerMyrvold()` and `.hopcroftTarjan()`, which ran the same algorithm.
+- A breadth-first visit reports its distance as an `Int`.
+- Check `isComplete` before you treat a missing distance as proof that no route exists. A budget or cancellation can end a search early.
+- Specialist route planning needs the new `Routing` trait: `traits: [.defaults, "Routing"]`. Toolchains before Swift 6.2 include every feature.
+- Declare Swift Algorithms and Swift Numerics in your own package if you import them. The library no longer brings them in.
+
+### Added
+
+- Find the nearest of several origins for every vertex with `searchForest(fromAnyOf:using:)`, and select one tree with `tree(containing:)`.
+- Keep every tied route with `recordingAllPredecessors()`, then list them with `allPaths(to:in:)`. Count ties with `shortestPathCount` or read them one at a time with `shortestPathSequence`.
+- Navigate hierarchies with the `Forest`, `RootedForest` and `RootedTree` protocols, `children(of:)`, `parent(of:)` and `ancestors(of:)`. `LazyTree` creates children on demand.
+- Fold values over subtrees, and find the lowest common ancestor or the sum of distances from every vertex.
+- Find the vertices that every route must pass through with `dominatorTree`, or `dominatorForest` for several entrances.
+- Pass values along in topological order with `propagate`, count paths with `pathCounts`, and list every critical path.
+- Select part of a graph with `induced`, `retainingEdges` and spanning subgraphs.
+- Measure a graph with `eccentricity`, `diameter`, `radius` and harmonic centrality.
+- Search from both ends with `.bidirectionalBFS()`, use `.zeroOneBFS` for weights of 0 and 1, and find widest or minimax paths.
+- Model state that changes along the way, such as collected keys, with `expanded(initialState:transition:)`.
+- Adjust strategies with modifiers for tie-breaking, vertex order, resolution, clique size, assignment objective and more.
+- With the `Routing` trait:
+  - follow timetables with time-dependent Dijkstra,
+  - weigh several objectives at once with Pareto routes,
+  - get a first route quickly and improve it with ARA\*,
+  - repair routes after a change with D\* Lite and LPA\*,
+  - coordinate several agents with conflict-based search,
+  - speed up A\* with landmarks, jump points, IDA\* and Theta\*.
+- Leave out the strategy in more calls. Queries without a weight use BFS, and queries with one use Dijkstra.
+
+### Fixed
+
+- Searches from several sources stop when their task is cancelled, and components that were cut short are left out.
+- Closeness no longer overflows on large sums.
+- A breadth-first search with a budget of zero still finds the source itself.
+
+### Performance
+
+- Clean builds of a pathfinding client take 8.9 s instead of 10.5 s in debug and 19.6 s instead of 23.0 s in release, because only four Swift Collections products are built.
+- Ranked paths, tied paths, distance rows, components and cliques can be read one at a time instead of all at once.
+- Bipartite checks, breadth-first destinations and Bellman–Ford queries are specialized for your graph type.
+
+## [0.10.0](https://github.com/tevelee/swift-graphs/releases/tag/0.10.0) - 2026-12-13 — Resumable searches, memoized paths and traversal policies
+
+No calls need to change when you upgrade from 0.9.0.
+
+### Changed
+
+- The GraphML, JSON and DOT readers reject more malformed files, such as those with missing endpoints, duplicate vertex IDs, invalid numbers or unterminated comments.
+
+### Added
+
+- Ask one search for several destinations. `search(from:using:).settledPaths()` continues BFS or Dijkstra only as far as each `distance(to:)` needs.
+- Cache routes that you read more than once with `paths().memoized(capacity:)`.
+- Save the routes to every destination with `shortestPaths(from:using:)`, now also with `.bfs()`.
+- Share rules between searches with `TraversalPolicy`, for example `.excluding(["Junction"])`.
+- Limit a search by cost with `withinCost`, by hops with `withinHops`, by depth with `withinDepth`, or by the number of expanded vertices.
+- Declare weighted edges as tuples and read the stored cost with `.value`. List isolated vertices when you declare an inline graph.
+- Combine, project and memoize property maps. Drop cached values with `invalidate(key)` or `invalidate()`.
+- Inspect a saved shortest-path tree, and sum costs along a path.
+- Read the residual graph, saturated edges and source-to-sink cut from a saved flow.
+- Visit neighbors in a stable order with `orderingOutgoingEdges`.
+- Declare typed fields with `@VertexField` and `@EdgeField` from the optional [GraphFields package](https://github.com/tevelee/swift-graphs/tree/0.10.0/Macros).
+
+### Fixed
+
+- Shortest-path algorithms handle integer overflow the same way. Dijkstra, A\*, SPFA, Bellman–Ford and contraction hierarchies skip detours that do not fit the number type. Johnson and Floyd–Warshall keep intermediate costs that are out of range.
+- Bridges and cut vertices are correct on graphs that lack reverse edges.
+- Eigenvector centrality converges on bipartite graphs, and betweenness handles very large numbers of shortest paths.
+- Louvain accepts large resolution values.
+- Contraction hierarchy paths contain no zero-cost loops.
+- GraphML elements are recognized with a namespace prefix, and nested properties stay with their owner.
+- DOT files can contain angle brackets in markup comments and attributes.
+
+### Performance
+
+- Saving every route with Dijkstra's algorithm no longer copies the search state for each vertex.
+- Betweenness avoids sorting each component, and closeness adds up distances as it finds them.
+- DSatur updates its priorities step by step, and smallest-last ordering uses indexed degrees.
+- Ordinary builds no longer fetch the property-testing dependency.
+
+## [0.9.0](https://github.com/tevelee/swift-graphs/releases/tag/0.9.0) - 2026-12-13 — Keyed graphs, type-safe path costs and general graph matching
+
+### Changed
+
+- Dijkstra and related strategies accept only weights that cannot be negative. Unsigned values work directly. For a signed value that you know is never negative, use `.nonnegativeEdge(\.minutes)`, which stops the program if it reads a negative one. If weights can be negative, use Bellman–Ford.
+
+### Added
+
+- Build a graph from your own IDs with `KeyedGraph`.
+- Read costs with `.property(\.minutes)`, `.value` or `.unit`. Estimate grid distances for A\* with `.manhattanDistance(to:)`.
+- Call `shortestPath(from:to:)` without a strategy to find the route with the fewest edges.
+- Find the largest matching in any graph with `maximumMatching(using: .blossom())`, and the cheapest bipartite one with `.hungarian`.
+- Work with dependencies: show a cycle with `findCycle`, group tasks that can run in parallel with `topologicalGenerations`, collapse cycles with `condensation`, remove implied edges with `transitiveReduction`, and find a critical path with `longestPath`.
+- Count routes without listing them with `pathCount`.
+- Stop an algorithm when its task is cancelled by running it inside `withTaskCancellation`.
+- Model complete bipartite graphs with `CompleteGraph(m:n:)`.
+- Measure hop distances from several sources in one search.
+- Write flows, colors, components, matchings, PageRank scores and distances into maps that you supply.
+- Restore vertex and edge properties when you read a saved graph.
+- Read in the compiler error which package trait an unavailable feature needs.
+- Try [runnable snippets](https://github.com/tevelee/swift-graphs/tree/0.9.0/Snippets) and [three example apps](https://github.com/tevelee/swift-graphs/tree/0.9.0/Examples).
+
+### Fixed
+
+- A\* reopens a vertex when it finds a better route with an inconsistent heuristic.
+- Bidirectional Dijkstra includes both endpoints and stops only when no cheaper route is left.
+- Long paths no longer overflow the call stack.
+- Bellman–Ford follows undirected edges in both directions.
+- Hopcroft–Karp finds the largest matching in cases that it missed.
+- DSatur, Welsh–Powell and sequential coloring give the two ends of a one-way edge different colors.
+- Smallest-last ordering updates degrees as it removes vertices, and Reverse Cuthill–McKee follows edges in both directions.
+- Louvain reports the modularity of the partition that it returns.
+- Undirected betweenness counts each pair of vertices once.
+- Dirac and Ore checks for Hamiltonian cycles count distinct neighbors.
+- Bipartite checks reject self-loops.
+- Weak components follow edges in both directions.
+- Random graph generators create distinct edges and respect probabilities of 0 and 1.
+- Communities, cliques, components and minimum cuts come out in the same order on every call.
+- Filtered, reversed and undirected views keep edge costs, properties and identity.
+- Removing a vertex or edge also removes its properties from an adjacency matrix.
+- Grids, complete graphs and hypercubes reject vertices outside their bounds.
+- DOT, GraphML and JSON files keep names that need quoting or escaping. The DOT reader accepts files from other tools.
+
+### Performance
+
+- Splitting a bipartite graph into its two sides no longer allocates an array for each vertex.
+
+## [0.8.0](https://github.com/tevelee/swift-graphs/releases/tag/0.8.0) - 2026-12-06 — Pluggable search strategies and caller-owned property maps
+
+### Added
+
+- Write distances into your own map with `shortestDistances(from:storingIn:using:)` and BFS or Dijkstra.
+- Decide which edges a search follows from their endpoints with `.bfs().allowingTraversal(canDescend)`.
+- Collect reachable vertices with a traversal strategy and its rules.
+- Trace an orbit with Floyd's cycle detection or your own strategy. Floyd's needs only an equality check, so vertices do not have to be hashable.
+- Read edge weights from a separate property map with `.map(costs)`.
+- Combine computed vertex and edge properties with stored ones.
+
+### Performance
+
+- Breadth-first distances are written straight into the vertex map, without a snapshot for each visit.
+- Dijkstra's algorithm keeps its distances in the map that you supply.
+
+## [0.7.0](https://github.com/tevelee/swift-graphs/releases/tag/0.7.0) - 2026-12-06 — Sendable graph views and reachability over noncopyable storage
+
+### Added
+
+- Send reversed, undirected and complement views between tasks when the graph itself is `Sendable`. The same applies to breadth-first and depth-first events and to the IDs of matrix and coordinate storage.
+- Find reachable vertices in storage that cannot be copied, or in a temporary `Span`, with `reachableVertices(from:forEachSuccessor:)`. A second version starts from several vertices.
+- Compute hop distances with a configured search with `unweightedDistances(from:using:)`.
+- List the vertices of a lazy graph, including isolated ones, with `withVertices(_:)`.
+
+## [0.6.2](https://github.com/tevelee/swift-graphs/releases/tag/0.6.2) - 2026-12-06
+
+### Added
+
+- Build a graph from your own values with `InlineGraph(vertices:neighbors:)`. It keeps vertex order, isolated vertices and repeated edges.
+- Follow a walk that eventually repeats with `Orbit(from:successor:)`. Read where its cycle starts and how long it is, or jump to a distant step.
+- Get all the largest cliques with `findCliques().maximumCliques`.
+
+### Fixed
+
+- Bron–Kerbosch ignores self-loops.
+
+### Performance
+
+- Clique searches work with compact vertex indices and still report your vertices.
+
+## [0.6.1](https://github.com/tevelee/swift-graphs/releases/tag/0.6.1) - 2026-12-06
+
+### Added
+
+- Copy a graph with `snapshot()`, or a finite part of a lazy graph with `snapshot(reachableFrom:)`. Both keep the original descriptors and read the outgoing edges of each vertex once.
+- Compute values from earlier results in dependency order with `tabulating`, using a dictionary or dense grid storage.
+- Find the number of edges to one destination with `unweightedDistance(from:to:)`. The search stops when it gets there.
+
+### Performance
+
+- Listing the outgoing edges of a filtered graph is specialized for your graph type.
+
+## [0.6.0](https://github.com/tevelee/swift-graphs/releases/tag/0.6.0) - 2026-12-05
+
+### Changed
+
+- Typed observations replace visitors. Attach them to a strategy, as in `.dijkstra(weight: .property(\.weight)).observing(.vertexExamined) { … }`. [Observing Algorithms](https://github.com/tevelee/swift-graphs/blob/0.6.0/Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md) shows how they work.
+
+### Added
+
+- Count the edges to every reachable vertex with `unweightedDistances(from:)`, or add up small integer weights with `shortestDistances(from:maximumEdgeWeight:weight:)`. Both can write into a map that you supply.
+- Find everything reachable from one or several vertices with `reachableVertices(from:)` and `reachableVertices(fromAnyOf:)`.
+- Track components while edges arrive with `DisjointSets`.
+- Answer many route queries on one graph with a `contractionHierarchy`, which can be saved with `Codable`.
+- Move goods at the lowest cost with `minimumCostFlow`.
+- Use ready-made paths, cycles, stars, wheels, ladders, hypercubes, complete bipartite graphs and the Petersen graph.
+- Combine two graphs with `cartesianProduct(with:)`, `tensorProduct(with:)`, `strongProduct(with:)` and `lexicographicProduct(with:)`.
+
+### Fixed
+
+- The package builds with Swift 6.1.
+- Spanning forests cover every undirected component and keep isolated vertices.
+- Strongly connected components are separated correctly.
+- Distances and predecessors between all pairs agree with each other.
+- Alternative paths keep the order of their edges and their full cost.
+- Isomorphism checks compare how many edges connect two vertices.
+- Eulerian paths start at a valid vertex and use every edge exactly once.
+- Iterative deepening stops when it has seen the whole graph.
+- Removing an edge also removes its properties and updates cached rows.
+- A strategy runs on the graph that you pass to it.
+- Depth-first search reports only the first of several parallel edges as a tree edge.
+- A\* reports edges that lead to finished vertices as not relaxed.
+- Dijkstra's algorithm reports an edge before it looks up the destination, like the other searches.
+
+### Performance
+
+- Searches share unchanged state between visits. Keeping the previous visit on 4,000 vertices takes 3.95 ms instead of 47 ms with Dijkstra, 2.87 ms instead of 47 ms with A\*, 4.57 ms instead of 46 ms with uniform-cost search, and 8.63 ms instead of 92 ms with DFS.
+- Building a path takes time in proportion to its length. A path with 16,000 vertices takes 1.08 ms instead of 90 ms.
+- Wide searches use a queue that removes its first element in constant time. A bipartite check on a star with 16,000 vertices takes 1.96 ms instead of 12 ms.
+
+## [0.5.0](https://github.com/tevelee/swift-graphs/releases/tag/0.5.0) - 2026-05-31
+
+### Changed
+
+- With Swift 6.2 and later, only the `Pathfinding` and `Connectivity` traits are on by default. Add others, such as `Optimization` or `Analysis`, or all of them with `Full`. Older toolchains include everything.
+
+### Added
+
+- Store your own values as vertices with `InlineGraph`.
+- Generate a complete graph with `CompleteGraph`, and cache the edges of any graph with `memoized()`.
+- Rank vertices with `centrality`, using degree, closeness, betweenness, eigenvector or PageRank.
+- Find the vertices and edges that hold a graph together with `articulationPoints`.
+- Split a graph as cheaply as possible with `minimumCut` and the Stoer–Wagner algorithm.
+- List every path between two vertices with `allPaths`, up to a `maxLength` if you like.
+- Compute maximum flow with integer capacities.
+- Compute the routes from one source to every vertex with `shortestPaths`, and handle negative weights with `.spfa`.
+- Find a planar embedding with `planarEmbedding`, and coordinates to draw it with `planarDrawing`.
+- Write and read graphs as DOT, GraphML and JSON.
+- Use graphs, strategies and results across tasks. More types are `Sendable`.
+- Read guides to [choosing a storage backend](https://github.com/tevelee/swift-graphs/blob/0.5.0/Sources/Graphs/Graphs.docc/Concepts/ChoosingStorageBackend.md) and [adding an algorithm](https://github.com/tevelee/swift-graphs/blob/0.5.0/Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md).
+
+### Fixed
+
+- `kShortestPaths` can be called from your code. It was not public before.
+- Eulerian checks compare incoming and outgoing edges on directed graphs, and Hierholzer's algorithm handles parallel edges.
+- DSatur counts each neighboring color once.
+- The Watts–Strogatz generator removes an edge when it rewires it.
+- Visitors that you pass to breadth-first, depth-first and uniform-cost searches, Bellman–Ford, bidirectional Dijkstra and Floyd–Warshall receive events.
+
+### Performance
+
+- Searches use concrete types for their queues, stacks and property maps instead of dynamic dispatch.
+
+## [0.4.4](https://github.com/tevelee/swift-graphs/releases/tag/0.4.4) - 2025-10-26
+
+### Added
+
+- Turn a lazy graph into an adjacency list with `materialize(from:)`, for algorithms that need every vertex.
+- Give edges of any graph a computed property. The graph no longer needs stored edge properties.
+- Run shortest-path and spanning tree strategies with weights that are not stored in the graph.
+- Find all shortest paths to the nearest vertex that meets a condition.
+
+## [0.4.3](https://github.com/tevelee/swift-graphs/releases/tag/0.4.3) - 2025-10-22
+
+### Fixed
+
+- The package builds for WebAssembly and in Swift 5 language mode.
+
+## [0.4.2](https://github.com/tevelee/swift-graphs/releases/tag/0.4.2) - 2025-10-21
+
+### Added
+
+- List every shortest path between two vertices with `allShortestPaths` and `.backtrackingDijkstra`.
+
+### Fixed
+
+- The package builds on Linux.
+
+## [0.4.1](https://github.com/tevelee/swift-graphs/releases/tag/0.4.1) - 2025-10-21
+
+### Changed
+
+- The documentation describes the redesigned API more accurately. The API itself stays the same.
+
+## [0.4.0](https://github.com/tevelee/swift-graphs/releases/tag/0.4.0) - 2025-10-20 — Redesign
+
+The library was rewritten around small protocols, inspired by the [Boost Graph Library](https://www.boost.org/doc/libs/1_89_0/libs/graph/doc/table_of_contents.html). Code for 0.3.0 has to be rewritten too.
+
+### Changed
+
+- Protocols describe what a graph can do. `IncidenceGraph` lists outgoing edges, `BidirectionalGraph` adds incoming ones, and `VertexListGraph` and `EdgeListGraph` list everything. Each algorithm asks only for what it needs.
+- Graphs use descriptors to identify vertices and edges. Property maps hold the data.
+- `AdjacencyList` replaces `ConnectedGraph`, `DisjointGraph` and their hashed versions.
+- Strategies take the edge weight as an argument, as in `.dijkstra(weight: .property(\.weight))`. The `Weighted` protocol is gone.
+
+### Added
+
+- Store dense graphs in an `AdjacencyMatrix`, bipartite ones in a `BipartiteAdjacencyList`, and sparse edges in coordinate (COO) or compressed (CSR) form.
+- Define your own vertex and edge properties, stored or computed.
+- Look at a graph as `reversed()`, `undirected()`, `complement()` or `filtered`, without copying it.
+- Watch what an algorithm does with visitors.
+- Read BFS, DFS, best-first, uniform-cost, depth-limited and iterative deepening searches as sequences.
+- Find cliques with Bron–Kerbosch and communities with Louvain.
+- Order vertices with smallest-last and Reverse Cuthill–McKee.
+- Find connected components with a depth-first search or union-find, and sort topologically with Kahn's algorithm.
+- Read documentation on graph concepts, architecture and each algorithm.
+
+## [0.3.0](https://github.com/tevelee/swift-graphs/releases/tag/0.3.0) - 2024-12-17
+
+### Added
+
+- Find the shortest path to the nearest node that meets a condition with `shortestPath(from:until:using:)`.
+- List every shortest path with `allShortestPaths`.
+- Skip cycles but still visit a node on several paths with `acyclic()`. Keep the nodes seen so far with `trackVisitedNodes()`.
+- Convert connected graphs with `makeDisjoint()`.
+
+## [0.2.0](https://github.com/tevelee/swift-graphs/releases/tag/0.2.0) - 2024-10-08
+
+### Changed
+
+- The package needs Swift 5.9 or later.
+- Random graph generators return nodes and edges, so you can create connected, disjoint and binary graphs from them.
+
+### Added
+
+- Find the best few routes with `kShortestPaths` and Yen's algorithm.
+- Search from both ends with `.bidirectionalDijkstra()`.
+- Traverse with `.bestFirstSearch` or `.iterativelyDeepeningDFS`, and stop at a depth with `limited(maxDepth:)`.
+- Remember where each visit came from with `trackAncestor()`.
+
+## [0.1.3](https://github.com/tevelee/swift-graphs/releases/tag/0.1.3) - 2024-10-03
+
+### Changed
+
+- The package declares its minimum platforms: iOS 13, macOS 10.15, Mac Catalyst 13, tvOS 13, watchOS 6 and visionOS 1.
+
+## [0.1.2](https://github.com/tevelee/swift-graphs/releases/tag/0.1.2) - 2024-10-03
+
+### Fixed
+
+- The package builds with older versions of Swift 5.
+
+## [0.1.1](https://github.com/tevelee/swift-graphs/releases/tag/0.1.1) - 2024-10-02
+
+### Changed
+
+- `ConnectedHashBinaryGraph` is now `ConnectedBinaryHashGraph`, and `DisjointHashBinaryGraph` is `DisjointBinaryHashGraph`.
+
+### Added
+
+- Read the documentation in DocC format.
+
+## [0.1.0](https://github.com/tevelee/swift-graphs/releases/tag/0.1.0) - 2024-10-02
+
+### Changed
+
+- `GraphProtocol` is now `GraphComponent`, and `WholeGraphProtocol` is `Graph`. The concrete `Graph` type is `ConnectedGraph`.
+- Edges without a value use `Empty` in place of `Void`, so they can be compared and hashed.
+
+### Added
+
+- Color nodes with DSatur and Welsh–Powell.
+- Compare the structure of two graphs with `isIsomorphic`, using VF2 or Weisfeiler–Lehman.
+- Generate random graphs with the Erdős–Rényi, Barabási–Albert and Watts–Strogatz models.
+- Include nodes without edges with `DisjointGraph`.
+- Add and remove nodes and edges with `MutableGraph`.
+- Look up neighbors with `adjacentNodes(to:)` and `degree(of:)`.
+
+## [0.0.2](https://github.com/tevelee/swift-graphs/releases/tag/0.0.2) - 2024-09-29
+
+### Added
+
+- Use the package with Swift 5.8 and later. It needed Swift 6 before.
+- Find a path to any node that meets a condition with `shortestPath(from:to:satisfying:using:)`.
+- Create graphs from any sequence of edges.
+
+## [0.0.1](https://github.com/tevelee/swift-graphs/releases/tag/0.0.1) - 2024-09-29 — Initial release
+
+### Added
+
+- Describe directed graphs with `Graph`, `BinaryGraph`, `GridGraph` and `WeightedGraph`, or compute edges on demand with `LazyGraph`.
+- Transform graphs: transposed, undirected, complement, residual and bipartite.
+- Traverse breadth first or depth first, in preorder, inorder or postorder. Track the depth or path of each visit, or visit each node once.
+- Find shortest paths with Dijkstra, A\* and Bellman–Ford, or between all pairs with Floyd–Warshall and Johnson.
+- Find minimum spanning trees with Kruskal, Prim and Borůvka.
+- Compute maximum flow and minimum cut with Ford–Fulkerson, Edmonds–Karp and Dinic.
+- Find strongly connected components with Kosaraju and Tarjan.
+- Find Eulerian and Hamiltonian paths and cycles.
+- Match bipartite graphs with Hopcroft–Karp, and color nodes with a greedy algorithm.
+- Check whether a graph is connected, cyclic, a tree, bipartite or planar, and sort it topologically.

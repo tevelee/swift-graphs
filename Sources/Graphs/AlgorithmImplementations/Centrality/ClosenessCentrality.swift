@@ -11,7 +11,7 @@
     /// a closeness of 0.0.
     ///
     /// - Complexity: O(V × (V + E)) for unweighted graphs
-    public struct ClosenessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct ClosenessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Creates a new closeness centrality algorithm.
         @inlinable
         public init() {}

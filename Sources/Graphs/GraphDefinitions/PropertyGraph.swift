@@ -2,7 +2,7 @@
 ///
 /// Vertex property graphs allow associating additional data with vertices
 /// without modifying the graph structure itself.
-public protocol VertexPropertyGraph: Graph {
+public protocol VertexPropertyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// The type of properties associated with vertices.
     associatedtype VertexProperties: Graphs.VertexProperties
 
@@ -28,7 +28,7 @@ extension VertexPropertyGraph where Self: VertexListGraph {
 ///
 /// Edge property graphs allow associating additional data with edges
 /// without modifying the graph structure itself.
-public protocol EdgePropertyGraph: Graph {
+public protocol EdgePropertyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// The type of properties associated with edges.
     associatedtype EdgeProperties: Graphs.EdgeProperties
 
@@ -54,4 +54,4 @@ extension EdgePropertyGraph where Self: EdgeListGraph {
 ///
 /// Property graphs allow associating additional data with both vertices and edges,
 /// providing a rich data model for graph-based applications.
-public protocol PropertyGraph: VertexPropertyGraph, EdgePropertyGraph {}
+public protocol PropertyGraph<VertexDescriptor, EdgeDescriptor>: VertexPropertyGraph, EdgePropertyGraph {}

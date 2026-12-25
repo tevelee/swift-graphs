@@ -8,7 +8,8 @@ import OrderedCollections
 ///
 /// Use `predecessors(of:)` for the sources of incoming edges, and `weakNeighbors(of:)` or
 /// `weakNeighborIndex()` for distinct neighbors in either direction.
-public protocol AdjacencyGraph: Graph {
+public protocol AdjacencyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
+    /// The sequence of neighbors of one vertex.
     associatedtype AdjacentVertices: Sequence<VertexDescriptor>
 
     /// Returns the destination of each outgoing edge, in the order of `outgoingEdges(of:)`.

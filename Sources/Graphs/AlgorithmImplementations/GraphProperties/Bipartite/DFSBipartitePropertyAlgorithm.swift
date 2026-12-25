@@ -1,10 +1,13 @@
 /// DFS-based algorithm for checking if a graph is bipartite.
-public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
     public typealias Edge = Graph.EdgeDescriptor
 
+    /// A vertex and its color.
     public struct ColorAssignment {
+        /// The colored vertex.
         public let vertex: Vertex
+        /// The color, 1 or 2.
         public let color: Int
 
         public init(vertex: Vertex, color: Int) {
@@ -13,9 +16,13 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         }
     }
 
+    /// Two neighbors that have the same color.
     public struct ColorConflict {
+        /// The vertex whose neighbors are compared.
         public let first: Vertex
+        /// The neighbor with the same color.
         public let second: Vertex
+        /// The color, 1 or 2.
         public let color: Int
 
         public init(first: Vertex, second: Vertex, color: Int) {
@@ -25,29 +32,39 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         }
     }
 
+    /// An event emitted while the depth-first bipartite check runs.
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
     public enum Event {
+        /// A vertex received its color. The first vertex of each component gets color 1.
         case colorAssigned(ColorAssignment)
+        /// A colored vertex is about to compare its neighbors.
         case vertexExamined(Vertex)
+        /// An edge is about to be checked for equal colors at both ends.
         case edgeExamined(Edge)
+        /// Two neighbors have the same color, so the graph is not bipartite. This is the last event.
         case colorConflictDetected(ColorConflict)
     }
 
+    /// Selects one kind of event for `.observing`, such as `EventCases.colorAssigned`.
     public enum EventCases {
+        /// Selects color assignments.
         public static var colorAssigned: AlgorithmEventCase<Event, ColorAssignment> {
             .init {
                 guard case .colorAssigned(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects vertices whose neighbors are compared.
         public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
             .vertexExamined
         }
+        /// Selects examined edges.
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
             .edgeExamined
         }
+        /// Selects the conflict that rules out two sides.
         public static var colorConflictDetected: AlgorithmEventCase<Event, ColorConflict> {
             .init {
                 guard case .colorConflictDetected(let value) = $0 else { return nil }
