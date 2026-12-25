@@ -197,3 +197,7 @@ the suffix and are otherwise unchanged: the colorings such as `GreedyColoring`, 
 vertex orderings such as `SmallestLastVertexOrdering`, and the graph property checks
 such as `DFSCyclicProperty`. Factories such as `.greedy()` keep their names, so only code
 that spells out a type needs the new one.
+
+`GreedyColoring`, `DSaturColoring` and `SequentialVertexColoring` no longer declare
+`vertexSkipped`. They color every vertex and never sent it. `WelshPowellColoring` still
+sends it for vertices that an earlier color class took.

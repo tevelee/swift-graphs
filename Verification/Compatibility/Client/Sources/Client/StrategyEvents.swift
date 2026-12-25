@@ -112,6 +112,8 @@ func strategyEvents() {
         precondition(roads.colorGraph(using: .welshPowell()).colorCount == 3)
         precondition(roads.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())).colorCount == 3)
         precondition(roads.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())).colorCount == 3)
+        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
     print("Verified \(#function)")
 }

@@ -1077,6 +1077,21 @@
   },
   {
     "client": "strategyEvents",
+    "traits": ["full"],
+    "reason": "Greedy, DSatur and sequential coloring declared vertexSkipped but never sent it, because they color every vertex. An observer of the event compiled and never ran.",
+    "migration": "Observe vertexExamined or colorAssigned instead. Welsh–Powell coloring still sends vertexSkipped for vertices that already have a color.",
+    "edits": [],
+    "warnings": [
+      "enumelement DSaturColoringAlgorithm.Event.vertexSkipped has been removed",
+      "enumelement GreedyColoringAlgorithm.Event.vertexSkipped has been removed",
+      "enumelement SequentialVertexColoringAlgorithm.Event.vertexSkipped has been removed",
+      "var DSaturColoringAlgorithm.EventCases.vertexSkipped has been removed",
+      "var GreedyColoringAlgorithm.EventCases.vertexSkipped has been removed",
+      "var SequentialVertexColoringAlgorithm.EventCases.vertexSkipped has been removed"
+    ]
+  },
+  {
+    "client": "strategyEvents",
     "traits": ["default", "full"],
     "reason": "TarjanArticulationPoints is now the strategy as well as the owner of its events. TarjanArticulationPointsAlgorithm was a second public type for the same algorithm.",
     "migration": "Replace TarjanArticulationPointsAlgorithm with TarjanArticulationPoints. Event names stay the same. Replace a run over a graph, TarjanArticulationPoints(on: graph), with a graph query that selects the strategy.",
