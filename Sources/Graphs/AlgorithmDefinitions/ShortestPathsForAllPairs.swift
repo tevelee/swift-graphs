@@ -211,6 +211,7 @@ extension ShortestPathsForAllPairsAlgorithm {
 
 extension AllPairsShortestPaths {
     /// Reuses a saved source row, including its predecessor edges. Missing rows return nil.
+    @inlinable
     public func shortestPaths(from source: Vertex) -> SingleSourceShortestPaths<Vertex, Edge, Weight>? {
         guard let costs = distances[source] else { return nil }
         return .init(source: source, distances: costs, predecessors: predecessors[source] ?? [:], hasNegativeCycle: false)

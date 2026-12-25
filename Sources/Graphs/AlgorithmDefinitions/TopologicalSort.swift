@@ -90,6 +90,7 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     ///
     /// - Precondition: A nonempty cycle witness requires `hasCycle` to be true. The closing vertex is implicit.
     ///   For a closed path including the exact edges, use `findCycle()` on the graph.
+    @inlinable
     public init(sortedVertices: [Vertex], hasCycle: Bool = false, cycleVertices: [Vertex] = []) {
         self.sortedVertices = sortedVertices
         self.hasCycle = hasCycle
@@ -106,12 +107,14 @@ extension TopologicalSortResult.GenerationPlan: Sendable where Vertex: Sendable 
 extension TopologicalSortResult: Sendable where Vertex: Sendable {}
 
 extension TopologicalSortResult: Equatable where Vertex: Equatable {
+    @inlinable
     public static func == (lhs: TopologicalSortResult<Vertex>, rhs: TopologicalSortResult<Vertex>) -> Bool {
         lhs.sortedVertices == rhs.sortedVertices && lhs.hasCycle == rhs.hasCycle && lhs.cycleVertices == rhs.cycleVertices
     }
 }
 
 extension TopologicalSortResult: Hashable where Vertex: Hashable {
+    @inlinable
     public func hash(into hasher: inout Hasher) {
         hasher.combine(sortedVertices)
         hasher.combine(hasCycle)

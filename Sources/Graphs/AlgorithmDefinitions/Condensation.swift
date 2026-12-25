@@ -40,6 +40,7 @@
 
     extension StronglyConnectedComponentsResult {
         /// Aggregates original edges between strong components without collecting edge arrays.
+        @inlinable
         public func condensation<G: IncidenceGraph & VertexListGraph, Value>(
             in graph: G,
             initialEdgeValue: @autoclosure () -> Value,

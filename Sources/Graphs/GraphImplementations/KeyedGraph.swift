@@ -47,6 +47,7 @@ public struct KeyedGraph<Key: Hashable, VertexValue, EdgeValue> {
     @inlinable
     public init() {}
 
+    @usableFromInline
     init(minimumVertexCapacity: Int) {
         storage.reserveCapacity(minimumVertexCapacity)
     }

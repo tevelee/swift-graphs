@@ -493,6 +493,7 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
 extension FilteredGraphView: SelectedEndpoints {
     // A vertex-induced list can consume its own rows to determine symmetry.
     // Probe through this view so enumeration and reverse lookup can replay them.
+    @usableFromInline
     func selectionIsSymmetric() -> Bool {
         guard usesSelectedRows else { return base.isUndirected }
         (self as? any IndexedOppositeIncidences)?.retainRows()

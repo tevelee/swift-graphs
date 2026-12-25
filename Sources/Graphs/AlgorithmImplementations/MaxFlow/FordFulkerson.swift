@@ -125,19 +125,27 @@
 
         /// How to find a path through arcs with positive residual capacity.
         public struct AugmentingPathSearch {
-            fileprivate let depthFirst: Bool
+            @usableFromInline let depthFirst: Bool
+
+            @inlinable
+            init(depthFirst: Bool) {
+                self.depthFirst = depthFirst
+            }
 
             /// Uses a shortest augmenting path in number of arcs, as in Edmonds–Karp.
+            @inlinable
             public static func bfs() -> Self { .init(depthFirst: false) }
 
             /// Follows one branch to completion before trying its siblings.
             /// Integral capacities ensure every augmentation increases the flow by at least one.
+            @inlinable
             public static func dfs() -> Self where Flow: BinaryInteger { .init(depthFirst: true) }
         }
 
         @usableFromInline var depthFirst = false
 
         /// Selects the residual path search. Breadth-first search is the default.
+        @inlinable
         public func augmentingPaths(using search: AugmentingPathSearch) -> Self {
             var copy = self
             copy.depthFirst = search.depthFirst

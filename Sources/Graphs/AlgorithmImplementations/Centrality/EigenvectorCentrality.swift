@@ -28,6 +28,7 @@
 
         /// Weights each incidence by its strength. Values must be finite and nonnegative.
         /// Zero-strength links contribute nothing. A later call replaces the definition.
+        @inlinable
         public func weighted(by strength: CostDefinition<Graph, Double>) -> Self {
             var copy = self
             copy.strength = strength
@@ -35,6 +36,7 @@
         }
 
         /// Sets the convergence tolerance without changing the iteration limit.
+        @inlinable
         public func converging(to tolerance: Double) -> Self {
             var copy = Self(maxIterations: maxIterations, tolerance: tolerance)
             copy.strength = strength

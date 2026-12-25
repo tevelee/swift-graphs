@@ -22,6 +22,7 @@
         @usableFromInline var tieBreak: ((Edge, Edge) -> Bool)?
 
         /// Uses a strict weak ordering to choose between equal-weight edges only.
+        @inlinable
         public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
             var copy = self
             copy.tieBreak = precedes

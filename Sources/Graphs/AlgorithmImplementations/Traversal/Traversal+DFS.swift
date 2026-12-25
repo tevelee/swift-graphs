@@ -64,6 +64,7 @@ extension DFSOrderedSearch: TraversalAlgorithm {
 extension DFSSearch: TraversalAlgorithm {
     /// Collects a preorder traversal with this search's policies and budgets.
     /// The lazy search itself yields snapshots on finishing each vertex.
+    @inlinable
     public func traverse(
         from source: Graph.VertexDescriptor,
         in graph: Graph,

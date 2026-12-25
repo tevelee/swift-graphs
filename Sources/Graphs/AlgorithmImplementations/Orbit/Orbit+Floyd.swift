@@ -22,6 +22,7 @@ public struct FloydOrbit<Vertex>: OrbitAlgorithm {
     @usableFromInline let areEquivalent: (Vertex, Vertex) -> Bool
 
     /// Replaces vertex equality. Equivalent vertices must have equivalent successors.
+    @inlinable
     public func comparing(by areEquivalent: @escaping (Vertex, Vertex) -> Bool) -> Self { .init(by: areEquivalent) }
 
     /// Creates a strategy that recognizes repeated vertices using the supplied equivalence relation.

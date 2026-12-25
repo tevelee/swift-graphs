@@ -6,11 +6,12 @@ public struct VertexPartition<Vertex: Hashable> {
     public let vertexToGroup: [Vertex: Int]
 
     /// Builds the index once. Supply disjoint groups. For repeated vertices the last assignment wins.
+    @inlinable
     public init(groups: [[Vertex]]) {
         self.init(groups: groups, cancellation: GraphCancellation(enabled: false))
     }
 
-    @usableFromInline
+    @inlinable
     init(groups: [[Vertex]], cancellation: GraphCancellation) {
         // Iterating the outer indices avoids temporary allocations for
         // each nested array when the vertex type is generic.
@@ -60,14 +61,17 @@ public struct VertexPartition<Vertex: Hashable> {
     }
 
     /// Returns nil for an unassigned vertex.
+    @inlinable
     public func groupIndex(for vertex: Vertex) -> Int? { vertexToGroup[vertex] }
 
     /// Returns the members of the vertex's group, in their original order.
+    @inlinable
     public func group(containing vertex: Vertex) -> [Vertex]? {
         vertexToGroup[vertex].map { groups[$0] }
     }
 
     /// Returns true only if both vertices belong to the same group.
+    @inlinable
     public func areInSameGroup(_ first: Vertex, _ second: Vertex) -> Bool {
         guard let index = vertexToGroup[first] else { return false }
         return index == vertexToGroup[second]
@@ -123,15 +127,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 }
 
 extension VertexPartition {
-    // Only the input scan needs to specialize to the client's graph and iterators.
     @usableFromInline
     struct QuotientBuilder<Value> {
         @usableFromInline var condensed: KeyedGraph<Int, [Vertex], Value>
         @usableFromInline let hasPossibleCrossings: Bool
-        private var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
-        private let cancellation: GraphCancellation
+        @usableFromInline var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
+        @usableFromInline let cancellation: GraphCancellation
 
-        @usableFromInline
+        @inlinable
         init?(_ partition: VertexPartition, cancellation: GraphCancellation) {
             guard !cancellation.hasRunOut else { return nil }
             var nonemptyGroups = 0
@@ -147,7 +150,7 @@ extension VertexPartition {
             hasPossibleCrossings = nonemptyGroups > 1
         }
 
-        @usableFromInline
+        @inlinable
         mutating func append<Edge>(
             _ edge: Edge,
             from source: Int,
