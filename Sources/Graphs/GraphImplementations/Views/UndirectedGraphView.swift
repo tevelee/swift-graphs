@@ -35,6 +35,7 @@ where
         }
     }
 
+    /// The graph whose edges are followed both ways.
     public let base: Base
     @usableFromInline let paired: Bool
 

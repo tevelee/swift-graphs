@@ -6,7 +6,7 @@
     /// paths in each iteration, making it more efficient than the basic augmenting path approach.
     ///
     /// - Complexity: O(E * sqrt(V)) where E is the number of edges and V is the number of vertices
-    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct HopcroftKarp<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.

@@ -117,6 +117,21 @@ search. Parallel edges give BFS three distinct two-hop routes. With Pathfinding
 enabled, Dijkstra also finds three routes that cross between the intermediate
 vertices at zero cost. No route may repeat a vertex.
 
+[Derived graphs](Client/Sources/Client/DerivedGraphs.swift) lists the steps of
+a product by hand in every configuration. The default and Full clients compare
+that route with the built-in products and check a complement and a state
+expansion, which need the DerivedGraphs trait after 0.12.0.
+
+[Planar graphs](Client/Sources/Client/PlanarGraphs.swift) runs a client's own
+planarity strategy and reads a rotation system in every configuration. The
+default and Full clients also check the built-in decision, embedding and
+drawing, which need the Planarity trait after 0.12.0.
+
+[Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
+implements the Dirac and Ore protocols and runs the strategy directly in every
+configuration. The Full client also checks the built-in conditions, which need
+the Advanced trait after 0.12.0.
+
 [Scale-free graphs](Client/Sources/Client/ScaleFreeGraphs.swift) uses the default
 density, which is the same under the old and the new parameter name. Each
 vertex after the second must add two edges on both releases.
@@ -162,12 +177,17 @@ Only a graph creates its vertex and edge sequences, and only an algorithm its ev
 `graphSequences()` reads them through the graph, as clients of both releases can.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
 which encodes graphs directly and inside a codable owner.
+Every graph protocol now names its vertex and edge types as primary associated
+types, as `VertexStorage` does with its vertex type. `graphCapabilities()` keeps the
+`where` clauses that both releases accept.
 Each algorithm whose strategy and engine became one type has a group of its own.
 `strategyEvents()` observes all of them through the event names that both releases
 share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
 
 Event enums are now nonexhaustive. `openEvents()` lists every current case of one
 event and ends with `@unknown default`, which compiles with both releases.
+It also observes the pairs that VF2 tries, because the edge event that VF2 never
+sent is gone.
 
 `adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
 and keyed graphs. `neighborDirection()` reads the same answers from both releases

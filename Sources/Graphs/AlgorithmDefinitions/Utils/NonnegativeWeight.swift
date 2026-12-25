@@ -26,6 +26,7 @@ public protocol NonnegativeWeight {
 }
 
 extension NonnegativeWeight where Distance == Self {
+    /// The weight itself.
     @inlinable
     public var distance: Self { self }
 }

@@ -54,6 +54,9 @@
         }
     }
 
+    extension LandmarkIndex.Table: Sendable where G.VertexDescriptor: Sendable, Distance: Sendable {}
+    extension LandmarkIndex: Sendable where G.VertexDescriptor: Sendable, Distance: Sendable {}
+
     extension BidirectionalGraph where VertexDescriptor: Hashable {
         // A build owns one input shared by every landmark and both directions.
         // Keep only the distance tables once preprocessing finishes.

@@ -7,36 +7,48 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An event emitted while Kosaraju’s algorithm runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// A pass reached a vertex for the first time. Each of the two passes sends this once per vertex.
             case vertexDiscovered(Vertex)
+            /// An edge is about to be followed or skipped. The first pass follows edges forward, the second backward.
             case edgeExamined(Edge)
+            /// A pass has examined every edge of a vertex.
             case vertexFinished(Vertex)
+            /// The second pass is about to collect the component of this vertex.
             case componentStarted(Vertex)
+            /// Every vertex of a component has been found.
             case componentFinished([Vertex])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexDiscovered)`.
         public enum EventCases {
+            /// Selects vertices as each pass discovers them.
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
                 .vertexDiscovered
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects vertices as each pass leaves them.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .vertexFinished(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the first vertex of each component.
             public static var componentStarted: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .componentStarted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects complete components.
             public static var componentFinished: AlgorithmEventCase<Event, [Vertex]> {
                 .init {
                     guard case .componentFinished(let value) = $0 else { return nil }

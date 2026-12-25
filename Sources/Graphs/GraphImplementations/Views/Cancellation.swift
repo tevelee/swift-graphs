@@ -21,34 +21,7 @@ extension TaskCancellationView {
     @inlinable static var checksTaskCancellation: Bool { CancellationBase.checksTaskCancellation }
 }
 
-@usableFromInline
-protocol TaskCancellationProduct: TaskCancellableGraph {
-    associatedtype Left: Graph
-    associatedtype Right: Graph
-    var left: Left { get }
-    var right: Right { get }
-}
-
-extension TaskCancellationProduct {
-    @inlinable static var checksTaskCancellation: Bool {
-        GraphCancellation(Left.self).enabled || GraphCancellation(Right.self).enabled
-    }
-
-    /// The other factor may be the one that opted into cancellation.
-    @inlinable static func factorVertices<G: VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
-        guard checksTaskCancellation else { return Array(graph.vertices()) }
-        guard !Task.isCancelled else { return [] }
-        return Array(CancellableGraphView(base: graph).vertices())
-    }
-}
-
-extension CartesianProductGraph: TaskCancellationProduct {}
-extension TensorProductGraph: TaskCancellationProduct {}
-extension StrongProductGraph: TaskCancellationProduct {}
-extension LexicographicProductGraph: TaskCancellationProduct {}
-
 extension BipartiteGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
-extension ComplementGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension ComputedEdgePropertyGraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension ComputedVertexPropertyGraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension FilteredGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}

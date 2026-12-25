@@ -101,4 +101,6 @@
             return !cancellation.hasRunOut
         }
     }
+
+    extension PredecessorBetweenness: Sendable where Search: Sendable {}
 #endif

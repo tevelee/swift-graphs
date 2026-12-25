@@ -23,6 +23,8 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
         }
     }
 }
+
+extension RepeatedSingleSource: Sendable where Base: Sendable {}
 extension SingleSourceShortestPathAlgorithm {
     /// Adapts a strategy for `shortestPathsForAllPairs(using:)`. Storage can grow quadratically.
     public func allPairs() -> RepeatedSingleSource<Self> { .init(base: self) }

@@ -436,6 +436,7 @@
     }
 
     extension GridGraph {
+        /// The change of the column and the row when moving one step in a direction.
         @inlinable
         public static func delta(for direction: GridDirection) -> (Int, Int) {
             switch direction {
@@ -453,8 +454,22 @@
 
     /// Represents the possible movement directions in a grid graph.
     public enum GridDirection: CaseIterable, Hashable, Sendable {
-        case up, right, down, left
-        case upRight, downRight, downLeft, upLeft
+        /// One row up.
+        case up
+        /// One column to the right.
+        case right
+        /// One row down.
+        case down
+        /// One column to the left.
+        case left
+        /// One row up and one column to the right.
+        case upRight
+        /// One row down and one column to the right.
+        case downRight
+        /// One row down and one column to the left.
+        case downLeft
+        /// One row up and one column to the left.
+        case upLeft
     }
 
     extension OrderedSet<GridDirection> {

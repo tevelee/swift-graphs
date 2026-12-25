@@ -5,7 +5,7 @@
     /// paths and cycles in the graph to find Hamiltonian ones.
     ///
     /// - Complexity: O(V!) in the worst case where V is the number of vertices
-    public struct BacktrackingHamiltonian<Graph: IncidenceGraph & VertexListGraph>
+    public struct BacktrackingHamiltonian<Graph: IncidenceGraph & VertexListGraph>: Sendable
     where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while the backtracking Hamiltonian algorithm runs.
@@ -13,33 +13,43 @@
             @nonexhaustive
         #endif
         public enum Event {
+            /// A start or a neighbor of the last vertex on the path is about to be tried.
             case vertexExamined(Graph.VertexDescriptor)
+            /// An edge leads from the last vertex on the path to the neighbor being tried. Parallel edges are sent one by one.
             case edgeExamined(Graph.EdgeDescriptor)
+            /// A vertex joined the end of the path. A cycle adds its start again to close.
             case vertexAddedToPath(Graph.VertexDescriptor)
+            /// A vertex left the end of the path, because the path could not be completed through it.
             case vertexRemovedFromPath(Graph.VertexDescriptor)
+            /// The search returns to the vertex before this one. Sent right after the vertex left the path.
             case vertexBacktracked(Graph.VertexDescriptor)
         }
 
         /// Selectors for backtracking Hamiltonian events.
         public enum EventCases {
+            /// Selects vertices as they are tried.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
                 .vertexExamined
             }
+            /// Selects edges to the neighbors being tried.
             public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
                 .edgeExamined
             }
+            /// Selects vertices as they join the path.
             public static var vertexAddedToPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
                 .init {
                     guard case .vertexAddedToPath(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects vertices as they leave the path.
             public static var vertexRemovedFromPath: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
                 .init {
                     guard case .vertexRemovedFromPath(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects vertices that the search returns from.
             public static var vertexBacktracked: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
                 .init {
                     guard case .vertexBacktracked(let value) = $0 else { return nil }

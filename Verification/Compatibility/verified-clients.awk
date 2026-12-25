@@ -2,8 +2,9 @@
 BEGIN {
     expected = toupper(substr(trait, 1, 1)) substr(trait, 2) " client passed"
     required = "adjacencyStorage labeledEdges customGraph customBinaryGraph searchFactories observedRoutes observedDistances savedTies"
+    required = required " graphCapabilities"
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts hopMaps"
-    required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents openEvents neighborDirection"
+    required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
     if (trait != "core") required = required " factoryReferences"
     required = required " graphSequences"
     if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs"

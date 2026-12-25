@@ -8,8 +8,11 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// A vertex and the side that reached it.
         public struct DirectedVertex {
+            /// The vertex.
             public let vertex: Vertex
+            /// The side of the search.
             public let direction: Direction
 
             @inlinable
@@ -19,8 +22,11 @@
             }
         }
 
+        /// An edge and the side that examined it.
         public struct DirectedEdge {
+            /// The edge.
             public let edge: Edge
+            /// The side of the search.
             public let direction: Direction
 
             @inlinable
@@ -48,8 +54,11 @@
             }
         }
 
+        /// A vertex that both sides reached.
         public struct Meeting {
+            /// The vertex.
             public let vertex: Vertex
+            /// The distance from source to destination through this vertex.
             public let distance: Cost<Weight>
 
             @inlinable
@@ -59,33 +68,45 @@
             }
         }
 
+        /// An event emitted while bidirectional Dijkstra runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// The shortest distance to a vertex is known on one side, and its edges are about to be read.
             case vertexExamined(DirectedVertex)
+            /// An edge is about to be compared with the best route to its other end.
             case edgeExamined(DirectedEdge)
+            /// An edge gave a shorter route on one side.
             case edgeRelaxed(Relaxation)
+            /// An edge gave no shorter route on one side.
             case edgeNotRelaxed(DirectedEdge)
+            /// Both sides meet at a vertex with a shorter total than before. The last one is the shortest route.
             case meetingFound(Meeting)
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexExamined)`.
         public enum EventCases {
+            /// Selects vertices as one side settles them.
             public static var vertexExamined: AlgorithmEventCase<Event, DirectedVertex> {
                 .vertexExamined
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, DirectedEdge> {
                 .edgeExamined
             }
+            /// Selects edges that shorten a route.
             public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
                 .edgeRelaxed
             }
+            /// Selects edges that shorten no route.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, DirectedEdge> {
                 .init {
                     guard case .edgeNotRelaxed(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects each better meeting point.
             public static var meetingFound: AlgorithmEventCase<Event, Meeting> {
                 .init {
                     guard case .meetingFound(let value) = $0 else { return nil }
