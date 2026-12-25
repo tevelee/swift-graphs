@@ -1,6 +1,12 @@
 name: Release
 
 on:
+  # Release when a commit renames "## Unreleased" to a version.
+  push:
+    branches: [main]
+    paths:
+      - "CHANGELOG.md"
+  # Make that commit from the website or the GitHub app.
   workflow_dispatch:
     inputs:
       version:
@@ -9,16 +15,13 @@ on:
         type: string
       title:
         description: Headline, such as "Trees, forests and route planning" (optional)
+        required: false
         type: string
       dry-run:
         description: Only show the release notes
+        required: false
         type: boolean
         default: false
-  # Also publish a version that a commit names by hand.
-  push:
-    branches: [main]
-    paths:
-      - "CHANGELOG.md"
   pull_request:
     paths:
       - "CHANGELOG.md"
@@ -28,10 +31,10 @@ on:
 permissions:
   contents: read
 
-# A waiting run gives way to a newer one. Keep merges from replacing a requested release.
+# Only a pull request's runs replace each other. Every commit to main can name a version.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -75,12 +78,16 @@ jobs:
           TITLE: ${{ inputs.title }}
         run: python3 -B .github/release/changelog.py name "$VERSION" --title="$TITLE"
 
-      - name: Find the newest version
+      - name: Find the new version
         id: newest
-        run: python3 -B .github/release/changelog.py newest >> "$GITHUB_OUTPUT"
+        env:
+          # Empty for a requested release, which can continue one that an earlier attempt named.
+          BEFORE: ${{ github.event.before }}
+        run: python3 -B .github/release/changelog.py newest --since="$BEFORE" >> "$GITHUB_OUTPUT"
 
       - name: Check whether it is published
         id: release
+        if: steps.newest.outputs.version
         env:
           VERSION: ${{ steps.newest.outputs.version }}
         run: |

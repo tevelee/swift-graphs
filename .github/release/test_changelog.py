@@ -1,6 +1,6 @@
 import unittest
 
-from changelog import NOTES_LIMIT, late_entries, name_version, notes, parse
+from changelog import NOTES_LIMIT, late_entries, name_version, names_version, notes, parse
 
 CHANGELOG = """# Changelog
 
@@ -38,9 +38,9 @@ class ParseTests(unittest.TestCase):
 
     def test_rejects_unreadable_headings(self):
         for old, new in [
-            ("## Unreleased", "## Next"), ("## Unreleased\n", ""), ("## 0.11.0", "## v0.11.0"),
-            ("## 0.11.0", "## 0.11"), ("## 0.11.0", "## 0.11.0 Trees"), ("## 0.11.0", "## Unreleased"),
-            ("## 0.11.0", "## 0.12.0"), ("## 0.11.0", "## 0.13.0"),
+            ("## Unreleased", "## Next"), ("## 0.11.0", "## v0.11.0"), ("## 0.11.0", "## 0.11"),
+            ("## 0.11.0", "## 0.11.0 Trees"), ("## 0.11.0", "## Unreleased"), ("## 0.11.0", "## 0.12.0"),
+            ("## 0.11.0", "## 0.13.0"), ("## 0.11.0", "## 0.10.0"), ("## Unreleased", "## 0.31.0"),
         ]:
             with self.subTest(new=new), self.assertRaises(ValueError):
                 parse(CHANGELOG.replace(old, new))
@@ -78,6 +78,24 @@ class NameTests(unittest.TestCase):
     def test_requires_entries(self):
         with self.assertRaises(ValueError):
             name_version(CHANGELOG.replace("- A search", "A search"), "0.13.0", "", "2026-12-25")
+
+
+    def test_a_commit_names_a_version_by_renaming_the_unreleased_section(self):
+        for heading in ["## 0.13.0", "## 0.13.0 — Faster routes", "## Unreleased\n\n## 0.13.0"]:
+            with self.subTest(heading=heading):
+                text = CHANGELOG.replace("## Unreleased", heading)
+                unreleased, released = parse(text)[:2]
+                self.assertEqual((unreleased.body, released.version), ("", "0.13.0"))
+                self.assertEqual(released.body, parse(CHANGELOG)[0].body)
+                self.assertTrue(names_version(text, CHANGELOG))
+
+    def test_other_commits_name_no_version(self):
+        named = CHANGELOG.replace("## Unreleased", "## 0.13.0")
+        new_entry = named.replace("## 0.13.0", "## Unreleased\n\n- Another search.\n\n## 0.13.0")
+        self.assertFalse(names_version(new_entry, named))
+        self.assertFalse(names_version(CHANGELOG.replace("- A crash.", "- A crash in a search."), CHANGELOG))
+        self.assertFalse(names_version(CHANGELOG + "\n## 0.10.0\n", CHANGELOG))
+        self.assertFalse(names_version(CHANGELOG, None))
 
 
 class NotesTests(unittest.TestCase):

@@ -12,7 +12,7 @@ import sys
 CHANGELOG = Path("CHANGELOG.md")
 REPOSITORY = "https://github.com/tevelee/swift-graphs"
 UNRELEASED = "## Unreleased"
-# The workflow writes the link and date. "## 0.13.0" is enough when you name a version by hand.
+# Write "## 0.13.0" or "## 0.13.0 — Headline" by hand. The workflow adds the link and date.
 VERSION = re.compile(r"## \[?([0-9]+\.[0-9]+\.[0-9]+)\]?(?:\(\S+\))?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: — (.+))?")
 # GitHub rejects longer release notes.
 NOTES_LIMIT = 125_000
@@ -33,8 +33,10 @@ class Section:
         return len(re.findall(r"^[-*] ", self.body, re.MULTILINE))
 
 
-def parts(version):
-    return tuple(map(int, version.split(".")))
+def following(version):
+    """List the versions that can come after this one."""
+    major, minor, patch = map(int, version.split("."))
+    return [f"{major}.{minor}.{patch + 1}", f"{major}.{minor + 1}.0", f"{major + 1}.0.0"]
 
 
 def parse(text):
@@ -47,22 +49,22 @@ def parse(text):
             if sections:
                 sections[-1].body += line + "\n"
             continue
-        match = VERSION.fullmatch(line.rstrip())
         if not sections:
-            if line.rstrip() != UNRELEASED:
-                raise ValueError(f"Line {number}: expected {UNRELEASED!r} before the first version, got {line!r}")
+            # Renaming the unreleased section leaves none until the next entry adds it again.
             sections.append(Section(None, None))
-        elif not match:
+            if line.rstrip() == UNRELEASED:
+                continue
+        match = VERSION.fullmatch(line.rstrip())
+        if not match:
             raise ValueError(f"Line {number}: expected a version such as '## 0.13.0 — Headline', got {line!r}. "
                              "Use ### for headings within a version")
-        else:
-            version, title = match.groups()
-            newer = sections[-1].version
-            if newer and parts(version) >= parts(newer):
-                raise ValueError(f"Line {number}: {version} must come before {newer}")
-            sections.append(Section(version, title))
-    if len(sections) < 2:
-        raise ValueError(f"Expected {UNRELEASED!r} and at least one version")
+        version, title = match.groups()
+        newer = sections[-1].version
+        if newer and newer not in following(version):
+            raise ValueError(f"{newer} can't follow {version}. Expected {', '.join(following(version))}")
+        sections.append(Section(version, title))
+    if len(sections) < 3:
+        raise ValueError("Expected at least two versions")
     for section in sections:
         section.body = section.body.strip()
     return sections
@@ -73,16 +75,19 @@ def name_version(text, version, title, date):
     unreleased, newest = parse(text)[:2]
     if version == newest.version:
         return text
-    major, minor, patch = parts(newest.version)
-    following = f"{major}.{minor}.{patch + 1}", f"{major}.{minor + 1}.0", f"{major + 1}.0.0"
-    if version not in following:
-        raise ValueError("Expected {}, {} or {} after {}, got {!r}".format(*following, newest.version, version))
+    if version not in following(newest.version):
+        raise ValueError(f"{version!r} can't follow {newest.version}. Expected {', '.join(following(newest.version))}")
     if not unreleased.entries:
         raise ValueError(f"{UNRELEASED!r} has no entries to release")
     heading = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - {date}"
     if title.strip():
         heading += f" — {title.strip()}"
     return re.sub(rf"^{UNRELEASED} *$", lambda _: f"{UNRELEASED}\n\n{heading}", text, count=1, flags=re.MULTILINE)
+
+
+def names_version(text, before):
+    """Tell whether the newest version is missing from an earlier changelog."""
+    return before is not None and parse(text)[1].version not in [section.version for section in parse(before)]
 
 
 def notes(text, pull_requests):
@@ -112,9 +117,9 @@ def late_entries(text, released):
     return versions
 
 
-def tagged_changelog(version):
-    """Read the changelog that a version shipped with. The first releases had none."""
-    result = subprocess.run(["git", "show", f"refs/tags/{version}:{CHANGELOG}"], capture_output=True, text=True)
+def changelog_at(revision):
+    """Read an earlier changelog, if there was one."""
+    result = subprocess.run(["git", "show", f"{revision}:{CHANGELOG}"], capture_output=True, text=True)
     return result.stdout if result.returncode == 0 else None
 
 
@@ -125,20 +130,22 @@ def main():
     name = commands.add_parser("name", help="Move the unreleased entries under a version")
     name.add_argument("version")
     name.add_argument("--title", default="", help="Headline of the release")
-    commands.add_parser("newest", help="Print the newest version as workflow outputs")
+    newest = commands.add_parser("newest", help="Print the newest version as workflow outputs")
+    newest.add_argument("--since", help="Print nothing if this commit already had the version")
     write = commands.add_parser("notes", help="Print the release notes for the newest version")
     write.add_argument("pull_requests", type=Path, help="List of merged pull requests")
     args = parser.parse_args()
 
     text = CHANGELOG.read_text()
     if args.command == "check":
-        if late := late_entries(text, tagged_changelog):
+        if late := late_entries(text, lambda version: changelog_at(f"refs/tags/{version}")):
             raise ValueError(f"New entries under published versions: {', '.join(late)}. Move them to {UNRELEASED!r}")
     elif args.command == "name":
         CHANGELOG.write_text(name_version(text, args.version, args.title, datetime.now(timezone.utc).date()))
     elif args.command == "newest":
-        _, newest, previous = parse(text)[:3]
-        print(f"version={newest.version}\nprevious={previous.version}\nname={newest.name}")
+        if not args.since or names_version(text, changelog_at(args.since)):
+            _, newest, previous = parse(text)[:3]
+            print(f"version={newest.version}\nprevious={previous.version}\nname={newest.name}")
     else:
         print(notes(text, args.pull_requests.read_text()), end="")
 

@@ -190,7 +190,7 @@ Include benchmark results for performance-sensitive changes. The [benchmark guid
 
 ## Changelog
 
-Add an entry under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) when a change affects people who use the library. Leave out tests, CI and refactoring. The release notes list every merged PR anyway.
+Add an entry under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) when a change affects people who use the library. Leave out tests, CI and refactoring. The release notes list every merged PR anyway. Add the heading above the newest version if a release just renamed it.
 
 - Say what callers can do now, or what they have to change. Choose from **Changed**, **Added**, **Fixed** and **Performance**.
 - Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines.
@@ -202,17 +202,23 @@ If a release comes out while your PR is open, your entry can merge into the rele
 
 ## Releases
 
-To release, run the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml) on `main` with the next version and an optional headline. Select the dry run first to read the notes in the run's summary. The workflow then
+To release, change `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to the next version on `main`:
 
-1. moves the unreleased entries under the version and commits that to `main`,
-2. tags the commit and publishes a GitHub release with those entries and the merged PRs,
+```markdown
+## 0.13.0 — Faster routes
+```
+
+The headline is optional, and versions have no `v` prefix. When the commit lands, the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml)
+
+1. tags the commit,
+2. publishes a GitHub release with the entries and the merged PRs,
 3. compares benchmarks with the previous release.
 
-Text above the first category, such as an example or upgrade notes, opens the release notes. Add it in a PR before you release.
+No other change to the changelog releases anything. Text above the first category, such as an example or upgrade notes, opens the release notes.
 
-You can also name the version yourself in a PR. Put `## 0.13.0 — Headline` below `## Unreleased`, and the workflow publishes it once the PR is merged. Versions have no `v` prefix.
+If you can't make a commit, run the workflow on GitHub with the version. It makes the commit for you and goes on to release it. A dry run only shows the notes in the run's summary.
 
-If a run fails, run it again with the same version. It continues where the first one stopped.
+If a run fails, rerun it. It continues where the first attempt stopped.
 
 ---
 
