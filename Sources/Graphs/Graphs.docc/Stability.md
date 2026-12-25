@@ -12,7 +12,7 @@ Swift Graphs follows [semantic versioning](https://semver.org).
 | Minor | 1.2.1 to 1.3.0 | New API and deprecations. Your code keeps compiling, possibly with new warnings. [Three families](<doc:Stability#Families-that-are-still-changing>) are the exception. |
 | Major | 1.3.0 to 2.0.0 | API can be removed or renamed. <doc:Migration> lists each change. |
 
-Before 1.0, a minor release can also remove or rename API. Depend on a single minor version with `.upToNextMinor(from:)` until then.
+The rules below apply from 1.0 on. Before that, a minor release can also remove or rename API without deprecating it first, and <doc:Migration> lists each change. Depend on a single minor version with `.upToNextMinor(from:)` until then.
 
 ## Changes that can arrive in a minor release
 
@@ -46,7 +46,7 @@ A change there still gets an entry in <doc:Migration>, and a renamed declaration
 
 ## Deprecations
 
-Replaced API is first marked `deprecated`, with the new name in the message so that Xcode can offer a fix. Outside the families above it keeps working until the next major release. A deprecation always comes with an entry in <doc:Migration>.
+From 1.0 on, replaced API is first marked `deprecated`, with the new name in the message so that Xcode can offer a fix. Outside the families above it keeps working until the next major release. A deprecation always comes with an entry in <doc:Migration>.
 
 ## Swift and platform versions
 

@@ -199,7 +199,11 @@ Include benchmark results for performance-sensitive changes. The [benchmark guid
 
 ## Changing public API
 
-The [stability policy](Sources/Graphs/Graphs.docc/Stability.md) describes what a minor release can change. To replace a public declaration:
+The [stability policy](Sources/Graphs/Graphs.docc/Stability.md) describes what a minor release can change.
+
+Before 1.0, rename or remove a declaration outright, without a deprecated alias. Add an entry to the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) and review the change in the [compatibility register](Verification/Compatibility/README.md).
+
+From 1.0 on, replace a public declaration in steps:
 
 1. Add the new declaration.
 2. Keep the old one with `@available(*, deprecated, renamed: "newName")`, or `message:` when the call needs more than a new name. For a type, add a deprecated `typealias`.
