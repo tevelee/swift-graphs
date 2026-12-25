@@ -1215,10 +1215,12 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 on relevant pushes to main. Manual runs default to a
 [release comparison](ReleaseComparison.md). Disable the comparison to record
 a standalone baseline. Pull requests measure their merge into the base branch
-and that branch without it on the same Linux runner, so an older branch isn't
-blamed for later work. Standalone baselines and release comparisons use Apple
-Silicon. Check the architecture in `revisions.txt` before comparing
-measurements across runs.
+and that branch without it, so an older branch isn't blamed for later work.
+The cases are split across two Linux runners. Each runner builds both
+revisions and measures them for its cases, so a comparison never crosses
+machines. A final job combines both results into one report. Standalone
+baselines and release comparisons use one Apple Silicon runner. Check the
+architecture in `revisions.txt` before comparing measurements across runs.
 
 Each checkout uses its own fixtures
 with the head benchmark manifest and pins. The base keeps pins for dependencies
@@ -1234,9 +1236,9 @@ Each benchmark inherits a 10% relative threshold on median wall time.
 CI collects wall time, CPU time, allocation count, peak resident memory and
 throughput on both revisions. Only shared names with a median **more than
 10% slower** trigger a repeat. The repeat measures head first, then base.
-SwiftPM builds each revision on the first pass. Repeats launch the same
-Release executable in a fresh process. The reporter uses that revision’s
-BenchmarkTool to export each saved baseline without invoking SwiftPM again.
+SwiftPM builds both revisions at once before the first measurement. Every
+pass then launches the same Release executables in fresh processes through
+that revision’s BenchmarkTool, without invoking SwiftPM again.
 The summary counts both directions on the first pass. Each shared case has
 equal weight in the median change and median absolute change. Allocation
 counts are compared separately and missing counts are marked unavailable.
@@ -1257,14 +1259,14 @@ cannot identify a library change.
 
 Pairing starts with cases where the head’s 25th percentile exceeded the
 base’s 75th percentile by more than 10% on both passes with at least four
-observations per run. After ten minutes, the reporter finishes the current
-case and marks any remaining cases unverified. The table shows up to 15
+observations per run. After ten minutes on a runner, the reporter finishes the
+current case and marks that runner’s remaining cases unverified. The table shows up to 15
 cases. A failed build, missing wall-time quartiles or an incomplete
 measurement fails the job.
 
-Download `benchmark-results` from the workflow for each run's native JSON
-baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
-medians in nanoseconds. For each revision, the report also records median
+Download `benchmark-results` from the workflow for the combined `report.json`
+with all wall-clock medians in nanoseconds. Pull requests keep each runner's
+native JSON baseline, CSV percentiles and revision IDs in `benchmark-shard-*`. For each revision, the report also records median
 CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
 appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
