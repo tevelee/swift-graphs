@@ -10,6 +10,7 @@ on:
       - "Sources/Graphs/**/*Propert*.swift"
       - ".github/workflows/macros.yml"
   pull_request:
+    types: [opened, reopened, synchronize, closed]
     paths:
       - "Macros/**"
       - "Package*.swift"
@@ -22,13 +23,15 @@ on:
 permissions:
   contents: read
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
-  group: macros-${{ github.ref }}
+  group: macros-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Test · Swift ${{ matrix.swift }}
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     container: swift:${{ matrix.swift }}
     timeout-minutes: 20

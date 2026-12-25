@@ -28,7 +28,7 @@ On Swift 6.2 and newer, `GRAPHS_PROPERTY_TESTS=1` adds `GraphChecks`, `GraphsPro
 
 CI treats Swift compiler warnings as errors and requires all [code style checks](#code-style) to pass.
 
-GitHub runs at most five macOS jobs at a time for the whole account. PRs use them only to test each supported Swift version from 6.0, on Apple Silicon. Their other jobs run on Linux. Pushes to `main` also run CodeQL’s Swift analysis and compare the declarations that need Apple’s `simd` module. Keep new PR jobs on Linux unless they need an Apple platform.
+GitHub runs at most five macOS jobs at a time for the whole account. PRs use them only to test Swift 6.0 and Swift 6.4 with all traits, and to build for Apple’s other platforms when a package manifest changes. All of these use Apple Silicon. Tests for every supported Swift version run on Linux. Pushes to `main` test Swift 6.0 through 6.4 on macOS, run CodeQL’s Swift analysis and compare the declarations that need Apple’s `simd` module. To run every macOS test on a branch before merging, start the CI workflow manually. Keep new PR jobs on Linux unless they need an Apple platform.
 
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
