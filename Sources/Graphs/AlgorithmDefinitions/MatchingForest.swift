@@ -1,7 +1,13 @@
 // Opaque input edges have no equality test. A matching and its value copies
 // share this token so both orientations can be validated without comparing edges.
+@usableFromInline
 final class MatchingScope: Hashable, Sendable {
+    @usableFromInline
+    init() {}
+
+    @usableFromInline
     static func == (lhs: MatchingScope, rhs: MatchingScope) -> Bool { lhs === rhs }
+    @usableFromInline
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
