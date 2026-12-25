@@ -9,6 +9,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Changed
 
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
+- `VF2Isomorphism` no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
 - Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
@@ -37,6 +38,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Encode and decode `InlineGraph`, `WeightedGraph` and more keyed graphs with `Codable`.
 - Pass a property key directly, as in `.property(Minutes.self)`, and write results into a dictionary through its `propertyMap`.
 - Share `AdjacencyMatrix`, `BipartiteAdjacencyList`, `ParetoRoute` and `PathSolution` between tasks.
+- Query one `ContractionHierarchy` or `LandmarkIndex` from several tasks. Strategies without closures, such as `Tarjan`, can be shared too.
+- Name the vertices and edges that a function accepts in angle brackets, as in `some VertexListGraph<String, SimpleEdge<String>>`.
 - Print graphs, views, paths and search visits as readable text.
 - Read in the compiler error what to do about signed weights in Dijkstra's algorithm, or about following a one-way graph backward.
 
