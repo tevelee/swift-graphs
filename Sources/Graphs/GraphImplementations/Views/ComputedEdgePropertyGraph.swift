@@ -22,9 +22,12 @@ extension Graph {
 /// that are calculated dynamically when accessed. This is useful for properties that
 /// are expensive to store but can be computed efficiently on demand.
 public struct ComputedEdgePropertyGraph<Base: Graph, Property: EdgeProperty> {
+    /// The graph whose stored properties and structure the view reads.
     public var base: Base
+    /// Computes the property of an edge from the base graph.
     public let compute: (Base.EdgeDescriptor, Base) -> Property.Value
 
+    /// Creates a view that computes the property of each edge.
     @inlinable
     public init(base: Base, compute: @escaping (Base.EdgeDescriptor, Base) -> Property.Value) {
         self.base = base
@@ -98,11 +101,13 @@ extension ComputedEdgePropertyGraph: EdgeMutableGraph where Base: EdgeMutableGra
     }
 
     #if swift(>=6.2)
+        /// Removes an edge from the base graph.
         @inlinable
         public mutating func remove(edge: consuming EdgeDescriptor) {
             base.remove(edge: edge)
         }
     #else
+        /// Removes an edge from the base graph.
         @inlinable
         public mutating func remove(edge: EdgeDescriptor) {
             base.remove(edge: edge)
@@ -117,11 +122,13 @@ extension ComputedEdgePropertyGraph: VertexMutableGraph where Base: VertexMutabl
     }
 
     #if swift(>=6.2)
+        /// Removes a vertex from the base graph.
         @inlinable
         public mutating func remove(vertex: consuming VertexDescriptor) {
             base.remove(vertex: vertex)
         }
     #else
+        /// Removes a vertex from the base graph.
         @inlinable
         public mutating func remove(vertex: VertexDescriptor) {
             base.remove(vertex: vertex)
@@ -136,6 +143,7 @@ extension ComputedEdgePropertyGraph: VertexPropertyGraph where Base: VertexPrope
 }
 
 extension ComputedEdgePropertyGraph: MutableVertexPropertyGraph where Base: MutableVertexPropertyGraph {
+    /// The properties of the vertex in the base graph.
     @inlinable
     public subscript(vertex: VertexDescriptor) -> VertexProperties {
         get { base[vertex] }
@@ -172,9 +180,12 @@ public struct ComputedEdgePropertyMap<
 where
     Base.Value: EdgeProperties
 {
+    /// The map of stored properties.
     public var base: Base
+    /// Computes the property for a key.
     public let compute: (Base.Key) -> Property.Value
 
+    /// Creates a map that computes the property for each key.
     @inlinable
     public init(base: Base, compute: @escaping (Base.Key) -> Property.Value) {
         self.base = base
@@ -194,11 +205,14 @@ where
 /// ComputedEdgeProperties combines base edge properties with computed properties,
 /// providing a unified interface for accessing both stored and computed edge data.
 public struct ComputedEdgeProperties<Base: EdgeProperties, Property: EdgeProperty>: EdgeProperties {
+    /// The stored properties.
     public var base: Base
+    /// Computes the property on each read.
     public let compute: () -> Property.Value
 
     @usableFromInline var inherited: (any EdgeProperties)?
 
+    /// Combines stored properties with a computed one.
     @inlinable
     public init(base: Base, compute: @escaping () -> Property.Value) {
         self.base = base

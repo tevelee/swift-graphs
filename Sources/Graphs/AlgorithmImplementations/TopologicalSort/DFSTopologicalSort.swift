@@ -15,57 +15,75 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An event emitted while the depth-first topological sort runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// The search reached a vertex for the first time.
             case vertexDiscovered(Vertex)
+            /// An edge is about to be followed or skipped.
             case edgeExamined(Edge)
+            /// An edge led to a new vertex.
             case treeEdgeTraversed(Edge)
+            /// An edge led back to the active path, so it closes a cycle.
             case backEdgeDetected(Edge)
+            /// An edge led to a finished vertex that the search reached through the current one.
             case forwardEdgeTraversed(Edge)
+            /// An edge led to a finished vertex in another branch.
             case crossEdgeTraversed(Edge)
+            /// Every outgoing edge of a vertex has been examined.
             case vertexFinished(Vertex)
+            /// The vertices of a cycle, which rules out an order. This is the last event.
             case cycleDetected([Vertex])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexDiscovered)`.
         public enum EventCases {
+            /// Selects vertices as the search discovers them.
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
                 .vertexDiscovered
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects edges that lead to new vertices.
             public static var treeEdgeTraversed: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .treeEdgeTraversed(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects edges that close a cycle.
             public static var backEdgeDetected: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .backEdgeDetected(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects edges to finished descendants.
             public static var forwardEdgeTraversed: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .forwardEdgeTraversed(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects edges to finished vertices in other branches.
             public static var crossEdgeTraversed: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .crossEdgeTraversed(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects vertices as the search leaves them.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .vertexFinished(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the cycle that rules out an order.
             public static var cycleDetected: AlgorithmEventCase<Event, [Vertex]> {
                 .init {
                     guard case .cycleDetected(let value) = $0 else { return nil }

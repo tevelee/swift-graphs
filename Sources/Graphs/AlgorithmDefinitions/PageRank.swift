@@ -1,13 +1,16 @@
 import OrderedCollections
 
+/// The number of completed iterations and whether the scores met the convergence tolerance.
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
-/// The number of completed iterations and whether the scores met the convergence tolerance.
 public struct PageRankConvergence: Equatable, Sendable {
+    /// The number of completed iterations.
     public let iterations: Int
+    /// Whether the last iteration changed the scores by no more than the tolerance.
     public let converged: Bool
 
+    /// Creates a report of a PageRank run.
     @inlinable
     public init(iterations: Int, converged: Bool) {
         self.iterations = iterations
@@ -15,11 +18,12 @@ public struct PageRankConvergence: Equatable, Sendable {
     }
 }
 
+/// A centrality strategy that can write PageRank scores and report convergence.
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
-/// A centrality strategy that can write PageRank scores and report convergence.
 public protocol PageRankAlgorithm<Graph>: CentralityAlgorithm {
+    /// Writes a score for each vertex and reports how the iteration ended.
     func centrality(
         in graph: Graph,
         storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
@@ -31,6 +35,7 @@ public protocol PageRankAlgorithm<Graph>: CentralityAlgorithm {
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
 extension ObservedAlgorithm: PageRankAlgorithm where Base: PageRankAlgorithm {
+    /// Writes a score for each vertex and reports how the iteration ended.
     @inlinable
     public func centrality(
         in graph: Base.Graph,
@@ -41,13 +46,15 @@ extension ObservedAlgorithm: PageRankAlgorithm where Base: PageRankAlgorithm {
     }
 }
 
+/// A PageRank strategy that validates its personalization before writing scores.
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
-/// A PageRank strategy that validates its personalization before writing scores.
 public protocol PersonalizedPageRankAlgorithm<Graph>: AlgorithmObserving {
+    /// The graph whose vertices receive a score.
     associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
 
+    /// Writes a score for each vertex and reports how the iteration ended.
     func centrality(
         in graph: Graph,
         storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
@@ -59,8 +66,10 @@ public protocol PersonalizedPageRankAlgorithm<Graph>: AlgorithmObserving {
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
 extension ObservedAlgorithm: PersonalizedPageRankAlgorithm where Base: PersonalizedPageRankAlgorithm {
+    /// The graph that the observed strategy ranks.
     public typealias Graph = Base.Graph
 
+    /// Writes a score for each vertex and reports how the iteration ended.
     @inlinable
     public func centrality(
         in graph: Base.Graph,

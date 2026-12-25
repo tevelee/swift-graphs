@@ -30,7 +30,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @nonexhaustive
     #endif
     public enum Event {
+        /// The search reached a vertex for the first time.
         case vertexDiscovered(Vertex)
+        /// A vertex is about to supply its outgoing edges. Sent right after its discovery.
         case vertexExamined(Vertex)
         /// An outgoing incidence examined in adjacency order when its vertex is expanded.
         case edgeExamined(Edge)
@@ -42,14 +44,19 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         case forwardEdgeTraversed(Edge)
         /// An edge to a finished vertex outside the current vertex’s descendants.
         case crossEdgeTraversed(Edge)
+        /// Every edge of a vertex and of its descendants has been examined.
         case vertexFinished(Vertex)
     }
 
     /// A candidate tree edge presented to a traversal policy.
     public struct TraversalCandidate {
+        /// The vertex being expanded.
         public let from: Vertex
+        /// The new vertex that the edge leads to.
         public let to: Vertex
+        /// The edge under consideration.
         public let via: Edge
+        /// The state of the search at the vertex being expanded.
         public let context: Result
 
         @inlinable
@@ -107,10 +114,13 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
     /// The result of a depth-first search iteration.
     public struct Result {
+        /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
         /// Starting vertex of this route.
         public let source: Vertex
+        /// The vertex that the search reached in this step.
         public let currentVertex: Vertex
         /// Property key for the discovery time.
         public let discoveryTimeProperty: any VertexProperty<Time>.Type

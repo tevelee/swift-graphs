@@ -10,8 +10,11 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// A vertex of the first graph and its possible partner in the second.
         public struct VertexPair {
+            /// The vertex of the first graph.
             public let first: Vertex
+            /// The vertex of the second graph.
             public let second: Vertex
 
             @inlinable
@@ -21,36 +24,48 @@
             }
         }
 
+        /// An event emitted while the VF2 search runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// A vertex of the first graph is about to look for its partner.
             case vertexExamined(Vertex)
+            /// Not sent. The search compares whole neighborhoods, so observe `mappingTried` instead.
             case edgeExamined(Edge)
+            /// Two vertices are about to be compared as a possible pair.
             case mappingTried(VertexPair)
+            /// Every vertex has a partner. The keys are vertices of the first graph.
             case mappingFound([Vertex: Vertex])
+            /// An accepted pair was given up, because the remaining vertices could not be paired.
             case mappingBacktracked(VertexPair)
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexExamined)`.
         public enum EventCases {
+            /// Selects vertices of the first graph as they look for a partner.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
                 .vertexExamined
             }
+            /// Selects nothing, because the search compares whole neighborhoods. Observe `mappingTried` instead.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects pairs as they are tried.
             public static var mappingTried: AlgorithmEventCase<Event, VertexPair> {
                 .init {
                     guard case .mappingTried(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the complete mapping.
             public static var mappingFound: AlgorithmEventCase<Event, [Vertex: Vertex]> {
                 .init {
                     guard case .mappingFound(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects pairs that the search gave up.
             public static var mappingBacktracked: AlgorithmEventCase<Event, VertexPair> {
                 .init {
                     guard case .mappingBacktracked(let value) = $0 else { return nil }
