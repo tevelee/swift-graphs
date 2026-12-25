@@ -1084,6 +1084,28 @@
     ]
   },
   {
+    "client": "strategyEvents",
+    "traits": ["full"],
+    "reason": "Greedy, DSatur and sequential coloring declared vertexSkipped but never sent it, because they color every vertex. An observer of the event compiled and never ran.",
+    "migration": "Observe vertexExamined or colorAssigned instead. Welsh–Powell coloring still sends vertexSkipped for vertices that already have a color.",
+    "edits": [
+      ["DSaturColoringAlgorithm.Event", "case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)", ""],
+      ["DSaturColoringAlgorithm.EventCases", "static var vertexSkipped: AlgorithmEventCase<DSaturColoringAlgorithm<Graph, Color>.Event, (vertex: Graph.VertexDescriptor, reason: String)> { get }", ""],
+      ["GreedyColoringAlgorithm.Event", "case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)", ""],
+      ["GreedyColoringAlgorithm.EventCases", "static var vertexSkipped: AlgorithmEventCase<GreedyColoringAlgorithm<Graph, Color>.Event, (vertex: Graph.VertexDescriptor, reason: String)> { get }", ""],
+      ["SequentialVertexColoringAlgorithm.Event", "case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)", ""],
+      ["SequentialVertexColoringAlgorithm.EventCases", "static var vertexSkipped: AlgorithmEventCase<SequentialVertexColoringAlgorithm<Graph, Color>.Event, (vertex: Graph.VertexDescriptor, reason: String)> { get }", ""]
+    ],
+    "warnings": [
+      "enumelement DSaturColoringAlgorithm.Event.vertexSkipped has been removed",
+      "enumelement GreedyColoringAlgorithm.Event.vertexSkipped has been removed",
+      "enumelement SequentialVertexColoringAlgorithm.Event.vertexSkipped has been removed",
+      "var DSaturColoringAlgorithm.EventCases.vertexSkipped has been removed",
+      "var GreedyColoringAlgorithm.EventCases.vertexSkipped has been removed",
+      "var SequentialVertexColoringAlgorithm.EventCases.vertexSkipped has been removed"
+    ]
+  },
+  {
     "client": "openEvents",
     "traits": ["full"],
     "reason": "VF2Isomorphism declared edgeExamined but never sent it, because the search compares whole neighborhoods. An observer of the event compiled and never ran.",

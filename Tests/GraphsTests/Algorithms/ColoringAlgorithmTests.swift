@@ -278,13 +278,12 @@
             #expect(assigned1 == assigned2, "both observations must receive identical colorAssigned events")
         }
 
-        /// Exercises all four DSatur events through an ordered observation chain.
+        /// Exercises all three DSatur events through an ordered observation chain.
         ///
         /// Graph: undirected triangle A−B−C (3 colors needed = 2 for triangle).
         /// - `examineVertex` fires when DSatur selects the next vertex to color.
         /// - `examineEdge` fires for each edge checked when finding available colors.
         /// - `assignColor` fires once per vertex when its color is decided.
-        /// - `skipVertex` fires when a vertex is skipped (not triggered for triangle; just verify both see same count).
         /// Both observation groups must see identical event counts.
         @Test func dsaturComposedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
@@ -304,19 +303,15 @@
             var examEdge2 = 0
             var assigned1 = 0
             var assigned2 = 0
-            var skipped1 = 0
-            var skipped2 = 0
 
             typealias Cases = DSaturColoringAlgorithm<AdjacencyList, Int>.EventCases
             let algorithm = DSaturColoringAlgorithm<AdjacencyList, Int>()
                 .observing(Cases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
-                .observing(Cases.vertexSkipped) { _ in skipped1 += 1 }
                 .observing(Cases.vertexExamined) { _ in examined2 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned2 += 1 }
-                .observing(Cases.vertexSkipped) { _ in skipped2 += 1 }
             _ = algorithm.color(graph: graph, observation: nil)
 
             // DSatur assigns a color to every vertex
@@ -332,7 +327,6 @@
             #expect(examined1 == examined2)
             #expect(examEdge1 == examEdge2)
             #expect(assigned1 == assigned2)
-            #expect(skipped1 == skipped2)
         }
 
         /// Exercises all four Welsh-Powell events through an ordered observation chain.
@@ -390,14 +384,13 @@
             #expect(skipped1 == skipped2)
         }
 
-        /// Exercises all five sequential-coloring events through an ordered observation chain.
+        /// Exercises all four sequential-coloring events through an ordered observation chain.
         ///
         /// Graph: undirected path A−B−C (bidirectional edges) using SmallestLast ordering.
         /// - `useOrdering` fires once when the ordering algorithm is selected.
         /// - `examineVertex` fires for each vertex processed in the ordering.
         /// - `examineEdge` fires for each edge checked when finding available colors.
         /// - `assignColor` fires once per vertex when its color is decided.
-        /// - `skipVertex` would fire for already-colored vertices (not triggered here; verify parity).
         /// Both observation groups must see identical event counts.
         @Test func sequentialComposedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
@@ -417,8 +410,6 @@
             var examEdge2 = 0
             var assigned1 = 0
             var assigned2 = 0
-            var skipped1 = 0
-            var skipped2 = 0
 
             typealias Cases = SequentialVertexColoringAlgorithm<AdjacencyList, Int>.EventCases
             let algorithm = SequentialVertexColoringAlgorithm<AdjacencyList, Int>(
@@ -428,12 +419,10 @@
             .observing(Cases.vertexExamined) { _ in examined1 += 1 }
             .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
             .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
-            .observing(Cases.vertexSkipped) { _ in skipped1 += 1 }
             .observing(Cases.orderingSelected) { useOrdering2 += 1 }
             .observing(Cases.vertexExamined) { _ in examined2 += 1 }
             .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
             .observing(Cases.colorAssigned) { _ in assigned2 += 1 }
-            .observing(Cases.vertexSkipped) { _ in skipped2 += 1 }
             _ = algorithm.color(graph: graph, observation: nil)
 
             // useOrdering fires once when the ordering algorithm is selected
@@ -453,7 +442,6 @@
             #expect(examined1 == examined2)
             #expect(examEdge1 == examEdge2)
             #expect(assigned1 == assigned2)
-            #expect(skipped1 == skipped2)
         }
 
         // MARK: - GraphColoring API and IntegerBasedColor
