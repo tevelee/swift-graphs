@@ -53,24 +53,52 @@
             @usableFromInline let weight: Weight
             /// The contracted vertex this shortcut bypasses.
             @usableFromInline let via: Vertex
+
+            @inlinable
+            init(source: Vertex, weight: Weight, via: Vertex) {
+                self.source = source
+                self.weight = weight
+                self.via = via
+            }
         }
 
         /// A priority queue item used during witness search.
+        @usableFromInline
         struct WitnessItem: Comparable {
-            let cost: Weight
-            let vertex: Int
-            let hops: Int
+            @usableFromInline let cost: Weight
+            @usableFromInline let vertex: Int
+            @usableFromInline let hops: Int
+
+            @inlinable
+            init(cost: Weight, vertex: Int, hops: Int) {
+                self.cost = cost
+                self.vertex = vertex
+                self.hops = hops
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
+            @inlinable
             static func == (lhs: Self, rhs: Self) -> Bool {
                 lhs.cost == rhs.cost
             }
         }
 
         /// A priority queue item used during the automatic vertex ordering phase.
+        @usableFromInline
         struct ImportanceEntry: Comparable {
-            let importance: Int
-            let vertex: Vertex
+            @usableFromInline let importance: Int
+            @usableFromInline let vertex: Vertex
+
+            @inlinable
+            init(importance: Int, vertex: Vertex) {
+                self.importance = importance
+                self.vertex = vertex
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.importance < rhs.importance }
+            @inlinable
             static func == (lhs: Self, rhs: Self) -> Bool {
                 lhs.importance == rhs.importance
             }
@@ -88,23 +116,35 @@
                 @usableFromInline let target: Vertex
                 @usableFromInline let edge: Edge
                 @usableFromInline let cost: Weight
+
+                @inlinable
+                init(source: Vertex, target: Vertex, edge: Edge, cost: Weight) {
+                    self.source = source
+                    self.target = target
+                    self.edge = edge
+                    self.cost = cost
+                }
             }
 
             @usableFromInline let cancellation = GraphCancellation(G.self)
-            let vertices: [Vertex]
+            @usableFromInline let vertices: [Vertex]
             // nil means every source needs forward search. An empty set
             // keeps the common exact case free of per-vertex storage.
-            @usableFromInline private(set) var forwardSources: Set<Vertex>? = []
+            @usableFromInline var forwardSources: Set<Vertex>? = []
 
             @inlinable
             func requiresForward(from source: Vertex) -> Bool {
                 forwardSources?.contains(source) ?? true
             }
 
-            private struct RouteBound {
-                var total = Cost<Weight>.finite(.zero)
-                var precision = ReverseSumPrecision()
+            @usableFromInline
+            struct RouteBound {
+                @usableFromInline var total = Cost<Weight>.finite(.zero)
+                @usableFromInline var precision = ReverseSumPrecision()
 
+                @inlinable init() {}
+
+                @inlinable
                 mutating func include(_ cost: Weight) {
                     guard !precision.requiresForward else { return }
                     total = total.addingNonnegative(cost)
@@ -112,14 +152,16 @@
                 }
             }
 
-            @usableFromInline private(set) var arcs: [Arc] = []
-            @usableFromInline private(set) var outgoing: [Vertex: [Int]] = [:]
-            @usableFromInline private(set) var incoming: [Vertex: [Int]] = [:]
+            @usableFromInline var arcs: [Arc] = []
+            @usableFromInline var outgoing: [Vertex: [Int]] = [:]
+            @usableFromInline var incoming: [Vertex: [Int]] = [:]
 
-            fileprivate init() {
+            @inlinable
+            init() {
                 vertices = []
             }
 
+            @inlinable
             init(graph: G, weight: CostDefinition<G, EdgeWeight>, estimatedRows: Int = 0) {
                 vertices = cancellation.collected(graph.vertices())
                 // Reuse the snapshot's size hint without reading any graph row twice.
@@ -149,7 +191,8 @@
 
             // A simple route stays inside one weak component. Refine the
             // global bound only when it failed, using captured incidences.
-            private func sourcesRequiringForwardSearch() -> Set<Vertex>? {
+            @inlinable
+            func sourcesRequiringForwardSearch() -> Set<Vertex>? {
                 var indices = [Vertex: Int](minimumCapacity: vertices.count)
                 for (i, vertex) in vertices.enumerated() {
                     guard !cancellation.hasRunOut else { return nil }
@@ -210,6 +253,7 @@
         // Never retain a partial set of rows or shortcut indexes after cancellation.
         @usableFromInline let isComplete: Bool
 
+        @inlinable
         init(
             input: Input,
             vertexLevel: [Vertex: Int],
@@ -231,30 +275,33 @@
         ///
         /// Vertices are dense indices here. The rows hold the arcs and shortcuts between vertices
         /// that are not contracted yet, so a search skips everything that can no longer matter.
+        @usableFromInline
         struct Preparation {
+            @usableFromInline
             typealias Link = (neighbor: Int, cost: Weight)
 
-            let input: Input
-            var shortcuts: [Vertex: [Shortcut]] = [:]
-            var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
-            var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
-            var vertexLevel: [Vertex: Int] = [:]
+            @usableFromInline let input: Input
+            @usableFromInline var shortcuts: [Vertex: [Shortcut]] = [:]
+            @usableFromInline var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
+            @usableFromInline var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
+            @usableFromInline var vertexLevel: [Vertex: Int] = [:]
 
-            private var vertices: [Vertex] = []
-            private var indices: [Vertex: Int] = [:]
-            private var contracted: [Bool] = []
+            @usableFromInline var vertices: [Vertex] = []
+            @usableFromInline var indices: [Vertex: Int] = [:]
+            @usableFromInline var contracted: [Bool] = []
             // An outgoing row holds each neighbor once, with its lowest cost. An
             // incoming row can repeat one, and drops the repeats when it is read.
-            private var outgoing: [[Link]] = []
-            private var incoming: [[Link]] = []
+            @usableFromInline var outgoing: [[Link]] = []
+            @usableFromInline var incoming: [[Link]] = []
             // Contracting a neighbor only flags the row. The next read removes the neighbor.
-            private var hasContractedTargets: [Bool] = []
+            @usableFromInline var hasContractedTargets: [Bool] = []
 
             // A slot is valid only with the current stamp, so a new stamp clears them all.
-            private var stamp = 0
-            private var slots: [(stamp: Int, position: Int)] = []
-            private var hops: [(stamp: Int, fewest: Int)] = []
+            @usableFromInline var stamp = 0
+            @usableFromInline var slots: [(stamp: Int, position: Int)] = []
+            @usableFromInline var hops: [(stamp: Int, fewest: Int)] = []
 
+            @inlinable
             init(input: Input) {
                 self.input = input
                 indices.reserveCapacity(input.vertices.count)
@@ -280,6 +327,7 @@
             }
 
             /// Finds a vertex. An edge can lead to one that the graph does not list.
+            @inlinable
             mutating func index(of vertex: Vertex) -> Int {
                 if let index = indices[vertex] { return index }
                 let index = vertices.count
@@ -295,13 +343,15 @@
             }
 
             // Record where each target sits, so that `link` finds it without a scan.
-            private mutating func openOutgoingRow(of source: Int) {
+            @inlinable
+            mutating func openOutgoingRow(of source: Int) {
                 stamp += 1
                 for (position, link) in outgoing[source].enumerated() { slots[link.neighbor] = (stamp, position) }
             }
 
             // The outgoing row must be the last one opened.
-            private mutating func link(_ source: Int, to target: Int, cost: Weight) {
+            @inlinable
+            mutating func link(_ source: Int, to target: Int, cost: Weight) {
                 if slots[target].stamp != stamp {
                     slots[target] = (stamp, outgoing[source].count)
                     outgoing[source].append((target, cost))
@@ -313,14 +363,16 @@
                 incoming[target].append((source, cost))
             }
 
-            private mutating func dropContractedTargets(of vertex: Int) {
+            @inlinable
+            mutating func dropContractedTargets(of vertex: Int) {
                 guard hasContractedTargets[vertex] else { return }
                 hasContractedTargets[vertex] = false
                 outgoing[vertex].removeAll { contracted[$0.neighbor] }
             }
 
             // Keep the lowest cost from each source that is not contracted yet.
-            private mutating func tidyIncomingRow(of vertex: Int) {
+            @inlinable
+            mutating func tidyIncomingRow(of vertex: Int) {
                 stamp += 1
                 var row: [Link] = []
                 row.reserveCapacity(incoming[vertex].count)
@@ -338,6 +390,7 @@
             // The queue may have an old score. Defer a vertex whose importance
             // increased, leaving both the order and all shortcut indexes untouched.
             @discardableResult
+            @inlinable
             mutating func contract(_ vertex: Vertex, ifImportanceAtMost limit: Int = .max) -> ImportanceEntry? {
                 let middle = index(of: vertex)
                 var pending: [(source: Int, target: Int, cost: Weight)] = []
@@ -374,12 +427,14 @@
 
             // Importance is the number of shortcuts minus the number of edges removed.
             // Initial queue scoring counts candidates without retaining them.
+            @inlinable
             mutating func evaluateContraction(of vertex: Vertex) -> Int {
                 evaluateContraction(of: index(of: vertex)) { _, _, _ in }
             }
 
             // At contraction time, keep the same candidates for insertion.
-            private mutating func evaluateContraction(of middle: Int, requiredShortcut: (Int, Int, Weight) -> Void) -> Int {
+            @inlinable
+            mutating func evaluateContraction(of middle: Int, requiredShortcut: (Int, Int, Weight) -> Void) -> Int {
                 let cancellation = input.cancellation
                 dropContractedTargets(of: middle)
                 tidyIncomingRow(of: middle)
@@ -437,6 +492,7 @@
             ///   - maxCost: Prune any path costing more than this.
             ///   - hopLimit: Maximum number of edges to traverse.
             /// - Returns: The cost to reach each target, in the order of `targets`.
+            @inlinable
             mutating func witnessSearch(
                 from source: Int,
                 to targets: some Collection<Int>,
@@ -493,6 +549,7 @@
         ///     are contracted in ascending rank order (lowest rank first).
         /// - Returns: A hierarchy for repeated queries. If preparation was cancelled,
         ///   queries return `nil` even when issued later from another task.
+        @inlinable
         public static func prepare(
             graph: G,
             weight: CostDefinition<G, EdgeWeight>,
@@ -501,6 +558,7 @@
             prepare(input: Input(graph: graph, weight: weight), vertexRank: vertexRank)
         }
 
+        @inlinable
         static func prepare(input: Input, vertexRank: ((Vertex) -> Int)?) -> Self {
             var preparation = Preparation(input: input)
 
