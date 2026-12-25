@@ -252,14 +252,17 @@ struct EdgeMutationLifetimeTests {
             // directions, loops and parallel edges.
             let total = incident + others
             for i in 0 ..< total {
-                let edge =
-                    if i * incident / total != (i + 1) * incident / total {
-                        i.isMultiple(of: 7)
-                            ? store.addEdge(from: 0, to: 0)
-                            : i.isMultiple(of: 2) ? store.addEdge(from: 0, to: 1 + i % 5) : store.addEdge(from: 1 + i % 50, to: 0)
+                let (source, destination) =
+                    if i * incident / total == (i + 1) * incident / total {
+                        (1 + i % 13, 1 + i % 17)
+                    } else if i.isMultiple(of: 7) {
+                        (0, 0)
+                    } else if i.isMultiple(of: 2) {
+                        (0, 1 + i % 5)
                     } else {
-                        store.addEdge(from: 1 + i % 13, to: 1 + i % 17)
+                        (1 + i % 50, 0)
                     }
+                let edge = store.addEdge(from: source, to: destination)
                 properties[edge].label = "\(i)"
             }
             let original = store
