@@ -31,8 +31,6 @@
         public enum Event {
             /// A vertex of the first graph is about to look for its partner.
             case vertexExamined(Vertex)
-            /// Not sent. The search compares whole neighborhoods, so observe `mappingTried` instead.
-            case edgeExamined(Edge)
             /// Two vertices are about to be compared as a possible pair.
             case mappingTried(VertexPair)
             /// Every vertex has a partner. The keys are vertices of the first graph.
@@ -46,10 +44,6 @@
             /// Selects vertices of the first graph as they look for a partner.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
                 .vertexExamined
-            }
-            /// Selects nothing, because the search compares whole neighborhoods. Observe `mappingTried` instead.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
             }
             /// Selects pairs as they are tried.
             public static var mappingTried: AlgorithmEventCase<Event, VertexPair> {
@@ -123,17 +117,11 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension VF2Isomorphism.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension VF2Isomorphism.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }
             return vertex
-        }
-
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
         }
     }
 #endif

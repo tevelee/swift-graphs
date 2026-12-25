@@ -1055,6 +1055,25 @@
     ]
   },
   {
+    "client": "openEvents",
+    "traits": ["full"],
+    "reason": "VF2Isomorphism declared edgeExamined but never sent it, because the search compares whole neighborhoods. An observer of the event compiled and never ran.",
+    "migration": "Observe mappingTried for each pair of vertices the search compares. Weisfeiler–Lehman refinement still sends edgeExamined.",
+    "edits": [
+      ["VF2Isomorphism.Event", "extension VF2Isomorphism.Event : EdgeExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["VF2Isomorphism.Event", "case edgeExamined(VF2Isomorphism<Graph>.Edge)", ""],
+      ["VF2Isomorphism.Event", "static func examinedEdge(from event: VF2Isomorphism<Graph>.Event) -> Graph.EdgeDescriptor?", ""],
+      ["VF2Isomorphism.EventCases", "static var edgeExamined: AlgorithmEventCase<VF2Isomorphism<Graph>.Event, VF2Isomorphism<Graph>.Edge> { get }", ""]
+    ],
+    "warnings": [
+      "enumelement VF2Isomorphism.Event.edgeExamined has been removed",
+      "func VF2Isomorphism.Event.examinedEdge(from:) has been removed",
+      "typealias VF2Isomorphism.Event.ExaminedEdge has been removed",
+      "var VF2Isomorphism.EventCases.edgeExamined has been removed",
+      "enum VF2Isomorphism.Event has removed conformance to EdgeExaminedEvent"
+    ]
+  },
+  {
     "client": "neighborDirection",
     "traits": ["core", "default", "full"],
     "reason": "adjacentVertices(of:) included predecessors on lists, matrices and keyed graphs but not on inline graphs, graph families or memoized incidences. It now lists the destination of each outgoing edge on every graph.",

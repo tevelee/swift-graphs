@@ -166,6 +166,8 @@ share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
 
 Event enums are now nonexhaustive. `openEvents()` lists every current case of one
 event and ends with `@unknown default`, which compiles with both releases.
+It also observes the pairs that VF2 tries, because the edge event that VF2 never
+sent is gone.
 
 `adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
 and keyed graphs. `neighborDirection()` reads the same answers from both releases
