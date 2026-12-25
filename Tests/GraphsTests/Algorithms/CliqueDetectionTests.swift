@@ -277,7 +277,7 @@
             }
 
             let sameOrder = hashes { result == CliqueDetectionResult(cliques: cliques) }
-            #expect(sameOrder.result && sameOrder.count == 0)
+            #expect(sameOrder.result && sameOrder.isEmpty)
             #expect(result == CliqueDetectionResult(cliques: cliques.reversed().map { $0.reversed() }))
             #expect(result != CliqueDetectionResult(cliques: cliques.dropLast() + [[vertices[0], vertices[4], vertices[8]]]))
 
@@ -290,7 +290,7 @@
             let missing = hashes { result.isClique(mixed) }
             #expect(!missing.result && missing.count <= 120)
             let tooLarge = hashes { result.isClique(larger) }
-            #expect(!tooLarge.result && tooLarge.count == 0)
+            #expect(!tooLarge.result && tooLarge.isEmpty)
             #expect(!CliqueDetectionResult(cliques: [[vertices[0], vertices[0]]]).isClique([vertices[0], vertices[1]]))
         }
 
