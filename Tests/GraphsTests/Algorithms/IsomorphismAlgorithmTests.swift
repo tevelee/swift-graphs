@@ -245,7 +245,6 @@
             let graph2 = createSimpleGraph()
 
             var examinedVertices: [AdjacencyList.VertexDescriptor] = []
-            var examinedEdges: [AdjacencyList.EdgeDescriptor] = []
             var tryMappings: [(AdjacencyList.VertexDescriptor, AdjacencyList.VertexDescriptor)] = []
             var mappingFound: [AdjacencyList.VertexDescriptor: AdjacencyList.VertexDescriptor]?
             var backtracks: [(AdjacencyList.VertexDescriptor, AdjacencyList.VertexDescriptor)] = []
@@ -254,8 +253,6 @@
                 switch event {
                     case .vertexExamined(let vertex):
                         examinedVertices.append(vertex)
-                    case .edgeExamined(let edge):
-                        examinedEdges.append(edge)
                     case .mappingTried(let pair):
                         tryMappings.append((pair.first, pair.second))
                     case .mappingFound(let mapping):
@@ -270,7 +267,6 @@
 
             #expect(result)
             #expect(!examinedVertices.isEmpty)
-            //        #expect(!examinedEdges.isEmpty)
             #expect(!tryMappings.isEmpty)
             #expect(mappingFound != nil)
         }
@@ -349,10 +345,10 @@
 
         // MARK: - Composition
 
-        /// Exercises all five VF2Isomorphism events through a composed observation pair.
+        /// Sends the same VF2Isomorphism events to both observers of a composed pair.
         ///
-        /// Two identical triangle graphs (isomorphic). VF2 will discover a mapping, triggering
-        /// `mappingFound`; it tries vertex mappings (`tryMapping`) and examines vertices and edges.
+        /// Two identical triangle graphs (isomorphic). VF2 examines vertices, tries to map them with
+        /// `mappingTried` and discovers a mapping, triggering `mappingFound`.
         /// Since both graphs are isomorphic, backtracking may occur as the algorithm explores the
         /// search space before finding the full mapping.
         @Test func vf2ComposedObservationsReceiveAllEventsInOrder() {

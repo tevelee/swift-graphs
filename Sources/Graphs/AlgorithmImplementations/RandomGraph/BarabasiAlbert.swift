@@ -10,7 +10,7 @@
     ///   adds time proportional to the total number of candidates reported.
     public struct BarabasiAlbert<
         Graph: MutableGraph & BidirectionalGraph
-    > where Graph.VertexDescriptor: Hashable {
+    >: Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
 

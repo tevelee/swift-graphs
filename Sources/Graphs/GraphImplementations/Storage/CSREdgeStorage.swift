@@ -11,6 +11,7 @@
         public struct Edge: Identifiable, Hashable {
             public let id: Int
 
+            /// Creates a descriptor for the edge with this number. Use the descriptors that the storage returns instead.
             @inlinable
             public init(id: Int) {
                 self.id = id
@@ -55,6 +56,7 @@
         @usableFromInline var alive: OrderedSet<Edge> = []
         @usableFromInline var incomingBuckets: [Vertex: OrderedSet<Edge>] = [:]
 
+        /// The number of live edges.
         @inlinable
         public var edgeCount: Int { alive.count }
 
@@ -65,6 +67,7 @@
             alive
         }
 
+        /// The vertices that the edge joins, or `nil` if no live edge has this descriptor.
         @inlinable
         public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
             slots[edge.id]
@@ -76,12 +79,14 @@
             return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity)
         }
 
+        /// The edges leaving a vertex, in insertion order.
         @inlinable
         public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
             // Every live edge has its own identifier, so a row cannot repeat one.
             OrderedSet(uncheckedUniqueElements: outgoingRow(of: vertex))
         }
 
+        /// The number of edges leaving a vertex.
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
             outgoingRow(of: vertex).count
@@ -94,6 +99,7 @@
             incomingBuckets[vertex] ?? []
         }
 
+        /// The number of edges entering a vertex.
         @inlinable
         public func inDegree(of vertex: Vertex) -> Int {
             incomingBuckets[vertex]?.count ?? 0
@@ -113,6 +119,7 @@
             return newIndex
         }
 
+        /// Appends an edge to the row of its source. It can receive the descriptor of an edge that was removed.
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
             let edge = Edge(id: slots.insert(from: source, to: destination))
@@ -131,6 +138,7 @@
             EdgeInsertion(edge: addEdge(from: source, to: destination))
         }
 
+        /// Removes an edge. Nothing changes if no live edge has this descriptor.
         @inlinable
         public mutating func remove(edge: Edge) {
             _ = removeEdgeWithEndpoints(edge)

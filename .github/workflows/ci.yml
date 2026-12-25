@@ -7,12 +7,17 @@ on:
       - "Sources/**"
       - "Tests/**"
       - "Verification/check-algorithm-completions"
+      - "Verification/check-documentation"
+      - "Verification/Undocumented.txt"
       - "Verification/Package.swift"
       - "Verification/Tests/GraphCompletionTests/**"
       - "Verification/check-public-api"
+      - "Verification/modules-path"
       - "Verification/test-public-api"
       - "Verification/check-strategy-families"
       - "Package*.swift"
+      - "Verification/check-specialization"
+      - "Verification/Unspecialized.txt"
       - ".swiftlint.yml"
       - ".swift-format"
       - ".swiftformat"
@@ -72,7 +77,7 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          changed build '^(Sources/|Tests/|Verification/(check-(public-api|strategy-families)|test-public-api)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
+          changed build '^(Sources/|Tests/|Verification/(check-(documentation|public-api|specialization|strategy-families)|modules-path|test-public-api|Un(documented|specialized)\.txt)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/GraphCompletionTests/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
@@ -299,6 +304,9 @@ jobs:
       - name: Check observed strategy substitution
         if: matrix.traits
         run: Verification/check-strategy-families
+      - name: Check that clients can specialize new functions
+        if: matrix.traits == 'full'
+        run: Verification/check-specialization
       - name: Public API snapshot
         if: >-
           !cancelled() && (matrix.traits == 'default' || matrix.traits == 'full') &&
@@ -309,6 +317,9 @@ jobs:
         with:
           traits: ${{ matrix.traits }}
           test-outcome: ${{ steps.test.outcome }}
+      - name: Check documentation comments
+        if: matrix.traits == 'full'
+        run: Verification/check-documentation
       - name: Test compiler failure handling
         if: matrix.traits == 'core'
         run: Verification/test-public-api

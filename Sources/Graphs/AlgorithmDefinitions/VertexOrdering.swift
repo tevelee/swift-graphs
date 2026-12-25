@@ -61,6 +61,8 @@ public struct VertexOrdering<Vertex: Hashable> {
     }
 }
 
+extension VertexOrdering: Sendable where Vertex: Sendable {}
+
 /// Extension to add ordering capabilities to graphs
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")

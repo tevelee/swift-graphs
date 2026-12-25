@@ -25,9 +25,12 @@ public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
 
 /// The number of colors assigned and whether every edge joins distinct colors.
 public struct ColoringSummary: Sendable {
+    /// The number of distinct colors assigned.
     public let colorCount: Int
+    /// Whether every edge joins two distinct colors.
     public let isProper: Bool
 
+    /// Creates a summary of a coloring.
     @inlinable
     public init(colorCount: Int, isProper: Bool) {
         self.colorCount = colorCount
