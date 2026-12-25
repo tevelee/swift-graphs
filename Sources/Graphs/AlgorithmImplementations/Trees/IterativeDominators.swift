@@ -7,7 +7,7 @@
     /// - Complexity: O(V + E) expected space and O(V + E) expected setup time
     ///   for the reachable vertices and edges. Each refinement pass costs
     ///   O(V + E h), where h is the greatest provisional tree height plus one.
-    public struct IterativeDominators<Graph: IncidenceGraph>: DominatorsAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct IterativeDominators<Graph: IncidenceGraph>: DominatorsAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Events from the initial search, including examination of non-tree edges.
         public typealias Event = DepthFirstSearch<Graph>.Event
 

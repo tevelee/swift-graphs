@@ -92,6 +92,8 @@ func strategyEvents() {
         check { matched in
             _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
+        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
     print("Verified \(#function)")
 }

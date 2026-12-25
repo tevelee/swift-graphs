@@ -200,6 +200,22 @@ A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `
 
 To compare traffic and link counts between the same strongly connected components, reuse their labels with `components.condensation(in:initialEdgeValue:accumulate:)`. Each reduction visits the crossing edges of the original graph without finding the components again.
 
+## Share work between tasks
+
+Results, ``ContractionHierarchy`` and ``LandmarkIndex`` are `Sendable` when the vertices, edges and costs they hold are. Prepare an index once, then query it from several tasks.
+
+A strategy without closures, such as `Tarjan` or `HopcroftKarp`, is `Sendable` too, so it can be a stored static property. A strategy with a cost, a rule or a comparison holds your closure and stays in the task that creates it. Such a strategy is a small value that does no work until you run a query. Offer it as a computed property and each task gets its own.
+
+```swift
+enum Travel {
+    static var fastest: DijkstraSearch<Roads, Nonnegative<Int>> {
+        .dijkstra(weight: .nonnegative(.value))
+    }
+}
+```
+
+``SettledPaths`` and ``FlowField`` search further as you ask for more, so keep each of them in one task.
+
 ## Know what to discard
 
 - `trips["Center"].invalidate("Airport")` drops one path. The next read reconstructs it from the same predecessors.

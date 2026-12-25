@@ -7,7 +7,7 @@
 /// and an `addEdge(from:to:)` that leaves the graph unchanged on failure.
 /// Implement the setters directly to support replacement, a right child alone,
 /// or a different insertion policy.
-public protocol MutableBinaryIncidenceGraph: BinaryIncidenceGraph, MutableGraph {
+public protocol MutableBinaryIncidenceGraph<VertexDescriptor, EdgeDescriptor>: BinaryIncidenceGraph, MutableGraph {
     /// Sets the left neighbor of a parent vertex to a child vertex.
     ///
     /// - Parameters:

@@ -7,8 +7,11 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// A vertex and its label.
         public struct VertexLabel {
+            /// The labeled vertex.
             public let vertex: Vertex
+            /// The label. Equal labels mark vertices that the refinement cannot tell apart.
             public let label: Int
 
             @inlinable
@@ -18,8 +21,11 @@
             }
         }
 
+        /// The labels after a round.
         public struct Iteration {
+            /// The number of the round, starting from 1.
             public let number: Int
+            /// The new label of each vertex.
             public let labels: [Vertex: Int]
 
             @inlinable
@@ -29,36 +35,48 @@
             }
         }
 
+        /// An event emitted while Weisfeiler-Lehman refinement runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// A vertex is about to combine its label with those of its neighbors.
             case vertexExamined(Vertex)
+            /// An edge contributes the label of its other endpoint to the examined vertex.
             case edgeExamined(Edge)
+            /// A vertex received a label. The first labels come from the degrees.
             case vertexLabeled(VertexLabel)
+            /// Every vertex of one graph has a new label. Each round sends this for the first graph and then for the second.
             case iterationCompleted(Iteration)
+            /// Another round would not tell more vertices apart. Sent for the first graph and then for the second.
             case labelsStabilized([Vertex: Int])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexExamined)`.
         public enum EventCases {
+            /// Selects vertices as they get a new label.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
                 .vertexExamined
             }
+            /// Selects edges that contribute a label.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects labels as they are assigned.
             public static var vertexLabeled: AlgorithmEventCase<Event, VertexLabel> {
                 .init {
                     guard case .vertexLabeled(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the labels of one graph after each round.
             public static var iterationCompleted: AlgorithmEventCase<Event, Iteration> {
                 .init {
                     guard case .iterationCompleted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the final labels of each graph.
             public static var labelsStabilized: AlgorithmEventCase<Event, [Vertex: Int]> {
                 .init {
                     guard case .labelsStabilized(let value) = $0 else { return nil }
@@ -86,6 +104,8 @@
         @usableFromInline
         let maxIterations: Int
 
+        /// Creates the strategy.
+        /// - Parameter maxIterations: The most rounds of refinement before the search for an exact mapping.
         @inlinable
         public init(maxIterations: Int = 10) {
             self.maxIterations = maxIterations
@@ -98,11 +118,13 @@
             return enhanced
         }
 
+        /// Whether the graphs have an exact mapping between them.
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> Bool {
             return findIsomorphism(graph1, graph2, observation: observation) != nil
         }
 
+        /// Finds an exact mapping from the vertices of `graph1` to those of `graph2`, or `nil` when there is none.
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
             return IsomorphismSearch<Graph>.find(graph1, graph2, rules: rules, iterations: maxIterations, refinementObservation: observation)
@@ -113,11 +135,16 @@
 
     /// Refines vertex classes using incoming and outgoing neighbors before searching for an exact mapping.
     public struct EnhancedWeisfeilerLehmanIsomorphism<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+        /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// A vertex and its label.
         public struct VertexLabel {
+            /// The labeled vertex.
             public let vertex: Vertex
+            /// The label. Equal labels mark vertices that the refinement cannot tell apart.
             public let label: Int
 
             @inlinable
@@ -127,8 +154,11 @@
             }
         }
 
+        /// The labels after a round.
         public struct Iteration {
+            /// The number of the round, starting from 1.
             public let number: Int
+            /// The new label of each vertex.
             public let labels: [Vertex: Int]
 
             @inlinable
@@ -138,36 +168,48 @@
             }
         }
 
+        /// An event emitted while Weisfeiler-Lehman refinement runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// A vertex is about to combine its label with those of its neighbors.
             case vertexExamined(Vertex)
+            /// An edge contributes the label of its other endpoint to the examined vertex.
             case edgeExamined(Edge)
+            /// A vertex received a label. The first labels come from the degrees.
             case vertexLabeled(VertexLabel)
+            /// Every vertex of one graph has a new label. Each round sends this for the first graph and then for the second.
             case iterationCompleted(Iteration)
+            /// Another round would not tell more vertices apart. Sent for the first graph and then for the second.
             case labelsStabilized([Vertex: Int])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexExamined)`.
         public enum EventCases {
+            /// Selects vertices as they get a new label.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
                 .vertexExamined
             }
+            /// Selects edges that contribute a label.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects labels as they are assigned.
             public static var vertexLabeled: AlgorithmEventCase<Event, VertexLabel> {
                 .init {
                     guard case .vertexLabeled(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the labels of one graph after each round.
             public static var iterationCompleted: AlgorithmEventCase<Event, Iteration> {
                 .init {
                     guard case .iterationCompleted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the final labels of each graph.
             public static var labelsStabilized: AlgorithmEventCase<Event, [Vertex: Int]> {
                 .init {
                     guard case .labelsStabilized(let value) = $0 else { return nil }
@@ -195,16 +237,20 @@
         @usableFromInline
         let maxIterations: Int
 
+        /// Creates the strategy.
+        /// - Parameter maxIterations: The most rounds of refinement before the search for an exact mapping.
         @inlinable
         public init(maxIterations: Int = 10) {
             self.maxIterations = maxIterations
         }
 
+        /// Whether the graphs have an exact mapping between them.
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> Bool {
             return findIsomorphism(graph1, graph2, observation: observation) != nil
         }
 
+        /// Finds an exact mapping from the vertices of `graph1` to those of `graph2`, or `nil` when there is none.
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
             let refinementObservation = observation.map { downstream in

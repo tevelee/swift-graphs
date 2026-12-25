@@ -6,6 +6,7 @@
 public struct ReversedGraphView<Base: IncidenceGraph>: Graph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
+    /// The graph whose edges are reversed.
     public let base: Base
 
     /// Creates a reversed view. Prefer `graph.reversed()` to check at the call site

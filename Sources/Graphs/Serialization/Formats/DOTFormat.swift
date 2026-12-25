@@ -55,6 +55,7 @@
         private let defaultNodeAttributes: [String: String]
         private let defaultEdgeAttributes: [String: String]
 
+        /// Creates a DOT format.
         public init(
             directed: Bool = true,
             graphName: String = "G",

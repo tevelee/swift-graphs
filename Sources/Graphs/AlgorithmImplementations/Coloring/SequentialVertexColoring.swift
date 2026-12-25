@@ -28,8 +28,6 @@
             case edgeExamined(Graph.EdgeDescriptor)
             /// A color was assigned to a vertex.
             case colorAssigned(vertex: Graph.VertexDescriptor, color: Color)
-            /// A vertex was skipped for the given reason.
-            case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)
             /// The configured vertex-ordering algorithm was selected.
             case orderingSelected
         }
@@ -51,14 +49,6 @@
                 .init {
                     guard case .colorAssigned(let vertex, let color) = $0 else { return nil }
                     return (vertex, color)
-                }
-            }
-
-            /// Selects skipped vertices and their reasons.
-            public static var vertexSkipped: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, reason: String)> {
-                .init {
-                    guard case .vertexSkipped(let vertex, let reason) = $0 else { return nil }
-                    return (vertex, reason)
                 }
             }
 

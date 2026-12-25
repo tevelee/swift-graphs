@@ -6,7 +6,7 @@
     /// finish times, then on the transposed graph in reverse finish time order.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct Kosaraju<Graph: BidirectionalGraph & VertexListGraph>: StronglyConnectedComponentsAlgorithm
+    public struct Kosaraju<Graph: BidirectionalGraph & VertexListGraph>: StronglyConnectedComponentsAlgorithm, Sendable
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new Kosaraju SCC algorithm.
         @inlinable

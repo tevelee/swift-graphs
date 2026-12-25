@@ -2,7 +2,9 @@
     import DequeModule
 
     extension SPFA {
+        /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
         /// Details about a successful edge relaxation.
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
