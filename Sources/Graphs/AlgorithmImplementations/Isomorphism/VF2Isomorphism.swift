@@ -3,6 +3,10 @@
     /// This is a state-space search algorithm that explores possible vertex mappings
     /// between two graphs in a systematic way.
     ///
+    /// When many candidates fail, the search divides the vertices into classes by their neighbors and only tries
+    /// candidates from the same class. It still finds the same mapping. An observed search skips this step,
+    /// so its events show every candidate, but it can take much longer.
+    ///
     /// - Complexity: O(V! * V) in the worst case, but much better in practice
     public struct VF2Isomorphism<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.

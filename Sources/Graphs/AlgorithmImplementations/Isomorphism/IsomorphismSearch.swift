@@ -285,9 +285,13 @@
             // The vertices before `source` are mapped. `nextCandidate` is where each of them continues after a dead end.
             var nextCandidate = Array(repeating: 0, count: forward.count)
             var source = 0
+            // An observer expects every pair this search tries, so only an unobserved one may switch.
+            var remainingSteps = observation == nil ? 16 * forward.count : .max
             if let vertex = left.vertices.first { observation?.receive(.vertexExamined(vertex)) }
             while source < forward.count {
                 guard !cancellation.hasRunOut else { return nil }
+                guard remainingSteps > 0 else { return findMappingByClass(left, right, rules: rules) }
+                remainingSteps -= 1
                 let vertex = left.vertices[source]
                 let color = leftColors[source]
                 let choices = candidates[color]
@@ -330,6 +334,51 @@
             let mapping = Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
             observation?.receive(.mappingFound(mapping))
             return cancellation.hasRunOut ? nil : mapping
+        }
+
+        /// Finds the same mapping as ``findMapping(_:_:rules:leftColors:rightColors:classCount:observation:)`` without its long dead ends.
+        ///
+        /// Both searches try candidates in the same order. This one refines the classes after every match, which rules out
+        /// a wrong candidate at once instead of when the search reaches a neighbor.
+        private static func findMappingByClass(
+            _ left: IndexedIncidence<G>,
+            _ right: IndexedIncidence<G>,
+            rules: IsomorphismRules<G>
+        ) -> [Vertex: Vertex]? {
+            let cancellation = left.cancellation
+            let count = left.vertices.count
+            func rows(_ first: [[Int: Int]], _ second: [[Int: Int]]) -> [IsomorphismPartition.Row] {
+                first.map { $0.map { (vertex: $0.key, count: $0.value) } } + second.map { $0.map { (vertex: $0.key + count, count: $0.value) } }
+            }
+            var partition = IsomorphismPartition(outgoing: rows(left.outgoing, right.outgoing), incoming: rows(left.incoming, right.incoming))
+            guard partition.refine(cancellation) else { return nil }
+
+            var forward = Array(repeating: -1, count: count)
+            var classCounts = Array(repeating: 0, count: count)
+            var source = 0
+            while source < count {
+                guard !cancellation.hasRunOut else { return nil }
+                guard let target = partition.candidate(for: source, after: forward[source]) else {
+                    forward[source] = -1
+                    guard source > 0 else { return nil }
+                    source -= 1
+                    partition.restore(classCounts[source])
+                    continue
+                }
+                forward[source] = target
+                guard rules.vertex?(left.vertices[source], right.vertices[target]) != false, !cancellation.hasRunOut else { continue }
+                if let matches = rules.edge {
+                    guard compatibleEdges(left, right, source, target, forward, matches) else { continue }
+                }
+                classCounts[source] = partition.classCount
+                if partition.match(source, with: target, cancellation: cancellation) {
+                    source += 1
+                } else {
+                    partition.restore(classCounts[source])
+                }
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            return Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
         }
 
         // Check a bundle exactly when its second endpoint is assigned. Loops close immediately.
