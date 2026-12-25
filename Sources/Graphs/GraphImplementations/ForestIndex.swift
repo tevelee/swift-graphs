@@ -45,7 +45,7 @@ where Base.VertexDescriptor: Hashable, Component.VertexDescriptor == Base.Vertex
 
     /// Vertices in component order.
     @inlinable
-    public func vertices() -> OrderedSet<VertexDescriptor> { hasRunOut ? [] : owners.keys }
+    public func vertices() -> UniqueElements<VertexDescriptor> { hasRunOut ? [] : UniqueElements(owners.keys) }
 
     /// The number of vertices across all components.
     @inlinable
@@ -121,7 +121,7 @@ extension ForestIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceG
 extension ForestIndex: DirectedAcyclicGraph, RootedForest, TopologicallyOrderedGraph where Component == IndexedRootedTree<Base> {
     /// Concatenates the component preorders, placing every parent before its children.
     @inlinable
-    public var topologicalOrder: OrderedSet<VertexDescriptor> { vertices() }
+    public var topologicalOrder: UniqueElements<VertexDescriptor> { vertices() }
 }
 
 extension ForestIndex: VertexPropertyGraph where Base: VertexPropertyGraph {

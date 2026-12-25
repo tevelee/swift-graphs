@@ -47,7 +47,7 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
         self.edgeCount = edgeCount
     }
 
-    @inlinable public func vertices() -> OrderedSet<Vertex> { outgoing.keys }
+    @inlinable public func vertices() -> UniqueElements<Vertex> { UniqueElements(outgoing.keys) }
     @inlinable public var vertexCount: Int { outgoing.count }
     @inlinable public func outgoingEdges(of vertex: Vertex) -> [Edge] { outgoing[vertex] ?? [] }
     @inlinable public func outDegree(of vertex: Vertex) -> Int { outgoing[vertex]?.count ?? 0 }
@@ -55,7 +55,7 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
     @inlinable public func destination(of edge: Edge) -> Vertex? { endpoints[edge]?.destination }
 
     /// Enumerates outgoing incidences in vertex order, including repeated edges.
-    @inlinable public func edges() -> FlattenSequence<OrderedDictionary<Vertex, [Edge]>.Values> { outgoing.values.joined() }
+    @inlinable public func edges() -> FlattenSequence<[[Edge]]> { outgoing.values.elements.joined() }
 }
 
 extension IncidenceSnapshot: Sendable where Vertex: Sendable, Edge: Sendable {}

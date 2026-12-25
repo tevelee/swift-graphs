@@ -47,8 +47,8 @@ where Base.VertexDescriptor: Hashable {
         }
         let cancellation = GraphCancellation(Base.self)
         self.base = base
-        left = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.left)) : OrderedSet(partitions.left)
-        right = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.right)) : OrderedSet(partitions.right)
+        left = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.left)) : UniqueElements(partitions.left).storage
+        right = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.right)) : UniqueElements(partitions.right).storage
         guard !cancellation.hasRunOut else { return nil }
     }
 
@@ -80,11 +80,11 @@ where Base.VertexDescriptor: Hashable {
 
     /// Vertices in the left partition, including isolates for the default coloring.
     @inlinable
-    public func leftPartition() -> OrderedSet<VertexDescriptor> { left }
+    public func leftPartition() -> UniqueElements<VertexDescriptor> { UniqueElements(left) }
 
     /// Vertices in the right partition.
     @inlinable
-    public func rightPartition() -> OrderedSet<VertexDescriptor> { right }
+    public func rightPartition() -> UniqueElements<VertexDescriptor> { UniqueElements(right) }
 
     /// Returns the validated partition, or nil for a vertex outside the base graph.
     @inlinable

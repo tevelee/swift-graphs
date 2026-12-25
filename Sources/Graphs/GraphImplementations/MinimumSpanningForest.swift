@@ -85,7 +85,7 @@ where Base.VertexDescriptor: Hashable {
     public init?(in graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
         let cancellation = GraphCancellation(Base.self)
         guard !cancellation.hasRunOut else { return nil }
-        let covered = OrderedSet(vertices)
+        let covered = UniqueElements(vertices).storage
         var components = DisjointSetForest(count: covered.count)
         for edge in edges {
             guard !cancellation.hasRunOut,
@@ -149,7 +149,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Covered vertices in strategy order.
     @inlinable
-    public func vertices() -> OrderedSet<VertexDescriptor> { hasRunOut ? [] : rows.keys }
+    public func vertices() -> UniqueElements<VertexDescriptor> { hasRunOut ? [] : UniqueElements(rows.keys) }
 
     /// One representative per selected link in acceptance order.
     @inlinable
@@ -250,7 +250,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Covered vertices in strategy order.
     @inlinable
-    public func vertices() -> OrderedSet<VertexDescriptor> { forest.vertices() }
+    public func vertices() -> UniqueElements<VertexDescriptor> { forest.vertices() }
 
     /// One representative per selected link in acceptance order.
     @inlinable

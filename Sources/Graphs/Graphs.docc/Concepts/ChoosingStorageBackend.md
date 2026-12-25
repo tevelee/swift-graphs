@@ -105,9 +105,8 @@ Inserting or removing an edge shifts only the remaining entries in its block.
 An empty row is available for the next source. Removing the last edge into a
 vertex releases its incoming bucket.
 
-`outgoingEdges(of:)` builds an ordered set in time proportional to the
-out-degree. `edges()` and `incomingEdges(of:)` return copy-on-write snapshots
-of the stored descriptors in O(1) average time. Iterating still takes time
+`edges()`, `outgoingEdges(of:)` and `incomingEdges(of:)` return copy-on-write
+snapshots of the stored descriptors in O(1) average time. Iterating still takes time
 proportional to the number of edges returned. Keeping a snapshot across
 an edit can cause the affected set to be copied. The snapshot preserves
 descriptor order, and a removed descriptor can still be reused by the store.

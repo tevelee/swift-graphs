@@ -193,4 +193,7 @@ sent is gone.
 and keyed graphs. `neighborDirection()` reads the same answers from both releases
 by naming the direction it needs.
 
+Vertices and edges no longer come in Swift Collections types. `storedCollections()`
+reads them through collection operations that both releases provide.
+
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

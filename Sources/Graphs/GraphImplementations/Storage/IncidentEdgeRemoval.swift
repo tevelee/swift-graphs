@@ -5,7 +5,7 @@ extension EdgeStorage {
     mutating func removeIncidentEdges<Properties: MutablePropertyMap>(of vertex: Vertex, properties: inout Properties)
     where Properties.Key == Edge, Properties.Value == EdgePropertyValues {
         // Preserve outgoing-then-incoming order and clear a loop's properties only once.
-        let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
+        let incident = UniqueElements(outgoingEdges(of: vertex)).storage.union(incomingEdges(of: vertex))
         // One removal shifts at most half of the table. Three never cost more than a rebuild.
         let compacted = incident.count > 3 && prefersCompacting(without: incident) && compactIncidentEdges(at: vertex, incident)
         for edge in incident {

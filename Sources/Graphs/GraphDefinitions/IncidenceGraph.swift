@@ -139,9 +139,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ///
     /// - Complexity: O(V + E) expected time and space when enumerating outgoing edges is linear.
     @inlinable
-    public func weakNeighborIndex() -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
+    public func weakNeighborIndex() -> [VertexDescriptor: UniqueElements<VertexDescriptor>] {
         guard !hasRunOut else { return [:] }
-        return weakNeighborIndex(over: vertices())
+        return weakNeighborIndex(over: vertices()).mapValues { UniqueElements($0) }
     }
 
     @inlinable

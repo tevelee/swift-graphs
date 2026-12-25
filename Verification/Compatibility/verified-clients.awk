@@ -4,6 +4,7 @@ BEGIN {
     required = "adjacencyStorage labeledEdges customGraph customBinaryGraph searchFactories observedRoutes observedDistances savedTies"
     required = required " graphCapabilities"
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts hopMaps"
+    required = required " storedCollections"
     required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
     if (trait != "core") required = required " factoryReferences"
     required = required " graphSequences"
