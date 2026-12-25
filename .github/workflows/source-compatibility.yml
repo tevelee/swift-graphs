@@ -83,11 +83,22 @@ jobs:
 
   declarations:
     needs: [published, clients]
+    name: Declarations · ${{ matrix.system }}
     # Linux sees every declaration except those that require Apple's simd module.
-    # Pushes to main compare them too.
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26' }}
-    container: ${{ github.event_name == 'pull_request' && 'swift:6.3-noble' || '' }}
+    # Pushes to main compare them too. PRs can reuse only the snapshots that main saved
+    # on the same system, so main runs both.
+    runs-on: ${{ matrix.system == 'macOS' && 'macos-26' || 'ubuntu-latest' }}
+    container: ${{ matrix.system == 'Linux' && 'swift:6.3-noble' || '' }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [Linux, macOS]
+        pull_request:
+          - ${{ github.event_name == 'pull_request' }}
+        exclude:
+          - system: macOS
+            pull_request: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -139,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: release-api-comparison
+          name: release-api-comparison-${{ matrix.system }}
           path: changes.json
           if-no-files-found: error
           retention-days: 14
