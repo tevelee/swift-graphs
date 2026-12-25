@@ -21,3 +21,4 @@
 - [ ] `swift test` passes (default traits, what most users run)
 - [ ] New public API has `///` doc comments
 - [ ] New algorithm / graph type has at least one test
+- [ ] `CHANGELOG.md` has an entry if the change affects people who use the library

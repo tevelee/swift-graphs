@@ -1,80 +1,135 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for the unreleased changes, such as 0.13.0
+        required: true
+        type: string
+      title:
+        description: Headline, such as "Trees, forests and route planning" (optional)
+        type: string
+      dry-run:
+        description: Only show the release notes
+        type: boolean
+        default: false
+  # Also publish a version that a commit names by hand.
   push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+"
+    branches: [main]
+    paths:
+      - "CHANGELOG.md"
+  pull_request:
+    paths:
+      - "CHANGELOG.md"
+      - ".github/release/**"
+      - ".github/workflows/release.yml"
 
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
+
+# A waiting run gives way to a newer one. Keep merges from replacing a requested release.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release:
-    name: Publish release ${{ github.ref_name }}
+  check:
+    name: Check the changelog
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
+          # Tags hold the changelog of each release.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s .github/release
+      - run: python3 -B .github/release/changelog.py check
+
+  publish:
+    name: Publish
+    needs: check
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || inputs.dry-run))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Start a requested release from the branch's latest commit. A rerun then continues
+          # from the version that the first attempt pushed.
+          ref: ${{ github.event_name == 'push' && github.sha || github.ref }}
           fetch-depth: 0
 
-      # Publish the rolling draft that release-drafter has been maintaining
-      - name: Publish release draft
-        uses: release-drafter/release-drafter@v8
-        with:
-          config-name: release-drafter.yml
-          publish: true
-          tag: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
+      - name: Name the unreleased changes
+        if: github.event_name == 'workflow_dispatch'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          TITLE: ${{ inputs.title }}
+        run: python3 -B .github/release/changelog.py name "$VERSION" --title="$TITLE"
 
-      # Append all commits since the previous tag so direct pushes to main
-      # also appear in the release notes, not just merged PRs.
-      - name: Append commit list
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const tag = context.ref.replace('refs/tags/', '');
+      - name: Find the newest version
+        id: newest
+        run: python3 -B .github/release/changelog.py newest >> "$GITHUB_OUTPUT"
 
-            // Find the previous tag
-            const { data: tags } = await github.rest.repos.listTags({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              per_page: 20,
-            });
-            const idx = tags.findIndex(t => t.name === tag);
-            const prevTag = idx >= 0 && idx < tags.length - 1 ? tags[idx + 1].name : null;
+      - name: Check whether it is published
+        id: release
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+        run: |
+          if ! gh release view "$VERSION" > /dev/null; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "::error::$VERSION is already published."
+            exit 1
+          fi
 
-            // Fetch commits between previous tag and this one
-            const range = prevTag ? `${prevTag}...${tag}` : tag;
-            const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              basehead: range,
-            });
+      # Prepare everything that can fail before pushing.
+      - name: Write the release notes
+        if: steps.release.outputs.pending
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+          PREVIOUS: ${{ steps.newest.outputs.previous }}
+          NAME: ${{ steps.newest.outputs.name }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$VERSION" -f previous_tag_name="$PREVIOUS" -f target_commitish="$(git rev-parse HEAD)" \
+            --jq .body > "$RUNNER_TEMP/pull-requests.md"
+          python3 -B .github/release/changelog.py notes "$RUNNER_TEMP/pull-requests.md" > "$RUNNER_TEMP/notes.md"
+          { printf '# %s\n\n' "$NAME"; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY"
 
-            const lines = cmp.commits
-              .filter(c => !c.commit.message.startsWith('Merge '))
-              .map(c => `- ${c.commit.message.split('\n')[0]} ([\`${c.sha.slice(0, 7)}\`](${c.html_url}))`)
-              .reverse(); // chronological order
+      - uses: ./.github/actions/git-config-bot
+        if: steps.release.outputs.pending && !inputs.dry-run
 
-            if (lines.length === 0) return;
+      - name: Tag and publish
+        if: steps.release.outputs.pending && !inputs.dry-run
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+          NAME: ${{ steps.newest.outputs.name }}
+        run: |
+          # The tag exists if an earlier attempt failed after pushing it.
+          if ! git rev-parse --verify --quiet "refs/tags/$VERSION" > /dev/null; then
+            refs=("refs/tags/$VERSION")
+            if ! git diff --quiet; then
+              git commit --quiet --message "Release $VERSION" CHANGELOG.md
+              refs+=("HEAD:$GITHUB_REF")
+            fi
+            git tag --annotate --message "$NAME" "$VERSION"
+            # Push both or neither. If main has moved on, run the workflow again.
+            git push --atomic origin "${refs[@]}"
+          fi
+          gh release create "$VERSION" --verify-tag --title "$NAME" --notes-file "$RUNNER_TEMP/notes.md"
 
-            const { data: release } = await github.rest.repos.getReleaseByTag({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              tag,
-            });
-
-            const newBody = (release.body || '').trimEnd()
-              + '\n\n## Commits\n\n'
-              + lines.join('\n');
-
-            await github.rest.repos.updateRelease({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              release_id: release.id,
-              body: newBody,
-            });
+      # GitHub starts no workflows for a tag that this job's token pushes.
+      - name: Compare benchmarks with the previous release
+        if: steps.release.outputs.pending && !inputs.dry-run
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+        run: gh workflow run benchmarks.yml --ref "$VERSION" -f compare-releases=true
