@@ -2,7 +2,8 @@
 
     // Version 2 could exhaust an incidence row while scoring a vertex, leaving
     // no record of a required shortcut. Only reuse shortcuts built from captured rows.
-    @usableFromInline let hierarchySnapshotVersion = 3
+    @usableFromInline
+    let hierarchySnapshotVersion = 3
 
     // MARK: - Snapshot Type
 
@@ -62,6 +63,10 @@
             self.shortcuts = shortcuts
         }
     }
+
+    extension ContractionHierarchySnapshot.VertexLevel: Sendable where Vertex: Sendable {}
+    extension ContractionHierarchySnapshot.EncodedShortcut: Sendable where Vertex: Sendable, W: Sendable {}
+    extension ContractionHierarchySnapshot: Sendable where Vertex: Sendable, W: Sendable {}
 
     // MARK: - ContractionHierarchy ↔ Snapshot
 

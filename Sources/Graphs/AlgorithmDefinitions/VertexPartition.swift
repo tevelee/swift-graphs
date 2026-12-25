@@ -11,7 +11,7 @@ public struct VertexPartition<Vertex: Hashable> {
         self.init(groups: groups, cancellation: GraphCancellation(enabled: false))
     }
 
-    @usableFromInline
+    @inlinable
     init(groups: [[Vertex]], cancellation: GraphCancellation) {
         // Iterating the outer indices avoids temporary allocations for
         // each nested array when the vertex type is generic.
@@ -127,15 +127,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 }
 
 extension VertexPartition {
-    // Only the input scan needs to specialize to the client's graph and iterators.
     @usableFromInline
     struct QuotientBuilder<Value> {
         @usableFromInline var condensed: KeyedGraph<Int, [Vertex], Value>
         @usableFromInline let hasPossibleCrossings: Bool
-        private var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
-        private let cancellation: GraphCancellation
+        @usableFromInline var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
+        @usableFromInline let cancellation: GraphCancellation
 
-        @usableFromInline
+        @inlinable
         init?(_ partition: VertexPartition, cancellation: GraphCancellation) {
             guard !cancellation.hasRunOut else { return nil }
             var nonemptyGroups = 0
@@ -151,7 +150,7 @@ extension VertexPartition {
             hasPossibleCrossings = nonemptyGroups > 1
         }
 
-        @usableFromInline
+        @inlinable
         mutating func append<Edge>(
             _ edge: Edge,
             from source: Int,

@@ -3,7 +3,7 @@
 /// A vertex list graph allows enumeration of all vertices in the graph and provides
 /// the total vertex count. This is a fundamental capability for many graph algorithms
 /// that need to process all vertices.
-public protocol VertexListGraph: Graph {
+public protocol VertexListGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// The type of sequence returned when querying all vertices.
     associatedtype Vertices: Sequence<VertexDescriptor>
 

@@ -109,21 +109,23 @@ struct RepresentationProperties {
         }
     }
 
-    @Test func complementHasExactlyTheMissingPairs() async {
-        await propertyCheck(count: iterations, input: GraphGen.graph(parallel: false)) { spec in
-            var matrix = AdjacencyMatrix()
-            let vertices = spec.vertices.map { _ in matrix.addVertex() }
-            for arc in spec.arcs { _ = matrix.addEdge(from: vertices[arc.source], to: vertices[arc.target]) }
-            let present = Set(spec.arcs.map { [$0.source, $0.target] })
-            var missing: [Endpoints<AdjacencyMatrix.VertexDescriptor>] = []
-            for u in spec.vertices {
-                for v in spec.vertices where u != v && !present.contains([u, v]) { missing.append(Endpoints(vertices[u], vertices[v])) }
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test func complementHasExactlyTheMissingPairs() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(parallel: false)) { spec in
+                var matrix = AdjacencyMatrix()
+                let vertices = spec.vertices.map { _ in matrix.addVertex() }
+                for arc in spec.arcs { _ = matrix.addEdge(from: vertices[arc.source], to: vertices[arc.target]) }
+                let present = Set(spec.arcs.map { [$0.source, $0.target] })
+                var missing: [Endpoints<AdjacencyMatrix.VertexDescriptor>] = []
+                for u in spec.vertices {
+                    for v in spec.vertices where u != v && !present.contains([u, v]) { missing.append(Endpoints(vertices[u], vertices[v])) }
+                }
+                let complement = matrix.complement()
+                GraphLaws.incidence(complement, vertices: vertices, arcs: missing, "complement")
+                GraphLaws.edgeList(complement, arcs: missing, "complement")
             }
-            let complement = matrix.complement()
-            GraphLaws.incidence(complement, vertices: vertices, arcs: missing, "complement")
-            GraphLaws.edgeList(complement, arcs: missing, "complement")
         }
-    }
+    #endif
 
     @Test func inlineGraphsHoldTheirEdges() async {
         await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
@@ -137,50 +139,52 @@ struct RepresentationProperties {
         }
     }
 
-    @Test func productsMatchTheirDefinitions() async {
-        let factor = GraphGen.graph(edges: 0 ... 6, loops: false, parallel: false)
-        let secondFactor = GraphGen.graph(edges: 0 ... 6, loops: false, parallel: false, recordsSeed: false)
-        await propertyCheck(count: iterations, input: factor, secondFactor) { left, right in
-            let g = Built(left)
-            let h = Built(right)
-            typealias Product = Pair<Vertex, Vertex>
-            var vertices: [Product] = []
-            for u in g.vertices { for v in h.vertices { vertices.append(Pair(u, v)) } }
-            let gArcs = Set(g.endpoints(left.arcs))
-            let hArcs = Set(h.endpoints(right.arcs))
-            func arcs(_ connected: (Vertex, Vertex, Vertex, Vertex) -> Bool) -> [Endpoints<Product>] {
-                var result: [Endpoints<Product>] = []
-                for a in vertices { for b in vertices where connected(a.first, a.second, b.first, b.second) { result.append(Endpoints(a, b)) } }
-                return result
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test func productsMatchTheirDefinitions() async {
+            let factor = GraphGen.graph(edges: 0 ... 6, loops: false, parallel: false)
+            let secondFactor = GraphGen.graph(edges: 0 ... 6, loops: false, parallel: false, recordsSeed: false)
+            await propertyCheck(count: iterations, input: factor, secondFactor) { left, right in
+                let g = Built(left)
+                let h = Built(right)
+                typealias Product = Pair<Vertex, Vertex>
+                var vertices: [Product] = []
+                for u in g.vertices { for v in h.vertices { vertices.append(Pair(u, v)) } }
+                let gArcs = Set(g.endpoints(left.arcs))
+                let hArcs = Set(h.endpoints(right.arcs))
+                func arcs(_ connected: (Vertex, Vertex, Vertex, Vertex) -> Bool) -> [Endpoints<Product>] {
+                    var result: [Endpoints<Product>] = []
+                    for a in vertices { for b in vertices where connected(a.first, a.second, b.first, b.second) { result.append(Endpoints(a, b)) } }
+                    return result
+                }
+                let inG = { (u: Vertex, w: Vertex) in gArcs.contains(Endpoints(u, w)) }
+                let inH = { (v: Vertex, x: Vertex) in hArcs.contains(Endpoints(v, x)) }
+
+                let cartesian = arcs { u, v, w, x in (u == w && inH(v, x)) || (v == x && inG(u, w)) }
+                let product1 = CartesianProductGraph(left: g.graph, right: h.graph)
+                GraphLaws.incidence(product1, vertices: vertices, arcs: cartesian, "Cartesian")
+                GraphLaws.edgeList(product1, arcs: cartesian, "Cartesian")
+                GraphLaws.bidirectional(product1, arcs: cartesian, "Cartesian")
+
+                let tensor = arcs { u, v, w, x in inG(u, w) && inH(v, x) }
+                let product2 = TensorProductGraph(left: g.graph, right: h.graph)
+                GraphLaws.incidence(product2, vertices: vertices, arcs: tensor, "tensor")
+                GraphLaws.edgeList(product2, arcs: tensor, "tensor")
+                GraphLaws.bidirectional(product2, arcs: tensor, "tensor")
+
+                let strong = arcs { u, v, w, x in (u != w || v != x) && (u == w || inG(u, w)) && (v == x || inH(v, x)) }
+                let product3 = StrongProductGraph(left: g.graph, right: h.graph)
+                GraphLaws.incidence(product3, vertices: vertices, arcs: strong, "strong")
+                GraphLaws.edgeList(product3, arcs: strong, "strong")
+                GraphLaws.bidirectional(product3, arcs: strong, "strong")
+
+                let lexicographic = arcs { u, v, w, x in inG(u, w) || (u == w && inH(v, x)) }
+                let product4 = LexicographicProductGraph(left: g.graph, right: h.graph)
+                GraphLaws.incidence(product4, vertices: vertices, arcs: lexicographic, "lexicographic")
+                GraphLaws.edgeList(product4, arcs: lexicographic, "lexicographic")
+                GraphLaws.bidirectional(product4, arcs: lexicographic, "lexicographic")
             }
-            let inG = { (u: Vertex, w: Vertex) in gArcs.contains(Endpoints(u, w)) }
-            let inH = { (v: Vertex, x: Vertex) in hArcs.contains(Endpoints(v, x)) }
-
-            let cartesian = arcs { u, v, w, x in (u == w && inH(v, x)) || (v == x && inG(u, w)) }
-            let product1 = CartesianProductGraph(left: g.graph, right: h.graph)
-            GraphLaws.incidence(product1, vertices: vertices, arcs: cartesian, "Cartesian")
-            GraphLaws.edgeList(product1, arcs: cartesian, "Cartesian")
-            GraphLaws.bidirectional(product1, arcs: cartesian, "Cartesian")
-
-            let tensor = arcs { u, v, w, x in inG(u, w) && inH(v, x) }
-            let product2 = TensorProductGraph(left: g.graph, right: h.graph)
-            GraphLaws.incidence(product2, vertices: vertices, arcs: tensor, "tensor")
-            GraphLaws.edgeList(product2, arcs: tensor, "tensor")
-            GraphLaws.bidirectional(product2, arcs: tensor, "tensor")
-
-            let strong = arcs { u, v, w, x in (u != w || v != x) && (u == w || inG(u, w)) && (v == x || inH(v, x)) }
-            let product3 = StrongProductGraph(left: g.graph, right: h.graph)
-            GraphLaws.incidence(product3, vertices: vertices, arcs: strong, "strong")
-            GraphLaws.edgeList(product3, arcs: strong, "strong")
-            GraphLaws.bidirectional(product3, arcs: strong, "strong")
-
-            let lexicographic = arcs { u, v, w, x in inG(u, w) || (u == w && inH(v, x)) }
-            let product4 = LexicographicProductGraph(left: g.graph, right: h.graph)
-            GraphLaws.incidence(product4, vertices: vertices, arcs: lexicographic, "lexicographic")
-            GraphLaws.edgeList(product4, arcs: lexicographic, "lexicographic")
-            GraphLaws.bidirectional(product4, arcs: lexicographic, "lexicographic")
         }
-    }
+    #endif
 
     @Test func bipartiteViewsExistExactlyForTwoColorableGraphs() async {
         await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in

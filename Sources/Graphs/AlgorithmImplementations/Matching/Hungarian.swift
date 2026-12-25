@@ -156,7 +156,7 @@
         /// A cost in which leaving a vertex without a partner outweighs every sum of edge costs.
         @usableFromInline
         struct Price: AdditiveArithmetic, Comparable {
-            @usableFromInline var unmatched = 0
+            @usableFromInline var unmatched: Int
             @usableFromInline var cost: Amount
 
             @inlinable

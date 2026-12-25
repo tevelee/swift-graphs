@@ -12,6 +12,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     }
 
     /// Whether the underlying search finished without interruption.
+    @inlinable
     public var isComplete: Bool { paths.isComplete }
 
     /// Looks up a saved distance without running another search.

@@ -40,11 +40,6 @@ extension SelectedEdges: CustomStringConvertible where Base: VertexListGraph {
     public var description: String { viewText() }
 }
 
-extension ComplementGraphView: CustomStringConvertible {
-    /// One line per vertex with the vertices it is not connected to, such as `A → D`.
-    public var description: String { viewText() }
-}
-
 extension OrderedIncidences: CustomStringConvertible where Base: VertexListGraph {
     /// One line per vertex, such as `A → B (4), C (9)`.
     public var description: String { viewText() }
@@ -107,25 +102,5 @@ extension ForestIndex: CustomStringConvertible {
 
 extension IncidenceSnapshot: CustomStringConvertible {
     /// One line per vertex, such as `A → B (4), C (9)`.
-    public var description: String { viewText() }
-}
-
-extension CartesianProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
-    /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
-    public var description: String { viewText() }
-}
-
-extension TensorProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
-    /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
-    public var description: String { viewText() }
-}
-
-extension StrongProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
-    /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
-    public var description: String { viewText() }
-}
-
-extension LexicographicProductGraph: CustomStringConvertible where G: VertexListGraph {
-    /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
     public var description: String { viewText() }
 }

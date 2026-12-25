@@ -64,7 +64,7 @@ Call `bipartiteView()` to check an existing graph. When each pair has a cost, us
 
 ## Check whether links must cross
 
-Run `swift run --traits GraphFamilies UtilityGraph`. Three houses each need a connection to each of three utilities. The graph has six vertices and nine edges. Testing planarity shows that a crossing is unavoidable.
+Run `swift run --traits GraphFamilies,Planarity UtilityGraph`. Three houses each need a connection to each of three utilities. The graph has six vertices and nine edges. Testing planarity shows that a crossing is unavoidable.
 
 @Snippet(path: "Graphs/Snippets/UtilityGraph")
 

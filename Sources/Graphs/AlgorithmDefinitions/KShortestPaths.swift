@@ -26,6 +26,7 @@ public protocol KShortestPathsAlgorithm<Graph, Weight>: AlgorithmObserving {
 }
 
 extension IncidenceGraph {
+    /// Finds up to `k` paths between two vertices, the cheapest first.
     @inlinable
     public func kShortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,

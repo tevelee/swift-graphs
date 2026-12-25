@@ -9,7 +9,7 @@
     /// every stored arc as a distinct undirected edge.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct TarjanArticulationPoints<Graph: IncidenceGraph & VertexListGraph>: ArticulationPointsAlgorithm
+    public struct TarjanArticulationPoints<Graph: IncidenceGraph & VertexListGraph>: ArticulationPointsAlgorithm, Sendable
     where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
         /// Creates a new Tarjan articulation points algorithm.
         @inlinable

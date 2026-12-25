@@ -9,6 +9,7 @@
             @nonexhaustive
         #endif
         public enum Event: EdgeExaminedEvent {
+            /// An edge was compared with the best route to its destination so far.
             case edgeExamined(G.EdgeDescriptor)
             @inlinable
             public static func examinedEdge(from event: Self) -> G.EdgeDescriptor? {

@@ -5,7 +5,7 @@
 /// base graph uses equal edge values as the same descriptor, each occurrence
 /// still contributes two incidences and all copies share the same identity.
 /// Count occurrences in the edge list to preserve multiplicity.
-public protocol UndirectedIncidenceGraph: IncidenceGraph {
+public protocol UndirectedIncidenceGraph<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {
     /// A key for the underlying edge, independent of traversal direction.
     associatedtype EdgeIdentity: Hashable
 

@@ -127,11 +127,11 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 }
 
 extension MatchingResult {
-    @usableFromInline
+    @inlinable
     static var empty: Self { .init(pairs: [], left: [], right: []) }
 
     /// Creates the result of matching the given pairs of left and right vertices.
-    @usableFromInline
+    @inlinable
     init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: some Sequence<Vertex>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(Graph.self)

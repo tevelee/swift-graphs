@@ -353,6 +353,7 @@ extension InlineGraph {
 }
 
 extension InlineGraph: AdjacencyGraph {
+    /// The destinations of the outgoing edges.
     public typealias AdjacentVertices = LazyMapSequence<[Edge], Vertex>
 
     @inlinable

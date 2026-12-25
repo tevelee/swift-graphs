@@ -16,13 +16,6 @@ func strategyEvents() {
         precondition(matches > 0)
     }
 
-    check { matched in
-        _ = roads.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
-    }
-    check { matched in
-        _ = roads.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
-    }
-
     #if !CORE
         check { matched in
             _ = roads.connectedComponents(using: .dfs().observing(DFSConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
@@ -72,6 +65,12 @@ func strategyEvents() {
 
     #if FULL
         check { matched in
+            _ = roads.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
+        }
+        check { matched in
             _ = roads.centrality(using: .degree().observing(DegreeCentrality<Roads>.EventCases.degreeComputed) { _ in matched() })
         }
         check { matched in
@@ -92,6 +91,8 @@ func strategyEvents() {
         check { matched in
             _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
+        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
     print("Verified \(#function)")
 }

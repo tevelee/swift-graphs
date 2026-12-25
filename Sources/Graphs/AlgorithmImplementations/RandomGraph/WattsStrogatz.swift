@@ -13,7 +13,7 @@
     ///   takes O(V) time in the worst case, assuming constant-time graph and set operations.
     public struct WattsStrogatz<
         Graph: MutableGraph
-    > where Graph.VertexDescriptor: Hashable {
+    >: Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
 

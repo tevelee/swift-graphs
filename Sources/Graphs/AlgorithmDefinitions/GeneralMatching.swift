@@ -54,8 +54,10 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     }
 
     /// The number of pairs.
+    @inlinable
     public var matchingSize: Int { matchingEdges.count }
     /// The vertices covered by the matching. Takes O(V) time.
+    @inlinable
     public var matchedVertices: Set<Vertex> { Set(positions.keys) }
     /// Returns the other endpoint of the selected edge, or nil if unpaired.
     @inlinable
@@ -66,7 +68,7 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     }
 
     /// Copy the result without rereading the graph or building a second set of matched vertices.
-    @usableFromInline
+    @inlinable
     func writePartners(to partners: inout some MutablePropertyMap<Vertex, Vertex?>, cancellation: GraphCancellation) -> Int {
         for vertex in unmatchedVertices {
             guard !cancellation.hasRunOut else { return 0 }

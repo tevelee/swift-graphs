@@ -52,30 +52,32 @@ struct GraphTransformationTests {
         #expect(bNeighbors.contains(a))
     }
 
-    @Test func complementGraphInvertsAdjacency() {
-        // ComplementGraphView requires EdgeLookupGraph — use AdjacencyMatrix
-        var graph = AdjacencyMatrix()
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test func complementGraphInvertsAdjacency() {
+            // ComplementGraphView requires EdgeLookupGraph — use AdjacencyMatrix
+            var graph = AdjacencyMatrix()
 
-        let a = graph.addVertex()
-        let b = graph.addVertex()
-        let c = graph.addVertex()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
 
-        graph.addEdge(from: a, to: b)
+            graph.addEdge(from: a, to: b)
 
-        // 3 vertices: 3×2 = 6 possible directed edges (no self-loops)
-        // Original has 1 edge, so complement has 5
-        let comp = graph.complement()
-        #expect(comp.edgeCount == 5)
+            // 3 vertices: 3×2 = 6 possible directed edges (no self-loops)
+            // Original has 1 edge, so complement has 5
+            let comp = graph.complement()
+            #expect(comp.edgeCount == 5)
 
-        // Complement must not contain the original edge A→B
-        #expect(comp.outDegree(of: a) == 1)  // only A→C (not A→B and not A→A)
-        let aNeighbors = Array(comp.outgoingEdges(of: a).compactMap { comp.destination(of: $0) })
-        #expect(aNeighbors == [c])
+            // Complement must not contain the original edge A→B
+            #expect(comp.outDegree(of: a) == 1)  // only A→C (not A→B and not A→A)
+            let aNeighbors = Array(comp.outgoingEdges(of: a).compactMap { comp.destination(of: $0) })
+            #expect(aNeighbors == [c])
 
-        // Complement must contain all other directed edges
-        #expect(comp.outDegree(of: b) == 2)  // B→A and B→C
-        #expect(comp.outDegree(of: c) == 2)  // C→A and C→B
-    }
+            // Complement must contain all other directed edges
+            #expect(comp.outDegree(of: b) == 2)  // B→A and B→C
+            #expect(comp.outDegree(of: c) == 2)  // C→A and C→B
+        }
+    #endif
 
     @Test func filteredGraphExcludesMatchingVertices() {
         var graph = AdjacencyList()
@@ -148,15 +150,17 @@ struct GraphTransformationTests {
         #expect(backToOriginal.outDegree(of: b) == 1)  // b -> c
         #expect(backToOriginal.outDegree(of: c) == 0)  // c has no outgoing edges
 
-        // complement().complement() on AdjacencyMatrix round-trips back to the original
-        var matrix = AdjacencyMatrix()
-        let ma = matrix.addVertex()
-        let mb = matrix.addVertex()
-        matrix.addEdge(from: ma, to: mb)
-        let doubleComplement = matrix.complement().complement()
-        #expect(doubleComplement.edgeCount == matrix.edgeCount)
-        #expect(doubleComplement.outDegree(of: ma) == matrix.outDegree(of: ma))
-        #expect(doubleComplement.outDegree(of: mb) == matrix.outDegree(of: mb))
+        #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+            // complement().complement() on AdjacencyMatrix round-trips back to the original
+            var matrix = AdjacencyMatrix()
+            let ma = matrix.addVertex()
+            let mb = matrix.addVertex()
+            matrix.addEdge(from: ma, to: mb)
+            let doubleComplement = matrix.complement().complement()
+            #expect(doubleComplement.edgeCount == matrix.edgeCount)
+            #expect(doubleComplement.outDegree(of: ma) == matrix.outDegree(of: ma))
+            #expect(doubleComplement.outDegree(of: mb) == matrix.outDegree(of: mb))
+        #endif
     }
 
     @Test func convenienceFilteringMethods() {

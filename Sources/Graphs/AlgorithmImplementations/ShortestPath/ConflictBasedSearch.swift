@@ -37,6 +37,7 @@
             }
         }
 
+        /// The vertices that agents move between.
         public typealias Vertex = G.VertexDescriptor
         @usableFromInline let limit: Int
         @usableFromInline let cancellation = GraphCancellation(G.self)

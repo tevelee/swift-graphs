@@ -4,7 +4,7 @@ A comprehensive guide to all graph algorithms available in Swift Graphs.
 
 ## Overview
 
-The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding and Connectivity are enabled by default on Swift 6.2 and later. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
+The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding, Connectivity, Planarity and DerivedGraphs are enabled by default on Swift 6.2 and later. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 
@@ -14,7 +14,7 @@ For an introduction to choosing a strategy, passing a comparison closure and com
 
 ## Shortest Path Algorithms
 
-Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra. Grid examples also use GridGraph.
+Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra, and for routes through several stops. Grid examples also use GridGraph.
 
 For one destination, start with `shortestPath(from:to:)` or add `weight:` for Dijkstra. Use `using:` to choose or observe a strategy. For many queries, see <doc:ReusingResults> before choosing an all-pairs algorithm.
 
@@ -1740,7 +1740,7 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 
 ## Hamiltonian Paths and Cycles
 
-The Dirac and Ore tests are core. The built-in path and cycle searches use the **Advanced** trait.
+Uses the **Advanced** trait.
 
 Visit every vertex exactly once.
 
@@ -1779,7 +1779,7 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 ### Testing for a Hamiltonian path or cycle
 
-On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The core methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
+On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
 The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the fallback, supply `cycleAlgorithm:` or `pathAlgorithm:` alongside the two checks.
 
@@ -2230,13 +2230,13 @@ Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, to
 
 ## Planarity
 
-Core algorithms. Generator examples use GraphFamilies.
+Uses the **Planarity** trait (enabled by default). Generator examples use GraphFamilies.
 
 Test whether a graph can be drawn in the plane without edge crossings, and compute embeddings and drawings when it can.
 
 ### Planarity Testing
 
-Can three utilities each reach three houses without crossings? Use the GraphFamilies trait to build K₃,₃. Run this example with `swift run --traits GraphFamilies UtilityGraph`.
+Can three utilities each reach three houses without crossings? Use the GraphFamilies trait to build K₃,₃. Run this example with `swift run --traits GraphFamilies,Planarity UtilityGraph`.
 
 @Snippet(path: "Graphs/Snippets/UtilityGraph")
 

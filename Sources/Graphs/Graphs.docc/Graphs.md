@@ -27,6 +27,7 @@ Learn the foundational ideas behind Swift Graphs:
 ## Guides
 
 - <doc:Migration>
+- <doc:Stability>
 - <doc:AddingAnAlgorithm>
 - <doc:ChoosingStorageBackend>
 
@@ -167,6 +168,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:ReusingResults>
 - <doc:VerifyingResults>
 - <doc:Migration>
+- <doc:Stability>
 - <doc:AddingAnAlgorithm>
 - <doc:ChoosingStorageBackend>
 
