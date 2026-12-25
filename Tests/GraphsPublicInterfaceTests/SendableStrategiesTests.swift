@@ -24,10 +24,15 @@ struct SendableStrategiesTests {
     private func requireSendable(_: some Sendable) {}
 
     @Test func coreStrategiesCrossTasks() {
-        requireSendable(LeftRightPlanarEmbedding<Roads>())
         requireSendable(DFSCyclicProperty<Roads>())
         requireSendable(FirstVisitOrbit<Int>())
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+        @Test func planarityStrategiesCrossTasks() {
+            requireSendable(LeftRightPlanarEmbedding<Roads>())
+        }
+    #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         // Swift checks that a stored static property can be read from every task.

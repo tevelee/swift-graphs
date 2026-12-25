@@ -152,29 +152,31 @@ struct AlgorithmObservationFamilyInterfaceTests {
         }
     #endif
 
-    @Test func planarFactoryForwardsVoidObservation() {
-        var graph = AdjacencyList()
-        let first = graph.addVertex()
-        let second = graph.addVertex()
-        let third = graph.addVertex()
-        graph.addEdge(from: first, to: second)
-        graph.addEdge(from: second, to: third)
-        graph.addEdge(from: third, to: first)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+        @Test func planarFactoryForwardsVoidObservation() {
+            var graph = AdjacencyList()
+            let first = graph.addVertex()
+            let second = graph.addVertex()
+            let third = graph.addVertex()
+            graph.addEdge(from: first, to: second)
+            graph.addEdge(from: second, to: third)
+            graph.addEdge(from: third, to: first)
 
-        var started = false
-        let result = graph.planarEmbedding(
-            using: .leftRight()
-                .observing(LeftRightPlanarEmbedding<AdjacencyList>.EventCases.started) {
-                    started = true
-                }
-        )
+            var started = false
+            let result = graph.planarEmbedding(
+                using: .leftRight()
+                    .observing(LeftRightPlanarEmbedding<AdjacencyList>.EventCases.started) {
+                        started = true
+                    }
+            )
 
-        #expect(started)
-        guard case .planar = result else {
-            Issue.record("A triangle must have a planar embedding")
-            return
+            #expect(started)
+            guard case .planar = result else {
+                Issue.record("A triangle must have a planar embedding")
+                return
+            }
         }
-    }
+    #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GENERATION
         @Test func generationFactoryForwardsQualifiedObservation() {

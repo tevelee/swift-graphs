@@ -16,7 +16,9 @@ struct StructureCustomizationTests {
             #expect(embedding.faces().isEmpty)
             #expect(embedding.faceCount == 0)
             #expect(embedding.outerFace.isEmpty)
-            #expect(embedding.straightLineDrawing() == nil)
+            #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+                #expect(embedding.straightLineDrawing() == nil)
+            #endif
         }
     }
 
@@ -50,23 +52,25 @@ struct StructureCustomizationTests {
         }
     }
 
-    @Test func savedAndObservedEmbeddings() throws {
-        let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 4)])
-        let rotation = try #require(graph.planarEmbedding().embedding)
-        #expect(rotation.straightLineDrawing()?.positions.count == 5)
-        var embeddingEvents = 0
-        var drawingEvents = 0
-        let embedding = LeftRightPlanarEmbedding<InlineGraph<Int, SimpleEdge<Int>>>().observing { _ in embeddingEvents += 1 }
-        let result = graph.planarDrawing(
-            using: .chrobakPayne().embedding(using: embedding).observing { _ in drawingEvents += 1 }
-        )
-        #expect(result?.positions == graph.planarDrawing()?.positions)
-        #expect(embeddingEvents > 0)
-        #expect(drawingEvents > 0)
-        #expect(PlanarEmbedding(rotationSystem: [0: [1], 1: []]).straightLineDrawing() == nil)
-        #expect(PlanarEmbedding(rotationSystem: [0: [1, 1], 1: [0, 0]]).straightLineDrawing() == nil)
-        #expect(PlanarEmbedding(rotationSystem: [0: [0]]).straightLineDrawing() == nil)
-    }
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+        @Test func savedAndObservedEmbeddings() throws {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 4)])
+            let rotation = try #require(graph.planarEmbedding().embedding)
+            #expect(rotation.straightLineDrawing()?.positions.count == 5)
+            var embeddingEvents = 0
+            var drawingEvents = 0
+            let embedding = LeftRightPlanarEmbedding<InlineGraph<Int, SimpleEdge<Int>>>().observing { _ in embeddingEvents += 1 }
+            let result = graph.planarDrawing(
+                using: .chrobakPayne().embedding(using: embedding).observing { _ in drawingEvents += 1 }
+            )
+            #expect(result?.positions == graph.planarDrawing()?.positions)
+            #expect(embeddingEvents > 0)
+            #expect(drawingEvents > 0)
+            #expect(PlanarEmbedding(rotationSystem: [0: [1], 1: []]).straightLineDrawing() == nil)
+            #expect(PlanarEmbedding(rotationSystem: [0: [1, 1], 1: [0, 0]]).straightLineDrawing() == nil)
+            #expect(PlanarEmbedding(rotationSystem: [0: [0]]).straightLineDrawing() == nil)
+        }
+    #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func labelledMappingBacktracks() {

@@ -17,7 +17,7 @@ swift build
 
 **Run the full test suite** (required before submitting a PR):
 ```bash
-# Default traits only (Pathfinding + Connectivity) — what most users get
+# Default traits only (Pathfinding + Connectivity + Planarity + DerivedGraphs) — what most users get
 swift test -Xswiftc -warnings-as-errors
 
 # All traits and property tests (Swift 6.2+)
@@ -70,7 +70,7 @@ Keep the standard commands above for other toolchains and CI.
    swiftlint lint --strict
    ```
 
-5. **Open a PR** against `main`. Fill in the PR template — especially the checklist. Add a label so the automated release notes pick it up correctly.
+5. **Open a PR** against `main`. Fill in the PR template — especially the checklist. Add a [changelog entry](#changelog) if the change affects people who use the library.
 
 ---
 
@@ -191,6 +191,40 @@ Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how cal
 ## Benchmarks
 
 Include benchmark results for performance-sensitive changes. The [benchmark guide](Benchmarks/README.md) covers running the standalone package and comparing baselines.
+
+---
+
+## Changelog
+
+Add an entry under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) when a change affects people who use the library. Leave out tests, CI and refactoring. The release notes list every merged PR anyway. Add the heading above the newest version if a release just renamed it.
+
+- Say what callers can do now, or what they have to change. Choose from **Changed**, **Added**, **Fixed** and **Performance**.
+- Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines.
+- Write full URLs, because the release notes repeat the text outside the repository. Use `###` or smaller headings.
+
+If a release comes out while your PR is open, your entry can merge into the released version without a conflict. The changelog check then fails, and you move the entry back under `## Unreleased`.
+
+---
+
+## Releases
+
+To release, change `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to the next version on `main`:
+
+```markdown
+## 0.13.0 — Faster routes
+```
+
+The headline is optional, and versions have no `v` prefix. When the commit lands, the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml)
+
+1. tags the commit,
+2. publishes a GitHub release with the entries and the merged PRs,
+3. compares benchmarks with the previous release.
+
+No other change to the changelog releases anything. Text above the first category, such as an example or upgrade notes, opens the release notes.
+
+If you can't make a commit, run the workflow on GitHub with the version. It makes the commit for you and goes on to release it. A dry run only shows the notes in the run's summary.
+
+If a run fails, rerun it. It continues where the first attempt stopped.
 
 ---
 
