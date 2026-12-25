@@ -1,6 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     /// Optimizes a route in topological order, including routes with negative edge costs.
     /// A cycle on a source-to-destination route invalidates the query. Other cycles are ignored.
+    /// The result is nil if the cost of the best route does not fit the weight type.
     /// - Complexity: O(V + E) time and space over the region reachable from the source.
     public struct DAGPaths<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm, LongestPathAlgorithm
     where G.VertexDescriptor: Hashable {

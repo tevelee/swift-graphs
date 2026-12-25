@@ -10,11 +10,10 @@
     /// vertex at a time along a cheapest alternating path, which it finds with Dijkstra's algorithm on costs shifted by
     /// vertex potentials.
     ///
-    /// Edge costs may be signed or unsigned. The search tracks the sign separately, so a refund can be negative
-    /// and maximizing can use the smallest signed integer. Use a sufficiently wide type for the graph.
+    /// Edge costs may be signed or unsigned, and maximizing can use the smallest signed integer. Sums of fixed-width
+    /// integers stay exact while the search compares them, even if they do not fit the cost type.
     ///
-    /// - Precondition: All costs are finite. The magnitude of every intermediate sum, difference and potential
-    ///   must fit in `Cost.Magnitude`. Overflow follows that type's arithmetic, including traps for fixed-width integers.
+    /// - Precondition: All costs are finite.
     /// - Complexity: O(V × E log V) at worst. A search usually ends after a small part of the graph.
     public struct Hungarian<
         Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
@@ -86,7 +85,24 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: The matching, whose edges identify the chosen one of several parallel edges.
         public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
-            var search = AssignmentSearch(graph: graph, cost: cost, maximizing: maximizing)
+            let costs = AssignmentCosts(graph: graph, cost: cost, maximizing: maximizing)
+            // Machine words are much faster than sums that track overflow.
+            if let words = costs.words {
+                return matching(of: AssignmentSearch(costs, amounts: words), in: graph, observation: observation)
+            }
+            if Cost.Magnitude.self is any BinaryInteger.Type {
+                let amounts = costs.amounts.lazy.map { Amount(RelaxationDistance($0.magnitude), negative: $0.negative) }
+                return matching(of: AssignmentSearch(costs, amounts: amounts), in: graph, observation: observation)
+            }
+            return matching(of: AssignmentSearch(costs, amounts: costs.amounts), in: graph, observation: observation)
+        }
+
+        private func matching<Sum>(
+            of assignment: AssignmentSearch<Graph, Cost, Sum>,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MatchingResult<Vertex, Edge> {
+            var search = assignment
             for person in search.left.indices {
                 guard !search.cancellation.hasRunOut else { break }
                 search.match(person, observation: observation)
@@ -96,51 +112,109 @@
         }
     }
 
-    /// The cheapest matching of the left vertices considered so far.
-    private struct AssignmentSearch<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>
-    where Graph.VertexDescriptor: Hashable {
-        /// Reduced costs can cross zero, even when every input cost is unsigned.
-        struct Amount: AdditiveArithmetic, Comparable {
-            let magnitude: Cost.Magnitude
-            let negative: Bool
+    /// A signed sum. Reduced costs can cross zero, even when every input cost is unsigned.
+    private struct Amount<Magnitude: AdditiveArithmetic & Comparable>: AdditiveArithmetic, Comparable {
+        let magnitude: Magnitude
+        let negative: Bool
 
-            init(_ magnitude: Cost.Magnitude, negative: Bool) {
-                self.magnitude = magnitude
-                self.negative = negative && magnitude != .zero
-            }
-
-            static var zero: Self { Self(.zero, negative: false) }
-
-            static func + (lhs: Self, rhs: Self) -> Self {
-                if lhs.negative == rhs.negative {
-                    return Self(lhs.magnitude + rhs.magnitude, negative: lhs.negative)
-                }
-                if lhs.magnitude >= rhs.magnitude {
-                    return Self(lhs.magnitude - rhs.magnitude, negative: lhs.negative)
-                }
-                return Self(rhs.magnitude - lhs.magnitude, negative: rhs.negative)
-            }
-
-            static func - (lhs: Self, rhs: Self) -> Self {
-                lhs + Self(rhs.magnitude, negative: !rhs.negative)
-            }
-
-            static func < (lhs: Self, rhs: Self) -> Bool {
-                if lhs.negative != rhs.negative { return lhs.negative }
-                return lhs.negative ? lhs.magnitude > rhs.magnitude : lhs.magnitude < rhs.magnitude
-            }
+        init(_ magnitude: Magnitude, negative: Bool) {
+            self.magnitude = magnitude
+            self.negative = negative && magnitude != .zero
         }
 
+        static var zero: Self { Self(.zero, negative: false) }
+
+        static func + (lhs: Self, rhs: Self) -> Self {
+            if lhs.negative == rhs.negative {
+                return Self(lhs.magnitude + rhs.magnitude, negative: lhs.negative)
+            }
+            if lhs.magnitude >= rhs.magnitude {
+                return Self(lhs.magnitude - rhs.magnitude, negative: lhs.negative)
+            }
+            return Self(rhs.magnitude - lhs.magnitude, negative: rhs.negative)
+        }
+
+        static func - (lhs: Self, rhs: Self) -> Self {
+            lhs + Self(rhs.magnitude, negative: !rhs.negative)
+        }
+
+        static func < (lhs: Self, rhs: Self) -> Bool {
+            if lhs.negative != rhs.negative { return lhs.negative }
+            return lhs.negative ? lhs.magnitude > rhs.magnitude : lhs.magnitude < rhs.magnitude
+        }
+    }
+
+    /// The edges between the two sides and their costs, each read once from the graph.
+    private struct AssignmentCosts<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>
+    where Graph.VertexDescriptor: Hashable {
+        let left: [Graph.VertexDescriptor]
+        let right: [Graph.VertexDescriptor]
+        /// The edges of each left vertex as positions in `edges`, oriented from left to right.
+        let candidates: [[Int]]
+        let edges: [(edge: Graph.EdgeDescriptor, right: Int)]
+        let amounts: [Amount<Cost.Magnitude>]
+
+        init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
+            left = Array(graph.leftPartition())
+            let leftIndex = VertexOrdering(orderedVertices: left).vertexPositions
+            var rightIndex: [Graph.VertexDescriptor: Int] = [:]
+            var right: [Graph.VertexDescriptor] = []
+            var candidates = Array(repeating: [Int](), count: left.count)
+            var edges: [(edge: Graph.EdgeDescriptor, right: Int)] = []
+            var amounts: [Amount<Cost.Magnitude>] = []
+            graph.forEachMatchingCandidate(leftIndex: leftIndex) { person, target, edge, _ in
+                guard leftIndex[target] == nil else { return }
+                let position = rightIndex[target] ?? right.count
+                if position == right.count {
+                    rightIndex[target] = position
+                    right.append(target)
+                }
+                let value = cost.costToExplore(edge, graph)
+                candidates[person].append(edges.count)
+                edges.append((edge, position))
+                amounts.append(Amount(value.magnitude, negative: (value < .zero) != maximizing))
+            }
+            self.right = right
+            self.candidates = candidates
+            self.edges = edges
+            self.amounts = amounts
+        }
+
+        /// The costs as machine words, or `nil` if a sum of them might not fit.
+        ///
+        /// An alternating path has fewer than two edges for each left vertex. A potential is the difference of two path costs,
+        /// and the search never adds up more than two paths and two potentials. No sum exceeds 16 · left vertices · widest cost.
+        var words: [Amount<UInt>]? {
+            guard Cost.Magnitude.self is any BinaryInteger.Type else { return nil }
+            var words: [Amount<UInt>] = []
+            words.reserveCapacity(amounts.count)
+            var widest: UInt = 0
+            for amount in amounts {
+                guard let integer = amount.magnitude as? any BinaryInteger, let word = UInt(exactly: integer) else { return nil }
+                widest = max(widest, word)
+                words.append(Amount(word, negative: amount.negative))
+            }
+            return widest.multipliedReportingOverflow(by: 16 * UInt(left.count)).overflow ? nil : words
+        }
+    }
+
+    /// The cheapest matching of the left vertices considered so far.
+    private struct AssignmentSearch<
+        Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
+        Cost: Numeric & Comparable,
+        Sum: AdditiveArithmetic & Comparable
+    >
+    where Graph.VertexDescriptor: Hashable {
         struct Candidate {
             let edge: Graph.EdgeDescriptor
             let right: Int
-            let cost: Amount
+            let cost: Amount<Sum>
         }
 
         /// A cost in which leaving a vertex without a partner outweighs every sum of edge costs.
         struct Price: AdditiveArithmetic, Comparable {
             var unmatched = 0
-            var cost: Amount
+            var cost: Amount<Sum>
 
             static var zero: Self { Self(cost: .zero) }
             static func + (lhs: Self, rhs: Self) -> Self { Self(unmatched: lhs.unmatched + rhs.unmatched, cost: lhs.cost + rhs.cost) }
@@ -183,25 +257,13 @@
         private var isFinal: [Bool]
         private var finished: [Int] = []
 
-        init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
-            left = Array(graph.leftPartition())
-            let leftIndex = VertexOrdering(orderedVertices: left).vertexPositions
-            var rightIndex: [Graph.VertexDescriptor: Int] = [:]
-            var right: [Graph.VertexDescriptor] = []
-            var candidates = Array(repeating: [Candidate](), count: left.count)
-            graph.forEachMatchingCandidate(leftIndex: leftIndex) { person, target, edge, _ in
-                guard leftIndex[target] == nil else { return }
-                let position = rightIndex[target] ?? right.count
-                if position == right.count {
-                    rightIndex[target] = position
-                    right.append(target)
-                }
-                let value = cost.costToExplore(edge, graph)
-                let amount = Amount(value.magnitude, negative: (value < .zero) != maximizing)
-                candidates[person].append(Candidate(edge: edge, right: position, cost: amount))
+        init(_ costs: AssignmentCosts<Graph, Cost>, amounts: some RandomAccessCollection<Amount<Sum>>) {
+            left = costs.left
+            right = costs.right
+            let amounts = Array(amounts)
+            candidates = costs.candidates.map { row in
+                row.map { Candidate(edge: costs.edges[$0].edge, right: costs.edges[$0].right, cost: amounts[$0]) }
             }
-            self.right = right
-            self.candidates = candidates
             chosen = Array(repeating: nil, count: left.count)
             partner = Array(repeating: nil, count: right.count)
             potential = Array(repeating: .zero, count: right.count)
