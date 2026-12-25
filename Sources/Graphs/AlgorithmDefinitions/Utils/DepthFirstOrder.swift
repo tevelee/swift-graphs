@@ -1,6 +1,6 @@
 /// A configuration for depth-first search traversal order.
 ///
-/// DFSOrder allows customizing the order in which vertices are visited during
+/// DepthFirstOrder allows customizing the order in which vertices are visited during
 /// depth-first search traversal. This is useful for implementing different
 /// traversal strategies like preorder, postorder, and inorder.
 public struct DepthFirstOrder<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {

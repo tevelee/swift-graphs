@@ -92,7 +92,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
                 "ShortestPath/AStarVisits", "enqueue(neighbor, at: .finite(newCost))", "Inspect whether the improved estimate reopens a previously expanded vertex."
             )
         case ("topology/dfs", _):
-            spec = ("TopologicalSort/DFSTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
+            spec = ("TopologicalSort/DepthFirstTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
         case ("topology/priority", "wrong ready order"), ("topology/priority", "wrong adjacency list ready order"):
             spec = ("TopologicalSort/Kahn", "mutating func prioritized", "Check release order when multiple ready vertices have equal priority.")
         case ("topology/kahn", _), ("topology/priority", _):
@@ -121,16 +121,16 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("components/dfsDirected", "incorrect component partition"):
             spec = (
-                "ConnectedComponents/DFSConnectedComponents", "weak.outgoingEdges(of:", "Check that the traversal reaches both endpoints of a directed edge."
+                "ConnectedComponents/DepthFirstConnectedComponents", "weak.outgoingEdges(of:", "Check that the traversal reaches both endpoints of a directed edge."
             )
         case ("properties/bipartiteBFSDirected", _):
             spec = (
-                "GraphProperties/Bipartite/BFSBipartiteProperty", "for slot in incoming.starts[current]",
+                "GraphProperties/Bipartite/BreadthFirstBipartiteProperty", "for slot in incoming.starts[current]",
                 "Check color assignments across incoming edges."
             )
         case ("properties/bipartiteDFSDirected", _), ("properties/bipartite", "incorrect bipartite decision"):
             spec = (
-                "GraphProperties/Bipartite/DFSBipartiteProperty", "func conflicts(",
+                "GraphProperties/Bipartite/DepthFirstBipartiteProperty", "func conflicts(",
                 "Inspect the coloring conflict in the bipartite traversal."
             )
         default: return nil
