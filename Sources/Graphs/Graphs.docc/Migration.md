@@ -84,6 +84,9 @@ Use `edges()` and `vertices()` to enumerate a result. The concrete
 types are `MinimumSpanningTree<Base, Weight>` and
 `MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
 
+A forest now exists even when its total does not fit the weight type. Reading `totalWeight`
+stops the program in that case, so use a wider weight type if the sum can overflow.
+
 For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
 The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.
 For a reusable strategy, replace `Prim(edgeWeight: cost, startVertex: depot)`
