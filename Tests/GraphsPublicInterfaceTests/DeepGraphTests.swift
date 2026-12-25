@@ -121,11 +121,11 @@ struct DeepGraphTests {
         #expect(await onSmallStack { Self.path(stride: 2).graph.isBipartite() } == false)
     }
 
-    @Test func planarityChecksFollowLongPaths() async {
-        #expect(await onSmallStack { Self.path(stride: 2).graph.isPlanar() })
-    }
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+        @Test func planarityChecksFollowLongPaths() async {
+            #expect(await onSmallStack { Self.path(stride: 2).graph.isPlanar() })
+        }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         @Test func planarEmbeddingsFollowLongPaths() async {
             let isEmbedded = await onSmallStack {
                 if case .planar = Self.path(stride: 2).graph.planarEmbedding() { true } else { false }

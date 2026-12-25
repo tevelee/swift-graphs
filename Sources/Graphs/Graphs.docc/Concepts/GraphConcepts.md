@@ -382,7 +382,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 
-Core operations require no optional traits. The default installation also includes Pathfinding, Connectivity and DerivedGraphs. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph``.
+Core operations require no optional traits. The default installation also includes Pathfinding, Connectivity, Planarity and DerivedGraphs. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph``.
 
 ### Name the vertices in a signature
 

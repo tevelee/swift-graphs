@@ -390,6 +390,27 @@ _ = Pair(0, 1)
         '_ = line.complement().complement()' \
         '_ = ComplementGraphView(base: line)' \
         '_ = line.expanded(initialState: 0) { steps, _ in steps + 1 }.memoized()'
+
+    # A custom strategy and a rotation system need no trait.
+    expected_diagnostic='is unavailable: Enable the "Planarity" trait' check_client '
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+let graph = Network(edges: [(0, 1), (1, 2), (2, 0)])
+let rotation = PlanarEmbedding(rotationSystem: [0: [1], 1: [0]])
+' '
+func check(_ algorithm: some PlanarPropertyAlgorithm<Network>) { _ = graph.isPlanar(using: algorithm) }
+func embed(_ algorithm: some PlanarEmbeddingAlgorithm<Network>) { _ = graph.planarEmbedding(using: algorithm).embedding }
+func draw(_ algorithm: some PlanarDrawingAlgorithm<Network>) { _ = graph.planarDrawing(using: algorithm) }
+_ = rotation.faces()
+' \
+        '_ = graph.isPlanar()' \
+        '_ = graph.isPlanar(using: .leftRight())' \
+        '_ = graph.isPlanar(using: .eulerFormula())' \
+        '_ = graph.satisfiesPlanarEdgeBound()' \
+        '_ = graph.planarEmbedding(using: .leftRight())' \
+        '_ = graph.planarDrawing()' \
+        '_ = graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))' \
+        '_ = rotation.straightLineDrawing()'
 fi
 
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then

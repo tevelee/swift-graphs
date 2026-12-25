@@ -17,7 +17,7 @@ swift build
 
 **Run the full test suite** (required before submitting a PR):
 ```bash
-# Default traits only (Pathfinding + Connectivity + DerivedGraphs) — what most users get
+# Default traits only (Pathfinding + Connectivity + Planarity + DerivedGraphs) — what most users get
 swift test -Xswiftc -warnings-as-errors
 
 # All traits and property tests (Swift 6.2+)

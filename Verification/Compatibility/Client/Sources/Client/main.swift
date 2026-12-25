@@ -206,6 +206,7 @@ strategyEvents()
 openEvents()
 neighborDirection()
 derivedGraphs()
+planarGraphs()
 
 #if FULL
     func tourFactories() {

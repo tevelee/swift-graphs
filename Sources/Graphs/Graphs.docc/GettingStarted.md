@@ -36,7 +36,7 @@ The result is `2`. A station name is a vertex. Each pair is a directed edge from
 
 Both route examples work with the released package. To try local changes, put your Trip folder next to the repository folder named `swift-graphs`. Replace the package dependency with `.package(path: "../swift-graphs")`. Keep the target dependency on `Graphs`.
 
-With Swift 6.2 or newer, traversal and unweighted routes are always available. Default traits add `Pathfinding`, `Connectivity` and `DerivedGraphs`. To add a grid, set the manifest's tools version to 6.2 and use `.package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])`. Earlier Swift toolchains include all features. See <doc:Architecture> for the full trait list.
+With Swift 6.2 or newer, traversal and unweighted routes are always available. Default traits add `Pathfinding`, `Connectivity`, `Planarity` and `DerivedGraphs`. To add a grid, set the manifest's tools version to 6.2 and use `.package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])`. Earlier Swift toolchains include all features. See <doc:Architecture> for the full trait list.
 
 ## Choose a route
 

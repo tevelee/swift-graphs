@@ -102,7 +102,7 @@ that adapt a cost defined on their base graph. See
 
 ## Modular Builds with SPM Traits
 
-Traversal, unweighted routes, planarity and the standard list, matrix, inline, keyed and lazy representations are part of the core. Trait names are case-sensitive. To try the examples in this checkout, run `swift run QuickStart`, `swift run --traits GraphFamilies UtilityGraph` or `swift run --traits Optimization MatchFriends`.
+Traversal, unweighted routes and the standard list, matrix, inline, keyed and lazy representations are part of the core. Trait names are case-sensitive. To try the examples in this checkout, run `swift run QuickStart`, `swift run --traits GraphFamilies,Planarity UtilityGraph` or `swift run --traits Optimization MatchFriends`.
 
 Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compilation. Traits let you include only the algorithm families and graph types your project needs, reducing compile time and binary size.
 
@@ -112,6 +112,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 |-------|----------|---------|
 | **Pathfinding** | Dijkstra, A\*, Bellman-Ford, SPFA, Floyd-Warshall, Johnson, Yen | Yes |
 | **Connectivity** | Connected Components, SCCs, Articulation Points, Topological Sort | Yes |
+| **Planarity** | Planarity test, planar embedding, straight-line drawing | Yes |
 | **DerivedGraphs** | Cartesian, tensor, strong and lexicographic products, complements, state expansion | Yes |
 | **Routing** | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules | No |
 | **Optimization** | Max Flow, Min Cut, MST, Matching | No |
@@ -138,7 +139,7 @@ dependencies: [
 ]
 ```
 
-A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding, Connectivity and DerivedGraphs. Use `["Full"]` for everything. Routing enables Pathfinding automatically. For example, `traits: [.defaults, "Routing"]` adds planning to the default traits, while `traits: ["Routing"]` includes planning and pathfinding alone.
+A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding, Connectivity, Planarity and DerivedGraphs. Use `["Full"]` for everything. Routing enables Pathfinding automatically. For example, `traits: [.defaults, "Routing"]` adds planning to the default traits, while `traits: ["Routing"]` includes planning and pathfinding alone.
 
 When you call something from a trait that is not enabled, the compiler names the trait:
 

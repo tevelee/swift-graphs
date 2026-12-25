@@ -252,6 +252,22 @@ private func derivedGraphs(graph: Network, matrix: AdjacencyMatrix, from a: Vert
 }
 
 @available(*, unavailable)
+private func planarity(graph: Network, rotation: PlanarEmbedding<Vertex>) {
+    _ = graph.isPlanar()
+    _ = graph.isPlanar(using: .leftRight())
+    _ = graph.isPlanar(using: .eulerFormula())
+    _ = graph.satisfiesPlanarEdgeBound()
+    _ = graph.satisfiesPlanarEdgeBound(assumingSimpleGraph: true)
+    _ = graph.planarEmbedding()
+    _ = graph.planarEmbedding(using: .leftRight())
+    _ = graph.planarDrawing()
+    _ = graph.planarDrawing(using: .straightLine())
+    _ = graph.planarDrawing(using: .chrobakPayne())
+    _ = graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))
+    _ = rotation.straightLineDrawing()
+}
+
+@available(*, unavailable)
 private func generation() {
     _ = Network.randomGraph(vertexCount: 10)
     _ = Network.randomScaleFreeGraph(vertexCount: 10)
