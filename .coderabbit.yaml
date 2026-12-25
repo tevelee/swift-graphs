@@ -4,14 +4,15 @@ reviews:
   high_level_summary: false
   high_level_summary_in_walkthrough: true
   auto_review:
-    # Review once, when the PR opens or leaves draft. The free plan limits reviews per hour.
+    # Review only PRs with this label, and only once. The free plan limits reviews per hour.
     # Comment "@coderabbitai review" to review later pushes.
+    enabled: false
+    labels:
+      - "ai-review"
     auto_incremental_review: false
     # Include stacked PRs, which target another branch than main.
     base_branches:
       - ".*"
-    ignore_usernames:
-      - "dependabot[bot]"
   tools:
     # CI already runs SwiftLint.
     swiftlint:
