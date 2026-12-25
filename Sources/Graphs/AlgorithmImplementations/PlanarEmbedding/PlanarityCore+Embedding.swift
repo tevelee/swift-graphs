@@ -2,6 +2,7 @@
     extension PlanarityCore {
         /// Keep the indexed rotation for drawing. Only translate it into vertex
         /// descriptors or minimize a certificate if the caller needs the public result.
+        @inlinable
         static func rotation<Graph>(
             _ graph: Graph,
             reportingTo report: ((PlanarEmbeddingResult<Graph.VertexDescriptor>) -> Void)?
@@ -13,8 +14,7 @@
             // The first 3V − 5 distinct simple edges already contain an obstruction.
             // Neither the drawing nor its certificate needs the rest of the listing.
             guard !graph.hasRunOut, let indexed = indexed(graph, stopAtDensityViolation: true) else { return nil }
-            let engine = LeftRightPlanarity(n: indexed.vertices.count, adj: indexed.adjacency)
-            guard let rotation = engine.planarEmbedding() else {
+            guard let rotation = embedding(of: indexed.adjacency) else {
                 if let report, !graph.hasRunOut, let certificate = kuratowski(indexed, while: { !graph.hasRunOut }), !graph.hasRunOut {
                     report(.nonPlanar(certificate))
                 }
@@ -31,6 +31,12 @@
                 report(.planar(PlanarEmbedding(rotationSystem: rotationSystem)))
             }
             return graph.hasRunOut ? nil : (indexed.vertices, rotation)
+        }
+
+        /// The engine works on integers alone, so clients have nothing to specialize in it.
+        @usableFromInline
+        static func embedding(of adjacency: [[Int]]) -> [[Int]]? {
+            LeftRightPlanarity(n: adjacency.count, adj: adjacency).planarEmbedding()
         }
 
         /// Whether the subgraph on `n` vertices induced by `edges` is planar.
@@ -85,6 +91,7 @@
         /// known to be non-planar, by greedy edge minimization: an edge is dropped only if the
         /// graph stays non-planar without it. The result is edge-minimal, hence a Kuratowski
         /// subdivision (Kuratowski's theorem). An interrupted pass yields no certificate.
+        @usableFromInline
         static func kuratowski<Vertex: Hashable>(
             _ indexed: IndexedGraph<Vertex>,
             while shouldContinue: () -> Bool

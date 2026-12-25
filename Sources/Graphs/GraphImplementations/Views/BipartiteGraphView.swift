@@ -2,7 +2,8 @@ import OrderedCollections
 
 // These strategies check the graph as they assign sides. Observing that
 // same run does not require opening the vertex list or rows again.
-private protocol ValidatesBipartition {}
+@usableFromInline
+protocol ValidatesBipartition {}
 extension BFSBipartiteProperty: ValidatesBipartition {}
 extension DFSBipartiteProperty: ValidatesBipartition {}
 extension ObservedAlgorithm: ValidatesBipartition where Base: ValidatesBipartition {}
@@ -24,6 +25,7 @@ where Base.VertexDescriptor: Hashable {
     @usableFromInline let right: OrderedSet<VertexDescriptor>
 
     /// Validates all weak components in O(V + E) time. Returns nil for a loop or an odd cycle.
+    @inlinable
     public init?(_ base: Base) {
         self.init(base, using: .bfs())
     }
@@ -33,6 +35,7 @@ where Base.VertexDescriptor: Hashable {
     /// validation reads the vertices and outgoing rows after coloring.
     /// Returns nil for an incomplete, duplicate, conflicting or interrupted assignment.
     /// - Complexity: Custom strategies require an additional expected O(V + E) time and O(V) space.
+    @inlinable
     public init?(_ base: Base, using algorithm: some BipartitionAlgorithm<Base>) {
         guard let partitions = base.bipartition(using: algorithm) else { return nil }
         if !(algorithm is any ValidatesBipartition) {
@@ -156,6 +159,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// starts on the left, including isolated vertices. On a ``BipartiteGraph``, use its
     /// declared partitions directly to retain the chosen sides.
     /// Infers both sides with a chosen coloring strategy.
+    @inlinable
     public func bipartiteView(using algorithm: some BipartitionAlgorithm<Self>) -> BipartiteGraphView<Self>? {
         BipartiteGraphView(self, using: algorithm)
     }
@@ -167,6 +171,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     /// Infers both sides by breadth-first search.
+    @inlinable
     public func bipartiteView() -> BipartiteGraphView<Self>? { BipartiteGraphView(self) }
 }
 

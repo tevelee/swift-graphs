@@ -69,6 +69,7 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     /// let either orientation select an undirected edge even without hashable
     /// descriptors. On an asymmetric view, selection also matches the source.
     @_disfavoredOverload
+    @inlinable
     public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> SelectedEdges<Self> {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
@@ -91,14 +92,22 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     /// Retains selected edges and just their endpoints, ordered by first occurrence.
     /// Uses the same identity rules as `retainingEdges(_:)`.
     @_disfavoredOverload
+    @inlinable
     public func induced(byEdges edges: some Sequence<EdgeDescriptor>) -> InducedSubgraph<SelectedEdges<Self>> {
         endpoints(of: edges, retaining: retainingEdges)
     }
 }
 
-private struct SelectionKey<Identity: Hashable, Vertex: Hashable>: Hashable {
-    let identity: Identity
-    let source: Vertex?
+@usableFromInline
+struct SelectionKey<Identity: Hashable, Vertex: Hashable>: Hashable {
+    @usableFromInline let identity: Identity
+    @usableFromInline let source: Vertex?
+
+    @inlinable
+    init(identity: Identity, source: Vertex?) {
+        self.identity = identity
+        self.source = source
+    }
 }
 
 // The symmetry probe and the final predicate see the same raw inputs.

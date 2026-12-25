@@ -118,7 +118,12 @@ CHECK_CORE_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-pat
 
 Mark public generic functions `@inlinable`, so that clients can specialize them for their own types.
 After a build with all traits, `Verification/check-specialization` names new ones that are not.
-[Unspecialized.txt](Verification/Unspecialized.txt) lists those that predate the check.
+[Unspecialized.txt](Verification/Unspecialized.txt) lists those that stay out of line: the text formats and `Codable` conformances, where building and parsing text takes most of the time.
+
+An `@inlinable` function can only use declarations that are public or `@usableFromInline`. Expose as few as you can.
+If a step runs once per call or works on plain integers, move it into a function that is `@usableFromInline` but not `@inlinable`.
+The loops that call the client's graph, costs and closures then specialize, while the rest compiles once in the library.
+See `PlanarityCore.embedding(of:)` and `ShortestPathsWithAllPredecessors.retainInputs(in:cancellation:)`.
 
 The [source compatibility check](Verification/Compatibility/README.md) compares the candidate with the latest published release. CI fails on unreviewed declaration changes and on external client failures. See the guide for running the check and documenting intentional migrations.
 

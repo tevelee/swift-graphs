@@ -88,6 +88,7 @@ extension BipartitionAlgorithm {
 
 extension ObservedAlgorithm: BipartitionAlgorithm where Base: BipartitionAlgorithm {
     /// Forwards the assignments and both observers to the same coloring pass.
+    @inlinable
     public func color(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?,

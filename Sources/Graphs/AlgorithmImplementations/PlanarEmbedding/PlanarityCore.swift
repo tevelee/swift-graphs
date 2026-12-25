@@ -95,6 +95,7 @@
             return IndexedGraph(vertices: vertices, indexOf: indexOf, adjacency: adjacency, edgeCount: seen.count)
         }
 
+        @inlinable
         static func indexed<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
             _ graph: Graph,
             stopAtDensityViolation: Bool = false

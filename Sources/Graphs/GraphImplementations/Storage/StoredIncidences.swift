@@ -9,6 +9,7 @@ extension KeyedGraph: StoredIncidences {}
 
 /// These stores keep no rows and scan every edge for each incidence query.
 /// Both list a vertex's outgoing edges in the order of `edges()`.
+@usableFromInline
 protocol ScannedEdgeStorage: EdgeStorage {}
 extension OrderedEdgeStorage: ScannedEdgeStorage {}
 #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
@@ -16,12 +17,14 @@ extension OrderedEdgeStorage: ScannedEdgeStorage {}
 #endif
 
 /// A pass that needs the outgoing edges of every vertex can group one edge listing instead of scanning it for each row.
+@usableFromInline
 protocol ScannedIncidences: Graph where VertexDescriptor: Hashable {
     /// The outgoing edges of each vertex that has any, in the order of `outgoingEdges(of:)`.
     func groupedOutgoingEdges() -> [VertexDescriptor: [EdgeDescriptor]]
 }
 
 extension ScannedEdgeStorage {
+    @inlinable
     func groupedOutgoingEdges() -> [Vertex: [Edge]] {
         var rows: [Vertex: [Edge]] = [:]
         for edge in edges() {

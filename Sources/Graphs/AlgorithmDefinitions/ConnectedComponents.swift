@@ -76,6 +76,7 @@ public struct ConnectedComponentsResult<Vertex: Hashable> {
     }
 
     /// Creates a new result with the given components.
+    @inlinable
     public init(components: [[Vertex]]) {
         partition = VertexPartition(groups: components)
     }
@@ -86,11 +87,13 @@ public struct ConnectedComponentsResult<Vertex: Hashable> {
     }
 
     /// Returns the component index for the given vertex.
+    @inlinable
     public func componentIndex(for vertex: Vertex) -> Int? {
         partition.groupIndex(for: vertex)
     }
 
     /// Returns the component containing the given vertex.
+    @inlinable
     public func component(containing vertex: Vertex) -> [Vertex]? {
         partition.group(containing: vertex)
     }
@@ -100,18 +103,21 @@ extension ConnectedComponentsResult: Sendable where Vertex: Sendable {}
 
 extension ConnectedComponentsResult {
     /// Returns whether two vertices are in the same connected component.
+    @inlinable
     public func areInSameComponent(_ vertex1: Vertex, _ vertex2: Vertex) -> Bool {
         partition.areInSameGroup(vertex1, vertex2)
     }
 }
 
 extension ConnectedComponentsResult: Equatable where Vertex: Equatable {
+    @inlinable
     public static func == (lhs: ConnectedComponentsResult<Vertex>, rhs: ConnectedComponentsResult<Vertex>) -> Bool {
         lhs.vertexToComponent == rhs.vertexToComponent
     }
 }
 
 extension ConnectedComponentsResult: Hashable where Vertex: Hashable {
+    @inlinable
     public func hash(into hasher: inout Hasher) {
         hasher.combine(vertexToComponent)
     }
