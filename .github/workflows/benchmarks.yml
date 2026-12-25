@@ -39,13 +39,14 @@ jobs:
       run:
         shell: bash
     outputs:
+      base: ${{ steps.merge.outputs.base }}
       report: ${{ steps.summary.outputs.report }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: head
-          fetch-depth: ${{ (github.ref_type == 'tag' || inputs.compare-releases) && '0' || '1' }}
+          # A pull request needs its merge commit and the parent it is compared with.
+          fetch-depth: ${{ (github.ref_type == 'tag' || inputs.compare-releases) && '0' || '2' }}
           persist-credentials: false
       - name: Find published performance baseline
         id: releases
@@ -68,10 +69,21 @@ jobs:
         run: |
           python3 -B head/.github/benchmarks/checkout_release.py head "$HEAD_TAG" candidate
           python3 -B head/.github/benchmarks/checkout_release.py head "$BASE_TAG" base
+      - name: Find the revision that the pull request merges into
+        if: github.event_name == 'pull_request'
+        id: merge
+        working-directory: head
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The checkouts' owner differs from the user inside the job container.
+          git config --global --add safe.directory '*'
+          base=$(bash .github/api-diff/merge-parent)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ steps.merge.outputs.base }}
           path: base
           persist-credentials: false
       - uses: ./head/.github/actions/setup-xcode
@@ -83,8 +95,6 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends libjemalloc-dev python3
-          # The checkouts' owner differs from the user inside the job container.
-          git config --global --add safe.directory '*'
       - name: Install jemalloc
         if: runner.os == 'macOS'
         run: brew install jemalloc
@@ -173,4 +183,4 @@ jobs:
           body: |
             ${{ needs.measure.outputs.report || '⚠️ Benchmark report unavailable.' }}
 
-            [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) · `${{ github.event.pull_request.base.sha }}` → `${{ github.event.pull_request.head.sha }}`
+            [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) · `${{ github.event.pull_request.head.sha }}` merged into `${{ needs.measure.outputs.base || github.event.pull_request.base.sha }}`
