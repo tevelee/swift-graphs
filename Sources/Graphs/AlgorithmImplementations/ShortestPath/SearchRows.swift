@@ -24,7 +24,7 @@ final class SearchRows<G: IncidenceGraph> {
     @usableFromInline let vertices: [G.VertexDescriptor]
     @usableFromInline let prefix: (G, G.VertexDescriptor) -> IncidencePrefix<G.OutgoingEdges.Iterator>
 
-    private(set) var listing: ((G.VertexDescriptor) -> LazyMapSequence<[G.EdgeDescriptor], G.EdgeDescriptor>)?
+    @usableFromInline private(set) var listing: ((G.VertexDescriptor) -> LazyMapSequence<[G.EdgeDescriptor], G.EdgeDescriptor>)?
 
     init(_ vertices: [G.VertexDescriptor], preservingSelection: Bool = false) where G.VertexDescriptor: Hashable {
         self.vertices = vertices
@@ -85,7 +85,7 @@ final class SearchRows<G: IncidenceGraph> {
     }
 
     // Only shared directions need an incoming row for tied predecessors.
-    private(set) var incoming: ((G.VertexDescriptor, [G.EdgeDescriptor]) -> [G.EdgeDescriptor])?
+    @usableFromInline private(set) var incoming: ((G.VertexDescriptor, [G.EdgeDescriptor]) -> [G.EdgeDescriptor])?
 
     private init(outgoing: @escaping (G.VertexDescriptor) -> AnyIterator<G.EdgeDescriptor>) where G.VertexDescriptor: Hashable {
         vertices = []
@@ -154,6 +154,7 @@ extension CancellableGraphView: SavedListing where Base: SavedListing {
 }
 
 extension SearchRows where G.VertexDescriptor: Hashable {
+    @usableFromInline
     static func saving(_ graph: G) -> SearchRows<G> {
         func filtered<F: ListingFilter>(_ filter: F) -> SearchRows<G>? {
             var view = filter.lookupView

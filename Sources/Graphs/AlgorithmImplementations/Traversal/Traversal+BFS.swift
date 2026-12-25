@@ -34,7 +34,7 @@ extension BFSSearch: TraversalAlgorithm {
         return traversal().traverse(from: source, in: graph, observation: observation)
     }
 
-    @usableFromInline
+    @inlinable
     func collect(
         from source: Graph.VertexDescriptor,
         in graph: Graph,

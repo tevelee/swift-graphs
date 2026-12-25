@@ -8,9 +8,10 @@
         /// The route costs at most this factor times the optimum under the strategy's assumptions.
         public let bound: Int
         /// Whether optimality has been proved.
-        public var isOptimal: Bool { bound == 1 }
+        @inlinable public var isOptimal: Bool { bound == 1 }
 
         /// Records a solution with an integer bound of at least one.
+        @inlinable
         public init(path: Path<Vertex, Edge>, cost: Distance, bound: Int) {
             precondition(bound >= 1)
             self.path = path
@@ -38,6 +39,7 @@
     extension IncidenceGraph {
         /// Keep the iterator to continue improving a route. The last solution can
         /// repeat the previous route with a stronger guarantee.
+        @inlinable
         public func pathSolutions<A: AnytimePathAlgorithm>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
@@ -51,6 +53,7 @@
 
     extension ObservedAlgorithm: AnytimePathAlgorithm where Base: AnytimePathAlgorithm {
         /// Forwards strategy observers before sequence observers.
+        @inlinable
         public func pathSolutions(
             from source: Base.Graph.VertexDescriptor,
             to destination: Base.Graph.VertexDescriptor,

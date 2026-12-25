@@ -12,25 +12,35 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Identify the baseline and selected toolchain
+    - name: Install Python
+      shell: bash
+      run: |
+        apt-get update -qq
+        apt-get install -y --no-install-recommends python3
+
+    - name: Identify the baseline and toolchain
       id: baseline
       shell: bash
       env:
         PR_HEAD: ${{ github.event.pull_request.head.sha }}
         TRAIT: ${{ inputs.traits }}
       run: |
+        # The checkout's owner differs from the user inside a job container.
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
         REVISION=$GITHUB_SHA
         if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
           REVISION=$(bash .github/api-diff/merge-parent)
         fi
+        # The runner.temp expression names the host's directory in container jobs.
+        echo "directory=$RUNNER_TEMP" >> "$GITHUB_OUTPUT"
         echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
-        toolchain=$({ xcodebuild -version; xcrun swift --version; xcrun --show-sdk-build-version; } | shasum -a 256 | cut -d' ' -f1)
+        toolchain=$(swift --version 2>&1 | sha256sum | cut -d' ' -f1)
         echo "key=graphs-api-v1-$RUNNER_OS-$RUNNER_ARCH-$toolchain-$TRAIT-$REVISION" >> "$GITHUB_OUTPUT"
 
     - uses: actions/cache@v6
       continue-on-error: true
       with:
-        path: ${{ runner.temp }}/api-baseline
+        path: ${{ steps.baseline.outputs.directory }}/api-baseline
         key: ${{ steps.baseline.outputs.key }}
 
     - name: Extract snapshot and check compatibility
@@ -52,7 +62,7 @@ runs:
       if: github.event_name == 'pull_request'
       with:
         name: api-diff-${{ inputs.traits }}
-        path: ${{ runner.temp }}/${{ inputs.traits }}.json
+        path: ${{ steps.baseline.outputs.directory }}/${{ inputs.traits }}.json
         if-no-files-found: error
         overwrite: true
         retention-days: 7

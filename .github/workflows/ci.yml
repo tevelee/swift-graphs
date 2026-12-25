@@ -103,20 +103,21 @@ jobs:
     name: Test the API comparison
     needs: scope
     if: needs.scope.outputs.reporter == 'true'
-    # A rerun can use the other Xcode pool when Intel runners are unavailable.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-xcode
-        with:
-          xcode-version: "26.4"
+      - name: Install Python
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
       - run: python3 -B -m unittest discover -s .github/api-diff
 
   api-report:
-    needs: [scope, test-macos]
+    needs: [scope, test-linux]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     permissions:
       contents: read
@@ -129,15 +130,17 @@ jobs:
     needs: scope
     if: needs.scope.outputs.build == 'true' || needs.scope.outputs.completions == 'true'
     name: Algorithm completions
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-xcode
-        with:
-          xcode-version: "26.4"
+      - name: Install jq
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends jq
       - name: Check completion target selection
         working-directory: Verification
         shell: bash
@@ -153,79 +156,76 @@ jobs:
           ' "$RUNNER_TEMP/ordinary.json" "$RUNNER_TEMP/isolated.json" "$RUNNER_TEMP/combined.json"
       - run: Verification/check-algorithm-completions
 
+  # The account runs only five macOS jobs at a time across all branches and
+  # workflows. Keep other PR jobs on Linux so that these tests can start.
   test-macos:
     needs: scope
     if: needs.scope.outputs.build == 'true'
     name: Test · macOS · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # A rerun uses Intel when GitHub runs out of Apple Silicon runners. Xcode 27 has no Intel image.
+    runs-on: ${{ github.run_attempt > 1 && matrix.rerun-os || matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Spread jobs across Intel and Apple Silicon. Only macOS 15 ships Xcode 16.
-          # The Linux matrix builds Swift 5.9 and 5.10.
+          # Apple Silicon builds about three times faster than Intel.
+          # Only macOS 15 ships Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
           # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
-          - os: macos-15-intel
+          - os: macos-15
+            rerun-os: macos-15-intel
             xcode: "16.2"
             swift: "6.0"
           # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain
-          - os: macos-15-intel
+          - os: macos-15
+            rerun-os: macos-15-intel
             xcode: "16.4"
             swift: "6.1"
           # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
-          - os: macos-26-intel
+          - os: macos-26
+            rerun-os: macos-26-intel
             xcode: "26.0"
             swift: "6.2"
-          # Xcode 26.4 / Swift 6.3 default traits
+          # Xcode 26.4 / Swift 6.3 — validates Package@swift-6.2.swift on 6.3 toolchain
           - os: macos-26
+            rerun-os: macos-26-intel
             xcode: "26.4"
             swift: "6.3"
+          # Xcode 27.2 / Swift 6.4 default traits
+          - os: xcode-27
+            xcode: "27.2"
+            swift: "6.4"
             traits: "default"
-          # Xcode 26.4 / Swift 6.3 all traits
-          - os: macos-26
-            xcode: "26.4"
-            swift: "6.3"
+          # Xcode 27.2 / Swift 6.4 all traits
+          - os: xcode-27
+            xcode: "27.2"
+            swift: "6.4"
             traits: "full"
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - uses: ./.github/actions/swift-build-env
+      - uses: ./.github/actions/setup-xcode
         with:
           xcode-version: ${{ matrix.xcode }}
-          # Avoid restoring cached snippet debug bundles from the previous build configuration.
-          configuration: ${{ matrix.swift == '6.3' && format('tests-{0}', matrix.traits) || matrix.traits || 'default' }}
       - name: Test
-        id: test
         env:
           GRAPHS_PROPERTY_TESTS: "1"
-        # Skip the IDE index and debugger symbols for Swift 6.3 on macOS.
+        # Skip the IDE index and debugger symbols for Swift 6.4 on macOS.
         # Keep Debug assertions and all snippets. Linux needs its index for test discovery.
         run: >-
           swift test -Xswiftc -warnings-as-errors
-          ${{ matrix.swift == '6.3' && '--disable-index-store -Xswiftc -gnone' || '' }}
+          ${{ matrix.traits && '--disable-index-store -Xswiftc -gnone' || '' }}
           ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
           --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
       - name: Check unsupported public calls
-        if: matrix.swift == '6.3'
+        if: matrix.traits
         env:
           CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
-        run: Verification/check-public-api -I .build/debug/Modules
+        run: Verification/check-public-api -I "$(Verification/modules-path)"
       - name: Check observed strategy substitution
-        if: matrix.swift == '6.3'
+        if: matrix.traits
         run: Verification/check-strategy-families
-      - name: Public API snapshot
-        if: >-
-          !cancelled() && matrix.swift == '6.3' &&
-          (needs.scope.outputs.api == 'true' ||
-           (github.ref == 'refs/heads/main' && steps.test.outcome == 'success'))
-        continue-on-error: true
-        uses: ./.github/api-diff
-        with:
-          traits: ${{ matrix.traits }}
-          test-outcome: ${{ steps.test.outcome }}
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
@@ -242,7 +242,7 @@ jobs:
     if: needs.scope.outputs.build == 'true'
     name: Test · Linux · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     container:
       image: swift:${{ matrix.swift }}
     strategy:
@@ -261,30 +261,50 @@ jobs:
           - swift: "6.1"
           # Swift 6.2 — validates Package@swift-6.2.swift on Linux
           - swift: "6.2"
-          # Swift 6.3 — newest toolchain on Linux
+          # Swift 6.3 — validates Package@swift-6.2.swift on Linux 6.3 toolchain
           - swift: "6.3"
+          # Swift 6.4 default traits — newest toolchain on Linux
+          - swift: "6.4"
             traits: "default"
-          # Swift 6.3 all traits — full feature coverage on Linux
-          - swift: "6.3"
+          # Swift 6.4 all traits — full feature coverage on Linux
+          - swift: "6.4"
             traits: "full"
             trait_flags: --enable-all-traits
-          - swift: "6.3"
+          - swift: "6.4"
             traits: "core"
             trait_flags: --disable-default-traits
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/spm-cache
         with:
-          toolchain: swift-${{ matrix.swift }}
-          configuration: ${{ matrix.traits || 'default' }}
+          fetch-depth: 2
+          persist-credentials: false
       - name: Build
         if: matrix.build_only
         run: swift build -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
       - name: Test
+        id: test
         if: ${{ !matrix.build_only }}
         env:
           GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
+      - name: Check unsupported public calls
+        if: matrix.traits == 'default' || matrix.traits == 'full'
+        env:
+          CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
+        run: Verification/check-public-api -I "$(Verification/modules-path)"
+      - name: Check observed strategy substitution
+        if: matrix.traits
+        run: Verification/check-strategy-families
+      - name: Public API snapshot
+        if: >-
+          !cancelled() && (matrix.traits == 'default' || matrix.traits == 'full') &&
+          (needs.scope.outputs.api == 'true' ||
+           (github.ref == 'refs/heads/main' && steps.test.outcome == 'success'))
+        continue-on-error: true
+        uses: ./.github/api-diff
+        with:
+          traits: ${{ matrix.traits }}
+          test-outcome: ${{ steps.test.outcome }}
       - name: Test compiler failure handling
         if: matrix.traits == 'core'
         run: Verification/test-public-api
@@ -292,26 +312,22 @@ jobs:
         if: matrix.traits == 'core'
         env:
           CHECK_CORE_TRAITS: "1"
-        run: Verification/check-public-api -I .build/debug/Modules
-      - name: Check core strategy substitution
-        if: matrix.traits == 'core'
-        run: Verification/check-strategy-families
+        run: Verification/check-public-api -I "$(Verification/modules-path)"
       - name: Check grid routes without Pathfinding
         if: matrix.traits == 'core'
         run: |
           swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
-          CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+          CHECK_GRID_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-path)"
 
   lint:
     needs: scope
     if: needs.scope.outputs.build == 'true'
     name: Lint
-    # Homebrew provides prebuilt Swift lint tools on Apple Silicon.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/brew-bundle
+      - uses: ./.github/actions/lint-tools
       - name: actionlint
         run: actionlint
       - name: swift-format

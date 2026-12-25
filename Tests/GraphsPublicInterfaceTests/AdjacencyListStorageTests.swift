@@ -35,6 +35,55 @@ struct AdjacencyListStorageTests {
         #expect(saved.destination(of: edge) == b)
     }
 
+    @Test func descriptorsKeepTheirEndpointsAsOthersComeAndGo() {
+        var stops = OrderedVertexStorage()
+        var roads = OrderedEdgeStorage<Int>()
+        var kept: [OrderedVertexStorage.Vertex] = []
+        var expected: [(edge: OrderedEdgeStorage<Int>.Edge, source: Int, destination: Int)] = []
+        var removed: (vertices: [OrderedVertexStorage.Vertex], edges: [OrderedEdgeStorage<Int>.Edge]) = ([], [])
+
+        func check() {
+            #expect(kept.allSatisfy(stops.contains) && !removed.vertices.contains(where: stops.contains))
+            #expect(expected.allSatisfy { roads.endpoints(of: $0.edge).map { [$0.source, $0.destination] } == [$0.source, $0.destination] })
+            #expect(removed.edges.allSatisfy { roads.endpoints(of: $0) == nil })
+        }
+
+        // Remove nothing, then the last, first and middle entries, then everything.
+        for position in [nil, 7, 0, 3] as [Int?] {
+            for index in 0 ..< 8 {
+                kept.append(stops.addVertex())
+                expected.append((roads.addEdge(from: index, to: index * 2), index, index * 2))
+                check()
+            }
+            guard let position else { continue }
+            removed.vertices.append(kept.remove(at: position == 7 ? kept.count - 1 : position))
+            stops.remove(vertex: removed.vertices.last!)
+            removed.edges.append(expected.remove(at: position == 7 ? expected.count - 1 : position).edge)
+            roads.remove(edge: removed.edges.last!)
+            check()
+        }
+        for vertex in kept { stops.remove(vertex: vertex) }
+        for entry in expected { roads.remove(edge: entry.edge) }
+        removed.vertices += kept
+        removed.edges += expected.map(\.edge)
+        kept = []
+        expected = []
+        check()
+    }
+
+    @Test func descriptorsFromALongerListAreUnknown() {
+        var short = AdjacencyList()
+        let a = short.addVertex()
+        let edge = short.addEdge(from: a, to: a)!
+        var long = short
+        let b = long.addVertex()
+        let later = long.addEdge(from: a, to: b)!
+        #expect(short.source(of: edge) == a)
+        #expect(short.source(of: later) == nil)
+        #expect(short.addEdge(from: a, to: b) == nil)
+        #expect(long.destination(of: later) == b)
+    }
+
     @Test func factoriesInferBothDefaultAndCustomVertexTypes() {
         let ordered: AdjacencyList = .with(vertices: .ordered(), edges: .ordered().indexed())
         #expect(ordered.edgeCount == 0)

@@ -243,6 +243,7 @@ extension EdgeSemanticsTests {
         #expect(Array(graph.weakNeighbors(of: a)) == [b, a, c])
         #expect(Array(graph.memoized().weakNeighbors(of: a)) == [b, a, c])
         #expect(Array(graph.successors(of: a)) == [b, b, a])
+        #expect(Array(graph.adjacentVertices(of: a)) == [b, b, a])
         #expect(Array(graph.predecessors(of: a)) == [c, b, a])
         #expect(graph.outDegree(of: a) + graph.inDegree(of: a) == 6)
     }
@@ -255,5 +256,40 @@ extension EdgeSemanticsTests {
         #expect(neighbors[3]?.isEmpty == true)
         #expect(Array(graph.adjacentVertices(of: 0)) == [1, 1, 0])
         #expect(graph.memoized().weakNeighborIndex() == neighbors)
+    }
+}
+
+extension EdgeSemanticsTests {
+    /// Reads one road from A to B through any representation.
+    private func expectOneWay<G: AdjacencyGraph & IncidenceGraph>(_ graph: G, from a: G.VertexDescriptor, to b: G.VertexDescriptor)
+    where G.VertexDescriptor: Hashable {
+        #expect(Array(graph.adjacentVertices(of: a)) == [b], "\(G.self)")
+        #expect(Array(graph.adjacentVertices(of: b)).isEmpty, "\(G.self)")
+        #expect(Array(graph.memoized().adjacentVertices(of: b)).isEmpty, "\(G.self)")
+    }
+
+    private func expectOneWay<G: AdjacencyGraph & IncidenceGraph & MutableGraph>(_ empty: G) where G.VertexDescriptor: Hashable {
+        var graph = empty
+        let (a, b) = (graph.addVertex(), graph.addVertex())
+        _ = graph.addEdge(from: a, to: b)
+        expectOneWay(graph, from: a, to: b)
+    }
+
+    @Test func everyRepresentationFollowsTheDirectionOfARoad() {
+        expectOneWay(AdjacencyList())
+        expectOneWay(AdjacencyMatrix())
+        #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+            expectOneWay(AdjacencyListWithEdges(edgeStorage: CSREdgeStorage()))
+            expectOneWay(AdjacencyListWithEdges(edgeStorage: COOEdgeStorage()))
+        #endif
+        expectOneWay(InlineGraph(edges: [("A", "B")]), from: "A", to: "B")
+        expectOneWay(WeightedGraph<String, UInt> { ("A", "B", 1) }, from: "A", to: "B")
+        #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
+            expectOneWay(PathGraph(n: 2), from: 0, to: 1)
+        #endif
+
+        let bothWays = WeightedGraph<String, UInt> { ("A", "B", 1) }.undirected().memoized()
+        #expect(bothWays.adjacentVertices(of: "A") == ["B"])
+        #expect(bothWays.adjacentVertices(of: "B") == ["A"])
     }
 }

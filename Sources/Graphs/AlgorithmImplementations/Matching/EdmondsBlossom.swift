@@ -3,6 +3,7 @@
 
     extension GeneralMatchingAlgorithm {
         /// Selects Edmonds' blossom algorithm for maximum-cardinality matching in a general graph.
+        @inlinable
         public static func blossom<Graph>() -> Self where Self == EdmondsBlossom<Graph> { .init() }
     }
 
@@ -12,6 +13,9 @@
     /// - Complexity: O(V³ + E) time and O(V + E) space with expected constant-time hashing.
     public struct EdmondsBlossom<Graph: VertexListGraph & IncidenceGraph>: GeneralMatchingAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Events emitted during alternating-tree searches.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// An even-depth vertex was removed from the queue.
             case vertexExamined(Graph.VertexDescriptor)
@@ -22,9 +26,11 @@
         }
 
         /// Creates a maximum-cardinality matching strategy.
+        @inlinable
         public init() {}
 
         /// Searches the underlying undirected graph while preserving original edge descriptors.
+        @inlinable
         public func maximumMatching(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -58,7 +64,7 @@
                             let base = forest.contract(u, v)
                             observation?.receive(.blossomContracted(vertices[base]))
                         } else if forest.parent[v] == -1 {
-                            forest.parent[v] = u
+                            forest.reach(v, from: u)
                             let next = forest.partner[v]
                             if next == -1 {
                                 forest.augment(endingAt: v)
@@ -90,30 +96,69 @@
     }
 
     /// Dense indices keep all alternating-tree walks iterative. A missing parent or partner is -1.
-    private struct AlternatingForest {
-        var partner: [Int]
-        var parent: [Int] = []
-        var base: [Int] = []
-        var outer: [Bool] = []
+    ///
+    /// A search only resets the vertices that the previous one reached, and a contraction only visits
+    /// the vertices of the cycle. The work follows the size of the tree instead of the whole graph.
+    @usableFromInline
+    struct AlternatingForest {
+        @usableFromInline private(set) var partner: [Int]
+        @usableFromInline private(set) var parent: [Int]
+        @usableFromInline private(set) var base: [Int]
+        @usableFromInline private(set) var outer: [Bool]
         private var queue: [Int] = []
         private var head = 0
+        private var reached: [Int] = []
 
-        init(count: Int) { partner = Array(repeating: -1, count: count) }
+        // Vertices with the same base form a list that starts at the base.
+        private var nextMember: [Int]
+        private var lastMember: [Int]
 
+        // A vertex is marked if it holds the latest stamp, so a new stamp clears every mark.
+        private var marks: [Int]
+        private var stamp = 0
+
+        @usableFromInline
+        init(count: Int) {
+            partner = Array(repeating: -1, count: count)
+            parent = partner
+            base = Array(0 ..< count)
+            outer = Array(repeating: false, count: count)
+            nextMember = partner
+            lastMember = base
+            marks = Array(repeating: 0, count: count)
+        }
+
+        @usableFromInline
         mutating func start(at root: Int) {
-            parent = Array(repeating: -1, count: partner.count)
-            base = Array(partner.indices)
-            outer = Array(repeating: false, count: partner.count)
+            for vertex in reached {
+                parent[vertex] = -1
+                base[vertex] = vertex
+                outer[vertex] = false
+                nextMember[vertex] = -1
+                lastMember[vertex] = vertex
+            }
+            reached.removeAll(keepingCapacity: true)
             queue.removeAll(keepingCapacity: true)
             head = 0
+            reached.append(root)
             enqueue(root)
         }
 
+        /// Adds a vertex below `parent`. Its partner, if it has one, joins the tree with it.
+        @usableFromInline
+        mutating func reach(_ vertex: Int, from parent: Int) {
+            self.parent[vertex] = parent
+            reached.append(vertex)
+            if partner[vertex] != -1 { reached.append(partner[vertex]) }
+        }
+
+        @usableFromInline
         mutating func enqueue(_ vertex: Int) {
             outer[vertex] = true
             queue.append(vertex)
         }
 
+        @usableFromInline
         mutating func dequeue() -> Int? {
             guard head < queue.count else { return nil }
             defer { head += 1 }
@@ -122,46 +167,67 @@
 
         // Two even paths to the same root and the new edge close an odd cycle.
         // Mark the path from one endpoint, then walk the other to their first shared base.
-        private func commonBase(_ u: Int, _ v: Int) -> Int {
-            var ancestors = Array(repeating: false, count: partner.count)
+        private mutating func commonBase(_ u: Int, _ v: Int) -> Int {
+            stamp += 1
             var current = base[u]
             while true {
-                ancestors[current] = true
+                marks[current] = stamp
                 guard partner[current] != -1 else { break }
                 current = base[parent[partner[current]]]
             }
             current = base[v]
-            while !ancestors[current] { current = base[parent[partner[current]]] }
+            while marks[current] != stamp { current = base[parent[partner[current]]] }
             return current
         }
 
+        @usableFromInline
         mutating func contract(_ u: Int, _ v: Int) -> Int {
             let root = commonBase(u, v)
-            var inside = Array(repeating: false, count: partner.count)
-            redirect(from: u, across: v, to: root, inside: &inside)
-            redirect(from: v, across: u, to: root, inside: &inside)
-            for i in base.indices where inside[base[i]] {
-                base[i] = root
-                if !outer[i] { enqueue(i) }
+            stamp += 1
+            marks[root] = stamp
+            var absorbed: [Int] = []
+            redirect(from: u, across: v, to: root, absorbing: &absorbed)
+            redirect(from: v, across: u, to: root, absorbing: &absorbed)
+
+            var turnedOuter: [Int] = []
+            for old in absorbed {
+                nextMember[lastMember[root]] = old
+                lastMember[root] = lastMember[old]
+                var member = old
+                while member != -1 {
+                    base[member] = root
+                    if !outer[member] { turnedOuter.append(member) }
+                    member = nextMember[member]
+                }
             }
+            // Vertices join the queue in graph order, whichever way the cycle was walked.
+            turnedOuter.sort()
+            for vertex in turnedOuter { enqueue(vertex) }
             return root
         }
 
         // Redirect the alternating paths so a later augmentation can enter at any
         // vertex of this blossom and unwind through the original edges.
-        private mutating func redirect(from start: Int, across other: Int, to root: Int, inside: inout [Bool]) {
+        private mutating func redirect(from start: Int, across other: Int, to root: Int, absorbing absorbed: inout [Int]) {
             var vertex = start
             var previous = other
             while base[vertex] != root {
                 let mate = partner[vertex]
-                inside[base[vertex]] = true
-                inside[base[mate]] = true
+                absorb(base[vertex], into: &absorbed)
+                absorb(base[mate], into: &absorbed)
                 parent[vertex] = previous
                 previous = mate
                 vertex = parent[mate]
             }
         }
 
+        private mutating func absorb(_ base: Int, into absorbed: inout [Int]) {
+            guard marks[base] != stamp else { return }
+            marks[base] = stamp
+            absorbed.append(base)
+        }
+
+        @usableFromInline
         mutating func augment(endingAt end: Int) {
             var vertex = end
             while vertex != -1 {

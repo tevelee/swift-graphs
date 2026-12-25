@@ -5,6 +5,9 @@ public struct EulerFormulaPlanarPropertyAlgorithm<Graph: IncidenceGraph & Vertex
     public typealias Edge = Graph.EdgeDescriptor
 
     /// An event emitted by the Euler-formula planarity checks.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         /// The graph exceeded the planar edge bound.
         case eulerBoundViolated(vertices: Int, edges: Int, maximumEdges: Int)

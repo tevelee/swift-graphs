@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 import api_diff
+import snapshots
 
 
 CONFIGURATIONS = {**api_diff.TRAITS, "core": ("Core", ["--disable-default-traits"])}
@@ -75,6 +76,21 @@ def check(trait, edits, warnings, reviews, clients):
     return problems
 
 
+def compare(published, baselines, key):
+    """Compare with saved snapshots of the release. Rebuild those that another key produced."""
+    results = {}
+    for trait, (name, flags) in CONFIGURATIONS.items():
+        base = baselines / trait
+        if not snapshots.valid(base, key):
+            baselines.mkdir(parents=True, exist_ok=True)
+            snapshots.save(published, base, key, flags)
+        with tempfile.TemporaryDirectory() as work:
+            candidate = Path(work) / "candidate"
+            api_diff.snapshot(Path.cwd(), candidate, flags)
+            results[name] = api_diff.compare_snapshots(base, candidate)
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
@@ -82,6 +98,8 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--client-results", type=Path,
                         help="Reuse the Swift 6.3 client logs from this workflow run instead of rebuilding")
+    parser.add_argument("--baselines", nargs=2, metavar=("DIRECTORY", "KEY"),
+                        help="Save the release's snapshots and reuse those with the same key")
     args = parser.parse_args()
     reviews = reviews_for(COMPATIBILITY, args.tag)
     if args.published.samefile(Path.cwd()):
@@ -91,7 +109,11 @@ def main():
         if args.client_results is None:
             run_clients(args.published.resolve(), directory)
         completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
-    results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS)
+    if args.baselines:
+        directory, key = args.baselines
+        results = compare(args.published.resolve(), Path(directory), key)
+    else:
+        results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS)
     report = {}
     for trait, (name, _) in CONFIGURATIONS.items():
         edits, warnings, _ = results[name]

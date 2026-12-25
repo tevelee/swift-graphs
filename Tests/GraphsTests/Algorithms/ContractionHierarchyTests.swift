@@ -192,6 +192,28 @@
         }
         // MARK: - Witness Search
 
+        private func witnessCosts(
+            from source: G.VertexDescriptor,
+            to targets: [G.VertexDescriptor],
+            excluding excluded: G.VertexDescriptor,
+            maxCost: Double,
+            hopLimit: Int,
+            in graph: G,
+            contracting contracted: [G.VertexDescriptor] = []
+        ) -> [G.VertexDescriptor: Double] {
+            typealias Hierarchy = ContractionHierarchy<G, Nonnegative<Double>>
+            var preparation = Hierarchy.Preparation(input: .init(graph: graph, weight: .nonnegative(.property(\.weight))))
+            for vertex in contracted { preparation.contract(vertex) }
+            let costs = preparation.witnessSearch(
+                from: preparation.index(of: source),
+                to: targets.map { preparation.index(of: $0) },
+                excluding: preparation.index(of: excluded),
+                maxCost: maxCost,
+                hopLimit: hopLimit
+            )
+            return Dictionary(uniqueKeysWithValues: zip(targets, costs).compactMap { target, cost in cost.map { (target, $0) } })
+        }
+
         @Test func witnessSearchFindsDirectPathWitness() {
             // Graph: A→B (1), B→C (1), A→C (3)
             // Witness search from A to C excluding B, maxCost=2
@@ -208,14 +230,13 @@
             g.addEdge(from: a, to: c) { $0.weight = 3.0 }
             g.addEdge(from: c, to: a) { $0.weight = 3.0 }
 
-            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
+            let result = witnessCosts(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 2.0,
                 hopLimit: 5,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                additionalEdges: [:]
+                in: g
             )
             #expect(result[c] == nil)  // no witness within cost 2
         }
@@ -230,14 +251,13 @@
             g.addEdge(from: a, to: c) { $0.weight = 3.0 }
 
             // With maxCost=3.0: direct A→C (cost 3) is a witness
-            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
+            let result = witnessCosts(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 3.0,
                 hopLimit: 5,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                additionalEdges: [:]
+                in: g
             )
             #expect(result[c] == 3.0)
         }
@@ -249,14 +269,13 @@
                 graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
             }
             // The free route to 2 uses both hops. Only the direct edge can continue to 3.
-            let costs = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
+            let costs = witnessCosts(
                 from: v[0],
                 to: [v[2], v[3]],
                 excluding: v[4],
                 maxCost: 3,
                 hopLimit: 2,
-                in: .init(graph: graph, weight: .nonnegative(.property(\.weight))),
-                additionalEdges: [:]
+                in: graph
             )
             #expect(costs[v[2]] == 0)
             #expect(costs[v[3]] == 3)
@@ -274,40 +293,27 @@
             g.addEdge(from: c, to: d) { $0.weight = 1.0 }
 
             // With hop limit 1, cannot reach C from A in one hop (B is excluded, no direct A→C edge)
-            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
+            let result = witnessCosts(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 100.0,
                 hopLimit: 1,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                additionalEdges: [:]
+                in: g
             )
             #expect(result[c] == nil)
         }
 
-        @Test func witnessSearchUsesAdditionalShortcuts() {
-            // A→B (1), B→C (1). No direct A→C edge.
-            // Add shortcut A→C (2) as an additional edge.
-            // Witness from A to C excluding B with maxCost=2: shortcut A→C (cost 2) is a witness.
+        @Test func witnessSearchUsesShortcutsAndSkipsContractedVertices() {
+            // A→B→C costs 2 and A→D→C costs 4. Contracting B leaves the shortcut A→C (2).
             var g = G()
-            let a = g.addVertex()
-            let b = g.addVertex()
-            let c = g.addVertex()
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            g.addEdge(from: b, to: c) { $0.weight = 1.0 }
-
-            let fakeShortcut = ContractionHierarchy<G, Nonnegative<Double>>.Shortcut(target: c, weight: 2.0, via: b)
-            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
-                from: a,
-                to: [c],
-                excluding: b,
-                maxCost: 2.0,
-                hopLimit: 5,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                additionalEdges: [a: [fakeShortcut]]
-            )
-            #expect(result[c] == 2.0)
+            let v = (0 ..< 4).map { _ in g.addVertex() }
+            for (a, b, cost) in [(0, 1, 1.0), (1, 2, 1), (0, 3, 2), (3, 2, 2)] {
+                g.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            #expect(witnessCosts(from: v[0], to: [v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g).isEmpty)
+            let costs = witnessCosts(from: v[0], to: [v[1], v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g, contracting: [v[1]])
+            #expect(costs == [v[2]: 2.0])
         }
 
         // MARK: - Preprocessing Helpers

@@ -1,0 +1,110 @@
+#if !GRAPHS_USES_TRAITS || (GRAPHS_OPTIMIZATION && GRAPHS_BIPARTITE_GRAPH)
+    @testable import Graphs
+    import Testing
+
+    struct BipartiteListMatchingTests {
+        private struct SplitMix64: RandomNumberGenerator {
+            var state: UInt64
+
+            mutating func next() -> UInt64 {
+                state &+= 0x9E37_79B9_7F4A_7C15
+                var z = state
+                z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+                z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+                return z ^ (z >> 31)
+            }
+        }
+
+        private final class Counter { var comparisons = 0 }
+
+        private struct CountedVertex: Hashable {
+            let id: Int
+            let counter: Counter
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.counter.comparisons += 1
+                return lhs.id == rhs.id
+            }
+
+            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        }
+
+        private struct CountedVertices: VertexStorage {
+            var listed: [CountedVertex] = []
+            var members: Set<CountedVertex> = []
+            let counter: Counter
+            var vertexCount: Int { listed.count }
+
+            func vertices() -> [CountedVertex] { listed }
+            func contains(_ vertex: CountedVertex) -> Bool { members.contains(vertex) }
+
+            mutating func addVertex() -> CountedVertex {
+                let vertex = CountedVertex(id: listed.count, counter: counter)
+                listed.append(vertex)
+                members.insert(vertex)
+                return vertex
+            }
+
+            mutating func remove(vertex: CountedVertex) {
+                listed.removeAll { $0 == vertex }
+                members.remove(vertex)
+            }
+        }
+
+        // Scanning the edge list for each of the 2n rows compares 2n * n sources.
+        @Test func aListWithoutRowsIsReadOnce() {
+            typealias Market = StorageBackedBipartiteAdjacencyList<
+                CountedVertices,
+                OrderedEdgeStorage<CountedVertex>,
+                DictionaryPropertyMap<CountedVertex, VertexPropertyValues>,
+                DictionaryPropertyMap<OrderedEdgeStorage<CountedVertex>.Edge, EdgePropertyValues>
+            >
+            let size = 400
+            let counter = Counter()
+            var market = Market(
+                vertexStorage: CountedVertices(counter: counter),
+                edgeStorage: .ordered(),
+                vertexPropertyStorage: .init(defaultValue: .init()),
+                edgePropertyStorage: .init(defaultValue: .init())
+            )
+            let workers = (0 ..< size).map { _ in market.addVertex(to: .left) }
+            let jobs = (0 ..< size).map { _ in market.addVertex(to: .right) }
+            for (worker, job) in zip(workers, jobs) { market.addEdge(from: worker, to: job) }
+
+            func check(_ algorithm: some MatchingAlgorithm<Market>) {
+                counter.comparisons = 0
+                #expect(market.maximumMatching(using: algorithm).matchingSize == size)
+                #expect(counter.comparisons < 100 * size)
+            }
+            check(.hopcroftKarp())
+            check(.hungarian(minimizing: .uniform(1)))
+        }
+
+        /// Edges point both ways and can be parallel. Removals leave gaps, which some stores fill again.
+        private func groupedRowsMatch<Store: ScannedEdgeStorage>(_ store: Store, seed: UInt64) -> Bool
+        where Store.Vertex == OrderedVertexStorage.Vertex {
+            var random = SplitMix64(state: seed)
+            var list = BipartiteAdjacencyList.with(edges: store)
+            let vertices = (0 ..< 24).map { list.addVertex(to: $0.isMultiple(of: 2) ? .left : .right) }
+            var edges: [Store.Edge] = []
+            for _ in 0 ..< 60 {
+                let source = Int.random(in: 0 ..< 24, using: &random)
+                let destination = Int.random(in: 0 ..< 24, using: &random)
+                if let edge = list.addEdge(from: vertices[source], to: vertices[destination]) { edges.append(edge) }
+                if Int.random(in: 0 ..< 5, using: &random) == 0, !edges.isEmpty {
+                    list.remove(edge: edges.remove(at: Int.random(in: edges.indices, using: &random)))
+                }
+            }
+            let rows = list.groupedOutgoingEdges()
+            return vertices.allSatisfy { rows[$0, default: []] == Array(list.outgoingEdges(of: $0)) }
+        }
+
+        @Test(arguments: 0 ..< 20 as Range<UInt64>)
+        func groupedRowsKeepTheOrderOfEachRow(seed: UInt64) {
+            #expect(groupedRowsMatch(.ordered(), seed: seed))
+            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+                #expect(groupedRowsMatch(.coo(), seed: seed))
+            #endif
+        }
+    }
+#endif

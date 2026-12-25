@@ -323,7 +323,15 @@
         }
     }
 
-    extension GraphMLFormat {
+    extension ParsedTopology {
+        @usableFromInline
+        init(graphML data: Data) throws {
+            let document = try GraphMLParserDelegate.parse(data)
+            try self.init(vertices: document.nodes, edges: document.edges, vertexID: { $0.id }, endpoints: { ($0.source, $0.target) })
+        }
+    }
+
+    extension GraphMLParserDelegate {
         fileprivate static func parse(
             _ data: Data,
             readsNodeProperties: Bool = false,
@@ -354,7 +362,7 @@
             _ data: Data,
             into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
         ) throws {
-            let document = try Self.parse(
+            let document = try GraphMLParserDelegate.parse(
                 data,
                 readsNodeProperties: VertexValue.self != Void.self,
                 readsEdgeProperties: EdgeValue.self != Void.self
@@ -374,15 +382,16 @@
         /// Reads `<node id="…"/>` and `<edge source="…" target="…"/>` elements. Node ids serve only
         /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
         /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
+        @inlinable
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            try add(Self.parse(data), to: &graph)
+            try ParsedTopology(graphML: data).append(to: &graph)
         }
 
         private func add(
             _ delegate: GraphMLParserDelegate,
             to graph: inout G,
-            addedVertex: (inout G, G.VertexDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in },
-            addedEdge: (inout G, G.EdgeDescriptor, GraphMLParserDelegate.Values) throws -> Void = { _, _, _ in }
+            addedVertex: (inout G, G.VertexDescriptor, GraphMLParserDelegate.Values) throws -> Void,
+            addedEdge: (inout G, G.EdgeDescriptor, GraphMLParserDelegate.Values) throws -> Void
         ) throws {
             try appendGraph(
                 vertices: delegate.nodes,
@@ -413,7 +422,7 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
-            let document = try Self.parse(
+            let document = try GraphMLParserDelegate.parse(
                 data,
                 readsNodeProperties: !vertexProperties.isEmpty,
                 readsEdgeProperties: !edgeProperties.isEmpty

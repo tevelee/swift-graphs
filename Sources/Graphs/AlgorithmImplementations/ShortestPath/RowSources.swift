@@ -25,6 +25,7 @@ extension ObservedAlgorithm: RowListingStrategy where Base: RowListingStrategy {
 
 // Open the strategy without requiring constrained existential casts.
 // Keep the listing lazy for strategies that stream one source at a time.
+@usableFromInline
 func rowListingBinding<Strategy, Vertex>(for strategy: Strategy, of _: Vertex.Type) -> (([Vertex]) -> Strategy)? {
     func prepare<S: RowListingStrategy>(_ value: S) -> (([Vertex]) -> Strategy)? {
         value.sharingListing as? ([Vertex]) -> Strategy

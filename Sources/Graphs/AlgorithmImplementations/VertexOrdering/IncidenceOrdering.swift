@@ -12,13 +12,16 @@
         ) -> [Graph.VertexDescriptor]
     }
 
+    @usableFromInline
+    func hasPairedIncidences(_ graph: some Graph) -> Bool { graph is any PairedIncidenceSource }
+
     extension IncidenceOrdering {
-        @usableFromInline
+        @inlinable
         func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
-            if readsIncidences, graph is any PairedIncidenceSource {
+            if readsIncidences, hasPairedIncidences(graph) {
                 return orderPreparedRows(in: OrderingRows(graph), observation: observation)
             }
             return orderPreparedRows(in: graph, observation: observation)
