@@ -76,7 +76,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
         var checkedEdgeCount = false
         let isTree = graph.isTree(
             using: .singlePass()
-                .observing(DFSTreePropertyAlgorithm<AdjacencyList>.EventCases.edgeCountChecked) { check in
+                .observing(DFSTreeProperty<AdjacencyList>.EventCases.edgeCountChecked) { check in
                     checkedEdgeCount = check.actual == 1 && check.expected == 1
                 }
         )

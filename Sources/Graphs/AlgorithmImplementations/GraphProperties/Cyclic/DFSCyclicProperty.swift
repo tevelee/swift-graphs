@@ -1,5 +1,5 @@
 /// DFS-based algorithm for checking if a graph is cyclic.
-public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct DFSCyclicProperty<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
     public typealias Event = DepthFirstSearch<Graph>.Event
 
     /// Creates a new DFS-based cyclic property algorithm.

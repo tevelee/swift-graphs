@@ -154,6 +154,8 @@ lists when saved alongside the new stored-value overloads. The review requires
 covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`, and the rename of `cacheInOutEdges()` to `indexed()`. All three
 require `adjacencyStorage()` in all three configurations.
+Strategies no longer end in `Algorithm`. `strategyEvents()` reaches the renamed ones
+through their factories.
 The hop-count searches that now consume their distance map require `hopMaps()`,
 which also reuses the map and saves references to the functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,

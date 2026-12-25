@@ -1,13 +1,15 @@
 /// BFS-based algorithm for checking if a graph is bipartite.
-public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct BFSBipartiteProperty<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
+    /// The edges of the checked graph.
     public typealias Edge = Graph.EdgeDescriptor
 
     public struct ColorAssignment {
         public let vertex: Vertex
         public let color: Int
 
-        public init(vertex: Vertex, color: Int) {
+        @usableFromInline init(vertex: Vertex, color: Int) {
             self.vertex = vertex
             self.color = color
         }
@@ -18,7 +20,7 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         public let second: Vertex
         public let color: Int
 
-        public init(first: Vertex, second: Vertex, color: Int) {
+        @usableFromInline init(first: Vertex, second: Vertex, color: Int) {
             self.first = first
             self.second = second
             self.color = color
@@ -122,7 +124,7 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     }
 }
 
-extension BFSBipartitePropertyAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent {
+extension BFSBipartiteProperty.Event: VertexExaminedEvent, EdgeExaminedEvent {
     @inlinable
     public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexExamined(let vertex) = event else { return nil }

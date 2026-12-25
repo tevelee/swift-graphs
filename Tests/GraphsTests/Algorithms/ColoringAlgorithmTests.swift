@@ -6,7 +6,7 @@
 
         @Test func welshPowellUsesExactlyTheAvailablePalette() {
             let graph = Fixture.complete.makeGraph()
-            let result = graph.colorGraph(using: WelshPowellColoringAlgorithm<AdjacencyList, NamedColor>())
+            let result = graph.colorGraph(using: WelshPowellColoring<AdjacencyList, NamedColor>())
             #expect(result.isProper)
             #expect(Set(result.vertexColors.values) == Set(NamedColor.allCases))
         }
@@ -242,7 +242,7 @@
 
         // MARK: - Observation Support
 
-        /// `GreedyColoringAlgorithm` emits `vertexExamined` for each vertex processed and `colorAssigned`
+        /// `GreedyColoring` emits `vertexExamined` for each vertex processed and `colorAssigned`
         /// when a color is assigned. Two ordered observations must each receive identical event sequences.
         @Test func greedyComposedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
@@ -260,8 +260,8 @@
             var assigned1 = 0
             var assigned2 = 0
 
-            typealias Cases = GreedyColoringAlgorithm<AdjacencyList, Int>.EventCases
-            let algorithm = GreedyColoringAlgorithm<AdjacencyList, Int>()
+            typealias Cases = GreedyColoring<AdjacencyList, Int>.EventCases
+            let algorithm = GreedyColoring<AdjacencyList, Int>()
                 .observing(Cases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
                 .observing(Cases.vertexExamined) { _ in examined2 += 1 }
@@ -307,8 +307,8 @@
             var skipped1 = 0
             var skipped2 = 0
 
-            typealias Cases = DSaturColoringAlgorithm<AdjacencyList, Int>.EventCases
-            let algorithm = DSaturColoringAlgorithm<AdjacencyList, Int>()
+            typealias Cases = DSaturColoring<AdjacencyList, Int>.EventCases
+            let algorithm = DSaturColoring<AdjacencyList, Int>()
                 .observing(Cases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
@@ -362,8 +362,8 @@
             var skipped1 = 0
             var skipped2 = 0
 
-            typealias Cases = WelshPowellColoringAlgorithm<AdjacencyList, Int>.EventCases
-            let algorithm = WelshPowellColoringAlgorithm<AdjacencyList, Int>()
+            typealias Cases = WelshPowellColoring<AdjacencyList, Int>.EventCases
+            let algorithm = WelshPowellColoring<AdjacencyList, Int>()
                 .observing(Cases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
@@ -420,9 +420,9 @@
             var skipped1 = 0
             var skipped2 = 0
 
-            typealias Cases = SequentialVertexColoringAlgorithm<AdjacencyList, Int>.EventCases
-            let algorithm = SequentialVertexColoringAlgorithm<AdjacencyList, Int>(
-                using: SmallestLastVertexOrderingAlgorithm<AdjacencyList>()
+            typealias Cases = SequentialVertexColoring<AdjacencyList, Int>.EventCases
+            let algorithm = SequentialVertexColoring<AdjacencyList, Int>(
+                using: SmallestLastVertexOrdering<AdjacencyList>()
             )
             .observing(Cases.orderingSelected) { useOrdering1 += 1 }
             .observing(Cases.vertexExamined) { _ in examined1 += 1 }

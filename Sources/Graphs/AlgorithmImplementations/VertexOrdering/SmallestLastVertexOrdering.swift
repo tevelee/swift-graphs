@@ -12,7 +12,7 @@
     /// count separately and a loop contributes two to its vertex’s degree.
     ///
     /// - Complexity: O((V + E) log(V + E)) time and O(V + E) space.
-    public struct SmallestLastVertexOrderingAlgorithm<
+    public struct SmallestLastVertexOrdering<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
     >: Sendable where Graph.VertexDescriptor: Hashable {
 
@@ -139,7 +139,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension SmallestLastVertexOrderingAlgorithm.Event: VertexExaminedEvent {
+    extension SmallestLastVertexOrdering.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

@@ -125,12 +125,12 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("properties/bipartiteBFSDirected", _):
             spec = (
-                "GraphProperties/Bipartite/BFSBipartitePropertyAlgorithm", "for slot in incoming.starts[current]",
+                "GraphProperties/Bipartite/BFSBipartiteProperty", "for slot in incoming.starts[current]",
                 "Check color assignments across incoming edges."
             )
         case ("properties/bipartiteDFSDirected", _), ("properties/bipartite", "incorrect bipartite decision"):
             spec = (
-                "GraphProperties/Bipartite/DFSBipartitePropertyAlgorithm", "func conflicts(",
+                "GraphProperties/Bipartite/DFSBipartiteProperty", "func conflicts(",
                 "Inspect the coloring conflict in the bipartite traversal."
             )
         default: return nil

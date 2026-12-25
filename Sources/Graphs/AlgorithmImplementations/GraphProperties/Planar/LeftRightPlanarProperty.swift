@@ -1,7 +1,9 @@
 /// Left-Right Planarity Test algorithm for planar graph detection.
 /// Tests whether the underlying simple graph admits a planar embedding.
-public struct LeftRightPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct LeftRightPlanarProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
+    /// The edges of the checked graph.
     public typealias Edge = Graph.EdgeDescriptor
 
     /// An event emitted by the Left-Right planarity check.

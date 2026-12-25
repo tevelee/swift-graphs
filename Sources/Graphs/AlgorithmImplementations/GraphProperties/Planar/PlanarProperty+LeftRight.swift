@@ -3,9 +3,9 @@ extension PlanarPropertyAlgorithm {
     ///
     /// - Returns: A new Left-Right planar property algorithm
     @inlinable
-    public static func leftRight<Graph>() -> Self where Self == LeftRightPlanarPropertyAlgorithm<Graph> {
+    public static func leftRight<Graph>() -> Self where Self == LeftRightPlanarProperty<Graph> {
         .init()
     }
 }
 
-extension LeftRightPlanarPropertyAlgorithm: PlanarPropertyAlgorithm {}
+extension LeftRightPlanarProperty: PlanarPropertyAlgorithm {}

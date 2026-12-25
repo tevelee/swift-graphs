@@ -197,7 +197,7 @@ struct CyclicPropertyTests {
         let c = graph.addVertex()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: c, to: b)
-        typealias Check = UnionFindCyclicPropertyAlgorithm<AdjacencyList>
+        typealias Check = UnionFindCyclicProperty<AdjacencyList>
         var pairs: [Check.RootPair] = []
         let observed = Check().observing(Check.EventCases.verticesUnioned) { pairs.append($0) }
         #expect(!graph.isCyclic(using: observed))
@@ -220,8 +220,8 @@ struct CyclicPropertyTests {
         var unionCount = 0
         var cycleCount = 0
 
-        typealias Cases = UnionFindCyclicPropertyAlgorithm<AdjacencyList>.EventCases
-        let observed = UnionFindCyclicPropertyAlgorithm<AdjacencyList>()
+        typealias Cases = UnionFindCyclicProperty<AdjacencyList>.EventCases
+        let observed = UnionFindCyclicProperty<AdjacencyList>()
             .observing(Cases.edgeExamined) { _ in examineEdgeCount += 1 }
             .observing(Cases.rootsFound) { _ in rootsFoundCount += 1 }
             .observing(Cases.verticesUnioned) { _ in unionCount += 1 }
@@ -235,7 +235,7 @@ struct CyclicPropertyTests {
         #expect(cycleCount == 0, "no cycle detected")
     }
 
-    /// Directly instantiates `UnionFindCyclicPropertyAlgorithm` on a cyclic graph to exercise
+    /// Directly instantiates `UnionFindCyclicProperty` on a cyclic graph to exercise
     /// the `cycleDetected` event and early-return path.
     @Test func unionFindCyclicPropertyDirectInstantiation_withCycle() {
         var graph = AdjacencyList()
@@ -247,8 +247,8 @@ struct CyclicPropertyTests {
         graph.addEdge(from: c, to: a)  // closes cycle a→b→c→a
 
         var cycleEdgeCount = 0
-        let observed = UnionFindCyclicPropertyAlgorithm<AdjacencyList>()
-            .observing(UnionFindCyclicPropertyAlgorithm<AdjacencyList>.EventCases.cycleDetected) { _ in
+        let observed = UnionFindCyclicProperty<AdjacencyList>()
+            .observing(UnionFindCyclicProperty<AdjacencyList>.EventCases.cycleDetected) { _ in
                 cycleEdgeCount += 1
             }
         let hasCycle = graph.isCyclic(using: observed)
@@ -274,7 +274,7 @@ struct CyclicPropertyTests {
         var backEdgeCount = 0
 
         typealias Cases = DepthFirstSearch<AdjacencyList>.EventCases
-        let observed = DFSCyclicPropertyAlgorithm<AdjacencyList>()
+        let observed = DFSCyclicProperty<AdjacencyList>()
             .observing(Cases.vertexDiscovered) { _ in discoverVertexCount += 1 }
             .observing(Cases.vertexExamined) { _ in examineVertexCount += 1 }
             .observing(Cases.edgeExamined) { _ in examineEdgeCount += 1 }
@@ -303,8 +303,8 @@ struct CyclicPropertyTests {
         var unionVerticesCount = 0
         var cycleDetectedCount = 0
 
-        typealias Cases = UnionFindCyclicPropertyAlgorithm<AdjacencyList>.EventCases
-        let observed = UnionFindCyclicPropertyAlgorithm<AdjacencyList>()
+        typealias Cases = UnionFindCyclicProperty<AdjacencyList>.EventCases
+        let observed = UnionFindCyclicProperty<AdjacencyList>()
             .observing(Cases.edgeExamined) { _ in examineEdgeCount += 1 }
             .observing(Cases.rootsFound) { _ in rootsFoundCount += 1 }
             .observing(Cases.verticesUnioned) { _ in unionVerticesCount += 1 }

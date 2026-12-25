@@ -14,7 +14,7 @@ private protocol EulerianTraversal: TraversalAlgorithm where Graph: Bidirectiona
     func check(_ graph: Graph, closed: Bool, exhaustsRows: Bool, observation: AlgorithmObservation<Event>?) -> Bool?
 }
 
-extension TraversalBasedConnectedPropertyAlgorithm: EulerianConnectivity where Graph: BidirectionalGraph, Traversal: EulerianTraversal {
+extension TraversalBasedConnectedProperty: EulerianConnectivity where Graph: BidirectionalGraph, Traversal: EulerianTraversal {
     fileprivate func check(_ graph: Graph, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool? {
         traversal.check(graph, closed: closed, exhaustsRows: exhaustsRows, observation: observation)
     }

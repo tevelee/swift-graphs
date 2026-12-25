@@ -79,7 +79,7 @@
 
             /// Starts a new search with independent queue and distance state.
             @inlinable
-            public init(
+            init(
                 graph: Graph,
                 source: Vertex,
                 edgeWeight: CostDefinition<Graph, EdgeWeight>,

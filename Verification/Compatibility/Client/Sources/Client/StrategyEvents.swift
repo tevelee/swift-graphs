@@ -1,6 +1,7 @@
 import Graphs
 
 /// An observer can name an algorithm's events before and after its strategy took over that name.
+/// Strategies that dropped the `Algorithm` suffix keep their factories.
 func strategyEvents() {
     typealias Roads = WeightedGraph<Int, UInt>
     let roads = Roads {
@@ -92,6 +93,25 @@ func strategyEvents() {
         check { matched in
             _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
+    #endif
+
+    // These strategies were renamed together with their events, so only the factories reach both.
+    precondition(roads.isCyclic(using: .dfs()) && roads.isCyclic(using: .unionFind()))
+    precondition(!roads.isTree(using: .dfs()) && !roads.isTree(using: .singlePass()))
+    precondition(roads.isPlanar(using: .eulerFormula()) && roads.isPlanar(using: .leftRight()))
+    check { matched in _ = roads.isConnected(using: .bfs().observing { _ in matched() }) }
+    check { matched in _ = roads.isBipartite(using: .bfs().observing { _ in matched() }) }
+    check { matched in _ = roads.isBipartite(using: .dfs().observing { _ in matched() }) }
+    #if !CORE
+        precondition(roads.shortestDistance(from: 0, to: 2, using: .uniformCostSearch(weight: .value)) == 4)
+        precondition(Array(roads.allPaths(from: 0, to: 2, using: .dfs(maxLength: 1))).count == 1)
+    #endif
+    #if FULL
+        precondition(roads.colorGraph(using: .greedy()).colorCount == 3)
+        precondition(roads.colorGraph(using: .dsatur()).colorCount == 3)
+        precondition(roads.colorGraph(using: .welshPowell()).colorCount == 3)
+        precondition(roads.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())).colorCount == 3)
+        precondition(roads.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())).colorCount == 3)
     #endif
     print("Verified \(#function)")
 }

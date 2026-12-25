@@ -437,7 +437,7 @@
             let vertices = Array(graph.vertices())
             let distances = fixture.distances
             let weight = CostDefinition<G, Nonnegative<Double>>.nonnegative(.property(\.weight))
-            let strategy = ContractionHierarchyAlgorithm(weight: weight)
+            let strategy = ContractionHierarchySearch(weight: weight)
             let order = fixture == .line ? [1, 0, 2] : Array(vertices.indices.reversed())
             let ranks = Dictionary(uniqueKeysWithValues: zip(vertices, order))
             let automatic = graph.contractionHierarchy(weight: weight)

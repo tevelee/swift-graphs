@@ -48,7 +48,7 @@ import Testing
         #expect(visits.map(\.currentVertex) == [0, 1, 3])
         #expect(!estimates.contains(2))
         #expect(Set(graph.search(from: 0, using: base).map(\.currentVertex)) == [0, 1, 2, 3])
-        let uniform = graph.search(from: 0, using: affordable(UniformCostSearchAlgorithm(weight: weight)))
+        let uniform = graph.search(from: 0, using: affordable(UCSSearch(weight: weight)))
         #expect(uniform.map(\.currentVertex) == [0, 1, 3])
         let dijkstra = graph.search(from: 0, using: affordable(DijkstraSearch(weight: weight)))
         #expect(dijkstra.map(\.currentVertex) == [0, 1, 3])

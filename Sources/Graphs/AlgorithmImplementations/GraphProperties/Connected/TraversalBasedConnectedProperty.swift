@@ -1,7 +1,7 @@
 import OrderedCollections
 
 /// A connected property algorithm based on graph traversal.
-public struct TraversalBasedConnectedPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph, Traversal: TraversalAlgorithm>
+public struct TraversalBasedConnectedProperty<Graph: IncidenceGraph & VertexListGraph, Traversal: TraversalAlgorithm>
 where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     public typealias Event = Traversal.Event
 
@@ -36,6 +36,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     }
 
     /// Requires every vertex to be reachable from this root along outgoing edges.
+    @inlinable
     public func startingAt(_ root: Graph.VertexDescriptor) -> Self {
         var copy = self
         copy.startingVertex = { _ in root }

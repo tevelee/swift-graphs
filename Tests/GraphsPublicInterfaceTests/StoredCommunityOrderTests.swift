@@ -22,7 +22,7 @@
 
         private struct Direct: VertexOrderingAlgorithm {
             func orderVertices(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Key] {
-                SmallestLastVertexOrderingAlgorithm<Input>().orderVertices(in: graph)
+                SmallestLastVertexOrdering<Input>().orderVertices(in: graph)
             }
         }
 

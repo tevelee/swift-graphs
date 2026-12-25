@@ -60,7 +60,7 @@ struct SinglePassPlanarityTests {
         #expect(input.destinations == Array(0 ..< 9))
         #expect(Input(6, Self.bipartite, storedCounts: storedCounts).satisfiesPlanarEdgeBound())
         var events: [String] = []
-        let observed = LeftRightPlanarPropertyAlgorithm<Input>().observing { event in
+        let observed = LeftRightPlanarProperty<Input>().observing { event in
             switch event {
                 case .embeddingStarted: events.append("start")
                 case .embeddingSucceeded: events.append("planar")
@@ -82,7 +82,7 @@ struct SinglePassPlanarityTests {
         #expect(exact.destinations == bound.destinations)
         let observed = Input(6, arcs)
         var counts: [Int] = []
-        typealias Euler = EulerFormulaPlanarPropertyAlgorithm<Input>
+        typealias Euler = EulerFormulaPlanarProperty<Input>
         let strategy = Euler().observing(Euler.EventCases.eulerBoundViolated) { counts = [$0.vertices, $0.edges, $0.maximumEdges] }
         #expect(!observed.isPlanar(using: strategy))
         #expect(counts == [6, 15, 12])

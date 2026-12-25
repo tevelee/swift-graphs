@@ -142,7 +142,7 @@ struct SearchRowReplayTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func uniformCostRows() {
-            check(UniformCostSearchAlgorithm<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
+            check(UCSSearch<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
         }
 
         @Test func boundedRows() {
@@ -154,7 +154,7 @@ struct SearchRowReplayTests {
             let graph = Input()
             var examined: [Int] = []
             var priced: [Int] = []
-            let strategy = UniformCostSearchAlgorithm<Input, Nonnegative<Int>>(
+            let strategy = UCSSearch<Input, Nonnegative<Int>>(
                 weight: .edge {
                     priced.append($0)
                     return Nonnegative(1)
@@ -194,7 +194,7 @@ struct SearchRowReplayTests {
                         return 1
                     }
                     if saved {
-                        let strategy = UniformCostSearchAlgorithm<CancellableGraphView<Input>, Nonnegative<Int>>(
+                        let strategy = UCSSearch<CancellableGraphView<Input>, Nonnegative<Int>>(
                             weight: .edge { Nonnegative(cost($0)) }
                         ).observing { _ in if Task.isCancelled { lateEvents += 1 } }
                         #expect(view.shortestPathRows(using: strategy).compactMap(\.source) == [0])
@@ -286,7 +286,7 @@ struct SearchRowReplayTests {
             @Test func weightedBetweennessReplaysPredecessorEdges() {
                 let weight = CostDefinition<Input, Nonnegative<Int>>.uniform(Nonnegative(1))
                 checkBetweenness(DijkstraSearch(weight: weight).recordingAllPredecessors())
-                checkBetweenness(UniformCostSearchAlgorithm(weight: weight).recordingAllPredecessors())
+                checkBetweenness(UCSSearch(weight: weight).recordingAllPredecessors())
                 checkBetweenness(DialShortestDistances<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)).recordingAllPredecessors())
                 checkBetweenness(DialShortestDistances<Input>.zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
             }

@@ -170,8 +170,8 @@ struct PlanarPropertyAlgorithmTests {
         var success1 = 0
         var success2 = 0
 
-        typealias Cases = LeftRightPlanarPropertyAlgorithm<AdjacencyList>.EventCases
-        let observed = LeftRightPlanarPropertyAlgorithm<AdjacencyList>()
+        typealias Cases = LeftRightPlanarProperty<AdjacencyList>.EventCases
+        let observed = LeftRightPlanarProperty<AdjacencyList>()
             .observing(Cases.embeddingStarted) { started1 += 1 }
             .observing(Cases.embeddingSucceeded) { success1 += 1 }
             .observing(Cases.embeddingStarted) { started2 += 1 }

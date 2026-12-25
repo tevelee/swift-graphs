@@ -3,8 +3,8 @@ import OrderedCollections
 // These strategies check the graph as they assign sides. Observing that
 // same run does not require opening the vertex list or rows again.
 private protocol ValidatesBipartition {}
-extension BFSBipartitePropertyAlgorithm: ValidatesBipartition {}
-extension DFSBipartitePropertyAlgorithm: ValidatesBipartition {}
+extension BFSBipartiteProperty: ValidatesBipartition {}
+extension DFSBipartiteProperty: ValidatesBipartition {}
 extension ObservedAlgorithm: ValidatesBipartition where Base: ValidatesBipartition {}
 
 /// A read-only view of a graph whose vertices admit a bipartition.

@@ -3,12 +3,12 @@ extension PlanarPropertyAlgorithm {
     ///
     /// - Returns: A new Euler formula-based planar property algorithm
     @inlinable
-    public static func eulerFormula<Graph>() -> Self where Self == EulerFormulaPlanarPropertyAlgorithm<Graph> {
+    public static func eulerFormula<Graph>() -> Self where Self == EulerFormulaPlanarProperty<Graph> {
         .init()
     }
 }
 
-extension EulerFormulaPlanarPropertyAlgorithm: PlanarPropertyAlgorithm {}
+extension EulerFormulaPlanarProperty: PlanarPropertyAlgorithm {}
 
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
     /// Tests Euler’s necessary edge bound on the underlying simple undirected graph.

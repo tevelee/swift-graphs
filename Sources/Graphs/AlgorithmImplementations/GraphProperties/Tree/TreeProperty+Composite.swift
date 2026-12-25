@@ -12,7 +12,7 @@ extension TreePropertyAlgorithm {
     public static func composite<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
         connectedAlgorithm: some ConnectedPropertyAlgorithm<Graph>,
         cyclicAlgorithm: some CyclicPropertyAlgorithm<Graph>
-    ) -> Self where Self == CompositeTreePropertyAlgorithm<Graph> {
+    ) -> Self where Self == CompositeTreeProperty<Graph> {
         .init(
             connectedAlgorithm: connectedAlgorithm,
             cyclicAlgorithm: cyclicAlgorithm
@@ -23,7 +23,7 @@ extension TreePropertyAlgorithm {
     ///
     /// - Returns: A new DFS-based composite tree property algorithm
     @inlinable
-    public static func dfs<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreePropertyAlgorithm<Graph> {
+    public static func dfs<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreeProperty<Graph> {
         .init(rooted: .dfs)
     }
 
@@ -31,9 +31,9 @@ extension TreePropertyAlgorithm {
     ///
     /// - Returns: A new BFS-based composite tree property algorithm
     @inlinable
-    public static func bfs<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreePropertyAlgorithm<Graph> {
+    public static func bfs<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreeProperty<Graph> {
         .init(rooted: .bfs)
     }
 }
 
-extension CompositeTreePropertyAlgorithm: TreePropertyAlgorithm {}
+extension CompositeTreeProperty: TreePropertyAlgorithm {}

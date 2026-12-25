@@ -17,7 +17,7 @@
         }
     }
 
-    extension UniformCostSearchAlgorithm: CostLimitConfigurable {
+    extension UCSSearch: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
         @inlinable
         public func withinCost(_ limit: Weight) -> Self {

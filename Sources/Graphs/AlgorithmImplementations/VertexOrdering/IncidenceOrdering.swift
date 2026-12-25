@@ -35,8 +35,8 @@
         }
     }
 
-    extension SmallestLastVertexOrderingAlgorithm: IncidenceOrdering {}
-    extension ReverseCuthillMcKeeOrderingAlgorithm: IncidenceOrdering {}
+    extension SmallestLastVertexOrdering: IncidenceOrdering {}
+    extension ReverseCuthillMcKeeOrdering: IncidenceOrdering {}
 
     extension ObservedAlgorithm: IncidenceOrdering where Base: IncidenceOrdering {
         @inlinable var readsIncidences: Bool { base.readsIncidences }

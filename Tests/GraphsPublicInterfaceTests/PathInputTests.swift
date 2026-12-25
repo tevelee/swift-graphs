@@ -40,7 +40,7 @@
         @Test func aReplayedEdgeUsesTheCurrentPathForAdmission() {
             let input = Input()
             var arrivals: [Int?] = []
-            let strategy = DFSAllPathsAlgorithm<Input>().allowingTraversal { step in
+            let strategy = DFSAllPathsSearch<Input>().allowingTraversal { step in
                 guard step.to == 4 else { return true }
                 arrivals.append(step.previousEdge)
                 return step.previousEdge == 3

@@ -45,7 +45,7 @@
         /// - Returns: A greedy coloring algorithm instance.
         @inlinable
         public static func greedy<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == GreedyColoringAlgorithm<Graph, Int>, Graph.VertexDescriptor: Hashable {
+        where Self == GreedyColoring<Graph, Int>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }
@@ -56,7 +56,7 @@
         public func colorGraph<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
-            colorGraph(storingIn: &colors, using: GreedyColoringAlgorithm<Self, Color>())
+            colorGraph(storingIn: &colors, using: GreedyColoring<Self, Color>())
         }
     }
 
@@ -129,5 +129,5 @@
         }
     }
 
-    extension GreedyColoringAlgorithm: ColoringAlgorithm {}
+    extension GreedyColoring: ColoringAlgorithm {}
 #endif

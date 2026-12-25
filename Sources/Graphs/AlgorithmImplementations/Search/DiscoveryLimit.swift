@@ -5,7 +5,7 @@ struct SearchBudget {
 
     @inlinable init() {}
 
-    mutating func limit(to count: Int) {
+    @inlinable mutating func limit(to count: Int) {
         precondition(count >= 0)
         remaining = min(remaining ?? count, count)
     }
@@ -73,8 +73,9 @@ extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurab
         }
     }
 
-    extension UniformCostSearchAlgorithm: ExpansionLimitConfigurable {
+    extension UCSSearch: ExpansionLimitConfigurable {
         /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
+        @inlinable
         public func stoppingAfterExpanding(_ limit: Int) -> Self {
             var copy = self
             copy.configuration.expansions.limit(to: limit)

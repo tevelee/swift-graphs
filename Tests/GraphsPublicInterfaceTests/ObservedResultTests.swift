@@ -7,7 +7,7 @@ struct ObservedResultTests {
     @Test func observedBipartitionPreservesTheGraphType() {
         typealias Network = InlineGraph<Int, SimpleEdge<Int>>
         let graph = Network(edges: [(0, 1), (2, 1)])
-        let strategy = BFSBipartitePropertyAlgorithm<Network>.bfs()
+        let strategy = BFSBipartiteProperty<Network>.bfs()
         let view = BipartiteGraphView(graph, using: strategy.observing { _ in })
         #expect(view?.leftPartition().elements == [0, 2])
         #expect(view?.rightPartition().elements == [1])

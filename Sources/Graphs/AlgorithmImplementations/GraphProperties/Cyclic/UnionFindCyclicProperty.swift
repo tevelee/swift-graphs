@@ -1,15 +1,17 @@
 import OrderedCollections
 
 /// Union-Find-based algorithm for checking if a graph is cyclic.
-public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
+    /// The edges of the checked graph.
     public typealias Edge = Graph.EdgeDescriptor
 
     public struct RootPair {
         public let first: Vertex
         public let second: Vertex
 
-        public init(first: Vertex, second: Vertex) {
+        @usableFromInline init(first: Vertex, second: Vertex) {
             self.first = first
             self.second = second
         }
@@ -120,7 +122,7 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
     }
 }
 
-extension UnionFindCyclicPropertyAlgorithm.Event: EdgeExaminedEvent {
+extension UnionFindCyclicProperty.Event: EdgeExaminedEvent {
     @inlinable
     public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
         guard case .edgeExamined(let edge) = event else { return nil }

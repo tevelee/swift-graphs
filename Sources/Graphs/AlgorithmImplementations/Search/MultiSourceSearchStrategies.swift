@@ -61,7 +61,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
         }
     }
 
-    extension UniformCostSearchAlgorithm: MultiSourceSearchAlgorithm {
+    extension UCSSearch: MultiSourceSearchAlgorithm {
         /// Seeds distinct roots at zero cost and skips weight reads into settled vertices.
         @inlinable
         public func search(

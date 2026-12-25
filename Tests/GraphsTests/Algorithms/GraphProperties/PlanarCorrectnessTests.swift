@@ -144,7 +144,7 @@ struct PlanarCorrectnessTests {
         for i in vertices.indices {
             for j in (i + 1) ..< vertices.count { graph.addEdge(from: vertices[i], to: vertices[j]) }
         }
-        typealias Algorithm = EulerFormulaPlanarPropertyAlgorithm<AdjacencyList>
+        typealias Algorithm = EulerFormulaPlanarProperty<AdjacencyList>
         var distinctEdges: Int?
         let observed = Algorithm().observing(Algorithm.EventCases.eulerBoundViolated) { distinctEdges = $0.edges }
         #expect(!graph.satisfiesPlanarEdgeBound())

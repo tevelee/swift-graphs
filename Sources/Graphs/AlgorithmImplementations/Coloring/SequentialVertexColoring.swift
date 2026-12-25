@@ -12,7 +12,7 @@
     ///
     /// - Complexity: O(V + E) expected time after ordering. Holding rows for reuse
     ///   can require O(V + E) space when the graph does not store them directly.
-    public struct SequentialVertexColoringAlgorithm<
+    public struct SequentialVertexColoring<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph,
         Color: IntegerBasedColor
     > where Graph.VertexDescriptor: Hashable {
@@ -160,7 +160,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension SequentialVertexColoringAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension SequentialVertexColoring.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

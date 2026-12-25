@@ -233,8 +233,8 @@ struct PlanarPropertyTests {
         var eulerViolations: [(Int, Int, Int)] = []
         var kuratowskiViolations: [String] = []
 
-        typealias Cases = EulerFormulaPlanarPropertyAlgorithm<AdjacencyList>.EventCases
-        let observed = EulerFormulaPlanarPropertyAlgorithm<AdjacencyList>()
+        typealias Cases = EulerFormulaPlanarProperty<AdjacencyList>.EventCases
+        let observed = EulerFormulaPlanarProperty<AdjacencyList>()
             .observing(Cases.kuratowskiObstructionFound) { reason in
                 kuratowskiViolations.append(reason)
             }

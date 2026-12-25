@@ -4,7 +4,7 @@
     ///
     /// Each query prepares the graph it receives. For repeated queries on a fixed graph,
     /// prepare it once with `graph.contractionHierarchy(weight:)` and call `shortestPath(from:to:)` on the result.
-    public struct ContractionHierarchyAlgorithm<
+    public struct ContractionHierarchySearch<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
         EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm
@@ -25,6 +25,7 @@
         ///   - weight: Edge weight function. All weights must be non-negative.
         ///   - vertexRank: Optional contraction order override. When `nil`, the edge-difference
         ///     heuristic is used automatically.
+        @inlinable
         public init(
             weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((G.VertexDescriptor) -> Int)? = nil

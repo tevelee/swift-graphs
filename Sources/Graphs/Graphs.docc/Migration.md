@@ -188,3 +188,12 @@ Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettle
 | `YenShortestPath`, `YenKShortestPath` | `Yen` |
 | `JohnsonShortestPath`, `FloydWarshallShortestPath` | `Johnson`, `FloydWarshall` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
+| `UniformCostSearchAlgorithm` | `UCSSearch` |
+| `ContractionHierarchyAlgorithm` | `ContractionHierarchySearch` |
+| `DFSAllPathsAlgorithm` | `DFSAllPathsSearch` |
+
+A name that ends in `Algorithm` is now always a protocol. Fifteen more strategies drop
+the suffix and are otherwise unchanged: the colorings such as `GreedyColoring`, the
+vertex orderings such as `SmallestLastVertexOrdering`, and the graph property checks
+such as `DFSCyclicProperty`. Factories such as `.greedy()` keep their names, so only code
+that spells out a type needs the new one.

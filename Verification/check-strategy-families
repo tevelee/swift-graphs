@@ -33,6 +33,19 @@ struct SymbolGraph: Decodable {
 
 let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 let graph = try JSONDecoder().decode(SymbolGraph.self, from: data)
+// Only protocols end in Algorithm. ObservedAlgorithm wraps any strategy, and DisabledAlgorithm stands in for one whose trait is off.
+// DistanceAlgorithm is a value that measures a distance.
+let exceptions = ["ObservedAlgorithm", "DisabledAlgorithm", "DistanceAlgorithm"]
+let misnamed = graph.symbols.filter {
+    ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier) && $0.pathComponents.count == 1
+        && $0.pathComponents[0].hasSuffix("Algorithm") && !exceptions.contains($0.pathComponents[0])
+}
+guard misnamed.isEmpty else {
+    let names = misnamed.map { $0.pathComponents[0] }.sorted().joined(separator: ", ")
+    FileHandle.standardError.write(Data("Name these strategies after what they do, without the Algorithm suffix: \(names)\n".utf8))
+    exit(1)
+}
+
 print("import Graphs")
 let protocols = graph.symbols.filter { $0.kind.identifier == "swift.protocol" }
 for symbol in protocols.sorted(by: { $0.pathComponents.lexicographicallyPrecedes($1.pathComponents) }) {

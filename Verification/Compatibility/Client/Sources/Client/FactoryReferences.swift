@@ -15,6 +15,7 @@ import Graphs
         func route<S: ShortestPathAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
         func table<S: ShortestPathsForAllPairsAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
         func repeated<S: SingleSourceShortestPathAlgorithm>(_: S.Type) -> RepeatedSingleSource<S>.Type { RepeatedSingleSource<S>.self }
+        func traversal<S: SearchAlgorithm>(_: S.Type) -> SearchTraversal<S>.Type { SearchTraversal<S>.self }
         func ties<S: AllShortestPathsAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
 
         let make = DijkstraSearch<Network, Weight>.dijkstra
@@ -29,7 +30,7 @@ import Graphs
         typealias AStar = AStarSearch<Network, Weight, Float, Double>
         _ = AStar.aStar
         _ = SearchTraversal<AStar>.aStar
-        _ = UniformCostSearchAlgorithm<Network, Weight>.uniformCostSearch
+        _ = route(.uniformCostSearch(weight: .nonnegative(.value))).uniformCostSearch
         _ = route(.bellmanFord(weight: .value)).bellmanFord
         _ = route(.spfa(weight: .value)).spfa
         _ = route(.bidirectionalDijkstra(weight: .nonnegative(.value))).bidirectionalDijkstra
@@ -46,9 +47,9 @@ import Graphs
         _ = tied.dijkstra
         _ = tied.uniformCostSearch
         _ = SearchTraversal<DijkstraSearch<Network, Weight>>.dijkstra
-        _ = SearchTraversal<UniformCostSearchAlgorithm<Network, Weight>>.uniformCostSearch
+        _ = traversal(route(.uniformCostSearch(weight: .nonnegative(.value)))).uniformCostSearch
         _ = RepeatedSingleSource<DijkstraSearch<Network, Weight>>.dijkstra
-        _ = RepeatedSingleSource<UniformCostSearchAlgorithm<Network, Weight>>.uniformCostSearch
+        _ = repeated(route(.uniformCostSearch(weight: .nonnegative(.value)))).uniformCostSearch
         _ = repeated(route(.bellmanFord(weight: .value))).bellmanFord
         _ = repeated(route(.spfa(weight: .value))).spfa
 

@@ -11,7 +11,7 @@
     /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
     /// - Complexity: O((V + E) log(V + E)) expected time and O(V + E) space.
-    public struct DSaturColoringAlgorithm<
+    public struct DSaturColoring<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
     > where Graph.VertexDescriptor: Hashable {
@@ -63,6 +63,7 @@
         @usableFromInline var tieBreak: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
 
         /// Resolves equal saturation and degree with a strict weak ordering. Remaining ties retain vertex order.
+        @inlinable
         public func breakingTies(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             copy.tieBreak = precedes
@@ -150,7 +151,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension DSaturColoringAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension DSaturColoring.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

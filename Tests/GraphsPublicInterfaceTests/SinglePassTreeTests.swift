@@ -117,7 +117,7 @@ struct SinglePassTreeTests {
     @Test func observedMismatchCountsAllEdgesWithoutOpeningRows() {
         let input = Input([(0, 1), (1, 2), (2, 0), (0, 0)], counting: true)
         var counts: [Int] = []
-        let strategy = CompositeTreePropertyAlgorithm<Input>.dfs().observing { event in
+        let strategy = CompositeTreeProperty<Input>.dfs().observing { event in
             switch event {
                 case .edgeCountChecked(let check): counts.append(check.expected)
                 case .edgeCountMismatchDetected(let check): counts.append(check.actual)
@@ -153,7 +153,7 @@ struct SinglePassTreeTests {
         let child = graph.addVertex()
         graph.addEdge(from: root, to: child)
         let checks = Checks()
-        let strategy = CompositeTreePropertyAlgorithm<AdjacencyList>.composite(connectedAlgorithm: checks, cyclicAlgorithm: checks)
+        let strategy = CompositeTreeProperty<AdjacencyList>.composite(connectedAlgorithm: checks, cyclicAlgorithm: checks)
         #expect(!graph.isTree(using: strategy))
         #expect(checks.calls == ["connected", "cyclic"])
         checks.calls = []
@@ -169,7 +169,7 @@ struct SinglePassTreeTests {
                 let input = Input([(2, 0), (2, 1)], counting: false)
                 var events: [String] = []
                 let result = try? input.withTaskCancellation { graph in
-                    let strategy = CompositeTreePropertyAlgorithm<CancellableGraphView<Input>>.bfs().observing { event in
+                    let strategy = CompositeTreeProperty<CancellableGraphView<Input>>.bfs().observing { event in
                         switch event {
                             case .edgeCountChecked: events.append("count")
                             case .edgeCountMismatchDetected: events.append("mismatch")
@@ -217,7 +217,7 @@ extension SinglePassTreeTests {
 
         func check<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(_ source: G) -> Bool
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
-            let strategy = DFSTreePropertyAlgorithm<G>.singlePass().observing { event in
+            let strategy = DFSTreeProperty<G>.singlePass().observing { event in
                 switch event {
                     case .vertexDiscovered(let vertex): vertices.append(vertex)
                     case .edgeExamined(let edge): edges.append(edge)

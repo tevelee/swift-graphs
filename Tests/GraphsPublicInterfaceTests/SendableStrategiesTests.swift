@@ -25,7 +25,7 @@ struct SendableStrategiesTests {
 
     @Test func coreStrategiesCrossTasks() {
         requireSendable(LeftRightPlanarEmbedding<Roads>())
-        requireSendable(DFSCyclicPropertyAlgorithm<Roads>())
+        requireSendable(DFSCyclicProperty<Roads>())
         requireSendable(FirstVisitOrbit<Int>())
     }
 
@@ -75,7 +75,7 @@ struct SendableStrategiesTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         @Test func analysisStrategiesCrossTasks() async {
-            let coloring = GreedyColoringAlgorithm<Roads, Int>()
+            let coloring = GreedyColoring<Roads, Int>()
             let colors = await inSeveralTasks { Self.roads.colorGraph(using: coloring).colorCount }
             #expect(colors == Array(repeating: 3, count: 8))
             requireSendable(BetweennessCentrality<Roads>())
