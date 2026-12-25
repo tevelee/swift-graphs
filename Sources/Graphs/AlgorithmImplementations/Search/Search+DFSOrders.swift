@@ -6,7 +6,7 @@ extension SearchAlgorithm {
     /// - Parameter order: The DFS order to use for traversal.
     /// - Returns: A DFS ordered search algorithm instance.
     @inlinable
-    public static func dfs<Graph>(order: DFSOrder<Graph>) -> Self where Self == DFSOrderedSearch<Graph> {
+    public static func dfs<Graph>(order: DFSOrder<Graph>) -> Self where Self == OrderedDFS<Graph> {
         .init(order: order)
     }
 }
@@ -14,12 +14,12 @@ extension SearchAlgorithm {
 /// A lazy depth-first search that emits vertices in the requested order.
 /// If a vertex reopens, only its first occurrence in that order is returned.
 /// Observers still receive all discoveries and finishes.
-public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DepthFirstSearch<Graph>.Event
+public struct OrderedDFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    public typealias Event = DFS<Graph>.Event
 
     /// The DFS order to use for traversal.
     public let order: DFSOrder<Graph>
-    @usableFromInline var base = DFSSearch<Graph>()
+    @usableFromInline var base = DFS<Graph>()
 
     /// Creates a new DFS ordered search algorithm.
     ///
@@ -31,7 +31,7 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
-    public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
+    public func allowingTraversal(_ predicate: @escaping (DFS<Graph>.TraversalCandidate) -> Bool) -> Self {
         var copy = self
         copy.base = base.allowingTraversal(predicate)
         return copy
@@ -75,9 +75,9 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     }
 }
 
-extension DFSOrderedSearch: AlgorithmObserving {}
+extension OrderedDFS: AlgorithmObserving {}
 
-extension DFSSearch {
+extension DFS {
     /// Only candidate policies need visit snapshots.
     @inlinable
     func orderedIterator(
@@ -86,8 +86,8 @@ extension DFSSearch {
         order: DFSOrder<Graph>,
         emit: @escaping (Graph.VertexDescriptor) -> Void,
         observation: AlgorithmObservation<Event>?
-    ) -> DepthFirstSearch<Graph>.Iterator {
-        var iterator: DepthFirstSearch<Graph>.Iterator
+    ) -> DFSVisits<Graph>.Iterator {
+        var iterator: DFSVisits<Graph>.Iterator
         switch order.mode {
             case .events(let makeObservation):
                 let events = makeObservation(graph, emit).followed(by: observation)

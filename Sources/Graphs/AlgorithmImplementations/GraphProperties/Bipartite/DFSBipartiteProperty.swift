@@ -101,7 +101,7 @@ public struct DFSBipartiteProperty<Graph: IncidenceGraph & VertexListGraph>: Sen
         assign: (Vertex, BipartitePartition) -> Void
     ) -> Bool where Weak.VertexDescriptor == Key, Weak.EdgeDescriptor == (source: Key, destination: Key, edge: Label) {
         let cancellation = GraphCancellation(Graph.self)
-        var forest = DepthFirstSearch<Weak>.Forest(graph: weak, observation: nil)
+        var forest = DFSVisits<Weak>.Forest(graph: weak, observation: nil)
         var colors = SparsePropertyMap<Key, Int>()
         var conflict: ColorConflict?
 

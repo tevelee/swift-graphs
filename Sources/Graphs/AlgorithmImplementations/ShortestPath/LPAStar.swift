@@ -4,7 +4,7 @@
         /// estimates cost from each vertex to the goal, including after cost changes.
         @inlinable
         public static func lpaStar<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
-        where Self == LifelongPlanningAStar<G, W> {
+        where Self == LPAStar<G, W> {
             .init(weight: weight, heuristic: heuristic)
         }
 
@@ -12,14 +12,14 @@
         @_disfavoredOverload
         @inlinable
         public static func lpaStar<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload)? = nil) -> Self
-        where Self == LifelongPlanningAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+        where Self == LPAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value), heuristic: heuristic)
         }
     }
 
     /// Forward incremental search. Floating-point distances use a zero heuristic.
     /// Observers see each repaired vertex.
-    public struct LifelongPlanningAStar<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
+    public struct LPAStar<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>

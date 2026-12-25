@@ -6,7 +6,7 @@
 public struct DFSOrder<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     @usableFromInline
     enum Mode {
-        case events((Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>)
+        case events((Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DFS<Graph>.Event>)
         case inorder((Graph, Graph.VertexDescriptor) -> (left: Graph.EdgeDescriptor?, right: Graph.EdgeDescriptor?))
     }
 
@@ -17,7 +17,7 @@ public struct DFSOrder<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hash
     /// Creates an observer for each traversal. Call `emit` to yield each vertex in order.
     @inlinable
     public init(
-        makeObservation: @escaping (Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
+        makeObservation: @escaping (Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DFS<Graph>.Event>
     ) {
         mode = .events(makeObservation)
     }

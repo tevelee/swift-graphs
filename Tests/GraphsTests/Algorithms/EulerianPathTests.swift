@@ -157,7 +157,7 @@
 
             #expect(graph.hasEulerianPath())
             var discoveries: [AdjacencyList.VertexDescriptor] = []
-            let algorithm = TraversalBasedConnectedProperty<AdjacencyList, BFSSearch<AdjacencyList>>.bfs()
+            let algorithm = TraversalBasedConnectedProperty<AdjacencyList, BFS<AdjacencyList>>.bfs()
                 .observing { if case .vertexDiscovered(let vertex) = $0 { discoveries.append(vertex) } }
             #expect(graph.hasEulerianPath(using: algorithm))
             #expect(discoveries == [source, sink])

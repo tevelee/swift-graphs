@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     /// Weisfeiler-Lehman algorithm for graph isomorphism.
     /// Refines vertex classes using outgoing neighbors, then searches for an exact mapping within the classes.
-    public struct WeisfeilerLehmanIsomorphism<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct WeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -92,8 +92,8 @@
         }
 
         /// Refines labels with both incoming and outgoing neighbors, keeping the iteration limit.
-        public func includingIncomingEdges() -> EnhancedWeisfeilerLehmanIsomorphism<Graph> {
-            var enhanced = EnhancedWeisfeilerLehmanIsomorphism<Graph>(maxIterations: maxIterations)
+        public func includingIncomingEdges() -> EnhancedWeisfeilerLehman<Graph> {
+            var enhanced = EnhancedWeisfeilerLehman<Graph>(maxIterations: maxIterations)
             enhanced.rules = rules
             return enhanced
         }
@@ -112,7 +112,7 @@
     // MARK: - Bidirectional Weisfeiler-Lehman refinement
 
     /// Refines vertex classes using incoming and outgoing neighbors before searching for an exact mapping.
-    public struct EnhancedWeisfeilerLehmanIsomorphism<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct EnhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
 
@@ -208,7 +208,7 @@
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
             let refinementObservation = observation.map { downstream in
-                AlgorithmObservation<WeisfeilerLehmanIsomorphism<Graph>.Event> { event in
+                AlgorithmObservation<WeisfeilerLehman<Graph>.Event> { event in
                     switch event {
                         case .vertexExamined(let vertex): downstream.receive(.vertexExamined(vertex))
                         case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
@@ -231,12 +231,12 @@
         }
     }
 
-    extension WeisfeilerLehmanIsomorphism: AlgorithmObserving {}
-    extension EnhancedWeisfeilerLehmanIsomorphism: AlgorithmObserving {}
+    extension WeisfeilerLehman: AlgorithmObserving {}
+    extension EnhancedWeisfeilerLehman: AlgorithmObserving {}
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension WeisfeilerLehmanIsomorphism.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension WeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }
@@ -250,7 +250,7 @@
         }
     }
 
-    extension EnhancedWeisfeilerLehmanIsomorphism.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension EnhancedWeisfeilerLehman.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

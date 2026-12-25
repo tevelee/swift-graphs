@@ -53,8 +53,8 @@ struct DFSOrderTests {
         graph.addEdge(from: b, to: d)
 
         var discovered: [AdjacencyList.VertexDescriptor] = []
-        let search = DFSOrderedSearch<AdjacencyList>(order: .preorder)
-            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { discovered.append($0) }
+        let search = OrderedDFS<AdjacencyList>(order: .preorder)
+            .observing(DFS<AdjacencyList>.EventCases.vertexDiscovered) { discovered.append($0) }
         let collected = Array(graph.search(from: a, using: search).prefix(2))
         #expect(collected == [a, b])
         #expect(discovered == collected)

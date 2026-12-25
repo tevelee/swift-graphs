@@ -5,13 +5,13 @@
         /// - Parameter heuristic: The heuristic strategy to use (default: .degreeBased)
         /// - Returns: A new heuristic Hamiltonian cycle algorithm
         @inlinable
-        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self
-        where Self == HeuristicHamiltonian<Graph> {
+        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
+        where Self == HeuristicHamiltonianPath<Graph> {
             .init(heuristic: heuristic)
         }
     }
 
-    extension HeuristicHamiltonian: HamiltonianCycleAlgorithm {
+    extension HeuristicHamiltonianPath: HamiltonianCycleAlgorithm {
         @inlinable
         public func hamiltonianCycle(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             hamiltonianCycle(in: graph, observation: nil)

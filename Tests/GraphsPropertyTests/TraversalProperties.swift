@@ -110,7 +110,7 @@ struct TraversalProperties {
             let built = Built(spec)
             var events: [String] = []
             var log: [DFSRecord] = []
-            let observation = AlgorithmObservation<DepthFirstSearch<AdjacencyList>.Event> { event in
+            let observation = AlgorithmObservation<DFS<AdjacencyList>.Event> { event in
                 switch event {
                     case .vertexDiscovered(let v): log.append(.discovered(built.id(v)))
                     case .vertexExamined(let v): log.append(.examined(built.id(v)))
@@ -122,7 +122,7 @@ struct TraversalProperties {
                     case .vertexFinished(let v): log.append(.finished(built.id(v)))
                 }
             }
-            let preorder = DFSOrderedSearch<AdjacencyList>(order: .preorder).traverse(from: built.vertices[s], in: built.graph, observation: observation)
+            let preorder = OrderedDFS<AdjacencyList>(order: .preorder).traverse(from: built.vertices[s], in: built.graph, observation: observation)
             let postorder = built.graph.traverse(from: built.vertices[s], using: .dfs(order: .postorder)).vertices.map(built.id)
             events = log.map(\.description)
             let problem =
@@ -219,10 +219,10 @@ struct TraversalProperties {
             let expected = spec.vertices.filter { distance[$0] != nil }
             let limit = UInt(spec.vertexCount)
             let runs: [(String, [Built.Vertex])] = [
-                ("bfs()", built.graph.traverse(from: built.vertices[s], using: BFSSearch().allowingTraversal { allowed[ids[$0.via]!] }).vertices),
+                ("bfs()", built.graph.traverse(from: built.vertices[s], using: BFS().allowingTraversal { allowed[ids[$0.via]!] }).vertices),
                 (
                     "dfs()",
-                    built.graph.traverse(from: built.vertices[s], using: DFSOrderedSearch(order: .preorder).allowingTraversal { allowed[ids[$0.via]!] })
+                    built.graph.traverse(from: built.vertices[s], using: OrderedDFS(order: .preorder).allowingTraversal { allowed[ids[$0.via]!] })
                         .vertices
                 ),
                 (
@@ -235,7 +235,7 @@ struct TraversalProperties {
                 ),
                 (
                     "iterativelyDeepeningDFS()",
-                    built.graph.traverse(from: built.vertices[s], using: IterativelyDeepeningDFSSearch().allowingTraversal { allowed[ids[$0.via]!] })
+                    built.graph.traverse(from: built.vertices[s], using: IterativelyDeepeningDFS().allowingTraversal { allowed[ids[$0.via]!] })
                         .vertices
                 ),
             ]

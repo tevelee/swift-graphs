@@ -51,7 +51,7 @@ extension Fixture {
         var visits: [Int] = []
         var strengths: [Int] = []
         var events: [WeightedCommunities.Event] = []
-        let algorithm = LouvainCommunityDetection<CommunityInput>(resolution: Double(input.parameter) / 2)
+        let algorithm = Louvain<CommunityInput>(resolution: Double(input.parameter) / 2)
             .ordered(using: order.observing { visits.append(vertex($0)) })
             .weighted(
                 by: .edge { descriptor in

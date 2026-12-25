@@ -5,12 +5,12 @@ extension TraversalAlgorithm {
     /// - Returns: An iteratively deepening DFS traversal algorithm instance.
     @_disfavoredOverload
     @inlinable
-    public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFSSearch<Graph> {
+    public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFS<Graph> {
         .init(maxDepth: maxDepth)
     }
 }
 
-extension IterativelyDeepeningDFSSearch: TraversalAlgorithm {
+extension IterativelyDeepeningDFS: TraversalAlgorithm {
     /// Performs an iteratively deepening DFS traversal from the source vertex.
     ///
     /// - Parameters:

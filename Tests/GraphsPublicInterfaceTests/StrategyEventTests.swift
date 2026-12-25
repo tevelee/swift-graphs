@@ -37,7 +37,9 @@ struct StrategyEventTests {
             let unionFind = count(UnionFindConnectedComponents<Roads>.EventCases.componentFinished, of: UnionFindConnectedComponents()) {
                 _ = roads.connectedComponents(using: $0)
             }
-            let tarjan = count(Tarjan<Roads>.EventCases.componentFinished, of: Tarjan()) { _ = roads.stronglyConnectedComponents(using: $0) }
+            let tarjan = count(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished, of: TarjanStronglyConnectedComponents()) {
+                _ = roads.stronglyConnectedComponents(using: $0)
+            }
             let kosaraju = count(Kosaraju<Roads>.EventCases.componentFinished, of: Kosaraju()) { _ = roads.stronglyConnectedComponents(using: $0) }
             let cuts = count(TarjanArticulationPoints<Roads>.EventCases.vertexDiscovered, of: TarjanArticulationPoints()) {
                 _ = roads.articulationPoints(using: $0)
@@ -78,8 +80,8 @@ struct StrategyEventTests {
             let eigenvector = count(EigenvectorCentrality<Roads>.EventCases.iterationFinished, of: EigenvectorCentrality()) {
                 _ = roads.centrality(using: $0)
             }
-            let pageRank = count(PageRankCentrality<Roads>.EventCases.iterationFinished, of: PageRankCentrality()) { _ = roads.centrality(using: $0) }
-            let louvain = count(LouvainCommunityDetection<Roads>.EventCases.vertexMoved, of: LouvainCommunityDetection()) {
+            let pageRank = count(PageRank<Roads>.EventCases.iterationFinished, of: PageRank()) { _ = roads.centrality(using: $0) }
+            let louvain = count(Louvain<Roads>.EventCases.vertexMoved, of: Louvain()) {
                 _ = roads.detectCommunities(using: $0)
             }
             #expect([degree, closeness, betweenness] == [3, 3, 3])
@@ -89,7 +91,7 @@ struct StrategyEventTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func cliques() {
-            let found = count(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound, of: BronKerboschCliqueDetection()) {
+            let found = count(BronKerbosch<Roads>.EventCases.cliqueFound, of: BronKerbosch()) {
                 _ = roads.findCliques(using: $0)
             }
             #expect(found == 1)

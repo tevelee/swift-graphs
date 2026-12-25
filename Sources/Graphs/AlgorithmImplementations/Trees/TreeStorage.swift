@@ -51,7 +51,7 @@ extension TreeStorage: Sendable where Vertex: Sendable, Edge: Sendable {}
 extension IndexedRootedTree {
     @inlinable
     init(indexing graph: Base, from root: VertexDescriptor, throughDepth limit: UInt?) {
-        var forest = DepthFirstSearch<Base>.Forest(graph: graph, observation: nil)
+        var forest = DFSVisits<Base>.Forest(graph: graph, observation: nil)
         _ = forest.startTree(at: root)
         self.init(base: graph, root: root) {
             let step = forest.advance(allowing: { _, _, _ in true })
@@ -66,7 +66,7 @@ extension IndexedRootedTree {
         base: Base,
         root: VertexDescriptor,
         matches: (@Sendable (EdgeDescriptor, EdgeDescriptor) -> Bool)? = nil,
-        next: () -> DepthFirstSearch<Base>.Forest.Step?
+        next: () -> DFSVisits<Base>.Forest.Step?
     ) {
         var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
         storage.matches = matches

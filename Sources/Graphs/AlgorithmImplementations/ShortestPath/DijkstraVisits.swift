@@ -1,12 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    /// Dijkstra's algorithm for finding shortest paths from a source vertex.
-    /// For fixed-width integer distances, routes whose cost exceeds the maximum value are skipped.
+    /// The visits of a ``Dijkstra`` search, nearest first. The search advances as you read them, and each distance is final.
     ///
-    /// Dijkstra's algorithm is a greedy algorithm that finds the shortest paths from a source
-    /// vertex to all other vertices in a weighted graph with non-negative edge weights.
-    ///
-    /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
-    public struct Dijkstra<
+    /// - Complexity: O((V + E) log V) for all visits, where V is the number of vertices and E is the number of edges
+    public struct DijkstraVisits<
         Graph: IncidenceGraph,
         EdgeWeight: NonnegativeWeight
     >
@@ -24,40 +20,10 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Dijkstra's algorithm runs.
-        public typealias Event = DijkstraSearch<Graph, EdgeWeight>.Event
+        public typealias Event = Dijkstra<Graph, EdgeWeight>.Event
 
-        /// Selectors for Dijkstra events.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .vertexExamined
-            }
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
-            }
-            /// Selects successful edge relaxations.
-            public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .edgeRelaxed
-            }
-            /// Selects edges that were not relaxed.
-            public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeNotRelaxed(let edge) = $0 else { return nil }
-                    return edge
-                }
-            }
-            /// Selects finished vertices.
-            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexFinished(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
-        }
-
-        /// The result of Dijkstra's algorithm execution.
-        public struct Result {
+        /// A settled vertex with its distance and the route that reached it.
+        public struct Visit {
             /// The vertex type of the graph.
             public typealias Vertex = Graph.VertexDescriptor
             /// The edge type of the graph.
@@ -169,46 +135,46 @@
             }
 
             @inlinable
-            public mutating func next() -> Result? {
+            public mutating func next() -> Visit? {
                 next(skippingSettledDestinations: false)
             }
 
             @inlinable
-            mutating func next(skippingSettledDestinations: Bool) -> Result? {
+            mutating func next(skippingSettledDestinations: Bool) -> Visit? {
                 guard !finished else { return nil }
                 guard let vertex = state.next(skippingSettledDestinations: skippingSettledDestinations, observation: observation) else {
                     finished = true
                     return nil
                 }
-                return Result(source: state.origins?[vertex] ?? state.source, currentVertex: vertex, labels: state.labels)
+                return Visit(source: state.origins?[vertex] ?? state.source, currentVertex: vertex, labels: state.labels)
             }
         }
     }
 
-    extension Dijkstra: Sequence {
+    extension DijkstraVisits: Sequence {
         @inlinable
         public func makeIterator() -> Iterator {
             makeIterator(observation: nil)
         }
     }
 
-    extension Dijkstra.PriorityItem: Sendable where Vertex: Sendable, EdgeWeight.Distance: Sendable {}
+    extension DijkstraVisits.PriorityItem: Sendable where Vertex: Sendable, EdgeWeight.Distance: Sendable {}
 
-    extension Dijkstra.PriorityItem: Equatable {
+    extension DijkstraVisits.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cost == rhs.cost
         }
     }
 
-    extension Dijkstra.PriorityItem: Comparable {
+    extension DijkstraVisits.PriorityItem: Comparable {
         @inlinable
         public static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.cost < rhs.cost
         }
     }
 
-    extension Dijkstra.Result {
+    extension DijkstraVisits.Visit {
         @inlinable
         public func currentDistance() -> Weight {
             switch distance(to: currentVertex) {
@@ -232,7 +198,7 @@
 
     }
 
-    extension Dijkstra: AlgorithmObservationSequence {}
+    extension DijkstraVisits: AlgorithmObservationSequence {}
 
-    extension Dijkstra.Result: ShortestPathResult {}
+    extension DijkstraVisits.Visit: ShortestPathResult {}
 #endif

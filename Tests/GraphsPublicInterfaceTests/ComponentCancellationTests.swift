@@ -67,8 +67,8 @@
                     #expect(partition.groups.isEmpty && partition.vertexToGroup.isEmpty)
                 }
                 typealias View = CancellableGraphView<Isolates>
-                let tarjan = Tarjan<View>().observing(
-                    Tarjan<View>.EventCases.componentFinished,
+                let tarjan = TarjanStronglyConnectedComponents<View>().observing(
+                    TarjanStronglyConnectedComponents<View>.EventCases.componentFinished,
                     finish
                 )
                 let kosaraju = Kosaraju<View>().observing(

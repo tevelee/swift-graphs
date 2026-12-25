@@ -18,9 +18,9 @@
                 #expect(first != revised)
                 #expect(first < revised)
             }
-            check { Dijkstra<Graph, UInt>.PriorityItem(vertex: $0, cost: .finite($1)) }
-            check { AStar<Graph, UInt, UInt, UInt>.PriorityItem(vertex: $0, totalCost: $1) }
-            check { UniformCostSearch<Graph, UInt>.PriorityItem(vertex: $0, cost: .finite($1)) }
+            check { DijkstraVisits<Graph, UInt>.PriorityItem(vertex: $0, cost: .finite($1)) }
+            check { AStarVisits<Graph, UInt, UInt, UInt>.PriorityItem(vertex: $0, totalCost: $1) }
+            check { UniformCostSearchVisits<Graph, UInt>.PriorityItem(vertex: $0, cost: .finite($1)) }
             check { Yen<Graph, UInt>.PriorityItem(path: Path(source: $0, destination: $0, vertices: [$0], edges: []), cost: .finite($1)) }
         }
     }

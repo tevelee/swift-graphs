@@ -1,5 +1,5 @@
 /// Single-pass DFS-based algorithm for checking if a graph is a tree.
-public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
     /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edges of the checked graph.
@@ -104,7 +104,7 @@ public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeList
         var hasCycle = false
         var verticesVisited = 0
 
-        let treeObservation = AlgorithmObservation<DepthFirstSearch<Input>.Event> { event in
+        let treeObservation = AlgorithmObservation<DFS<Input>.Event> { event in
             switch event {
                 case .vertexDiscovered(let vertex):
                     verticesVisited += 1
@@ -122,7 +122,7 @@ public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeList
         }
         guard !graph.hasRunOut else { return false }
 
-        var iterator = DepthFirstSearch(on: graph, from: root)
+        var iterator = DFSVisits(on: graph, from: root)
             .makeIterator(observation: tracking)
         while iterator.next() != nil {}
 
@@ -134,7 +134,7 @@ public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeList
     }
 }
 
-extension DFSTreeProperty.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+extension SinglePassTreeProperty.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexDiscovered(let vertex) = event else { return nil }

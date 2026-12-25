@@ -50,7 +50,7 @@ struct DFSInterruptionTests {
             return arcs[edge].1
         }
 
-        func observe(_ event: DepthFirstSearch<CancellableGraphView<Input>>.Event) {
+        func observe(_ event: DFS<CancellableGraphView<Input>>.Event) {
             switch event {
                 case .vertexDiscovered: record("discovery", at: .discovery)
                 case .vertexExamined: record("examination", at: .examination)
@@ -68,7 +68,7 @@ struct DFSInterruptionTests {
         await Task {
             let input = Input(stop)
             let completed = try? input.withTaskCancellation { graph in
-                let strategy = DFSSearch<CancellableGraphView<Input>>()
+                let strategy = DFS<CancellableGraphView<Input>>()
                     .allowingTraversal { _ in
                         input.record("policy", at: .policy)
                         return true
@@ -202,7 +202,7 @@ struct DFSInterruptionTests {
         await Task {
             let input = Singleton()
             let completed = try? input.withTaskCancellation { graph in
-                var iterator = DepthFirstSearch<CancellableGraphView<Singleton>>.Iterator(
+                var iterator = DFSVisits<CancellableGraphView<Singleton>>.Iterator(
                     graph: graph,
                     source: input.root,
                     observation: .init { event in
@@ -254,7 +254,7 @@ struct DFSInterruptionTests {
             let input = Graph(edges: [(root, target)])
             var policies = 0
             let completed = try? input.withTaskCancellation { graph in
-                var iterator = DepthFirstSearch<CancellableGraphView<Graph>>.Iterator(
+                var iterator = DFSVisits<CancellableGraphView<Graph>>.Iterator(
                     graph: graph,
                     source: root,
                     observation: .init { event in
@@ -294,7 +294,7 @@ struct DFSInterruptionTests {
                         for child in children { emit(child) }
                     }
                 }
-                let strategy = DFSOrderedSearch(order: order).withinDepth(2, revisiting: .whenShallower)
+                let strategy = OrderedDFS(order: order).withinDepth(2, revisiting: .whenShallower)
                 if emission == .eager {
                     let result = graph.traverse(from: root, using: strategy)
                     #expect(result.vertices.isEmpty && result.edges.isEmpty)

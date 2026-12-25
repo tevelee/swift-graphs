@@ -45,7 +45,7 @@ import Testing
             (3, 1, 0)
             (1, 4, 1)
         }
-        let stored = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value).recordingAllPredecessors()
+        let stored = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).recordingAllPredecessors()
         let saved = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors())
         let uniform = graph.shortestPaths(from: 0, using: .uniformCostSearch(weight: .value).recordingAllPredecessors())
         let normal = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))

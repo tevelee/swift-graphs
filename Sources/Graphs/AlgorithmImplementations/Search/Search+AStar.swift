@@ -12,7 +12,7 @@
             weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
-        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore> {
+        ) -> Self where Self == AStar<Graph, EdgeWeight, HScore, FScore> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
@@ -22,7 +22,7 @@
         public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
-        ) -> Self where Self == AStarSearch<Graph, Nonnegative<Graph.Payload>, HScore, FScore>, Graph.Payload: AdditiveArithmetic & Comparable {
+        ) -> Self where Self == AStar<Graph, Nonnegative<Graph.Payload>, HScore, FScore>, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
@@ -36,7 +36,7 @@
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
-        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
+        ) -> Self where Self == AStar<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
@@ -44,17 +44,16 @@
         @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
-        where Self == AStarSearch<Graph, Nonnegative<Graph.Payload>, Graph.Payload, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == AStar<Graph, Nonnegative<Graph.Payload>, Graph.Payload, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
     }
 
-    /// An A* search algorithm implementation for the SearchAlgorithm protocol.
+    /// The A* algorithm, which uses an estimate of the remaining cost to examine fewer vertices than ``Dijkstra``.
     ///
-    /// This struct wraps the core A* algorithm to provide a SearchAlgorithm interface,
-    /// making it easy to use A* as a general search algorithm.
-    public struct AStarSearch<
+    /// A search returns ``AStarVisits``, which advances as you read it.
+    public struct AStar<
         Graph: IncidenceGraph,
         EdgeWeight: NonnegativeWeight,
         HScore: AdditiveArithmetic,
@@ -62,7 +61,59 @@
     >: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
-        public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
+        /// The vertex type of the graph.
+        public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
+        public typealias Edge = Graph.EdgeDescriptor
+        /// Details about an edge that improved its destination's distance.
+        public typealias Relaxation = EdgeRelaxation<Edge, Weight>
+
+        /// An event emitted while A* runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event {
+            /// A vertex was removed from the priority queue for examination.
+            case vertexExamined(Vertex)
+            /// An outgoing edge was examined.
+            case edgeExamined(Edge)
+            /// An edge improved its destination's score.
+            case edgeRelaxed(Relaxation)
+            /// An edge did not improve its destination's score.
+            case edgeNotRelaxed(Edge)
+            /// A vertex and all of its outgoing edges were finished.
+            case vertexFinished(Vertex)
+        }
+
+        /// Selectors for A* events.
+        public enum EventCases {
+            /// Selects examined vertices.
+            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+                .vertexExamined
+            }
+            /// Selects examined edges.
+            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+                .edgeExamined
+            }
+            /// Selects successful edge relaxations.
+            public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
+                .edgeRelaxed
+            }
+            /// Selects edges that were not relaxed.
+            public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
+                .init {
+                    guard case .edgeNotRelaxed(let edge) = $0 else { return nil }
+                    return edge
+                }
+            }
+            /// Selects finished vertices.
+            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
+                .init {
+                    guard case .vertexFinished(let vertex) = $0 else { return nil }
+                    return vertex
+                }
+            }
+        }
 
         /// The cost used for both search and goal queries.
         public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
@@ -88,8 +139,8 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> ObservedAlgorithm<AStar<Graph, EdgeWeight, HScore, FScore>> {
-            var search = AStar(
+        ) -> ObservedAlgorithm<AStarVisits<Graph, EdgeWeight, HScore, FScore>> {
+            var search = AStarVisits(
                 on: graph,
                 from: source,
                 edgeWeight: weight,
@@ -101,5 +152,28 @@
         }
     }
 
-    extension AStarSearch: AlgorithmObserving {}
+    extension AStar: AlgorithmObserving {}
+
+    extension AStar.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+        /// Returns the examined vertex carried by the event.
+        @inlinable
+        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+            guard case .vertexExamined(let vertex) = event else { return nil }
+            return vertex
+        }
+
+        /// Returns the examined edge carried by the event.
+        @inlinable
+        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns successful edge-relaxation details carried by the event.
+        @inlinable
+        public static func relaxation(from event: Self) -> AStar.Relaxation? {
+            guard case .edgeRelaxed(let relaxation) = event else { return nil }
+            return relaxation
+        }
+    }
 #endif

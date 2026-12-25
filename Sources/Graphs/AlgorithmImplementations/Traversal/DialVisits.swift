@@ -1,14 +1,14 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    /// Lazy visits in nondecreasing integer distance order.
-    public struct DialSearch<G: IncidenceGraph>: SettledSearch where G.VertexDescriptor: Hashable {
-        public typealias Event = DialShortestDistances<G>.Event
+    /// The visits of a ``Dial`` search, nearest first. The search advances as you read them, and each distance is final.
+    public struct DialVisits<G: IncidenceGraph>: SettledSearch where G.VertexDescriptor: Hashable {
+        public typealias Event = Dial<G>.Event
         /// The graph used for path reconstruction.
         public let searchedGraph: G
         @usableFromInline let source: G.VertexDescriptor
-        @usableFromInline let strategy: DialShortestDistances<G>
+        @usableFromInline let strategy: Dial<G>
 
         @inlinable
-        init(searchedGraph: G, source: G.VertexDescriptor, strategy: DialShortestDistances<G>) {
+        init(searchedGraph: G, source: G.VertexDescriptor, strategy: Dial<G>) {
             self.searchedGraph = searchedGraph
             self.source = source
             self.strategy = strategy
@@ -33,7 +33,7 @@
         /// The buckets, tentative costs and predecessor edges for one run.
         public struct Iterator: IteratorProtocol {
             @usableFromInline var finished = false
-            @usableFromInline let search: DialSearch
+            @usableFromInline let search: DialVisits
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline var frontier: BoundedFrontier<G.VertexDescriptor>
             @usableFromInline var costs = SparsePropertyMap<G.VertexDescriptor, Int>()
@@ -41,7 +41,7 @@
             @usableFromInline var predecessors: [G.VertexDescriptor: G.EdgeDescriptor] = [:]
 
             @inlinable
-            init(_ search: DialSearch, observation: AlgorithmObservation<Event>?) {
+            init(_ search: DialVisits, observation: AlgorithmObservation<Event>?) {
                 self.search = search
                 self.observation = observation
                 frontier = BoundedFrontier(
@@ -120,7 +120,7 @@
         public func makeIterator() -> Iterator { makeIterator(observation: nil) }
     }
 
-    extension DialShortestDistances: SearchAlgorithm, ShortestPathAlgorithm, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm
+    extension Dial: SearchAlgorithm, ShortestPathAlgorithm, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// Starts a lazy search using the configured frontier.
         @inlinable
@@ -128,8 +128,8 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> ObservedAlgorithm<DialSearch<Graph>> {
-            .init(base: DialSearch(searchedGraph: graph, source: source, strategy: self), observation: observation)
+        ) -> ObservedAlgorithm<DialVisits<Graph>> {
+            .init(base: DialVisits(searchedGraph: graph, source: source, strategy: self), observation: observation)
         }
 
         /// Stops as soon as a matching vertex settles.
@@ -158,7 +158,7 @@
         }
     }
 
-    extension DialShortestDistances: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension Dial: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Starts every distinct root at cost zero in the same buckets or deque.
         @inlinable
         public func search(
@@ -170,7 +170,7 @@
         }
     }
 
-    extension DialShortestDistances: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
+    extension Dial: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Computes a complete tree, retaining infinite labels for unreachable listed vertices.
         @inlinable
         public func shortestPaths(

@@ -25,7 +25,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
             return !hasRunOut && tree.vertexCount == count ? tree : nil
         }
         guard listing.contains(root), !hasRunOut else { return nil }
-        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        var forest = DFSVisits<Self>.Forest(graph: self, observation: nil)
         guard forest.startTree(at: root),
             let tree = checkedComponent(at: root, in: &forest, undirected: undirected), tree.vertexCount == count
         else { return nil }
@@ -98,7 +98,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     @inlinable
     func checkedComponent(
         at root: VertexDescriptor,
-        in forest: inout DepthFirstSearch<Self>.Forest,
+        in forest: inout DFSVisits<Self>.Forest,
         undirected: Bool,
         onReturn: (EdgeDescriptor) -> Void = { _ in }
     ) -> IndexedRootedTree<Self>? {
@@ -131,7 +131,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
             let count = vertexCount
             guard count > 0, !hasRunOut, edgeCount == count - 1, !hasRunOut else { return nil }
         }
-        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        var forest = DFSVisits<Self>.Forest(graph: self, observation: nil)
         var trees: [Component] = []
         var listed = 0
         var reached = 0

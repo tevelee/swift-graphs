@@ -112,7 +112,7 @@
             retaining: (Vertex, Edge) -> Void
         ) -> TopologicalSortResult<Vertex> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             let tracking = observation.map { downstream in
-                AlgorithmObservation<DepthFirstSearch<Input>.Event> { event in
+                AlgorithmObservation<DFS<Input>.Event> { event in
                     switch event {
                         case .vertexDiscovered(let vertex): downstream.receive(.vertexDiscovered(vertex))
                         case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
@@ -127,7 +127,7 @@
             }
 
             let cancellation = GraphCancellation(Input.self)
-            var forest = DepthFirstSearch<Input>.Forest(graph: graph, observation: tracking)
+            var forest = DFSVisits<Input>.Forest(graph: graph, observation: tracking)
             var vertices: [Vertex] = []
             var order: [Vertex] = []
             var active: [Dependencies] = []
@@ -204,7 +204,7 @@
             for vertices: [Vertex],
             finished: [Dependencies],
             crossTargets: [Int],
-            forest: DepthFirstSearch<Input>.Forest,
+            forest: DFSVisits<Input>.Forest,
             cancellation: GraphCancellation
         ) -> TopologicalSortResult<Vertex>.GenerationPlan? where Input.VertexDescriptor == Vertex {
             // The DFS clock advances twice per vertex. Discovery times index a

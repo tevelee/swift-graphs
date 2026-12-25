@@ -21,7 +21,7 @@ public protocol SettledVisit {
     var originPredecessors: ((Vertex) -> Edge?)? { get }
 }
 
-extension BreadthFirstSearch.Result: SettledVisit {
+extension BFSVisits.Visit: SettledVisit {
     /// Root of this breadth-first search.
     @inlinable
     public var origin: Vertex { source }
@@ -40,7 +40,7 @@ extension BreadthFirstSearch.Result: SettledVisit {
     }
 }
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension Dijkstra.Result: SettledVisit {
+    extension DijkstraVisits.Visit: SettledVisit {
         /// Root of this search.
         @inlinable
         public var origin: Vertex { source }
@@ -189,14 +189,14 @@ extension SettledSearch {
     @inlinable static var usesCancellableGraph: Bool { GraphCancellation(SearchedGraph.self).enabled }
 }
 
-extension BreadthFirstSearch: SettledSearch {
+extension BFSVisits: SettledSearch {
     /// The graph used for this breadth-first search.
     @inlinable
     public var searchedGraph: Graph { graph }
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension Dijkstra: SettledSearch {
+    extension DijkstraVisits: SettledSearch {
         /// The graph used for this Dijkstra search.
         @inlinable
         public var searchedGraph: Graph { graph }

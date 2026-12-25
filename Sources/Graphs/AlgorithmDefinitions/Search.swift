@@ -40,7 +40,7 @@ extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     /// - Parameter source: The starting vertex for the search
     /// - Returns: A depth-first search sequence
     @inlinable
-    public func search(from source: VertexDescriptor) -> DepthFirstSearch<Self> {
+    public func search(from source: VertexDescriptor) -> DFSVisits<Self> {
         search(from: source, using: .dfs())
     }
 }

@@ -1,10 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
 
-    /// A `ShortestPathAlgorithm` adapter for `ContractionHierarchy`.
+    /// A strategy that answers a single query with a ``ContractionHierarchy``.
     ///
     /// Each query prepares the graph it receives. For repeated queries on a fixed graph,
     /// prepare it once with `graph.contractionHierarchy(weight:)` and call `shortestPath(from:to:)` on the result.
-    public struct ContractionHierarchySearch<
+    public struct ContractionHierarchyShortestPath<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
         EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm

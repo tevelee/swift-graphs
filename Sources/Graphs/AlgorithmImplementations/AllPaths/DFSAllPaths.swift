@@ -8,7 +8,7 @@
         ///   this are pruned during traversal. Pass `nil` (the default) for no limit.
         /// - Returns: A strategy that enumerates paths lazily in depth-first order.
         @inlinable
-        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DFSAllPathsSearch<G>, Graph == G {
+        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DFSAllPaths<G>, Graph == G {
             .init(maxLength: maxLength)
         }
     }
@@ -34,8 +34,8 @@
         }
     }
 
-    /// An algorithm factory that produces a DFS-based sequence of all paths.
-    public struct DFSAllPathsSearch<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
+    /// Finds every simple path between two vertices depth first. A query returns ``SimplePaths``.
+    public struct DFSAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline
         let maxLength: Int?
         @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
@@ -62,17 +62,17 @@
             from source: Graph.VertexDescriptor,
             to destination: Graph.VertexDescriptor,
             in graph: Graph
-        ) -> DFSAllPaths<Graph> {
-            var sequence = DFSAllPaths(graph: graph, source: source, destination: destination, maxLength: maxLength)
+        ) -> SimplePaths<Graph> {
+            var sequence = SimplePaths(graph: graph, source: source, destination: destination, maxLength: maxLength)
             sequence.permits = permits
             return sequence
         }
     }
 
-    /// A sequence that lazily finds all simple paths between two vertices using Depth-First Search.
+    /// The simple paths between two vertices. The search advances as you read them.
     /// When outgoing edges may be single-pass, the iterator retains edges as it reads
     /// them so that distinct paths can share a suffix. This takes up to O(V + E) space.
-    public struct DFSAllPaths<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
+    public struct SimplePaths<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
         /// The vertices of the searched graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edges of the searched graph.

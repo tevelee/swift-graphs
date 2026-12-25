@@ -31,7 +31,7 @@ struct SinglePassDrawingTests {
                     events.append("certificate")
             }
         }.observing { _ in events.append("second") }
-        let drawing = ChrobakPayneDrawing<Input>().embedding(using: embedding).observing { event in
+        let drawing = ChrobakPayne<Input>().embedding(using: embedding).observing { event in
             switch event {
                 case .started: events.append("drawing")
                 case .drawingFound: events.append("coordinates")
@@ -91,7 +91,7 @@ struct SinglePassDrawingTests {
         let rotation = try #require(Input(6, Self.arcs).planarEmbedding().embedding)
         var events = 0
         let strategy = Saved(rotation: rotation).observing { _ in events += 1 }
-        let drawing = ChrobakPayneDrawing<Input>().embedding(using: strategy)
+        let drawing = ChrobakPayne<Input>().embedding(using: strategy)
         #expect(Input(6, Self.arcs).planarDrawing(using: drawing)?.positions.count == 6)
         #expect(Input(6, [(0, 1)]).planarDrawing(using: drawing) == nil)
         #expect(events == 2)

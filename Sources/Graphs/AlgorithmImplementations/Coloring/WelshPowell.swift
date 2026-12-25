@@ -11,7 +11,7 @@
     ///
     /// - Complexity: O(V log V + E) expected time and O(V + E) space.
     ///   With observation, add the cost of emitting events for each candidate visit.
-    public struct WelshPowellColoring<
+    public struct WelshPowell<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
     >: Sendable where Graph.VertexDescriptor: Hashable {
@@ -146,7 +146,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension WelshPowellColoring.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension WelshPowell.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

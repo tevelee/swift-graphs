@@ -2,12 +2,12 @@ extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & Shortest
     /// Finds a path with the fewest edges using breadth-first search.
     @_disfavoredOverload
     @inlinable
-    public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
+    public static func bfs<Graph>() -> Self where Self == BFS<Graph> {
         .init()
     }
 }
 
-extension BFSSearch: ShortestPathUntilAlgorithm {
+extension BFS: ShortestPathUntilAlgorithm {
     /// Finds the first goal in breadth-first order. An observed search yields the goal's usual visit events.
     @inlinable
     public func shortestPath(

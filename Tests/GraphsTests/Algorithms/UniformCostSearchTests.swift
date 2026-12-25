@@ -119,11 +119,11 @@
             let back = graph.addEdge(from: next, to: source)!
             let weight = CostDefinition<AdjacencyList, Double>.uniform(0)
             var dijkstraRejected: [AdjacencyList.EdgeDescriptor] = []
-            let dijkstra = Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(weight))
+            let dijkstra = DijkstraVisits(on: graph, from: source, edgeWeight: .nonnegative(weight))
                 .observing(Dijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.edgeNotRelaxed) { dijkstraRejected.append($0) }
             var uniformRejected: [AdjacencyList.EdgeDescriptor] = []
             var uniformExamined: [AdjacencyList.EdgeDescriptor] = []
-            let uniform = UniformCostSearch(on: graph, from: source, edgeWeight: .nonnegative(weight))
+            let uniform = UniformCostSearchVisits(on: graph, from: source, edgeWeight: .nonnegative(weight))
                 .observing(UniformCostSearch<AdjacencyList, Nonnegative<Double>>.EventCases.edgeNotRelaxed) { uniformRejected.append($0) }
                 .observing(.edgeExamined) { uniformExamined.append($0) }
 
@@ -147,7 +147,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
             var examinedVertices: [AdjacencyList.VertexDescriptor] = []
-            let algorithm = UCSSearch<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
+            let algorithm = UniformCostSearch<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing(UniformCostSearch<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { vertex in
                     examinedVertices.append(vertex)
                 }
@@ -316,7 +316,7 @@
             var finished2 = 0
             var observationOrder: [Int] = []
 
-            UniformCostSearch(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            UniformCostSearchVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
                 .observing { event in
                     observationOrder.append(1)
                     switch event {

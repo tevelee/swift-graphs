@@ -52,7 +52,7 @@ struct SearchForestTests {
 
     @Test func conflictingWinningPathsCannotShareOneParent() {
         let graph = InlineGraph(edges: [(0, 2), (1, 2), (2, 3)])
-        let policy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal {
+        let policy = BFS<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal {
             $0.to != 3 || $0.context.origin == 1
         }
         #expect(graph.searchForest(fromAnyOf: [0, 1], using: policy) == nil)

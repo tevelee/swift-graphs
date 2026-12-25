@@ -1,14 +1,46 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    /// Backtracking algorithm for finding Hamiltonian paths and cycles.
+    extension BacktrackingHamiltonianPath {
+        /// Orders the unvisited successors tried at each step. The search still backtracks.
+        @inlinable
+        public func orderingCandidates(by heuristic: HeuristicHamiltonianPath<Graph>.Heuristic) -> HeuristicHamiltonianPath<Graph> {
+            .init(heuristic: heuristic)
+        }
+
+        /// Tries unvisited successors in the supplied order, preserving ties in edge order.
+        @inlinable
+        public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> HeuristicHamiltonianPath<Graph> {
+            .init(order: { _, lhs, rhs in precedes(lhs, rhs) })
+        }
+
+        /// Compares two unvisited successors relative to the vertex being expanded.
+        @inlinable
+        public func orderingCandidates(
+            by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
+        ) -> HeuristicHamiltonianPath<Graph> {
+            .init(order: precedes)
+        }
+    }
+
+    /// Heuristic algorithm for finding Hamiltonian paths and cycles.
     ///
-    /// This algorithm uses backtracking to systematically explore all possible
-    /// paths and cycles in the graph to find Hamiltonian ones.
+    /// This algorithm uses various heuristics to guide the search for Hamiltonian
+    /// paths and cycles, potentially finding solutions faster than pure backtracking.
     ///
     /// - Complexity: O(V!) in the worst case where V is the number of vertices
-    public struct BacktrackingHamiltonian<Graph: IncidenceGraph & VertexListGraph>: Sendable
+    public struct HeuristicHamiltonianPath<Graph: IncidenceGraph & VertexListGraph>
     where Graph.VertexDescriptor: Hashable {
 
-        /// An event emitted while the backtracking Hamiltonian algorithm runs.
+        /// The heuristic strategy to use.
+        public enum Heuristic {
+            /// Prioritize vertices with lower degree.
+            case degreeBased
+            /// Use random selection.
+            case random
+            /// Use nearest neighbor approach.
+            case nearestNeighbor
+        }
+
+        /// An event emitted while the heuristic Hamiltonian algorithm runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
@@ -20,7 +52,7 @@
             case vertexBacktracked(Graph.VertexDescriptor)
         }
 
-        /// Selectors for backtracking Hamiltonian events.
+        /// Selectors for heuristic Hamiltonian events.
         public enum EventCases {
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
                 .vertexExamined
@@ -48,9 +80,25 @@
             }
         }
 
-        /// Creates a new backtracking Hamiltonian algorithm.
+        @usableFromInline enum CandidateOrder {
+            case heuristic(Heuristic)
+            case custom((Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
+        }
+
+        @usableFromInline let order: CandidateOrder
+
         @inlinable
-        public init() {}
+        init(order: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) {
+            self.order = .custom(order)
+        }
+
+        /// Creates a new heuristic Hamiltonian algorithm.
+        ///
+        /// - Parameter heuristic: The heuristic strategy to use (default: .degreeBased)
+        @inlinable
+        public init(heuristic: Heuristic = .degreeBased) {
+            self.order = .heuristic(heuristic)
+        }
 
         /// Finds a Hamiltonian path in the graph.
         ///
@@ -108,7 +156,7 @@
             search(for: .cycle, from: nil, in: HamiltonianInput(graph), observation: observation)
         }
 
-        @usableFromInline
+        @inlinable
         func search(
             for goal: HamiltonianGoal<Graph.VertexDescriptor>,
             from source: Graph.VertexDescriptor?,
@@ -118,17 +166,27 @@
             HamiltonianSearch(
                 input: input,
                 goal: goal,
-                order: nil,
-                receive: observation.map { observation in { observation.receive($0) } }
+                order: order,
+                receive: observation.map { observation in
+                    { event in
+                        switch event {
+                            case .vertexExamined(let vertex): observation.receive(.vertexExamined(vertex))
+                            case .edgeExamined(let edge): observation.receive(.edgeExamined(edge))
+                            case .vertexAddedToPath(let vertex): observation.receive(.vertexAddedToPath(vertex))
+                            case .vertexRemovedFromPath(let vertex): observation.receive(.vertexRemovedFromPath(vertex))
+                            case .vertexBacktracked(let vertex): observation.receive(.vertexBacktracked(vertex))
+                        }
+                    }
+                }
             ).run(from: source)
         }
     }
 
-    extension BacktrackingHamiltonian: AlgorithmObserving {}
+    extension HeuristicHamiltonianPath: AlgorithmObserving {}
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension BacktrackingHamiltonian.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension HeuristicHamiltonianPath.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

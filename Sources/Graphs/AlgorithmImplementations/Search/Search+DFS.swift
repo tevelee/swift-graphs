@@ -3,22 +3,22 @@ extension SearchAlgorithm {
     ///
     /// - Returns: A DFS search algorithm instance.
     @inlinable
-    public static func dfs<Graph>() -> Self where Self == DFSSearch<Graph> {
+    public static func dfs<Graph>() -> Self where Self == DFS<Graph> {
         .init()
     }
 }
 
-/// A lazy depth-first search that yields a snapshot each time a vertex finishes.
+/// The depth-first strategy, which follows each branch to its end before it backtracks.
+///
+/// A search returns ``DFSVisits``, which advances as you read it and yields a snapshot each time a vertex finishes.
 ///
 /// With ``DFSRevisitPolicy/whenShallower``, a vertex can yield another snapshot
 /// with a shorter path. Earlier snapshots retain their original paths.
 ///
 /// - Complexity: O(V + E) by default. With reopening, each vertex can be
 ///   examined once per distinct depth, in strictly decreasing order.
-public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DepthFirstSearch<Graph>.Event
-
-    @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+public struct DFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    @usableFromInline var shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline var budget = SearchBudget()
     @usableFromInline var reopeningDepth: UInt?
 
@@ -29,7 +29,7 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(
-        _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
+        _ predicate: @escaping (DFS<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
         let earlier = shouldTraverse
         let cancellation = GraphCancellation(Graph.self)
@@ -52,9 +52,9 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> DepthFirstSearch<Graph> {
-        DepthFirstSearch(on: graph, from: source, observation: observation, strategy: self)
+    ) -> DFSVisits<Graph> {
+        DFSVisits(on: graph, from: source, observation: observation, strategy: self)
     }
 }
 
-extension DFSSearch: AlgorithmObserving {}
+extension DFS: AlgorithmObserving {}

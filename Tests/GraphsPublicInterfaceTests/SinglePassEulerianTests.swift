@@ -66,7 +66,7 @@ struct SinglePassEulerianTests {
             var finished = 0
             let result = try? input.withTaskCancellation { graph in
                 typealias View = CancellableGraphView<Circuit>
-                let strategy = TraversalBasedConnectedProperty<View, BFSSearch<View>>.bfs().observing { event in
+                let strategy = TraversalBasedConnectedProperty<View, BFS<View>>.bfs().observing { event in
                     if case .vertexFinished = event {
                         finished += 1
                         if finished == limit { withUnsafeCurrentTask { $0?.cancel() } }
@@ -89,7 +89,7 @@ struct SinglePassEulerianTests {
             var finishes = 0
             let graph = try input.withTaskCancellation { $0 }
             typealias View = CancellableGraphView<Circuit>
-            typealias Check = TraversalBasedConnectedProperty<View, DFSOrderedSearch<View>>
+            typealias Check = TraversalBasedConnectedProperty<View, OrderedDFS<View>>
             let check: Check = custom ? .init(using: .dfs(order: .postorder), startingVertex: { _ in nil }) : .dfs()
             let observed = check.observing { event in
                 if case .vertexFinished = event {
@@ -136,7 +136,7 @@ struct SinglePassEulerianTests {
     @Test func connectivityObserversSeeOriginalDescriptors() {
         var discovered: [Int] = []
         var examined: [Int] = []
-        let strategy = TraversalBasedConnectedProperty<Input, BFSSearch<Input>>.bfs().observing { event in
+        let strategy = TraversalBasedConnectedProperty<Input, BFS<Input>>.bfs().observing { event in
             if case .vertexDiscovered(let vertex) = event { discovered.append(vertex) }
             if case .edgeExamined(let edge) = event { examined.append(edge) }
         }
@@ -154,7 +154,7 @@ struct SinglePassEulerianTests {
                 if case .vertexDiscovered = event { emit(0) }
             }
         }
-        let strategy = TraversalBasedConnectedProperty<Input, DFSOrderedSearch<Input>>(
+        let strategy = TraversalBasedConnectedProperty<Input, OrderedDFS<Input>>(
             using: .dfs(order: order),
             startingVertex: { _ in nil }
         )
@@ -166,7 +166,7 @@ struct SinglePassEulerianTests {
         var tree: [Int] = []
         var back: [Int] = []
         var forward: [Int] = []
-        let strategy = TraversalBasedConnectedProperty<Input, DFSOrderedSearch<Input>>.dfs().observing { event in
+        let strategy = TraversalBasedConnectedProperty<Input, OrderedDFS<Input>>.dfs().observing { event in
             switch event {
                 case .vertexDiscovered(let vertex): discoveries.append(vertex)
                 case .treeEdgeTraversed(let edge): tree.append(edge)

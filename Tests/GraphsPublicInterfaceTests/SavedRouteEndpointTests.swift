@@ -195,7 +195,7 @@ struct SavedRouteEndpointTests {
                 let graph = Network()
                 var found = 0
                 let result: Void? = try? graph.withTaskCancellation { view in
-                    let strategy = DijkstraSearch<CancellableGraphView<Network>, UInt>(weight: .unit).recordingAllPredecessors()
+                    let strategy = Dijkstra<CancellableGraphView<Network>, UInt>(weight: .unit).recordingAllPredecessors()
                     let routes = view.shortestPathSequence(from: 0, to: 4, using: strategy).observing { event in
                         if case .pathFound = event {
                             found += 1

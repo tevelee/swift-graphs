@@ -3,19 +3,19 @@
 /// Each vertex keeps one predecessor per origin. A rule can distinguish histories that
 /// meet at the same vertex, so this strategy cannot count paths or retain tied predecessors.
 /// Include the relevant history in the vertex descriptor to search those histories separately.
-public struct ContextualBFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+public struct ContextualBFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     /// Events emitted by the underlying breadth-first search.
-    public typealias Event = BreadthFirstSearch<Graph>.Event
+    public typealias Event = BFS<Graph>.Event
 
-    @usableFromInline let base: BFSSearch<Graph>
+    @usableFromInline let base: BFS<Graph>
 
     @usableFromInline
-    init(_ base: BFSSearch<Graph>) {
+    init(_ base: BFS<Graph>) {
         self.base = base
     }
 
     /// Requires another candidate rule after the rules already attached.
-    public func allowingTraversal(_ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
+    public func allowingTraversal(_ predicate: @escaping (BFS<Graph>.TraversalCandidate) -> Bool) -> Self {
         base.allowingTraversal(predicate)
     }
 
@@ -25,12 +25,12 @@ public struct ContextualBFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where 
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> BreadthFirstSearch<Graph> {
+    ) -> BFSVisits<Graph> {
         base.search(from: source, in: graph, observation: observation)
     }
 }
 
-extension ContextualBFSSearch: TraversalConfigurable, DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension ContextualBFS: TraversalConfigurable, DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Checks the endpoints after the earlier rules accept a candidate.
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         Self(base.allowingTraversal(predicate))
@@ -52,7 +52,7 @@ extension ContextualBFSSearch: TraversalConfigurable, DiscoveryLimitConfigurable
     }
 }
 
-extension ContextualBFSSearch: TraversalAlgorithm {
+extension ContextualBFS: TraversalAlgorithm {
     /// Collects vertices and examined edges in breadth-first order.
     public func traverse(
         from source: Graph.VertexDescriptor,
@@ -63,7 +63,7 @@ extension ContextualBFSSearch: TraversalAlgorithm {
     }
 }
 
-extension ContextualBFSSearch: ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm {
+extension ContextualBFS: ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm {
     /// Finds the first goal reached by the configured search.
     public func shortestPath(
         from source: Graph.VertexDescriptor,
@@ -85,7 +85,7 @@ extension ContextualBFSSearch: ShortestPathUntilAlgorithm, ShortestDistanceAlgor
     }
 }
 
-extension ContextualBFSSearch: MultiSourceSearchAlgorithm {
+extension ContextualBFS: MultiSourceSearchAlgorithm {
     /// Hop count from the winning origin.
     public typealias Distance = Int
 
@@ -122,7 +122,7 @@ extension ContextualBFSSearch: MultiSourceSearchAlgorithm {
     }
 }
 
-extension ContextualBFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
+extension ContextualBFS: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
     /// Saves the predecessor tree chosen by this search.
     public func shortestPaths(
         from source: Graph.VertexDescriptor,
@@ -133,7 +133,7 @@ extension ContextualBFSSearch: SingleSourceShortestPathAlgorithm where Graph: Ve
     }
 }
 
-extension ContextualBFSSearch: RowListingStrategy, StreamingRowStrategy {
+extension ContextualBFS: RowListingStrategy, StreamingRowStrategy {
     func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self { .init(base.sharingListing(vertices)) }
     func sharingIncidences() -> Self { .init(base.sharingIncidences()) }
 }

@@ -1,19 +1,17 @@
 import HashTreeCollections
 import OrderedCollections
 
-/// Depth-First Search algorithm for traversing graphs.
+/// The visits of a ``DFS``, one each time a vertex finishes. The search advances as you read them.
 ///
-/// Depth-First Search explores vertices by going as deep as possible along each branch
-/// before backtracking. It can be used to detect cycles, find connected components,
-/// and perform topological sorting.
-///
-/// - Complexity: O(V + E) by default. A bounded search that reopens vertices
+/// - Complexity: O(V + E) for all visits by default. A bounded search that reopens vertices
 ///   can examine their outgoing edges again at each shallower depth.
-public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
+public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edge type of the graph.
     public typealias Edge = Graph.EdgeDescriptor
+    /// The events reported while the search advances.
+    public typealias Event = DFS<Graph>.Event
 
     /// The discovery and finish time of a vertex in DFS.
     public enum Time: Sendable {
@@ -23,42 +21,6 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         case discovered(UInt)
         /// The vertex was finished at the given time.
         case finished(UInt)
-    }
-
-    /// An event emitted synchronously while depth-first search advances.
-    #if hasAttribute(nonexhaustive)
-        @nonexhaustive
-    #endif
-    public enum Event {
-        case vertexDiscovered(Vertex)
-        case vertexExamined(Vertex)
-        /// An outgoing incidence examined in adjacency order when its vertex is expanded.
-        case edgeExamined(Edge)
-        /// The accepted edge that discovers a child in this DFS tree.
-        case treeEdgeTraversed(Edge)
-        /// An edge to a vertex on the active DFS stack, including a self-loop.
-        case backEdgeTraversed(Edge)
-        /// A non-tree edge to a finished descendant of the current vertex.
-        case forwardEdgeTraversed(Edge)
-        /// An edge to a finished vertex outside the current vertex’s descendants.
-        case crossEdgeTraversed(Edge)
-        case vertexFinished(Vertex)
-    }
-
-    /// A candidate tree edge presented to a traversal policy.
-    public struct TraversalCandidate {
-        public let from: Vertex
-        public let to: Vertex
-        public let via: Edge
-        public let context: Result
-
-        @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: Result) {
-            self.from = from
-            self.to = to
-            self.via = via
-            self.context = context
-        }
     }
 
     /// The color of a vertex in DFS (used for cycle detection).
@@ -106,7 +68,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     }
 
     /// The result of a depth-first search iteration.
-    public struct Result {
+    public struct Visit {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
         /// Starting vertex of this route.
@@ -225,7 +187,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     let source: Vertex
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
-    @usableFromInline var strategy: DFSSearch<Graph>
+    @usableFromInline var strategy: DFS<Graph>
 
     /// Creates a depth-first search starting at the source.
     @inlinable
@@ -234,7 +196,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     }
 
     @inlinable
-    init(on graph: Graph, from source: Vertex, observation: AlgorithmObservation<Event>?, strategy: DFSSearch<Graph>) {
+    init(on graph: Graph, from source: Vertex, observation: AlgorithmObservation<Event>?, strategy: DFS<Graph>) {
         self.graph = graph
         self.source = source
         self.observation = observation
@@ -243,7 +205,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
-    public func allowingTraversal(_ predicate: @escaping (TraversalCandidate) -> Bool) -> Self {
+    public func allowingTraversal(_ predicate: @escaping (DFS<Graph>.TraversalCandidate) -> Bool) -> Self {
         var copy = self
         copy.strategy = strategy.allowingTraversal(predicate)
         return copy
@@ -517,7 +479,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     public struct Iterator {
         @usableFromInline var finished = false
         @usableFromInline let source: Vertex
-        @usableFromInline let shouldTraverse: ((TraversalCandidate) -> Bool)?
+        @usableFromInline let shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?
         @usableFromInline var forest: Forest
         @usableFromInline var visits = Visits()
 
@@ -529,7 +491,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,
-            shouldTraverse: ((TraversalCandidate) -> Bool)? = nil
+            shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)? = nil
         ) {
             self.source = source
             self.shouldTraverse = shouldTraverse
@@ -542,7 +504,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>?,
-            shouldTraverse: ((TraversalCandidate) -> Bool)?,
+            shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?,
             depthBound: Forest.DepthBound,
             recordsResults: Bool
         ) {
@@ -561,7 +523,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 let source = self.source
                 let map = visits
                 step = forest.advance(classifyEdges: classifyEdges) { from, to, edge in
-                    let context = Result(source: source, currentVertex: from, visits: map)
+                    let context = Visit(source: source, currentVertex: from, visits: map)
                     return shouldTraverse(.init(from: from, to: to, via: edge, context: context))
                 }
             } else {
@@ -581,11 +543,11 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
         /// Returns a snapshot when the next vertex finishes.
         @inlinable
-        public mutating func next() -> Result? {
+        public mutating func next() -> Visit? {
             guard !finished else { return nil }
             while let step = advance() {
                 if case .finished(let vertex) = step {
-                    return Result(source: source, currentVertex: vertex, visits: visits)
+                    return Visit(source: source, currentVertex: vertex, visits: visits)
                 }
             }
             finished = true
@@ -599,10 +561,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// the suffix of the active path beginning at its destination.
     @inlinable
     func depthFirstFinishOrder(
-        observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>?,
-        onBackEdge: (VertexDescriptor, [DepthFirstSearch<Self>.DFSFrame]) -> Void = { _, _ in }
+        observation: AlgorithmObservation<DFS<Self>.Event>?,
+        onBackEdge: (VertexDescriptor, [DFSVisits<Self>.DFSFrame]) -> Void = { _, _ in }
     ) -> [VertexDescriptor] {
-        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: observation)
+        var forest = DFSVisits<Self>.Forest(graph: self, observation: observation)
         guard !forest.cancellation.hasRunOut else { return [] }
         let roots = vertices()
         var order: [VertexDescriptor] = []
@@ -620,44 +582,22 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 }
 
-extension DepthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+extension DFSVisits.Iterator: IteratorProtocol {}
 
-extension DepthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
-    @inlinable
-    public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
-        guard case .vertexDiscovered(let vertex) = event else { return nil }
-        return vertex
-    }
-
-    @inlinable
-    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-        guard case .vertexExamined(let vertex) = event else { return nil }
-        return vertex
-    }
-
-    @inlinable
-    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-        guard case .edgeExamined(let edge) = event else { return nil }
-        return edge
-    }
-}
-
-extension DepthFirstSearch.Iterator: IteratorProtocol {}
-
-extension DepthFirstSearch: Sequence {
+extension DFSVisits: Sequence {
     @inlinable
     public func makeIterator() -> Iterator {
         makeIterator(observation: nil)
     }
 }
 
-extension DepthFirstSearch.Result {
+extension DFSVisits.Visit {
     /// Gets the discovery time of a vertex.
     ///
     /// - Parameter vertex: The vertex.
     /// - Returns: The discovery time of the vertex.
     @inlinable
-    public func discoveryTime(of vertex: Vertex) -> DepthFirstSearch<Graph>.Time {
+    public func discoveryTime(of vertex: Vertex) -> DFSVisits<Graph>.Time {
         switch storage {
             case .visits(let visits): visits.vertices[vertex].map { .discovered($0.discovery) } ?? .undiscovered
             case .properties(let properties): properties[vertex][discoveryTimeProperty]
@@ -669,7 +609,7 @@ extension DepthFirstSearch.Result {
     /// - Parameter vertex: The vertex.
     /// - Returns: The finish time of the vertex.
     @inlinable
-    public func finishTime(of vertex: Vertex) -> DepthFirstSearch<Graph>.Time {
+    public func finishTime(of vertex: Vertex) -> DFSVisits<Graph>.Time {
         switch storage {
             case .visits(let visits): visits.vertices[vertex]?.finish.map { .finished($0) } ?? .undiscovered
             case .properties(let properties): properties[vertex][finishTimeProperty]
@@ -753,9 +693,9 @@ extension DepthFirstSearch.Result {
     }
 }
 
-extension DepthFirstSearch.Time: Equatable {}
+extension DFSVisits.Time: Equatable {}
 
-extension DepthFirstSearch.Time: Comparable {
+extension DFSVisits.Time: Comparable {
     @inlinable
     public static func < (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
@@ -769,7 +709,7 @@ extension DepthFirstSearch.Time: Comparable {
     }
 }
 
-extension DepthFirstSearch.Time: ExpressibleByIntegerLiteral {
+extension DFSVisits.Time: ExpressibleByIntegerLiteral {
     public typealias IntegerLiteralType = UInt
 
     @inlinable
@@ -778,11 +718,11 @@ extension DepthFirstSearch.Time: ExpressibleByIntegerLiteral {
     }
 }
 
-extension DepthFirstSearch.Time: ExpressibleByNilLiteral {
+extension DFSVisits.Time: ExpressibleByNilLiteral {
     @inlinable
     public init(nilLiteral: ()) {
         self = .undiscovered
     }
 }
 
-extension DepthFirstSearch: AlgorithmObservationSequence {}
+extension DFSVisits: AlgorithmObservationSequence {}

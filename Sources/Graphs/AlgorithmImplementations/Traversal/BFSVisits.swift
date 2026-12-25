@@ -1,17 +1,16 @@
 import DequeModule
 import HashTreeCollections
 
-/// Breadth-First Search algorithm for traversing graphs.
+/// The visits of a ``BFS``, one for each vertex, nearest first. The search advances as you read them.
 ///
-/// Breadth-First Search explores vertices level by level, visiting all vertices
-/// at distance k before visiting vertices at distance k+1.
-///
-/// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
+/// - Complexity: O(V + E) for all visits, where V is the number of vertices and E is the number of edges
+public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edge type of the graph.
     public typealias Edge = Graph.EdgeDescriptor
+    /// The events reported while the search advances.
+    public typealias Event = BFS<Graph>.Event
 
     /// The distance from the source vertex.
     public enum Distance: Sendable {
@@ -19,37 +18,6 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         case unreachable
         /// The vertex is reachable at the given depth.
         case reachable(depth: UInt)
-    }
-
-    /// An event emitted synchronously while breadth-first search advances.
-    #if hasAttribute(nonexhaustive)
-        @nonexhaustive
-    #endif
-    public enum Event {
-        case vertexDiscovered(Vertex)
-        case vertexExamined(Vertex)
-        case edgeExamined(Edge)
-        case treeEdgeTraversed(Edge)
-        case nonTreeEdgeTraversed(Edge)
-        case grayTargetEdgeTraversed(Edge)
-        case blackTargetEdgeTraversed(Edge)
-        case vertexFinished(Vertex)
-    }
-
-    /// A candidate tree edge presented to a traversal policy.
-    public struct TraversalCandidate {
-        public let from: Vertex
-        public let to: Vertex
-        public let via: Edge
-        public let context: Result
-
-        @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: Result) {
-            self.from = from
-            self.to = to
-            self.via = via
-            self.context = context
-        }
     }
 
     @usableFromInline
@@ -119,8 +87,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         }
     }
 
-    /// The result of a breadth-first search iteration.
-    public struct Result {
+    /// A visited vertex with its depth and the route that reached it.
+    public struct Visit {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -191,7 +159,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
     @usableFromInline
-    let shouldTraverse: ((TraversalCandidate) -> Bool)?
+    let shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)?
 
     @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline var discoveryLimit: Int?
@@ -218,7 +186,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         on graph: Graph,
         from source: Vertex,
         observation: AlgorithmObservation<Event>? = nil,
-        shouldTraverse: ((TraversalCandidate) -> Bool)? = nil
+        shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)? = nil
     ) {
         self.graph = graph
         self.source = source
@@ -232,7 +200,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     /// the first rejection.
     @inlinable
     public func allowingTraversal(
-        _ predicate: @escaping (TraversalCandidate) -> Bool
+        _ predicate: @escaping (BFS<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
         let earlier = shouldTraverse
         var copy = Self(
@@ -274,7 +242,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline
         let observation: AlgorithmObservation<Event>?
         @usableFromInline
-        let shouldTraverse: ((TraversalCandidate) -> Bool)?
+        let shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)?
         @usableFromInline
         var queue: Deque<Vertex> = .init()
 
@@ -297,7 +265,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,
-            shouldTraverse: ((TraversalCandidate) -> Bool)? = nil
+            shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)? = nil
         ) {
             self.graph = graph
             self.source = source
@@ -393,7 +361,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @inlinable
         mutating func closestGoals(
             matching condition: ((Vertex) -> Bool)?,
-            onVisit: (Result) -> Void,
+            onVisit: (Visit) -> Void,
             onNextLevelEdge: (Vertex, Vertex, Edge) -> Void
         ) -> [Vertex]? {
             while !queue.isEmpty {
@@ -420,7 +388,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         ///
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
-        public mutating func next() -> Result? {
+        public mutating func next() -> Visit? {
             guard !finished else { return nil }
             let visit = advance(recordingTies: false, onNextLevelEdge: { _, _, _ in })
             if visit == nil { finished = true }
@@ -428,7 +396,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         }
 
         @inlinable
-        mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Result? {
+        mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Visit? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.popFirst() {
                 let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
                 let cancellation = GraphCancellation(Graph.self)
@@ -446,7 +414,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                     guard discoveries.forest?.winners[current] == origin else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                 }
-                return Result(source: origin, currentVertex: current, discoveries: discoveries)
+                return Visit(source: origin, currentVertex: current, discoveries: discoveries)
             }
             return nil
         }
@@ -484,7 +452,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                                     from: current,
                                     to: destination,
                                     via: edge,
-                                    context: Result(source: origin, currentVertex: current, discoveries: discoveries)
+                                    context: Visit(source: origin, currentVertex: current, discoveries: discoveries)
                                 )
                             ) ?? true
                         guard !cancellation.hasRunOut else { return }
@@ -534,16 +502,16 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     }
 }
 
-extension BreadthFirstSearch.Iterator: IteratorProtocol {}
+extension BFSVisits.Iterator: IteratorProtocol {}
 
-extension BreadthFirstSearch: Sequence {
+extension BFSVisits: Sequence {
     @inlinable
     public func makeIterator() -> Iterator {
         makeIterator(observation: nil)
     }
 }
 
-extension BreadthFirstSearch.Result {
+extension BFSVisits.Visit {
     /// Gets the current depth.
     ///
     /// - Returns: The current depth.
@@ -563,7 +531,7 @@ extension BreadthFirstSearch.Result {
     /// - Parameter vertex: The vertex.
     /// - Returns: The depth of the vertex.
     @inlinable
-    public func depth(of vertex: Vertex) -> BreadthFirstSearch.Distance {
+    public func depth(of vertex: Vertex) -> BFSVisits.Distance {
         switch storage {
             case .discoveries(let discoveries): discoveries.tree(for: vertex)[vertex].map { .reachable(depth: $0.depth) } ?? .unreachable
             case .properties(let properties): properties[vertex][distanceProperty]
@@ -660,7 +628,7 @@ extension BreadthFirstSearch.Result {
     }
 }
 
-extension BreadthFirstSearch.Distance: Equatable {
+extension BFSVisits.Distance: Equatable {
     @inlinable
     public static func == (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
@@ -674,7 +642,7 @@ extension BreadthFirstSearch.Distance: Equatable {
     }
 }
 
-extension BreadthFirstSearch.Distance: Comparable {
+extension BFSVisits.Distance: Comparable {
     @inlinable
     public static func < (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
@@ -685,7 +653,7 @@ extension BreadthFirstSearch.Distance: Comparable {
     }
 }
 
-extension BreadthFirstSearch.Distance {
+extension BFSVisits.Distance {
     /// Adds an amount to a distance.
     ///
     /// - Parameters:
@@ -701,63 +669,18 @@ extension BreadthFirstSearch.Distance {
     }
 }
 
-extension BreadthFirstSearch.Distance: ExpressibleByIntegerLiteral {
+extension BFSVisits.Distance: ExpressibleByIntegerLiteral {
     @inlinable
     public init(integerLiteral value: UInt) {
         self = .reachable(depth: value)
     }
 }
 
-extension BreadthFirstSearch.Distance: ExpressibleByNilLiteral {
+extension BFSVisits.Distance: ExpressibleByNilLiteral {
     @inlinable
     public init(nilLiteral: ()) {
         self = .unreachable
     }
 }
 
-extension BreadthFirstSearch: AlgorithmObservationSequence {}
-
-extension BreadthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
-
-extension BreadthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
-    /// Returns a discovered vertex carried by the event.
-    @inlinable
-    public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
-        guard case .vertexDiscovered(let vertex) = event else { return nil }
-        return vertex
-    }
-
-    /// Returns an examined vertex carried by the event.
-    @inlinable
-    public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-        guard case .vertexExamined(let vertex) = event else { return nil }
-        return vertex
-    }
-
-    /// Returns an examined edge carried by the event.
-    @inlinable
-    public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-        guard case .edgeExamined(let edge) = event else { return nil }
-        return edge
-    }
-}
-
-extension BreadthFirstSearch {
-    /// Named selectors for breadth-first-search events.
-    public enum EventCases {
-        public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexDiscovered(let value) = $0 { value } else { nil } } }
-        public static var vertexExamined: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexExamined(let value) = $0 { value } else { nil } } }
-        public static var edgeExamined: AlgorithmEventCase<Event, Edge> { .init { if case .edgeExamined(let value) = $0 { value } else { nil } } }
-        public static var treeEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .treeEdgeTraversed(let value) = $0 { value } else { nil } } }
-        public static var nonTreeEdgeTraversed: AlgorithmEventCase<Event, Edge> {
-            .init { if case .nonTreeEdgeTraversed(let value) = $0 { value } else { nil } }
-        }
-        public static var grayTargetEdgeTraversed: AlgorithmEventCase<Event, Edge> {
-            .init { if case .grayTargetEdgeTraversed(let value) = $0 { value } else { nil } }
-        }
-        public static var blackTargetEdgeTraversed: AlgorithmEventCase<Event, Edge> {
-            .init { if case .blackTargetEdgeTraversed(let value) = $0 { value } else { nil } }
-        }
-        public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexFinished(let value) = $0 { value } else { nil } } }
-    }
-}
+extension BFSVisits: AlgorithmObservationSequence {}

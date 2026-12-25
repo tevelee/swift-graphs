@@ -140,7 +140,7 @@
             let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
-            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            let dijkstra = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Extract distances from property map
@@ -214,7 +214,7 @@
             let a = graph.findVertex(labeled: "A")!
             let b = graph.findVertex(labeled: "B")!
 
-            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            let dijkstra = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Check that b is unreachable (distance should be infinite)
@@ -227,7 +227,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            let dijkstra = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Check that distance to self is 0

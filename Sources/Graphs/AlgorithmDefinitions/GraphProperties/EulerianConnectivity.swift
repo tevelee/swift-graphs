@@ -20,7 +20,7 @@ extension TraversalBasedConnectedProperty: EulerianConnectivity where Graph: Bid
     }
 }
 
-extension BFSSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
+extension BFS: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
     fileprivate func check(_ graph: Graph, closed: Bool, exhaustsRows: Bool, observation: AlgorithmObservation<Event>?) -> Bool? {
         guard policy == nil, !hasBudget else { return nil }
         guard let pass = EulerianPass(graph, closed: closed) else { return false }
@@ -31,7 +31,7 @@ extension BFSSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexL
             return !graph.hasRunOut && reached.count == count
         }
 
-        let events = AlgorithmObservation<BreadthFirstSearch<EulerianPass<Graph>>.Event> { [cancellation = pass.cancellation] event in
+        let events = AlgorithmObservation<BFS<EulerianPass<Graph>>.Event> { [cancellation = pass.cancellation] event in
             guard !cancellation.hasRunOut else { return }
             switch event {
                 case .vertexDiscovered(let v): downstream.receive(.vertexDiscovered(v))
@@ -47,14 +47,14 @@ extension BFSSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexL
         // Unrestricted BFS yields each vertex once. Forward events without
         // retaining examined edges or hashing a cancelled prefix.
         var visited = 0
-        for _ in BFSSearch<EulerianPass<Graph>>().search(from: start, in: pass, observation: events) {
+        for _ in BFS<EulerianPass<Graph>>().search(from: start, in: pass, observation: events) {
             visited += 1
         }
         return !graph.hasRunOut && visited == count
     }
 }
 
-extension DFSOrderedSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
+extension OrderedDFS: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
     fileprivate func check(_ graph: Graph, closed: Bool, exhaustsRows: Bool, observation: AlgorithmObservation<Event>?) -> Bool? {
         guard base.shouldTraverse == nil, base.budget.remaining == nil, base.reopeningDepth == nil,
             case .events(let makeObservation) = order.mode
@@ -69,7 +69,7 @@ extension DFSOrderedSearch: EulerianTraversal where Graph: BidirectionalGraph & 
         let observer = exhaustsRows ? observation : makeObservation(graph) { emitted.append($0) }.followed(by: observation)
         let cancellation = pass.cancellation
         let events = observer.map { downstream in
-            AlgorithmObservation<DepthFirstSearch<EulerianPass<Graph>>.Event> { event in
+            AlgorithmObservation<DFS<EulerianPass<Graph>>.Event> { event in
                 guard !cancellation.hasRunOut else { return }
                 switch event {
                     case .vertexDiscovered(let v): downstream.receive(.vertexDiscovered(v))
@@ -83,7 +83,7 @@ extension DFSOrderedSearch: EulerianTraversal where Graph: BidirectionalGraph & 
                 }
             }
         }
-        var forest = DepthFirstSearch<EulerianPass<Graph>>.Forest(graph: pass, observation: events)
+        var forest = DFSVisits<EulerianPass<Graph>>.Forest(graph: pass, observation: events)
         forest.reserveVisitCapacity(count)
         guard !cancellation.hasRunOut, forest.startTree(at: pass.endpoints.start) else { return false }
         while forest.advance(allowing: { _, _, _ in true }) != nil {}

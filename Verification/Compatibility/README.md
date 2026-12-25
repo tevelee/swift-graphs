@@ -16,7 +16,7 @@ git worktree remove "$work/published"
 
 The comparison runs the Core, default and Full clients before comparing declarations. To run just one configuration on macOS or Linux, use `Verification/Compatibility/check-clients "$work/published" . default` or replace `default` with `core` or `full` while the release checkout exists.
 
-The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
+The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same calls. Only the names of some types differ, and [ReleasedNames.swift](Client/Sources/Client/ReleasedNames.swift) gives the release those names with type aliases. `check-clients` defines `RELEASED` to compile that file for the release alone. The calls include a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
 
 The [log checker](verified-clients.awk) requires each baseline check once per
 package. Additional checks may land independently but must finish on both
@@ -52,6 +52,11 @@ indexed ordered store through a generic `EdgeStorage` constraint and assigns
 the result to both `AdjacencyList` and its explicit four-store type. It checks
 that removing a vertex leaves the original incoming row intact in a copy.
 
+[Strategy names](Client/Sources/Client/StrategyNames.swift) spells out the types
+that factories and searches return. Each strategy has the name of its factory,
+and the sequence of a search adds `Visits` to it. A run over a graph and the
+strategy that makes it must find the same distance.
+
 [Labeled edges](Client/Sources/Client/LabeledEdges.swift) adds batches of
 named modules as statements and inside a closure that returns nothing. Both
 keep compiling now that `addEdges(providing:edges:)` returns the vertices.
@@ -83,7 +88,7 @@ coloring and the size of a largest clique in ways that compile with both
 releases. This covers the removal of `chromaticNumber` and `maximalCliqueSize`.
 
 [Factory references](Client/Sources/Client/FactoryReferences.swift) saves
-`DijkstraSearch<Network, Weight>.dijkstra` as a function without specifying a
+`Dijkstra<Network, Weight>.dijkstra` as a function without specifying a
 type. The same function creates a unit-cost search and a stored-cost search
 with different answers. The client binds other factory references without
 argument labels, including adapters for traversals, tied paths and all pairs.
@@ -143,7 +148,8 @@ types of both declarations stay the same.
 1. Reproduce the old spelling with a call in the external client. Run it against both packages. Preserve the client test when fixing an accidental break. The register cannot override a failed client.
 2. Check each affected declaration and overload. For an intentional incompatibility, document the old expression, its replacement and any behavior change in the [migration guide](../../Sources/Graphs/Graphs.docc/Migration.md).
 3. Add a narrowly scoped group to `<published-tag>.json` in this directory. Include a reason, migration instructions, the exercised client function and the applicable traits. Copy the exact `[owner, old declaration, new declaration]` entries and digester messages from the report. Include the replacement declaration when a factory moves. An empty old or new string means an addition or removal respectively.
-4. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
+4. List a renamed type once under `renames`, as `"Old": "New"`. The comparison reads the release with the new names, so only other changes to the type still need entries. Write `"Old.Member": "New.Member"` for a nested type that moves or gets another name. Entries in `edits` use the new names on both sides. A name that the release does not declare is an error.
+5. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
 
 The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. Each active review still requires every removal, replacement and diagnostic in its group.
 
@@ -154,17 +160,18 @@ lists when saved alongside the new stored-value overloads. The review requires
 covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`, and the rename of `cacheInOutEdges()` to `indexed()`. All three
 require `adjacencyStorage()` in all three configurations.
-Strategies no longer end in `Algorithm`. `strategyEvents()` reaches the renamed ones
-through their factories.
+The three groups for `strategyNames()` list every strategy, sequence and event owner
+with a new name.
 The hop-count searches that now consume their distance map require `hopMaps()`,
 which also reuses the map and saves references to the functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
 which encodes graphs directly and inside a codable owner.
-Each algorithm whose strategy and engine became one type has a group of its own.
-`strategyEvents()` observes all of them through the event names that both releases
-share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
+Several algorithms had a second public type that ran them on one graph.
+`strategyEvents()` observes the strategies that replace both through the event names
+that the two releases share. `Engine(on: graph)` calls have no equivalent and move to
+a graph query.
 
 Event enums are now nonexhaustive. `openEvents()` lists every current case of one
 event and ends with `@unknown default`, which compiles with both releases.

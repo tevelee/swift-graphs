@@ -5,7 +5,7 @@
     @Test func personalizationPreservesRankParameters() throws {
         let g = InlineGraph(edges: [(0, 1), (1, 2)])
         let weights = DictionaryPropertyMap([0: 1.0], defaultValue: 0.0)
-        let base = PageRankCentrality<InlineGraph<Int, SimpleEdge<Int>>>(dampingFactor: 0.6, maxIterations: 2, tolerance: 0)
+        let base = PageRank<InlineGraph<Int, SimpleEdge<Int>>>(dampingFactor: 0.6, maxIterations: 2, tolerance: 0)
         let expected = try g.centrality(using: .pageRank(personalization: weights, dampingFactor: 0.6, maxIterations: 2, tolerance: 0))
         let actual = try g.centrality(using: .pageRank(dampingFactor: 0.6, maxIterations: 2).converging(to: 0).personalized(by: weights))
         #expect(actual.values == expected.values)

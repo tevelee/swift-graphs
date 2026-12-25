@@ -15,7 +15,7 @@
             Self == BacktrackingDijkstra<Graph, EdgeWeight>,
             Graph.VertexDescriptor: Hashable
         {
-            DijkstraSearch<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
+            Dijkstra<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
@@ -27,7 +27,7 @@
             Graph.VertexDescriptor: Hashable,
             Graph.Payload: AdditiveArithmetic & Comparable
         {
-            DijkstraSearch<Graph, Nonnegative<Graph.Payload>>(weight: .nonnegative(.value)).recordingAllPredecessors()
+            Dijkstra<Graph, Nonnegative<Graph.Payload>>(weight: .nonnegative(.value)).recordingAllPredecessors()
         }
     }
 
@@ -117,7 +117,7 @@
         }
     }
 
-    extension DijkstraSearch where Graph.VertexDescriptor: Hashable {
+    extension Dijkstra where Graph.VertexDescriptor: Hashable {
         /// Records all equally cheap predecessors and finishes the optimal distance level.
         /// If an expansion limit interrupts that level, the result is empty.
         @inlinable public func recordingAllPredecessors() -> BacktrackingDijkstra<Graph, EdgeWeight> {
@@ -130,7 +130,7 @@
     extension AllShortestPathsAlgorithm {
         /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
         @inlinable
-        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
+        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Dijkstra<G, W>
         where Self == BacktrackingDijkstra<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
@@ -138,7 +138,7 @@
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
         @inlinable
-        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
+        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Dijkstra<G, Nonnegative<G.Payload>>
         where
             Self == BacktrackingDijkstra<G, Nonnegative<G.Payload>>,
             G.VertexDescriptor: Hashable,

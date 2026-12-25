@@ -3,34 +3,34 @@
         /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
         @inlinable
         public static func dial<Graph>(maximumEdgeWeight: Int, weight: CostDefinition<Graph, Int>) -> Self
-        where Self == DialShortestDistances<Graph> {
+        where Self == Dial<Graph> {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == DialShortestDistances<Graph>, Graph.Payload == Int {
+        public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph.Payload == Int {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
         }
     }
 
     extension ShortestDistancesAlgorithm {
         /// Uses a deque for costs restricted to zero and one.
-        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G> {
+        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == Dial<G> {
             .init(binaryWeight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
-        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == DialShortestDistances<G>, G.Payload == Int {
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == Dial<G>, G.Payload == Int {
             .init(binaryWeight: .value)
         }
     }
 
     /// Dial's shortest-distance algorithm for small, bounded, nonnegative integer weights.
     /// The supplied vertex map also tracks tentative distances. Vertex descriptors need no hashing.
-    public struct DialShortestDistances<Graph: IncidenceGraph>: ShortestDistancesAlgorithm {
+    public struct Dial<Graph: IncidenceGraph>: ShortestDistancesAlgorithm {
         public typealias Distance = Int
 
         /// An event emitted when a distance is settled or improved.
@@ -101,9 +101,9 @@
         }
     }
 
-    extension DialShortestDistances: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
+    extension Dial: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
 
-    extension DialShortestDistances.Event: VertexExaminedEvent, EdgeRelaxedEvent {
+    extension Dial.Event: VertexExaminedEvent, EdgeRelaxedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

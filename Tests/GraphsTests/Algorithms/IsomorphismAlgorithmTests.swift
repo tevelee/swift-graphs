@@ -191,9 +191,9 @@
             }
 
             switch strategy {
-                case .vf2: try check(VF2Isomorphism<AdjacencyList>())
-                case .weisfeilerLehman: try check(WeisfeilerLehmanIsomorphism<AdjacencyList>())
-                case .enhancedWeisfeilerLehman: try check(EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>())
+                case .vf2: try check(VF2<AdjacencyList>())
+                case .weisfeilerLehman: try check(WeisfeilerLehman<AdjacencyList>())
+                case .enhancedWeisfeilerLehman: try check(EnhancedWeisfeilerLehman<AdjacencyList>())
             }
         }
 
@@ -204,7 +204,7 @@
             let graph2 = createIsomorphicGraph()
             let graph3 = createNonIsomorphicGraph()
 
-            let vf2 = VF2Isomorphism<AdjacencyList>()
+            let vf2 = VF2<AdjacencyList>()
 
             #expect(graph1.isIsomorphic(to: graph2, using: vf2))
             #expect(!graph1.isIsomorphic(to: graph3, using: vf2))
@@ -215,7 +215,7 @@
             let graph2 = createIsomorphicGraph()
             let graph3 = createNonIsomorphicGraph()
 
-            let vf2 = VF2Isomorphism<AdjacencyList>()
+            let vf2 = VF2<AdjacencyList>()
 
             let mapping1 = graph1.findIsomorphism(to: graph2, using: vf2)
             #expect(mapping1 != nil)
@@ -231,8 +231,8 @@
             let graph1 = createSimpleGraph()
             let graph2 = createIsomorphicGraph()
 
-            let vf2 = VF2Isomorphism<AdjacencyList>.vf2()
-            let wl = WeisfeilerLehmanIsomorphism<AdjacencyList>.weisfeilerLehman()
+            let vf2 = VF2<AdjacencyList>.vf2()
+            let wl = WeisfeilerLehman<AdjacencyList>.weisfeilerLehman()
 
             #expect(graph1.isIsomorphic(to: graph2, using: vf2))
             #expect(graph1.isIsomorphic(to: graph2, using: wl))
@@ -250,7 +250,7 @@
             var mappingFound: [AdjacencyList.VertexDescriptor: AdjacencyList.VertexDescriptor]?
             var backtracks: [(AdjacencyList.VertexDescriptor, AdjacencyList.VertexDescriptor)] = []
 
-            let observation = AlgorithmObservation<VF2Isomorphism<AdjacencyList>.Event> { event in
+            let observation = AlgorithmObservation<VF2<AdjacencyList>.Event> { event in
                 switch event {
                     case .vertexExamined(let vertex):
                         examinedVertices.append(vertex)
@@ -265,7 +265,7 @@
                 }
             }
 
-            let algorithm = VF2Isomorphism<AdjacencyList>()
+            let algorithm = VF2<AdjacencyList>()
             let result = algorithm.areIsomorphic(graph1, graph2, observation: observation)
 
             #expect(result)
@@ -285,7 +285,7 @@
             var iterations: [(Int, [AdjacencyList.VertexDescriptor: Int])] = []
             var stabilized: [AdjacencyList.VertexDescriptor: Int]?
 
-            let observation = AlgorithmObservation<WeisfeilerLehmanIsomorphism<AdjacencyList>.Event> { event in
+            let observation = AlgorithmObservation<WeisfeilerLehman<AdjacencyList>.Event> { event in
                 switch event {
                     case .vertexExamined(let vertex):
                         examinedVertices.append(vertex)
@@ -300,7 +300,7 @@
                 }
             }
 
-            let algorithm = WeisfeilerLehmanIsomorphism<AdjacencyList>()
+            let algorithm = WeisfeilerLehman<AdjacencyList>()
             let result = algorithm.areIsomorphic(graph1, graph2, observation: observation)
 
             #expect(result)
@@ -321,7 +321,7 @@
             var iterations: [(Int, [AdjacencyList.VertexDescriptor: Int])] = []
             var stabilized: [AdjacencyList.VertexDescriptor: Int]?
 
-            let observation = AlgorithmObservation<EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>.Event> { event in
+            let observation = AlgorithmObservation<EnhancedWeisfeilerLehman<AdjacencyList>.Event> { event in
                 switch event {
                     case .vertexExamined(let vertex):
                         examinedVertices.append(vertex)
@@ -336,7 +336,7 @@
                 }
             }
 
-            let algorithm = EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>()
+            let algorithm = EnhancedWeisfeilerLehman<AdjacencyList>()
             let result = algorithm.areIsomorphic(graph1, graph2, observation: observation)
 
             #expect(result)
@@ -349,7 +349,7 @@
 
         // MARK: - Composition
 
-        /// Exercises all five VF2Isomorphism events through a composed observation pair.
+        /// Exercises all five VF2 events through a composed observation pair.
         ///
         /// Two identical triangle graphs (isomorphic). VF2 will discover a mapping, triggering
         /// `mappingFound`; it tries vertex mappings (`tryMapping`) and examines vertices and edges.
@@ -367,7 +367,7 @@
             var mapFound2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = VF2Isomorphism<AdjacencyList>()
+            let algorithm = VF2<AdjacencyList>()
                 .observing { event in
                     observationOrder.append(1)
                     switch event {
@@ -423,7 +423,7 @@
             var examEdge2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = WeisfeilerLehmanIsomorphism<AdjacencyList>()
+            let algorithm = WeisfeilerLehman<AdjacencyList>()
                 .observing { event in
                     observationOrder.append(1)
                     switch event {
@@ -484,7 +484,7 @@
             var stable2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = EnhancedWeisfeilerLehmanIsomorphism<AdjacencyList>()
+            let algorithm = EnhancedWeisfeilerLehman<AdjacencyList>()
                 .observing { event in
                     observationOrder.append(1)
                     switch event {

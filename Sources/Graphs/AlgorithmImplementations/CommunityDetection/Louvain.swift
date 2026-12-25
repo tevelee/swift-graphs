@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension LouvainCommunityDetection {
+    extension Louvain {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -56,13 +56,13 @@
         }
     }
 
-    /// One run of ``LouvainCommunityDetection`` over a graph.
+    /// One run of ``Louvain`` over a graph.
     @usableFromInline
     struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
     where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Vertex = LouvainCommunityDetection<Graph>.Vertex
-        @usableFromInline typealias Edge = LouvainCommunityDetection<Graph>.Edge
-        @usableFromInline typealias Event = LouvainCommunityDetection<Graph>.Event
+        @usableFromInline typealias Vertex = Louvain<Graph>.Vertex
+        @usableFromInline typealias Edge = Louvain<Graph>.Edge
+        @usableFromInline typealias Event = Louvain<Graph>.Event
 
         /// The graph to detect communities in.
         @usableFromInline

@@ -6,7 +6,7 @@
 
         @Test func welshPowellUsesExactlyTheAvailablePalette() {
             let graph = Fixture.complete.makeGraph()
-            let result = graph.colorGraph(using: WelshPowellColoring<AdjacencyList, NamedColor>())
+            let result = graph.colorGraph(using: WelshPowell<AdjacencyList, NamedColor>())
             #expect(result.isProper)
             #expect(Set(result.vertexColors.values) == Set(NamedColor.allCases))
         }
@@ -304,8 +304,8 @@
             var assigned1 = 0
             var assigned2 = 0
 
-            typealias Cases = DSaturColoring<AdjacencyList, Int>.EventCases
-            let algorithm = DSaturColoring<AdjacencyList, Int>()
+            typealias Cases = DSatur<AdjacencyList, Int>.EventCases
+            let algorithm = DSatur<AdjacencyList, Int>()
                 .observing(Cases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
@@ -356,8 +356,8 @@
             var skipped1 = 0
             var skipped2 = 0
 
-            typealias Cases = WelshPowellColoring<AdjacencyList, Int>.EventCases
-            let algorithm = WelshPowellColoring<AdjacencyList, Int>()
+            typealias Cases = WelshPowell<AdjacencyList, Int>.EventCases
+            let algorithm = WelshPowell<AdjacencyList, Int>()
                 .observing(Cases.vertexExamined) { _ in examined1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
@@ -411,8 +411,8 @@
             var assigned1 = 0
             var assigned2 = 0
 
-            typealias Cases = SequentialVertexColoring<AdjacencyList, Int>.EventCases
-            let algorithm = SequentialVertexColoring<AdjacencyList, Int>(
+            typealias Cases = SequentialColoring<AdjacencyList, Int>.EventCases
+            let algorithm = SequentialColoring<AdjacencyList, Int>(
                 using: SmallestLastVertexOrdering<AdjacencyList>()
             )
             .observing(Cases.orderingSelected) { useOrdering1 += 1 }

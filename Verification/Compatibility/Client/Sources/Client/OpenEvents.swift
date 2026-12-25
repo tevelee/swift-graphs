@@ -3,7 +3,7 @@ import Graphs
 /// Switches over every current event and leaves room for later ones.
 func openEvents() {
     typealias Network = InlineGraph<Int, SimpleEdge<Int>>
-    func label(_ event: BreadthFirstSearch<Network>.Event) -> String {
+    func label(_ event: BFS<Network>.Event) -> String {
         switch event {
             case .vertexDiscovered: return "discovered"
             case .vertexExamined: return "examined"

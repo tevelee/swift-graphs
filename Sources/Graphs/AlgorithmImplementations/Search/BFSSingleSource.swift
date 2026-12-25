@@ -1,4 +1,4 @@
-extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
+extension BFS: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
     /// Hop counts in a saved breadth-first tree.
     public typealias Weight = Int
 
@@ -24,7 +24,7 @@ extension SingleSourceShortestPathAlgorithm {
     /// Saves hop counts and predecessor edges with `graph.shortestPaths(from: start, using: .bfs())`.
     @_disfavoredOverload
     @inlinable
-    public static func bfs<Graph: VertexListGraph>() -> Self where Self == BFSSearch<Graph> {
+    public static func bfs<Graph: VertexListGraph>() -> Self where Self == BFS<Graph> {
         .init()
     }
 }
@@ -32,6 +32,6 @@ extension SingleSourceShortestPathAlgorithm {
 extension ShortestPathsForAllPairsAlgorithm {
     /// Seeds repeated breadth-first searches with `bfs().allPairs()`.
     @inlinable
-    public static func bfs<G: IncidenceGraph & VertexListGraph>() -> BFSSearch<G>
-    where Self == RepeatedSingleSource<BFSSearch<G>>, G.VertexDescriptor: Hashable { .init() }
+    public static func bfs<G: IncidenceGraph & VertexListGraph>() -> BFS<G>
+    where Self == RepeatedSingleSource<BFS<G>>, G.VertexDescriptor: Hashable { .init() }
 }

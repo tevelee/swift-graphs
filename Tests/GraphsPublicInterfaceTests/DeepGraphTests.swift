@@ -69,7 +69,7 @@ struct DeepGraphTests {
             let lengths = await onSmallStack {
                 var (graph, vertices) = Self.path()
                 graph.addEdge(from: vertices[0], to: vertices[1])
-                let strategy = DijkstraSearch<AdjacencyList, UInt>(weight: .unit).recordingAllPredecessors()
+                let strategy = Dijkstra<AdjacencyList, UInt>(weight: .unit).recordingAllPredecessors()
                 return graph.allShortestPaths(from: vertices[0], to: vertices[Self.vertexCount - 1], using: strategy).map(\.vertices.count)
             }
             #expect(lengths == [Self.vertexCount, Self.vertexCount])

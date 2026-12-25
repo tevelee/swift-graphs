@@ -27,7 +27,7 @@
         /// nonnegative integer heuristic that is zero at the goal.
         @inlinable
         public static func araStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>, initialInflation: Int = 3) -> Self
-        where Self == AnytimeRepairingAStar<G, W> {
+        where Self == ARAStar<G, W> {
             precondition(initialInflation >= 1)
             return .init(search: .init(weight: weight, heuristic: heuristic, inflation: initialInflation))
         }
@@ -36,7 +36,7 @@
         @_disfavoredOverload
         @inlinable
         public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
-        where Self == AnytimeRepairingAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+        where Self == ARAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             precondition(initialInflation >= 1)
             return .init(search: .init(weight: .nonnegative(.value), heuristic: heuristic, inflation: initialInflation))
         }
@@ -45,7 +45,7 @@
     /// ARA* expands each vertex at most once per inflated pass. Improvements
     /// to closed vertices enter INCONS and are merged into OPEN on refinement.
     /// Single-pass outgoing edges remain available during later passes.
-    public struct AnytimeRepairingAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
+    public struct ARAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
     where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>

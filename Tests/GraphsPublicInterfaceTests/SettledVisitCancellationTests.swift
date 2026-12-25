@@ -59,7 +59,7 @@ extension SettledVisitCancellationTests {
             var projections = 0
             let result = try? graph.withTaskCancellation { view in
                 let search = view.search(from: 0, using: .bfs())
-                let visits = MultiSourceVisits<BreadthFirstSearch<CancellableGraphView<Network>>, Int>(
+                let visits = MultiSourceVisits<BFSVisits<CancellableGraphView<Network>>, Int>(
                     searchedGraph: view,
                     start: { observation in
                         starts += 1
@@ -86,7 +86,7 @@ extension SettledVisitCancellationTests {
         await Task {
             let graph = Network(edges: [(0, 1)])
             let search = graph.search(from: 0, using: .bfs())
-            let visits = MultiSourceVisits<BreadthFirstSearch<Network>, Int>(
+            let visits = MultiSourceVisits<BFSVisits<Network>, Int>(
                 searchedGraph: graph,
                 start: { search.makeIterator(observation: $0) },
                 distance: { $0.settledDistance * 2 }

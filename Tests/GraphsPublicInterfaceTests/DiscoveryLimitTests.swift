@@ -124,7 +124,7 @@ import Testing
     }
     let graph = InlineGraph(edges: [(0, 1)])
     var found: [Int] = []
-    let visits = graph.search(from: 0, using: bounded(BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()).observing(.vertexDiscovered) { found.append($0) })
+    let visits = graph.search(from: 0, using: bounded(BFS<InlineGraph<Int, SimpleEdge<Int>>>()).observing(.vertexDiscovered) { found.append($0) })
     #expect(Array(visits).isEmpty)
     #expect(found.isEmpty)
 }
@@ -135,7 +135,7 @@ import Testing
         rows.append(v)
         return [v + 1]
     }
-    let bfs = BFSSearch<LazyIncidenceGraph<Int, SimpleEdge<Int>, LazyMapCollection<[Int], SimpleEdge<Int>>>>()
+    let bfs = BFS<LazyIncidenceGraph<Int, SimpleEdge<Int>, LazyMapCollection<[Int], SimpleEdge<Int>>>>()
     for limited in [bfs.stoppingAfterDiscovering(0), bfs.stoppingAfterExpanding(0)] {
         var seen: [Int] = []
         let observed = limited.observing(.vertexExamined) { seen.append($0) }

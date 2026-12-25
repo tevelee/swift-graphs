@@ -1,12 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import HeapModule
 
-    /// An A* search algorithm implementation.
-    ///
-    /// A* is an informed search algorithm that uses a heuristic function to estimate
-    /// the cost from the current vertex to the goal, making it more efficient than
-    /// Dijkstra's algorithm for finding shortest paths in many cases.
-    public struct AStar<
+    /// The visits of an ``AStar`` search, lowest estimated total first. The search advances as you read them.
+    public struct AStarVisits<
         Graph: IncidenceGraph,
         EdgeWeight: NonnegativeWeight,
         HScore: AdditiveArithmetic,
@@ -22,64 +18,16 @@
         public typealias GScore = Cost<Weight>
         /// Details about a successful edge relaxation.
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
+        /// The events reported while the search advances.
+        public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
-        /// An event emitted while A* runs.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event {
-            /// A vertex was removed from the priority queue for examination.
-            case vertexExamined(Vertex)
-            /// An outgoing edge was examined.
-            case edgeExamined(Edge)
-            /// An edge improved its destination's score.
-            case edgeRelaxed(Relaxation)
-            /// An edge did not improve its destination's score.
-            case edgeNotRelaxed(Edge)
-            /// A vertex and all of its outgoing edges were finished.
-            case vertexFinished(Vertex)
-        }
-
-        /// Selectors for A* events.
-        public enum EventCases {
-            /// Selects examined vertices.
-            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .vertexExamined
-            }
-            /// Selects examined edges.
-            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .edgeExamined
-            }
-            /// Selects successful edge relaxations.
-            public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .edgeRelaxed
-            }
-            /// Selects edges that were not relaxed.
-            public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeNotRelaxed(let edge) = $0 else { return nil }
-                    return edge
-                }
-            }
-            /// Selects finished vertices.
-            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexFinished(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
-        }
-
-        /// A result from the A* search algorithm.
-        ///
-        /// Contains information about the current state of the search, including
-        /// the current vertex, distance properties, and path reconstruction data.
-        public struct Result {
+        /// An examined vertex with its cost from the source and the route that reached it.
+        public struct Visit {
             public typealias Vertex = Graph.VertexDescriptor
             public typealias Edge = Graph.EdgeDescriptor
             /// The type in which weights add up to the distance of a route.
             public typealias Weight = EdgeWeight.Distance
-            public typealias GScore = AStar.GScore
+            public typealias GScore = AStarVisits.GScore
 
             public let source: Vertex
             public let currentVertex: Vertex
@@ -243,7 +191,7 @@
             }
 
             @inlinable
-            public mutating func next() -> Result? {
+            public mutating func next() -> Visit? {
                 guard !finished else { return nil }
                 let visit = advance(expandingGoal: true, until: { _ in true })
                 if visit == nil { finished = true }
@@ -251,19 +199,19 @@
             }
 
             @inlinable
-            mutating func advance(expandingGoal: Bool, until isGoal: (Vertex) -> Bool) -> Result? {
+            mutating func advance(expandingGoal: Bool, until isGoal: (Vertex) -> Bool) -> Visit? {
                 let cancellation = configuration.cancellation
                 while !cancellation.hasRunOut, let current = extract() {
                     if !expandingGoal {
                         let matched = isGoal(current)
                         guard !cancellation.hasRunOut else { return nil }
-                        if matched { return Result(source: source, currentVertex: current, labels: labels) }
+                        if matched { return Visit(source: source, currentVertex: current, labels: labels) }
                     }
                     expand(current)
                     guard !cancellation.hasRunOut else { return nil }
                     if expandingGoal && isGoal(current) {
                         guard !cancellation.hasRunOut else { return nil }
-                        return Result(source: source, currentVertex: current, labels: labels)
+                        return Visit(source: source, currentVertex: current, labels: labels)
                     }
                 }
                 return nil
@@ -326,32 +274,32 @@
         }
     }
 
-    extension AStar.Iterator: IteratorProtocol {}
+    extension AStarVisits.Iterator: IteratorProtocol {}
 
-    extension AStar: Sequence {
+    extension AStarVisits: Sequence {
         @inlinable
         public func makeIterator() -> Iterator {
             makeIterator(observation: nil)
         }
     }
 
-    extension AStar.PriorityItem: Sendable where Vertex: Sendable, FScore: Sendable {}
+    extension AStarVisits.PriorityItem: Sendable where Vertex: Sendable, FScore: Sendable {}
 
-    extension AStar.PriorityItem: Equatable {
+    extension AStarVisits.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.totalCost == rhs.totalCost
         }
     }
 
-    extension AStar.PriorityItem: Comparable {
+    extension AStarVisits.PriorityItem: Comparable {
         @inlinable
         public static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.totalCost < rhs.totalCost
         }
     }
 
-    extension AStar.Result {
+    extension AStarVisits.Visit {
         @inlinable
         public func currentDistance() -> Weight {
             switch gScore(of: currentVertex) {
@@ -381,7 +329,7 @@
         }
     }
 
-    extension AStar.Result: ShortestPathResult {}
+    extension AStarVisits.Visit: ShortestPathResult {}
 
     /// A heuristic function for A* search.
     ///
@@ -493,28 +441,5 @@
         }
     #endif
 
-    extension AStar: AlgorithmObservationSequence {}
-
-    extension AStar.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
-        /// Returns the examined vertex carried by the event.
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        /// Returns the examined edge carried by the event.
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
-
-        /// Returns successful edge-relaxation details carried by the event.
-        @inlinable
-        public static func relaxation(from event: Self) -> AStar.Relaxation? {
-            guard case .edgeRelaxed(let relaxation) = event else { return nil }
-            return relaxation
-        }
-    }
+    extension AStarVisits: AlgorithmObservationSequence {}
 #endif

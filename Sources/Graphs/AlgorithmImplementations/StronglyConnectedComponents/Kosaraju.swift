@@ -73,7 +73,7 @@
         func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
-            func passObservation<Pass: IncidenceGraph>(for _: Pass.Type) -> AlgorithmObservation<DepthFirstSearch<Pass>.Event>?
+            func passObservation<Pass: IncidenceGraph>(for _: Pass.Type) -> AlgorithmObservation<DFS<Pass>.Event>?
             where Pass.VertexDescriptor == Vertex, Pass.EdgeDescriptor == Edge {
                 observation.map { downstream in
                     .init { event in
@@ -90,7 +90,7 @@
             let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Graph.self))
 
             let transpose = graph.reversed()
-            var secondPass = DepthFirstSearch<ReversedGraphView<Graph>>.Forest(
+            var secondPass = DFSVisits<ReversedGraphView<Graph>>.Forest(
                 graph: transpose,
                 observation: passObservation(for: ReversedGraphView<Graph>.self)
             )

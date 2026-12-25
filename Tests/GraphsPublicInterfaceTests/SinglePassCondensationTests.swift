@@ -125,7 +125,7 @@
         @Test func tarjanKeepsEventsAndParallelEdges() throws {
             let graph = Input()
             var events: [String] = []
-            let algorithm = Tarjan<Input>().observing { events.append(String(describing: $0)) }
+            let algorithm = TarjanStronglyConnectedComponents<Input>().observing { events.append(String(describing: $0)) }
             let groups = Input().stronglyConnectedComponents(using: algorithm).components
             let expected = events
             events.removeAll()

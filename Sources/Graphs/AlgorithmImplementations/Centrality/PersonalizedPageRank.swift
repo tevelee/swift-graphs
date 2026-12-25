@@ -10,13 +10,13 @@
     public struct PersonalizedPageRank<Graph: IncidenceGraph & VertexListGraph, Weights: PropertyMap<Graph.VertexDescriptor, Double>>:
         PersonalizedPageRankAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Event = PageRankCentrality<Graph>.Event
+        public typealias Event = PageRank<Graph>.Event
 
-        @usableFromInline let algorithm: PageRankCentrality<Graph>
+        @usableFromInline let algorithm: PageRank<Graph>
         @usableFromInline let weights: Weights
 
         @inlinable
-        init(algorithm: PageRankCentrality<Graph>, weights: Weights) {
+        init(algorithm: PageRank<Graph>, weights: Weights) {
             self.algorithm = algorithm
             self.weights = weights
         }
@@ -63,7 +63,7 @@
 
     }
 
-    extension PageRankCentrality {
+    extension PageRank {
         /// Sets the convergence tolerance while keeping the damping factor and iteration limit.
         @inlinable
         public func converging(to tolerance: Double) -> Self {
@@ -84,7 +84,7 @@
         // The map here is only a type anchor. The caller supplies the actual map in personalized(by:).
         /// Starts a PageRank configuration for a throwing query such as `.pageRank().personalized(by: weights)`.
         @inlinable
-        public static func pageRank<G>(dampingFactor: Double = 0.85, maxIterations: Int = 100, tolerance: Double = 1e-6) -> PageRankCentrality<G>
+        public static func pageRank<G>(dampingFactor: Double = 0.85, maxIterations: Int = 100, tolerance: Double = 1e-6) -> PageRank<G>
         where Self == PersonalizedPageRank<G, DictionaryPropertyMap<G.VertexDescriptor, Double>> {
             .init(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
         }
@@ -98,7 +98,7 @@
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
         ) -> Self where Self == PersonalizedPageRank<G, Weights> {
-            PageRankCentrality<G>(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance).personalized(by: weights)
+            PageRank<G>(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance).personalized(by: weights)
         }
     }
 #endif

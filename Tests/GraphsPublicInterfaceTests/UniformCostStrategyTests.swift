@@ -9,7 +9,7 @@ import Testing
             reads.append(edge.destination)
             return 1
         }
-        let dijkstra = DijkstraSearch(weight: weight).excluding([3]).withinCost(2)
+        let dijkstra = Dijkstra(weight: weight).excluding([3]).withinCost(2)
         let uniform = dijkstra.skippingSettledDestinations()
         let visits = graph.search(from: 0, using: uniform)
         let saved = visits.settledPaths()
@@ -35,7 +35,7 @@ import Testing
             return edge.source == 0 ? 9 : 1
         }
         let roots = [0, 3, 3]
-        let strategy = DijkstraSearch(weight: weight).withinCost(3).skippingSettledDestinations()
+        let strategy = Dijkstra(weight: weight).withinCost(3).skippingSettledDestinations()
         let visits = graph.search(fromAnyOf: roots, using: strategy.observing(.vertexExamined) { examined.append($0) })
         #expect(examined.isEmpty && reads.isEmpty)
         let saved = visits.settledPaths()

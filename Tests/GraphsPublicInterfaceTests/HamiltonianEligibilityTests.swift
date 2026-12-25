@@ -67,7 +67,7 @@ struct HamiltonianEligibilityTests {
                     if case .vertexDegreeChecked(let vertex, _, _) = event { checked.append(vertex) }
                 },
                 oreAlgorithm: OreProperty<Input>().observing { _ in Issue.record("Unexpected Ore check") },
-                pathAlgorithm: BacktrackingHamiltonian<Input>().observing { _ in Issue.record("Unexpected path search") }
+                pathAlgorithm: BacktrackingHamiltonianPath<Input>().observing { _ in Issue.record("Unexpected path search") }
             )
             #expect(exists)
             #expect(checked == [1, 0, 2])
@@ -88,7 +88,7 @@ struct HamiltonianEligibilityTests {
                     let exists = graph.hasHamiltonianPath(
                         using: DiracProperty<View>().observing { _ in record("Dirac") },
                         oreAlgorithm: OreProperty<View>().observing { _ in record("Ore") },
-                        pathAlgorithm: BacktrackingHamiltonian<View>().observing { _ in record("search") }
+                        pathAlgorithm: BacktrackingHamiltonianPath<View>().observing { _ in record("search") }
                     )
                     #expect(!exists)
                     return exists
@@ -105,7 +105,7 @@ struct HamiltonianEligibilityTests {
             let exists = input.hasHamiltonianCycle(
                 using: .standard(),
                 oreAlgorithm: .standard(),
-                cycleAlgorithm: BacktrackingHamiltonian<Input>().observing { event in
+                cycleAlgorithm: BacktrackingHamiltonianPath<Input>().observing { event in
                     if case .edgeExamined(let edge) = event { examined.append(edge) }
                 }
             )
@@ -124,7 +124,7 @@ struct HamiltonianEligibilityTests {
                 oreAlgorithm: OreProperty<Input>().observing { event in
                     if case .degreeSumTooLow = event { stages.append("Ore") }
                 },
-                cycleAlgorithm: HeuristicHamiltonian<Input>().observing { event in
+                cycleAlgorithm: HeuristicHamiltonianPath<Input>().observing { event in
                     if case .vertexAddedToPath(let vertex) = event { stages.append(String(vertex)) }
                 }
             )

@@ -13,7 +13,7 @@ struct AlgorithmGraphBindingTests {
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: c)
             let direct = try #require(graph.addEdge(from: a, to: c) { $0[Time.self] = 4 })
-            let strategy = ContractionHierarchySearch<AdjacencyList, UInt>(
+            let strategy = ContractionHierarchyShortestPath<AdjacencyList, UInt>(
                 weight: .init { edge, graph in graph[edge][Time.self] }
             )
             #expect(graph.shortestPath(from: a, to: c, using: strategy)?.vertices == [a, b, c])

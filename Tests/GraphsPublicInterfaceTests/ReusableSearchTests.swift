@@ -5,8 +5,8 @@ import Testing
     @Test func shortestPathInitializerReferencesRemainUnambiguous() {
         typealias G = InlineGraph<Int, SimpleEdge<Int>>
         let graph = G(edges: [(0, 1)])
-        let dijkstra = DijkstraSearch<G, UInt>.init
-        let aStar = AStarSearch<G, UInt, UInt, UInt>.init
+        let dijkstra = Dijkstra<G, UInt>.init
+        let aStar = AStar<G, UInt, UInt, UInt>.init
         let yen = Yen<G, UInt>.init
         let johnson = Johnson<G, UInt>.init
         #expect(graph.shortestPath(from: 0, to: 1, using: dijkstra(.unit))?.vertices == [0, 1])
@@ -18,8 +18,8 @@ import Testing
     @Test func oneWeightedStrategySupportsVisitsPathsAndDistances() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
         let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit
-        let dijkstra = DijkstraSearch(weight: weight).withinCost(2).disallowing { $0 == 0 && $1 == 2 }
-        let informed = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+        let dijkstra = Dijkstra(weight: weight).withinCost(2).disallowing { $0 == 0 && $1 == 2 }
+        let informed = AStar(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
             .withinCost(2).disallowing { $0 == 0 && $1 == 2 }
         let order = graph.search(from: 0, using: dijkstra).map(\.currentVertex)
         #expect(order == [0, 1, 2])
@@ -40,7 +40,7 @@ import Testing
             (1, 2, 1)
             (2, 3, 10)
         }
-        let strategy = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        let strategy = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value)
         var examined: [Int] = []
         let capped = strategy.stoppingAfterExpanding(3).observing(.vertexExamined) { examined.append($0) }
         let paths = graph.shortestPaths(from: 0, using: capped)

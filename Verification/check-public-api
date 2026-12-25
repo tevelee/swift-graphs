@@ -73,7 +73,7 @@ fi
 check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(2)
+let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(2)
 let contextual = bfs.allowingTraversal { _ in true }.excluding([3])
 ' '
 _ = graph.shortestPath(from: 0, to: 2, using: contextual)
@@ -118,7 +118,7 @@ callerFlags=("${flags[@]}")
 flags+=(-swift-version 6)
 expected_diagnostic='may have additional unknown values' check_client '
 import Graphs
-typealias Event = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>.Event
+typealias Event = BFS<InlineGraph<Int, SimpleEdge<Int>>>.Event
 ' '
 func label(_ event: Event) -> String {
     switch event {

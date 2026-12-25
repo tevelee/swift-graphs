@@ -23,7 +23,7 @@ struct DistanceProjectionTests {
             let graph = Line(edges: [(0, 1), (1, 2), (2, 3)])
             var output = Output(cancelAfter: limit)
             let result = try? graph.withTaskCancellation { view in
-                let search = BFSSearch<CancellableGraphView<Line>>().distancesOnly()
+                let search = BFS<CancellableGraphView<Line>>().distancesOnly()
                 let complete = view.shortestDistances(from: 0, storingIn: &output, using: search)
                 #expect(!complete)
                 return complete
@@ -32,7 +32,7 @@ struct DistanceProjectionTests {
             #expect(output.entries.count == limit)
             #expect(output.entries.allSatisfy { $0.key == $0.value })
 
-            let plain = graph.shortestDistances(from: 0, using: BFSSearch<Line>().distancesOnly())
+            let plain = graph.shortestDistances(from: 0, using: BFS<Line>().distancesOnly())
             #expect(plain == [0: 0, 1: 1, 2: 2, 3: 3])
         }.value
     }
@@ -42,7 +42,7 @@ struct DistanceProjectionTests {
             let graph = Line(edges: [(0, 1), (1, 2), (2, 3)])
             var output = Output(cancelAfter: 10)
             let result = try? graph.withTaskCancellation { view in
-                let search = BFSSearch<CancellableGraphView<Line>>().distancesOnly().observing(.vertexExamined) { vertex in
+                let search = BFS<CancellableGraphView<Line>>().distancesOnly().observing(.vertexExamined) { vertex in
                     if vertex == 2 { withUnsafeCurrentTask { $0?.cancel() } }
                 }
                 return view.shortestDistances(from: 0, storingIn: &output, using: search)

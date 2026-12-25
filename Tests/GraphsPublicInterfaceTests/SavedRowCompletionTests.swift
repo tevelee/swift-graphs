@@ -4,7 +4,7 @@ import Testing
 struct SavedRowCompletionTests {
     @Test func breadthFirstCompletionRequiresEveryQueuedExpansion() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 3)])
-        let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+        let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>()
         let capped = bfs.stoppingAfterExpanding(2).observing(.vertexExamined) { _ in }
         let row = graph.shortestPaths(from: 0, using: capped)
         #expect(!row.isComplete)
@@ -24,7 +24,7 @@ struct SavedRowCompletionTests {
 
     @Test func drainingDiscoveriesAfterALimitDoesNotCertifyCompletion() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-        let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+        let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>()
         let row = graph.shortestPaths(from: 0, using: bfs.stoppingAfterDiscovering(2))
         #expect(!row.isComplete)
         #expect(row.distance(to: 1) == .finite(1))
@@ -57,7 +57,7 @@ struct SavedRowCompletionTests {
                 (0, 1, 1)
                 (1, 2, 1)
             }
-            let strategy = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+            let strategy = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value)
             for budget in 0 ... 4 {
                 let limited = strategy.stoppingAfterExpanding(budget)
                 for row in [graph.shortestPaths(from: 0, using: limited), graph.shortestPaths(from: 0, using: limited.skippingSettledDestinations())] {

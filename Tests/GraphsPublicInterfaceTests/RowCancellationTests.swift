@@ -118,7 +118,7 @@ struct RowCancellationTests {
 
     @Test func anExpansionLimitAppliesToEachRowIndependently() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-        let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
+        let strategy = BFS<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
         #expect(graph.distanceRows(using: strategy).map(\.source) == [0, 1, 2])
         let paths = Array(graph.shortestPathRows(using: strategy))
         #expect(paths.compactMap(\.source) == [0, 1, 2])

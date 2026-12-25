@@ -55,7 +55,7 @@
                         }
                         switch measure {
                             case .pageRank:
-                                let strategy = PageRankCentrality<View>()
+                                let strategy = PageRank<View>()
                                 _ = graph.centrality(using: weighted ? strategy.weighted(by: strength) : strategy)
                             case .eigenvector:
                                 let strategy = EigenvectorCentrality<View>()

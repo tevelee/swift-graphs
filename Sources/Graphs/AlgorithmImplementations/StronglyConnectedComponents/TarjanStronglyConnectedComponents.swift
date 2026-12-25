@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension Tarjan {
+    extension TarjanStronglyConnectedComponents {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -58,12 +58,12 @@
         }
     }
 
-    /// One run of ``Tarjan`` over a graph.
+    /// One run of ``TarjanStronglyConnectedComponents`` over a graph.
     @usableFromInline
     struct TarjanRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Vertex = Tarjan<Graph>.Vertex
-        @usableFromInline typealias Edge = Tarjan<Graph>.Edge
-        @usableFromInline typealias Event = Tarjan<Graph>.Event
+        @usableFromInline typealias Vertex = TarjanStronglyConnectedComponents<Graph>.Vertex
+        @usableFromInline typealias Edge = TarjanStronglyConnectedComponents<Graph>.Edge
+        @usableFromInline typealias Event = TarjanStronglyConnectedComponents<Graph>.Event
 
         /// A finished DFS vertex stays on the SCC stack until its component is assigned.
         @usableFromInline
@@ -238,7 +238,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension Tarjan.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension TarjanStronglyConnectedComponents.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

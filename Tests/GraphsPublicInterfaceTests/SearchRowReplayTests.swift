@@ -78,13 +78,13 @@ struct SearchRowReplayTests {
     }
 
     @Test func breadthFirstRows() {
-        check(BFSSearch<Input>())
-        check(BFSSearch<Input>().allowingTraversal { $0.to != 4 })
+        check(BFS<Input>())
+        check(BFS<Input>().allowingTraversal { $0.to != 4 })
     }
 
     @Test func allPairsStopsPullingSourcesAfterAnIncompleteRow() {
         let graph = Input()
-        let strategy = BFSSearch<Input>().stoppingAfterExpanding(1)
+        let strategy = BFS<Input>().stoppingAfterExpanding(1)
         let table = graph.shortestPathsForAllPairs(using: strategy.allPairs())
         #expect(table.distances.isEmpty && table.predecessors.isEmpty)
         #expect(graph.sources == [0])
@@ -103,7 +103,7 @@ struct SearchRowReplayTests {
 
     @Test func limitedSearchResumesAnUnfinishedRowFromTheStart() {
         let graph = Input()
-        let strategy = BFSSearch<Input>().stoppingAfterDiscovering(3)
+        let strategy = BFS<Input>().stoppingAfterDiscovering(3)
         var rows = graph.shortestPathRows(using: strategy).makeIterator()
         #expect(rows.next()?.isComplete == false)
         #expect(graph.pulled == [0, 1])
@@ -119,7 +119,7 @@ struct SearchRowReplayTests {
             var examined: [Int] = []
             var lateEvents = 0
             let completed: Void? = try? graph.withTaskCancellation { view in
-                let strategy = BFSSearch<CancellableGraphView<Input>>().observing { event in
+                let strategy = BFS<CancellableGraphView<Input>>().observing { event in
                     if Task.isCancelled { lateEvents += 1 }
                     if case .edgeExamined(let edge) = event {
                         examined.append(edge)
@@ -142,19 +142,19 @@ struct SearchRowReplayTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func uniformCostRows() {
-            check(UCSSearch<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
+            check(UniformCostSearch<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
         }
 
         @Test func boundedRows() {
-            check(DialShortestDistances<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)))
-            check(DialShortestDistances<Input>.zeroOneBFS(weight: .uniform(1)))
+            check(Dial<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)))
+            check(Dial<Input>.zeroOneBFS(weight: .uniform(1)))
         }
 
         @Test func uniformCostReplaySkipsOnlyCostsIntoSettledVertices() {
             let graph = Input()
             var examined: [Int] = []
             var priced: [Int] = []
-            let strategy = UCSSearch<Input, Nonnegative<Int>>(
+            let strategy = UniformCostSearch<Input, Nonnegative<Int>>(
                 weight: .edge {
                     priced.append($0)
                     return Nonnegative(1)
@@ -173,7 +173,7 @@ struct SearchRowReplayTests {
             let graph = Input()
             var free = 2
             let costs = CostDefinition<Input, Int>.edge { $0 == free ? 0 : 1 }
-            let strategy: DialShortestDistances<Input> = deque ? .zeroOneBFS(weight: costs) : .dial(maximumEdgeWeight: 1, weight: costs)
+            let strategy: Dial<Input> = deque ? .zeroOneBFS(weight: costs) : .dial(maximumEdgeWeight: 1, weight: costs)
             var rows = graph.shortestPathRows(using: strategy).makeIterator()
             #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
             free = 1
@@ -194,12 +194,12 @@ struct SearchRowReplayTests {
                         return 1
                     }
                     if saved {
-                        let strategy = UCSSearch<CancellableGraphView<Input>, Nonnegative<Int>>(
+                        let strategy = UniformCostSearch<CancellableGraphView<Input>, Nonnegative<Int>>(
                             weight: .edge { Nonnegative(cost($0)) }
                         ).observing { _ in if Task.isCancelled { lateEvents += 1 } }
                         #expect(view.shortestPathRows(using: strategy).compactMap(\.source) == [0])
                     } else {
-                        let strategy = DialShortestDistances<CancellableGraphView<Input>>.zeroOneBFS(weight: .edge(cost))
+                        let strategy = Dial<CancellableGraphView<Input>>.zeroOneBFS(weight: .edge(cost))
                             .observing { _ in if Task.isCancelled { lateEvents += 1 } }
                         #expect(view.distanceRows(using: strategy).map(\.source) == [0])
                     }
@@ -212,14 +212,14 @@ struct SearchRowReplayTests {
         }
 
         @Test func dijkstraRows() {
-            check(DijkstraSearch<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
+            check(Dijkstra<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
         }
 
         @Test func replayUsesTheCurrentCostAndSendsEveryEvent() {
             let graph = Input()
             var weights = [1, 9, 3, 2, 1]
             var events: [Int] = []
-            let strategy = DijkstraSearch<Input, Nonnegative<Int>>(weight: .edge { Nonnegative(weights[$0]) })
+            let strategy = Dijkstra<Input, Nonnegative<Int>>(weight: .edge { Nonnegative(weights[$0]) })
                 .observing(.edgeExamined) { events.append($0) }
             var rows = graph.shortestPathRows(using: strategy).makeIterator()
             #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
@@ -243,7 +243,7 @@ struct SearchRowReplayTests {
 
         @Test func betweennessReplaysPredecessorEdgesForEachSource() {
             var examined: [Int] = []
-            let search = BFSSearch<Input>().recordingAllPredecessors().observing(.edgeExamined) { examined.append($0) }
+            let search = BFS<Input>().recordingAllPredecessors().observing(.edgeExamined) { examined.append($0) }
             checkBetweenness(search)
             #expect(examined == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0, 4, 0, 1, 2, 3])
         }
@@ -253,7 +253,7 @@ struct SearchRowReplayTests {
                 let input = Input()
                 var examined: [Int] = []
                 let completed: Void? = try? input.withTaskCancellation { graph in
-                    let search = BFSSearch<CancellableGraphView<Input>>().recordingAllPredecessors().observing(.edgeExamined) { edge in
+                    let search = BFS<CancellableGraphView<Input>>().recordingAllPredecessors().observing(.edgeExamined) { edge in
                         examined.append(edge)
                         if examined.count == 6 { withUnsafeCurrentTask { $0?.cancel() } }
                     }
@@ -274,7 +274,7 @@ struct SearchRowReplayTests {
                     priced.append(edge)
                     return Nonnegative(1)
                 }
-                let search = DijkstraSearch(weight: weight).recordingAllPredecessors()
+                let search = Dijkstra(weight: weight).recordingAllPredecessors()
                 let result = graph.centrality(using: .betweenness(using: search).unnormalized())
                 // From either 0 or 1 to 4, two of three tied paths go through 2.
                 #expect(result.values == [0: 0, 1: 3, 2: 4.0 / 3.0, 3: 2.0 / 3.0, 4: 0])
@@ -285,10 +285,10 @@ struct SearchRowReplayTests {
 
             @Test func weightedBetweennessReplaysPredecessorEdges() {
                 let weight = CostDefinition<Input, Nonnegative<Int>>.uniform(Nonnegative(1))
-                checkBetweenness(DijkstraSearch(weight: weight).recordingAllPredecessors())
-                checkBetweenness(UCSSearch(weight: weight).recordingAllPredecessors())
-                checkBetweenness(DialShortestDistances<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)).recordingAllPredecessors())
-                checkBetweenness(DialShortestDistances<Input>.zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
+                checkBetweenness(Dijkstra(weight: weight).recordingAllPredecessors())
+                checkBetweenness(UniformCostSearch(weight: weight).recordingAllPredecessors())
+                checkBetweenness(Dial<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)).recordingAllPredecessors())
+                checkBetweenness(Dial<Input>.zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
             }
         #endif
     #endif

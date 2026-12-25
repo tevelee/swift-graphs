@@ -3,7 +3,7 @@ import Testing
 
 @Test func savesABreadthFirstTree() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
-    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { from, to in from != 0 || to != 2 }
+    let strategy = BFS<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { from, to in from != 0 || to != 2 }
     let paths = graph.shortestPaths(from: 0, using: strategy)
     #expect(paths.path(to: 3, in: graph)?.vertices == [0, 1, 2, 3])
     #expect(paths.distance(to: 3) == .finite(3))
@@ -20,7 +20,7 @@ import Testing
 
 @Test func oneBFSStrategySupportsTraversalAndSavedPaths() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
-    let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([1]).withinHops(1)
+    let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>().excluding([1]).withinHops(1)
     var examined: [Int] = []
     let observed = bfs.observing(.vertexExamined) { examined.append($0) }
     let traversal = graph.traverse(from: 0, using: observed)

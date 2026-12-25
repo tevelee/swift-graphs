@@ -12,14 +12,14 @@
             using search: Search,
             normalized: Bool = true,
             isDirected: Bool = true
-        ) -> Self where Self == PredecessorBetweenness<Search> {
+        ) -> Self where Self == PredecessorBetweennessCentrality<Search> {
             .init(search: search, normalized: normalized, isDirected: isDirected)
         }
     }
 
     /// Betweenness from shortest-path predecessor edges, including parallel ties.
     /// Observers receive the events of each underlying search.
-    public struct PredecessorBetweenness<Search: SingleSourceAllShortestPathsAlgorithm>: CentralityAlgorithm {
+    public struct PredecessorBetweennessCentrality<Search: SingleSourceAllShortestPathsAlgorithm>: CentralityAlgorithm {
         public typealias Graph = Search.Graph
         public typealias Event = Search.Event
         @usableFromInline
@@ -102,5 +102,5 @@
         }
     }
 
-    extension PredecessorBetweenness: Sendable where Search: Sendable {}
+    extension PredecessorBetweennessCentrality: Sendable where Search: Sendable {}
 #endif

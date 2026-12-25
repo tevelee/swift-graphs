@@ -299,8 +299,8 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<AdjacencyListWithEdges<Store>, Nonnegative<Double>>.Result?
-            for visit in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
+            var last: DijkstraVisits<AdjacencyListWithEdges<Store>, Nonnegative<Double>>.Visit?
+            for visit in DijkstraVisits(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = visit
             }
             blackHole(last)
@@ -315,7 +315,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in BreadthFirstSearch(on: graph, from: source) { count += 1 }
+            for _ in BFSVisits(on: graph, from: source) { count += 1 }
             blackHole(count)
         }
         benchmark.stopMeasurement()

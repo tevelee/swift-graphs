@@ -4,12 +4,12 @@
         ///
         /// - Returns: A new backtracking Hamiltonian path algorithm
         @inlinable
-        public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonian<Graph> {
+        public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonianPath<Graph> {
             .init()
         }
     }
 
-    extension BacktrackingHamiltonian: HamiltonianPathAlgorithm {
+    extension BacktrackingHamiltonianPath: HamiltonianPathAlgorithm {
         @inlinable
         public func hamiltonianPath(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             hamiltonianPath(in: graph, observation: nil)

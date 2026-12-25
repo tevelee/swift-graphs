@@ -87,7 +87,7 @@
         @usableFromInline let graph: G
         @usableFromInline let source: G.VertexDescriptor
         @usableFromInline var configuration: WeightedSearchConfiguration<G, EdgeWeight>
-        @usableFromInline var queue = Heap<Dijkstra<G, EdgeWeight>.PriorityItem>()
+        @usableFromInline var queue = Heap<DijkstraVisits<G, EdgeWeight>.PriorityItem>()
         @usableFromInline var origins: [G.VertexDescriptor: G.VertexDescriptor]?
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
@@ -118,7 +118,7 @@
         }
 
         @inlinable
-        mutating func settleNext() -> Dijkstra<G, EdgeWeight>.PriorityItem? {
+        mutating func settleNext() -> DijkstraVisits<G, EdgeWeight>.PriorityItem? {
             guard configuration.expansions.take() else { return nil }
             while !configuration.cancellation.hasRunOut, let item = queue.popMin() {
                 // Each improvement queues a strictly cheaper entry. It settles first,
@@ -133,7 +133,7 @@
         @inlinable
         mutating func next(
             skippingSettledDestinations: Bool,
-            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?,
+            observation: AlgorithmObservation<Dijkstra<G, EdgeWeight>.Event>?,
             expandingGoal: Bool = true,
             includingEdge: (G.EdgeDescriptor) -> Bool = { _ in true },
             until isGoal: (G.VertexDescriptor) -> Bool = { _ in true }
@@ -192,10 +192,10 @@
             until isGoal: (G.VertexDescriptor) -> Bool,
             in graph: G,
             skippingSettledDestinations: Bool,
-            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?,
+            observation: AlgorithmObservation<Dijkstra<G, EdgeWeight>.Event>?,
             initialDistance: EdgeWeight.Distance = .zero,
             includingEdge: (G.EdgeDescriptor) -> Bool = { _ in true }
-        ) -> Dijkstra<G, EdgeWeight>.Result? {
+        ) -> DijkstraVisits<G, EdgeWeight>.Visit? {
             var state = WeightedSearchState(graph: graph, source: source, configuration: self, initialDistance: initialDistance)
             guard
                 let goal = state.next(

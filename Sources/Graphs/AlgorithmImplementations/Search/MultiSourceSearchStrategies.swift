@@ -21,7 +21,7 @@ extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistanc
     }
 }
 
-extension BFSSearch: MultiSourceSearchAlgorithm {
+extension BFS: MultiSourceSearchAlgorithm {
     /// Enqueues distinct roots in input order. Each root consumes one discovery.
     /// Endpoint rules and hop limits share one discovery table across all roots.
     @inlinable
@@ -29,7 +29,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> MultiSourceVisits<BreadthFirstSearch<Graph>, Int> {
+    ) -> MultiSourceVisits<BFSVisits<Graph>, Int> {
         search(fromAnyOf: sources, in: graph, observation: observation, separatingOrigins: false)
     }
 
@@ -47,21 +47,21 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension DijkstraSearch: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension Dijkstra: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Seeds one priority queue with each distinct starting vertex at zero cost.
         @inlinable
         public func search(
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> MultiSourceVisits<ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>>, Weight> {
+        ) -> MultiSourceVisits<ObservedAlgorithm<DijkstraVisits<Graph, EdgeWeight>>, Weight> {
             seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
                 $0.state.seedAdditionalRoots($1)
             }
         }
     }
 
-    extension UCSSearch: MultiSourceSearchAlgorithm {
+    extension UniformCostSearch: MultiSourceSearchAlgorithm {
         /// Seeds distinct roots at zero cost and skips weight reads into settled vertices.
         @inlinable
         public func search(

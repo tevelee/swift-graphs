@@ -35,7 +35,7 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Grap
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension DijkstraSearch: SearchTreeAlgorithm where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Equatable {}
-    extension UCSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {}
-    extension DialShortestDistances: SearchTreeAlgorithm where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Equatable {}
+    extension Dijkstra: SearchTreeAlgorithm where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Equatable {}
+    extension UniformCostSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {}
+    extension Dial: SearchTreeAlgorithm where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Equatable {}
 #endif

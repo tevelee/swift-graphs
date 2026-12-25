@@ -1,11 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    /// Uniform Cost Search algorithm for finding shortest paths from a source vertex.
+    /// The visits of a ``UniformCostSearch``, cheapest first. The search advances as you read them, and each distance is final.
     ///
-    /// Uniform Cost Search is a search algorithm that explores vertices in order of their
-    /// cost from the source. It guarantees finding the shortest path in weighted graphs.
-    ///
-    /// - Complexity: O(E + V log V) where E is the number of edges and V is the number of vertices
-    public struct UniformCostSearch<
+    /// - Complexity: O((V + E) log V) for all visits, where V is the number of vertices and E is the number of edges
+    public struct UniformCostSearchVisits<
         Graph: IncidenceGraph,
         EdgeWeight: NonnegativeWeight
     >
@@ -24,12 +21,10 @@
 
         /// Uniform-cost search and Dijkstra publish the same event types.
         public typealias Event = Dijkstra<Graph, EdgeWeight>.Event
-        /// Event selectors shared with Dijkstra.
-        public typealias EventCases = Dijkstra<Graph, EdgeWeight>.EventCases
         /// A finalized visit, suitable for incremental path queries.
-        public typealias Result = Dijkstra<Graph, EdgeWeight>.Result
+        public typealias Visit = DijkstraVisits<Graph, EdgeWeight>.Visit
         /// A vertex and its current cost.
-        public typealias PriorityItem = Dijkstra<Graph, EdgeWeight>.PriorityItem
+        public typealias PriorityItem = DijkstraVisits<Graph, EdgeWeight>.PriorityItem
 
         @usableFromInline
         let graph: Graph
@@ -67,10 +62,10 @@
         /// An iterator for uniform cost search.
         public struct Iterator: IteratorProtocol {
             @usableFromInline
-            var base: Dijkstra<Graph, EdgeWeight>.Iterator
+            var base: DijkstraVisits<Graph, EdgeWeight>.Iterator
 
             @inlinable
-            init(base: Dijkstra<Graph, EdgeWeight>.Iterator) {
+            init(base: DijkstraVisits<Graph, EdgeWeight>.Iterator) {
                 self.base = base
             }
 
@@ -89,13 +84,13 @@
             }
 
             @inlinable
-            public mutating func next() -> Result? {
+            public mutating func next() -> Visit? {
                 base.next(skippingSettledDestinations: true)
             }
         }
     }
 
-    extension UniformCostSearch: AlgorithmObservationSequence {
+    extension UniformCostSearchVisits: AlgorithmObservationSequence {
         @inlinable
         public func makeIterator() -> Iterator {
             makeIterator(observation: nil)

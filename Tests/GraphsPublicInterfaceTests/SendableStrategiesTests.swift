@@ -31,7 +31,7 @@ struct SendableStrategiesTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         // Swift checks that a stored static property can be read from every task.
-        private static let components = Tarjan<Roads>()
+        private static let components = TarjanStronglyConnectedComponents<Roads>()
 
         @Test func aStaticStrategyServesEveryTask() async {
             let counts = await inSeveralTasks { Self.roads.stronglyConnectedComponents(using: Self.components).componentCount }
@@ -41,7 +41,7 @@ struct SendableStrategiesTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         // A strategy with a cost holds a closure, so each task asks for its own copy.
-        private static var fastest: DijkstraSearch<Roads, Nonnegative<Int>> { .dijkstra(weight: .nonnegative(.value)) }
+        private static var fastest: Dijkstra<Roads, Nonnegative<Int>> { .dijkstra(weight: .nonnegative(.value)) }
 
         @Test func aComputedStrategyServesEveryTask() async {
             let routes = await inSeveralTasks { Self.roads.shortestPath(from: "A", to: "D", using: Self.fastest)?.vertices }
@@ -96,7 +96,7 @@ struct SendableStrategiesTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func cliqueStrategiesCrossTasks() {
-            requireSendable(BronKerboschCliqueDetection<Roads>())
+            requireSendable(BronKerbosch<Roads>())
         }
     #endif
 }

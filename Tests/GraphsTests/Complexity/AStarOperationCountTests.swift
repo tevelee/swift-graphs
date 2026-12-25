@@ -62,7 +62,7 @@ import Testing
         @Test func goalCheckRespectsExpansionBudgetAndObservers() {
             let graph = GraphFamily.chain.make(size: 3).graph
             let weight = graph.weight { _ in UInt(1) }
-            let search = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+            let search = AStar(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
             #expect(graph.shortestPath(from: 0, to: 1, using: search.stoppingAfterExpanding(1)) == nil)
             #expect(graph.rows == [0])
             var tested: [Int] = []

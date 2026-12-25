@@ -24,8 +24,8 @@ struct BreadthFirstTreeSelectionTests {
             let second = Key()
             let end = Key()
             let graph = Graph(edges: [(first, end), (second, Key())])
-            var retained: BreadthFirstSearch<Graph>.Result?
-            let strategy = BFSSearch<Graph>().allowingTraversal { step in
+            var retained: BFSVisits<Graph>.Visit?
+            let strategy = BFS<Graph>().allowingTraversal { step in
                 if step.from === second { retained = step.context }
                 return true
             }

@@ -22,18 +22,18 @@ extension ObservedAlgorithm: HamiltonianCheck where Base: HamiltonianCheck {
             return decideHamiltonian(
                 dirac: DiracProperty<Self>().check(input, closed: closed, observation: nil),
                 ore: OreProperty<Self>().check(input, closed: closed, observation: nil),
-                search: BacktrackingHamiltonian<Self>().search(for: closed ? .cycle : .path, from: nil, in: input, observation: nil) != nil
+                search: BacktrackingHamiltonianPath<Self>().search(for: closed ? .cycle : .path, from: nil, in: input, observation: nil) != nil
             )
         }
     }
 
-    extension BacktrackingHamiltonian: HamiltonianCheck {
+    extension BacktrackingHamiltonianPath: HamiltonianCheck {
         func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
             search(for: closed ? .cycle : .path, from: nil, in: input, observation: observation) != nil
         }
     }
 
-    extension HeuristicHamiltonian: HamiltonianCheck {
+    extension HeuristicHamiltonianPath: HamiltonianCheck {
         func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
             search(for: closed ? .cycle : .path, from: nil, in: input, observation: observation) != nil
         }

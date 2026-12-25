@@ -1,5 +1,6 @@
 #!/bin/bash
-# Compile and run exactly the same downstream source against two independent packages.
+# Compile and run the same downstream source against two independent packages.
+# RELEASED enables the old names in ReleasedNames.swift and must change nothing else.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ $# != 3 || ( $3 != core && $3 != default && $3 != full ) ]]; then
@@ -25,7 +26,9 @@ run_client() {
     mkdir "$root/Client"
     cp "$here"/Client/Package*.swift "$root/Client/"
     cp -R "$here/Client/Sources" "$root/Client/"
-    swift run --disable-index-store --package-path "$root/Client" Client | tee "$log"
+    local flags=()
+    if [[ $1 == release ]]; then flags=(-Xswiftc -DRELEASED); fi
+    swift run --disable-index-store ${flags[@]+"${flags[@]}"} --package-path "$root/Client" Client | tee "$log"
 }
 # The release never changes. Whoever sets SAVED_RELEASE_LOG must tie the file to the
 # release, the client sources, the compiler and the traits, as the CI cache key does.

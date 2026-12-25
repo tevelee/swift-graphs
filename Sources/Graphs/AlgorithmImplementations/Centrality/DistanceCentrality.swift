@@ -92,8 +92,8 @@
         /// Sums reciprocal hop counts to the other reachable vertices.
         @inlinable
         public static func harmonic<G: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == DistanceCentrality<BFSSearch<G>>, G.VertexDescriptor: Hashable {
-            .harmonic(using: BFSSearch<G>())
+        where Self == DistanceCentrality<BFS<G>>, G.VertexDescriptor: Hashable {
+            .harmonic(using: BFS<G>())
         }
 
         /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.

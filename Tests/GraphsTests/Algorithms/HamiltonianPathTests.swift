@@ -57,7 +57,7 @@
         @Test func findsHamiltonianPath() throws {
             let graph = createCompleteGraph()
 
-            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonian()))
+            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonianPath()))
 
             #expect(path.source != path.destination)
 
@@ -81,7 +81,7 @@
             let graph = createCompleteGraph()
             let a = graph.findVertex(labeled: "A")!
 
-            let path = try #require(graph.hamiltonianPath(from: a, using: BacktrackingHamiltonian()))
+            let path = try #require(graph.hamiltonianPath(from: a, using: BacktrackingHamiltonianPath()))
 
             #expect(path.source == a)
             #expect(path.vertices.first == a)
@@ -99,7 +99,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let path = try #require(graph.hamiltonianPath(from: a, to: d, using: BacktrackingHamiltonian()))
+            let path = try #require(graph.hamiltonianPath(from: a, to: d, using: BacktrackingHamiltonianPath()))
 
             #expect(path.source == a)
             #expect(path.destination == d)
@@ -118,7 +118,7 @@
         @Test func findsHamiltonianCycle() throws {
             let graph = createCompleteGraph()
 
-            let cycle = try #require(graph.hamiltonianCycle(using: BacktrackingHamiltonian()))
+            let cycle = try #require(graph.hamiltonianCycle(using: BacktrackingHamiltonianPath()))
 
             #expect(cycle.source == cycle.destination)
             #expect(cycle.vertices.first == cycle.vertices.last)
@@ -175,7 +175,7 @@
         @Test func heuristicHamiltonianPath() throws {
             let graph = createCompleteGraph()
 
-            let path = try #require(graph.hamiltonianPath(using: HeuristicHamiltonian(heuristic: .degreeBased)))
+            let path = try #require(graph.hamiltonianPath(using: HeuristicHamiltonianPath(heuristic: .degreeBased)))
 
             #expect(path.source != path.destination)
 
@@ -190,7 +190,7 @@
         }
 
         /// The `.random` and `.nearestNeighbor` heuristics take different code paths inside
-        /// `HeuristicHamiltonian.findHamiltonianPath`. Both should find a path in K4.
+        /// `HeuristicHamiltonianPath.findHamiltonianPath`. Both should find a path in K4.
         @Test func heuristicRandomAndNearestNeighborModes() throws {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
@@ -203,20 +203,20 @@
             }
 
             // .nearestNeighbor heuristic
-            let nnPath = HeuristicHamiltonian<AdjacencyList>(heuristic: .nearestNeighbor)
+            let nnPath = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .nearestNeighbor)
                 .hamiltonianPath(in: graph)
             #expect(nnPath != nil, "nearestNeighbor heuristic must find a Hamiltonian path in K4")
             #expect(nnPath?.vertices.count == 4)
 
             // .random heuristic (may fail for some random orderings but K4 is dense enough)
-            let randomAlgo = HeuristicHamiltonian<AdjacencyList>(heuristic: .random)
+            let randomAlgo = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .random)
             let randomPath = randomAlgo.hamiltonianPath(in: graph)
             // random may or may not find a path on a single try, but on K4 it should succeed
             if let p = randomPath {
                 #expect(p.vertices.count == 4)
             }
             // Cover the hamiltonianCycle path for nearestNeighbor
-            let nnCycle = HeuristicHamiltonian<AdjacencyList>(heuristic: .nearestNeighbor)
+            let nnCycle = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .nearestNeighbor)
                 .hamiltonianCycle(in: graph)
             #expect(nnCycle != nil, "nearestNeighbor must find a Hamiltonian cycle in K4")
         }
@@ -224,17 +224,17 @@
         @Test func noHamiltonianPath() {
             let graph = createDisconnectedGraph()
 
-            let path = graph.hamiltonianPath(using: BacktrackingHamiltonian())
+            let path = graph.hamiltonianPath(using: BacktrackingHamiltonianPath())
             #expect(path == nil)
 
-            let cycle = graph.hamiltonianCycle(using: BacktrackingHamiltonian())
+            let cycle = graph.hamiltonianCycle(using: BacktrackingHamiltonianPath())
             #expect(cycle == nil)
         }
 
         @Test func singleVertex() throws {
             let graph = createSingleVertexGraph()
 
-            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonian()))
+            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonianPath()))
             let a = graph.findVertex(labeled: "A")!
 
             #expect(path.vertices == [a])
@@ -245,7 +245,7 @@
         @Test func twoVertices() throws {
             let graph = createTwoVertexGraph()
 
-            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonian()))
+            let path = try #require(graph.hamiltonianPath(using: BacktrackingHamiltonianPath()))
             let a = graph.findVertex(labeled: "A")!
             let b = graph.findVertex(labeled: "B")!
 
@@ -257,10 +257,10 @@
         @Test func emptyGraph() {
             let graph = AdjacencyList()
 
-            let path = graph.hamiltonianPath(using: BacktrackingHamiltonian())
+            let path = graph.hamiltonianPath(using: BacktrackingHamiltonianPath())
             #expect(path == nil)
 
-            let cycle = graph.hamiltonianCycle(using: BacktrackingHamiltonian())
+            let cycle = graph.hamiltonianCycle(using: BacktrackingHamiltonianPath())
             #expect(cycle == nil)
         }
 
@@ -294,7 +294,7 @@
             var examined2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = BacktrackingHamiltonian<AdjacencyList>()
+            let algorithm = BacktrackingHamiltonianPath<AdjacencyList>()
                 .observing { event in
                     observationOrder.append(1)
                     switch event {
@@ -325,7 +325,7 @@
 
         // MARK: - Protocol factory bridges
 
-        /// `BacktrackingHamiltonian` provides unobserved convenience bridges that delegate to the
+        /// `BacktrackingHamiltonianPath` provides unobserved convenience bridges that delegate to the
         /// observation-aware implementation. These are not exercised by `using:` API calls (which pass
         /// `observation: nil` to the protocol requirement). Calling them directly covers the bridge code.
         @Test func backtrackingBridgeMethods() throws {
@@ -340,7 +340,7 @@
             graph.addEdge(from: a, to: c)
             graph.addEdge(from: c, to: a)
 
-            let algo = BacktrackingHamiltonian<AdjacencyList>()
+            let algo = BacktrackingHamiltonianPath<AdjacencyList>()
 
             // hamiltonianPath(in:) bridge — no observation argument
             let path = try #require(algo.hamiltonianPath(in: graph), "K3 has a Hamiltonian path")
@@ -356,7 +356,7 @@
             #expect(pathTo.vertices.last == c)
         }
 
-        /// `HeuristicHamiltonian` provides the same unobserved bridges. Calling `.heuristic()` factory
+        /// `HeuristicHamiltonianPath` provides the same unobserved bridges. Calling `.heuristic()` factory
         /// covers the static factory method; calling bridges directly covers the delegate methods.
         @Test func heuristicFactoryAndBridgeMethods() throws {
             var graph = AdjacencyList()
@@ -374,7 +374,7 @@
             let pathViaFactory = try #require(graph.hamiltonianPath(using: .heuristic()))
             #expect(pathViaFactory.vertices.count == 3)
 
-            let algo = HeuristicHamiltonian<AdjacencyList>(heuristic: .degreeBased)
+            let algo = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .degreeBased)
 
             // hamiltonianPath(in:) bridge
             let path = try #require(algo.hamiltonianPath(in: graph))
@@ -390,7 +390,7 @@
             #expect(pathTo.vertices.last == c)
         }
 
-        /// `HeuristicHamiltonian` also conforms to `HamiltonianCycleAlgorithm`.
+        /// `HeuristicHamiltonianPath` also conforms to `HamiltonianCycleAlgorithm`.
         /// `hamiltonianCycle(in:)` is an unobserved bridge that delegates to the observation-aware method.
         @Test func heuristicHamiltonianCycleBridge() throws {
             var graph = AdjacencyList()
@@ -405,7 +405,7 @@
             graph.addEdge(from: a, to: c)
             graph.addEdge(from: c, to: a)
 
-            let algo = HeuristicHamiltonian<AdjacencyList>(heuristic: .degreeBased)
+            let algo = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .degreeBased)
 
             // hamiltonianCycle(in:) bridge — no observation
             let cycle = try #require(algo.hamiltonianCycle(in: graph), "K3 has a Hamiltonian cycle")
@@ -416,7 +416,7 @@
             #expect(cycleViaGraph.vertices.count >= 3)
         }
 
-        /// Exercises all five `HeuristicHamiltonian.Event` cases through a composed observation pair.
+        /// Exercises all five `HeuristicHamiltonianPath.Event` cases through a composed observation pair.
         ///
         /// Graph: K4 complete graph (4 vertices, all pairs connected bidirectionally).
         /// The degree-based heuristic finds a Hamiltonian path quickly.
@@ -456,7 +456,7 @@
             var backtrack2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = HeuristicHamiltonian<AdjacencyList>(heuristic: .degreeBased)
+            let algorithm = HeuristicHamiltonianPath<AdjacencyList>(heuristic: .degreeBased)
                 .observing { event in
                     observationOrder.append(1)
                     switch event {

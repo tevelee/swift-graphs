@@ -32,7 +32,7 @@
                         visit(.traversal)
                         return true
                     }
-                    func record(_ event: DijkstraSearch<View, UInt>.Event) {
+                    func record(_ event: Dijkstra<View, UInt>.Event) {
                         switch event {
                             case .vertexExamined: visit(.vertex)
                             case .edgeExamined: visit(.edge)

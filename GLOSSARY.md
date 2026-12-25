@@ -107,7 +107,9 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Traversal**. An exploration that returns the visited **vertices** and **edges** together in traversal order. The chosen strategy determines which visits belong to the result.
 
-**Search**. An exploration that yields visits as the caller advances it. The caller can stop after a matching **vertex** and leave the rest of the graph unexplored.
+**Search**. An exploration that yields **visits** as the caller advances it. The caller can stop after a matching **vertex** and leave the rest of the graph unexplored.
+
+**Visit**. One step of a **search**. It names the **vertex** reached and can report its distance or depth and the route from the **origin**.
 
 **Origin**. The starting **vertex** of a route. In a **search** from several stations, each settled destination has one winning origin. Two stations can tie for the best travel time.
 

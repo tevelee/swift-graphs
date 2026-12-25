@@ -5,8 +5,8 @@ private actor RouteSearch {
     typealias Routes = LazyIncidenceGraph<Int, SimpleEdge<Int>, LazyMapCollection<[Int], SimpleEdge<Int>>>
 
     let destinations = [0: [1], 1: [2]]
-    var breadthFirstEvents: [BreadthFirstSearch<Routes>.Event] = []
-    var depthFirstEvents: [DepthFirstSearch<Routes>.Event] = []
+    var breadthFirstEvents: [BFS<Routes>.Event] = []
+    var depthFirstEvents: [DFS<Routes>.Event] = []
 
     func run() {
         let routes = Routes(neighbors: { self.destinations[$0, default: []] })

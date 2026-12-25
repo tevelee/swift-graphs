@@ -107,7 +107,7 @@
 
             await Task {
                 let completed = try? Road().withTaskCancellation { graph in
-                    let strategy: DialShortestDistances<CancellableGraphView<Road>> =
+                    let strategy: Dial<CancellableGraphView<Road>> =
                         binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
                     var distances = CancellingRead(target: target)
                     var visits: [Int] = []
@@ -129,7 +129,7 @@
         func boundedSearchStopsBeforeOpeningTheRow(binary: Bool) async {
             await Task {
                 let completed = try? Road().withTaskCancellation { graph in
-                    let strategy: DialShortestDistances<CancellableGraphView<Road>> =
+                    let strategy: Dial<CancellableGraphView<Road>> =
                         binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
                     var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
                     let complete = graph.shortestDistances(
@@ -150,7 +150,7 @@
         func boundedGoalChecksTheCurrentTask(binary: Bool, target: Int) async {
             await Task {
                 let completed = try? Road().withTaskCancellation { graph in
-                    let strategy: DialShortestDistances<CancellableGraphView<Road>> =
+                    let strategy: Dial<CancellableGraphView<Road>> =
                         binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
                     var checks: [Int] = []
                     let distance = graph.shortestDistance(

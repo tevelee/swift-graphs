@@ -297,7 +297,7 @@
             rows: SearchRows<Graph>?,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Vertex, Edge>? {
-            var search = DijkstraSearch(weight: weight)
+            var search = Dijkstra(weight: weight)
             search.rows = rows
             guard let first = graph.shortestPath(from: source, to: destination, using: search), !graph.hasRunOut else { return nil }
             observation?.receive(.pathFound(first))

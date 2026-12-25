@@ -1,0 +1,48 @@
+// The release spells these types differently. The other files use the current names, so this list is the whole
+// change that a client needs. Delete each name once a release has it.
+#if RELEASED
+    import Graphs
+
+    typealias BFS<Graph: IncidenceGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias BFSVisits<Graph: IncidenceGraph> = BreadthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias DFS<Graph: IncidenceGraph> = DFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias DFSVisits<Graph: IncidenceGraph> = DepthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias OrderedDFS<Graph: IncidenceGraph> = DFSOrderedSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias IterativelyDeepeningDFS<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias IterativelyDeepeningDFSVisits<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearchIterator<Graph> where Graph.VertexDescriptor: Hashable
+
+    #if !CORE
+        typealias Dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = DijkstraSearch<Graph, EdgeWeight>
+        typealias DijkstraVisits<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = Graphs.Dijkstra<Graph, EdgeWeight>
+        where Graph.VertexDescriptor: Hashable
+        typealias UniformCostSearch<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = UniformCostSearchAlgorithm<Graph, EdgeWeight>
+        where Graph.VertexDescriptor: Hashable
+        typealias UniformCostSearchVisits<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = Graphs.UniformCostSearch<Graph, EdgeWeight>
+        where Graph.VertexDescriptor: Hashable
+        typealias AStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore: AdditiveArithmetic, FScore: Comparable> =
+            AStarSearch<Graph, EdgeWeight, HScore, FScore> where Graph.VertexDescriptor: Hashable
+        typealias AStarVisits<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore: AdditiveArithmetic, FScore: Comparable> =
+            Graphs.AStar<Graph, EdgeWeight, HScore, FScore> where Graph.VertexDescriptor: Hashable
+        typealias Dial<Graph: IncidenceGraph> = DialShortestDistances<Graph>
+        typealias DialVisits<Graph: IncidenceGraph> = DialSearch<Graph> where Graph.VertexDescriptor: Hashable
+        typealias DFSAllPaths<Graph: IncidenceGraph> = DFSAllPathsAlgorithm<Graph> where Graph.VertexDescriptor: Hashable
+        typealias SimplePaths<Graph: IncidenceGraph> = Graphs.DFSAllPaths<Graph> where Graph.VertexDescriptor: Hashable
+        typealias TarjanStronglyConnectedComponents<Graph: IncidenceGraph & VertexListGraph> = Tarjan<Graph> where Graph.VertexDescriptor: Hashable
+    #endif
+
+    #if FULL
+        typealias LPAStar<Graph: BidirectionalGraph, EdgeWeight: NonnegativeWeight> = LifelongPlanningAStar<Graph, EdgeWeight>
+        where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
+        typealias ARAStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = AnytimeRepairingAStar<Graph, EdgeWeight>
+        where Graph.VertexDescriptor: Hashable, EdgeWeight.Distance: FixedWidthInteger
+        typealias PageRank<Graph: IncidenceGraph & VertexListGraph> = PageRankCentrality<Graph> where Graph.VertexDescriptor: Hashable
+        typealias Louvain<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> = LouvainCommunityDetection<Graph>
+        where Graph.VertexDescriptor: Hashable
+        typealias BronKerbosch<Graph: IncidenceGraph & VertexListGraph> = BronKerboschCliqueDetection<Graph> where Graph.VertexDescriptor: Hashable
+        typealias VF2<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> = VF2Isomorphism<Graph> where Graph.VertexDescriptor: Hashable
+        typealias WeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> = WeisfeilerLehmanIsomorphism<Graph>
+        where Graph.VertexDescriptor: Hashable
+        typealias BacktrackingHamiltonianPath<Graph: IncidenceGraph & VertexListGraph> = BacktrackingHamiltonian<Graph>
+        where Graph.VertexDescriptor: Hashable
+    #endif
+#endif

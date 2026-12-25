@@ -26,7 +26,7 @@ struct BinaryTreeTests {
 
     @Test func prunedLeftBranchAndBudgetStillEmitTheParent() {
         let graph = Slots(rows: [(1, 2), (nil, nil), (nil, nil)])
-        let order = DFSOrderedSearch<Slots>(order: .inorder)
+        let order = OrderedDFS<Slots>(order: .inorder)
         #expect(Array(graph.search(from: 0, using: order.allowingTraversal { $0.to != 1 })) == [0, 2])
         #expect(Array(graph.search(from: 0, using: order.stoppingAfterDiscovering(1))) == [0])
     }

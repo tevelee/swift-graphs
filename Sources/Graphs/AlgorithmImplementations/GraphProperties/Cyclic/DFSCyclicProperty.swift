@@ -1,6 +1,6 @@
 /// DFS-based algorithm for checking if a graph is cyclic.
 public struct DFSCyclicProperty<Graph: IncidenceGraph & VertexListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DepthFirstSearch<Graph>.Event
+    public typealias Event = DFS<Graph>.Event
 
     /// Creates a new DFS-based cyclic property algorithm.
     @inlinable
@@ -23,7 +23,7 @@ public struct DFSCyclicProperty<Graph: IncidenceGraph & VertexListGraph>: Sendab
         // Explicit observers receive every classification and finish in the current tree.
         var hasCycle = false
         let tracking = graph.observingCycleEdges(observation) { _ in hasCycle = true }
-        var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
+        var forest = DFSVisits<Graph>.Forest(graph: graph, observation: tracking)
         guard !forest.cancellation.hasRunOut else { return false }
         let roots = graph.vertices()
         guard !forest.cancellation.hasRunOut else { return false }
@@ -42,7 +42,7 @@ public struct DFSCyclicProperty<Graph: IncidenceGraph & VertexListGraph>: Sendab
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     @inlinable
     func firstCycleEdge(
-        onStep: (DepthFirstSearch<Self>.Forest.Step) -> Void = { _ in }
+        onStep: (DFSVisits<Self>.Forest.Step) -> Void = { _ in }
     ) -> (target: VertexDescriptor, edge: EdgeDescriptor)? {
         // Checking opposite incidences may save the only vertex listing.
         // Open the roots after the check so DFS uses the retained copy.
@@ -57,9 +57,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     func firstCycleEdge(
         roots: some Sequence<VertexDescriptor>,
         firstIncidence: ((EdgeDescriptor) -> Bool)?,
-        onStep: (DepthFirstSearch<Self>.Forest.Step) -> Void = { _ in }
+        onStep: (DFSVisits<Self>.Forest.Step) -> Void = { _ in }
     ) -> (target: VertexDescriptor, edge: EdgeDescriptor)? {
-        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        var forest = DFSVisits<Self>.Forest(graph: self, observation: nil)
         guard !forest.cancellation.hasRunOut else { return nil }
         var closing: (VertexDescriptor, EdgeDescriptor)?
         var iterator = roots.makeIterator()
@@ -93,9 +93,9 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// back edge. Returning along a tree edge does not close an undirected cycle.
     @inlinable
     func observingCycleEdges(
-        _ observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>? = nil,
+        _ observation: AlgorithmObservation<DFS<Self>.Event>? = nil,
         onCycle: @escaping (EdgeDescriptor) -> Void
-    ) -> AlgorithmObservation<DepthFirstSearch<Self>.Event> {
+    ) -> AlgorithmObservation<DFS<Self>.Event> {
         let cancellation = GraphCancellation(Self.self)
         let firstIncidence = unusedUndirectedEdgeFilter()
         return .init { event in

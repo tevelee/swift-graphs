@@ -7,7 +7,7 @@
         }
     }
 
-    extension DijkstraSearch: CostLimitConfigurable {
+    extension Dijkstra: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
         @inlinable
         public func withinCost(_ limit: Weight) -> Self {
@@ -17,7 +17,7 @@
         }
     }
 
-    extension UCSSearch: CostLimitConfigurable {
+    extension UniformCostSearch: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
         @inlinable
         public func withinCost(_ limit: Weight) -> Self {
@@ -27,7 +27,7 @@
         }
     }
 
-    extension AStarSearch: CostLimitConfigurable {
+    extension AStar: CostLimitConfigurable {
         /// Bounds the traveled distance, including zero-cost continuations at the limit.
         @inlinable
         public func withinCost(_ limit: Weight) -> Self {

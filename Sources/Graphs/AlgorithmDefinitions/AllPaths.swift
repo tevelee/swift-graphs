@@ -64,8 +64,8 @@ extension IncidenceGraph {
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             maxLength: Int? = nil
-        ) -> DFSAllPaths<Self> {
-            DFSAllPaths(graph: self, source: source, destination: destination, maxLength: maxLength)
+        ) -> SimplePaths<Self> {
+            SimplePaths(graph: self, source: source, destination: destination, maxLength: maxLength)
         }
     }
 #endif

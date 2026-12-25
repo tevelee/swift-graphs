@@ -102,8 +102,8 @@
             rules: IsomorphismRules<G>,
             iterations: Int = 0,
             includeIncoming: Bool = false,
-            observation: AlgorithmObservation<VF2Isomorphism<G>.Event>? = nil,
-            refinementObservation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>? = nil
+            observation: AlgorithmObservation<VF2<G>.Event>? = nil,
+            refinementObservation: AlgorithmObservation<WeisfeilerLehman<G>.Event>? = nil
         ) -> [G.VertexDescriptor: G.VertexDescriptor]? {
             // The default counts can consume the only listing or incidence row.
             // Only try a separate witness pass when both are backed by repeatable storage.
@@ -152,8 +152,8 @@
             vertices: ([Vertex], [Vertex]),
             iterations: Int,
             includeIncoming: Bool,
-            observation: AlgorithmObservation<VF2Isomorphism<G>.Event>?,
-            refinementObservation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>?
+            observation: AlgorithmObservation<VF2<G>.Event>?,
+            refinementObservation: AlgorithmObservation<WeisfeilerLehman<G>.Event>?
         ) -> [Vertex: Vertex]? {
             let (leftVertices, rightVertices) = vertices
             // Validate both sides of the bijection before consuming either graph's rows.
@@ -234,7 +234,7 @@
             classes: inout [NeighborhoodColors: Int],
             includeIncoming: Bool,
             round: Int,
-            observation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>?
+            observation: AlgorithmObservation<WeisfeilerLehman<G>.Event>?
         ) -> [Int] {
             let cancellation = index.cancellation
             var next: [Int] = []
@@ -263,7 +263,7 @@
             leftColors: [Int],
             rightColors: [Int],
             classCount: Int,
-            observation: AlgorithmObservation<VF2Isomorphism<G>.Event>?
+            observation: AlgorithmObservation<VF2<G>.Event>?
         ) -> [Vertex: Vertex]? {
             let cancellation = left.cancellation
             var candidates = Array(repeating: [Int](), count: classCount)

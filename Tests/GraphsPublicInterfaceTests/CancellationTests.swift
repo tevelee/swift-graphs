@@ -109,7 +109,7 @@ struct CancellationTests {
                 let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
                 var examined = 0
                 _ = try? graph.withTaskCancellation { view in
-                    let strategy: DialShortestDistances<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>> =
+                    let strategy: Dial<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>> =
                         binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
                     return view.shortestDistances(
                         fromAnyOf: 0 ..< 100,
@@ -422,7 +422,7 @@ struct CancellationTests {
         @Test func aCancelledPreparationIsNotReused() async throws {
             // The tasks below run one after another, so sharing the algorithm between them is safe.
             struct Shared: @unchecked Sendable {
-                let algorithm = ContractionHierarchySearch<CancellableGraph, Nonnegative<Double>>(weight: .nonnegative(.uniform(1)))
+                let algorithm = ContractionHierarchyShortestPath<CancellableGraph, Nonnegative<Double>>(weight: .nonnegative(.uniform(1)))
             }
             let shared = Shared()
             let edges = (0 ..< 20).map { ($0, ($0 + 1) % 20) }
@@ -480,7 +480,7 @@ struct CancellationTests {
                         step()
                         return 1
                     }
-                    _ = graph.shortestPath(from: 0, to: 30, using: ContractionHierarchySearch(weight: .nonnegative(counted)))
+                    _ = graph.shortestPath(from: 0, to: 30, using: ContractionHierarchyShortestPath(weight: .nonnegative(counted)))
                 }
             ),
         ]
@@ -522,7 +522,7 @@ struct CancellationTests {
             .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: .nonnegative(real))) },
             .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: .nonnegative(one), heuristic: .uniform(0))) },
             .init(name: "contractionHierarchy") {
-                _ = $0.shortestPath(from: 0, to: 5, using: ContractionHierarchySearch(weight: .nonnegative(real), vertexRank: { $0 }))
+                _ = $0.shortestPath(from: 0, to: 5, using: ContractionHierarchyShortestPath(weight: .nonnegative(real), vertexRank: { $0 }))
             },
             .init(name: "shortestPaths bellmanFord") { _ = $0.shortestPaths(from: 0, using: .bellmanFord(weight: one)) },
             .init(name: "shortestPaths spfa") { _ = $0.shortestPaths(from: 0, using: .spfa(weight: one)) },

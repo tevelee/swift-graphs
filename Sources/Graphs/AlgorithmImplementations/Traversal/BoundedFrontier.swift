@@ -48,7 +48,7 @@
             rows: SearchRows<G>? = nil,
             distances: inout Map,
             weight: (G.EdgeDescriptor) -> Int,
-            observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
+            observation: AlgorithmObservation<Dial<G>.Event>?,
             until maximumDistance: Int? = nil,
             expandingGoal: Bool = true,
             matching isGoal: (Vertex) -> Bool = { _ in true },

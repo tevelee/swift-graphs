@@ -134,7 +134,7 @@
         where Weak.VertexDescriptor == Key, Weak.EdgeDescriptor == (source: Key, destination: Key, edge: Label) {
             let cancellation = GraphCancellation(Graph.self)
             let interrupted = ArticulationPointsResult<Vertex, Edge>(cutVertices: [], bridges: [])
-            var forest = DepthFirstSearch<Weak>.Forest(graph: weak, observation: nil)
+            var forest = DFSVisits<Weak>.Forest(graph: weak, observation: nil)
             var stack: [Frame] = []
             var active: [Key: Int] = [:]
             var time = 0

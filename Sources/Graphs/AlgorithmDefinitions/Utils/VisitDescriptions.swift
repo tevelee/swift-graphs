@@ -1,11 +1,11 @@
 // Printing a visit shows where the search is. The synthesized text would list every label stored so far.
 
-extension BreadthFirstSearch.Result: CustomStringConvertible {
+extension BFSVisits.Visit: CustomStringConvertible {
     /// The vertex and its number of steps from the source, such as `B (2)`.
     public var description: String { "\(currentVertex) (\(depth()))" }
 }
 
-extension DepthFirstSearch.Result: CustomStringConvertible {
+extension DFSVisits.Visit: CustomStringConvertible {
     /// The vertex and its depth in the search tree, such as `B (2)`.
     public var description: String { "\(currentVertex) (\(depth()))" }
 }
@@ -16,17 +16,17 @@ extension MultiSourceVisits.Visit: CustomStringConvertible {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension Dijkstra.Result: CustomStringConvertible {
+    extension DijkstraVisits.Visit: CustomStringConvertible {
         /// The vertex and its distance from the source, such as `B (4)`.
         public var description: String { "\(currentVertex) (\(currentDistance()))" }
     }
 
-    extension AStar.Result: CustomStringConvertible {
+    extension AStarVisits.Visit: CustomStringConvertible {
         /// The vertex and its distance from the source, such as `B (4)`.
         public var description: String { "\(currentVertex) (\(currentDistance()))" }
     }
 
-    extension DialSearch.Visit: CustomStringConvertible {
+    extension DialVisits.Visit: CustomStringConvertible {
         /// The vertex and its distance from the source, such as `B (4)`.
         public var description: String { "\(currentVertex) (\(settledDistance))" }
     }

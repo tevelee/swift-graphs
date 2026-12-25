@@ -9,7 +9,7 @@
     ///   O(V + E h), where h is the greatest provisional tree height plus one.
     public struct IterativeDominators<Graph: IncidenceGraph>: DominatorsAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Events from the initial search, including examination of non-tree edges.
-        public typealias Event = DepthFirstSearch<Graph>.Event
+        public typealias Event = DFS<Graph>.Event
 
         /// Creates an iterative dominator strategy.
         @inlinable
@@ -24,7 +24,7 @@
         ) -> DominatorForest<Graph.VertexDescriptor>? {
             let cancellation = GraphCancellation(Graph.self)
             var hierarchy = InlineGraph<Graph.VertexDescriptor, SimpleEdge<Graph.VertexDescriptor>>()
-            var search = DepthFirstSearch<Graph>.Forest(graph: graph, observation: observation)
+            var search = DFSVisits<Graph>.Forest(graph: graph, observation: observation)
             var postorder: [Graph.VertexDescriptor] = []
             // The active DFS path gives each source a stable integer before its
             // reverse-postorder rank is known. Keep one integer per incidence.

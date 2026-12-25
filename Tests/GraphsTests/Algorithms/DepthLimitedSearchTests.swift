@@ -48,7 +48,7 @@ struct DepthLimitedSearchTests {
                     }
                     visit(0, at: 0)
 
-                    var strategy: DFSOrderedSearch<G> = .dfs().withinDepth(UInt(limit), revisiting: .whenShallower)
+                    var strategy: OrderedDFS<G> = .dfs().withinDepth(UInt(limit), revisiting: .whenShallower)
                     if let blocked { strategy = strategy.allowingTraversal { $0.via != blocked } }
                     let result = graph.traverse(from: vertices[0], using: strategy)
                     let context: Comment = "\(backend), limit \(limit), veto \(String(describing: blocked))"
@@ -73,12 +73,12 @@ struct DepthLimitedSearchTests {
     @Test func composedObservationsReceiveAllEvents() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
         typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
-        typealias Cases = DepthFirstSearch<Graph>.EventCases
+        typealias Cases = DFS<Graph>.EventCases
         var first: [Int] = []
         var second: [Int] = []
         var firstEdges: [SimpleEdge<Int>] = []
         var secondEdges: [SimpleEdge<Int>] = []
-        let observed = DFSOrderedSearch<Graph>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
+        let observed = OrderedDFS<Graph>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
             .observing(Cases.vertexDiscovered) { first.append($0) }
             .observing(Cases.treeEdgeTraversed) { firstEdges.append($0) }
             .observing(Cases.vertexDiscovered) { second.append($0) }

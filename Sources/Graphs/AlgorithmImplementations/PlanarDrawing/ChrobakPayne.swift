@@ -4,7 +4,7 @@
 /// The graph is embedded (Left-Right test), its embedding is triangulated, a canonical
 /// ordering is computed, and vertices are placed by the shift method on an integer grid of
 /// size at most `(2n - 4) x (n - 2)`. Returns `nil` for non-planar graphs.
-public struct ChrobakPayneDrawing<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: PlanarDrawingAlgorithm
+public struct ChrobakPayne<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: PlanarDrawingAlgorithm
 where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
 
@@ -102,7 +102,7 @@ extension PlanarDrawingAlgorithm {
     ///
     /// - Returns: A new Chrobak-Payne planar drawing algorithm.
     @inlinable
-    public static func chrobakPayne<Graph>() -> Self where Self == ChrobakPayneDrawing<Graph> {
+    public static func chrobakPayne<Graph>() -> Self where Self == ChrobakPayne<Graph> {
         .init()
     }
 
@@ -110,7 +110,7 @@ extension PlanarDrawingAlgorithm {
     ///
     /// - Returns: A new Chrobak-Payne planar drawing algorithm.
     @inlinable
-    public static func straightLine<Graph>() -> Self where Self == ChrobakPayneDrawing<Graph> {
+    public static func straightLine<Graph>() -> Self where Self == ChrobakPayne<Graph> {
         .init()
     }
 }

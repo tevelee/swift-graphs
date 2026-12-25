@@ -4,12 +4,12 @@ extension TraversalAlgorithm {
     /// Visits vertices depth first in the requested order.
     @_disfavoredOverload
     @inlinable
-    public static func dfs<Graph>(order: DFSOrder<Graph> = .preorder) -> Self where Self == DFSOrderedSearch<Graph> {
+    public static func dfs<Graph>(order: DFSOrder<Graph> = .preorder) -> Self where Self == OrderedDFS<Graph> {
         .init(order: order)
     }
 }
 
-extension DFSOrderedSearch: TraversalAlgorithm {
+extension OrderedDFS: TraversalAlgorithm {
     /// Collects vertices in the configured order, keeping the first occurrence on reopening.
     @inlinable
     public func traverse(
@@ -61,7 +61,7 @@ extension DFSOrderedSearch: TraversalAlgorithm {
     }
 }
 
-extension DFSSearch: TraversalAlgorithm {
+extension DFS: TraversalAlgorithm {
     /// Collects a preorder traversal with this search's policies and budgets.
     /// The lazy search itself yields snapshots on finishing each vertex.
     public func traverse(
@@ -69,7 +69,7 @@ extension DFSSearch: TraversalAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-        var ordered = DFSOrderedSearch<Graph>(order: .preorder)
+        var ordered = OrderedDFS<Graph>(order: .preorder)
         ordered.base = self
         return ordered.traverse(from: source, in: graph, observation: observation)
     }

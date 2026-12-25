@@ -33,7 +33,7 @@ func strategyEvents() {
             _ = roads.connectedComponents(using: .unionFind().observing(selector) { _ in matched() })
         }
         check { matched in
-            _ = roads.stronglyConnectedComponents(using: .tarjan().observing(Tarjan<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.stronglyConnectedComponents(using: .tarjan().observing(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }
         check { matched in
             _ = roads.stronglyConnectedComponents(using: .kosaraju().observing(Kosaraju<Roads>.EventCases.componentFinished) { _ in matched() })
@@ -85,13 +85,13 @@ func strategyEvents() {
             _ = roads.centrality(using: .eigenvector().observing(EigenvectorCentrality<Roads>.EventCases.iterationFinished) { _ in matched() })
         }
         check { matched in
-            _ = roads.centrality(using: .pageRank().observing(PageRankCentrality<Roads>.EventCases.iterationFinished) { _ in matched() })
+            _ = roads.centrality(using: .pageRank().observing(PageRank<Roads>.EventCases.iterationFinished) { _ in matched() })
         }
         check { matched in
-            _ = roads.detectCommunities(using: .louvain().observing(LouvainCommunityDetection<Roads>.EventCases.vertexMoved) { _ in matched() })
+            _ = roads.detectCommunities(using: .louvain().observing(Louvain<Roads>.EventCases.vertexMoved) { _ in matched() })
         }
         check { matched in
-            _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
+            _ = roads.findCliques(using: .bronKerbosch().observing(BronKerbosch<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
     #endif
 

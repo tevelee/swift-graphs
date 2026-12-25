@@ -92,7 +92,7 @@ struct AllPairsCompletionTests {
         await Task {
             var examined: [Int] = []
             _ = try? Sources().withTaskCancellation { view in
-                let bfs = BFSSearch<CancellableGraphView<Sources>>()
+                let bfs = BFS<CancellableGraphView<Sources>>()
                 let result = view.shortestPathsForAllPairs(using: bfs.allPairs().observing(.vertexExamined) { examined.append($0) })
                 #expect(result.distances.isEmpty && result.predecessors.isEmpty)
             }

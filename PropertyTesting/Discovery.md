@@ -12,7 +12,7 @@ There is a concrete counterexample in [CommunityDetectionResult at a6eef1ba](htt
 
 ## 2. Reconstruct results from observed events
 
-For [Welsh–Powell](../Sources/Graphs/AlgorithmImplementations/Coloring/WelshPowellColoring.swift), reconstruct the entire color map from `colorAssigned`. Require every vertex exactly once and compare with the returned map. Generate isolated vertices and ties. Avoid counting `vertexExamined` once per vertex because sorting can examine a vertex repeatedly.
+For [Welsh–Powell](../Sources/Graphs/AlgorithmImplementations/Coloring/WelshPowell.swift), reconstruct the entire color map from `colorAssigned`. Require every vertex exactly once and compare with the returned map. Generate isolated vertices and ties. Avoid counting `vertexExamined` once per vertex because sorting can examine a vertex repeatedly.
 
 For [successive shortest paths](../Sources/Graphs/AlgorithmImplementations/MinimumCostFlow/SuccessiveShortestPaths.swift), generalize the [existing rerouting test](../Tests/GraphsTests/Algorithms/MinimumCostFlowTests.swift#L445-L488). Give every edge capacity one. Connect the source to A and B, and X and Y to the sink, at zero cost. Use A → X at cost 0, A → Y at cost 1 and B → X at cost 1. Demand two units. The first path uses A → X. The second must cancel that flow, giving a final cost of 2. Vary costs, parallel edges and insertion order.
 

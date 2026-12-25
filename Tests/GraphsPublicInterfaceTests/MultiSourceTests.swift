@@ -113,8 +113,8 @@ import Testing
 @Test func aPolicyCanReadTheTreeOfAnotherRoot() {
     typealias G = InlineGraph<Int, SimpleEdge<Int>>
     let graph = G(edges: [(0, 1), (2, 3), (3, 4)])
-    var retained: BreadthFirstSearch<G>.Result?
-    let strategy = BFSSearch<G>().allowingTraversal { step in
+    var retained: BFSVisits<G>.Visit?
+    let strategy = BFS<G>().allowingTraversal { step in
         guard step.from == 2 else { return true }
         retained = step.context
         return step.context.vertices(to: 1, in: graph) == [0, 1]
@@ -130,7 +130,7 @@ import Testing
 
 @Test func snapshotPoliciesMayContinueThroughAnotherRootsWinningVertex() {
     let graph = InlineGraph(edges: [(0, 2), (1, 2), (2, 3), (3, 4), (4, 2)])
-    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal {
+    let strategy = BFS<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal {
         $0.to != 3 || $0.context.origin == 1
     }
     for roots in [[0, 1], [1, 0], [0, 0, 1]] {
@@ -170,7 +170,7 @@ import Testing
     let graph = G(edges: [(0, 1), (1, 2), (0, 3)])
     let visit = try #require(graph.search(from: 0, using: .bfs()).first { $0.currentVertex == 2 })
     var reads: [Int] = []
-    let snapshot = BreadthFirstSearch<G>.Result(
+    let snapshot = BFSVisits<G>.Visit(
         source: 0,
         currentVertex: 2,
         distanceProperty: visit.distanceProperty,

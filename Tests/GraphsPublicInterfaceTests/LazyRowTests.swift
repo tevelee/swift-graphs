@@ -4,7 +4,7 @@ import Testing
 @Test func rowsStartOneSearchPerRequest() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     var seen: [Int] = []
-    let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().observing(.vertexExamined) { seen.append($0) }
+    let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>().observing(.vertexExamined) { seen.append($0) }
     let rows = graph.distanceRows(using: bfs)
     var it = rows.makeIterator()
     #expect(seen.isEmpty)

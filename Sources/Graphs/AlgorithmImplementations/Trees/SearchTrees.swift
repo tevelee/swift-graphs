@@ -1,11 +1,11 @@
 import OrderedCollections
 
-extension BFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {}
-extension ContextualBFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {}
+extension BFS: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {}
+extension ContextualBFS: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {}
 
 extension SearchTreeAlgorithm
 where
-    SearchSequence == BreadthFirstSearch<Graph>, Event == BreadthFirstSearch<Graph>.Event,
+    SearchSequence == BFSVisits<Graph>, Event == BFS<Graph>.Event,
     Graph.EdgeDescriptor: Equatable
 {
     /// Collects each accepted first discovery, including the unexpanded frontier.
@@ -29,7 +29,7 @@ where
     }
 }
 
-extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
+extension DFS: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
     /// Indexes discoveries and finishes directly unless a shallower route may reopen a vertex.
     @inlinable
     public func searchTree(
@@ -49,7 +49,7 @@ extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
     }
 }
 
-extension DepthFirstSearch.Iterator where Graph.EdgeDescriptor: Equatable {
+extension DFSVisits.Iterator where Graph.EdgeDescriptor: Equatable {
     // Reparenting invalidates earlier subtree boundaries. Keep the final edge
     // for each child, resolving sibling order by first discovery.
     @inlinable

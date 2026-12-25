@@ -85,12 +85,12 @@ extension SearchTreeVisit {
     }
 }
 
-extension BreadthFirstSearch.Result: SearchTreeVisit {}
-extension DepthFirstSearch.Result: SearchTreeVisit {
+extension BFSVisits.Visit: SearchTreeVisit {}
+extension DFSVisits.Visit: SearchTreeVisit {
     /// Whether DFS has discovered the vertex at this point in the search.
     public func hasPath(to vertex: Vertex) -> Bool { depth(of: vertex) != nil }
 }
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension Dijkstra.Result: SearchTreeVisit {}
-    extension AStar.Result: SearchTreeVisit {}
+    extension DijkstraVisits.Visit: SearchTreeVisit {}
+    extension AStarVisits.Visit: SearchTreeVisit {}
 #endif

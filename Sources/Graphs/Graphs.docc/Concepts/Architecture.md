@@ -50,8 +50,8 @@ that type. A running search or saved result belongs to a particular input.
 | Which tasks can reach one another? | ``StronglyConnectedComponentsAlgorithm`` | Tarjan and Kosaraju |
 | Which pairs can I choose without sharing a vertex? | ``MatchingAlgorithm`` or ``GeneralMatchingAlgorithm`` | Hopcroft–Karp on a bipartition or Edmonds' blossom on a general graph |
 
-The spelling `.dijkstra(weight:)` selects a ``DijkstraSearch`` strategy.
-Its lazy search produces an observed ``Dijkstra`` sequence. A point query
+The spelling `.dijkstra(weight:)` selects a ``Dijkstra`` strategy.
+Its lazy search produces an observed ``DijkstraVisits`` sequence. A point query
 needs outgoing incidences and hashable vertices. Saving a full source row
 additionally requires a vertex list. The edge cost type supplies the
 accumulated distance type through ``NonnegativeWeight``. A

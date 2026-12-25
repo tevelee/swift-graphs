@@ -7,7 +7,7 @@
     /// Self-loops and parallel edges do not affect clique membership.
     ///
     /// - Complexity: O(3^(n/3)) in worst case, but typically much faster in practice
-    public struct BronKerboschCliqueDetection<Graph: IncidenceGraph & VertexListGraph>: MaximalCliqueSequenceAlgorithm
+    public struct BronKerbosch<Graph: IncidenceGraph & VertexListGraph>: MaximalCliqueSequenceAlgorithm
     where Graph.VertexDescriptor: Hashable {
         @usableFromInline var reciprocal = false
 
@@ -70,7 +70,7 @@
         }
     }
 
-    extension BronKerboschCliqueDetection: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension BronKerbosch: Sendable where Graph.VertexDescriptor: Sendable {}
 
     extension CliqueDetectionAlgorithm {
         /// Creates a Bron-Kerbosch clique detection algorithm.
@@ -78,7 +78,7 @@
         /// - Returns: A new Bron-Kerbosch algorithm
         @inlinable
         public static func bronKerbosch<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == BronKerboschCliqueDetection<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == BronKerbosch<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

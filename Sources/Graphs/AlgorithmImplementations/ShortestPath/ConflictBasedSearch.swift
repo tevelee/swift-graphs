@@ -80,7 +80,7 @@
             guard !cancellation.hasRunOut else { return nil }
             // Without time restrictions, waiting or revisiting a vertex cannot improve arrival.
             if rule == nil && bans.isEmpty {
-                var search = BreadthFirstSearch<G>.Iterator(graph: graph, source: trip.from)
+                var search = BFSVisits<G>.Iterator(graph: graph, source: trip.from)
                 search.rows = rows
                 return search.path(to: trip.to, withinHops: UInt(limit))?.vertices
             }

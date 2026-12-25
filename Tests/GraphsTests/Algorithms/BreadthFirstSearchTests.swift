@@ -90,7 +90,7 @@ struct BreadthFirstSearchTests {
         let c = graph.findVertex(labeled: "c")!
         let d = graph.findVertex(labeled: "d")!
 
-        let result = BreadthFirstSearch(on: graph, from: root)
+        let result = BFSVisits(on: graph, from: root)
             .prefix { $0.depth() < 3 }
             .reduce(into: nil) { $0 = $1 }
 
@@ -114,11 +114,11 @@ struct BreadthFirstSearchTests {
         var discovered: [Any] = []
         var examined: [Any] = []
 
-        BreadthFirstSearch(on: graph, from: root)
-            .observing(BreadthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) {
+        BFSVisits(on: graph, from: root)
+            .observing(BFS<AdjacencyList>.EventCases.vertexDiscovered) {
                 discovered.append($0)
             }
-            .observing(BreadthFirstSearch<AdjacencyList>.EventCases.vertexExamined) {
+            .observing(BFS<AdjacencyList>.EventCases.vertexExamined) {
                 examined.append($0)
             }
             .forEach { _ in }
@@ -263,8 +263,8 @@ struct BreadthFirstSearchTests {
         var finished1 = 0
         var finished2 = 0
 
-        typealias Cases = BreadthFirstSearch<AdjacencyList>.EventCases
-        BreadthFirstSearch(on: graph, from: a)
+        typealias Cases = BFS<AdjacencyList>.EventCases
+        BFSVisits(on: graph, from: a)
             .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
             .observing(Cases.vertexExamined) { _ in examined1 += 1 }
             .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
@@ -316,7 +316,7 @@ struct BreadthFirstSearchTests {
         var pathLengths: [Int] = []
         var edgeLengths: [Int] = []
         var pathSteps: [Int] = []
-        for result in BreadthFirstSearch(on: graph, from: a) {
+        for result in BFSVisits(on: graph, from: a) {
             pathLengths.append(result.vertices(in: graph).count)
             edgeLengths.append(result.edges(in: graph).count)
             pathSteps.append(result.path(in: graph).count)
@@ -344,7 +344,7 @@ struct BreadthFirstSearchTests {
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
 
-        let result = BreadthFirstSearch(on: graph, from: a).reduce(into: nil) { $0 = $1 }
+        let result = BFSVisits(on: graph, from: a).reduce(into: nil) { $0 = $1 }
         #expect(result?.hasPath(to: a) == true, "source is always reachable")
         #expect(result?.hasPath(to: b) == true, "b reachable via a→b")
         #expect(result?.hasPath(to: c) == true, "c reachable via a→b→c")

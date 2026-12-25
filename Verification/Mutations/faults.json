@@ -98,7 +98,7 @@
   {
     "id": "ignore-finished-target",
     "family": "Connectivity",
-    "file": "AlgorithmImplementations/StronglyConnectedComponents/Tarjan.swift",
+    "file": "AlgorithmImplementations/StronglyConnectedComponents/TarjanStronglyConnectedComponents.swift",
     "before": "case .finished(let index):",
     "after": "case .finished(let index): if FAULT { continue }",
     "tests": ["GraphsPublicInterfaceTests.finishedSiblingStillConnectsTheStrongComponent"]
@@ -554,7 +554,7 @@
   {
     "id": "resume-cancelled-bfs",
     "family": "Traversal",
-    "file": "AlgorithmImplementations/Traversal/BreadthFirstSearch.swift",
+    "file": "AlgorithmImplementations/Traversal/BFSVisits.swift",
     "before": "guard !finished else { return nil }",
     "after": "guard FAULT || !finished else { return nil }",
     "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]
@@ -562,7 +562,7 @@
   {
     "id": "resume-cancelled-dfs",
     "family": "Traversal",
-    "file": "AlgorithmImplementations/Traversal/DepthFirstSearch.swift",
+    "file": "AlgorithmImplementations/Traversal/DFSVisits.swift",
     "before": "guard !finished else { return nil }",
     "after": "guard FAULT || !finished else { return nil }",
     "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]
@@ -570,7 +570,7 @@
   {
     "id": "resume-cancelled-dijkstra",
     "family": "Shortest paths",
-    "file": "AlgorithmImplementations/ShortestPath/Dijkstra.swift",
+    "file": "AlgorithmImplementations/ShortestPath/DijkstraVisits.swift",
     "before": "guard !finished else { return nil }",
     "after": "guard FAULT || !finished else { return nil }",
     "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]

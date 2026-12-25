@@ -754,10 +754,10 @@
             }
 
             do {
-                typealias Cases = PageRankCentrality<AdjacencyList>.EventCases
+                typealias Cases = PageRank<AdjacencyList>.EventCases
                 var first: [Step] = []
                 var second: [Step] = []
-                let algorithm = PageRankCentrality<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
+                let algorithm = PageRank<AdjacencyList>(maxIterations: 100, tolerance: 1e-6)
                     .observing(Cases.iterationStarted) { first.append(.started($0)) }
                     .observing(Cases.iterationFinished) { first.append(.finished($0.iteration, $0.values)) }
                     .observing(Cases.converged) { first.append(.converged($0.iteration, $0.values)) }

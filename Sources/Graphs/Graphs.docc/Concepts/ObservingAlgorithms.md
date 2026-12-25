@@ -27,7 +27,7 @@ The selected-event form delivers only the selected payload. Use the full event
 stream when one handler needs several event kinds:
 
 ```swift
-let algorithm = BFSSearch<AdjacencyList>()
+let algorithm = BFS<AdjacencyList>()
     .observing { event in
         switch event {
             case .vertexDiscovered(let vertex):
@@ -57,7 +57,7 @@ Attach multiple observations by chaining `observing`. Handlers run
 synchronously in attachment order before the algorithm continues:
 
 ```swift
-let algorithm = BFSSearch<AdjacencyList>()
+let algorithm = BFS<AdjacencyList>()
     .observing { metrics.record($0) }
     .observing { logger.log($0) }
 ```
@@ -65,7 +65,7 @@ let algorithm = BFSSearch<AdjacencyList>()
 If multiple runs share the same event type, name the handler once. Applying an observation to a strategy preserves the handler across executions. Each execution gets fresh search state.
 
 ```swift
-let metrics = AlgorithmObservation<BFSSearch<AdjacencyList>.Event> { event in
+let metrics = AlgorithmObservation<BFS<AdjacencyList>.Event> { event in
     print(event)
 }
 let visits = graph.search(from: source, using: .bfs().observing(metrics))
@@ -95,8 +95,8 @@ where A.Graph == Network {
     graph.shortestDistances(from: 0, using: strategy)
 }
 
-let bfs = BFSSearch<Network>()
-let dijkstra = DijkstraSearch<Network, UInt>(weight: .value)
+let bfs = BFS<Network>()
+let dijkstra = Dijkstra<Network, UInt>(weight: .value)
 let hops = costs(using: bfs.observing { print($0) })
 let weights = costs(using: dijkstra.observing { print($0) })
 precondition(hops[2] == 1 && weights[2] == 5)
@@ -125,7 +125,7 @@ and depth-first traversal expose `allowingTraversal`:
 ```swift
 let result = graph.traverse(
     from: source,
-    using: BFSSearch<AdjacencyList>()
+    using: BFS<AdjacencyList>()
         .allowingTraversal { candidate in
             candidate.to != blockedVertex
         }
@@ -159,7 +159,7 @@ Run `swift run SearchLimits` to apply the same road closure to three searches. T
 
 @Snippet(path: "Graphs/Snippets/SearchLimits")
 
-Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. In BFS, that rule selects a ``ContextualBFSSearch``. You can still observe visits, ask for a single path or save a predecessor tree. To count paths or retain all tied predecessors, use endpoint rules, `withinHops` or a graph filtered by edge.
+Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. In BFS, that rule selects a ``ContextualBFS``. You can still observe visits, ask for a single path or save a predecessor tree. To count paths or retain all tied predecessors, use endpoint rules, `withinHops` or a graph filtered by edge.
 
 Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
 
@@ -193,7 +193,7 @@ A stored strategy can answer several queries. Apply limits and traversal
 rules before attaching the goal. Observers work on either side of `until`.
 
 ```swift
-let nearby = DijkstraSearch<WeightedGraph<String, UInt>, UInt>(weight: .value)
+let nearby = Dijkstra<WeightedGraph<String, UInt>, UInt>(weight: .value)
     .withinCost(5)
     .until { $0 == "Station" }
 let cost = roads.shortestDistance(from: "Market", using: nearby)  // 3
@@ -279,7 +279,7 @@ iterator does not synthesize completion events, and each new iterator starts
 with independent algorithm state:
 
 ```swift
-let search = BreadthFirstSearch(on: graph, from: source)
+let search = BFSVisits(on: graph, from: source)
     .observing(.vertexExamined) {
         print($0)
     }

@@ -26,9 +26,9 @@ struct AlgorithmLocationTests {
         ("topology/dfs", "wrong reconstructed generations", "TopologicalGenerations"),
         ("topology/priority", "wrong ready order", "Kahn"),
         ("color/greedy", "improper coloring", "Coloring+Greedy"),
-        ("color/dsatur", "improper coloring", "DSaturColoring"),
-        ("color/welshPowell", "improper coloring", "WelshPowellColoring"),
-        ("communities/louvain", "reported modularity differs from the partition", "LouvainCommunityDetection"),
+        ("color/dsatur", "improper coloring", "DSatur"),
+        ("color/welshPowell", "improper coloring", "WelshPowell"),
+        ("communities/louvain", "reported modularity differs from the partition", "Louvain"),
     ])
     func failureIdentifiesTheImplementation(id: String, rule: String, implementation: String) throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

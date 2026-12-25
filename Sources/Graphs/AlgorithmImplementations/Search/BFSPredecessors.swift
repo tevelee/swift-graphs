@@ -1,4 +1,4 @@
-extension BFSSearch {
+extension BFS {
     /// Visits every permitted edge between consecutive levels, stopping before
     /// expanding the first matching layer. An interrupted layer cannot certify ties.
     @inlinable
@@ -7,7 +7,7 @@ extension BFSSearch {
         in graph: Graph,
         matching condition: ((Graph.VertexDescriptor) -> Bool)?,
         observation: AlgorithmObservation<Event>?,
-        onVisit: (BreadthFirstSearch<Graph>.Result) -> Void = { _ in },
+        onVisit: (BFSVisits<Graph>.Visit) -> Void = { _ in },
         onNextLevelEdge: (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
     ) -> [Graph.VertexDescriptor]? {
         guard discoveryLimit != 0, expansions.remaining != 0 else { return nil }
@@ -40,7 +40,7 @@ extension BFSSearch {
     }
 }
 
-extension BFSSearch: ShortestPathCountAlgorithm {
+extension BFS: ShortestPathCountAlgorithm {
     /// Accumulates counts from the previous level, including parallel edges.
     /// Returns nil for an incomplete search or a result outside the requested integer range.
     @inlinable
@@ -67,12 +67,12 @@ extension ShortestPathCountAlgorithm where Self: SearchAlgorithm & TraversalAlgo
     /// Counts routes with the fewest permitted steps.
     @inlinable
     public static func bfs<G: IncidenceGraph>() -> Self
-    where Self == BFSSearch<G>, G.VertexDescriptor: Hashable { .init() }
+    where Self == BFS<G>, G.VertexDescriptor: Hashable { .init() }
 }
 
 extension AllShortestPathsAlgorithm {
     /// Configures BFS before selecting `recordingAllPredecessors()`.
     @inlinable
-    public static func bfs<G: IncidenceGraph>() -> BFSSearch<G>
-    where Self == AllPredecessors<G, BFSSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
+    public static func bfs<G: IncidenceGraph>() -> BFS<G>
+    where Self == AllPredecessors<G, BFS<G>.Event>, G.VertexDescriptor: Hashable { .init() }
 }

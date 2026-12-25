@@ -4,7 +4,7 @@
     /// between two graphs in a systematic way.
     ///
     /// - Complexity: O(V! * V) in the worst case, but much better in practice
-    public struct VF2Isomorphism<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    public struct VF2<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -104,11 +104,11 @@
         }
     }
 
-    extension VF2Isomorphism: AlgorithmObserving {}
+    extension VF2: AlgorithmObserving {}
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension VF2Isomorphism.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension VF2.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

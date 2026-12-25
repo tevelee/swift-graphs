@@ -89,7 +89,7 @@ import Testing
                     colors[next] = (0...).first { !taken[next].contains($0) }
                 }
 
-                typealias Strategy = DSaturColoring<AdjacencyList, Int>
+                typealias Strategy = DSatur<AdjacencyList, Int>
                 var actual: [Int] = []
                 let strategy = Strategy().observing(Strategy.EventCases.colorAssigned) { actual.append(built.id($0.vertex)) }
                 let result = built.graph.colorGraph(using: strategy)
@@ -114,7 +114,7 @@ import Testing
                         coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
                     case 1:
                         name = ".reverseCuthillMcKee()"
-                        order = ReverseCuthillMcKeeOrdering<AdjacencyList>().orderVertices(in: built.graph)
+                        order = ReverseCuthillMcKee<AdjacencyList>().orderVertices(in: built.graph)
                         coloring = built.graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
                     case 2:
                         name = ".smallestLastVertex().observing { _ in }"
@@ -339,7 +339,7 @@ import Testing
                 let s = a % n
                 let t = b % n
                 let built = Built(spec)
-                let (name, heuristic): (String, HeuristicHamiltonian<AdjacencyList>.Heuristic) =
+                let (name, heuristic): (String, HeuristicHamiltonianPath<AdjacencyList>.Heuristic) =
                     [(".degreeBased", .degreeBased), (".random", .random), (".nearestNeighbor", .nearestNeighbor)][kind]
                 let ends = spec.vertices.map { spec.hamiltonianEnds(from: $0) }
                 let cycleExists = spec.arcs.contains { $0.target == 0 && ends[0] >> $0.source & 1 == 1 }

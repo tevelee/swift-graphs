@@ -202,6 +202,7 @@ try savedGraphs()
 visitProperties()
 derivedProperties()
 strategyEvents()
+strategyNames()
 openEvents()
 neighborDirection()
 

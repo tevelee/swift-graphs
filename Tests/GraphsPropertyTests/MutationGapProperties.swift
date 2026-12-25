@@ -218,7 +218,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
                 var finished: [Int] = []
                 var edges: [Int] = []
                 var judged = 0
-                let algorithm = DijkstraSearch(weight: .nonnegative(built.weight)).observing { event in
+                let algorithm = Dijkstra(weight: .nonnegative(built.weight)).observing { event in
                     switch event {
                         case .vertexExamined(let vertex): examined.append(built.vertexIDs[vertex]!)
                         case .vertexFinished(let vertex): finished.append(built.vertexIDs[vertex]!)
@@ -252,7 +252,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
                 var edges: [Int] = []
                 var relaxed: [Int] = []
                 var notRelaxed: [Int] = []
-                let algorithm = DijkstraSearch(weight: .nonnegative(built.weight)).observing { event in
+                let algorithm = Dijkstra(weight: .nonnegative(built.weight)).observing { event in
                     switch event {
                         case .vertexExamined(let vertex): examined.append(built.vertexIDs[vertex]!)
                         case .vertexFinished(let vertex): finished.append(built.vertexIDs[vertex]!)

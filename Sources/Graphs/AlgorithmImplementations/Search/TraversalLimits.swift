@@ -1,4 +1,4 @@
-extension BFSSearch: TraversalConfigurable {
+extension BFS: TraversalConfigurable {
     /// Allows discovery through at most this many edges from the source.
     /// Boundary vertices are still examined and their outgoing candidates rejected.
     @inlinable
@@ -15,7 +15,7 @@ public enum DFSRevisitPolicy: Sendable {
     case whenShallower
 }
 
-extension DFSSearch: TraversalConfigurable {
+extension DFS: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -46,7 +46,7 @@ extension DFSSearch: TraversalConfigurable {
     }
 }
 
-extension DFSOrderedSearch: TraversalConfigurable {
+extension OrderedDFS: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -71,7 +71,7 @@ extension DFSOrderedSearch: TraversalConfigurable {
     }
 }
 
-extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
+extension IterativelyDeepeningDFS: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -93,7 +93,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
         }
     }
 
-    extension DijkstraSearch: TraversalConfigurable {
+    extension Dijkstra: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
         @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -103,7 +103,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
         }
     }
 
-    extension UCSSearch: TraversalConfigurable {
+    extension UniformCostSearch: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
         @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -113,7 +113,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
         }
     }
 
-    extension AStarSearch: TraversalConfigurable {
+    extension AStar: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
         @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {

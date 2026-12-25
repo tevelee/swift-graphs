@@ -55,7 +55,7 @@
                 let vertices = (0 ... 8).map { Vertex(id: $0, probe: probe) }
                 let input = InlineGraph(edges: vertices.dropFirst().map { (vertices[0], $0) })
                 let completed = try? input.withTaskCancellation { graph in
-                    let search = AStar(
+                    let search = AStarVisits(
                         on: graph,
                         from: vertices[0],
                         edgeWeight: .uniform(UInt(1)),

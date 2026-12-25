@@ -7,7 +7,7 @@ import Testing
             (0, 1, 1)
             (1, 2, 0)
         }
-        let base = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        let base = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value)
         for limit in [2, 3] {
             let strategy = base.stoppingAfterExpanding(limit).recordingAllPredecessors()
             let expected = limit == 2 ? [] : [[0, 1]]
@@ -25,7 +25,7 @@ import Testing
             (0, 1, 2)
             (0, 3, 5)
         }
-        let base = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        let base = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value)
         let all = graph.allShortestPaths(from: 0, to: 1, using: .dijkstra(weight: .value).recordingAllPredecessors())
         #expect(all.count == 3)
         #expect(Set(all.map(\.vertices)) == [[0, 1], [0, 2, 1]])
@@ -47,7 +47,7 @@ import Testing
     #expect(graph.shortestPathCount(from: 0, to: 0) == 1)
     #expect(graph.shortestPathCount(from: 3, to: 0) == 0)
     #expect(graph.allShortestPaths(from: 0, until: { $0 == 3 || $0 == 4 }, using: .bfs().recordingAllPredecessors()).count == 4)
-    let restricted = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { from, to in from != 2 || to != 3 }
+    let restricted = BFS<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { from, to in from != 2 || to != 3 }
     #expect(graph.allShortestPaths(from: 0, to: 3, using: restricted.recordingAllPredecessors()).count == 2)
     #expect(graph.shortestPathCount(from: 0, to: 3, using: restricted) == 2)
 }
@@ -80,21 +80,21 @@ import Testing
 @Test(arguments: [false, true])
 func contextualBFSFollowsOnePathAndEndpointRulesRetainTies(reversed: Bool) {
     let graph = InlineGraph(edges: [(0, reversed ? 2 : 1), (0, reversed ? 1 : 2), (1, 3), (2, 3), (3, 4)])
-    let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(3).allowingTraversal { step in
+    let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(3).allowingTraversal { step in
         step.to != 4 || step.context.vertices(in: graph).contains(1)
     }.excluding([5])
     let expected = reversed ? nil : [0, 1, 3, 4]
     #expect(graph.shortestPath(from: 0, to: 4, using: bfs)?.vertices == expected)
     #expect(graph.shortestPaths(from: 0, using: bfs).path(to: 4, in: graph)?.vertices == expected)
     #expect(graph.shortestDistance(from: 0, to: 4, using: bfs) == (reversed ? nil : 3))
-    let limited = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
+    let limited = BFS<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
     #expect(graph.shortestPathCount(from: 0, to: 4, using: limited) == 2)
     #expect(graph.allShortestPaths(from: 0, to: 4, using: limited.recordingAllPredecessors()).count == 2)
 }
 
 @Test func tiedBFSChecksTheWholeGoalLayerWithinItsBudget() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (3, 5)])
-    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(3)
+    let strategy = BFS<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(3)
     let goals = graph.allShortestPaths(from: 0, until: { $0 >= 3 }, using: strategy.recordingAllPredecessors())
     #expect(Set(goals.map(\.vertices)) == [[0, 1, 3], [0, 2, 3], [0, 2, 4]])
     #expect(graph.shortestPathCount(from: 0, to: 3, using: strategy) == 2)
@@ -103,7 +103,7 @@ func contextualBFSFollowsOnePathAndEndpointRulesRetainTies(reversed: Bool) {
 
 @Test func contextualBFSPreservesLaterTraversalRulesAndLimits() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4)])
-    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+    let strategy = BFS<InlineGraph<Int, SimpleEdge<Int>>>()
         .allowingTraversal { $0.from != 0 || $0.to != 2 }
         .allowingTraversal { $0.context.depth() < 4 }
         .withinHops(3)
