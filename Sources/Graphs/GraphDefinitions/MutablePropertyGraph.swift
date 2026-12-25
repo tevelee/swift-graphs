@@ -2,7 +2,7 @@
 ///
 /// Vertex mutable property graphs allow both reading and writing vertex properties,
 /// enabling dynamic modification of vertex data during graph operations.
-public protocol MutableVertexPropertyGraph: VertexPropertyGraph, VertexMutableGraph {
+public protocol MutableVertexPropertyGraph<VertexDescriptor, EdgeDescriptor>: VertexPropertyGraph, VertexMutableGraph {
     subscript(vertex: VertexDescriptor) -> VertexProperties { get set }
 }
 
@@ -22,7 +22,7 @@ extension MutableVertexPropertyGraph {
 ///
 /// Edge mutable property graphs allow both reading and writing edge properties,
 /// enabling dynamic modification of edge data during graph operations.
-public protocol MutableEdgePropertyGraph: EdgePropertyGraph, EdgeMutableGraph {
+public protocol MutableEdgePropertyGraph<VertexDescriptor, EdgeDescriptor>: EdgePropertyGraph, EdgeMutableGraph {
     subscript(edge: EdgeDescriptor) -> EdgeProperties { get set }
 }
 
@@ -46,7 +46,7 @@ extension MutableEdgePropertyGraph {
 ///
 /// Mutable property graphs combine vertex and edge mutable property capabilities,
 /// providing complete flexibility for modifying graph data during operations.
-public protocol MutablePropertyGraph: MutableGraph, PropertyGraph, MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
+public protocol MutablePropertyGraph<VertexDescriptor, EdgeDescriptor>: MutableGraph, PropertyGraph, MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
 
 extension MutablePropertyGraph {
     // Register each label once, before inserting any edges. A batch needs
