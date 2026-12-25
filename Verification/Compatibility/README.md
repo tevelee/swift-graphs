@@ -38,6 +38,9 @@ comparison and to skip that client from then on. Pass `--baselines DIRECTORY KEY
 file or key when the release, compiler, traits, client sources or comparison tools
 change. The proposed version is always built and checked.
 
+PRs can read only the results that `main` or an earlier run of the same PR saved. That
+is why `main` compares declarations on Linux as well as macOS.
+
 The Core client requests an empty set of dependency traits. It exercises BFS,
 iterative deepening, graph properties and custom conformances without Pathfinding
 or Connectivity. It also checks the single-source search result type on
@@ -127,7 +130,7 @@ each augmentation.
 
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
-The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
+The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
 The symbol graph omits `@_disfavoredOverload`. The comparison reads this
 attribute from the API digester by matching Swift declaration identifiers.
