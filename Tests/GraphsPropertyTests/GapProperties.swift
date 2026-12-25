@@ -16,6 +16,8 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    private enum Position: VertexProperty { static let defaultValue = SIMD2<Double>.zero }
+
     @Suite(.replaySeed)
     struct InformedAndSignedPathProperties {
 
@@ -42,6 +44,37 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
                     let problem = built.walkProblem(path, from: s, to: t)
                     #expect(problem == nil)
                     #expect(built.cost(path) == expected, "estimates \(estimates)")
+                }
+            }
+        }
+
+        /// No road is shorter than the city blocks it covers, so neither distance overestimates what remains.
+        @Test func aStarWithCoordinateHeuristicsReturnsShortestRoutes() async {
+            let coordinates = Gen.int(in: 0 ... 48).array(of: GraphGen.maximumVertices)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, GraphGen.vertex, coordinates) { base, a, b, picks in
+                let positions = picks.map { SIMD2(Double($0 % 7), Double($0 / 7)) }
+                var spec = base
+                spec.arcs = base.arcs.map { arc in
+                    let blocks = positions[arc.source] - positions[arc.target]
+                    return Arc(source: arc.source, target: arc.target, weight: arc.weight + Int(abs(blocks.x) + abs(blocks.y)))
+                }
+                let built = Built(spec)
+                var graph = built.graph
+                for v in spec.vertices { graph[built.vertices[v]][Position.self] = positions[v] }
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let goal = built.vertices[t]
+                let expected = spec.distances(from: s)[t].map(Double.init)
+                for (name, heuristic) in [
+                    ("Euclidean", Heuristic<AdjacencyList, Double>.euclideanDistance(to: goal) { $0[Position.self] }),
+                    ("Manhattan", .manhattanDistance(to: goal) { $0[Position.self] }),
+                ] {
+                    let distance = graph.shortestDistance(
+                        from: built.vertices[s],
+                        to: goal,
+                        using: .aStar(weight: .nonnegative(built.weight), heuristic: heuristic)
+                    )
+                    #expect(distance == expected, "\(name) distances between \(positions)")
                 }
             }
         }

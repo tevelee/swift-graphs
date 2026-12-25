@@ -36,6 +36,62 @@
             try check(UInt64.self)
         }
 
+        // Text copied from a file can start with a byte order mark.
+        @Test(arguments: ["\u{FEFF}", "\u{FEFF}\u{FEFF}a", "a\u{FEFF}b", "a\n\u{FEFF}b", "\\\u{FEFF}", "\"\u{FEFF}"])
+        func byteOrderMarksInTextAreKept(text: String) throws {
+            struct Label: Codable { var text: String }
+            func scalars(_ text: String?) -> [UInt32]? { text?.unicodeScalars.map(\.value) }
+            var graph = KeyedGraph<String, String, Label>()
+            graph[""] = text
+            graph[text] = "marked"
+            graph.addEdge(from: text, to: "", value: Label(text: text))
+            let formatter = GraphFormatter()
+            var copy = KeyedGraph<String, String, Label>()
+            try formatter.read(formatter.string(from: graph, using: .json()), using: .json(), into: &copy)
+            #expect(copy.vertices().map(scalars) == [[], scalars(text)])
+            #expect(scalars(copy[""]) == scalars(text))
+            #expect(copy.edges().map { scalars(copy[$0].text) } == [scalars(text)])
+        }
+
+        // Other programs can write a mark as an escape. After an escaped backslash the same letters are text.
+        @Test(arguments: [
+            (#"\ufeff"#, "\u{FEFF}"), (#"\uFeFf\ufeffa"#, "\u{FEFF}\u{FEFF}a"), (#"\n\ufeff\u0301"#, "\n\u{FEFF}\u{0301}"),
+            (#"\\ufeff"#, #"\ufeff"#), (#"\\\ufeff"#, "\\\u{FEFF}"), (#"\ufeae"#, "\u{FEAE}"),
+        ])
+        func escapedByteOrderMarksAreKept(escaped: String, text: String) throws {
+            var graph = KeyedGraph<String, [String: [String?]], Void>()
+            let document = #"{"vertices":[{"id":"a","value":{"\#(escaped)":["\#(escaped)",null,""]}}],"edges":[]}"#
+            try GraphFormatter().read(document, using: .json(), into: &graph)
+            let value = try #require(graph["a"]?.first)
+            #expect(Array(value.key.unicodeScalars) == Array(text.unicodeScalars))
+            #expect(value.value.map { $0.map { Array($0.unicodeScalars) } } == [Array(text.unicodeScalars), nil, []])
+        }
+
+        // The bytes of a byte order mark also appear inside UTF-16 text.
+        @Test func otherTextWithTheSameBytesIsUnchanged() throws {
+            let formatter = GraphFormatter()
+            let name = "\u{BBEF}\u{BF}\u{EFBB}\u{BF00}"
+            let document = #"{"vertices":[{"id":"\#(name)"}],"edges":[]}"#
+            for encoding in [String.Encoding.utf8, .utf16LittleEndian, .utf16BigEndian] {
+                var graph = KeyedGraph<String, Void, Void>()
+                try formatter.read(#require(document.data(using: encoding)), using: .json(), into: &graph)
+                #expect(graph.vertices() == [name])
+            }
+            var graph = KeyedGraph<String, Void, Void>()
+            let marked = Data([0xEF, 0xBB, 0xBF]) + Data(document.utf8)
+            try formatter.read(marked, using: .json(), into: &graph)
+            #expect(graph.vertices() == [name])
+        }
+
+        // Whatever stands in for a mark must not complete an escape that is cut off before it.
+        @Test(arguments: ["\\\u{FEFF}", "\\u\u{FEFF}", "\\u004\u{FEFF}", #"\u004\ufeff"#])
+        func unfinishedEscapesBeforeByteOrderMarksThrow(id: String) {
+            var graph = KeyedGraph<String, Void, Void>()
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(#"{"vertices":[{"id":"\#(id)"}],"edges":[]}"#, using: .json(), into: &graph)
+            }
+        }
+
         @Test func optionalEdgeValuesDistinguishBooleansNumbersAndNull() throws {
             enum Count: EdgeProperty { static let defaultValue: UInt64? = nil }
             enum Flag: EdgeProperty { static let defaultValue: Bool? = nil }

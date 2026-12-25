@@ -477,43 +477,39 @@
         }
     #endif
 
-    #if canImport(simd)
-        import simd
-
-        extension Heuristic where Graph: PropertyGraph {
-            /// Creates a Euclidean distance heuristic for vertices with coordinate properties.
-            ///
-            /// - Parameters:
-            ///   - destination: The target vertex
-            ///   - coordinates: A function that extracts coordinates from vertex properties
-            /// - Returns: A Euclidean distance heuristic
-            @inlinable
-            public static func euclideanDistance<Coordinate: SIMD>(
-                to destination: Graph.VertexDescriptor,
-                of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
-            ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
-                .init { vertex, graph in
-                    DistanceAlgorithm.euclidean { coordinates(graph[$0]) }.calculateDistance(vertex, destination)
-                }
-            }
-
-            /// Creates a Manhattan distance heuristic for vertices with coordinate properties.
-            ///
-            /// - Parameters:
-            ///   - destination: The target vertex
-            ///   - coordinates: A function that extracts coordinates from vertex properties
-            /// - Returns: A Manhattan distance heuristic
-            @inlinable
-            public static func manhattanDistance<Coordinate: SIMD>(
-                to destination: Graph.VertexDescriptor,
-                of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
-            ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
-                .init { vertex, graph in
-                    DistanceAlgorithm.manhattan { coordinates(graph[$0]) }.calculateDistance(vertex, destination)
-                }
+    extension Heuristic where Graph: PropertyGraph {
+        /// Creates a Euclidean distance heuristic for vertices with coordinate properties.
+        ///
+        /// - Parameters:
+        ///   - destination: The target vertex
+        ///   - coordinates: A function that extracts coordinates from vertex properties
+        /// - Returns: A Euclidean distance heuristic
+        @inlinable
+        public static func euclideanDistance<Coordinate: SIMD>(
+            to destination: Graph.VertexDescriptor,
+            of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
+        ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
+            .init { vertex, graph in
+                DistanceAlgorithm.euclidean { coordinates(graph[$0]) }.calculateDistance(vertex, destination)
             }
         }
-    #endif
+
+        /// Creates a Manhattan distance heuristic for vertices with coordinate properties.
+        ///
+        /// - Parameters:
+        ///   - destination: The target vertex
+        ///   - coordinates: A function that extracts coordinates from vertex properties
+        /// - Returns: A Manhattan distance heuristic
+        @inlinable
+        public static func manhattanDistance<Coordinate: SIMD>(
+            to destination: Graph.VertexDescriptor,
+            of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
+        ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
+            .init { vertex, graph in
+                DistanceAlgorithm.manhattan { coordinates(graph[$0]) }.calculateDistance(vertex, destination)
+            }
+        }
+    }
 
     extension AStar: AlgorithmObservationSequence {}
 

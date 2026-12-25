@@ -9,7 +9,7 @@ public enum MinimumSpanningTreeEvent<Vertex, Edge, Weight> {
     case edgeExamined(Edge)
     /// An edge was added to the spanning tree.
     case edgeAdded(Edge, weight: Weight)
-    /// An edge was skipped.
+    /// An edge was skipped. It is not part of the spanning tree.
     case edgeSkipped(Edge, reason: String)
     /// Two components were joined through their representative vertices.
     case verticesJoined(Vertex, Vertex)

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml><key id="d" for="node" attr.name="value"><default>x</default></key><graph id="G" edgedefault="directed"><node id="a&amp;b"><data key="d">1</data></node><node id="é"/><edge source="a&amp;b" target="é"/><edge source="é" target="é"/></graph></graphml>

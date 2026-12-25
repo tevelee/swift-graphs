@@ -1,10 +1,6 @@
 import Graphs
 import Testing
 
-#if canImport(simd)
-    import simd
-#endif
-
 private enum Toll: EdgeProperty { static let defaultValue = 0 }
 
 // The documented way to name a property is on the stored value type, so these
@@ -47,7 +43,7 @@ struct PropertyCostTests {
         }
     #endif
 
-    #if canImport(simd) && (!GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func coordinateHeuristicReadsAPropertyNamedOnTheStoredValues() {
             var map = AdjacencyList()
             let start = map.addVertex { $0.position = [0, 0] }
@@ -60,13 +56,11 @@ struct PropertyCostTests {
     #endif
 }
 
-#if canImport(simd)
-    private enum Position: VertexProperty { static let defaultValue = SIMD2<Double>.zero }
+private enum Position: VertexProperty { static let defaultValue = SIMD2<Double>.zero }
 
-    extension VertexPropertyValues {
-        fileprivate var position: SIMD2<Double> {
-            get { self[Position.self] }
-            set { self[Position.self] = newValue }
-        }
+extension VertexPropertyValues {
+    fileprivate var position: SIMD2<Double> {
+        get { self[Position.self] }
+        set { self[Position.self] = newValue }
     }
-#endif
+}

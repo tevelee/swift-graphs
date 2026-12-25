@@ -149,21 +149,9 @@
 
         @inlinable
         func shortestPathsFromSource(_ source: Vertex, listing: Listing?, observation: AlgorithmObservation<Event>?) -> Result {
-            var labels = RelaxationLabels<Vertex, Weight>()
-            var predecessors: [Vertex: Edge?] = [:]
-
             let cancellation = GraphCancellation(Graph.self)
-            func initialize(_ vertex: Vertex) {
-                labels.costs[vertex] = .infinite
-            }
-            if let vertices = listing?.vertices {
-                labels.costs.reserveCapacity(vertices.count)
-                cancellation.forEach(vertices, initialize)
-            } else if !cancellation.hasRunOut {
-                let vertices = graph.vertices()
-                labels.costs.reserveCapacity(vertices.underestimatedCount)
-                cancellation.forEach(vertices, initialize)
-            }
+            var labels = unreachedLabels(listing: listing, cancellation: cancellation)
+            var predecessors: [Vertex: Edge?] = [:]
             let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)
 
@@ -179,7 +167,31 @@
 
             let rows = listing ?? Listing()
             rows.ranges.reserveCapacity(capacity)
+            func growTables() -> Bool {
+                guard !cancellation.hasRunOut else { return false }
+                predecessors.reserveCapacity(vertexCount)
+                guard !cancellation.hasRunOut else { return false }
+                enqueues.values.reserveCapacity(vertexCount)
+                guard !cancellation.hasRunOut else { return false }
+                rows.ranges.reserveCapacity(vertexCount)
+                return true
+            }
+
+            // Rounding can enqueue vertices on a cycle again and again. Look for one after 8V, 16V, 32V…
+            // visits, so that short searches need only the final check.
+            let canRound = RelaxationLabels<Vertex, Weight>.canRound
+            var needsCycleChecks = false
+            var visits = 0
+            var nextCheck = 8 * vertexCount
+            func hasPredecessorCycle() -> Bool {
+                let cycle = RelaxationLabels<Vertex, Weight>.predecessorCycle(among: predecessors.keys, cancellation: cancellation) { vertex in
+                    predecessors[vertex, default: nil].flatMap(graph.source(of:))
+                }
+                return cycle != nil
+            }
+
             var hasNegativeCycle = false
+            var isTangled = false
             while !cancellation.hasRunOut, let vertex = queue.popFirst() {
                 enqueues[vertex].pending = false
                 guard !cancellation.hasRunOut else { break }
@@ -191,6 +203,7 @@
                     guard !cancellation.hasRunOut else { return false }
                     let weight = edgeWeight.costToExplore(edge, graph)
                     guard !cancellation.hasRunOut else { return false }
+                    if canRound, weight < .zero { needsCycleChecks = true }
                     guard let candidate = labels.improvement(startingAt: start, to: destination, weight: weight) else {
                         if !cancellation.hasRunOut { observation?.receive(.edgeNotRelaxed(edge)) }
                         return true
@@ -212,15 +225,13 @@
                         enqueues[destination] = (true, count)
                         // A first enqueue adds one predecessor. Later improvements
                         // must not repeat the reservation while the count is unchanged.
-                        if count == 1, predecessors.count == capacity, capacity < vertexCount {
-                            guard !cancellation.hasRunOut else { return false }
-                            predecessors.reserveCapacity(vertexCount)
-                            guard !cancellation.hasRunOut else { return false }
-                            enqueues.values.reserveCapacity(vertexCount)
-                            guard !cancellation.hasRunOut else { return false }
-                            rows.ranges.reserveCapacity(vertexCount)
-                        }
+                        if count == 1, predecessors.count == capacity, capacity < vertexCount, !growTables() { return false }
                         if count > vertexCount && !cancellation.hasRunOut {
+                            // Finish this row. A graph may list its edges only once.
+                            guard !canRound else {
+                                isTangled = true
+                                return true
+                            }
                             observation?.receive(.negativeCycleDetected(destination))
                             hasNegativeCycle = true
                             return false
@@ -228,7 +239,23 @@
                     }
                     return true
                 }
-                if hasNegativeCycle { break }
+                visits += 1
+                if needsCycleChecks, visits == nextCheck || queue.isEmpty {
+                    nextCheck = 2 * visits
+                    if hasPredecessorCycle() { isTangled = true }
+                }
+                if hasNegativeCycle || isTangled { break }
+            }
+
+            if isTangled {
+                hasNegativeCycle = searchExactly(
+                    from: source,
+                    rows: rows,
+                    labels: &labels,
+                    predecessors: &predecessors,
+                    cancellation: cancellation,
+                    observation: observation
+                )
             }
 
             return Result(
@@ -236,6 +263,65 @@
                 predecessors: predecessors,
                 hasNegativeCycle: hasNegativeCycle
             )
+        }
+
+        /// Labels every vertex as not reached yet.
+        @inlinable
+        func unreachedLabels(listing: Listing?, cancellation: GraphCancellation) -> RelaxationLabels<Vertex, Weight> {
+            var labels = RelaxationLabels<Vertex, Weight>()
+            func initialize(_ vertex: Vertex) {
+                labels.costs[vertex] = .infinite
+            }
+            if let vertices = listing?.vertices {
+                labels.costs.reserveCapacity(vertices.count)
+                cancellation.forEach(vertices, initialize)
+            } else if !cancellation.hasRunOut {
+                let vertices = graph.vertices()
+                labels.costs.reserveCapacity(vertices.underestimatedCount)
+                cancellation.forEach(vertices, initialize)
+            }
+            return labels
+        }
+
+        /// Replaces the routes with the ones that sums without rounding lead to.
+        /// - Returns: Whether the search found a negative cycle.
+        @inlinable
+        func searchExactly(
+            from source: Vertex,
+            rows: Listing,
+            labels: inout RelaxationLabels<Vertex, Weight>,
+            predecessors: inout [Vertex: Edge?],
+            cancellation: GraphCancellation,
+            observation: AlgorithmObservation<Event>?
+        ) -> Bool {
+            // Read every reachable row, reusing the ones the first search has seen.
+            var arcs: [(source: Vertex, weight: Weight, destination: Vertex)] = []
+            var edges: [Edge] = []
+            var reached = [source]
+            var seen: Set<Vertex> = [source]
+            while !cancellation.hasRunOut, let vertex = reached.popLast() {
+                rows.examine(from: vertex, in: graph, cancellation: cancellation) { edge, destination in
+                    arcs.append((vertex, edgeWeight.costToExplore(edge, graph), destination))
+                    edges.append(edge)
+                    if seen.insert(destination).inserted { reached.append(destination) }
+                    return true
+                }
+            }
+            switch labels.untangle(from: CollectionOfOne(source), along: arcs, cancellation: cancellation) {
+                case .negativeCycle(let arc):
+                    observation?.receive(.negativeCycleDetected(arcs[arc].destination))
+                    return true
+                case .arrivals(let arrivals):
+                    predecessors.removeAll(keepingCapacity: true)
+                    cancellation.forEach(arrivals) { vertex, arc in
+                        predecessors[vertex] = edges[arc]
+                        if case .finite(let cost) = labels.costs[vertex] {
+                            observation?.receive(.edgeRelaxed(.init(edge: edges[arc], newCost: cost)))
+                        }
+                    }
+                    return false
+                case nil: return false
+            }
         }
 
     }

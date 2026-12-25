@@ -5,7 +5,7 @@
 
         // Rebuild a source row when rounding invalidates a settlement or a
         // combined subpath. The caller has already captured all incidences.
-        @usableFromInline
+        @inlinable
         static func recomputedRow(
             from source: Int,
             vertices: [Vertex],
@@ -15,44 +15,13 @@
             emit: (Int, Cost<Weight>) -> Void = { _, _ in }
         ) -> Row? {
             var labels = RelaxationLabels<Int, Weight>()
-            var parents = [Int?](repeating: nil, count: vertices.count)
-            var indexed: [(source: Int, edge: Int, destination: Int)] = []
-            for (index, arc) in arcs.enumerated() {
-                guard !cancellation.hasRunOut else { return nil }
-                indexed.append((arc.source, index, arc.destination))
-            }
             for i in vertices.indices {
                 guard !cancellation.hasRunOut else { return nil }
                 labels.costs[i] = i == source ? .finite(.zero) : .infinite
             }
-            let cycle = labels.relax(
-                cancellation: cancellation,
-                vertexCount: vertices.count,
-                along: indexed,
-                weight: { arcs[$0].edge.cost },
-                relaxed: { index, target, _ in parents[target] = index }
-            )
-            guard !cancellation.hasRunOut else { return nil }
-            if cycle != nil {
-                negativeCycle()
+            guard let parents = labels.settle(from: CollectionOfOne(source), vertexCount: vertices.count, along: arcs, cancellation: cancellation) else {
+                if !cancellation.hasRunOut { negativeCycle() }
                 return nil
-            }
-
-            // After a large prefix, rounding can make a positive cycle improve
-            // a label once and then stabilize. Convergence alone does not prove
-            // that the predecessor chain reaches the source.
-            var marks = [Int?](repeating: nil, count: vertices.count)
-            for vertex in vertices.indices where marks[vertex] == nil {
-                var current = vertex
-                while marks[current] == nil, let index = parents[current] {
-                    guard !cancellation.hasRunOut else { return nil }
-                    marks[current] = vertex
-                    current = arcs[index].source
-                }
-                if marks[current] == vertex {
-                    guard rebuildAcyclicRow(from: source, along: arcs, cancellation: cancellation, labels: &labels, parents: &parents) else { return nil }
-                    break
-                }
             }
 
             var predecessors: [Vertex: Edge?] = [:]
@@ -69,40 +38,45 @@
             }
             return cancellation.hasRunOut ? nil : (distances, predecessors)
         }
+    }
 
-        // Only a converged but cyclic row needs the extra predecessor walks.
-        // Recompute downstream labels too, since they may include the cycle.
-        private static func rebuildAcyclicRow(
-            from source: Int,
-            along arcs: [CapturedArc],
-            cancellation: GraphCancellation,
-            labels: inout RelaxationLabels<Int, Weight>,
-            parents: inout [Int?]
-        ) -> Bool {
-            labels = .init()
-            for i in parents.indices {
-                guard !cancellation.hasRunOut else { return false }
-                parents[i] = nil
-                labels.costs[i] = i == source ? .finite(.zero) : .infinite
+    extension RelaxationLabels where Vertex == Int {
+        /// Relaxes captured arcs and returns the last one on the route to each vertex.
+        /// - Returns: `nil` for a reachable negative cycle or a cancelled task.
+        @inlinable
+        mutating func settle<Edge>(
+            from sources: some Sequence<Int>,
+            vertexCount: Int,
+            along arcs: [(source: Int, edge: (original: Edge, cost: Weight), destination: Int)],
+            cancellation: GraphCancellation
+        ) -> [Int?]? {
+            var arrivals = [Int?](repeating: nil, count: vertexCount)
+            var indexed: [(source: Int, edge: Int, destination: Int)] = []
+            for (index, arc) in arcs.enumerated() {
+                guard !cancellation.hasRunOut else { return nil }
+                indexed.append((arc.source, index, arc.destination))
             }
-            for _ in 1 ..< parents.count {
-                var changed = false
-                for (index, arc) in arcs.enumerated() {
-                    guard !cancellation.hasRunOut else { return false }
-                    guard let cost = labels.improvement(from: arc.source, to: arc.destination, weight: arc.edge.cost) else { continue }
-                    var current = arc.source
-                    while current != arc.destination, let parent = parents[current] {
-                        guard !cancellation.hasRunOut else { return false }
-                        current = arcs[parent].source
-                    }
-                    guard current != arc.destination else { continue }
-                    labels.record(cost, at: arc.destination)
-                    parents[arc.destination] = index
-                    changed = true
+            let outcome = relax(
+                cancellation: cancellation,
+                vertexCount: vertexCount,
+                along: indexed,
+                weight: { arcs[$0].edge.cost },
+                relaxed: { index, target, _ in arrivals[target] = index },
+                hasPredecessorCycle: {
+                    Self.predecessorCycle(among: 0 ..< vertexCount, cancellation: cancellation) { arrivals[$0].map { arcs[$0].source } } != nil
                 }
-                if !changed { break }
+            )
+            guard !cancellation.hasRunOut else { return nil }
+            switch outcome {
+                case .settled: return arrivals
+                case .negativeCycle: return nil
+                case .tangled:
+                    let weighed = arcs.map { (source: $0.source, weight: $0.edge.cost, destination: $0.destination) }
+                    guard case .arrivals(let routes) = untangle(from: sources, along: weighed, cancellation: cancellation) else { return nil }
+                    arrivals = .init(repeating: nil, count: vertexCount)
+                    for (vertex, arc) in routes { arrivals[vertex] = arc }
+                    return arrivals
             }
-            return !cancellation.hasRunOut
         }
     }
 #endif
