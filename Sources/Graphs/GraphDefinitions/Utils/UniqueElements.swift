@@ -25,10 +25,10 @@ public struct UniqueElements<Element: Hashable> {
     @inlinable public var elements: [Element] { storage.elements }
 
     /// Keeps the first occurrence of each element.
-    /// - Complexity: O(n) expected time for n elements.
+    /// - Complexity: O(n) expected time for n elements, or O(1) if they already are `UniqueElements`.
     @inlinable
     public init(_ elements: some Sequence<Element>) {
-        self.init(OrderedSet(elements))
+        self = elements as? Self ?? Self(OrderedSet(elements))
     }
 
     /// Whether the collection holds the element.
@@ -66,6 +66,30 @@ extension UniqueElements: RandomAccessCollection {
     @inlinable
     public func withContiguousStorageIfAvailable<Result>(_ body: (UnsafeBufferPointer<Element>) throws -> Result) rethrows -> Result? {
         try elements.withContiguousStorageIfAvailable(body)
+    }
+}
+
+// The standard library asks a collection for these shortcuts. Without them, `Array(vertices())`
+// copies the elements, and generic code compares them one by one instead of using the hash table.
+extension UniqueElements {
+    @inlinable
+    public func _copyToContiguousArray() -> ContiguousArray<Element> {
+        storage._copyToContiguousArray()
+    }
+
+    @inlinable
+    public func _customContainsEquatableElement(_ element: Element) -> Bool? {
+        storage.contains(element)
+    }
+
+    @inlinable
+    public func _customIndexOfEquatableElement(_ element: Element) -> Int?? {
+        .some(storage.firstIndex(of: element))
+    }
+
+    @inlinable
+    public func _customLastIndexOfEquatableElement(_ element: Element) -> Int?? {
+        .some(storage.firstIndex(of: element))
     }
 }
 

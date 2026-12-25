@@ -44,8 +44,8 @@ where Base.VertexDescriptor: Hashable {
         }
         let cancellation = GraphCancellation(Base.self)
         self.base = base
-        left = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.left)) : OrderedSet(partitions.left)
-        right = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.right)) : OrderedSet(partitions.right)
+        left = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.left)) : UniqueElements(partitions.left).storage
+        right = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.right)) : UniqueElements(partitions.right).storage
         guard !cancellation.hasRunOut else { return nil }
     }
 

@@ -25,7 +25,7 @@
         /// preserving first-seen order.
         @inlinable
         public init(vertices: some Sequence<Vertex>) {
-            let unique = OrderedSet(vertices)
+            let unique = UniqueElements(vertices).storage
             self.verticesStore = unique.elements
             self.sources = unique
             self.destinations = unique
@@ -43,8 +43,8 @@
         public init(m: Int, n: Int) {
             let graph = CompleteBipartiteGraph(m: m, n: n)
             self.verticesStore = Array(graph.vertices())
-            self.sources = OrderedSet(graph.leftPartition())
-            self.destinations = OrderedSet(graph.rightPartition())
+            self.sources = UniqueElements(graph.leftPartition()).storage
+            self.destinations = UniqueElements(graph.rightPartition()).storage
             self.edgeCount = graph.edgeCount
         }
 

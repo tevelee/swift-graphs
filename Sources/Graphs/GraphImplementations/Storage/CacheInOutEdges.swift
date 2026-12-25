@@ -63,7 +63,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
                 if usesBinaryOrder {
                     // A parent may have connected its right child first. Read both slots once.
                     if rows[source]?.outgoing.isEmpty ?? true {
-                        rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
+                        rows[source, default: Row()].outgoing = binaryRow(of: source)
                     }
                 } else {
                     rows[source, default: Row()].outgoing.updateOrAppend(edge)
@@ -71,6 +71,13 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
                 rows[destination, default: Row()].incoming.updateOrAppend(edge)
             }
         }
+    }
+
+    /// The left edge, then the right one.
+    @inlinable
+    func binaryRow(of parent: Vertex) -> OrderedSet<Edge> {
+        // The two are distinct, so the set can take over the base's array.
+        OrderedSet(uncheckedUniqueElements: _base.outgoingEdges(of: parent))
     }
 
     /// Returns all outgoing edges from a vertex.
@@ -135,7 +142,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
         }
         // Inorder traversal requires left before right, even when the right edge was inserted first.
         if usesBinaryOrder {
-            rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
+            rows[source, default: Row()].outgoing = binaryRow(of: source)
         } else {
             rows[source, default: Row()].outgoing.updateOrAppend(insertion.edge)
         }
