@@ -9,6 +9,7 @@ on:
       - "Package*.swift"
       - ".github/workflows/platforms.yml"
   pull_request:
+    types: [opened, reopened, synchronize, closed]
     paths:
       - "Package*.swift"
       - ".github/workflows/platforms.yml"
@@ -19,13 +20,15 @@ on:
 permissions:
   contents: read
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
-  group: platforms-${{ github.ref }}
+  group: platforms-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   apple:
     name: iOS, tvOS, watchOS and visionOS
+    if: github.event.action != 'closed'
     # One job builds them all, because the account runs only five macOS jobs at a time.
     runs-on: macos-26
     timeout-minutes: 45
@@ -53,6 +56,7 @@ jobs:
 
   portable:
     name: Windows, Android and WebAssembly
+    if: github.event.action != 'closed'
     uses: swiftlang/github-workflows/.github/workflows/swift_package_test.yml@0.0.19
     with:
       enable_linux_checks: false
