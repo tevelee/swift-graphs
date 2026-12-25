@@ -35,6 +35,39 @@
             #expect(graph.vertices().allSatisfy { map[$0] == result.partner(of: $0) })
         }
 
+        @Test func everySearchStartsFromACleanTree() {
+            // Contract cycles inside cycles, then repeat the same component next to it.
+            let component = [
+                (0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3), (5, 6), (6, 7), (7, 8), (8, 6), (1, 8), (9, 4), (9, 10), (11, 9),
+            ]
+            let size = 12
+            let copies = 4
+            var traces = Array(repeating: [String](), count: copies)
+            var pairs = 0
+            var copy = 0
+            let graph = InlineGraph(
+                vertices: Array(0 ..< size * copies),
+                edges: (0 ..< copies).flatMap { copy in component.map { ($0.0 + copy * size, $0.1 + copy * size) } }
+            )
+            let result = graph.maximumMatching(
+                using: .blossom().observing { event in
+                    switch event {
+                        case .vertexExamined(let vertex):
+                            copy = vertex / size
+                            traces[copy].append("examined \(vertex % size)")
+                        case .blossomContracted(let base): traces[copy].append("contracted to \(base % size)")
+                        case .matchingAugmented(let count):
+                            traces[copy].append("augmented")
+                            pairs = count
+                    }
+                }
+            )
+            #expect(traces[0].contains { $0.hasPrefix("contracted") })
+            #expect(traces.allSatisfy { $0 == traces[0] })
+            #expect(result.matchingSize == pairs)
+            #expect(pairs == 5 * copies)
+        }
+
         @Test func preservesBipartiteDispatch() throws {
             let graph = InlineGraph(edges: [(1, 0), (2, 1), (3, 2)])
             let pairs = try #require(graph.bipartiteView())

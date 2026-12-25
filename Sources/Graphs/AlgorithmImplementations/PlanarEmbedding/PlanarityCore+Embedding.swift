@@ -33,13 +33,51 @@ extension PlanarityCore {
     }
 
     /// Whether the subgraph on `n` vertices induced by `edges` is planar.
-    private static func isPlanar(vertexCount n: Int, edges: [(a: Int, b: Int)]) -> Bool {
+    private static func isPlanar(vertexCount n: Int, edges: some Sequence<(a: Int, b: Int)>) -> Bool {
         var adjacency = Array(repeating: [Int](), count: n)
         for edge in edges {
             adjacency[edge.a].append(edge.b)
             adjacency[edge.b].append(edge.a)
         }
         return LeftRightPlanarity(n: n, adj: adjacency).isPlanar()
+    }
+
+    /// Marks the edges that survive when each one, from last to first, is dropped if the graph stays non-planar without it.
+    ///
+    /// Dropping edges never makes a planar graph non-planar. If the graph is still non-planar without a
+    /// whole run of edges, it can also spare each of them in turn, so one test can settle the run.
+    private static func necessaryEdges(
+        among edges: [(a: Int, b: Int)],
+        vertexCount n: Int,
+        while shouldContinue: () -> Bool
+    ) -> [Bool]? {
+        var necessary = Array(repeating: false, count: edges.count)
+        var kept: [(a: Int, b: Int)] = []
+        // The graph is non-planar with the kept edges and the first `untested` edges.
+        var untested = edges.count
+        // No simple graph with fewer than nine edges is non-planar.
+        while untested + kept.count > 9 {
+            // Double the run until it is too long, then bisect. The first test drops
+            // one edge, so a stretch of necessary edges still costs one test each.
+            var tooShort = max(0, 9 - kept.count) - 1
+            var step = 1
+            while untested - tooShort > 1 {
+                guard shouldContinue() else { return nil }
+                let candidate = max(untested - step, (untested + tooShort) / 2)
+                if isPlanar(vertexCount: n, edges: edges[..<candidate] + kept) {
+                    tooShort = candidate
+                } else {
+                    untested = candidate
+                    step *= 2
+                }
+            }
+            guard untested > 0 else { break }
+            untested -= 1
+            necessary[untested] = true
+            kept.append(edges[untested])
+        }
+        for index in 0 ..< untested { necessary[index] = true }
+        return necessary
     }
 
     /// Extracts a minimal non-planar subgraph (a K5 or K3,3 subdivision) from a graph already
@@ -73,14 +111,13 @@ extension PlanarityCore {
             }
         }
 
-        // Untested edges form a prefix. A necessary edge stays necessary
-        // after any later deletions, so keep it at the end of the array.
+        guard let necessary = necessaryEdges(among: edges, vertexCount: n, while: shouldContinue) else { return nil }
+        // Untested edges form a prefix, and the necessary ones collect at the end of the array.
         for index in edges.indices.reversed() {
             if edges.count == 9 { break }  // No smaller simple graph can be nonplanar.
-            guard shouldContinue() else { return nil }
             edges.swapAt(index, edges.count - 1)
             let edge = edges.removeLast()
-            if isPlanar(vertexCount: n, edges: edges) {
+            if necessary[index] {
                 edges.append(edge)
             } else {
                 degree[edge.a] -= 1

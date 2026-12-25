@@ -113,6 +113,7 @@
         ///   - format: The deserialization format describing how to parse `data`.
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
         /// - Throws: ``SerializationError`` if the data is malformed.
+        @inlinable
         public func read<F: DeserializationFormat>(
             _ data: Data,
             using format: F,
@@ -128,6 +129,7 @@
         ///   - format: The deserialization format describing how to parse `string`.
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
         /// - Throws: ``SerializationError`` if the string is not valid UTF-8 or the data is malformed.
+        @inlinable
         public func read<F: DeserializationFormat>(
             _ string: String,
             using format: F,

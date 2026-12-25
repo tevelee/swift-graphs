@@ -61,6 +61,40 @@ struct ComplementOperationCountTests {
         #expect(graph.lookups == 2)
     }
 
+    @Test func aRowReadsTheListingOnceInOrder() {
+        let graph = Stream(6)
+        var row = graph.complement().outgoingEdges(of: 3).makeIterator()
+        #expect(row.next()?.destination == 0)
+        #expect(graph.pulls == 4, "Only the vertices up to the source are needed to find it")
+        #expect(Array(IteratorSequence(row)).map(\.destination) == [1, 2, 5])
+        #expect(graph.listings == 1)
+        #expect(graph.pulls == 6)
+        #expect(graph.lookups == 5)
+    }
+
+    @Test func aRowOutsideTheListingIsEmptyWithoutAnyLookup() {
+        let graph = Stream(6)
+        #expect(Array(graph.complement().outgoingEdges(of: 9)).isEmpty)
+        #expect(graph.listings == 1)
+        #expect(graph.lookups == 0)
+    }
+
+    @Test func aRowInterruptedBeforeItsSourceStaysFinished() async {
+        await Task {
+            let graph = Stream(6)
+            graph.cancelAt = 2
+            let result = try? graph.withTaskCancellation { view in
+                var row = view.complement().outgoingEdges(of: 3).makeIterator()
+                #expect(row.next()?.destination == 0)
+                #expect(row.next() == nil)
+                #expect(row.next() == nil)
+                return graph.lookups
+            }
+            #expect(result == nil)
+            #expect(graph.lookups == 2)
+        }.value
+    }
+
     @Test func cancellationDuringLookupDoesNotPublishThePair() async {
         await Task {
             let graph = Stream(8)
@@ -127,6 +161,14 @@ extension ComplementOperationCountTests {
         #expect(edges.map(\.source) == [3, 3, 1, 1, 4, 4])
         #expect(edges.map(\.destination) == [1, 4, 3, 4, 3, 1])
         #expect(graph.listings == 1)
+    }
+
+    @Test func aRowReusesOneCollection() {
+        let graph = Listed()
+        #expect(graph.complement().outgoingEdges(of: 1).map(\.destination) == [3, 4])
+        #expect(graph.listings == 1)
+        #expect(Array(graph.complement().outgoingEdges(of: 2)).isEmpty)
+        #expect(graph.listings == 2)
     }
 
     @Test func explicitIteratorResumesTheSuppliedRow() {

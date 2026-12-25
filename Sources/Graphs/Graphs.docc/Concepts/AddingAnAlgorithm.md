@@ -21,6 +21,9 @@ public struct MyShortestPath<
 >: ShortestPathAlgorithm where
     Graph.VertexDescriptor: Hashable
 {
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         case vertexExamined(Graph.VertexDescriptor)
         case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Weight>)
@@ -34,6 +37,8 @@ public struct MyShortestPath<
     }
 }
 ```
+
+Mark the event enum as nonexhaustive, so a later release can add an event without breaking clients that switch over the current ones. The condition keeps the declaration valid on compilers without the attribute.
 
 Use ``CostDefinition`` for edge weights instead of taking a raw `KeyPath` or closure — that gives callers `.property(\.weight)`, `.uniform(1)`, or a fully custom closure for free.
 

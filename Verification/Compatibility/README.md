@@ -4,7 +4,7 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 ## Run locally
 
-From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison requires macOS and Xcode. The client runs on macOS and Linux.
+From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. Declarations that require Apple’s `simd` module are compared only on macOS, which CI uses for pushes to `main`.
 
 ```bash
 tag=$(gh api repos/tevelee/swift-graphs/releases/latest --jq .tag_name)
@@ -153,5 +153,8 @@ which encodes graphs directly and inside a codable owner.
 Each algorithm whose strategy and engine became one type has a group of its own.
 `strategyEvents()` observes all of them through the event names that both releases
 share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
+
+Event enums are now nonexhaustive. `openEvents()` lists every current case of one
+event and ends with `@unknown default`, which compiles with both releases.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

@@ -1215,8 +1215,8 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 on relevant pushes to main. Manual runs default to a
 [release comparison](ReleaseComparison.md). Disable the comparison to record
 a standalone baseline. Pull requests measure the event's
-base and head commits on the same runner. The first PR attempt uses Intel.
-Reruns and standalone baselines use Apple Silicon. Check the architecture in
+base and head commits on the same Linux runner. Standalone baselines and
+release comparisons use Apple Silicon. Check the architecture in
 `revisions.txt` before comparing measurements across runs.
 
 Each checkout uses its own fixtures

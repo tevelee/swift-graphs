@@ -34,6 +34,7 @@
     extension IncidenceGraph {
         /// Enumerates trade-offs. A route is dominated if another is no worse on
         /// every objective and strictly better on at least one.
+        @inlinable
         public func paretoPaths<A: ParetoRouteAlgorithm>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
@@ -47,6 +48,7 @@
 
     extension ObservedAlgorithm: ParetoRouteAlgorithm where Base: ParetoRouteAlgorithm {
         /// Forwards strategy observers before sequence observers.
+        @inlinable
         public func paretoPaths(
             from source: Base.Graph.VertexDescriptor,
             to destination: Base.Graph.VertexDescriptor,

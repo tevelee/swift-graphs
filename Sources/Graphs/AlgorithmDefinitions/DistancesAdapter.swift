@@ -4,9 +4,13 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
     public typealias Graph = Base.Graph
     public typealias Event = Base.Event
     public typealias Distance = Base.Weight
-    fileprivate let base: Base
+    @usableFromInline let base: Base
+
+    @inlinable
+    init(base: Base) { self.base = base }
 
     /// Copies finite distances. A negative cycle invalidates the result and leaves the supplied empty map unchanged.
+    @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -21,6 +25,7 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
     /// Work limits preserve settled labels. Task cancellation stops further writes,
     /// including when a caller-supplied map cancels the task from its setter.
     @discardableResult
+    @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -47,11 +52,13 @@ extension DistanceProjection: RowListingStrategy where Base: RowListingStrategy 
 
 extension SingleSourceShortestPathAlgorithm {
     /// Uses an existing single-source strategy with `shortestDistances(from:storingIn:using:)`.
+    @inlinable
     public func distancesOnly() -> DistanceProjection<Self> { .init(base: self) }
 }
 
 extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorithm, Distance == Weight {
     /// Projects settled costs into caller-owned storage.
+    @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -62,6 +69,7 @@ extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorit
     }
 
     @discardableResult
+    @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,

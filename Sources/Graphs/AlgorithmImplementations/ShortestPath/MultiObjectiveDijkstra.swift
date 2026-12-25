@@ -3,6 +3,7 @@
         /// Uses a typed aggregate, ordered so that dominating labels precede dominated ones.
         /// Extension must preserve dominance, never decrease costs and never improve a
         /// label by cycling. Return nil for an infeasible extension. Equal costs coalesce.
+        @inlinable
         public static func multiObjectiveDijkstra<G, C>(
             initial: C,
             extending: @escaping (C, G.EdgeDescriptor) -> C?,
@@ -11,6 +12,7 @@
             .init(initial: initial, extending: extending, dominates: dominates)
         }
         /// Minimizes two or more additive nonnegative objectives in the supplied order.
+        @inlinable
         public static func multiObjectiveDijkstra<G, W>(
             minimizing first: CostDefinition<G, W>,
             _ second: CostDefinition<G, W>,
@@ -28,18 +30,33 @@
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
-        let objectives: [CostDefinition<G, W>]
+        @usableFromInline let objectives: [CostDefinition<G, W>]
 
-        private struct Vector: Comparable {
-            let costs: [Distance]
+        @inlinable
+        init(objectives: [CostDefinition<G, W>]) {
+            self.objectives = objectives
+        }
+
+        @usableFromInline
+        struct Vector: Comparable {
+            @usableFromInline let costs: [Distance]
+
+            @inlinable
+            init(costs: [Distance]) {
+                self.costs = costs
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.costs.lexicographicallyPrecedes(rhs.costs) }
 
+            @inlinable
             func covers(_ other: Self) -> Bool {
                 costs.indices.allSatisfy { costs[$0] <= other.costs[$0] }
             }
         }
 
         /// The iterator expands only as far as the next nondominated goal label.
+        @inlinable
         public func paretoPaths(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -74,15 +91,31 @@
         public typealias Graph = G
         public typealias Costs = C
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        let initial: C
-        let extending: (C, G.EdgeDescriptor) -> C?
-        let dominates: (C, C) -> Bool
-        private struct Label: RouteLabel {
-            let vertex: G.VertexDescriptor
-            let arrival: (parent: Int, edge: G.EdgeDescriptor)?
+        @usableFromInline let initial: C
+        @usableFromInline let extending: (C, G.EdgeDescriptor) -> C?
+        @usableFromInline let dominates: (C, C) -> Bool
+
+        @inlinable
+        init(initial: C, extending: @escaping (C, G.EdgeDescriptor) -> C?, dominates: @escaping (C, C) -> Bool) {
+            self.initial = initial
+            self.extending = extending
+            self.dominates = dominates
+        }
+
+        @usableFromInline
+        struct Label: RouteLabel {
+            @usableFromInline let vertex: G.VertexDescriptor
+            @usableFromInline let arrival: (parent: Int, edge: G.EdgeDescriptor)?
+
+            @inlinable
+            init(vertex: G.VertexDescriptor, arrival: (parent: Int, edge: G.EdgeDescriptor)?) {
+                self.vertex = vertex
+                self.arrival = arrival
+            }
         }
 
         /// Resumes until the next nondominated goal label.
+        @inlinable
         public func paretoPaths(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -90,7 +123,8 @@
         ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, C>, Event> {
             routes(from: source, to: destination, in: graph, project: { $0 })
         }
-        fileprivate func routes<Output>(
+        @inlinable
+        func routes<Output>(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
             in graph: G,

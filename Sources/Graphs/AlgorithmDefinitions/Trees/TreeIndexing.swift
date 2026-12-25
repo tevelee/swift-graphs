@@ -9,6 +9,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     ///   the root is absent, any vertex is unreachable, the graph has an extra
     ///   edge, or the traversal was interrupted.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
+    @inlinable
     public func rooted(at root: VertexDescriptor) -> IndexedRootedTree<Self>? {
         guard !hasRunOut else { return nil }
         // An edge filter can inspect and retain a single-pass listing while
@@ -41,6 +42,7 @@ extension RootedTree where VertexDescriptor: Hashable {
     ///
     /// - Complexity: O(V) expected time and space for V included vertices,
     ///   assuming linear time to generate the child rows.
+    @inlinable
     public func indexed(throughDepth limit: UInt? = nil) -> IndexedRootedTree<Self> {
         IndexedRootedTree(indexing: self, from: root, throughDepth: limit)
     }
@@ -55,6 +57,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     ///
     /// - Returns: Nil for a cycle, multiple parents or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
+    @inlinable
     public func rootedForest() -> IndexedRootedForest<Self>? {
         guard !hasRunOut else { return nil }
         if isUndirected {
@@ -92,7 +95,8 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     // In a tree each discovery accounts for one directed edge, or exactly
     // two incidences when undirected. Count every occurrence, even a loop or
     // parallel edge that the DFS skips because its destination was visited.
-    private func checkedComponent(
+    @inlinable
+    func checkedComponent(
         at root: VertexDescriptor,
         in forest: inout DepthFirstSearch<Self>.Forest,
         undirected: Bool,
@@ -116,6 +120,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         return tree
     }
 
+    @inlinable
     func undirectedComponents<Component>(
         single: Bool,
         savingReverse: Bool,

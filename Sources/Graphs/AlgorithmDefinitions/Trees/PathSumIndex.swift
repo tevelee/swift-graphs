@@ -5,7 +5,13 @@
 public struct PathSumIndex<Vertex: Hashable, Value: AdditiveArithmetic> {
     /// The same ancestor tables can answer hop and position queries.
     public let ancestors: AncestorIndex<Vertex>
-    fileprivate let totals: [Value]
+    @usableFromInline let totals: [Value]
+
+    @inlinable
+    init(ancestors: AncestorIndex<Vertex>, totals: [Value]) {
+        self.ancestors = ancestors
+        self.totals = totals
+    }
 
     /// Sums the two branches below their lowest common ancestor.
     ///
@@ -13,6 +19,7 @@ public struct PathSumIndex<Vertex: Hashable, Value: AdditiveArithmetic> {
     /// Each branch sum and the final total must be representable. Subtracting
     /// nearly equal floating-point totals can lose precision.
     /// - Complexity: Expected O(log(h + 2)) time for height h and constant-time arithmetic.
+    @inlinable
     public func sum(from first: Vertex, to second: Vertex) -> Value? {
         guard let (a, common, b) = ancestors.pathRanks(from: first, to: second) else { return nil }
         let prefix = totals[common]
@@ -29,6 +36,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// All root-to-vertex totals must be representable in the value type.
     /// - Complexity: Expected O(V log(h + 2)) time and space for height h,
     ///   linear enumeration and constant-time arithmetic and map reads.
+    @inlinable
     public func pathSumIndex<Value: AdditiveArithmetic>(
         using values: some PropertyMap<EdgeDescriptor, Value>
     ) -> PathSumIndex<VertexDescriptor, Value> {

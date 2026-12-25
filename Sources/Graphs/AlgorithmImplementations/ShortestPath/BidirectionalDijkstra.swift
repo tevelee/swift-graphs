@@ -59,6 +59,9 @@
             }
         }
 
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             case vertexExamined(DirectedVertex)
             case edgeExamined(DirectedEdge)
