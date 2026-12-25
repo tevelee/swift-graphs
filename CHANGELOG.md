@@ -10,6 +10,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
 - `VF2Isomorphism` no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
+- Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
 - Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
