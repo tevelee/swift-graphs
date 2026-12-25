@@ -374,6 +374,22 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
         '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))'
+
+    # A derived graph has one message, on the call that creates it.
+    expected_diagnostic='is unavailable: Enable the "DerivedGraphs" trait' check_client '
+import Graphs
+let line = InlineGraph(edges: [(0, 1), (1, 2)])
+' '
+_ = line.filterVertices { $0 != 1 }.memoized()
+_ = Pair(0, 1)
+' \
+        '_ = line.cartesianProduct(with: line).edges()' \
+        '_ = line.tensorProduct(with: line).shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
+        '_ = line.strongProduct(with: line).edgeCount' \
+        '_ = line.lexicographicProduct(with: line).vertices()' \
+        '_ = line.complement().complement()' \
+        '_ = ComplementGraphView(base: line)' \
+        '_ = line.expanded(initialState: 0) { steps, _ in steps + 1 }.memoized()'
 fi
 
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then

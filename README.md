@@ -900,7 +900,7 @@ Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accep
 
 ## Using optional features
 
-The default build includes `Pathfinding` and `Connectivity`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
+The default build includes `Pathfinding`, `Connectivity` and `DerivedGraphs`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
 
 ```swift
 .package(name: "swift-graphs", path: "../swift-graphs", traits: ["Pathfinding"])
@@ -932,6 +932,7 @@ Swift Graphs needs Swift 5.9 or newer.
 | Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, views and cancellation |
 | Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
 | Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
+| DerivedGraphs (default) | Graph products, complements and state expansion |
 | Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |
 | Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
 | Analysis | Coloring, vertex ordering, communities and centrality |

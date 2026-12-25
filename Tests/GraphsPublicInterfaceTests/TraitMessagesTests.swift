@@ -229,6 +229,29 @@ private func advanced(graph: Network, from a: Vertex) {
 }
 
 @available(*, unavailable)
+private func derivedGraphs(graph: Network, matrix: AdjacencyMatrix, from a: Vertex) {
+    _ = graph.cartesianProduct(with: graph).outgoingEdges(of: Pair(a, a))
+    _ = graph.tensorProduct(with: graph).vertices()
+    _ = graph.strongProduct(with: graph).edges()
+    _ = graph.lexicographicProduct(with: graph).incomingEdges(of: Pair(a, a))
+    _ = graph.cartesianProduct(with: graph).search(from: Pair(a, a), using: .bfs())
+    _ = CartesianProductGraph(left: graph, right: graph)
+    _ = TensorProductGraph(left: graph, right: graph)
+    _ = StrongProductGraph(left: graph, right: graph)
+    _ = LexicographicProductGraph(left: graph, right: graph)
+    _ = matrix.complement().edges()
+    _ = matrix.complement().complement()
+    _ = ComplementGraphView(base: matrix)
+    let view = graph.expanded(initialState: 0) { steps, _ in steps + 1 }
+    let start = view.start(at: a)
+    _ = view.outgoingEdges(of: start).map(\.destination.state)
+    _ = view.traverse(from: start, using: .bfs()).edges.map(\.edge)
+    _ = view.shortestPath(from: start, until: { $0 == .init(vertex: a, state: 1) }, using: .bfs())
+    let _: CostDefinition<StateExpandedGraphView<Network, Int>, Double> = view.costFromBase(.uniform(1))
+    _ = (view.base, view.initialState)
+}
+
+@available(*, unavailable)
 private func generation() {
     _ = Network.randomGraph(vertexCount: 10)
     _ = Network.randomScaleFreeGraph(vertexCount: 10)

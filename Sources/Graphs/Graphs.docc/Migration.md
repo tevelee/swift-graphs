@@ -132,7 +132,7 @@ the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
 
 ## Choose package traits
 
-On Swift 6.2 and later, keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
+On Swift 6.2 and later, keep the default Pathfinding, Connectivity and DerivedGraphs features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
 
 | Enable | When you use |
 | --- | --- |
@@ -142,6 +142,8 @@ On Swift 6.2 and later, keep the default Pathfinding and Connectivity features a
 | Advanced | Isomorphism, cliques or constructing Eulerian and Hamiltonian routes |
 
 The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
+
+Graph products, `complement()` and `expanded(initialState:transition:)` used to be part of the core and are now in the default DerivedGraphs trait. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"` to keep them. Filtered, reversed, undirected and memoized views stay in core.
 
 Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
 

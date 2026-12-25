@@ -108,6 +108,7 @@ The two visits to Hall have different vertex descriptors. The first pairs
 the fewest steps. Use `until:` when any arrival state will do, or pass an exact
 destination such as `to: .init(vertex: "Exit", state: true)`.
 
+State expansion uses the **DerivedGraphs** trait, which is enabled by default.
 ``StateExpandedGraphView`` reads outgoing edges on demand. The transition receives
 the current state and an original edge. Return one next state to allow the step,
 or `nil` to skip it. The initial state applies at the start, before any edge is taken.
@@ -381,7 +382,7 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 
-Core operations require no optional traits. The default installation also includes Pathfinding and Connectivity. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph``.
+Core operations require no optional traits. The default installation also includes Pathfinding, Connectivity and DerivedGraphs. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph``.
 
 ### Name the vertices in a signature
 
