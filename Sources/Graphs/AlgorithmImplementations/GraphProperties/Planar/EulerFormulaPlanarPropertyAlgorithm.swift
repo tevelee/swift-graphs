@@ -1,6 +1,6 @@
 /// Euler formula-based algorithm for planar graph detection.
 /// Applies Euler’s density bound to the underlying simple graph, then decides inconclusive cases with the Left–Right test.
-public struct EulerFormulaPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+public struct EulerFormulaPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
     public typealias Edge = Graph.EdgeDescriptor
 

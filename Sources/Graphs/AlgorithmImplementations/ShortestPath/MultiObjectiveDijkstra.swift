@@ -29,6 +29,7 @@
     public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+        /// The type in which each objective adds up.
         public typealias Distance = W.Distance
         @usableFromInline let objectives: [CostDefinition<G, W>]
 

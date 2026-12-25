@@ -544,6 +544,7 @@ extension MemoizedGraph: EdgeListGraph where Base: EdgeListGraph {
 // MARK: - AdjacencyGraph
 
 extension MemoizedGraph: AdjacencyGraph {
+    /// The stored neighbors of one vertex.
     public typealias AdjacentVertices = [Base.VertexDescriptor]
 
     @inlinable

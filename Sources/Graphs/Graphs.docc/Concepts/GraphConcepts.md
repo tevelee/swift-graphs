@@ -383,6 +383,18 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 
 Core operations require no optional traits. The default installation also includes Pathfinding and Connectivity. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph``.
 
+### Name the vertices in a signature
+
+Every graph protocol takes the types of its vertices and edges in angle brackets, so a function can accept any representation with the vertices it needs:
+
+```swift
+func placeNames(_ roads: some VertexListGraph<String, SimpleEdge<String>>) -> [String] {
+    roads.vertices().sorted()
+}
+```
+
+Use a generic parameter with a `where` clause if only the vertices matter, such as `<G: VertexListGraph>(_ roads: G) where G.VertexDescriptor == String`.
+
 ### When a call is unavailable
 
 A graph of dependencies can compute outgoing edges without knowing every task. For a build order, supply the finite vertex list. For Bellman–Ford, also capture the edges.

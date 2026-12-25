@@ -14,7 +14,7 @@
     public struct WelshPowellColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
-    > where Graph.VertexDescriptor: Hashable {
+    >: Sendable where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while Welsh-Powell coloring advances.
         #if hasAttribute(nonexhaustive)

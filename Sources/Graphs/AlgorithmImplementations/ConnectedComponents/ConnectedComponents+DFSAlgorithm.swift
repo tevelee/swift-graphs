@@ -5,7 +5,7 @@
     /// Each component includes vertices joined by edges in either direction.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm
+    public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm, Sendable
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new DFS connected components algorithm.
         @inlinable
