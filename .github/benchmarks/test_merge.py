@@ -19,24 +19,27 @@ def compared(base, head):
 
 class MergeTests(unittest.TestCase):
     def test_merged_shards_match_one_complete_run(self):
-        base = {"A": 100, "B": 100, "C": 100, "D": 100, "removed": 5}
-        head = {"A": 150, "B": 100, "C": 50, "D": 130, "new": 5}
+        base = {"A": 100, "B": 100, "C": 100, "D": 100, "same": 100, "removed": 5}
+        head = {"A": 150, "B": 100, "C": 50, "D": 130, "same": 100, "new": 5}
         shards = []
-        for names in ({"A", "C", "new"}, {"B", "D", "removed"}):
+        # The last shard has no slowdown to repeat.
+        for names in ({"A", "C", "new"}, {"B", "D", "removed"}, {"same"}):
             shards.append(compared({n: v for n, v in base.items() if n in names},
                                    {n: v for n, v in head.items() if n in names}))
         whole = compared(base, head)
         for field in ("consistent", "regressions"):
             whole[field].sort()
         self.assertEqual(whole["regressions"], ["A", "D"])
+        self.assertNotIn("repeat_base_ns", shards[-1])
         merged = merge.merge(shards)
         self.assertEqual(merged, whole)
         self.assertEqual(report.describe(merged), report.describe(whole))
 
     def test_rejects_shards_that_do_not_belong_together(self):
         first, second = compared({"A": 100}, {"A": 100}), compared({"B": 100}, {"B": 100})
-        for other in (first, {**second, "control": True}, {"head_ns": {"B": 100}}):
-            with self.subTest(other=other), self.assertRaises(ValueError):
+        incomplete = {field: value for field, value in second.items() if field != "added"}
+        for other in (first, {**second, "control": True}, {"head_ns": {"B": 100}}, incomplete):
+            with self.subTest(other=other), self.assertRaises((KeyError, ValueError)):
                 merge.merge([first, other])
 
     def test_requires_every_shard(self):

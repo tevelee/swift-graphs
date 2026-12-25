@@ -8,12 +8,12 @@ from report import write_report
 
 
 def merge(reports):
-    fields = {frozenset(report) for report in reports}
-    if len(fields) != 1:
-        raise ValueError("Shards have different fields")
+    if len({"base_ns" in report for report in reports}) != 1:
+        raise ValueError("Some shards compared two revisions and others measured one")
     merged = {}
-    for field in sorted(*fields):
-        values = [report[field] for report in reports]
+    for field in sorted(set().union(*reports)):
+        # Only shards that repeated a slowdown have the fields for it.
+        values = [report[field] for report in reports if field in report or not field.startswith("repeat_")]
         if field in ("control", "threshold_percent"):
             if any(value != values[0] for value in values):
                 raise ValueError(f"Shards disagree on {field}")
