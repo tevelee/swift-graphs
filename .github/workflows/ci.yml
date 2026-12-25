@@ -7,6 +7,8 @@ on:
       - "Sources/**"
       - "Tests/**"
       - "Verification/check-algorithm-completions"
+      - "Verification/check-documentation"
+      - "Verification/Undocumented.txt"
       - "Verification/Package.swift"
       - "Verification/Tests/GraphCompletionTests/**"
       - "Verification/check-public-api"
@@ -314,6 +316,9 @@ jobs:
         with:
           traits: ${{ matrix.traits }}
           test-outcome: ${{ steps.test.outcome }}
+      - name: Check documentation comments
+        if: matrix.traits == 'full'
+        run: Verification/check-documentation
       - name: Test compiler failure handling
         if: matrix.traits == 'core'
         run: Verification/test-public-api

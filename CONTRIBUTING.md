@@ -172,7 +172,7 @@ To run these tools before committing, enable the optional hook with `git config 
 
 ## Documentation
 
-Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints.
+Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints. After a debug build with all traits, `Verification/check-documentation` names new declarations without one. A member that satisfies a documented protocol requirement inherits its comment. [Undocumented.txt](Verification/Undocumented.txt) lists the declarations that predate the check.
 
 Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API. Run `Verification/check-snippets` with Python 3 and Swift 6.2 or newer to exercise all snippets with the default traits and with Full. The checker runs up to four executables at a time, so keep each example independent. Add any narrower trait combinations advertised in the README or DocC to that script. Run `Verification/test-snippets` to check the runner itself without compiling Swift.
 
