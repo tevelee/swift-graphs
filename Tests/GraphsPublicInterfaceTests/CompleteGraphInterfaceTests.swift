@@ -8,7 +8,9 @@
             #expect(graph.vertexCount == 6)
             #expect(graph.edgeCount == 9)
             #expect(Array(graph.undirected().successors(of: 4)).sorted() == [0, 1, 2])
-            #expect(!graph.isPlanar())
+            #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+                #expect(!graph.isPlanar())
+            #endif
         }
 
         @Test func rectangularAndEmptyPartitions() {

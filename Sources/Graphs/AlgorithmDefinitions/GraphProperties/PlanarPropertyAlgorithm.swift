@@ -13,15 +13,17 @@ extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
 
 // MARK: - Default Implementations
 
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Decides planarity with the Left–Right test. Use `planarEmbedding()` for a witness.
-    ///
-    /// - Returns: `true` if the graph is planar, `false` otherwise
-    @inlinable
-    public func isPlanar() -> Bool {
-        isPlanar(using: .leftRight())
+#if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+    extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+        /// Decides planarity with the Left–Right test. Use `planarEmbedding()` for a witness.
+        ///
+        /// - Returns: `true` if the graph is planar, `false` otherwise
+        @inlinable
+        public func isPlanar() -> Bool {
+            isPlanar(using: .leftRight())
+        }
     }
-}
+#endif
 
 /// A protocol for planar property algorithms.
 public protocol PlanarPropertyAlgorithm<Graph>: AlgorithmObserving {

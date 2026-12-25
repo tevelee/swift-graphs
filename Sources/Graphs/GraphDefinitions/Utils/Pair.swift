@@ -9,6 +9,7 @@ public struct Pair<A: Hashable, B: Hashable>: Hashable {
     /// The second component of the pair.
     public let second: B
 
+    /// Combines a vertex from each factor.
     @inlinable
     public init(_ first: A, _ second: B) {
         self.first = first

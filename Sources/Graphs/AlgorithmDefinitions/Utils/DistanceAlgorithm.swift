@@ -3,8 +3,10 @@
 /// DistanceAlgorithm provides various distance calculation methods for coordinates,
 /// supporting both Euclidean and Manhattan distance calculations.
 public struct DistanceAlgorithm<Coordinate, Distance> {
+    /// Returns the distance between two coordinates.
     public let calculateDistance: (Coordinate, Coordinate) -> Distance
 
+    /// Creates a distance from a closure.
     @inlinable
     public init(calculateDistance: @escaping (Coordinate, Coordinate) -> Distance) {
         self.calculateDistance = calculateDistance

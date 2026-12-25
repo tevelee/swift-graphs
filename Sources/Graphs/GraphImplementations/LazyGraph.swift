@@ -6,8 +6,10 @@ import OrderedCollections
 /// edges are computed dynamically rather than stored explicitly. This is
 /// useful for large graphs or graphs with regular structure.
 public struct LazyIncidenceGraph<Vertex, Edge: EdgeProtocol<Vertex>, Edges: Collection<Edge>> {
+    /// Returns the outgoing edges of a vertex.
     public let edgeProvider: (VertexDescriptor) -> Edges
 
+    /// Creates a graph from a closure that returns the outgoing edges of a vertex.
     @inlinable
     public init(edges: @escaping (VertexDescriptor) -> Edges) {
         self.edgeProvider = edges
@@ -96,6 +98,7 @@ extension LazyIncidenceGraph {
 }
 
 extension LazyIncidenceGraph {
+    /// Creates a graph from a closure that returns the neighbors of a vertex.
     @inlinable
     public init<Neighbors: Collection<Vertex>>(neighbors: @escaping (VertexDescriptor) -> Neighbors)
     where Edges == LazyMapCollection<Neighbors, SimpleEdge<Vertex>> {

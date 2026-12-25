@@ -562,7 +562,7 @@ let staffed = shifts.maximumMatching(using: .hopcroftKarp())
 print(staffed.matchingSize)  // 3
 ```
 
-[Try just the planarity test](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies UtilityGraph`.
+[Try just the planarity test](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies,Planarity UtilityGraph`.
 
 ### Query trees and forests
 
@@ -883,22 +883,24 @@ The [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost
 
 ## Installation
 
-Upgrading an existing client? See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) for trait selection, renamed strategies and result changes.
+Upgrading an existing client? See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) for trait selection, renamed strategies and result changes. The [stability policy](Sources/Graphs/Graphs.docc/Stability.md) explains what each kind of release can change.
 
 In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
 
 ```swift
 // Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.9.0")
+.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))
 // Target dependencies
 .product(name: "Graphs", package: "swift-graphs")
 ```
+
+Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accepts patch releases such as 0.12.1 and waits for you to choose 0.13. In Xcode, select **Up to Next Minor Version**.
 
 [Follow the getting started guide](Sources/Graphs/Graphs.docc/GettingStarted.md) for a complete package manifest.
 
 ## Using optional features
 
-The default build includes `Pathfinding` and `Connectivity`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
+The default build includes `Pathfinding`, `Connectivity`, `Planarity` and `DerivedGraphs`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
 
 ```swift
 .package(name: "swift-graphs", path: "../swift-graphs", traits: ["Pathfinding"])
@@ -912,17 +914,30 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
+## Supported platforms
+
+Swift Graphs needs Swift 5.9 or newer.
+
+| Platform | Support |
+| --- | --- |
+| macOS 10.15 and Linux | Supported. CI runs every test. |
+| iOS 13, tvOS 13, watchOS 6, visionOS 1 | Supported. CI builds the library for devices and tests the same code on macOS. |
+| Mac Catalyst 13 | Supported. CI tests the same code on macOS, but has no Mac Catalyst build. |
+| Windows, Android, WebAssembly | Not supported yet. CI builds the library, but no tests run there. |
+
 ## Algorithms by trait
 
 | Trait | What it adds |
 | --- | --- |
-| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, views and cancellation |
-| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
+| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, views and cancellation |
+| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen, contraction hierarchies and routes through several stops |
 | Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
+| Planarity (default) | Planarity test, planar embedding and straight-line drawing |
+| DerivedGraphs (default) | Graph products, complements and state expansion |
 | Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |
 | Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
 | Analysis | Coloring, vertex ordering, communities and centrality |
-| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes |
+| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes, Dirac and Ore conditions |
 | Generation | Random graph models |
 | Serialization | DOT, GraphML and JSON readers and writers |
 

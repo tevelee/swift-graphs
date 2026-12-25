@@ -1,6 +1,7 @@
 """Measure checked-out revisions and repeat advisory wall-clock regressions."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from dataclasses import dataclass
 import json
@@ -99,30 +100,66 @@ def validate_baseline(data, values, check_threshold):
         raise ValueError("CSV and saved baseline have different cases")
 
 
-def measurement_flags(cases, metric_option):
+def measurement_flags(cases):
     # Apply the same instrumentation even when a fixture changes its local defaults.
     flags = ["--no-progress", "--time-units", "nanoseconds"]
     for metric in METRICS:
-        flags.extend([metric_option, metric])
+        flags.extend(["--metrics", metric])
     if cases:
         flags.extend(["--filter", "|".join(map(re.escape, cases))])
     return flags
 
 
-def baseline_commands(package, name, cases, repeat):
+def build(root):
+    """Build the benchmarks and the tool that runs them. Listing them makes the plugin do both."""
+    package = root.resolve() / "Benchmarks"
+    command = ["swift", "package", "--package-path", str(package), "--disable-automatic-resolution",
+               "benchmark", "list", "--benchmark-build-configuration", "release"]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if result.returncode:
+        print(result.stdout, flush=True)
+        raise subprocess.CalledProcessError(result.returncode, command)
+
+
+def list_cases(root):
+    package = root.resolve() / "Benchmarks"
+    products = package / ".build/release"
+    listing = subprocess.run([str(products / "BenchmarkTool"), "--command", "list", "--format", "text",
+                              "--grouping", "benchmark", "--baseline-storage-path", str(package),
+                              "--benchmark-executable-paths", str(products / "GraphsBenchmarks")],
+                             check=True, stdout=subprocess.PIPE, text=True).stdout
+    return parse_cases(listing)
+
+
+def parse_cases(listing):
+    header = "Target 'GraphsBenchmarks' available benchmarks:"
+    lines = listing.splitlines()
+    if lines.count(header) != 1:
+        raise ValueError("Unexpected benchmark listing")
+    names = [line for line in lines[lines.index(header) + 1:] if line]
+    if not names or len(set(names)) != len(names):
+        raise ValueError("Missing or duplicate benchmark names")
+    return set(names)
+
+
+def shard_cases(sides, shard, count):
+    """Give neighboring names to different shards, because a family's cases take similar time."""
+    selected = set(sorted(set().union(*sides.values()))[shard - 1::count])
+    cases = {side: sorted(names & selected) for side, names in sides.items()}
+    # An empty filter would select every benchmark.
+    if not all(cases.values()):
+        raise ValueError(f"Shard {shard} of {count} has no cases on one side")
+    return cases
+
+
+def baseline_commands(package, name, cases):
+    """Reuse the plugin's release products. The plugin would compile the benchmarks again on every call."""
     products = package / ".build/release"
     tool = [str(products / "BenchmarkTool"), "--command", "baseline", "--baseline", name,
             "--grouping", "benchmark", "--baseline-storage-path", str(package),
-            "--targets", "GraphsBenchmarks"] + measurement_flags(cases, "--metrics")
-    if repeat:
-        # Run the same executable measured on the first pass, in a fresh process.
-        update = tool + ["--baseline-operation", "update", "--format", "text",
-                         "--benchmark-executable-paths", str(products / "GraphsBenchmarks")]
-    else:
-        update = ["swift", "package", "--package-path", str(package),
-                  "--disable-automatic-resolution", "--allow-writing-to-package-directory",
-                  "benchmark", "baseline", "update", name,
-                  "--benchmark-build-configuration", "release"] + measurement_flags(cases, "--metric")
+            "--targets", "GraphsBenchmarks"] + measurement_flags(cases)
+    update = tool + ["--baseline-operation", "update", "--format", "text",
+                     "--benchmark-executable-paths", str(products / "GraphsBenchmarks")]
     export = tool + ["--baseline-operation", "read", "--format", "influx",
                      "--path", str(package / ".benchmarkBaselines")]
     return update, export
@@ -132,7 +169,7 @@ def measure(root, output, side, cases=None, *, repeat=False):
     package = root.resolve() / "Benchmarks"
     label = side + "-repeat" if repeat else side
     name = f"ci-{uuid.uuid4().hex}"
-    update, export = baseline_commands(package, name, cases, repeat)
+    update, export = baseline_commands(package, name, cases)
     print(f"Measuring {label}", flush=True)
     subprocess.run(update, check=True)
     directory = package / ".benchmarkBaselines"
@@ -205,14 +242,13 @@ def compare(base, head, repeat, *, control=False):
 
 
 def measure_one(root, name):
-    """Reuse the plugin's release products, without a SwiftPM build between sides."""
     print(f"Measuring {name} in {root}", flush=True)
     products = root.resolve() / "Benchmarks/.build/release"
     with tempfile.TemporaryDirectory() as directory:
         command = [str(products / "BenchmarkTool"), "--benchmark-executable-paths",
                    str(products / "GraphsBenchmarks"), "--command", "run", "--format", "influx",
                    "--grouping", "benchmark", "--baseline-storage-path", directory,
-                   "--path", directory] + measurement_flags([name], "--metrics")
+                   "--path", directory] + measurement_flags([name])
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
         with (Path(directory) / "Current_run.influx.csv").open(newline="") as stream:
             samples = read_samples(stream)
@@ -309,18 +345,49 @@ def summary(result):
     return "\n".join(lines)
 
 
+def describe(result):
+    if "base_ns" in result:
+        return summary(result)
+    return f"## Benchmark baseline\n\nRecorded {len(result['head_ns'])} release benchmarks."
+
+
+def write_report(result, output):
+    body = describe(result)
+    (output / "report.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    (output / "summary.md").write_text(body + "\n")
+    print(body)
+
+
+def shard_argument(value):
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", value)
+    if not match or int(match[1]) > int(match[2]):
+        raise argparse.ArgumentTypeError("Expected SHARD/COUNT, such as 1/4")
+    return int(match[1]), int(match[2])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path)
     parser.add_argument("--head", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--case", dest="cases", action="append", help="Exact benchmark name, repeatable")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", dest="cases", action="append", help="Exact benchmark name, repeatable")
+    selection.add_argument("--shard", type=shard_argument, help="Measure one part of the cases, such as 1/4")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     os.environ["SWIFT_DETERMINISTIC_HASHING"] = "1"
 
+    roots = {side: getattr(args, side) for side in ("base", "head") if getattr(args, side)}
+    # Finish both builds before measuring anything.
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(build, roots.values()))
+    shard = {}
+    # A single shard needs no filter.
+    if args.shard and args.shard[1] > 1:
+        shard = shard_cases({side: list_cases(root) for side, root in roots.items()}, *args.shard)
+
     def run(side, cases=None):
-        selected = cases or args.cases
+        selected = cases or args.cases or shard.get(side)
         values = measure(getattr(args, side), args.output, side, selected, repeat=cases is not None)
         if selected and values.keys() != set(selected):
             raise ValueError(f"Unexpected or missing {side} cases: {set(selected) ^ values.keys()}")
@@ -330,14 +397,9 @@ def main():
         control = same_inputs(args.base, args.head)
         report = compare(run("base"), run("head"), run, control=control)
         check_pairs(report, lambda side, name: measure_one(getattr(args, side), name))
-        body = summary(report)
     else:
-        head = run("head")
-        report = medians("head", head)
-        body = f"## Benchmark baseline\n\nRecorded {len(head)} release benchmarks."
-    (args.output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    (args.output / "summary.md").write_text(body + "\n")
-    print(body)
+        report = medians("head", run("head"))
+    write_report(report, args.output)
 
 
 if __name__ == "__main__":

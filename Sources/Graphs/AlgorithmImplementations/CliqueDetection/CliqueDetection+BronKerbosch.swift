@@ -70,6 +70,8 @@
         }
     }
 
+    extension BronKerboschCliqueDetection: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension CliqueDetectionAlgorithm {
         /// Creates a Bron-Kerbosch clique detection algorithm.
         ///

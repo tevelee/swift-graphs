@@ -7,8 +7,10 @@ public protocol GraphProperty<Value> {
     // Generic traversal keys can still admit non-Sendable specializations on these compilers.
     // Earlier toolchains use Any storage to support actor-local edge and weight types.
     #if compiler(>=6.2)
+        /// The type of the property. It has to be `Sendable` with Swift 6.2 and later.
         associatedtype Value: Sendable
     #else
+        /// The type of the property.
         associatedtype Value
     #endif
 
