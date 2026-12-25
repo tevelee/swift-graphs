@@ -21,6 +21,7 @@
     }
 
     extension PageRankCentrality: PageRankAlgorithm {
+        /// Writes a score for each vertex and reports how the iteration ended.
         @inlinable
         public func centrality(
             in graph: Graph,

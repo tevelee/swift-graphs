@@ -65,6 +65,7 @@ extension SettledVisit {
 public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyMap where Search.Element: SettledVisit {
     public typealias Key = Search.Element.Vertex
     public typealias Value = Search.Element.SettledDistance?
+    /// The edges of the searched graph.
     public typealias Edge = Search.Element.Edge
     @usableFromInline let search: Search
     @usableFromInline let checksCancellation: Bool
@@ -270,6 +271,7 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
 extension SettledPaths {
     /// Settles the vertex on demand and returns its incoming tree edge without constructing a path.
     /// Roots and unreachable vertices have no incoming tree edge.
+    @inlinable
     public func predecessorEdge(of vertex: Key) -> Edge? {
         label(for: vertex)?.edge
     }

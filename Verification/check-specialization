@@ -1,0 +1,78 @@
+#!/bin/bash
+# Fail when a new public generic function lacks @inlinable. Without it, clients call an unspecialized version,
+# which can be many times slower. Unspecialized.txt lists the functions that stay out of line on purpose.
+set -euo pipefail
+if [[ $# -gt 2 || ( $# -eq 2 && $2 != --record ) || ( $# -eq 1 && $1 == -* && $1 != --record ) ]]; then
+    echo "Usage: $0 [modules directory] [--record]" >&2
+    exit 2
+fi
+root=$(cd "$(dirname "$0")" && pwd)
+if [[ ${1:-} == --record ]]; then set -- "$("$root/modules-path")" --record; fi
+modules=${1:-$("$root/modules-path")}
+known=$root/Unspecialized.txt
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
+digester=(swift-api-digester -sdk /)
+if [[ $(uname -s) == Darwin ]]; then
+    digester=(xcrun swift-api-digester -sdk "$(xcrun --show-sdk-path)")
+fi
+"${digester[@]}" -dump-sdk -module Graphs -target "$target" -I "$modules" -o "$work/Graphs.json"
+
+swift - "$work/Graphs.json" <<'SWIFT' | LC_ALL=C sort > "$work/current"
+import Foundation
+
+struct Node: Decodable {
+    let name: String?
+    let printedName: String?
+    let declKind: String?
+    let moduleName: String?
+    let genericSig: String?
+    let declAttributes: [String]?
+    let implicit: Bool?
+    let protocolReq: Bool?
+    let children: [Node]?
+    let accessors: [Node]?
+
+    var inlinable: Bool { declAttributes?.contains("Inlinable") ?? false }
+
+    func visit(owner: String, generic: Bool) {
+        let generic = generic || genericSig != nil
+        let functions: Set = ["Func", "Constructor", "Subscript"]
+        if let declKind, functions.contains(declKind), moduleName == "Graphs", generic, implicit != true, protocolReq != true, !inlinable,
+            !(accessors ?? []).contains(where: \.inlinable)
+        {
+            print(owner + (printedName ?? ""))
+        }
+        for child in children ?? [] { child.visit(owner: owner + (name ?? "") + ".", generic: generic) }
+    }
+}
+
+struct Dump: Decodable { let ABIRoot: Node }
+
+let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+let declarations = try JSONDecoder().decode(Dump.self, from: data).ABIRoot.children ?? []
+// The digester reports success even when it can't load the module.
+if declarations.isEmpty {
+    FileHandle.standardError.write(Data("Found no Graphs module to check.\n".utf8))
+    exit(1)
+}
+for declaration in declarations {
+    declaration.visit(owner: "", generic: false)
+}
+SWIFT
+
+if [[ ${2:-} == --record ]]; then
+    cp "$work/current" "$known"
+    echo "Recorded $(wc -l < "$known") functions."
+    exit
+fi
+# Overloads repeat a name, so compare how often each one appears.
+added=$(LC_ALL=C comm -13 "$known" "$work/current")
+if [[ -n $added ]]; then
+    echo "Mark these public functions @inlinable, so that clients can specialize them:" >&2
+    echo "$added" >&2
+    echo 'If one must stay out of line, record it with Verification/check-specialization --record.' >&2
+    exit 1
+fi
+echo "No new unspecialized functions. $(wc -l < "$work/current") of $(wc -l < "$known") recorded ones remain."

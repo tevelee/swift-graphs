@@ -14,23 +14,28 @@ public struct LazyTree<Vertex, Children: Collection<Vertex>>: RootedTree {
 
     /// The vertex from which all others are reachable.
     public let root: Vertex
-    private let graph: LazyIncidenceGraph<Vertex, EdgeDescriptor, OutgoingEdges>
+    @usableFromInline let graph: LazyIncidenceGraph<Vertex, EdgeDescriptor, OutgoingEdges>
 
     /// Creates a tree from a root and a function returning its immediate descendants.
+    @inlinable
     public init(root: Vertex, children: @escaping (Vertex) -> Children) {
         self.root = root
         graph = LazyIncidenceGraph(neighbors: children)
     }
 
     /// Generates edges in the order supplied by the child provider.
+    @inlinable
     public func outgoingEdges(of vertex: Vertex) -> OutgoingEdges { graph.outgoingEdges(of: vertex) }
 
     /// Returns the number of children of the vertex.
+    @inlinable
     public func outDegree(of vertex: Vertex) -> Int { graph.outDegree(of: vertex) }
 
     /// Returns the parent endpoint of the edge.
+    @inlinable
     public func source(of edge: EdgeDescriptor) -> Vertex? { graph.source(of: edge) }
 
     /// Returns the child endpoint of the edge.
+    @inlinable
     public func destination(of edge: EdgeDescriptor) -> Vertex? { graph.destination(of: edge) }
 }

@@ -17,12 +17,13 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     /// Vertices left without partners, including isolated vertices.
     public let unmatchedVertices: Set<Vertex>
     @usableFromInline let positions: [Vertex: Int]
-    let links: [SimpleEdge<Vertex>]
-    let matches: (@Sendable (Edge, Edge) -> Bool)?
-    let scope: MatchingScope?
+    @usableFromInline let links: [SimpleEdge<Vertex>]
+    @usableFromInline let matches: (@Sendable (Edge, Edge) -> Bool)?
+    @usableFromInline let scope: MatchingScope?
 
     /// Creates a result from the vertex list and selected pairs.
     /// - Precondition: Each endpoint belongs to the graph and appears at most once. Each edge connects its two endpoints.
+    @inlinable
     public init(vertices: some Sequence<Vertex>, pairs: [(first: Vertex, second: Vertex, edge: Edge)]) {
         var remaining = Set(vertices)
         var positions: [Vertex: Int] = [:]
@@ -53,10 +54,13 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     }
 
     /// The number of pairs.
+    @inlinable
     public var matchingSize: Int { matchingEdges.count }
     /// The vertices covered by the matching. Takes O(V) time.
+    @inlinable
     public var matchedVertices: Set<Vertex> { Set(positions.keys) }
     /// Returns the other endpoint of the selected edge, or nil if unpaired.
+    @inlinable
     public func partner(of vertex: Vertex) -> Vertex? {
         guard let i = positions[vertex] else { return nil }
         let edge = links[i]
@@ -64,7 +68,7 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     }
 
     /// Copy the result without rereading the graph or building a second set of matched vertices.
-    @usableFromInline
+    @inlinable
     func writePartners(to partners: inout some MutablePropertyMap<Vertex, Vertex?>, cancellation: GraphCancellation) -> Int {
         for vertex in unmatchedVertices {
             guard !cancellation.hasRunOut else { return 0 }
@@ -82,6 +86,7 @@ extension GeneralMatchingResult: Sendable where Vertex: Sendable, Edge: Sendable
 
 extension GeneralMatchingAlgorithm {
     /// Finds a maximum matching without observing events.
+    @inlinable
     public func maximumMatching(in graph: Graph) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
         maximumMatching(in: graph, observation: nil)
     }
@@ -90,6 +95,7 @@ extension GeneralMatchingAlgorithm {
 extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchingAlgorithm {
     public typealias Graph = Base.Graph
 
+    @inlinable
     public func maximumMatching(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
@@ -103,6 +109,7 @@ extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchin
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Finds disjoint pairs, treating directed edges as eligibility in either direction and ignoring loops.
+    @inlinable
     public func maximumMatching(using algorithm: some GeneralMatchingAlgorithm<Self>) -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {
         algorithm.maximumMatching(in: self)
     }
@@ -110,6 +117,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Writes each pairing in both directions and clears unmatched vertices. Returns the number of pairs.
     /// Inside ``Graph/withTaskCancellation(_:)``, use the count and map only after the scope succeeds.
     /// Cancellation can interrupt a pair of writes. Earlier writes remain visible.
+    @inlinable
     public func maximumMatching(
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
         using algorithm: some GeneralMatchingAlgorithm<Self>
@@ -121,6 +129,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         /// Finds a maximum matching with Edmonds' blossom algorithm. Bipartite graphs default to Hopcroft–Karp.
         @_disfavoredOverload
+        @inlinable
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {
             maximumMatching(using: .blossom())
         }

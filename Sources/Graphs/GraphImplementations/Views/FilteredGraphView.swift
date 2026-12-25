@@ -36,8 +36,11 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
         }
     }
 
+    /// The graph being filtered.
     public let base: Base
+    /// Whether the view keeps a vertex.
     public let includeVertex: (VertexDescriptor) -> Bool
+    /// Whether the view keeps an edge. Its endpoints have to be kept too.
     public let includeEdge: (EdgeDescriptor) -> Bool
 
     // A vertex restriction keeps or removes both orientations together.
@@ -490,6 +493,7 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
 extension FilteredGraphView: SelectedEndpoints {
     // A vertex-induced list can consume its own rows to determine symmetry.
     // Probe through this view so enumeration and reverse lookup can replay them.
+    @usableFromInline
     func selectionIsSymmetric() -> Bool {
         guard usesSelectedRows else { return base.isUndirected }
         (self as? any IndexedOppositeIncidences)?.retainRows()

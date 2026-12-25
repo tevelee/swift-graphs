@@ -24,6 +24,7 @@ public struct DFSOrder<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hash
 }
 
 extension DFSOrder {
+    /// Yields each vertex when it is discovered, before its descendants.
     @inlinable
     public static var preorder: DFSOrder {
         DFSOrder { _, emit in
@@ -35,6 +36,7 @@ extension DFSOrder {
         }
     }
 
+    /// Yields each vertex when it is finished, after its descendants.
     @inlinable
     public static var postorder: DFSOrder {
         DFSOrder { _, emit in

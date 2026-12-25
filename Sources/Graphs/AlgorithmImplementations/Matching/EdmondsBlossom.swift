@@ -11,7 +11,7 @@
     ///
     /// Each distinct pair keeps its first encountered edge, in the original direction.
     /// - Complexity: O(V³ + E) time and O(V + E) space with expected constant-time hashing.
-    public struct EdmondsBlossom<Graph: VertexListGraph & IncidenceGraph>: GeneralMatchingAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct EdmondsBlossom<Graph: VertexListGraph & IncidenceGraph>: GeneralMatchingAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Events emitted during alternating-tree searches.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
@@ -89,6 +89,7 @@
     }
 
     extension EdmondsBlossom.Event: VertexExaminedEvent {
+        @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }
             return vertex

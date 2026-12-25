@@ -4,7 +4,7 @@ Find a route between two stations, then decide whether you want fewer stops or a
 
 ## Install the package
 
-In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/tevelee/swift-graphs.git` and add the **Graphs** product to your target.
+In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/tevelee/swift-graphs.git`, select **Up to Next Minor Version** and add the **Graphs** product to your target. Before 1.0, a new minor version can change or remove API. This rule accepts patch releases only.
 
 For a command-line app, run `swift package init --type executable --name Trip` in an empty directory. Replace `Package.swift` with this manifest.
 
@@ -16,7 +16,7 @@ let package = Package(
     name: "Trip",
     platforms: [.macOS(.v13)],
     dependencies: [
-        .package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.9.0")
+        .package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))
     ],
     targets: [
         .executableTarget(name: "Trip", dependencies: [.product(name: "Graphs", package: "swift-graphs")])
@@ -36,7 +36,7 @@ The result is `2`. A station name is a vertex. Each pair is a directed edge from
 
 Both route examples work with the released package. To try local changes, put your Trip folder next to the repository folder named `swift-graphs`. Replace the package dependency with `.package(path: "../swift-graphs")`. Keep the target dependency on `Graphs`.
 
-With Swift 6.2 or newer, traversal and unweighted routes are always available. Default traits add `Pathfinding` and `Connectivity`. To add a grid, set the manifest's tools version to 6.2 and use `.package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])`. Earlier Swift toolchains include all features. See <doc:Architecture> for the full trait list.
+With Swift 6.2 or newer, traversal and unweighted routes are always available. Default traits add `Pathfinding`, `Connectivity`, `Planarity` and `DerivedGraphs`. To add a grid, set the manifest's tools version to 6.2 and use `.package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])`. Earlier Swift toolchains include all features. See <doc:Architecture> for the full trait list.
 
 ## Choose a route
 

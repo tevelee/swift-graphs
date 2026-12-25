@@ -21,6 +21,7 @@ let graphSettings: [SwiftSetting] = [
     .define("GRAPHS_CONNECTIVITY", .when(traits: ["Connectivity"])),
     .define("GRAPHS_OPTIMIZATION", .when(traits: ["Optimization"])),
     .define("GRAPHS_ANALYSIS", .when(traits: ["Analysis"])),
+    .define("GRAPHS_PLANARITY", .when(traits: ["Planarity"])),
     .define("GRAPHS_ADVANCED", .when(traits: ["Advanced"])),
     .define("GRAPHS_GENERATION", .when(traits: ["Generation"])),
     .define("GRAPHS_SERIALIZATION", .when(traits: ["Serialization"])),
@@ -28,6 +29,7 @@ let graphSettings: [SwiftSetting] = [
     .define("GRAPHS_BIPARTITE_GRAPH", .when(traits: ["BipartiteGraph"])),
     .define("GRAPHS_SPECIALIZED_STORAGE", .when(traits: ["SpecializedStorage"])),
     .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
+    .define("GRAPHS_DERIVED_GRAPHS", .when(traits: ["DerivedGraphs"])),
 ]
 
 let package = Package(
@@ -47,12 +49,13 @@ let package = Package(
         )
     ],
     traits: [
-        .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity"]),
+        .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity", "Planarity", "DerivedGraphs"]),
         .trait(name: "Pathfinding"),
         .trait(name: "Routing", enabledTraits: ["Pathfinding"]),
         .trait(name: "Connectivity"),
         .trait(name: "Optimization"),
         .trait(name: "Analysis"),
+        .trait(name: "Planarity"),
         .trait(name: "Advanced"),
         .trait(name: "Generation"),
         .trait(name: "Serialization"),
@@ -60,12 +63,14 @@ let package = Package(
         .trait(name: "BipartiteGraph"),
         .trait(name: "SpecializedStorage"),
         .trait(name: "GraphFamilies"),
+        .trait(name: "DerivedGraphs"),
         .trait(name: "Full", enabledTraits: [
             "Pathfinding",
             "Routing",
             "Connectivity",
             "Optimization",
             "Analysis",
+            "Planarity",
             "Advanced",
             "Generation",
             "Serialization",
@@ -73,6 +78,7 @@ let package = Package(
             "BipartiteGraph",
             "SpecializedStorage",
             "GraphFamilies",
+            "DerivedGraphs",
         ]),
     ],
     dependencies: [

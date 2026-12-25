@@ -212,12 +212,14 @@ extension StorageBackedAdjacencyList: MutableGraph {
     }
 
     #if swift(>=6.2)
+        /// Removes an edge and its properties.
         @inlinable
         public mutating func remove(edge: consuming EdgeDescriptor) {
             edgeStorage.remove(edge: edge)
             edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
         }
 
+        /// Removes a vertex, its incident edges and their properties.
         @inlinable
         public mutating func remove(vertex: consuming VertexDescriptor) {
             edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)
@@ -226,12 +228,14 @@ extension StorageBackedAdjacencyList: MutableGraph {
             vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
         }
     #else
+        /// Removes an edge and its properties.
         @inlinable
         public mutating func remove(edge: EdgeDescriptor) {
             edgeStorage.remove(edge: edge)
             edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
         }
 
+        /// Removes a vertex, its incident edges and their properties.
         @inlinable
         public mutating func remove(vertex: VertexDescriptor) {
             edgeStorage.removeIncidentEdges(of: vertex, properties: &edgePropertyStorage)

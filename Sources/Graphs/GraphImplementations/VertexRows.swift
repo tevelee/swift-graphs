@@ -1,9 +1,10 @@
 /// One source and zero or more outgoing destinations in an inline graph.
 public struct Vertex<Value> {
-    let source: Value
-    let destinations: [Value]
+    @usableFromInline let source: Value
+    @usableFromInline let destinations: [Value]
 
     /// Use `Vertex("A", to: "B", "C")` for two edges or `Vertex("D")` for an isolated vertex.
+    @inlinable
     public init(_ source: Value, to destinations: Value...) {
         self.source = source
         self.destinations = destinations
@@ -11,6 +12,7 @@ public struct Vertex<Value> {
 }
 extension InlineGraph where Edge == SimpleEdge<VertexDescriptor> {
     /// Lists declared vertices first, then destination-only vertices. Repeated rows append edges in order.
+    @inlinable
     public init(@ArrayBuilder<Graphs.Vertex<VertexDescriptor>> _ rows: () -> [Graphs.Vertex<VertexDescriptor>]) {
         self.init()
         let rows = rows()

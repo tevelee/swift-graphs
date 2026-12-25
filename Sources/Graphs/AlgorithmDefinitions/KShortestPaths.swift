@@ -26,6 +26,8 @@ public protocol KShortestPathsAlgorithm<Graph, Weight>: AlgorithmObserving {
 }
 
 extension IncidenceGraph {
+    /// Finds up to `k` paths between two vertices, the cheapest first.
+    @inlinable
     public func kShortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
@@ -53,6 +55,7 @@ extension IncidenceGraph {
     extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         /// Finds the k shortest paths using Yen's algorithm as the default.
         /// This is the most commonly used algorithm for finding k shortest paths.
+        @inlinable
         public func kShortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,

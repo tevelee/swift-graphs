@@ -3,9 +3,15 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
     public typealias Graph = Base.Graph
     public typealias Event = Base.Event
     public typealias Weight = Base.Weight
-    fileprivate let base: Base
+    @usableFromInline let base: Base
+
+    @inlinable
+    init(base: Base) {
+        self.base = base
+    }
 
     /// Retains every distance and predecessor row. An incomplete row or negative cycle invalidates the entire table.
+    @inlinable
     public func shortestPathsForAllPairs(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -17,13 +23,16 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
         let rows = RowSources(graph, using: base, sparse: true) { strategy, source in
             (source, strategy.shortestPaths(from: source, in: graph, observation: observation))
         }
-        return .collecting(rows, fillUnreachable: base is any StreamingRowStrategy, cancellation: GraphCancellation(Graph.self)) { source, row in
+        return .collecting(rows, fillUnreachable: streamsRows(base), cancellation: GraphCancellation(Graph.self)) { source, row in
             guard row.isComplete, !row.hasNegativeCycle else { return nil }
             return (source, (row.distances, row.predecessors))
         }
     }
 }
+
+extension RepeatedSingleSource: Sendable where Base: Sendable {}
 extension SingleSourceShortestPathAlgorithm {
     /// Adapts a strategy for `shortestPathsForAllPairs(using:)`. Storage can grow quadratically.
+    @inlinable
     public func allPairs() -> RepeatedSingleSource<Self> { .init(base: self) }
 }

@@ -76,6 +76,7 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
     extension RandomGraphConstructible where VertexDescriptor: Hashable {
         /// Creates a random graph using Erdos-Renyi model as the default.
         /// This is the most commonly used random graph model with uniform edge probability.
+        @inlinable
         public static func randomGraph(
             vertexCount: Int,
             edgeProbability: Double = 0.5
@@ -86,6 +87,7 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
         /// Creates a random graph using Barabasi-Albert model for scale-free networks.
         /// This generates graphs with power-law degree distribution.
         /// Each new vertex joins `edgesPerVertex` earlier ones, so the average degree is about twice that number.
+        @inlinable
         public static func randomScaleFreeGraph(
             vertexCount: Int,
             edgesPerVertex: Int = 2
@@ -95,6 +97,7 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
 
         /// Creates a random graph using Watts-Strogatz model for small-world networks.
         /// This generates graphs with high clustering and short path lengths.
+        @inlinable
         public static func randomSmallWorldGraph(
             vertexCount: Int,
             averageDegree: Double = 4.0,
@@ -105,7 +108,7 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
     }
 #endif
 
-// A wrapper that fixes a particular RNG to an algorithm.
+/// A strategy with its own random number generator, so that every run creates the same graph.
 public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm, RNG: RandomNumberGenerator>: RandomGraphAlgorithm {
     public typealias Graph = Algorithm.Graph
     public typealias Event = Algorithm.Event
@@ -133,6 +136,8 @@ public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm,
         algorithm.appendRandomGraph(into: &graph, vertexCount: vertexCount, using: &g, observation: observation)
     }
 }
+
+extension RandomGraphAlgorithmWithGenerator: Sendable where Algorithm: Sendable, RNG: Sendable {}
 
 extension RandomGraphAlgorithm {
     /// Appends a random graph without observing algorithm events.

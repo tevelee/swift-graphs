@@ -1,5 +1,6 @@
 /// A strategy for finding the highest-cost path between two endpoints.
 public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving {
+    /// The graph to search.
     associatedtype Graph: IncidenceGraph
 
     /// Returns nil when the strategy cannot establish a longest path.
@@ -25,6 +26,7 @@ extension IncidenceGraph {
 
 extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorithm {
     /// Forwards both observers to the selected strategy.
+    @inlinable
     public func longestPath(
         from source: Base.Graph.VertexDescriptor,
         to destination: Base.Graph.VertexDescriptor,

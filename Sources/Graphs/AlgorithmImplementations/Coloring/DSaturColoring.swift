@@ -27,8 +27,6 @@
             case edgeExamined(Graph.EdgeDescriptor)
             /// A color was assigned to a vertex.
             case colorAssigned(vertex: Graph.VertexDescriptor, color: Color)
-            /// A vertex was skipped for the given reason.
-            case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)
         }
 
         /// Typed selectors for DSatur-coloring events.
@@ -50,19 +48,12 @@
                     return (vertex, color)
                 }
             }
-
-            /// Selects skipped vertices and their reasons.
-            public static var vertexSkipped: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, reason: String)> {
-                .init {
-                    guard case .vertexSkipped(let vertex, let reason) = $0 else { return nil }
-                    return (vertex, reason)
-                }
-            }
         }
 
         @usableFromInline var tieBreak: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
 
         /// Resolves equal saturation and degree with a strict weak ordering. Remaining ties retain vertex order.
+        @inlinable
         public func breakingTies(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             copy.tieBreak = precedes

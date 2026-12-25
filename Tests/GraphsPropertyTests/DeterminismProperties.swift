@@ -2,7 +2,7 @@ import Graphs
 import PropertyBased
 import Testing
 
-#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_CONNECTIVITY && GRAPHS_OPTIMIZATION && GRAPHS_PATHFINDING)
+#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_CONNECTIVITY && GRAPHS_OPTIMIZATION && GRAPHS_PATHFINDING && GRAPHS_PLANARITY)
     /// The same call on the same graph gives the same result, whatever memory the process has allocated in
     /// between. Swift seeds the iteration order of each set and dictionary from its storage, so a result
     /// that follows that order changes from call to call.

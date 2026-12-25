@@ -27,8 +27,11 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An edge and its cost after reweighting.
         public struct EdgeReweighting {
+            /// The edge.
             public let edge: Edge
+            /// The nonnegative cost that the searches use.
             public let weight: Weight
 
             @inlinable
@@ -38,6 +41,7 @@
             }
         }
 
+        /// An event emitted while Johnson’s algorithm runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
@@ -48,36 +52,46 @@
             case edgeExamined(Edge)
             /// A reduced edge cost fits in `Weight`. Wider costs remain available to the search.
             case edgeReweighted(EdgeReweighting)
+            /// The search from one source is about to start.
             case dijkstraStarted(Vertex)
+            /// The distances from one source are final.
             case dijkstraCompleted(Vertex)
+            /// The graph has a cycle with a negative cost, so there are no shortest paths. This is the last event.
             case negativeCycleDetected
         }
 
+        /// Selects one kind of event for `.observing`, such as `EventCases.dijkstraStarted`.
         public enum EventCases {
+            /// Selects vertices as they supply their outgoing edges.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
                 .vertexExamined
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects edges with their nonnegative costs.
             public static var edgeReweighted: AlgorithmEventCase<Event, EdgeReweighting> {
                 .init {
                     guard case .edgeReweighted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects sources as their search starts.
             public static var dijkstraStarted: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .dijkstraStarted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects sources as their search finishes.
             public static var dijkstraCompleted: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .dijkstraCompleted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the discovery of a negative cycle.
             public static var negativeCycleDetected: AlgorithmEventCase<Event, Void> {
                 .init {
                     guard case .negativeCycleDetected = $0 else { return nil }
@@ -275,6 +289,7 @@
     }
 
     extension Johnson: ShortestPathsForAllPairsAlgorithm, ShortestPathAlgorithm {
+        /// Finds the shortest paths between every pair of vertices.
         @inlinable
         public func shortestPathsForAllPairs(in graph: Graph) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             shortestPathsForAllPairs(in: graph, observation: nil)

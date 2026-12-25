@@ -11,7 +11,7 @@
     /// by accumulating dependencies during a single BFS pass from each source vertex.
     ///
     /// - Complexity: O(V × (V + E)) time and O(V + E) auxiliary space.
-    public struct BetweennessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct BetweennessCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Whether to normalize the centrality values.
         ///
         /// When normalized, values are scaled to the range [0, 1]:
@@ -27,6 +27,7 @@
         public let isDirected: Bool
 
         /// Returns raw betweenness scores while preserving the directed pair convention.
+        @inlinable
         public func unnormalized() -> Self { .init(normalized: false, isDirected: isDirected) }
 
         /// Creates a new betweenness centrality algorithm.

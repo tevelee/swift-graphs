@@ -104,9 +104,13 @@
             }
         }
 
+        /// A vertex waiting in the queue, with the cost of the route that put it there.
         public struct PriorityItem {
+            /// The vertices of the searched graph.
             public typealias Vertex = Graph.VertexDescriptor
+            /// The waiting vertex.
             public let vertex: Vertex
+            /// The cost of the route to the vertex.
             public let cost: Cost<Weight>
 
             @inlinable
@@ -123,6 +127,7 @@
         @usableFromInline
         var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
+        /// Creates a search from the source.
         @inlinable
         public init(
             on graph: Graph,
@@ -209,6 +214,7 @@
     }
 
     extension Dijkstra.Result {
+        /// The settled distance of the vertex that is being examined.
         @inlinable
         public func currentDistance() -> Weight {
             switch distance(to: currentVertex) {

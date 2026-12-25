@@ -312,7 +312,7 @@ struct CancellationTests {
 
     private enum Name: VertexProperty { static let defaultValue = "" }
 
-    #if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED)
+    #if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_PLANARITY)
         private static let edges = [(0, 1), (0, 2), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3), (1, 4), (4, 4)]
         private static let acyclicEdges = [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (4, 5), (1, 4)]
         private static let simpleEdges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3)]
@@ -440,7 +440,7 @@ struct CancellationTests {
     #endif
 }
 
-#if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED)
+#if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED && GRAPHS_PLANARITY)
     struct NamedAlgorithm<Graph> {
         var name: String
         var run: (Graph) -> Void
