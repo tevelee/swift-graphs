@@ -38,7 +38,7 @@
             let declaration =
                 #"^<\?xml[ \t\r\n]+version[ \t\r\n]*=[ \t\r\n]*(["'])1\.[0-9]+\1[ \t\r\n]+"#
                 + #"encoding[ \t\r\n]*=[ \t\r\n]*(["'])(?![Uu][Tt][Ff])[A-Za-z][A-Za-z0-9._-]*\2"#
-            let start = String(decoding: data.prefix(256), as: UTF8.self)
+            let start = String(bytes: data.prefix(256), encoding: .isoLatin1) ?? ""
             let isUTF8 = start.range(of: declaration, options: .regularExpression) == nil
             return String(data: data, encoding: isUTF8 ? .utf8 : .isoLatin1)
         }
