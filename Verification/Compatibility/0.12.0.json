@@ -106,6 +106,16 @@
       ]
     },
     {
+    "client": "graphProperties",
+    "traits": ["core", "default", "full"],
+    "reason": "A forest whose total does not fit the weight type is now a valid result, so totalWeight adds up on request instead of being stored.",
+    "migration": "Read totalWeight as before. It stops the program if the total does not fit, so pick a wider weight type for such graphs.",
+    "edits": [
+      ["MinimumSpanningForest", "let totalWeight: Weight", "var totalWeight: Weight { get }"]
+    ],
+    "warnings": []
+  },
+  {
     "client": "savedGraphs",
     "traits": ["core", "default", "full"],
     "reason": "KeyedGraph is Codable when its keys and edge values are, so a graph without vertex values can be saved. Before, the vertex values had to be Codable too.",

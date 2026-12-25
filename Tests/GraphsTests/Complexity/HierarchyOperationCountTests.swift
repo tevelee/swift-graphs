@@ -153,5 +153,43 @@ import Testing
             #expect(hierarchy.shortestDistance(from: 0, to: size - 1)?.value == size - 1)
             #expect(hierarchy.shortestPath(from: 0, to: size - 1)?.vertices == Array(0 ..< size))
         }
+
+        @Test func preparationHashesVerticesOncePerArcAndShortcut() {
+            final class Hashes { var count = 0 }
+            struct Place: Hashable {
+                let id: Int
+                let hashes: Hashes
+
+                static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+                func hash(into hasher: inout Hasher) {
+                    hashes.count += 1
+                    hasher.combine(id)
+                }
+            }
+
+            let side = 8
+            let hashes = Hashes()
+            func place(_ id: Int) -> Place { Place(id: id, hashes: hashes) }
+            let graph = WeightedGraph<Place, UInt> {
+                for id in 0 ..< side * side {
+                    if id % side > 0 {
+                        (place(id), place(id - 1), UInt(id % 5 + 1))
+                        (place(id - 1), place(id), UInt(id % 7 + 1))
+                    }
+                    if id >= side {
+                        (place(id), place(id - side), UInt(id % 3 + 1))
+                        (place(id - side), place(id), UInt(id % 4 + 1))
+                    }
+                }
+            }
+            typealias Hierarchy = ContractionHierarchy<WeightedGraph<Place, UInt>, UInt>
+            let input = Hierarchy.Input(graph: graph, weight: .value)
+            hashes.count = 0
+            let hierarchy = Hierarchy.prepare(input: input, vertexRank: nil)
+            let additions = input.arcs.count + hierarchy.shortcutLookup.count
+            // Growing the result dictionaries rehashes their keys a few times. The
+            // many witness searches do not hash at all.
+            #expect(hashes.count < 20 * additions)
+        }
     }
 #endif
