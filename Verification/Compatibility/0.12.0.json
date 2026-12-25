@@ -144,6 +144,35 @@
       "func EdgeStorage.cacheInOutEdges() has been removed"
       ]
     },
+  {
+    "client": "graphCapabilities",
+    "traits": ["core", "default", "full"],
+    "reason": "Graph protocols now name their vertices and edges in angle brackets, so that signatures can say some VertexListGraph<String, Road>.",
+    "migration": "Nothing changes for existing constraints and conformances. Shorten a where clause that fixes both types if you like.",
+    "edits": [
+      ["Graphs", "protocol AdjacencyGraph : Graph", "protocol AdjacencyGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol BidirectionalGraph : IncidenceGraph", "protocol BidirectionalGraph<VertexDescriptor, EdgeDescriptor> : IncidenceGraph"],
+      ["Graphs", "protocol BinaryIncidenceGraph : IncidenceGraph", "protocol BinaryIncidenceGraph<VertexDescriptor, EdgeDescriptor> : IncidenceGraph"],
+      ["Graphs", "protocol BipartiteGraph : Graph where Self.VertexDescriptor : Hashable", "protocol BipartiteGraph<VertexDescriptor, EdgeDescriptor> : Graph where Self.VertexDescriptor : Hashable"],
+      ["Graphs", "protocol EdgeListGraph : Graph", "protocol EdgeListGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol EdgeLookupGraph : Graph", "protocol EdgeLookupGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol EdgeMutableGraph : Graph", "protocol EdgeMutableGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol EdgePropertyGraph : Graph", "protocol EdgePropertyGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol MutableBinaryIncidenceGraph : BinaryIncidenceGraph, MutableGraph", "protocol MutableBinaryIncidenceGraph<VertexDescriptor, EdgeDescriptor> : BinaryIncidenceGraph, MutableGraph"],
+      ["Graphs", "protocol MutableBipartiteGraph : BipartiteGraph, MutableGraph", "protocol MutableBipartiteGraph<VertexDescriptor, EdgeDescriptor> : BipartiteGraph, MutableGraph"],
+      ["Graphs", "protocol MutableEdgePropertyGraph : EdgeMutableGraph, EdgePropertyGraph", "protocol MutableEdgePropertyGraph<VertexDescriptor, EdgeDescriptor> : EdgeMutableGraph, EdgePropertyGraph"],
+      ["Graphs", "protocol MutableGraph : EdgeMutableGraph, VertexMutableGraph", "protocol MutableGraph<VertexDescriptor, EdgeDescriptor> : EdgeMutableGraph, VertexMutableGraph"],
+      ["Graphs", "protocol MutablePropertyGraph : MutableEdgePropertyGraph, MutableGraph, MutableVertexPropertyGraph, PropertyGraph", "protocol MutablePropertyGraph<VertexDescriptor, EdgeDescriptor> : MutableEdgePropertyGraph, MutableGraph, MutableVertexPropertyGraph, PropertyGraph"],
+      ["Graphs", "protocol MutableVertexPropertyGraph : VertexMutableGraph, VertexPropertyGraph", "protocol MutableVertexPropertyGraph<VertexDescriptor, EdgeDescriptor> : VertexMutableGraph, VertexPropertyGraph"],
+      ["Graphs", "protocol PropertyGraph : EdgePropertyGraph, VertexPropertyGraph", "protocol PropertyGraph<VertexDescriptor, EdgeDescriptor> : EdgePropertyGraph, VertexPropertyGraph"],
+      ["Graphs", "protocol UndirectedIncidenceGraph : IncidenceGraph", "protocol UndirectedIncidenceGraph<VertexDescriptor, EdgeDescriptor> : IncidenceGraph"],
+      ["Graphs", "protocol VertexListGraph : Graph", "protocol VertexListGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol VertexMutableGraph : Graph", "protocol VertexMutableGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol VertexPropertyGraph : Graph", "protocol VertexPropertyGraph<VertexDescriptor, EdgeDescriptor> : Graph"],
+      ["Graphs", "protocol VertexStorage", "protocol VertexStorage<Vertex>"]
+    ],
+    "warnings": []
+  },
     {
     "client": "strategyEvents",
     "traits": ["core", "default", "full"],
@@ -1052,6 +1081,47 @@
       "enum WattsStrogatz.Event is now with @nonexhaustive",
       "enum WeisfeilerLehmanIsomorphism.Event is now with @nonexhaustive",
       "enum WelshPowellColoringAlgorithm.Event is now with @nonexhaustive"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": ["full"],
+    "reason": "Greedy, DSatur and sequential coloring declared vertexSkipped but never sent it, because they color every vertex. An observer of the event compiled and never ran.",
+    "migration": "Observe vertexExamined or colorAssigned instead. Welsh–Powell coloring still sends vertexSkipped for vertices that already have a color.",
+    "edits": [
+      ["DSaturColoringAlgorithm.Event", "case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)", ""],
+      ["DSaturColoringAlgorithm.EventCases", "static var vertexSkipped: AlgorithmEventCase<DSaturColoringAlgorithm<Graph, Color>.Event, (vertex: Graph.VertexDescriptor, reason: String)> { get }", ""],
+      ["GreedyColoringAlgorithm.Event", "case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)", ""],
+      ["GreedyColoringAlgorithm.EventCases", "static var vertexSkipped: AlgorithmEventCase<GreedyColoringAlgorithm<Graph, Color>.Event, (vertex: Graph.VertexDescriptor, reason: String)> { get }", ""],
+      ["SequentialVertexColoringAlgorithm.Event", "case vertexSkipped(vertex: Graph.VertexDescriptor, reason: String)", ""],
+      ["SequentialVertexColoringAlgorithm.EventCases", "static var vertexSkipped: AlgorithmEventCase<SequentialVertexColoringAlgorithm<Graph, Color>.Event, (vertex: Graph.VertexDescriptor, reason: String)> { get }", ""]
+    ],
+    "warnings": [
+      "enumelement DSaturColoringAlgorithm.Event.vertexSkipped has been removed",
+      "enumelement GreedyColoringAlgorithm.Event.vertexSkipped has been removed",
+      "enumelement SequentialVertexColoringAlgorithm.Event.vertexSkipped has been removed",
+      "var DSaturColoringAlgorithm.EventCases.vertexSkipped has been removed",
+      "var GreedyColoringAlgorithm.EventCases.vertexSkipped has been removed",
+      "var SequentialVertexColoringAlgorithm.EventCases.vertexSkipped has been removed"
+    ]
+  },
+  {
+    "client": "openEvents",
+    "traits": ["full"],
+    "reason": "VF2Isomorphism declared edgeExamined but never sent it, because the search compares whole neighborhoods. An observer of the event compiled and never ran.",
+    "migration": "Observe mappingTried for each pair of vertices the search compares. Weisfeiler–Lehman refinement still sends edgeExamined.",
+    "edits": [
+      ["VF2Isomorphism.Event", "extension VF2Isomorphism.Event : EdgeExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["VF2Isomorphism.Event", "case edgeExamined(VF2Isomorphism<Graph>.Edge)", ""],
+      ["VF2Isomorphism.Event", "static func examinedEdge(from event: VF2Isomorphism<Graph>.Event) -> Graph.EdgeDescriptor?", ""],
+      ["VF2Isomorphism.EventCases", "static var edgeExamined: AlgorithmEventCase<VF2Isomorphism<Graph>.Event, VF2Isomorphism<Graph>.Edge> { get }", ""]
+    ],
+    "warnings": [
+      "enumelement VF2Isomorphism.Event.edgeExamined has been removed",
+      "func VF2Isomorphism.Event.examinedEdge(from:) has been removed",
+      "typealias VF2Isomorphism.Event.ExaminedEdge has been removed",
+      "var VF2Isomorphism.EventCases.edgeExamined has been removed",
+      "enum VF2Isomorphism.Event has removed conformance to EdgeExaminedEvent"
     ]
   },
   {

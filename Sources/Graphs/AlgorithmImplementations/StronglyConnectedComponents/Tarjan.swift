@@ -5,50 +5,66 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An event emitted while Tarjan’s algorithm runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// The search reached a vertex for the first time.
             case vertexDiscovered(Vertex)
+            /// An edge is about to be followed or skipped.
             case edgeExamined(Edge)
+            /// An edge led to a vertex on the active path.
             case backEdgeEncountered(Edge)
+            /// An edge led to a finished vertex, in this component or an earlier one.
             case crossEdgeEncountered(Edge)
+            /// Every edge of a vertex has been examined.
             case vertexFinished(Vertex)
+            /// A component is complete, and this is the vertex where the search entered it.
             case componentStarted(Vertex)
+            /// The vertices of a complete component. Sent right after `componentStarted`.
             case componentFinished([Vertex])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexDiscovered)`.
         public enum EventCases {
+            /// Selects vertices as the search discovers them.
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
                 .vertexDiscovered
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects edges to the active path.
             public static var backEdgeEncountered: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .backEdgeEncountered(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects edges to finished vertices.
             public static var crossEdgeEncountered: AlgorithmEventCase<Event, Edge> {
                 .init {
                     guard case .crossEdgeEncountered(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects vertices as the search leaves them.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .vertexFinished(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the first vertex of each component.
             public static var componentStarted: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .componentStarted(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects complete components.
             public static var componentFinished: AlgorithmEventCase<Event, [Vertex]> {
                 .init {
                     guard case .componentFinished(let value) = $0 else { return nil }

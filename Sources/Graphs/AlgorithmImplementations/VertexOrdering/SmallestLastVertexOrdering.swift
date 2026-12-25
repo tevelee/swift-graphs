@@ -14,7 +14,7 @@
     /// - Complexity: O((V + E) log(V + E)) time and O(V + E) space.
     public struct SmallestLastVertexOrderingAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
-    > where Graph.VertexDescriptor: Hashable {
+    >: Sendable where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while smallest-last vertex ordering advances.
         #if hasAttribute(nonexhaustive)

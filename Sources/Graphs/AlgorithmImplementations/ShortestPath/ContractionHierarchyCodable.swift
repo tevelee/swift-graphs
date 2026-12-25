@@ -42,6 +42,10 @@
         public let shortcuts: [EncodedShortcut]
     }
 
+    extension ContractionHierarchySnapshot.VertexLevel: Sendable where Vertex: Sendable {}
+    extension ContractionHierarchySnapshot.EncodedShortcut: Sendable where Vertex: Sendable, W: Sendable {}
+    extension ContractionHierarchySnapshot: Sendable where Vertex: Sendable, W: Sendable {}
+
     // MARK: - ContractionHierarchy ↔ Snapshot
 
     extension ContractionHierarchy where G.VertexDescriptor: Codable, EdgeWeight.Distance: Codable {

@@ -14,7 +14,7 @@
     /// - Complexity: O(V + E log D), where D is the largest number of neighbors of a vertex.
     public struct ReverseCuthillMcKeeOrderingAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
-    > where Graph.VertexDescriptor: Hashable {
+    >: Sendable where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while Reverse Cuthill-McKee ordering advances.
         #if hasAttribute(nonexhaustive)

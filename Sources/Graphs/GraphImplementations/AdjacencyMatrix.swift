@@ -148,9 +148,11 @@ extension AdjacencyMatrix: MutableGraph {
     }
 
     #if swift(>=6.2)
+        /// Removes an edge and its properties.
         @inlinable
         public mutating func remove(edge: consuming Edge) { removeStoredEdge(edge) }
     #else
+        /// Removes an edge and its properties.
         @inlinable
         public mutating func remove(edge: Edge) { removeStoredEdge(edge) }
     #endif
@@ -177,9 +179,11 @@ extension AdjacencyMatrix: MutableGraph {
     }
 
     #if swift(>=6.2)
+        /// Removes a vertex, its incident edges and their properties.
         @inlinable
         public mutating func remove(vertex: consuming Vertex) { removeStoredVertex(vertex) }
     #else
+        /// Removes a vertex, its incident edges and their properties.
         @inlinable
         public mutating func remove(vertex: Vertex) { removeStoredVertex(vertex) }
     #endif

@@ -9,6 +9,7 @@ on:
       - ".github/workflows/**"
       - ".github/actions/**"
   pull_request:
+    types: [opened, reopened, synchronize, closed]
     branches: [main]
     paths:
       - "Sources/**"
@@ -19,13 +20,15 @@ on:
     - cron: '0 0 * * 1'  # weekly on Mondays
   workflow_dispatch:
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
 
 jobs:
   analyze-actions:
     name: Analyze (actions)
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
