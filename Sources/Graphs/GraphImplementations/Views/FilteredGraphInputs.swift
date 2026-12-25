@@ -3,21 +3,23 @@
 @usableFromInline
 final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline var vertices: [Vertex]?
-    var edges: [Edge]?
+    @usableFromInline var edges: [Edge]?
     // Unlike an edge list, a saved traversal can contain both orientations.
     // A saved route creates one cursor per iteration. Ordinary row filters
     // need no storage for its vertex and edge iterators.
     var makeSelection: (() -> Selection)?
-    var selection: Selection? { makeSelection?() }
+    @usableFromInline var selection: Selection? { makeSelection?() }
 
     // Keep an independent cursor per iteration. A prefix of the listing
     // need only touch the rows that supply it.
+    @usableFromInline
     struct Selection: Sequence, IteratorProtocol {
         var vertices: IndexingIterator<[Vertex]>
         let row: (Vertex) -> [Edge]
         let cancellation: GraphCancellation
         var edges: IndexingIterator<[Edge]>?
 
+        @usableFromInline
         mutating func next() -> Edge? {
             while !cancellation.hasRunOut {
                 if let edge = edges?.next() { return edge }
@@ -51,6 +53,7 @@ extension FilteredGraphInputs {
         return listing
     }
 
+    @usableFromInline
     func suppliedEdges<G: EdgeListGraph>(_ graph: G) -> G.Edges {
         if let listing = edgeListing as? G.Edges { return listing }
         let listing = graph.edges()
