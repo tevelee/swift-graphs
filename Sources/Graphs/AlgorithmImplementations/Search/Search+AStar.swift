@@ -119,7 +119,9 @@
         public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
 
         @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
+        /// Estimates the remaining cost from a vertex to the goal.
         public let heuristic: Heuristic<Graph, HScore>
+        /// Combines the cost so far with the estimate into a priority.
         public let calculateTotalCost: (Weight, HScore) -> FScore
 
         /// Creates a strategy with a custom priority calculation.

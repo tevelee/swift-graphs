@@ -65,6 +65,7 @@ extension SettledVisit {
 public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyMap where Search.Element: SettledVisit {
     public typealias Key = Search.Element.Vertex
     public typealias Value = Search.Element.SettledDistance?
+    /// The edges of the searched graph.
     public typealias Edge = Search.Element.Edge
     @usableFromInline let search: Search
     @usableFromInline let checksCancellation: Bool

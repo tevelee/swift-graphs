@@ -19,7 +19,9 @@
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
 
+        /// The vertices of the original graph.
         public typealias Vertex = G.VertexDescriptor
+        /// The edges of the original graph.
         public typealias Edge = G.EdgeDescriptor
 
         // MARK: - Nested Types

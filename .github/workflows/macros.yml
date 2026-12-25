@@ -1,0 +1,45 @@
+name: Macros
+
+# The property macros are a separate package, so no other workflow builds them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Macros/**"
+      - "Package*.swift"
+      - "Sources/Graphs/**/*Propert*.swift"
+      - ".github/workflows/macros.yml"
+  pull_request:
+    paths:
+      - "Macros/**"
+      - "Package*.swift"
+      - "Sources/Graphs/**/*Propert*.swift"
+      - ".github/workflows/macros.yml"
+  schedule:
+    - cron: "23 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macros-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test · Swift ${{ matrix.swift }}
+    runs-on: ubuntu-latest
+    container: swift:${{ matrix.swift }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version the package supports, and the newest one in CI.
+        swift: ["6.0", "6.4"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test the macros with the library in this checkout
+        run: swift test --package-path Macros -Xswiftc -warnings-as-errors

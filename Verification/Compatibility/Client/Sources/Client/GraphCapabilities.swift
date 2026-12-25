@@ -1,0 +1,19 @@
+import Graphs
+
+/// Constrains each capability to integer vertices in a `where` clause, which both releases accept.
+func graphCapabilities() {
+    func places<G: VertexListGraph>(_ graph: G) -> [Int] where G.VertexDescriptor == Int { Array(graph.vertices()) }
+    func roads<G: EdgeListGraph>(_ graph: G) -> Int where G.VertexDescriptor == Int { graph.edgeCount }
+    func arrivals<G: BidirectionalGraph>(_ graph: G) -> Int where G.VertexDescriptor == Int { graph.inDegree(of: 1) }
+    func grow<G: MutableGraph & PropertyGraph>(_ graph: inout G) -> G.EdgeDescriptor? {
+        let start = graph.addVertex()
+        let end = graph.addVertex()
+        return graph.addEdge(from: start, to: end)
+    }
+
+    let network = WeightedGraph<Int, Int> { (0, 1, 5) }
+    precondition(places(network) == [0, 1] && roads(network) == 1 && arrivals(network) == 1)
+    var list = AdjacencyList()
+    precondition(grow(&list) != nil && list.vertexCount == 2)
+    print("Verified \(#function)")
+}

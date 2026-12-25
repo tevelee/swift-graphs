@@ -9,7 +9,9 @@ extension DFS {
         @nonexhaustive
     #endif
     public enum Event {
+        /// The search reached a vertex for the first time.
         case vertexDiscovered(Vertex)
+        /// A vertex is about to supply its outgoing edges. Sent right after its discovery.
         case vertexExamined(Vertex)
         /// An outgoing incidence examined in adjacency order when its vertex is expanded.
         case edgeExamined(Edge)
@@ -21,28 +23,41 @@ extension DFS {
         case forwardEdgeTraversed(Edge)
         /// An edge to a finished vertex outside the current vertex’s descendants.
         case crossEdgeTraversed(Edge)
+        /// Every edge of a vertex and of its descendants has been examined.
         case vertexFinished(Vertex)
     }
 
     /// Named selectors for depth-first-search events.
     public enum EventCases {
+        /// Selects ``DFS/Event/vertexDiscovered(_:)`` and its vertex.
         public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexDiscovered(let value) = $0 { value } else { nil } } }
+        /// Selects ``DFS/Event/vertexExamined(_:)`` and its vertex.
         public static var vertexExamined: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexExamined(let value) = $0 { value } else { nil } } }
+        /// Selects ``DFS/Event/edgeExamined(_:)`` and its edge.
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> { .init { if case .edgeExamined(let value) = $0 { value } else { nil } } }
+        /// Selects ``DFS/Event/treeEdgeTraversed(_:)`` and its edge.
         public static var treeEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .treeEdgeTraversed(let value) = $0 { value } else { nil } } }
+        /// Selects ``DFS/Event/backEdgeTraversed(_:)`` and its edge.
         public static var backEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .backEdgeTraversed(let value) = $0 { value } else { nil } } }
+        /// Selects ``DFS/Event/forwardEdgeTraversed(_:)`` and its edge.
         public static var forwardEdgeTraversed: AlgorithmEventCase<Event, Edge> {
             .init { if case .forwardEdgeTraversed(let value) = $0 { value } else { nil } }
         }
+        /// Selects ``DFS/Event/crossEdgeTraversed(_:)`` and its edge.
         public static var crossEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .crossEdgeTraversed(let value) = $0 { value } else { nil } } }
+        /// Selects ``DFS/Event/vertexFinished(_:)`` and its vertex.
         public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexFinished(let value) = $0 { value } else { nil } } }
     }
 
     /// A candidate tree edge presented to a traversal policy.
     public struct TraversalCandidate {
+        /// The vertex being expanded.
         public let from: Vertex
+        /// The new vertex that the edge leads to.
         public let to: Vertex
+        /// The edge under consideration.
         public let via: Edge
+        /// The state of the search at the vertex being expanded.
         public let context: DFSVisits<Graph>.Visit
 
         @inlinable

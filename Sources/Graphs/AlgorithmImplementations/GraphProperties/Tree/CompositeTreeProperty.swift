@@ -2,7 +2,9 @@
 public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
     /// The number of edges that a tree with these vertices has, and the number that the graph has.
     public struct EdgeCount {
+        /// One edge less than there are vertices.
         public let expected: Int
+        /// The number of edges in the graph.
         public let actual: Int
 
         @usableFromInline init(expected: Int, actual: Int) {
@@ -11,49 +13,63 @@ public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph & Ed
         }
     }
 
+    /// An event emitted while the separate checks for a tree run.
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
     public enum Event {
+        /// The number of edges was compared with the number that a tree needs.
         case edgeCountChecked(EdgeCount)
+        /// The number of edges rules out a tree. This is the last event.
         case edgeCountMismatchDetected(EdgeCount)
+        /// The check for connected vertices started.
         case connectivityCheckStarted
+        /// The check for connected vertices finished. False means that the graph is not a tree.
         case connectivityDetermined(Bool)
+        /// The check for cycles started.
         case acyclicityCheckStarted
+        /// The check for cycles finished. True means that the graph has none.
         case acyclicityDetermined(Bool)
     }
 
+    /// Selects one kind of event for `.observing`, such as `EventCases.edgeCountChecked`.
     public enum EventCases {
+        /// Selects the comparison of edge counts.
         public static var edgeCountChecked: AlgorithmEventCase<Event, EdgeCount> {
             .init {
                 guard case .edgeCountChecked(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects an edge count that rules out a tree.
         public static var edgeCountMismatchDetected: AlgorithmEventCase<Event, EdgeCount> {
             .init {
                 guard case .edgeCountMismatchDetected(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects the start of the connectivity check.
         public static var connectivityCheckStarted: AlgorithmEventCase<Event, Void> {
             .init {
                 guard case .connectivityCheckStarted = $0 else { return nil }
                 return ()
             }
         }
+        /// Selects the result of the connectivity check.
         public static var connectivityDetermined: AlgorithmEventCase<Event, Bool> {
             .init {
                 guard case .connectivityDetermined(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects the start of the cycle check.
         public static var acyclicityCheckStarted: AlgorithmEventCase<Event, Void> {
             .init {
                 guard case .acyclicityCheckStarted = $0 else { return nil }
                 return ()
             }
         }
+        /// Selects the result of the cycle check.
         public static var acyclicityDetermined: AlgorithmEventCase<Event, Bool> {
             .init {
                 guard case .acyclicityDetermined(let value) = $0 else { return nil }

@@ -3,6 +3,7 @@
 
     /// A personalization map contained a negative or nonfinite weight, or gave every vertex zero weight.
     public enum PageRankError: Error, Equatable {
+        /// A weight is negative or not finite, or no weight is positive.
         case invalidPersonalization
     }
 
@@ -33,6 +34,7 @@
             .init(algorithm: algorithm.converging(to: tolerance), weights: weights)
         }
 
+        /// Writes a score for each vertex and reports how the iteration ended.
         @inlinable
         public func centrality(
             in graph: Graph,

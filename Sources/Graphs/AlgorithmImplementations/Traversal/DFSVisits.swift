@@ -69,10 +69,13 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
 
     /// The result of a depth-first search iteration.
     public struct Visit {
+        /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
         /// Starting vertex of this route.
         public let source: Vertex
+        /// The vertex that the search reached in this step.
         public let currentVertex: Vertex
         /// Property key for the discovery time.
         public let discoveryTimeProperty: any VertexProperty<Time>.Type

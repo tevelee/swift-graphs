@@ -11,11 +11,13 @@
     }
 
     extension VF2: IsomorphismAlgorithm {
+        /// Whether the graphs have an exact mapping between them.
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph) -> Bool {
             areIsomorphic(graph1, graph2, observation: nil)
         }
 
+        /// Finds an exact mapping from the vertices of `graph1` to those of `graph2`, or `nil` when there is none.
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph) -> [Graph.VertexDescriptor: Graph.VertexDescriptor]? {
             findIsomorphism(graph1, graph2, observation: nil)

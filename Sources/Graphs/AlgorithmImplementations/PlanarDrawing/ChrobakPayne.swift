@@ -6,6 +6,7 @@
 /// size at most `(2n - 4) x (n - 2)`. Returns `nil` for non-planar graphs.
 public struct ChrobakPayne<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: PlanarDrawingAlgorithm
 where Graph.VertexDescriptor: Hashable {
+    /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
 
     /// An event emitted while computing a planar drawing.

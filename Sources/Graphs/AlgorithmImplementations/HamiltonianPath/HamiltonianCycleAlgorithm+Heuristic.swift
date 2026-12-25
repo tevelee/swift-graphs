@@ -12,6 +12,7 @@
     }
 
     extension HeuristicHamiltonianPath: HamiltonianCycleAlgorithm {
+        /// Searches for a cycle through every vertex. The heuristic can miss one that exists.
         @inlinable
         public func hamiltonianCycle(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             hamiltonianCycle(in: graph, observation: nil)

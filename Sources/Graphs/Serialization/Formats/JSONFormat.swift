@@ -31,6 +31,7 @@
         private let includeMetadata: Bool
         private let directed: Bool?
 
+        /// Creates a JSON format.
         public init(
             prettyPrint: Bool = true,
             includeMetadata: Bool = true,

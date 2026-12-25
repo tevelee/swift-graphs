@@ -13,8 +13,11 @@
     {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
+        /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
+        /// The best known distance to a vertex, infinite until the search reaches it.
         public typealias GScore = Cost<Weight>
         /// Details about a successful edge relaxation.
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
@@ -24,14 +27,20 @@
         /// An examined vertex with its cost from the source and the route that reached it.
         public struct Visit {
             public typealias Vertex = Graph.VertexDescriptor
+            /// The edge type of the graph.
             public typealias Edge = Graph.EdgeDescriptor
             /// The type in which weights add up to the distance of a route.
             public typealias Weight = EdgeWeight.Distance
+            /// The best known distance to a vertex, infinite until the search reaches it.
             public typealias GScore = AStarVisits.GScore
 
+            /// The vertex where the search started.
             public let source: Vertex
+            /// The vertex that the search settled in this step.
             public let currentVertex: Vertex
+            /// The property that holds each vertex’s distance.
             public let gScoreProperty: any VertexProperty<GScore>.Type
+            /// The property that holds the last edge of the route to each vertex.
             public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
             @usableFromInline
             let snapshot: WeightedSearchSnapshot<Vertex, Edge, Weight>
@@ -67,8 +76,11 @@
         ///
         /// Contains a vertex and its total cost (g + h) for priority queue ordering.
         public struct PriorityItem {
+            /// The vertex type of the graph.
             public typealias Vertex = Graph.VertexDescriptor
+            /// The queued vertex.
             public let vertex: Vertex
+            /// The distance to the vertex plus the estimate from there to the goal.
             public let totalCost: FScore
 
             @inlinable
@@ -89,6 +101,9 @@
         @usableFromInline
         let calculateTotalCost: (GScore, HScore) -> FScore
 
+        /// Creates a search from the source.
+        ///
+        /// Vertices are examined in the order of the values that `calculateTotalCost` returns.
         @inlinable
         public init(
             on graph: Graph,
@@ -300,6 +315,7 @@
     }
 
     extension AStarVisits.Visit {
+        /// The distance to the current vertex.
         @inlinable
         public func currentDistance() -> Weight {
             switch gScore(of: currentVertex) {
@@ -311,11 +327,13 @@
             }
         }
 
+        /// The best known distance to a vertex, infinite when the search has not reached it.
         @inlinable
         public func gScore(of vertex: Vertex) -> GScore {
             snapshot.distance(to: vertex, property: gScoreProperty)
         }
 
+        /// The last edge of the best known route to a vertex, or `nil` for the source and for vertices not reached yet.
         @inlinable
         public func predecessorEdge(of vertex: Vertex) -> Edge? {
             snapshot.predecessor(of: vertex, property: predecessorEdgeProperty)
@@ -336,8 +354,10 @@
     /// Heuristics provide estimates of the cost from a given vertex to the goal,
     /// helping A* find optimal paths more efficiently than uninformed search algorithms.
     public struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {
+        /// Estimates the remaining cost from a vertex to the goal.
         public let estimatedCost: (Graph.VertexDescriptor, Graph) -> EstimatedCost
 
+        /// Creates a heuristic from an estimate of the remaining cost from a vertex to the goal.
         @inlinable
         public init(estimatedCost: @escaping (Graph.VertexDescriptor, Graph) -> EstimatedCost) {
             self.estimatedCost = estimatedCost

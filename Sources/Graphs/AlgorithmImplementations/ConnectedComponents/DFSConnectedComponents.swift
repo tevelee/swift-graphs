@@ -5,22 +5,30 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An event emitted while the depth-first search for connected components runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// A vertex joined the current component.
             case vertexDiscovered(Vertex)
+            /// An edge was read from one of its endpoints. Both endpoints read it, whatever its direction.
             case edgeExamined(Edge)
+            /// Every vertex of a component has been found.
             case componentFinished([Vertex])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexDiscovered)`.
         public enum EventCases {
+            /// Selects vertices as they join a component.
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
                 .vertexDiscovered
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects complete components.
             public static var componentFinished: AlgorithmEventCase<Event, [Vertex]> {
                 .init {
                     guard case .componentFinished(let value) = $0 else { return nil }

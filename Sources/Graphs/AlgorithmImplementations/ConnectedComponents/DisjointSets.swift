@@ -6,6 +6,7 @@
         @usableFromInline var indices: [Vertex: Int] = [:]
         @usableFromInline var forest = DisjointSetForest()
 
+        /// Creates an empty partition.
         @inlinable public init() {}
 
         /// Inserts each distinct vertex as an isolated component.
@@ -34,6 +35,7 @@
             forest = DisjointSetForest(count: self.vertices.count)
         }
 
+        /// The number of current components.
         @inlinable public var componentCount: Int { forest.numberOfComponents }
 
         /// Sizes of the current components, in unspecified order.
