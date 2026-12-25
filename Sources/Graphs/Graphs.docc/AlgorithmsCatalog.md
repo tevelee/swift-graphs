@@ -1875,6 +1875,7 @@ let isomorphic = graph1.isIsomorphic(to: graph2, using: .vf2())
 - **Time Complexity:** O(V! × V²) worst case, much better in practice
 - **Space Complexity:** O(V)
 - **Strategy:** State space search with pruning
+- **Difficult graphs:** When many candidates fail, the search divides the vertices into classes by their neighbors. An observed search skips this step and can take much longer.
 - **Most efficient:** For practical graphs
 
 **Use when:**
