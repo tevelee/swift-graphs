@@ -5,7 +5,7 @@ struct DistanceCompletionTests {
     @Test func distanceMapsReturnCompletionAndKeepSettledLabels() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         var seen: [Int] = []
-        let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(2)
+        let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(2)
         var row = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
         let complete = graph.shortestDistances(from: 0, storingIn: &row, using: bfs.observing(.vertexExamined) { seen.append($0) })
         #expect(!complete)
@@ -70,7 +70,7 @@ struct DistanceCompletionTests {
 
         @Test func interruptedRowsInvalidateGlobalMetricsIncludingEarlierScores() {
             let graph = InlineGraph(edges: [(0, 0), (1, 2), (2, 3)])
-            let bfs = BFS<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
+            let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
             #expect(graph.eccentricity(of: 0, using: bfs) == .infinite)
             #expect(graph.eccentricity(of: 1, using: bfs) == nil)
             #expect(graph.eccentricities(using: bfs).values.isEmpty)

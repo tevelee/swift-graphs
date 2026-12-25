@@ -1,4 +1,4 @@
-extension BFS {
+extension BreadthFirstSearch {
     /// Visits every permitted edge between consecutive levels, stopping before
     /// expanding the first matching layer. An interrupted layer cannot certify ties.
     @inlinable
@@ -7,7 +7,7 @@ extension BFS {
         in graph: Graph,
         matching condition: ((Graph.VertexDescriptor) -> Bool)?,
         observation: AlgorithmObservation<Event>?,
-        onVisit: (BFSVisits<Graph>.Visit) -> Void = { _ in },
+        onVisit: (BreadthFirstSearchVisits<Graph>.Visit) -> Void = { _ in },
         onNextLevelEdge: (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
     ) -> [Graph.VertexDescriptor]? {
         guard discoveryLimit != 0, expansions.remaining != 0 else { return nil }
@@ -40,7 +40,7 @@ extension BFS {
     }
 }
 
-extension BFS: ShortestPathCountAlgorithm {
+extension BreadthFirstSearch: ShortestPathCountAlgorithm {
     /// Accumulates counts from the previous level, including parallel edges.
     /// Returns nil for an incomplete search or a result outside the requested integer range.
     @inlinable
@@ -67,12 +67,22 @@ extension ShortestPathCountAlgorithm where Self: SearchAlgorithm & TraversalAlgo
     /// Counts routes with the fewest permitted steps.
     @inlinable
     public static func bfs<G: IncidenceGraph>() -> Self
-    where Self == BFS<G>, G.VertexDescriptor: Hashable { .init() }
+    where Self == BreadthFirstSearch<G>, G.VertexDescriptor: Hashable { .init() }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @inlinable
+    public static func breadthFirst<G: IncidenceGraph>() -> Self
+    where Self == BreadthFirstSearch<G>, G.VertexDescriptor: Hashable { .init() }
 }
 
 extension AllShortestPathsAlgorithm {
     /// Configures BFS before selecting `recordingAllPredecessors()`.
     @inlinable
-    public static func bfs<G: IncidenceGraph>() -> BFS<G>
-    where Self == AllPredecessors<G, BFS<G>.Event>, G.VertexDescriptor: Hashable { .init() }
+    public static func bfs<G: IncidenceGraph>() -> BreadthFirstSearch<G>
+    where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @inlinable
+    public static func breadthFirst<G: IncidenceGraph>() -> BreadthFirstSearch<G>
+    where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
 }

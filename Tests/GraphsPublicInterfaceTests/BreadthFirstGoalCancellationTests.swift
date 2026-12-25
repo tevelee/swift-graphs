@@ -166,7 +166,7 @@ extension BreadthFirstGoalCancellationTests {
             typealias Input = InlineGraph<Int, SimpleEdge<Int>>
             let graph = Input(edges: [(0, 1), (1, 2)])
             let view = try graph.withTaskCancellation { $0 }
-            let observed = BFS<CancellableGraphView<Input>>().observing { event in
+            let observed = BreadthFirstSearch<CancellableGraphView<Input>>().observing { event in
                 switch (interruption, event) {
                     case (.examination, .vertexExamined(1)), (.discovery, .vertexDiscovered(2)), (.finish, .vertexFinished(1)):
                         withUnsafeCurrentTask { $0?.cancel() }
@@ -192,7 +192,7 @@ extension BreadthFirstGoalCancellationTests {
             let input = Input(edges: [(first, second)])
             let view = try input.withTaskCancellation { $0 }
             var examined: [Vertex] = []
-            let strategy = BFS<CancellableGraphView<Input>>()
+            let strategy = BreadthFirstSearch<CancellableGraphView<Input>>()
             let observe: (Vertex) -> Void = { examined.append($0) }
             let roots = [first, second]
             func check<S: Sequence>(_ visits: S) {

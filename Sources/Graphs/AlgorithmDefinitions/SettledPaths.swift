@@ -21,7 +21,7 @@ public protocol SettledVisit {
     var originPredecessors: ((Vertex) -> Edge?)? { get }
 }
 
-extension BFSVisits.Visit: SettledVisit {
+extension BreadthFirstSearchVisits.Visit: SettledVisit {
     /// Root of this breadth-first search.
     @inlinable
     public var origin: Vertex { source }
@@ -190,7 +190,7 @@ extension SettledSearch {
     @inlinable static var usesCancellableGraph: Bool { GraphCancellation(SearchedGraph.self).enabled }
 }
 
-extension BFSVisits: SettledSearch {
+extension BreadthFirstSearchVisits: SettledSearch {
     /// The graph used for this breadth-first search.
     @inlinable
     public var searchedGraph: Graph { graph }

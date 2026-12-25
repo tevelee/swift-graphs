@@ -67,7 +67,7 @@
         @Test func observersSeeTheLegsAndTheChosenOrder() throws {
             var legs: [StopLeg<String, Int>] = []
             var orders: [[String]] = []
-            typealias Strategy = HeldKarp<BFS<InlineGraph<String, SimpleEdge<String>>>>
+            typealias Strategy = HeldKarp<BreadthFirstSearch<InlineGraph<String, SimpleEdge<String>>>>
             let strategy = Strategy(using: .init())
                 .observing(Strategy.EventCases.legMeasured) { legs.append($0) }
                 .observing(Strategy.EventCases.orderSelected) { orders.append($0) }
@@ -82,7 +82,7 @@
         @Test func twoOptReportsEveryImprovement() throws {
             var starts = 0
             var last: [String: Int] = [:]
-            let strategy = TwoOpt(using: BFS<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
+            let strategy = TwoOpt(using: BreadthFirstSearch<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
                 switch event {
                     case .orderStarted: starts += 1
                     case .sectionReversed(let order), .stopsRelocated(let order), .orderSelected(let order):

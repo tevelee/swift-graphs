@@ -19,7 +19,7 @@ struct AlgorithmObservationInterfaceTests {
         let destination = graph.addVertex()
         graph.addEdge(from: source, to: destination)
 
-        let algorithm = BFS<AdjacencyList>()
+        let algorithm = BreadthFirstSearch<AdjacencyList>()
         let unobserved = algorithm.traverse(from: source, in: graph)
 
         var examined: [AdjacencyList.VertexDescriptor] = []
@@ -42,7 +42,7 @@ struct AlgorithmObservationInterfaceTests {
         var examined: [AdjacencyList.VertexDescriptor] = []
         let result = graph.traverse(
             from: source,
-            using: BFS<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .observing(.vertexExamined) {
                     examined.append($0)
                 }

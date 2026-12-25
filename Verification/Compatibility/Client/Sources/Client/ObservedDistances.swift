@@ -27,9 +27,9 @@ func observedDistances() {
     }
 
     var events = 0
-    let bfs = BFS<Network>()
+    let bfs = BreadthFirstSearch<Network>()
     let query = PointQuery(base: bfs).observing { _ in events += 1 }
-    let hops: BFS<Network>.Distance? = graph.shortestDistance(from: 0, to: 2, using: query)
+    let hops: BreadthFirstSearch<Network>.Distance? = graph.shortestDistance(from: 0, to: 2, using: query)
     precondition(hops == 1 && events > 0)
 
     func costs<A: ShortestDistancesAlgorithm>(using strategy: ObservedAlgorithm<A>) -> [Int: A.Distance]
@@ -54,7 +54,7 @@ func observedDistances() {
     }
 
     #if CORE
-        let row: [Int: BFS<Network>.Distance] = costs(using: bfs.observing { _ in })
+        let row: [Int: BreadthFirstSearch<Network>.Distance] = costs(using: bfs.observing { _ in })
         precondition(row == [0: 0, 1: 1, 2: 1])
         checkRows(using: bfs.observing { _ in }, expected: row)
     #else
@@ -73,7 +73,7 @@ func observedDistances() {
             precondition(best(using: search.observing { _ in }) == row[2])
         #else
             // Default clients can also name the concrete wrapper's distance directly.
-            typealias Hops = ObservedAlgorithm<BFS<Network>>
+            typealias Hops = ObservedAlgorithm<BreadthFirstSearch<Network>>
             typealias Weighted = ObservedAlgorithm<Dijkstra<Network, UInt>>
             let direct: Hops.Distance? =
                 graph.shortestDistance(from: 0, to: 2, using: bfs.observing { _ in })

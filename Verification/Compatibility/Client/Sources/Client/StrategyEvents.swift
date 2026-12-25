@@ -19,7 +19,7 @@ func strategyEvents() {
 
     #if !CORE
         check { matched in
-            _ = roads.connectedComponents(using: .dfs().observing(DFSConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.connectedComponents(using: .dfs().observing(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }
         check { matched in
             let selector = UnionFindConnectedComponents<Roads>.EventCases.componentFinished

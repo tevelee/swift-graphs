@@ -1,4 +1,4 @@
-extension BFS {
+extension BreadthFirstSearch {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edge type of the graph.
@@ -62,10 +62,10 @@ extension BFS {
         /// The edge under consideration.
         public let via: Edge
         /// The state of the search at the vertex being expanded.
-        public let context: BFSVisits<Graph>.Visit
+        public let context: BreadthFirstSearchVisits<Graph>.Visit
 
         @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: BFSVisits<Graph>.Visit) {
+        public init(from: Vertex, to: Vertex, via: Edge, context: BreadthFirstSearchVisits<Graph>.Visit) {
             self.from = from
             self.to = to
             self.via = via
@@ -74,9 +74,9 @@ extension BFS {
     }
 }
 
-extension BFS.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+extension BreadthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
-extension BFS.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
+extension BreadthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
     /// Returns a discovered vertex carried by the event.
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {

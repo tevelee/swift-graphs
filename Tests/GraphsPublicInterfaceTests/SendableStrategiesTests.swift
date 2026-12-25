@@ -24,7 +24,7 @@ struct SendableStrategiesTests {
     private func requireSendable(_: some Sendable) {}
 
     @Test func coreStrategiesCrossTasks() {
-        requireSendable(DFSCyclicProperty<Roads>())
+        requireSendable(DepthFirstCyclicProperty<Roads>())
         requireSendable(FirstVisitOrbit<Int>())
     }
 

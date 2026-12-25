@@ -3,13 +3,13 @@
 #if RELEASED
     import Graphs
 
-    typealias BFS<Graph: IncidenceGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias BFSVisits<Graph: IncidenceGraph> = BreadthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias DFS<Graph: IncidenceGraph> = DFSSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias DFSVisits<Graph: IncidenceGraph> = DepthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias OrderedDFS<Graph: IncidenceGraph> = DFSOrderedSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias IterativelyDeepeningDFS<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias IterativelyDeepeningDFSVisits<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearchIterator<Graph> where Graph.VertexDescriptor: Hashable
+    typealias BreadthFirstSearch<Graph: IncidenceGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias BreadthFirstSearchVisits<Graph: IncidenceGraph> = Graphs.BreadthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias DepthFirstSearch<Graph: IncidenceGraph> = DFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias DepthFirstSearchVisits<Graph: IncidenceGraph> = Graphs.DepthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias OrderedDepthFirstSearch<Graph: IncidenceGraph> = DFSOrderedSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+    typealias IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearchIterator<Graph> where Graph.VertexDescriptor: Hashable
 
     #if !CORE
         typealias Dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = DijkstraSearch<Graph, EdgeWeight>
@@ -25,7 +25,9 @@
             Graphs.AStar<Graph, EdgeWeight, HScore, FScore> where Graph.VertexDescriptor: Hashable
         typealias Dial<Graph: IncidenceGraph> = DialShortestDistances<Graph>
         typealias DialVisits<Graph: IncidenceGraph> = DialSearch<Graph> where Graph.VertexDescriptor: Hashable
-        typealias DFSAllPaths<Graph: IncidenceGraph> = DFSAllPathsAlgorithm<Graph> where Graph.VertexDescriptor: Hashable
+        typealias DepthFirstAllPaths<Graph: IncidenceGraph> = DFSAllPathsAlgorithm<Graph> where Graph.VertexDescriptor: Hashable
+        typealias DepthFirstConnectedComponents<Graph: IncidenceGraph & VertexListGraph> = DFSConnectedComponents<Graph>
+        where Graph.VertexDescriptor: Hashable
         typealias SimplePaths<Graph: IncidenceGraph> = Graphs.DFSAllPaths<Graph> where Graph.VertexDescriptor: Hashable
         typealias TarjanStronglyConnectedComponents<Graph: IncidenceGraph & VertexListGraph> = Tarjan<Graph> where Graph.VertexDescriptor: Hashable
     #endif

@@ -1,16 +1,16 @@
 import DequeModule
 import HashTreeCollections
 
-/// The visits of a ``BFS``, one for each vertex, nearest first. The search advances as you read them.
+/// The visits of a ``BreadthFirstSearch``, one for each vertex, nearest first. The search advances as you read them.
 ///
 /// - Complexity: O(V + E) for all visits, where V is the number of vertices and E is the number of edges
-public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
+public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edge type of the graph.
     public typealias Edge = Graph.EdgeDescriptor
     /// The events reported while the search advances.
-    public typealias Event = BFS<Graph>.Event
+    public typealias Event = BreadthFirstSearch<Graph>.Event
 
     /// The distance from the source vertex.
     public enum Distance: Sendable {
@@ -159,7 +159,7 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
     @usableFromInline
-    let shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)?
+    let shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline var discoveryLimit: Int?
@@ -186,7 +186,7 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
         on graph: Graph,
         from source: Vertex,
         observation: AlgorithmObservation<Event>? = nil,
-        shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)? = nil
+        shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)? = nil
     ) {
         self.graph = graph
         self.source = source
@@ -200,7 +200,7 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     /// the first rejection.
     @inlinable
     public func allowingTraversal(
-        _ predicate: @escaping (BFS<Graph>.TraversalCandidate) -> Bool
+        _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
         let earlier = shouldTraverse
         var copy = Self(
@@ -242,7 +242,7 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
         @usableFromInline
         let observation: AlgorithmObservation<Event>?
         @usableFromInline
-        let shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)?
+        let shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
         @usableFromInline
         var queue: Deque<Vertex> = .init()
 
@@ -265,7 +265,7 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,
-            shouldTraverse: ((BFS<Graph>.TraversalCandidate) -> Bool)? = nil
+            shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)? = nil
         ) {
             self.graph = graph
             self.source = source
@@ -503,16 +503,16 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     }
 }
 
-extension BFSVisits.Iterator: IteratorProtocol {}
+extension BreadthFirstSearchVisits.Iterator: IteratorProtocol {}
 
-extension BFSVisits: Sequence {
+extension BreadthFirstSearchVisits: Sequence {
     @inlinable
     public func makeIterator() -> Iterator {
         makeIterator(observation: nil)
     }
 }
 
-extension BFSVisits.Visit {
+extension BreadthFirstSearchVisits.Visit {
     /// Gets the current depth.
     ///
     /// - Returns: The current depth.
@@ -532,7 +532,7 @@ extension BFSVisits.Visit {
     /// - Parameter vertex: The vertex.
     /// - Returns: The depth of the vertex.
     @inlinable
-    public func depth(of vertex: Vertex) -> BFSVisits.Distance {
+    public func depth(of vertex: Vertex) -> BreadthFirstSearchVisits.Distance {
         switch storage {
             case .discoveries(let discoveries): discoveries.tree(for: vertex)[vertex].map { .reachable(depth: $0.depth) } ?? .unreachable
             case .properties(let properties): properties[vertex][distanceProperty]
@@ -629,7 +629,7 @@ extension BFSVisits.Visit {
     }
 }
 
-extension BFSVisits.Distance: Equatable {
+extension BreadthFirstSearchVisits.Distance: Equatable {
     @inlinable
     public static func == (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
@@ -643,7 +643,7 @@ extension BFSVisits.Distance: Equatable {
     }
 }
 
-extension BFSVisits.Distance: Comparable {
+extension BreadthFirstSearchVisits.Distance: Comparable {
     @inlinable
     public static func < (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
@@ -654,7 +654,7 @@ extension BFSVisits.Distance: Comparable {
     }
 }
 
-extension BFSVisits.Distance {
+extension BreadthFirstSearchVisits.Distance {
     /// Adds an amount to a distance.
     ///
     /// - Parameters:
@@ -670,18 +670,18 @@ extension BFSVisits.Distance {
     }
 }
 
-extension BFSVisits.Distance: ExpressibleByIntegerLiteral {
+extension BreadthFirstSearchVisits.Distance: ExpressibleByIntegerLiteral {
     @inlinable
     public init(integerLiteral value: UInt) {
         self = .reachable(depth: value)
     }
 }
 
-extension BFSVisits.Distance: ExpressibleByNilLiteral {
+extension BreadthFirstSearchVisits.Distance: ExpressibleByNilLiteral {
     @inlinable
     public init(nilLiteral: ()) {
         self = .unreachable
     }
 }
 
-extension BFSVisits: AlgorithmObservationSequence {}
+extension BreadthFirstSearchVisits: AlgorithmObservationSequence {}

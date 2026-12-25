@@ -123,7 +123,7 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph & E
         var hasCycle = false
         var verticesVisited = 0
 
-        let treeObservation = AlgorithmObservation<DFS<Input>.Event> { event in
+        let treeObservation = AlgorithmObservation<DepthFirstSearch<Input>.Event> { event in
             switch event {
                 case .vertexDiscovered(let vertex):
                     verticesVisited += 1
@@ -141,7 +141,7 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph & E
         }
         guard !graph.hasRunOut else { return false }
 
-        var iterator = DFSVisits(on: graph, from: root)
+        var iterator = DepthFirstSearchVisits(on: graph, from: root)
             .makeIterator(observation: tracking)
         while iterator.next() != nil {}
 

@@ -19,7 +19,7 @@ struct SearchBudget {
     }
 }
 
-extension BFS: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension BreadthFirstSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Stops discovering vertices at the limit and drains the queue without reading more outgoing edges.
     @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
@@ -38,7 +38,7 @@ extension BFS: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     }
 }
 
-extension DFS: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension DepthFirstSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Finishes the active DFS stack once the discovery budget is spent.
     @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
@@ -54,7 +54,7 @@ extension DFS: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     }
 }
 
-extension OrderedDFS: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension OrderedDepthFirstSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Finishes the active DFS stack once the discovery budget is spent.
     @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {

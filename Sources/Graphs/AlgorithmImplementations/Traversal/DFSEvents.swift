@@ -1,4 +1,4 @@
-extension DFS {
+extension DepthFirstSearch {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edge type of the graph.
@@ -29,23 +29,23 @@ extension DFS {
 
     /// Named selectors for depth-first-search events.
     public enum EventCases {
-        /// Selects ``DFS/Event/vertexDiscovered(_:)`` and its vertex.
+        /// Selects ``DepthFirstSearch/Event/vertexDiscovered(_:)`` and its vertex.
         public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexDiscovered(let value) = $0 { value } else { nil } } }
-        /// Selects ``DFS/Event/vertexExamined(_:)`` and its vertex.
+        /// Selects ``DepthFirstSearch/Event/vertexExamined(_:)`` and its vertex.
         public static var vertexExamined: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexExamined(let value) = $0 { value } else { nil } } }
-        /// Selects ``DFS/Event/edgeExamined(_:)`` and its edge.
+        /// Selects ``DepthFirstSearch/Event/edgeExamined(_:)`` and its edge.
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> { .init { if case .edgeExamined(let value) = $0 { value } else { nil } } }
-        /// Selects ``DFS/Event/treeEdgeTraversed(_:)`` and its edge.
+        /// Selects ``DepthFirstSearch/Event/treeEdgeTraversed(_:)`` and its edge.
         public static var treeEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .treeEdgeTraversed(let value) = $0 { value } else { nil } } }
-        /// Selects ``DFS/Event/backEdgeTraversed(_:)`` and its edge.
+        /// Selects ``DepthFirstSearch/Event/backEdgeTraversed(_:)`` and its edge.
         public static var backEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .backEdgeTraversed(let value) = $0 { value } else { nil } } }
-        /// Selects ``DFS/Event/forwardEdgeTraversed(_:)`` and its edge.
+        /// Selects ``DepthFirstSearch/Event/forwardEdgeTraversed(_:)`` and its edge.
         public static var forwardEdgeTraversed: AlgorithmEventCase<Event, Edge> {
             .init { if case .forwardEdgeTraversed(let value) = $0 { value } else { nil } }
         }
-        /// Selects ``DFS/Event/crossEdgeTraversed(_:)`` and its edge.
+        /// Selects ``DepthFirstSearch/Event/crossEdgeTraversed(_:)`` and its edge.
         public static var crossEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .crossEdgeTraversed(let value) = $0 { value } else { nil } } }
-        /// Selects ``DFS/Event/vertexFinished(_:)`` and its vertex.
+        /// Selects ``DepthFirstSearch/Event/vertexFinished(_:)`` and its vertex.
         public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexFinished(let value) = $0 { value } else { nil } } }
     }
 
@@ -58,10 +58,10 @@ extension DFS {
         /// The edge under consideration.
         public let via: Edge
         /// The state of the search at the vertex being expanded.
-        public let context: DFSVisits<Graph>.Visit
+        public let context: DepthFirstSearchVisits<Graph>.Visit
 
         @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: DFSVisits<Graph>.Visit) {
+        public init(from: Vertex, to: Vertex, via: Edge, context: DepthFirstSearchVisits<Graph>.Visit) {
             self.from = from
             self.to = to
             self.via = via
@@ -70,9 +70,9 @@ extension DFS {
     }
 }
 
-extension DFS.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+extension DepthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
-extension DFS.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
+extension DepthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexDiscovered(let vertex) = event else { return nil }

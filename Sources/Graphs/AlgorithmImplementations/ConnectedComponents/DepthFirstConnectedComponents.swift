@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension DFSConnectedComponents {
+    extension DepthFirstConnectedComponents {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -38,12 +38,12 @@
         }
     }
 
-    /// One run of ``DFSConnectedComponents`` over a graph.
+    /// One run of ``DepthFirstConnectedComponents`` over a graph.
     @usableFromInline
-    struct DFSConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias Vertex = DFSConnectedComponents<Graph>.Vertex
-        @usableFromInline typealias Edge = DFSConnectedComponents<Graph>.Edge
-        @usableFromInline typealias Event = DFSConnectedComponents<Graph>.Event
+    struct DepthFirstConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline typealias Vertex = DepthFirstConnectedComponents<Graph>.Vertex
+        @usableFromInline typealias Edge = DepthFirstConnectedComponents<Graph>.Edge
+        @usableFromInline typealias Event = DepthFirstConnectedComponents<Graph>.Event
 
         /// The graph to find connected components in.
         @usableFromInline
@@ -136,7 +136,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension DFSConnectedComponents.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension DepthFirstConnectedComponents.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

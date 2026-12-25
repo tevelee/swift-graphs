@@ -1,11 +1,11 @@
 // Printing a visit shows where the search is. The synthesized text would list every label stored so far.
 
-extension BFSVisits.Visit: CustomStringConvertible {
+extension BreadthFirstSearchVisits.Visit: CustomStringConvertible {
     /// The vertex and its number of steps from the source, such as `B (2)`.
     public var description: String { "\(currentVertex) (\(depth()))" }
 }
 
-extension DFSVisits.Visit: CustomStringConvertible {
+extension DepthFirstSearchVisits.Visit: CustomStringConvertible {
     /// The vertex and its depth in the search tree, such as `B (2)`.
     public var description: String { "\(currentVertex) (\(depth()))" }
 }

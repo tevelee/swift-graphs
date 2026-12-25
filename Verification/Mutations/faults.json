@@ -18,7 +18,7 @@
   {
     "id": "dfs-cross-later",
     "family": "Connectivity",
-    "file": "AlgorithmImplementations/TopologicalSort/DFSTopologicalSort.swift",
+    "file": "AlgorithmImplementations/TopologicalSort/DepthFirstTopologicalSort.swift",
     "before": "levels[target] = max(levels[target], levels[index] + 1)",
     "after": "levels[target] = FAULT ? levels[index] + 1 : max(levels[target], levels[index] + 1)",
     "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
@@ -554,7 +554,7 @@
   {
     "id": "resume-cancelled-bfs",
     "family": "Traversal",
-    "file": "AlgorithmImplementations/Traversal/BFSVisits.swift",
+    "file": "AlgorithmImplementations/Traversal/BreadthFirstSearchVisits.swift",
     "before": "guard !finished else { return nil }",
     "after": "guard FAULT || !finished else { return nil }",
     "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]
@@ -562,7 +562,7 @@
   {
     "id": "resume-cancelled-dfs",
     "family": "Traversal",
-    "file": "AlgorithmImplementations/Traversal/DFSVisits.swift",
+    "file": "AlgorithmImplementations/Traversal/DepthFirstSearchVisits.swift",
     "before": "guard !finished else { return nil }",
     "after": "guard FAULT || !finished else { return nil }",
     "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]

@@ -92,11 +92,11 @@ struct IterativelyDeepeningDFSTests {
         var discoveredVertices: [AdjacencyList.VertexDescriptor] = []
         var examinedEdges: [AdjacencyList.EdgeDescriptor] = []
 
-        let algorithm = IterativelyDeepeningDFS<AdjacencyList>()
-            .observing(DFS<AdjacencyList>.EventCases.vertexDiscovered) { vertex in
+        let algorithm = IterativelyDeepeningDepthFirstSearch<AdjacencyList>()
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { vertex in
                 discoveredVertices.append(vertex)
             }
-            .observing(DFS<AdjacencyList>.EventCases.edgeExamined) { edge in
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.edgeExamined) { edge in
                 examinedEdges.append(edge)
             }
 
@@ -117,10 +117,10 @@ struct IterativelyDeepeningDFSTests {
         var examinedEdges: [AdjacencyList.EdgeDescriptor] = []
 
         graph.search(from: root, using: .iterativelyDeepeningDFS())
-            .observing(DFS<AdjacencyList>.EventCases.vertexDiscovered) {
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) {
                 discoveredVertices.append($0)
             }
-            .observing(DFS<AdjacencyList>.EventCases.edgeExamined) {
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.edgeExamined) {
                 examinedEdges.append($0)
             }
             .forEach { _ in }
@@ -151,7 +151,7 @@ struct IterativelyDeepeningDFSTests {
         #expect(result.depth() == 2)
         #expect(result.vertices(to: leaf, in: graph) == [root, shared, leaf])
 
-        let veto = IterativelyDeepeningDFS<AdjacencyList>(maxDepth: 2)
+        let veto = IterativelyDeepeningDepthFirstSearch<AdjacencyList>(maxDepth: 2)
             .allowingTraversal { $0.from != root || $0.to != shared }
         #expect(!graph.search(from: root, using: veto).contains { $0.currentVertex == leaf })
     }
@@ -161,7 +161,7 @@ struct IterativelyDeepeningDFSTests {
         let root = graph.addVertex()
         var discoveries = 0
         let search = graph.search(from: root, using: .iterativelyDeepeningDFS())
-            .observing(DFS<AdjacencyList>.EventCases.vertexDiscovered) { _ in discoveries += 1 }
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { _ in discoveries += 1 }
         #expect(search.map(\.currentVertex) == [root])
         #expect(discoveries == 1)
     }

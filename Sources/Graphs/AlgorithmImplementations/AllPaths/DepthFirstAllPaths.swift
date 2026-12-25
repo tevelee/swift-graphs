@@ -8,7 +8,13 @@
         ///   this are pruned during traversal. Pass `nil` (the default) for no limit.
         /// - Returns: A strategy that enumerates paths lazily in depth-first order.
         @inlinable
-        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DFSAllPaths<G>, Graph == G {
+        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G {
+            .init(maxLength: maxLength)
+        }
+
+        /// The same strategy as `dfs(maxLength:)`, spelled out.
+        @inlinable
+        public static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G {
             .init(maxLength: maxLength)
         }
     }
@@ -35,7 +41,7 @@
     }
 
     /// Finds every simple path between two vertices depth first. A query returns ``SimplePaths``.
-    public struct DFSAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct DepthFirstAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline
         let maxLength: Int?
         @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?

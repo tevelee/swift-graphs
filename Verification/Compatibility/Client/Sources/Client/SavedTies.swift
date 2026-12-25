@@ -41,7 +41,7 @@ func savedTies() {
     }
 
     // BFS ignores the two cross edges. At zero cost each adds a simple alternative.
-    check(BFS<Network>().recordingAllPredecessors(), distance: 2, routes: 3)
+    check(BreadthFirstSearch<Network>().recordingAllPredecessors(), distance: 2, routes: 3)
     #if !CORE
         check(Dijkstra<Network, UInt>(weight: .value).recordingAllPredecessors(), distance: 2, routes: 6)
     #endif

@@ -157,7 +157,7 @@ Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(
 - With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
 - A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
 - For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
-- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBFS`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
+- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
 
 See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.
 
@@ -197,15 +197,15 @@ Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettle
 
 Only code that spells out a type needs these changes. Calls that use a factory, such as `using: .dijkstra(weight: .value)`, stay the same.
 
-A strategy now has the name of its factory, so `.bfs()` makes a `BFS`. The task is part of the name only where the rest does not identify the algorithm, as in `GreedyColoring`. A name that ends in `Algorithm` is always a protocol.
+A strategy now has the name of its factory, so `.bfs()` makes a `BreadthFirstSearch`. The task is part of the name only where the rest does not identify the algorithm, as in `GreedyColoring`. Type names spell out breadth-first and depth-first. A name that ends in `Algorithm` is always a protocol.
 
 | Retired strategy | Current name |
 | --- | --- |
-| `BFSSearch`, `BFSTraversal`, `BreadthFirstPaths` | `BFS` |
-| `ContextualBFSSearch` | `ContextualBFS` |
-| `DFSSearch` | `DFS` |
-| `DFSOrderedSearch`, `DFSTraversal` | `OrderedDFS` |
-| `IterativelyDeepeningDFSSearch`, `IterativelyDeepeningDFSTraversal` | `IterativelyDeepeningDFS` |
+| `BFSSearch`, `BFSTraversal`, `BreadthFirstPaths` | `BreadthFirstSearch` |
+| `ContextualBFSSearch` | `ContextualBreadthFirstSearch` |
+| `DFSSearch` | `DepthFirstSearch` |
+| `DFSOrderedSearch`, `DFSTraversal` | `OrderedDepthFirstSearch` |
+| `IterativelyDeepeningDFSSearch`, `IterativelyDeepeningDFSTraversal` | `IterativelyDeepeningDepthFirstSearch` |
 | `DijkstraSearch`, `DijkstraShortestPathAlgorithm` | `Dijkstra` |
 | `AStarSearch`, `AStarShortestPathAlgorithm` | `AStar` |
 | `UniformCostSearchAlgorithm` | `UniformCostSearch` |
@@ -213,7 +213,11 @@ A strategy now has the name of its factory, so `.bfs()` makes a `BFS`. The task 
 | `YenShortestPath`, `YenKShortestPath` | `Yen` |
 | `JohnsonShortestPath`, `FloydWarshallShortestPath` | `Johnson`, `FloydWarshall` |
 | `ContractionHierarchyAlgorithm` | `ContractionHierarchyShortestPath` |
-| `DFSAllPathsAlgorithm` | `DFSAllPaths` |
+| `DFSAllPathsAlgorithm` | `DepthFirstAllPaths` |
+| `BidirectionalBFS` | `BidirectionalBreadthFirstSearch` |
+| `DFSTopologicalSort`, `DFSConnectedComponentsAlgorithm` | `DepthFirstTopologicalSort`, `DepthFirstConnectedComponents` |
+| `BFSBipartitePropertyAlgorithm`, `DFSBipartitePropertyAlgorithm` | `BreadthFirstBipartiteProperty`, `DepthFirstBipartiteProperty` |
+| `DFSCyclicPropertyAlgorithm` | `DepthFirstCyclicProperty` |
 | `LifelongPlanningAStar`, `AnytimeRepairingAStar` | `LPAStar`, `ARAStar` |
 | `TarjanStronglyConnectedComponentsAlgorithm` | `TarjanStronglyConnectedComponents` |
 | `DSaturColoringAlgorithm`, `WelshPowellColoringAlgorithm` | `DSatur`, `WelshPowell` |
@@ -230,18 +234,18 @@ A strategy now has the name of its factory, so `.bfs()` makes a `BFS`. The task 
 | `RandomGraphAlgorithmWithGenerator` | `WithGenerator` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
 
-The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `DFSCyclicProperty`.
+The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The factories `.bfs()` and `.dfs()` stay, and `.breadthFirst()` and `.depthFirst()` are the same strategies spelled out.
 
 A search strategy returns a sequence of visits. That sequence has the strategy’s name with `Visits` added, and its elements are called `Visit` instead of `Result`.
 
 | Retired sequence | Current name |
 | --- | --- |
-| `BreadthFirstSearch`, `DepthFirstSearch` | `BFSVisits`, `DFSVisits` |
+| `BreadthFirstSearch`, `DepthFirstSearch` | `BreadthFirstSearchVisits`, `DepthFirstSearchVisits` |
 | `Dijkstra(on:from:edgeWeight:)`, `AStar(on:from:edgeWeight:heuristic:calculateTotalCost:)` | `DijkstraVisits`, `AStarVisits` |
 | `UniformCostSearch(on:from:edgeWeight:)`, `DialSearch` | `UniformCostSearchVisits`, `DialVisits` |
-| `IterativelyDeepeningDFSSearchIterator`, `IterativelyDeepeningDFSIterator` | `IterativelyDeepeningDFSVisits` and its `Iterator` |
+| `IterativelyDeepeningDFSSearchIterator`, `IterativelyDeepeningDFSIterator` | `IterativelyDeepeningDepthFirstSearchVisits` and its `Iterator` |
 | `DFSAllPaths(graph:source:destination:maxLength:)` | `SimplePaths` |
 
-Events belong to the strategy. `Dijkstra<Roads, UInt>.EventCases.edgeRelaxed` keeps its spelling, and `BreadthFirstSearch<Roads>.EventCases.vertexExamined` becomes `BFS<Roads>.EventCases.vertexExamined`. `TraversalCandidate` moved with them.
+Events belong to the strategy. `Dijkstra<Roads, UInt>.EventCases.edgeRelaxed` and `BreadthFirstSearch<Roads>.EventCases.vertexExamined` keep their spelling, and so does `BreadthFirstSearch<Roads>.TraversalCandidate`.
 
 `GreedyColoring`, `DSatur` and `SequentialColoring` no longer declare `vertexSkipped`. They color every vertex and never sent it. `WelshPowell` still sends it for vertices that an earlier color class took.

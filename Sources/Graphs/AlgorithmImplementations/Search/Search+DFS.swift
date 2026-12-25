@@ -3,22 +3,28 @@ extension SearchAlgorithm {
     ///
     /// - Returns: A DFS search algorithm instance.
     @inlinable
-    public static func dfs<Graph>() -> Self where Self == DFS<Graph> {
+    public static func dfs<Graph>() -> Self where Self == DepthFirstSearch<Graph> {
+        .init()
+    }
+
+    /// The same strategy as `dfs()`, spelled out.
+    @inlinable
+    public static func depthFirst<Graph>() -> Self where Self == DepthFirstSearch<Graph> {
         .init()
     }
 }
 
 /// The depth-first strategy, which follows each branch to its end before it backtracks.
 ///
-/// A search returns ``DFSVisits``, which advances as you read it and yields a snapshot each time a vertex finishes.
+/// A search returns ``DepthFirstSearchVisits``, which advances as you read it and yields a snapshot each time a vertex finishes.
 ///
-/// With ``DFSRevisitPolicy/whenShallower``, a vertex can yield another snapshot
+/// With ``DepthFirstRevisitPolicy/whenShallower``, a vertex can yield another snapshot
 /// with a shorter path. Earlier snapshots retain their original paths.
 ///
 /// - Complexity: O(V + E) by default. With reopening, each vertex can be
 ///   examined once per distinct depth, in strictly decreasing order.
-public struct DFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-    @usableFromInline var shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?
+public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline var budget = SearchBudget()
     @usableFromInline var reopeningDepth: UInt?
 
@@ -29,7 +35,7 @@ public struct DFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDesc
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(
-        _ predicate: @escaping (DFS<Graph>.TraversalCandidate) -> Bool
+        _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
         let earlier = shouldTraverse
         let cancellation = GraphCancellation(Graph.self)
@@ -52,9 +58,9 @@ public struct DFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDesc
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> DFSVisits<Graph> {
-        DFSVisits(on: graph, from: source, observation: observation, strategy: self)
+    ) -> DepthFirstSearchVisits<Graph> {
+        DepthFirstSearchVisits(on: graph, from: source, observation: observation, strategy: self)
     }
 }
 
-extension DFS: AlgorithmObserving {}
+extension DepthFirstSearch: AlgorithmObserving {}

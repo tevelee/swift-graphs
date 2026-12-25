@@ -3,12 +3,18 @@ extension TraversalAlgorithm where Self: SearchAlgorithm {
     ///
     /// - Returns: A BFS traversal algorithm instance.
     @inlinable
-    public static func bfs<Graph>() -> Self where Self == BFS<Graph> {
+    public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
+        .init()
+    }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @inlinable
+    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
 }
 
-extension BFS: TraversalAlgorithm {
+extension BreadthFirstSearch: TraversalAlgorithm {
     /// Performs a breadth-first traversal from the source vertex.
     ///
     /// - Parameters:

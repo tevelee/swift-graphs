@@ -49,6 +49,7 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ConnectedComponentsAlgorithm {
         public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func depthFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func unionFind<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
@@ -61,6 +62,7 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension TopologicalSortAlgorithm {
         public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func depthFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func kahn<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 

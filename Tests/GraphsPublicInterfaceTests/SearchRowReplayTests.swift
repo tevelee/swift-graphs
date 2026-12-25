@@ -78,13 +78,13 @@ struct SearchRowReplayTests {
     }
 
     @Test func breadthFirstRows() {
-        check(BFS<Input>())
-        check(BFS<Input>().allowingTraversal { $0.to != 4 })
+        check(BreadthFirstSearch<Input>())
+        check(BreadthFirstSearch<Input>().allowingTraversal { $0.to != 4 })
     }
 
     @Test func allPairsStopsPullingSourcesAfterAnIncompleteRow() {
         let graph = Input()
-        let strategy = BFS<Input>().stoppingAfterExpanding(1)
+        let strategy = BreadthFirstSearch<Input>().stoppingAfterExpanding(1)
         let table = graph.shortestPathsForAllPairs(using: strategy.allPairs())
         #expect(table.distances.isEmpty && table.predecessors.isEmpty)
         #expect(graph.sources == [0])
@@ -103,7 +103,7 @@ struct SearchRowReplayTests {
 
     @Test func limitedSearchResumesAnUnfinishedRowFromTheStart() {
         let graph = Input()
-        let strategy = BFS<Input>().stoppingAfterDiscovering(3)
+        let strategy = BreadthFirstSearch<Input>().stoppingAfterDiscovering(3)
         var rows = graph.shortestPathRows(using: strategy).makeIterator()
         #expect(rows.next()?.isComplete == false)
         #expect(graph.pulled == [0, 1])
@@ -119,7 +119,7 @@ struct SearchRowReplayTests {
             var examined: [Int] = []
             var lateEvents = 0
             let completed: Void? = try? graph.withTaskCancellation { view in
-                let strategy = BFS<CancellableGraphView<Input>>().observing { event in
+                let strategy = BreadthFirstSearch<CancellableGraphView<Input>>().observing { event in
                     if Task.isCancelled { lateEvents += 1 }
                     if case .edgeExamined(let edge) = event {
                         examined.append(edge)
@@ -243,7 +243,7 @@ struct SearchRowReplayTests {
 
         @Test func betweennessReplaysPredecessorEdgesForEachSource() {
             var examined: [Int] = []
-            let search = BFS<Input>().recordingAllPredecessors().observing(.edgeExamined) { examined.append($0) }
+            let search = BreadthFirstSearch<Input>().recordingAllPredecessors().observing(.edgeExamined) { examined.append($0) }
             checkBetweenness(search)
             #expect(examined == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0, 4, 0, 1, 2, 3])
         }
@@ -253,7 +253,7 @@ struct SearchRowReplayTests {
                 let input = Input()
                 var examined: [Int] = []
                 let completed: Void? = try? input.withTaskCancellation { graph in
-                    let search = BFS<CancellableGraphView<Input>>().recordingAllPredecessors().observing(.edgeExamined) { edge in
+                    let search = BreadthFirstSearch<CancellableGraphView<Input>>().recordingAllPredecessors().observing(.edgeExamined) { edge in
                         examined.append(edge)
                         if examined.count == 6 { withUnsafeCurrentTask { $0?.cancel() } }
                     }

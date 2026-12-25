@@ -9,7 +9,8 @@
     ///
     /// - Complexity: O(V + E) time and O(V + C) temporary space for C cross edges.
     ///   Observers also buffer outgoing edges on the active path.
-    public struct DFSTopologicalSort<Graph: IncidenceGraph & VertexListGraph>: TopologicalSortAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
+    public struct DepthFirstTopologicalSort<Graph: IncidenceGraph & VertexListGraph>: TopologicalSortAlgorithm, Sendable
+    where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -130,7 +131,7 @@
             retaining: (Vertex, Edge) -> Void
         ) -> TopologicalSortResult<Vertex> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             let tracking = observation.map { downstream in
-                AlgorithmObservation<DFS<Input>.Event> { event in
+                AlgorithmObservation<DepthFirstSearch<Input>.Event> { event in
                     switch event {
                         case .vertexDiscovered(let vertex): downstream.receive(.vertexDiscovered(vertex))
                         case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
@@ -145,7 +146,7 @@
             }
 
             let cancellation = GraphCancellation(Input.self)
-            var forest = DFSVisits<Input>.Forest(graph: graph, observation: tracking)
+            var forest = DepthFirstSearchVisits<Input>.Forest(graph: graph, observation: tracking)
             var vertices: [Vertex] = []
             var order: [Vertex] = []
             var active: [Dependencies] = []
@@ -222,7 +223,7 @@
             for vertices: [Vertex],
             finished: [Dependencies],
             crossTargets: [Int],
-            forest: DFSVisits<Input>.Forest,
+            forest: DepthFirstSearchVisits<Input>.Forest,
             cancellation: GraphCancellation
         ) -> TopologicalSortResult<Vertex>.GenerationPlan? where Input.VertexDescriptor == Vertex {
             // The DFS clock advances twice per vertex. Discovery times index a
@@ -255,9 +256,9 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension DFSTopologicalSort: ScansTopologicalInput {}
+    extension DepthFirstTopologicalSort: ScansTopologicalInput {}
 
-    extension DFSTopologicalSort.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension DepthFirstTopologicalSort.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

@@ -1,17 +1,17 @@
 import HashTreeCollections
 import OrderedCollections
 
-/// The visits of a ``DFS``, one each time a vertex finishes. The search advances as you read them.
+/// The visits of a ``DepthFirstSearch``, one each time a vertex finishes. The search advances as you read them.
 ///
 /// - Complexity: O(V + E) for all visits by default. A bounded search that reopens vertices
 ///   can examine their outgoing edges again at each shallower depth.
-public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
+public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
     /// The edge type of the graph.
     public typealias Edge = Graph.EdgeDescriptor
     /// The events reported while the search advances.
-    public typealias Event = DFS<Graph>.Event
+    public typealias Event = DepthFirstSearch<Graph>.Event
 
     /// The discovery and finish time of a vertex in DFS.
     public enum Time: Sendable {
@@ -156,7 +156,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     }
 
     /// A frame in the DFS stack.
-    public struct DFSFrame {
+    public struct DepthFirstFrame {
         /// The vertex in this frame.
         @usableFromInline
         let vertex: Vertex
@@ -190,7 +190,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     let source: Vertex
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
-    @usableFromInline var strategy: DFS<Graph>
+    @usableFromInline var strategy: DepthFirstSearch<Graph>
 
     /// Creates a depth-first search starting at the source.
     @inlinable
@@ -199,7 +199,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     }
 
     @inlinable
-    init(on graph: Graph, from source: Vertex, observation: AlgorithmObservation<Event>?, strategy: DFS<Graph>) {
+    init(on graph: Graph, from source: Vertex, observation: AlgorithmObservation<Event>?, strategy: DepthFirstSearch<Graph>) {
         self.graph = graph
         self.source = source
         self.observation = observation
@@ -208,7 +208,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
-    public func allowingTraversal(_ predicate: @escaping (DFS<Graph>.TraversalCandidate) -> Bool) -> Self {
+    public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
         var copy = self
         copy.strategy = strategy.allowingTraversal(predicate)
         return copy
@@ -263,12 +263,12 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
         }
 
         @usableFromInline let cancellation = GraphCancellation(Graph.self)
-        @usableFromInline var nextInorderEdge: ((inout DFSFrame, Bool) -> Edge?)?
+        @usableFromInline var nextInorderEdge: ((inout DepthFirstFrame, Bool) -> Edge?)?
         @usableFromInline var depthBound: DepthBound?
         @usableFromInline let graph: Graph
         @usableFromInline let observation: AlgorithmObservation<Event>?
         @usableFromInline var visits = SparsePropertyMap<Vertex, Visit>()
-        @usableFromInline var stack: [DFSFrame] = []
+        @usableFromInline var stack: [DepthFirstFrame] = []
         @usableFromInline var pendingRoot: Vertex?
         @usableFromInline var budget = SearchBudget()
         @usableFromInline var time: UInt = 0
@@ -304,7 +304,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
             _ = budget.take()
             time += 1
             let depth = UInt(stack.count)
-            var frame = DFSFrame(vertex: vertex, isFirstVisit: true, depth: depth)
+            var frame = DepthFirstFrame(vertex: vertex, isFirstVisit: true, depth: depth)
             frame.discoveryTime = time
             stack.append(frame)
             // Vertex hashing and equality can run caller code during a map access.
@@ -413,7 +413,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
         @inlinable
         mutating func advance(
             classifyEdges: Bool = true,
-            onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
+            onBackEdge: (Vertex, [DepthFirstFrame]) -> Void = { _, _ in },
             // A cross edge leads to a completed subtree. Pass the target discovery time.
             onCrossEdge: (UInt) -> Void = { _ in },
             onIncidence: (Vertex, Edge) -> Void = { _, _ in },
@@ -482,7 +482,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
     public struct Iterator {
         @usableFromInline var finished = false
         @usableFromInline let source: Vertex
-        @usableFromInline let shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?
+        @usableFromInline let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
         @usableFromInline var forest: Forest
         @usableFromInline var visits = Visits()
 
@@ -494,7 +494,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,
-            shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)? = nil
+            shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)? = nil
         ) {
             self.source = source
             self.shouldTraverse = shouldTraverse
@@ -507,7 +507,7 @@ public struct DFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>?,
-            shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?,
+            shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
             depthBound: Forest.DepthBound,
             recordsResults: Bool
         ) {
@@ -564,10 +564,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// the suffix of the active path beginning at its destination.
     @inlinable
     func depthFirstFinishOrder(
-        observation: AlgorithmObservation<DFS<Self>.Event>?,
-        onBackEdge: (VertexDescriptor, [DFSVisits<Self>.DFSFrame]) -> Void = { _, _ in }
+        observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>?,
+        onBackEdge: (VertexDescriptor, [DepthFirstSearchVisits<Self>.DepthFirstFrame]) -> Void = { _, _ in }
     ) -> [VertexDescriptor] {
-        var forest = DFSVisits<Self>.Forest(graph: self, observation: observation)
+        var forest = DepthFirstSearchVisits<Self>.Forest(graph: self, observation: observation)
         guard !forest.cancellation.hasRunOut else { return [] }
         let roots = vertices()
         var order: [VertexDescriptor] = []
@@ -585,22 +585,22 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 }
 
-extension DFSVisits.Iterator: IteratorProtocol {}
+extension DepthFirstSearchVisits.Iterator: IteratorProtocol {}
 
-extension DFSVisits: Sequence {
+extension DepthFirstSearchVisits: Sequence {
     @inlinable
     public func makeIterator() -> Iterator {
         makeIterator(observation: nil)
     }
 }
 
-extension DFSVisits.Visit {
+extension DepthFirstSearchVisits.Visit {
     /// Gets the discovery time of a vertex.
     ///
     /// - Parameter vertex: The vertex.
     /// - Returns: The discovery time of the vertex.
     @inlinable
-    public func discoveryTime(of vertex: Vertex) -> DFSVisits<Graph>.Time {
+    public func discoveryTime(of vertex: Vertex) -> DepthFirstSearchVisits<Graph>.Time {
         switch storage {
             case .visits(let visits): visits.vertices[vertex].map { .discovered($0.discovery) } ?? .undiscovered
             case .properties(let properties): properties[vertex][discoveryTimeProperty]
@@ -612,7 +612,7 @@ extension DFSVisits.Visit {
     /// - Parameter vertex: The vertex.
     /// - Returns: The finish time of the vertex.
     @inlinable
-    public func finishTime(of vertex: Vertex) -> DFSVisits<Graph>.Time {
+    public func finishTime(of vertex: Vertex) -> DepthFirstSearchVisits<Graph>.Time {
         switch storage {
             case .visits(let visits): visits.vertices[vertex]?.finish.map { .finished($0) } ?? .undiscovered
             case .properties(let properties): properties[vertex][finishTimeProperty]
@@ -696,9 +696,9 @@ extension DFSVisits.Visit {
     }
 }
 
-extension DFSVisits.Time: Equatable {}
+extension DepthFirstSearchVisits.Time: Equatable {}
 
-extension DFSVisits.Time: Comparable {
+extension DepthFirstSearchVisits.Time: Comparable {
     @inlinable
     public static func < (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
@@ -712,7 +712,7 @@ extension DFSVisits.Time: Comparable {
     }
 }
 
-extension DFSVisits.Time: ExpressibleByIntegerLiteral {
+extension DepthFirstSearchVisits.Time: ExpressibleByIntegerLiteral {
     public typealias IntegerLiteralType = UInt
 
     @inlinable
@@ -721,11 +721,11 @@ extension DFSVisits.Time: ExpressibleByIntegerLiteral {
     }
 }
 
-extension DFSVisits.Time: ExpressibleByNilLiteral {
+extension DepthFirstSearchVisits.Time: ExpressibleByNilLiteral {
     @inlinable
     public init(nilLiteral: ()) {
         self = .undiscovered
     }
 }
 
-extension DFSVisits: AlgorithmObservationSequence {}
+extension DepthFirstSearchVisits: AlgorithmObservationSequence {}

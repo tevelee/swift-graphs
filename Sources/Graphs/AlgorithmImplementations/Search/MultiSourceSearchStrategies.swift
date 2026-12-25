@@ -21,7 +21,7 @@ extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistanc
     }
 }
 
-extension BFS: MultiSourceSearchAlgorithm {
+extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
     /// Enqueues distinct roots in input order. Each root consumes one discovery.
     /// Endpoint rules and hop limits share one discovery table across all roots.
     @inlinable
@@ -29,7 +29,7 @@ extension BFS: MultiSourceSearchAlgorithm {
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> MultiSourceVisits<BFSVisits<Graph>, Int> {
+    ) -> MultiSourceVisits<BreadthFirstSearchVisits<Graph>, Int> {
         search(fromAnyOf: sources, in: graph, observation: observation, separatingOrigins: false)
     }
 

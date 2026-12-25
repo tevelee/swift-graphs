@@ -10,7 +10,7 @@ struct DepthFirstSearchTests {
         let leaf = graph.addVertex()
         let isolated = graph.addVertex()
         let edge = graph.addEdge(from: root, to: leaf)
-        let visits = Array(DFSVisits(on: graph, from: root))
+        let visits = Array(DepthFirstSearchVisits(on: graph, from: root))
         let first = try #require(visits.first)
         let last = try #require(visits.last)
         #expect(first.propertyMap[root][first.finishTimeProperty] == .undiscovered)
@@ -31,8 +31,8 @@ struct DepthFirstSearchTests {
     @Test func callerSuppliedPropertyKeysAreUsedEvenForAnExistingSnapshot() throws {
         var graph = AdjacencyList()
         let root = graph.addVertex()
-        let visit = try #require(DFSVisits(on: graph, from: root).first { _ in true })
-        let custom = DFSVisits<AdjacencyList>.Visit(
+        let visit = try #require(DepthFirstSearchVisits(on: graph, from: root).first { _ in true })
+        let custom = DepthFirstSearchVisits<AdjacencyList>.Visit(
             source: root,
             currentVertex: root,
             discoveryTimeProperty: visit.finishTimeProperty,
@@ -75,11 +75,11 @@ struct DepthFirstSearchTests {
         let expected = [root, a, c, f, d, g, b, e]
         var discovered: [AdjacencyList.VertexDescriptor] = []
         var examined: [AdjacencyList.VertexDescriptor] = []
-        DFSVisits(on: graph, from: root)
-            .observing(DFS<AdjacencyList>.EventCases.vertexDiscovered) {
+        DepthFirstSearchVisits(on: graph, from: root)
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) {
                 discovered.append($0)
             }
-            .observing(DFS<AdjacencyList>.EventCases.vertexExamined) {
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexExamined) {
                 examined.append($0)
             }
             .forEach { _ in }
@@ -115,7 +115,7 @@ struct DepthFirstSearchTests {
         #expect(preorder.edges == [ra, rc, ab, cd])
         #expect(postorder.edges == [ra, rc, ab, cd])
 
-        let results = Array(DFSVisits(on: graph, from: root))
+        let results = Array(DepthFirstSearchVisits(on: graph, from: root))
         let last = try #require(results.last)
         for path in [[root, a], [root, a, b], [root, c], [root, c, d]] {
             let destination = try #require(path.last)
@@ -134,11 +134,11 @@ struct DepthFirstSearchTests {
 
         var backEdges: [AdjacencyList.EdgeDescriptor] = []
         var treeEdges: [AdjacencyList.EdgeDescriptor] = []
-        DFSVisits(on: graph, from: a)
-            .observing(DFS<AdjacencyList>.EventCases.treeEdgeTraversed) {
+        DepthFirstSearchVisits(on: graph, from: a)
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.treeEdgeTraversed) {
                 treeEdges.append($0)
             }
-            .observing(DFS<AdjacencyList>.EventCases.backEdgeTraversed) {
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.backEdgeTraversed) {
                 backEdges.append($0)
             }
             .forEach { _ in }
@@ -231,8 +231,8 @@ struct DepthFirstSearchTests {
         }
         var first: [Event] = []
         var second: [Event] = []
-        typealias Cases = DFS<AdjacencyList>.EventCases
-        DFSVisits(on: graph, from: a)
+        typealias Cases = DepthFirstSearch<AdjacencyList>.EventCases
+        DepthFirstSearchVisits(on: graph, from: a)
             .observing(Cases.vertexDiscovered) { first.append(.discover($0)) }
             .observing(Cases.vertexExamined) { first.append(.examine($0)) }
             .observing(Cases.edgeExamined) { first.append(.edge($0)) }
@@ -273,7 +273,7 @@ struct DepthFirstSearchTests {
         let ab = try connect(&graph, a, b)
         let bc = try connect(&graph, b, c)
 
-        let results = Array(DFSVisits(on: graph, from: a))
+        let results = Array(DepthFirstSearchVisits(on: graph, from: a))
         #expect(results.map(\.currentVertex) == [c, b, a])
         let depths = results.map { $0.depth() }
         #expect(depths == [2, 1, 0])
@@ -294,10 +294,10 @@ struct DepthFirstSearchTests {
     /// Integer literals produce `.discovered(n)` and the comparison order is:
     /// `.undiscovered` < `.discovered` < `.finished`.
     @Test func dfsTimeComparableAndIntegerLiteral() {
-        let undiscovered = DFSVisits<AdjacencyList>.Time.undiscovered
-        let discovered2 = DFSVisits<AdjacencyList>.Time.discovered(2)
-        let finished3 = DFSVisits<AdjacencyList>.Time.finished(3)
-        let fromLiteral: DFSVisits<AdjacencyList>.Time = 5  // integerLiteral init
+        let undiscovered = DepthFirstSearchVisits<AdjacencyList>.Time.undiscovered
+        let discovered2 = DepthFirstSearchVisits<AdjacencyList>.Time.discovered(2)
+        let finished3 = DepthFirstSearchVisits<AdjacencyList>.Time.finished(3)
+        let fromLiteral: DepthFirstSearchVisits<AdjacencyList>.Time = 5  // integerLiteral init
 
         // Ordering
         #expect(undiscovered < discovered2, "undiscovered < discovered(2)")
@@ -331,11 +331,11 @@ struct DepthFirstSearchTests {
 
         var backEdges: [Any] = []
         var treeEdges: [Any] = []
-        DFSVisits(on: graph, from: a)
-            .observing(DFS<AdjacencyList>.EventCases.treeEdgeTraversed) {
+        DepthFirstSearchVisits(on: graph, from: a)
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.treeEdgeTraversed) {
                 treeEdges.append($0)
             }
-            .observing(DFS<AdjacencyList>.EventCases.backEdgeTraversed) {
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.backEdgeTraversed) {
                 backEdges.append($0)
             }
             .forEach { _ in }
@@ -376,11 +376,11 @@ struct DepthFirstSearchTests {
 
         var treeEdgeCount = 0
         var examineEdgeCount = 0
-        DFSVisits(on: graph, from: a)
-            .observing(DFS<AdjacencyList>.EventCases.edgeExamined) { _ in
+        DepthFirstSearchVisits(on: graph, from: a)
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.edgeExamined) { _ in
                 examineEdgeCount += 1
             }
-            .observing(DFS<AdjacencyList>.EventCases.treeEdgeTraversed) { _ in
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.treeEdgeTraversed) { _ in
                 treeEdgeCount += 1
             }
             .forEach { _ in }
@@ -406,15 +406,15 @@ struct DepthFirstSearchTests {
         var vetoCallCount = 0
         var bDiscovered = false
         var treeEdgeCount = 0
-        DFSVisits(on: graph, from: a)
+        DepthFirstSearchVisits(on: graph, from: a)
             .allowingTraversal { _ in
                 vetoCallCount += 1
                 return vetoCallCount > 1
             }
-            .observing(DFS<AdjacencyList>.EventCases.vertexDiscovered) { vertex in
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { vertex in
                 if vertex == b { bDiscovered = true }
             }
-            .observing(DFS<AdjacencyList>.EventCases.treeEdgeTraversed) { _ in
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.treeEdgeTraversed) { _ in
                 treeEdgeCount += 1
             }
             .forEach { _ in }
@@ -433,9 +433,9 @@ struct DepthFirstSearchTests {
         var tree: [AdjacencyList.EdgeDescriptor] = []
         var forward: [AdjacencyList.EdgeDescriptor] = []
         let snapshots = Array(
-            DFSVisits(on: graph, from: root)
-                .observing(DFS<AdjacencyList>.EventCases.treeEdgeTraversed) { tree.append($0) }
-                .observing(DFS<AdjacencyList>.EventCases.forwardEdgeTraversed) { forward.append($0) }
+            DepthFirstSearchVisits(on: graph, from: root)
+                .observing(DepthFirstSearch<AdjacencyList>.EventCases.treeEdgeTraversed) { tree.append($0) }
+                .observing(DepthFirstSearch<AdjacencyList>.EventCases.forwardEdgeTraversed) { forward.append($0) }
         )
         let firstFinish = try #require(snapshots.first)
         let lastFinish = try #require(snapshots.last)

@@ -27,7 +27,7 @@
     extension ShortestPathAlgorithm {
         /// Finds a minimum-hop path by expanding the smaller of two complete BFS frontiers.
         @inlinable
-        public static func bidirectionalBFS<G>() -> Self where Self == BidirectionalBFS<G> { .init() }
+        public static func bidirectionalBFS<G>() -> Self where Self == BidirectionalBreadthFirstSearch<G> { .init() }
 
         /// Maximizes the smallest edge capacity along a path. Signed values are supported.
         @inlinable
@@ -58,7 +58,7 @@
 
     /// A directed, unweighted search in O(V + E) time and O(V) space.
     /// Observers receive each expanded vertex in forward or reverse search order.
-    public struct BidirectionalBFS<G: BidirectionalGraph>: ShortestPathAlgorithm, Sendable where G.VertexDescriptor: Hashable {
+    public struct BidirectionalBreadthFirstSearch<G: BidirectionalGraph>: ShortestPathAlgorithm, Sendable where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         @usableFromInline

@@ -33,7 +33,7 @@ struct AlgorithmObservationTests {
         var examined: [AdjacencyList.VertexDescriptor] = []
         let result = graph.traverse(
             from: a,
-            using: BFS<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .observing(.vertexExamined) {
                     examined.append($0)
                 }
@@ -52,7 +52,7 @@ struct AlgorithmObservationTests {
         var calls: [Int] = []
         _ = graph.traverse(
             from: a,
-            using: BFS<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .observing(.vertexExamined) { _ in
                     calls.append(1)
                 }
@@ -75,7 +75,7 @@ struct AlgorithmObservationTests {
         let baseline = graph.traverse(from: a, using: .bfs())
         let observed = graph.traverse(
             from: a,
-            using: BFS<AdjacencyList>().observing { _ in }
+            using: BreadthFirstSearch<AdjacencyList>().observing { _ in }
         )
 
         #expect(observed.vertices == baseline.vertices)
@@ -94,7 +94,7 @@ struct AlgorithmObservationTests {
         var secondPolicyCalls = 0
         let result = graph.traverse(
             from: a,
-            using: BFS<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .allowingTraversal { candidate in
                     firstPolicyCalls += 1
                     return candidate.to != b
@@ -115,7 +115,7 @@ struct AlgorithmObservationTests {
         let source = graph.addVertex()
         var events: [String] = []
 
-        BFSVisits(on: graph, from: source)
+        BreadthFirstSearchVisits(on: graph, from: source)
             .observing { event in
                 switch event {
                     case .vertexDiscovered(let vertex) where vertex == source:
@@ -140,7 +140,7 @@ struct AlgorithmObservationTests {
         graph.addEdge(from: b, to: c)
 
         var examined: [AdjacencyList.VertexDescriptor] = []
-        let search = BFSVisits(on: graph, from: a)
+        let search = BreadthFirstSearchVisits(on: graph, from: a)
             .observing(.vertexExamined) {
                 examined.append($0)
             }
@@ -157,7 +157,7 @@ struct AlgorithmObservationTests {
         graph.addEdge(from: a, to: b)
 
         var examined: [AdjacencyList.VertexDescriptor] = []
-        let search = BFSVisits(on: graph, from: a)
+        let search = BreadthFirstSearchVisits(on: graph, from: a)
             .observing(.vertexExamined) {
                 examined.append($0)
             }

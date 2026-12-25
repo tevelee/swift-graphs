@@ -108,7 +108,7 @@ precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
 A negative cycle leaves the distance projection empty or invalidates the entire repeated table. If you need to diagnose a cycle, keep the single-source result and check `hasNegativeCycle`. You can pass a configured BFS directly to each operation. Each call starts a fresh search with the same rules.
 
 ```swift
-let local = BFS<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(1)
+let local = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(1)
 let stops = routes.traverse(from: 0, using: local).vertices  // [0, 1]
 let nearby = routes.shortestPaths(from: 0, using: local)
 let connections = routes.shortestPathsForAllPairs(using: local.allPairs())
@@ -148,7 +148,7 @@ Use `snapshot()` first for single-pass inputs with hashable edge descriptors.
 
 ### Search Algorithms
 
-``SearchAlgorithm`` produces a lazy sequence. For example, `.bfs()` selects ``BFS``, which returns a ``BFSVisits`` sequence. Inspect each visit and stop when you have enough information.
+``SearchAlgorithm`` produces a lazy sequence. For example, `.bfs()` selects ``BreadthFirstSearch``, which returns a ``BreadthFirstSearchVisits`` sequence. Inspect each visit and stop when you have enough information.
 
 ```swift
 // Process results lazily
@@ -165,7 +165,7 @@ A configured BFS or DFS can supply both operations. Each call starts a fresh sea
 
 ```swift
 let modules = InlineGraph(edges: [("App", "UI"), ("UI", "Core")])
-let order = OrderedDFS<InlineGraph<String, SimpleEdge<String>>>(order: .postorder)
+let order = OrderedDepthFirstSearch<InlineGraph<String, SimpleEdge<String>>>(order: .postorder)
 let first = modules.search(from: "App", using: order).prefix(1)  // Core
 let all = modules.traverse(from: "App", using: order).vertices   // Core, UI, App
 ```
@@ -211,7 +211,7 @@ protocol ConnectedComponentsAlgorithm<Graph>: AlgorithmObserving {
 ```
 
 **Implementations:**
-- `DFSConnectedComponents` - DFS-based, O(V + E)
+- `DepthFirstConnectedComponents` - DFS-based, O(V + E)
 - `UnionFindConnectedComponents` - Union-Find, O(E α(V))
 
 **Usage:**

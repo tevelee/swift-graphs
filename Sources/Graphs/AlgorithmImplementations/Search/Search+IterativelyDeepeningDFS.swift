@@ -4,7 +4,7 @@ extension SearchAlgorithm {
     /// - Parameter maxDepth: The maximum depth to search, or nil for unlimited.
     /// - Returns: An iteratively deepening DFS search algorithm instance.
     @inlinable
-    public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFS<Graph> {
+    public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDepthFirstSearch<Graph> {
         .init(maxDepth: maxDepth)
     }
 }
@@ -17,13 +17,13 @@ extension SearchAlgorithm {
 /// each vertex once; observations include the work of every pass.
 ///
 /// - Complexity: O(b^d) where b is the branching factor and d is the depth
-public struct IterativelyDeepeningDFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DFS<Graph>.Event
+public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    public typealias Event = DepthFirstSearch<Graph>.Event
 
     /// The maximum depth to search, or nil for unlimited.
     public let maxDepth: UInt?
     @usableFromInline
-    let shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?
+    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     /// Creates a new iteratively deepening DFS search algorithm.
     ///
@@ -35,14 +35,14 @@ public struct IterativelyDeepeningDFS<Graph: IncidenceGraph>: SearchAlgorithm wh
     }
 
     @inlinable
-    init(maxDepth: UInt?, shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?) {
+    init(maxDepth: UInt?, shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
         self.maxDepth = maxDepth
         self.shouldTraverse = shouldTraverse
     }
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
-    public func allowingTraversal(_ predicate: @escaping (DFS<Graph>.TraversalCandidate) -> Bool) -> Self {
+    public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
         let earlier = shouldTraverse
         return .init(maxDepth: maxDepth) { candidate in
             (earlier?(candidate) ?? true) && predicate(candidate)
@@ -61,8 +61,8 @@ public struct IterativelyDeepeningDFS<Graph: IncidenceGraph>: SearchAlgorithm wh
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> IterativelyDeepeningDFSVisits<Graph> {
-        IterativelyDeepeningDFSVisits(
+    ) -> IterativelyDeepeningDepthFirstSearchVisits<Graph> {
+        IterativelyDeepeningDepthFirstSearchVisits(
             graph: graph,
             source: source,
             observation: observation,
@@ -72,9 +72,9 @@ public struct IterativelyDeepeningDFS<Graph: IncidenceGraph>: SearchAlgorithm wh
     }
 }
 
-/// The visits of an ``IterativelyDeepeningDFS``, one for each vertex. The search advances as you read them.
-public struct IterativelyDeepeningDFSVisits<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DFS<Graph>.Event
+/// The visits of an ``IterativelyDeepeningDepthFirstSearch``, one for each vertex. The search advances as you read them.
+public struct IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
+    public typealias Event = DepthFirstSearch<Graph>.Event
 
     @usableFromInline
     let graph: Graph
@@ -83,7 +83,7 @@ public struct IterativelyDeepeningDFSVisits<Graph: IncidenceGraph>: Sequence whe
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
     @usableFromInline
-    let shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?
+    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline
     let maxDepth: UInt?
 
@@ -92,7 +92,7 @@ public struct IterativelyDeepeningDFSVisits<Graph: IncidenceGraph>: Sequence whe
         graph: Graph,
         source: Graph.VertexDescriptor,
         observation: AlgorithmObservation<Event>? = nil,
-        shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?,
+        shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
         maxDepth: UInt?
     ) {
         self.graph = graph
@@ -114,10 +114,10 @@ public struct IterativelyDeepeningDFSVisits<Graph: IncidenceGraph>: Sequence whe
     }
 }
 
-extension IterativelyDeepeningDFSVisits {
+extension IterativelyDeepeningDepthFirstSearchVisits {
     /// The passes of one search.
     public struct Iterator: IteratorProtocol {
-        public typealias Element = DFSVisits<Graph>.Visit
+        public typealias Element = DepthFirstSearchVisits<Graph>.Visit
 
         @usableFromInline var finished = false
         @usableFromInline var passes: IterativeDeepeningPasses<Graph>
@@ -127,8 +127,8 @@ extension IterativelyDeepeningDFSVisits {
         public init(
             graph: Graph,
             source: Graph.VertexDescriptor,
-            observation: AlgorithmObservation<DFS<Graph>.Event>? = nil,
-            shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?,
+            observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>? = nil,
+            shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
             maxDepth: UInt?
         ) {
             passes = .init(
@@ -156,7 +156,7 @@ extension IterativelyDeepeningDFSVisits {
     }
 }
 
-extension IterativelyDeepeningDFSVisits: AlgorithmObservationSequence {
+extension IterativelyDeepeningDepthFirstSearchVisits: AlgorithmObservationSequence {
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
@@ -172,7 +172,7 @@ extension IterativelyDeepeningDFSVisits: AlgorithmObservationSequence {
 
 @usableFromInline
 struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
-    @usableFromInline var current: DFSVisits<Graph>.Iterator
+    @usableFromInline var current: DepthFirstSearchVisits<Graph>.Iterator
     @usableFromInline var depth: UInt = 0
     @usableFromInline let maxDepth: UInt?
 
@@ -180,8 +180,8 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
     init(
         graph: Graph,
         source: Graph.VertexDescriptor,
-        observation: AlgorithmObservation<DFS<Graph>.Event>?,
-        shouldTraverse: ((DFS<Graph>.TraversalCandidate) -> Bool)?,
+        observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>?,
+        shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
         maxDepth: UInt?,
         recordsResults: Bool
     ) {
@@ -197,7 +197,7 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
     }
 
     @inlinable
-    mutating func advance() -> DFSVisits<Graph>.Forest.Step? {
+    mutating func advance() -> DepthFirstSearchVisits<Graph>.Forest.Step? {
         while true {
             if let step = current.advance() { return step }
             guard !current.forest.cancellation.hasRunOut,
@@ -219,4 +219,4 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
     }
 }
 
-extension IterativelyDeepeningDFS: AlgorithmObserving {}
+extension IterativelyDeepeningDepthFirstSearch: AlgorithmObserving {}

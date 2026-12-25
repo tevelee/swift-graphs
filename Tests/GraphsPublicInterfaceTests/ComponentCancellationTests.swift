@@ -77,8 +77,8 @@
                 )
                 switch method {
                     case .depthFirst:
-                        let strategy = DFSConnectedComponents<View>().observing(
-                            DFSConnectedComponents<View>.EventCases.componentFinished,
+                        let strategy = DepthFirstConnectedComponents<View>().observing(
+                            DepthFirstConnectedComponents<View>.EventCases.componentFinished,
                             finish
                         )
                         check(graph.connectedComponents(using: strategy).partition)

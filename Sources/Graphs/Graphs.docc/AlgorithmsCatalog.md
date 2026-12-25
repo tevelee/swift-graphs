@@ -297,7 +297,7 @@ let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 
 BFS combines all routes that reach a vertex at the same depth. If the count at the destination exceeds the requested integer range, the result is `nil`. Overflow on a branch that contributes no shortest path to the destination has no effect.
 
-Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBFS``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
+Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBreadthFirstSearch``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
 
 Suppose a route must visit the station before reaching the school. Two paths might meet at the same junction, and only one has visited the station. Use `expanded(initialState:transition:)` to track whether the route has visited the station. Then ordinary BFS can keep both arrivals distinct and count every shortest route.
 
@@ -716,7 +716,7 @@ let preorder = graph.traverse(from: start, using: .dfs(order: .preorder))
 - **Postorder:** Visit vertex after children
 - **Inorder:** Visit left child, vertex, right child (binary graphs)
 
-Pass `.dfs(order: .postorder)` to process children first or `.dfs(order: .inorder)` on a binary graph. For a custom order, build a `DFSOrder(makeObservation:)` and call its emission closure at the desired DFS events.
+Pass `.dfs(order: .postorder)` to process children first or `.dfs(order: .inorder)` on a binary graph. For a custom order, build a `DepthFirstOrder(makeObservation:)` and call its emission closure at the desired DFS events.
 
 **Use when:**
 - Topological sorting (postorder)

@@ -233,7 +233,7 @@ struct GraphMemberCompletionTests {
             satisfiesPlanarEdgeBound() → Bool
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
-            search(from: Int) → DFSVisits<WeightedGraph<Int, UInt>>
+            search(from: Int) → DepthFirstSearchVisits<WeightedGraph<Int, UInt>>
             search(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>
             searchForest(fromAnyOf: Sequence, using: MultiSourceSearchAlgorithm) → IndexedRootedForest<WeightedGraph<Int, UInt>>?
             searchStrategy(strategy: SearchAlgorithm) → SearchAlgorithm
@@ -314,7 +314,7 @@ struct GraphMemberCompletionTests {
             vertexIndex() → DescriptorIndex<Int>
             vertexMap(read: (Int) -> Value) → ComputedPropertyMap<Int, Value>
             vertices() → OrderedSet<Int>
-            weakComponentSequence() → AlgorithmResults<[Int], DFSConnectedComponents<WeightedGraph<Int, UInt>>.Event>
+            weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : OrderedSet<Int>]
             weakNeighbors(of: Int) → OrderedSet<Int>
             withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
@@ -338,10 +338,13 @@ struct GraphMemberCompletionTests {
             bellmanFord() → MultiSourceSearchAlgorithm
             bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
             bfs() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
+            breadthFirst() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
             dag() → MultiSourceSearchAlgorithm
             dag(weight: CostDefinition<TopologicallyOrderedGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
+            depthFirst() → MultiSourceSearchAlgorithm
+            depthFirst(order: DepthFirstOrder<IncidenceGraph>) → MultiSourceSearchAlgorithm
             dfs() → MultiSourceSearchAlgorithm
-            dfs(order: DFSOrder<IncidenceGraph>) → MultiSourceSearchAlgorithm
+            dfs(order: DepthFirstOrder<IncidenceGraph>) → MultiSourceSearchAlgorithm
             dial(maximumEdgeWeight: Int) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
             dijkstra() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
@@ -415,9 +418,9 @@ struct GraphMemberCompletionTests {
             client("graph.traverse(from: 0, using: .dfs(order: .1️⃣))")
         } matches: {
             """
-            init(makeObservation: (WeightedGraph<Int, UInt>, @escaping (Int) -> Void) -> AlgorithmObservation<DFS<WeightedGraph<Int, UInt>>.Event>) → DFSOrder<WeightedGraph<Int, UInt>>
-            postorder → DFSOrder<WeightedGraph<Int, UInt>>
-            preorder → DFSOrder<WeightedGraph<Int, UInt>>
+            init(makeObservation: (WeightedGraph<Int, UInt>, @escaping (Int) -> Void) -> AlgorithmObservation<DepthFirstSearch<WeightedGraph<Int, UInt>>.Event>) → DepthFirstOrder<WeightedGraph<Int, UInt>>
+            postorder → DepthFirstOrder<WeightedGraph<Int, UInt>>
+            preorder → DepthFirstOrder<WeightedGraph<Int, UInt>>
             """
         }
     }
@@ -427,42 +430,42 @@ struct GraphMemberCompletionTests {
             client("graph.traverse(from: 0, using: .bfs().1️⃣)")
         } matches: {
             """
-            allowing(predicate: (BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.VertexDescriptor) -> Bool) → BFS<Graph>
-            allowingTraversal(predicate: (BFS<Graph>.TraversalCandidate) -> Bool) → ContextualBFS<Graph>
-            allowingTraversal(predicate: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) → BFS<Graph>
-            disallowing(predicate: (BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.VertexDescriptor) -> Bool) → BFS<Graph>
-            excluding(vertices: Set<BFS<Graph>.Graph.VertexDescriptor>) → BFS<Graph>
-            observing(eventCase: AlgorithmEventCase<BFS<Graph>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<BFS<Graph>>
-            observing(eventCase: AlgorithmEventCase<BFS<Graph>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<BFS<Graph>>
-            observing(observation: AlgorithmObservation<BFS<Graph>.Event>) → ObservedAlgorithm<BFS<Graph>>
-            observing(receiveEvent: (BFS<Graph>.Event) -> Void) → ObservedAlgorithm<BFS<Graph>>
-            recordingAllPredecessors() → AllPredecessors<Graph, BFS<Graph>.Event>
-            search(from: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph) → BFS<Graph>.SearchSequence
-            search(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → BFSVisits<Graph>
-            search(fromAnyOf: [Graph.VertexDescriptor], in: Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → MultiSourceVisits<BFSVisits<Graph>, Int>
-            shortestDistance(from: BFS<Graph>.Graph.VertexDescriptor, until: (BFS<Graph>.Graph.VertexDescriptor) -> Bool, in: BFS<Graph>.Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → BFS<Graph>.Distance? // ShortestDistanceAlgorithm (Graphs)
-            shortestDistance(from:until:in:observation:) → (Graph.VertexDescriptor, (Graph.VertexDescriptor) -> Bool, Graph, AlgorithmObservation<BFS<Graph>.Event>?) -> Int? // BFS (Graphs)
-            shortestDistances(from: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph, storingIn: &MutablePropertyMap) → Bool
-            shortestDistances(from: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph, storingIn: &MutablePropertyMap, observation: AlgorithmObservation<BFS<Graph>.Event>?) → Bool // ShortestDistancesAlgorithm (Graphs)
-            shortestDistances(from: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph, storingIn: MutablePropertyMap) → MutablePropertyMap
-            shortestDistances(from: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph, storingIn: MutablePropertyMap, observation: AlgorithmObservation<BFS<Graph>.Event>?) → MutablePropertyMap // ShortestDistancesAlgorithm (Graphs)
-            shortestDistances(from: Graph.VertexDescriptor, in: Graph, storingIn: &MutablePropertyMap, observation: AlgorithmObservation<BFS<Graph>.Event>?) → Bool // BFS (Graphs)
-            shortestDistances(from: Graph.VertexDescriptor, in: Graph, storingIn: MutablePropertyMap, observation: AlgorithmObservation<BFS<Graph>.Event>?) → MutablePropertyMap // BFS (Graphs)
-            shortestPath(from: BFS<Graph>.Graph.VertexDescriptor, to: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph) → Path<BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.EdgeDescriptor>? // ShortestPathAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
-            shortestPath(from: BFS<Graph>.Graph.VertexDescriptor, to: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → Path<BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.EdgeDescriptor>? // ShortestPathAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
-            shortestPath(from: BFS<Graph>.Graph.VertexDescriptor, until: (BFS<Graph>.Graph.VertexDescriptor) -> Bool, in: BFS<Graph>.Graph) → Path<BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.EdgeDescriptor>?
-            shortestPath(from: BFS<Graph>.Graph.VertexDescriptor, until: (BFS<Graph>.Graph.VertexDescriptor) -> Bool, in: BFS<Graph>.Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → Path<BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.EdgeDescriptor>? // ShortestPathUntilAlgorithm (Graphs)
-            shortestPath(from: Graph.VertexDescriptor, until: (Graph.VertexDescriptor) -> Bool, in: Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? // BFS (Graphs)
-            shortestPathCount(from: Graph.VertexDescriptor, to: Graph.VertexDescriptor, as: Numeric.Type, in: Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → Numeric?
-            shortestPaths(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int>
-            stoppingAfterDiscovering(limit: Int) → BFS<Graph>
-            stoppingAfterExpanding(limit: Int) → BFS<Graph>
-            traversal() → SearchTraversal<BFS<Graph>>
-            traversal(edges: TraversalEdges) → SearchTraversal<BFS<Graph>>
-            traverse(from: BFS<Graph>.Graph.VertexDescriptor, in: BFS<Graph>.Graph) → TraversalResult<BFS<Graph>.Graph.VertexDescriptor, BFS<Graph>.Graph.EdgeDescriptor>
-            traverse(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BFS<Graph>.Event>?) → TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
-            until(isGoal: (BFS<Graph>.Graph.VertexDescriptor) -> Bool) → WithGoal<BFS<Graph>, BFS<Graph>.Graph> // ShortestDistanceAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
-            withinHops(maximum: UInt) → BFS<Graph>
+            allowing(predicate: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool) → BreadthFirstSearch<Graph>
+            allowingTraversal(predicate: (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool) → ContextualBreadthFirstSearch<Graph>
+            allowingTraversal(predicate: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) → BreadthFirstSearch<Graph>
+            disallowing(predicate: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool) → BreadthFirstSearch<Graph>
+            excluding(vertices: Set<BreadthFirstSearch<Graph>.Graph.VertexDescriptor>) → BreadthFirstSearch<Graph>
+            observing(eventCase: AlgorithmEventCase<BreadthFirstSearch<Graph>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<BreadthFirstSearch<Graph>>
+            observing(eventCase: AlgorithmEventCase<BreadthFirstSearch<Graph>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<BreadthFirstSearch<Graph>>
+            observing(observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>) → ObservedAlgorithm<BreadthFirstSearch<Graph>>
+            observing(receiveEvent: (BreadthFirstSearch<Graph>.Event) -> Void) → ObservedAlgorithm<BreadthFirstSearch<Graph>>
+            recordingAllPredecessors() → AllPredecessors<Graph, BreadthFirstSearch<Graph>.Event>
+            search(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph) → BreadthFirstSearch<Graph>.SearchSequence
+            search(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → BreadthFirstSearchVisits<Graph>
+            search(fromAnyOf: [Graph.VertexDescriptor], in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → MultiSourceVisits<BreadthFirstSearchVisits<Graph>, Int>
+            shortestDistance(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, until: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool, in: BreadthFirstSearch<Graph>.Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → BreadthFirstSearch<Graph>.Distance? // ShortestDistanceAlgorithm (Graphs)
+            shortestDistance(from:until:in:observation:) → (Graph.VertexDescriptor, (Graph.VertexDescriptor) -> Bool, Graph, AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) -> Int? // BreadthFirstSearch (Graphs)
+            shortestDistances(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, storingIn: &MutablePropertyMap) → Bool
+            shortestDistances(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, storingIn: &MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Bool // ShortestDistancesAlgorithm (Graphs)
+            shortestDistances(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, storingIn: MutablePropertyMap) → MutablePropertyMap
+            shortestDistances(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, storingIn: MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → MutablePropertyMap // ShortestDistancesAlgorithm (Graphs)
+            shortestDistances(from: Graph.VertexDescriptor, in: Graph, storingIn: &MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Bool // BreadthFirstSearch (Graphs)
+            shortestDistances(from: Graph.VertexDescriptor, in: Graph, storingIn: MutablePropertyMap, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → MutablePropertyMap // BreadthFirstSearch (Graphs)
+            shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, to: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph) → Path<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>? // ShortestPathAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
+            shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, to: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Path<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>? // ShortestPathAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
+            shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, until: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool, in: BreadthFirstSearch<Graph>.Graph) → Path<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>?
+            shortestPath(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, until: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool, in: BreadthFirstSearch<Graph>.Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Path<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>? // ShortestPathUntilAlgorithm (Graphs)
+            shortestPath(from: Graph.VertexDescriptor, until: (Graph.VertexDescriptor) -> Bool, in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? // BreadthFirstSearch (Graphs)
+            shortestPathCount(from: Graph.VertexDescriptor, to: Graph.VertexDescriptor, as: Numeric.Type, in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → Numeric?
+            shortestPaths(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int>
+            stoppingAfterDiscovering(limit: Int) → BreadthFirstSearch<Graph>
+            stoppingAfterExpanding(limit: Int) → BreadthFirstSearch<Graph>
+            traversal() → SearchTraversal<BreadthFirstSearch<Graph>>
+            traversal(edges: TraversalEdges) → SearchTraversal<BreadthFirstSearch<Graph>>
+            traverse(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph) → TraversalResult<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>
+            traverse(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
+            until(isGoal: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool) → WithGoal<BreadthFirstSearch<Graph>, BreadthFirstSearch<Graph>.Graph> // ShortestDistanceAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
+            withinHops(maximum: UInt) → BreadthFirstSearch<Graph>
             """
         }
     }

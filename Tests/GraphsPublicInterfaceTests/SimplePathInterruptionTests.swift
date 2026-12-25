@@ -42,7 +42,7 @@
                 let input = Input()
                 input.stop = stop
                 let completed = try? input.withTaskCancellation { graph in
-                    let strategy = DFSAllPaths<CancellableGraphView<Input>>()
+                    let strategy = DepthFirstAllPaths<CancellableGraphView<Input>>()
                         .allowingTraversal { _ in
                             input.record(.policy)
                             return true

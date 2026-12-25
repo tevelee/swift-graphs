@@ -8,7 +8,7 @@ func registerBoundedDFSBenchmarks() {
         for observed in [false, true] {
             let mode = observed ? "observed" : "plain"
             Benchmark("\(prefix)/cross/\(limit)/\(mode)", configuration: configuration) { benchmark, input in
-                let strategy = OrderedDFS<Graph>(order: .preorder).withinDepth(limit, revisiting: .whenShallower)
+                let strategy = OrderedDepthFirstSearch<Graph>(order: .preorder).withinDepth(limit, revisiting: .whenShallower)
                 var calls = 0
                 let result: TraversalResult<Int, SimpleEdge<Int>>
                 benchmark.startMeasurement()
@@ -105,7 +105,7 @@ private struct Branches {
 
     func measure<G: IncidenceGraph>(_ benchmark: Benchmark, on input: G, mode: ReopeningMode)
     where G.VertexDescriptor == Int, G.EdgeDescriptor == SimpleEdge<Int> {
-        var strategy = OrderedDFS<G>(order: .preorder)
+        var strategy = OrderedDepthFirstSearch<G>(order: .preorder)
         if mode != .unboundedLazy { strategy = strategy.withinDepth(2, revisiting: .whenShallower) }
         benchmark.startMeasurement()
         if mode == .eager {

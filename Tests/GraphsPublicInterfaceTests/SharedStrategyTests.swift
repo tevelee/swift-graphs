@@ -5,12 +5,12 @@ import Testing
     typealias Network = InlineGraph<Int, SimpleEdge<Int>>
     let graph = Network(edges: [(0, 1), (1, 2)])
     func check<A: SearchAlgorithm<Network> & TraversalAlgorithm>(_ strategy: A, expected: [Int])
-    where A.SearchSequence.Element == DFSVisits<Network>.Visit {
+    where A.SearchSequence.Element == DepthFirstSearchVisits<Network>.Visit {
         #expect(graph.search(from: 0, using: strategy).map(\.currentVertex) == expected)
         #expect(graph.traverse(from: 0, using: strategy).vertices == expected)
     }
-    check(IterativelyDeepeningDFS<Network>(), expected: [0, 1, 2])
-    check(IterativelyDeepeningDFS<Network>(maxDepth: 1), expected: [0, 1])
+    check(IterativelyDeepeningDepthFirstSearch<Network>(), expected: [0, 1, 2])
+    check(IterativelyDeepeningDepthFirstSearch<Network>(maxDepth: 1), expected: [0, 1])
     #expect(graph.search(from: 0, using: .dfs()).map(\.currentVertex) == [2, 1, 0])
     #expect(graph.traverse(from: 0, using: .dfs()).vertices == [0, 1, 2])
 }

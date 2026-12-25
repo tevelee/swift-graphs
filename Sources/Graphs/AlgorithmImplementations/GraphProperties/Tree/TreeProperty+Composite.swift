@@ -27,11 +27,23 @@ extension TreePropertyAlgorithm {
         .init(rooted: .dfs)
     }
 
+    /// The same strategy as `dfs()`, spelled out.
+    @inlinable
+    public static func depthFirst<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreeProperty<Graph> {
+        .init(rooted: .dfs)
+    }
+
     /// Checks the edge count and root, then uses BFS to verify that the root reaches every vertex.
     ///
     /// - Returns: A new BFS-based composite tree property algorithm
     @inlinable
     public static func bfs<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreeProperty<Graph> {
+        .init(rooted: .bfs)
+    }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @inlinable
+    public static func breadthFirst<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == CompositeTreeProperty<Graph> {
         .init(rooted: .bfs)
     }
 }

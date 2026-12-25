@@ -2,8 +2,8 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DFSConnectedComponents<Self>.Event> {
-            AlgorithmResults { DFSConnectedComponentsRun(on: self).componentIterator(observation: $0) }
+        @inlinable public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> {
+            AlgorithmResults { DepthFirstConnectedComponentsRun(on: self).componentIterator(observation: $0) }
         }
 
         /// Yields each strongly connected component as Tarjan finishes it, in reverse topological order.

@@ -184,7 +184,7 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
     return nil
 }
 
-extension BFSVisits.Visit: BreadthFirstVisit {}
+extension BreadthFirstSearchVisits.Visit: BreadthFirstVisit {}
 
 extension Sequence {
     /// Writes each breadth-first visit's hop count into a caller-owned map.
@@ -202,12 +202,19 @@ extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
     /// Counts edges to the nearest goal using breadth-first search, optionally restricted by a traversal policy.
     @_disfavoredOverload
     @inlinable
-    public static func bfs<Graph>() -> Self where Self == BFS<Graph> {
+    public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
+        .init()
+    }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @_disfavoredOverload
+    @inlinable
+    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
 }
 
-extension BFS: ShortestDistanceAlgorithm {
+extension BreadthFirstSearch: ShortestDistanceAlgorithm {
     /// Stops at discovery for an unobserved, endpoint-only policy and otherwise when the search yields a goal.
     @inlinable
     public func shortestDistance(
@@ -244,12 +251,19 @@ extension ShortestDistancesAlgorithm {
     /// Counts edges using breadth-first search, optionally restricted by a traversal policy.
     @_disfavoredOverload
     @inlinable
-    public static func bfs<Graph>() -> Self where Self == BFS<Graph> {
+    public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
+        .init()
+    }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @_disfavoredOverload
+    @inlinable
+    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
 }
 
-extension BFS: ShortestDistancesAlgorithm {
+extension BreadthFirstSearch: ShortestDistancesAlgorithm {
     public typealias Distance = Int
 
     @inlinable

@@ -37,7 +37,7 @@
 
             var unit = spec
             for index in unit.arcs.indices { unit.arcs[index].weight = 1 }
-            checkBudgets(Built(unit), from: source, using: BFS<AdjacencyList>())
+            checkBudgets(Built(unit), from: source, using: BreadthFirstSearch<AdjacencyList>())
         }
 
         // A budget can split a tie. Check the multiset of costs and each returned

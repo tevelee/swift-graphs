@@ -117,7 +117,7 @@ struct AlgorithmInvariantTests {
                 graph.addEdge(from: a, to: d)  // depth 1 (also reachable via b→... but shorter directly)
                 graph.addEdge(from: c, to: d)  // extra edge; d is still depth 1 from a
 
-                let bfsResult = BFSVisits(on: graph, from: a).reduce(into: nil) { $0 = $1 }
+                let bfsResult = BreadthFirstSearchVisits(on: graph, from: a).reduce(into: nil) { $0 = $1 }
                 let dijkstraResult = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.uniform(Double(1)))).reduce(into: nil) { $0 = $1 }
 
                 for v in [a, b, c, d, isolated] {

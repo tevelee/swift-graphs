@@ -315,7 +315,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in BFSVisits(on: graph, from: source) { count += 1 }
+            for _ in BreadthFirstSearchVisits(on: graph, from: source) { count += 1 }
             blackHole(count)
         }
         benchmark.stopMeasurement()

@@ -13,7 +13,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `VF2`, which used to be `VF2Isomorphism`, no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
 - Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
-- Strategies are named after their factories. `.bfs()` makes a `BFS` and `.dijkstra()` a `Dijkstra`. The sequence that a search returns adds `Visits`, so `Dijkstra` is now `DijkstraVisits` where you iterate over one. The migration guide lists every name.
+- Strategies are named after their factories. `.bfs()` makes a `BreadthFirstSearch` and `.dijkstra()` a `Dijkstra`. The sequence that a search returns adds `Visits`, so `Dijkstra` is now `DijkstraVisits` where you iterate over one. The migration guide lists every name.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
 - A type whose name ends in `Algorithm` is always a protocol. `GreedyColoringAlgorithm` is now `GreedyColoring`, for example. Factories such as `.greedy()` keep their names.
 - `satisfiesDirac()` and `satisfiesOre()` need the Advanced trait, which is off by default. Add `traits: [.defaults, "Advanced"]` to your dependency to keep them.
@@ -29,6 +29,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
 - Leave out the weight to use the stored edge value, as in `.dijkstra()`.
+- Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
 - Read, replace, add or remove the edge between two vertices with `roads[from: "SF", to: "LA"]`.

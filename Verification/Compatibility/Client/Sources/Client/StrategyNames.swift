@@ -13,14 +13,14 @@ func strategyNames() {
         visits.first { _ in true }
     }
 
-    let bfs: BFS<Roads> = .bfs()
-    precondition(first(bfs.search(from: 0, in: roads, observation: nil), as: BFSVisits<Roads>.self)?.currentVertex == 0)
-    let dfs: DFS<Roads> = .dfs()
-    precondition(first(dfs.search(from: 0, in: roads, observation: nil), as: DFSVisits<Roads>.self)?.currentVertex == 2)
-    let preorder: OrderedDFS<Roads> = .dfs(order: .preorder)
+    let bfs: BreadthFirstSearch<Roads> = .bfs()
+    precondition(first(bfs.search(from: 0, in: roads, observation: nil), as: BreadthFirstSearchVisits<Roads>.self)?.currentVertex == 0)
+    let dfs: DepthFirstSearch<Roads> = .dfs()
+    precondition(first(dfs.search(from: 0, in: roads, observation: nil), as: DepthFirstSearchVisits<Roads>.self)?.currentVertex == 2)
+    let preorder: OrderedDepthFirstSearch<Roads> = .dfs(order: .preorder)
     precondition(roads.traverse(from: 0, using: preorder).vertices.first == 0)
-    let deepening: IterativelyDeepeningDFS<Roads> = .iterativelyDeepeningDFS()
-    precondition(first(deepening.search(from: 0, in: roads, observation: nil), as: IterativelyDeepeningDFSVisits<Roads>.self) != nil)
+    let deepening: IterativelyDeepeningDepthFirstSearch<Roads> = .iterativelyDeepeningDFS()
+    precondition(first(deepening.search(from: 0, in: roads, observation: nil), as: IterativelyDeepeningDepthFirstSearchVisits<Roads>.self) != nil)
 
     #if !CORE
         // A run over a graph and the strategy that makes it agree on the distance.
@@ -42,7 +42,7 @@ func strategyNames() {
         let dial: Dial<Steps> = .dial(maximumEdgeWeight: 1, weight: .value)
         let reached: MultiSourceVisits<ObservedAlgorithm<DialVisits<Steps>>, Int> = dial.search(fromAnyOf: [0], in: steps, observation: nil)
         precondition(Array(reached).count == 2)
-        let paths: DFSAllPaths<Roads> = .dfs(maxLength: 1)
+        let paths: DepthFirstAllPaths<Roads> = .dfs(maxLength: 1)
         precondition(first(paths.allPaths(from: 0, to: 2, in: roads), as: SimplePaths<Roads>.self)?.vertices == [0, 2])
     #endif
 

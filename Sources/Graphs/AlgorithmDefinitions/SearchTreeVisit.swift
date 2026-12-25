@@ -85,8 +85,8 @@ extension SearchTreeVisit {
     }
 }
 
-extension BFSVisits.Visit: SearchTreeVisit {}
-extension DFSVisits.Visit: SearchTreeVisit {
+extension BreadthFirstSearchVisits.Visit: SearchTreeVisit {}
+extension DepthFirstSearchVisits.Visit: SearchTreeVisit {
     /// Whether DFS has discovered the vertex at this point in the search.
     @inlinable
     public func hasPath(to vertex: Vertex) -> Bool { depth(of: vertex) != nil }

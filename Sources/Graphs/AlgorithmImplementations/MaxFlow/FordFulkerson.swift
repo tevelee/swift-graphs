@@ -136,10 +136,18 @@
             @inlinable
             public static func bfs() -> Self { .init(depthFirst: false) }
 
+            /// The same strategy as `bfs()`, spelled out.
+            @inlinable
+            public static func breadthFirst() -> Self { .init(depthFirst: false) }
+
             /// Follows one branch to completion before trying its siblings.
             /// Integral capacities ensure every augmentation increases the flow by at least one.
             @inlinable
             public static func dfs() -> Self where Flow: BinaryInteger { .init(depthFirst: true) }
+
+            /// The same strategy as `dfs()`, spelled out.
+            @inlinable
+            public static func depthFirst() -> Self where Flow: BinaryInteger { .init(depthFirst: true) }
         }
 
         @usableFromInline var depthFirst = false

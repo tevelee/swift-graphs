@@ -85,14 +85,16 @@ Name the parts by their role:
 | Part | Name | Examples |
 | --- | --- | --- |
 | Strategy protocol | The task, then `Algorithm` | `ShortestPathAlgorithm`, `ColoringAlgorithm` |
-| Factory | The algorithm or technique, without the task | `.dijkstra(weight:)`, `.greedy()` |
-| Strategy | The factory’s name | `Dijkstra`, `BFS`, `Kruskal` |
-| Strategy whose factory’s name does not identify the algorithm | The factory’s name, then the task | `GreedyColoring`, `TarjanArticulationPoints` |
-| Variant of a strategy | What differs, then the strategy | `OrderedDFS`, `BidirectionalDijkstra` |
+| Factory | The algorithm or technique, without the task | `.dijkstra(weight:)`, `.breadthFirst()` |
+| Strategy | The factory’s name | `Dijkstra`, `PageRank`, `Kruskal` |
+| Strategy whose factory’s name does not identify the algorithm | The factory’s name, then the task | `GreedyColoring`, `BreadthFirstSearch`, `DepthFirstTopologicalSort` |
+| Variant of a strategy | What differs, then the strategy | `OrderedDepthFirstSearch`, `BidirectionalDijkstra` |
 | Sequence that a search returns | The strategy, then `Visits`. Its element is `Visit`. | `DijkstraVisits`, `DijkstraVisits.Visit` |
 | Events and their selectors | `Event` and `EventCases` inside the strategy | `Dijkstra.Event` |
 
 A factory’s name does not identify the algorithm if it is a technique that also solves other tasks, such as greedy choice, depth-first search or union–find, or if several algorithms share it, as Tarjan’s do. Take the task from the protocol’s name.
+
+Spell out breadth-first and depth-first in type names. `.bfs()` and `.dfs()` are short forms of `.breadthFirst()` and `.depthFirst()`, so offer both wherever you add one. Examples use the short forms.
 
 `Verification/check-strategy-families` checks these names. If one strategy serves several factories and no single name fits, add it to the exceptions there with a reason.
 

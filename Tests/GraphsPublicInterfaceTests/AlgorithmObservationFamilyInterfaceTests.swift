@@ -56,7 +56,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             var finishedComponent: [AdjacencyList.VertexDescriptor] = []
             let result = graph.connectedComponents(
                 using: .dfs()
-                    .observing(DFSConnectedComponents<AdjacencyList>.EventCases.componentFinished) { component in
+                    .observing(DepthFirstConnectedComponents<AdjacencyList>.EventCases.componentFinished) { component in
                         finishedComponent = component
                     }
             )

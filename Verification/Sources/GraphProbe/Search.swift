@@ -42,7 +42,7 @@ extension Fixture {
                     visit(source, $0.currentVertex, Double($0.depth()), $0.vertices(in: graph), $0.edges(in: graph))
                 }
             case ("search", "dfsFiltered"), ("search", "iterativelyDeepening"):
-                func snapshot(_ row: DFSVisits<AdjacencyList>.Visit) -> DistanceAndPath {
+                func snapshot(_ row: DepthFirstSearchVisits<AdjacencyList>.Visit) -> DistanceAndPath {
                     let v = row.currentVertex
                     return visit(source, v, Double(row.depth()), row.vertices(to: v, in: graph), row.edges(to: v, in: graph))
                 }

@@ -133,7 +133,7 @@ struct ShortestDistancesInterfaceTests {
     @Test func concreteStrategiesCanStillUseTheirExistingFactories() {
         typealias Routes = InlineGraph<String, SimpleEdge<String>>
         let graph = Routes(edges: [("A", "B")])
-        let breadthFirst: BFS<Routes> = .bfs()
+        let breadthFirst: BreadthFirstSearch<Routes> = .bfs()
         #expect(graph.shortestDistance(from: "A", to: "B", using: breadthFirst) == 1)
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             let dijkstra: Dijkstra<Routes, Nonnegative<Double>> = .dijkstra(weight: .nonnegative(.uniform(0.5)))

@@ -33,7 +33,7 @@ struct StrategyEventTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func components() {
-            let dfs = count(DFSConnectedComponents<Roads>.EventCases.componentFinished, of: DFSConnectedComponents()) {
+            let dfs = count(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished, of: DepthFirstConnectedComponents()) {
                 _ = roads.connectedComponents(using: $0)
             }
             let unionFind = count(UnionFindConnectedComponents<Roads>.EventCases.componentFinished, of: UnionFindConnectedComponents()) {

@@ -177,7 +177,7 @@
             var visited: Set<GridGraph.Vertex> = []
             let start = GridGraph.Vertex(x: 0, y: 0)
 
-            for step in BFSVisits(on: g, from: start) {
+            for step in BreadthFirstSearchVisits(on: g, from: start) {
                 visited.insert(step.currentVertex)
             }
 
@@ -188,7 +188,7 @@
             // A grid that only allows horizontal movement: each row is a separate component
             let g = GridGraph(width: 4, height: 3, allowedDirections: .horizontal)
             var visited: Set<GridGraph.Vertex> = []
-            for step in BFSVisits(on: g, from: .init(x: 0, y: 0)) {
+            for step in BreadthFirstSearchVisits(on: g, from: .init(x: 0, y: 0)) {
                 visited.insert(step.currentVertex)
             }
             // Should only visit row y=0 (4 cells)

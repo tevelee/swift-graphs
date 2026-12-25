@@ -92,7 +92,7 @@ struct SinglePassCycleTests {
     @Test func explicitlyObservedDFSStillFinishesTheTree() {
         let graph = Input([(0, 1), (0, 2), (1, 0), (1, 2)])
         var events: [String] = []
-        let strategy = DFSCyclicProperty<Input>().observing { event in
+        let strategy = DepthFirstCyclicProperty<Input>().observing { event in
             switch event {
                 case .edgeExamined(let edge): events.append("edge \(edge)")
                 case .backEdgeTraversed(let edge): events.append("back \(edge)")

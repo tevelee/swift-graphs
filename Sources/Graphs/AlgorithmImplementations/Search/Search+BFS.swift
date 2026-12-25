@@ -1,24 +1,30 @@
 extension SearchAlgorithm {
     /// Explores vertices level by level, nearest first.
     @inlinable
-    public static func bfs<Graph>() -> Self where Self == BFS<Graph> {
+    public static func bfs<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
+        .init()
+    }
+
+    /// The same strategy as `bfs()`, spelled out.
+    @inlinable
+    public static func breadthFirst<Graph>() -> Self where Self == BreadthFirstSearch<Graph> {
         .init()
     }
 }
 
 /// The breadth-first strategy, which visits every vertex at distance k before any at distance k + 1.
 ///
-/// A search returns ``BFSVisits``, which advances as you read it. The same strategy also answers
+/// A search returns ``BreadthFirstSearchVisits``, which advances as you read it. The same strategy also answers
 /// distance, shortest-path and traversal queries.
 ///
 /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-public struct BFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+public struct BreadthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     @usableFromInline
     enum TraversalPolicy {
         case endpoints((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
-        case contextual((BFS<Graph>.TraversalCandidate) -> Bool)
+        case contextual((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)
 
-        @inlinable var allowsCandidate: (BFS<Graph>.TraversalCandidate) -> Bool {
+        @inlinable var allowsCandidate: (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool {
             switch self {
                 case .endpoints(let allows): return { allows($0.from, $0.to) }
                 case .contextual(let allows): return allows
@@ -65,13 +71,13 @@ public struct BFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDesc
     /// A snapshot can distinguish routes that share the same vertex and depth.
     @inlinable
     public func allowingTraversal(
-        _ predicate: @escaping (BFS<Graph>.TraversalCandidate) -> Bool
-    ) -> ContextualBFS<Graph> {
-        ContextualBFS(addingCandidateRule(predicate))
+        _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
+    ) -> ContextualBreadthFirstSearch<Graph> {
+        ContextualBreadthFirstSearch(addingCandidateRule(predicate))
     }
 
     @inlinable func addingCandidateRule(
-        _ predicate: @escaping (BFS<Graph>.TraversalCandidate) -> Bool
+        _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
         guard let earlier = policy?.allowsCandidate else {
             return replacingPolicy(.contextual(predicate))
@@ -91,8 +97,8 @@ public struct BFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDesc
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> BFSVisits<Graph> {
-        var search = BFSVisits(
+    ) -> BreadthFirstSearchVisits<Graph> {
+        var search = BreadthFirstSearchVisits(
             on: graph,
             from: source,
             observation: observation,
@@ -105,6 +111,6 @@ public struct BFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDesc
     }
 }
 
-extension BFS: AlgorithmObserving {}
+extension BreadthFirstSearch: AlgorithmObserving {}
 
-extension BFS: ReplayingRowStrategy {}
+extension BreadthFirstSearch: ReplayingRowStrategy {}

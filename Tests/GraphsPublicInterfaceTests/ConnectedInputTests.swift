@@ -117,7 +117,7 @@ struct ConnectedInputTests {
         let edges = [(0, 2), (0, 1), (0, 2), (1, 0)]
         let observed = Input(edges)
         var examined: [Int] = []
-        let strategy = TraversalBasedConnectedProperty<Input, BFS<Input>>.bfs().observing { event in
+        let strategy = TraversalBasedConnectedProperty<Input, BreadthFirstSearch<Input>>.bfs().observing { event in
             if case .edgeExamined(let edge) = event { examined.append(edge) }
         }
         #expect(observed.isConnected(using: strategy))

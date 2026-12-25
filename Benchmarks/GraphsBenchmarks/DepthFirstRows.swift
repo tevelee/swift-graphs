@@ -66,13 +66,13 @@ func registerDepthFirstRowBenchmarks() {
             switch workload {
                 case .lazyCount:
                     var count = 0
-                    for _ in DFSVisits(on: graph, from: 0) { count += 1 }
+                    for _ in DepthFirstSearchVisits(on: graph, from: 0) { count += 1 }
                     benchmark.stopMeasurement()
                     precondition(count == workload.count)
                     return
                 case .lazyChain, .lazyDense:
                     var sum = 0
-                    for visit in DFSVisits(on: graph, from: 0) { sum += visit.currentVertex }
+                    for visit in DepthFirstSearchVisits(on: graph, from: 0) { sum += visit.currentVertex }
                     benchmark.stopMeasurement()
                     precondition(sum == workload.count * (workload.count - 1) / 2)
                     return

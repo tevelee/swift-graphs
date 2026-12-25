@@ -29,7 +29,7 @@ struct BreadthFirstCollectionTests {
     func collectsEveryExaminedEdgeInOrder(reject: Bool) {
         let input = Input()
         var candidates: [Int] = []
-        let search = BFS<Input>()
+        let search = BreadthFirstSearch<Input>()
         let strategy =
             reject
             ? search.allowingTraversal { from, to in
@@ -46,7 +46,7 @@ struct BreadthFirstCollectionTests {
 
     @Test func observedAndLimitedTraversalsKeepTheirOwnStoppingPoints() {
         var examined: [Int] = []
-        let limited = BFS<Input>().stoppingAfterExpanding(1)
+        let limited = BreadthFirstSearch<Input>().stoppingAfterExpanding(1)
         let result = Input().traverse(from: 0, using: limited)
         let observed = Input().traverse(from: 0, using: limited.observing(.edgeExamined) { examined.append($0) })
         #expect(result.vertices == [0])

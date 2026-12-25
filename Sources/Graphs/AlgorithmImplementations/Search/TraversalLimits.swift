@@ -1,4 +1,4 @@
-extension BFS: TraversalConfigurable {
+extension BreadthFirstSearch: TraversalConfigurable {
     /// Allows discovery through at most this many edges from the source.
     /// Boundary vertices are still examined and their outgoing candidates rejected.
     @inlinable
@@ -8,14 +8,14 @@ extension BFS: TraversalConfigurable {
 }
 
 /// Determines when a bounded depth-first search can reopen a finished vertex.
-public enum DFSRevisitPolicy: Sendable {
+public enum DepthFirstRevisitPolicy: Sendable {
     /// Keep a vertex closed after its first visit.
     case never
     /// Reopen a vertex only when its new depth is strictly smaller.
     case whenShallower
 }
 
-extension DFS: TraversalConfigurable {
+extension DepthFirstSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -32,7 +32,7 @@ extension DFS: TraversalConfigurable {
     /// Each reopening yields another visit with its own path and spends another unit of the search budget.
     /// Repeated limits use the smallest depth and the last explicit revisit policy.
     @inlinable
-    public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
+    public func withinDepth(_ maximum: UInt, revisiting policy: DepthFirstRevisitPolicy) -> Self {
         let limit = min(reopeningDepth ?? maximum, maximum)
         var copy = self
         switch policy {
@@ -46,7 +46,7 @@ extension DFS: TraversalConfigurable {
     }
 }
 
-extension OrderedDFS: TraversalConfigurable {
+extension OrderedDepthFirstSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -64,14 +64,14 @@ extension OrderedDFS: TraversalConfigurable {
     /// Bounds the tree depth and selects when to reopen finished vertices.
     /// Each vertex appears once in the specified order, even when it reopens.
     @inlinable
-    public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
+    public func withinDepth(_ maximum: UInt, revisiting policy: DepthFirstRevisitPolicy) -> Self {
         var copy = self
         copy.base = base.withinDepth(maximum, revisiting: policy)
         return copy
     }
 }
 
-extension IterativelyDeepeningDFS: TraversalConfigurable {
+extension IterativelyDeepeningDepthFirstSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {

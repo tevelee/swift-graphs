@@ -157,8 +157,8 @@ struct ConnectedPropertyTests {
         var examineVertexCount = 0
         var examineEdgeCount = 0
 
-        typealias Cases = DFS<AdjacencyList>.EventCases
-        let observed = TraversalBasedConnectedProperty<AdjacencyList, OrderedDFS<AdjacencyList>>.dfs()
+        typealias Cases = DepthFirstSearch<AdjacencyList>.EventCases
+        let observed = TraversalBasedConnectedProperty<AdjacencyList, OrderedDepthFirstSearch<AdjacencyList>>.dfs()
             .observing(Cases.vertexDiscovered) { _ in discoverVertexCount += 1 }
             .observing(Cases.vertexExamined) { _ in examineVertexCount += 1 }
             .observing(Cases.edgeExamined) { _ in examineEdgeCount += 1 }

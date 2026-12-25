@@ -465,7 +465,7 @@
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     public struct DisabledSearch<Graph: IncidenceGraph, Distance>: MultiSourceSearchAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        public typealias Visits = MultiSourceVisits<BFSVisits<Graph>, Distance>
+        public typealias Visits = MultiSourceVisits<BreadthFirstSearchVisits<Graph>, Distance>
         public typealias Event = Visits.Event
 
         private init() {}

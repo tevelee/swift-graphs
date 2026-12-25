@@ -61,7 +61,7 @@ func registerTraversalBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in BFSVisits(on: graph, from: source) {
+            for _ in BreadthFirstSearchVisits(on: graph, from: source) {
                 count += 1
             }
             blackHole(count)
@@ -74,7 +74,7 @@ func registerTraversalBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in BFSVisits(on: graph, from: source) {
+            for _ in BreadthFirstSearchVisits(on: graph, from: source) {
                 count += 1
             }
             blackHole(count)
@@ -87,8 +87,8 @@ func registerTraversalBenchmarks() {
     let canCross: @Sendable (GridGraph.Vertex, GridGraph.Vertex) -> Bool = { from, to in
         from.x != 63 || to.x != 64 || from.y == 0
     }
-    let endpointPolicy = BFS<GridGraph>().allowingTraversal(canCross)
-    let contextualPolicy = BFS<GridGraph>().allowingTraversal { canCross($0.from, $0.to) }
+    let endpointPolicy = BreadthFirstSearch<GridGraph>().allowingTraversal(canCross)
+    let contextualPolicy = BreadthFirstSearch<GridGraph>().allowingTraversal { canCross($0.from, $0.to) }
     func registerGridDistances(_ name: String, using policy: some ShortestDistancesAlgorithm<GridGraph, Int>) {
         Benchmark("Traversal/BFS/grid-distances/\(name)") { benchmark in
             for _ in benchmark.scaledIterations {
@@ -122,7 +122,7 @@ func registerTraversalBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in DFSVisits(on: graph, from: source) {
+            for _ in DepthFirstSearchVisits(on: graph, from: source) {
                 count += 1
             }
             blackHole(count)
@@ -135,7 +135,7 @@ func registerTraversalBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in DFSVisits(on: graph, from: source) {
+            for _ in DepthFirstSearchVisits(on: graph, from: source) {
                 count += 1
             }
             blackHole(count)
@@ -150,8 +150,8 @@ private func registerDiscoveryBenchmarks() {
         let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
         let source = vertices[0]
         var observed = 0
-        let traversal = BFSVisits(on: graph, from: source)
-            .observing(BFS<BenchGraph>.EventCases.vertexDiscovered) { _ in
+        let traversal = BreadthFirstSearchVisits(on: graph, from: source)
+            .observing(BreadthFirstSearch<BenchGraph>.EventCases.vertexDiscovered) { _ in
                 observed += 1
             }
         benchmark.startMeasurement()
