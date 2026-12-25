@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fail when a new public generic function lacks @inlinable. Without it, clients call an unspecialized version,
-# which can be many times slower. Unspecialized.txt lists the functions that predate this check.
+# which can be many times slower. Unspecialized.txt lists the functions that stay out of line on purpose.
 set -euo pipefail
 if [[ $# -gt 2 || ( $# -eq 2 && $2 != --record ) || ( $# -eq 1 && $1 == -* && $1 != --record ) ]]; then
     echo "Usage: $0 [modules directory] [--record]" >&2
@@ -51,7 +51,13 @@ struct Node: Decodable {
 struct Dump: Decodable { let ABIRoot: Node }
 
 let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
-for declaration in try JSONDecoder().decode(Dump.self, from: data).ABIRoot.children ?? [] {
+let declarations = try JSONDecoder().decode(Dump.self, from: data).ABIRoot.children ?? []
+// The digester reports success even when it can't load the module.
+if declarations.isEmpty {
+    FileHandle.standardError.write(Data("Found no Graphs module to check.\n".utf8))
+    exit(1)
+}
+for declaration in declarations {
     declaration.visit(owner: "", generic: false)
 }
 SWIFT

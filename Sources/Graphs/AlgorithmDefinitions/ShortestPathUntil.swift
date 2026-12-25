@@ -119,6 +119,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 extension ShortestPathUntilAlgorithm where Self: SingleSourceShortestPathAlgorithm {
     /// Compares final labels after a complete search. An unfinished row can omit a closer goal.
+    @inlinable
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,

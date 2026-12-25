@@ -10,16 +10,19 @@ public protocol TraversalConfigurable {
 extension TraversalConfigurable {
     /// Accepts a step only if this predicate and all earlier rules allow it.
     /// The arguments are the current vertex and proposed destination, in that order.
+    @inlinable
     public func allowing(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowingTraversal(predicate)
     }
 
     /// Rejects matching steps. Another route to the same destination remains eligible.
+    @inlinable
     public func disallowing(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowing { from, to in !predicate(from, to) }
     }
 
     /// Rejects steps into excluded vertices. The caller-supplied source is always eligible.
+    @inlinable
     public func excluding(_ vertices: Set<Graph.VertexDescriptor>) -> Self where Graph.VertexDescriptor: Hashable {
         disallowing { _, to in vertices.contains(to) }
     }

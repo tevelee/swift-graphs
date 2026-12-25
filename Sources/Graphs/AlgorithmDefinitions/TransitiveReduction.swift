@@ -39,7 +39,7 @@
             return reductionWithRetainedInput(using: algorithm)
         }
 
-        @usableFromInline
+        @inlinable
         func reductionWithRetainedInput(using algorithm: some TopologicalSortAlgorithm<Self>) -> FilteredGraphView<Self>? {
             typealias Order = TopologicalSortResult<VertexDescriptor>
             typealias Rows = [VertexDescriptor: [EdgeDescriptor]]
@@ -58,7 +58,7 @@
             return reduced(using: order, listing: listing)
         }
 
-        @usableFromInline
+        @inlinable
         func reduced(
             using order: TopologicalSortResult<VertexDescriptor>,
             listing: [VertexDescriptor]? = nil,
@@ -87,12 +87,7 @@
                 let implied = input.impliedEdges(using: order)
             else { return nil }
             if let selection {
-                var original: [EdgeDescriptor] = []
-                for vertex in cancellation.elements(inputs.vertices ?? []) {
-                    guard let listing = selection.cache.pending[vertex]?.listing else { return nil }
-                    original.append(contentsOf: cancellation.elements(listing(cancellation)))
-                }
-                guard !cancellation.hasRunOut else { return nil }
+                guard let original = selection.savedEdges(of: inputs.vertices ?? [], cancellation: cancellation) else { return nil }
                 inputs.edges = original
             }
             var result = filterEdges { !implied.contains($0) }
@@ -157,7 +152,8 @@
     }
 
     extension ScansTopologicalInput {
-        fileprivate func reductionInput(
+        @inlinable
+        func reductionInput(
             in graph: Graph
         ) -> (
             TopologicalSortResult<Graph.VertexDescriptor>, [Graph.VertexDescriptor: [Graph.EdgeDescriptor]]?, MemoizedGraph<Graph>?
@@ -177,8 +173,22 @@
         }
     }
 
+    extension MemoizedGraph where Base: IncidenceGraph {
+        /// The edges in their original listing order, or nil if a row was never read.
+        @usableFromInline
+        func savedEdges(of vertices: [VertexDescriptor], cancellation: GraphCancellation) -> [EdgeDescriptor]? {
+            var original: [EdgeDescriptor] = []
+            for vertex in cancellation.elements(vertices) {
+                guard let listing = cache.pending[vertex]?.listing else { return nil }
+                original.append(contentsOf: cancellation.elements(listing(cancellation)))
+            }
+            return cancellation.hasRunOut ? nil : original
+        }
+    }
+
     extension TopologicalSortResult {
-        fileprivate var originalListing: [Vertex]? {
+        @inlinable
+        var originalListing: [Vertex]? {
             switch generationPlan {
                 case .fifo(let vertices, _), .levels(let vertices, _): return vertices
                 case nil: return nil

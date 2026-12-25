@@ -83,21 +83,25 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
     }
 
     /// Creates a new result with the given cliques.
+    @inlinable
     public init(cliques: [[Vertex]]) {
         self.cliques = cliques
     }
 
     /// Returns all cliques of a given size.
+    @inlinable
     public func cliques(ofSize size: Int) -> [[Vertex]] {
         cliques.filter { $0.count == size }
     }
 
     /// Returns whether a set of vertices forms a clique.
+    @inlinable
     public func isClique(_ vertices: Set<Vertex>) -> Bool {
         cliques.contains { Set($0) == vertices }
     }
 
     /// Returns all cliques containing the given vertex.
+    @inlinable
     public func cliques(containing vertex: Vertex) -> [[Vertex]] {
         cliques.filter { $0.contains(vertex) }
     }
@@ -106,12 +110,14 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
 extension CliqueDetectionResult: Sendable where Vertex: Sendable {}
 
 extension CliqueDetectionResult: Equatable where Vertex: Equatable {
+    @inlinable
     public static func == (lhs: CliqueDetectionResult<Vertex>, rhs: CliqueDetectionResult<Vertex>) -> Bool {
         lhs.cliques.count == rhs.cliques.count && Set(lhs.cliques.map { Set($0) }) == Set(rhs.cliques.map { Set($0) })
     }
 }
 
 extension CliqueDetectionResult: Hashable where Vertex: Hashable {
+    @inlinable
     public func hash(into hasher: inout Hasher) {
         hasher.combine(Set(cliques.map { Set($0) }))
     }

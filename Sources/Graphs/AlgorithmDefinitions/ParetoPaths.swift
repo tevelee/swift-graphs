@@ -9,6 +9,7 @@
         public let costs: Costs
 
         /// Pairs a route with its nondominated costs.
+        @inlinable
         public init(path: Path<Vertex, Edge>, costs: Costs) {
             self.path = path
             self.costs = costs
