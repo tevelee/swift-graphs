@@ -1,5 +1,8 @@
 extension DiracProperty {
     /// An event emitted while checking Dirac's condition.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         /// The graph has too few vertices for the theorem.
         case insufficientVertexCount(Int)

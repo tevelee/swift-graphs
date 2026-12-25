@@ -30,9 +30,14 @@ concurrency:
 
 jobs:
   measure:
-    # Compare both revisions on one machine. Keep standalone baselines on Apple Silicon.
-    runs-on: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 60
+    # Compare both revisions on one machine. PRs use Linux, where runners are plentiful.
+    # Keep standalone baselines and release comparisons on Apple Silicon.
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26' }}
+    container: ${{ github.event_name == 'pull_request' && 'swift:6.3-noble' || '' }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
     outputs:
       report: ${{ steps.summary.outputs.report }}
     steps:
@@ -70,13 +75,21 @@ jobs:
           path: base
           persist-credentials: false
       - uses: ./head/.github/actions/setup-xcode
+        if: runner.os == 'macOS'
         with:
           xcode-version: "26.4"
+      - name: Install jemalloc and Python
+        if: runner.os == 'Linux'
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends libjemalloc-dev python3
+          # The checkouts' owner differs from the user inside the job container.
+          git config --global --add safe.directory '*'
+      - name: Install jemalloc
+        if: runner.os == 'macOS'
+        run: brew install jemalloc
       - name: Test benchmark reporting
         run: python3 -B -m unittest discover -s head/.github/benchmarks
-      - name: Install jemalloc
-        run: brew install jemalloc
-
       - name: Measure release benchmarks
         env:
           BASE_TAG: ${{ steps.releases.outputs.base }}
@@ -129,7 +142,7 @@ jobs:
             printf '## Benchmarks\n\n⚠️ Measurement or comparison failed. Check the workflow logs.\n' > "$report"
           fi
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
-          delimiter=$(uuidgen)
+          delimiter=$(python3 -c "import uuid; print(uuid.uuid4())")
           {
             echo "report<<$delimiter"
             cat "$report"

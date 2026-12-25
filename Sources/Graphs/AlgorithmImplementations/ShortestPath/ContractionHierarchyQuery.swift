@@ -6,6 +6,7 @@
         // MARK: - CH Edge (augmented graph edge representation)
 
         /// An edge in the augmented graph: either an original edge or a virtual shortcut.
+        @usableFromInline
         enum CHEdge {
             case original(Int)
             case shortcut(from: Vertex, Shortcut)
@@ -13,11 +14,22 @@
 
         // MARK: - Priority Queue Item
 
+        @usableFromInline
         struct CHQueryItem: Comparable {
-            let cost: Weight
-            let vertex: Vertex
-            let isForward: Bool
+            @usableFromInline let cost: Weight
+            @usableFromInline let vertex: Vertex
+            @usableFromInline let isForward: Bool
+
+            @inlinable
+            init(cost: Weight, vertex: Vertex, isForward: Bool) {
+                self.cost = cost
+                self.vertex = vertex
+                self.isForward = isForward
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
+            @inlinable
             static func == (lhs: Self, rhs: Self) -> Bool {
                 lhs.cost == rhs.cost
             }
@@ -38,6 +50,7 @@
         ///   improvement adds a priority queue entry. Unpacking also scans the stored
         ///   outgoing rows to choose the cheapest original edges for shortcut segments.
         /// - Returns: The shortest path in terms of original graph edges, or `nil` if unreachable or cancelled.
+        @inlinable
         public func shortestPath(from source: Vertex, to destination: Vertex) -> Path<Vertex, Edge>? {
             guard isComplete, !input.cancellation.hasRunOut else { return nil }
             guard source != destination else {
@@ -63,6 +76,7 @@
         /// map allocation and shortcut unpacking.
         ///
         /// - Returns: The minimum cost, or `nil` if unreachable or cancelled.
+        @inlinable
         public func shortestDistance(from source: Vertex, to destination: Vertex) -> Weight? {
             guard isComplete, !input.cancellation.hasRunOut else { return nil }
             guard source != destination else {
@@ -78,7 +92,8 @@
 
         // Both searches climb the hierarchy. A nil predecessor map skips recording edges
         // for distance-only queries, including the construction of reverse shortcuts.
-        private func query(
+        @inlinable
+        func query(
             from source: Vertex,
             to destination: Vertex,
             forward: inout [Vertex: CHEdge]?,
@@ -138,7 +153,8 @@
             return input.cancellation.hasRunOut ? nil : best
         }
 
-        private func expand(
+        @inlinable
+        func expand(
             _ item: CHQueryItem,
             forwardOnly: Bool,
             costs: inout [Vertex: Weight],

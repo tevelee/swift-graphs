@@ -15,6 +15,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     ///
     /// - Complexity: O(V) expected time and space for constant-time operations
     ///   on fixed-size values and linear iteration over the forest.
+    @inlinable
     public func rerootedValues<Value>(
         initial: (VertexDescriptor) throws -> Value,
         combining combine: (Value, Value) throws -> Value,
@@ -89,6 +90,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// type that can represent every sum. An indexed tree uses its stored
     /// subtree sizes to specialize this calculation.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
+    @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
         typealias Summary = (size: Int, sum: Count)
         let totals: [VertexDescriptor: Summary] = rerootedValues(
@@ -107,6 +109,7 @@ extension RootedTree where Self: TopologicallyOrderedGraph, VertexDescriptor: Ha
     /// vertices in that branch participate. Use `eccentricities(using:)` with
     /// the Analysis trait to follow the directed edges instead.
     /// - Complexity: O(V) expected time and space.
+    @inlinable
     public func undirectedEccentricities() -> Eccentricities<VertexDescriptor, Int> {
         let hops = rerootedValues(initial: { _ in 0 }, combining: max, across: { hops, _ in hops + 1 })
         return Eccentricities(values: hops.mapValues(Cost.finite))
@@ -120,6 +123,7 @@ extension IndexedTree {
     /// in outgoing order using an associative operation. Both directions use
     /// the same representative from `edges()`. Use symmetric link costs.
     /// - Complexity: O(V) expected time and space for constant-time operations.
+    @inlinable
     public func rerootedValues<Value>(
         initial: (VertexDescriptor) throws -> Value,
         combining combine: (Value, Value) throws -> Value,
@@ -131,13 +135,15 @@ extension IndexedTree {
     /// The greatest distance in hops from each vertex to any other vertex.
     /// Read the radius and diameter from the same result.
     /// - Complexity: O(V) expected time and space.
+    @inlinable
     public func eccentricities() -> Eccentricities<VertexDescriptor, Int> {
         index.undirectedEccentricities()
     }
 }
 
 extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    private func componentValues<Value>(
+    @inlinable
+    func componentValues<Value>(
         _ evaluate: (IndexedRootedTree<Self>) throws -> [VertexDescriptor: Value]
     ) rethrows -> [VertexDescriptor: Value] {
         guard exposesBothIncidences, let components = rootedForest() else { return [:] }
@@ -155,6 +161,7 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeLi
     /// Sums hop distances within each undirected component, including zero for an isolate.
     /// Requires both incidences of every link. A one-way filter gives an empty result.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
+    @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
         componentValues { $0.distanceSums(as: type) }
     }
@@ -167,6 +174,7 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeLi
     /// symmetric costs. Both passes use the parent-to-child incidence.
     /// Requires both incidences of every link. A one-way filter gives an empty result.
     /// - Complexity: O(V) expected time and space for constant-time operations.
+    @inlinable
     public func rerootedValues<Value>(
         initial: (VertexDescriptor) throws -> Value,
         combining combine: (Value, Value) throws -> Value,
@@ -180,6 +188,7 @@ extension Tree where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeList
     /// Returns hop eccentricities, radius and diameter for a symmetric tree.
     /// A one-way filter gives an empty result.
     /// - Complexity: O(V) expected time and space.
+    @inlinable
     public func eccentricities() -> Eccentricities<VertexDescriptor, Int> {
         let hops = rerootedValues(initial: { _ in 0 }, combining: max, across: { hops, _ in hops + 1 })
         return Eccentricities(values: hops.mapValues(Cost.finite))

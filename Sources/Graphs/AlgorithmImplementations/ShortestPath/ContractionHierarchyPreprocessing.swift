@@ -35,17 +35,24 @@
             public let weight: Weight
             /// The contracted vertex this shortcut bypasses (used for path unpacking).
             public let via: Vertex
+
+            @inlinable
+            init(target: Vertex, weight: Weight, via: Vertex) {
+                self.target = target
+                self.weight = weight
+                self.via = via
+            }
         }
 
         /// A shortcut as seen from the destination side (used in backward CH query).
         @usableFromInline
         struct IncomingShortcut {
             /// The source vertex this shortcut originates from.
-            let source: Vertex
+            @usableFromInline let source: Vertex
             /// The total weight of the path this shortcut represents.
-            let weight: Weight
+            @usableFromInline let weight: Weight
             /// The contracted vertex this shortcut bypasses.
-            let via: Vertex
+            @usableFromInline let via: Vertex
         }
 
         /// A priority queue item used during witness search.
@@ -73,20 +80,23 @@
 
         // A row stores offsets into a single arc array. Both directions use
         // the same occurrence even when descriptors have no hash or equality.
+        @usableFromInline
         struct Input {
+            @usableFromInline
             struct Arc {
-                let source: Vertex
-                let target: Vertex
-                let edge: Edge
-                let cost: Weight
+                @usableFromInline let source: Vertex
+                @usableFromInline let target: Vertex
+                @usableFromInline let edge: Edge
+                @usableFromInline let cost: Weight
             }
 
-            let cancellation = GraphCancellation(G.self)
+            @usableFromInline let cancellation = GraphCancellation(G.self)
             let vertices: [Vertex]
             // nil means every source needs forward search. An empty set
             // keeps the common exact case free of per-vertex storage.
-            private var forwardSources: Set<Vertex>? = []
+            @usableFromInline private(set) var forwardSources: Set<Vertex>? = []
 
+            @inlinable
             func requiresForward(from source: Vertex) -> Bool {
                 forwardSources?.contains(source) ?? true
             }
@@ -102,9 +112,9 @@
                 }
             }
 
-            private(set) var arcs: [Arc] = []
-            private(set) var outgoing: [Vertex: [Int]] = [:]
-            private(set) var incoming: [Vertex: [Int]] = [:]
+            @usableFromInline private(set) var arcs: [Arc] = []
+            @usableFromInline private(set) var outgoing: [Vertex: [Int]] = [:]
+            @usableFromInline private(set) var incoming: [Vertex: [Int]] = [:]
 
             fileprivate init() {
                 vertices = []
@@ -171,6 +181,7 @@
                 return sources
             }
 
+            @inlinable
             func cheapestArc(from source: Vertex, to target: Vertex) -> Int? {
                 var best: Int?
                 guard !cancellation.hasRunOut else { return nil }
@@ -183,7 +194,7 @@
             }
         }
 
-        let input: Input
+        @usableFromInline let input: Input
         /// Contraction order: higher level = more important = contracted later.
         /// All vertices appear as keys after preprocessing.
         @usableFromInline let vertexLevel: [Vertex: Int]
@@ -197,7 +208,7 @@
 
         // The current task can change between preparation and a later query.
         // Never retain a partial set of rows or shortcut indexes after cancellation.
-        let isComplete: Bool
+        @usableFromInline let isComplete: Bool
 
         init(
             input: Input,

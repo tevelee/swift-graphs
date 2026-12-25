@@ -1,6 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-    @testable import Graphs
+    import OrderedCollections
     import Testing
+
+    @testable import Graphs
 
     struct EdgeStorageBackendTests {
         @Test func cooDegreesDistinguishVacantSlotsFromNilVertices() {
@@ -52,6 +54,21 @@
             #expect(Array(g.outgoingEdges(of: u)) == [uv, uw])
             #expect(Array(g.incomingEdges(of: v)) == [uv])
             #expect(Array(g.incomingEdges(of: w)) == [uw])
+        }
+
+        @Test(arguments: [1, 15, 16, 17, 64])
+        func csrRowsAreCompleteSetsAfterRemovalAndReuse(width: Int) {
+            var store = CSREdgeStorage<Int>()
+            var row = (0 ..< width).map { store.addEdge(from: 0, to: $0 % 5) }
+            _ = store.addEdge(from: 1, to: 0)
+            store.remove(edge: row.removeFirst())
+            row.append(store.addEdge(from: 0, to: 0))
+
+            let edges = store.outgoingEdges(of: 0)
+            #expect(edges.elementsEqual(row))
+            #expect(edges == OrderedSet(row))
+            #expect(row.indices.allSatisfy { edges.firstIndex(of: row[$0]) == $0 })
+            #expect(!store.outgoingEdges(of: 1).contains(row[0]))
         }
 
         @Test func arrayRowsUseTheNativeTraversal() {

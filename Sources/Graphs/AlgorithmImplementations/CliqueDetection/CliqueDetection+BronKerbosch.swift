@@ -12,6 +12,7 @@
         @usableFromInline var reciprocal = false
 
         /// Requires a connection in both directions for every distinct pair of members.
+        @inlinable
         public func requiringReciprocalEdges() -> Self {
             var copy = self
             copy.reciprocal = true
@@ -22,6 +23,7 @@
         @usableFromInline var required: Set<Graph.VertexDescriptor> = []
 
         /// Prunes branches that cannot reach this many vertices. The largest requested bound wins.
+        @inlinable
         public func minimumSize(_ size: Int) -> Self {
             precondition(size >= 0)
             var copy = self
@@ -31,6 +33,7 @@
 
         /// Requires this vertex as well as every previously required vertex.
         /// Missing or mutually nonadjacent vertices yield no cliques.
+        @inlinable
         public func containing(_ vertex: Graph.VertexDescriptor) -> Self {
             var copy = self
             copy.required.insert(vertex)
@@ -51,11 +54,12 @@
         }
 
         /// Resumes the configured search after each maximal clique.
+        @inlinable
         public func maximalCliques(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> {
             AlgorithmResults { cliques(in: graph, observation: $0) }
         }
 
-        @usableFromInline
+        @inlinable
         func cliques(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AnyIterator<[Graph.VertexDescriptor]> {
             BronKerboschCliqueDetectionRun(on: graph).cliqueIterator(
                 minimumSize: lowerBound,

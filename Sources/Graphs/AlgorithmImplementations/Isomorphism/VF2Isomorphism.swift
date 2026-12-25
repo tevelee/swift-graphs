@@ -21,6 +21,9 @@
             }
         }
 
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             case vertexExamined(Vertex)
             case edgeExamined(Edge)

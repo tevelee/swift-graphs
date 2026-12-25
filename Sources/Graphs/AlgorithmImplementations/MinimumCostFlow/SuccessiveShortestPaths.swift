@@ -14,6 +14,7 @@
     ///
     /// - Complexity: O(V · E · F) where V is vertex count, E edge count, and F total flow.
     ///   Each SPFA call is O(V · E); the number of augmentations is at most F for integer flows.
+    ///   Costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
     ///
     /// - Note: Assumes no negative-cost cycles in the original graph. Negative cost edges are
     ///   supported, but negative cycles would cause SPFA to loop indefinitely.
@@ -91,6 +92,9 @@
         }
 
         /// An event emitted synchronously while Successive Shortest Paths advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A minimum-cost augmenting-path search started.
             case pathSearchStarted(PathSearch)
@@ -187,9 +191,10 @@
                 guard !cancellation.hasRunOut else { break }
                 edgeFlows[edge] = .zero
             }
+            let sumsAreExact = Self.addsExactly(costs)
             var totalFlow = Value.zero
-            var totalCost = Value.zero
-            var distances: [Value?] = []
+            var totalCost = RelaxationDistance<Value>.zero
+            var distances: [RelaxationDistance<Value>?] = []
             var parents: [Int] = []
             var queued: [Bool] = []
             var queue: Deque<Int> = []
@@ -199,6 +204,7 @@
                 guard !cancellation.hasRunOut else { break }
                 guard
                     let path = network.cheapestAugmentingPath(
+                        sumsAreExact: sumsAreExact,
                         costs: costs,
                         distances: &distances,
                         parents: &parents,
@@ -223,8 +229,8 @@
                 }
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
-                totalCost += amount * path.unitCost
-                observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
+                totalCost += path.unitCost.multiplied(by: amount)
+                observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost.nearestValue)))
             }
 
             // Cancellation can split an augmentation between two edge updates.
@@ -232,25 +238,47 @@
             guard !cancellation.hasRunOut else {
                 return .init(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: false)
             }
+            guard case .finite(let cost) = totalCost.cost else { preconditionFailure("The total cost does not fit the value type") }
             return MinimumCostFlowResult(
                 flowValue: totalFlow,
-                totalCost: totalCost,
+                totalCost: cost,
                 edgeFlows: edgeFlows,
                 isFeasible: demand.map { totalFlow >= $0 } ?? true
             )
+        }
+
+        /// Whether no sum of the costs, in any order, needs rounding.
+        @inlinable
+        static func addsExactly(_ costs: [Value]) -> Bool {
+            func check<Number: BinaryFloatingPoint>(_ type: Number.Type) -> Bool {
+                var total = Number.zero
+                var smallestBit = Int.max
+                for case let cost as Number in costs where cost != 0 {
+                    guard cost.isFinite else { return false }
+                    total += abs(cost)
+                    smallestBit = min(smallestBit, Int(cost.exponent) - cost.significandWidth)
+                }
+                return total.isFinite && Int(total.ulp.exponent) <= smallestBit
+            }
+            if Value.self is any FixedWidthInteger.Type { return true }
+            guard let type = Value.self as? any BinaryFloatingPoint.Type else { return false }
+            return check(type)
         }
     }
 
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
+        ///
+        /// Paths that lose can cost more than the value type holds, so distances need more room than the result.
         @inlinable
         func cheapestAugmentingPath(
+            sumsAreExact: Bool,
             costs: [Flow],
-            distances: inout [Flow?],
+            distances: inout [RelaxationDistance<Flow>?],
             parents: inout [Int],
             queued: inout [Bool],
             queue: inout Deque<Int>
-        ) -> (arcs: [Int], bottleneck: Flow, unitCost: Flow)? {
+        ) -> (arcs: [Int], bottleneck: Flow, unitCost: RelaxationDistance<Flow>)? {
             if distances.isEmpty {
                 distances = Array(repeating: nil, count: vertices.count)
                 parents = Array(repeating: -1, count: vertices.count)
@@ -274,9 +302,13 @@
                     guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     // Subtract on the backward arc. The minimum signed cost has no representable negation.
-                    let cost = costs[arc / 2]
+                    let cost = RelaxationDistance(costs[arc / 2])
                     let candidate = arc.isMultiple(of: 2) ? distance + cost : distance - cost
-                    if let previous = distances[next], !(candidate < previous) { continue }
+                    if let previous = distances[next] {
+                        guard candidate < previous else { continue }
+                        // No cycle costs less than zero. Only rounding can make a second visit look cheaper.
+                        if !sumsAreExact, path(to: vertex, visits: next, parents: parents) { continue }
+                    }
                     distances[next] = candidate
                     parents[next] = arc
                     if !queued[next] {
@@ -286,8 +318,36 @@
                 }
             }
 
-            guard let cost = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
-            return (path.arcs, path.bottleneck, cost)
+            guard let distance = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
+            return (path.arcs, path.bottleneck, distance)
+        }
+    }
+
+    extension RelaxationDistance where Weight: Numeric {
+        /// The exact product. Paths with negative costs can offset it later.
+        @inlinable
+        func multiplied(by amount: Weight) -> Self {
+            func multiply<Integer: FixedWidthInteger>(_ lhs: Integer) -> Self {
+                guard let rhs = amount as? Integer else { preconditionFailure("Cost and flow types must match") }
+                let (high, magnitude) = lhs.multipliedFullWidth(by: rhs)
+                let low = Integer(truncatingIfNeeded: magnitude)
+                guard let result = low as? Weight else { preconditionFailure("Product and cost types must match") }
+                // A low word with its top bit set reads as negative, one wrap below the product.
+                return Self(result, wraps: Int(high) + (low < 0 ? 1 : 0) + wraps * Int(rhs))
+            }
+            if Weight.self != Double.self, Weight.self != Float.self, let integer = value as? any FixedWidthInteger {
+                return multiply(integer)
+            }
+            return Self(value * amount)
+        }
+
+        /// The value itself, or the bound of its type that lies closest to an exact value outside the range.
+        @inlinable
+        var nearestValue: Weight {
+            guard wraps != 0, let type = Weight.self as? any FixedWidthInteger.Type,
+                let bound = (wraps < 0 ? type.min : type.max) as? Weight
+            else { return value }
+            return bound
         }
     }
 #endif

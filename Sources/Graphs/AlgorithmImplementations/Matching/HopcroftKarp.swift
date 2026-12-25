@@ -28,6 +28,9 @@
         }
 
         /// An event emitted synchronously while Hopcroft-Karp advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was examined during an augmenting-path search.
             case vertexExamined(Vertex)

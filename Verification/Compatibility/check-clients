@@ -27,10 +27,22 @@ run_client() {
     cp -R "$here/Client/Sources" "$root/Client/"
     swift run --disable-index-store --package-path "$root/Client" Client | tee "$log"
 }
-run_client release "$1"
+# The release never changes. Whoever sets SAVED_RELEASE_LOG must tie the file to the
+# release, the client sources, the compiler and the traits, as the CI cache key does.
+saved=${SAVED_RELEASE_LOG:-}
+if [[ -n $saved && -s $saved ]]; then
+    echo "Reusing the release results ($CLIENT_TRAITS) in $saved"
+    cp "$saved" "$work/$CLIENT_TRAITS-release.log"
+else
+    run_client release "$1"
+fi
 run_client candidate "$2"
 # Only Swift 6.3 logs reach the declaration job. Check every compiler here.
 awk -v trait="$CLIENT_TRAITS" -f "$here/verified-clients.awk" \
     "$work/$CLIENT_TRAITS-release.log" "$work/$CLIENT_TRAITS-candidate.log" >/dev/null
+if [[ -n $saved && ! -s $saved ]]; then
+    mkdir -p "$(dirname "$saved")"
+    cp "$work/$CLIENT_TRAITS-release.log" "$saved"
+fi
 # The executable can print its completion marker and still exit unsuccessfully.
 mv "$work/$CLIENT_TRAITS-release.log" "$work/$CLIENT_TRAITS-candidate.log" "$results/"

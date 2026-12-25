@@ -35,6 +35,9 @@
         public typealias Weight = EdgeWeight.Distance
 
         /// An event emitted while Dijkstra's algorithm runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was removed from the priority queue for examination.
             case vertexExamined(Graph.VertexDescriptor)

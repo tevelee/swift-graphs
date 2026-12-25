@@ -23,8 +23,9 @@ where Base.VertexDescriptor: Hashable, Component.VertexDescriptor == Base.Vertex
     public let base: Base
     /// The disjoint components in discovery order.
     public let trees: [Component]
-    private let owners: OrderedDictionary<VertexDescriptor, Int>
+    @usableFromInline let owners: OrderedDictionary<VertexDescriptor, Int>
 
+    @inlinable
     init?(base: Base, trees: [Component]) {
         var owners: OrderedDictionary<VertexDescriptor, Int> = [:]
         for (index, tree) in trees.enumerated() {

@@ -29,6 +29,7 @@ extension Path {
 #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// Multiple offers can reach one vertex. Each label keeps its original
     /// parent even when a better offer arrives later.
+    @usableFromInline
     protocol RouteLabel {
         associatedtype Vertex
         associatedtype Edge
@@ -37,6 +38,7 @@ extension Path {
     }
 
     extension RouteLabel {
+        @inlinable
         func path(from source: Vertex, in history: [Self]) -> Path<Vertex, Edge> {
             var steps: [(vertex: Vertex, edge: Edge)] = []
             var cursor = self

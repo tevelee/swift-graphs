@@ -54,4 +54,30 @@ struct DirectedSelectionListingTests {
         #expect(graph.incomingEdges(of: 0).map(\.destination) == [2, 1])
         #expect(graph.edges().map(\.destination) == [1, 2, 0])
     }
+
+    /// A reversed selection still lists its links from their original sources. A vertex filter then has to
+    /// check both ends of a link, because the vertex it is listed under is where the reversed link ends.
+    @Test func aVertexFilterAfterReversalHidesLinksFromExcludedSources() {
+        let graph = WeightedGraph(vertices: [0, 1, 2], edges: [(1, 0, 1), (0, 2, 1)])
+            .induced(by: [0, 1, 2]).reversed().filterVertices { $0 != 2 }
+        for view in [graph.memoized(), graph.filterEdges { _ in true }.memoized()] {
+            #expect(view.edges().map { view.source(of: $0) } == [0])
+            #expect(view.edgeCount == 1)
+        }
+        #expect(graph.isTree())
+    }
+
+    /// Splitting a pair makes a filter list each remaining direction, which it reads in the original order.
+    @Test func aSplitPairAfterReversalHidesLinksFromExcludedSources() {
+        let selection = WeightedGraph(vertices: [0, 1, 2], edges: [(0, 1, 1), (0, 2, 1)]).undirected()
+            .induced(by: [0, 1, 2]).reversed()
+            .filterVertices { $0 != 2 }
+        let sorted = selection.orderingOutgoingEdges { _, _ in false }.filterEdges { !$0.flipped }
+        #expect(sorted.edges().map { sorted.source(of: $0) } == [1])
+        #expect(sorted.edgeCount == 1)
+        let cached = selection.memoized().filterEdges { !$0.flipped }
+        #expect(cached.edges().map { cached.source(of: $0) } == [1])
+        #expect(cached.edgeCount == 1)
+        #expect(cached.isTree())
+    }
 }
