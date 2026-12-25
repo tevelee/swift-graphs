@@ -25,9 +25,10 @@
             best[destination] = (candidate, (edge, source))
         }
 
+        /// Returns nil if the total does not fit the weight type, as other route queries do.
         @inlinable
         func path(to destination: Vertex, cancellation: GraphCancellation) -> Path<Vertex, Edge>? {
-            guard !cancellation.hasRunOut else { return nil }
+            guard !cancellation.hasRunOut, case .finite = total(at: destination).cost else { return nil }
             var vertices = [destination]
             var edges: [Edge] = []
             var current = destination

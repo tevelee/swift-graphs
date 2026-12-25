@@ -77,7 +77,7 @@
         public struct Edges: Sequence {
             @usableFromInline let graph: ComplementGraphView
 
-            @inlinable public init(base: Base) { self.init(graph: .init(base: base)) }
+            @inlinable init(base: Base) { self.init(graph: .init(base: base)) }
             @inlinable init(graph: ComplementGraphView) { self.graph = graph }
 
             @inlinable
@@ -132,7 +132,7 @@
                 }
 
                 @inlinable
-                public init(base: Base, outer: Base.Vertices.Iterator, inner: Base.Vertices.Iterator?, currentSource: Base.VertexDescriptor?) {
+                init(base: Base, outer: Base.Vertices.Iterator, inner: Base.Vertices.Iterator?, currentSource: Base.VertexDescriptor?) {
                     graph = .init(base: base)
                     vertices = nil
                     self.outer = outer
@@ -185,7 +185,7 @@
             @usableFromInline let source: VertexDescriptor
 
             @inlinable
-            public init(base: Base, source: Base.VertexDescriptor) {
+            init(base: Base, source: Base.VertexDescriptor) {
                 self.init(graph: .init(base: base), source: source)
             }
 
@@ -219,7 +219,7 @@
                 @usableFromInline var it: Base.Vertices.Iterator?
 
                 @inlinable
-                public init(base: Base, source: Base.VertexDescriptor, it: Base.Vertices.Iterator) {
+                init(base: Base, source: Base.VertexDescriptor, it: Base.Vertices.Iterator) {
                     self.init(graph: .init(base: base), source: source, it: it)
                 }
 

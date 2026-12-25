@@ -129,6 +129,10 @@ must account for every vertex itself, including isolates.
 
 Keep a search's path in an array instead of calling a function once per vertex. A task can run on a thread with a 512 KB stack, which a recursive search overflows on a path of a few hundred vertices. Add the algorithm to `DeepGraphTests`, which runs on a stack of that size.
 
+### Keep sums exact
+
+An algorithm that adds up weights follows the rules in <doc:NumbersAndOverflow>. Compare candidates as `RelaxationDistance` values, which stay exact when an integer type overflows, and convert only the answer. Add the algorithm to `NarrowWeightProperties`, which compares its answers for `UInt8` and `UInt` weights.
+
 ### Support cancellation
 
 `withTaskCancellation` stops an algorithm by ending the vertex and edge sequences it reads, possibly between any two elements. An algorithm that reads the graph as it goes needs no extra code. List the vertices once and keep them, because a second listing can be shorter. An algorithm that copies the graph first checks `graph.hasRunOut` between rounds and returns what it has. Add the algorithm to the list in `CancellationTests`, which cancels it at every point.

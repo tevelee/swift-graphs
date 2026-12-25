@@ -166,6 +166,16 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
         _edges.removeValue(forKey: edge)
     }
 
+    /// Removes several edges in one pass, because each separate removal shifts the edges after it.
+    ///
+    /// - Complexity: O(E).
+    @inlinable
+    public mutating func remove(edges: [Edge]) {
+        guard !edges.isEmpty else { return }
+        let removed = Set(edges)
+        _edges.removeAll { removed.contains($0.key) }
+    }
+
     /// Creates a new empty ordered edge storage.
     @inlinable
     public init() {}

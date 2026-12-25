@@ -48,7 +48,7 @@
             @usableFromInline let dimension: Int
 
             @inlinable
-            public init(source: Int, dimension: Int) {
+            init(source: Int, dimension: Int) {
                 self.source = source
                 self.dimension = dimension
             }
@@ -63,7 +63,7 @@
                 @usableFromInline var bit: Int = 0
 
                 @inlinable
-                public init(source: Int, dimension: Int) {
+                init(source: Int, dimension: Int) {
                     self.source = source
                     self.dimension = dimension
                 }
@@ -111,7 +111,7 @@
             @usableFromInline let dimension: Int
 
             @inlinable
-            public init(destination: Int, dimension: Int) {
+            init(destination: Int, dimension: Int) {
                 self.destination = destination
                 self.dimension = dimension
             }
@@ -126,7 +126,7 @@
                 @usableFromInline var bit: Int = 0
 
                 @inlinable
-                public init(destination: Int, dimension: Int) {
+                init(destination: Int, dimension: Int) {
                     self.destination = destination
                     self.dimension = dimension
                 }
@@ -168,7 +168,7 @@
             @usableFromInline let dimension: Int
 
             @inlinable
-            public init(dimension: Int) { self.dimension = dimension }
+            init(dimension: Int) { self.dimension = dimension }
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator(dimension: dimension) }
@@ -180,7 +180,7 @@
                 @usableFromInline var bit: Int = 0
 
                 @inlinable
-                public init(dimension: Int) { self.dimension = dimension }
+                init(dimension: Int) { self.dimension = dimension }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
@@ -220,7 +220,7 @@
             @usableFromInline let dimension: Int
 
             @inlinable
-            public init(vertex: Int, dimension: Int) {
+            init(vertex: Int, dimension: Int) {
                 self.vertex = vertex
                 self.dimension = dimension
             }
@@ -235,7 +235,7 @@
                 @usableFromInline var bit: Int = 0
 
                 @inlinable
-                public init(vertex: Int, dimension: Int) {
+                init(vertex: Int, dimension: Int) {
                     self.vertex = vertex
                     self.dimension = dimension
                 }

@@ -81,7 +81,7 @@
             @usableFromInline let vertices: [Vertex]
 
             @inlinable
-            public init(source: Vertex, vertices: [Vertex]) {
+            init(source: Vertex, vertices: [Vertex]) {
                 self.source = source
                 self.vertices = vertices
             }
@@ -95,7 +95,7 @@
                 @usableFromInline var index: Int = 0
 
                 @inlinable
-                public init(source: Vertex, vertices: [Vertex]) {
+                init(source: Vertex, vertices: [Vertex]) {
                     self.source = source
                     self.vertices = vertices
                 }
@@ -140,7 +140,7 @@
             @usableFromInline let vertices: [Vertex]
 
             @inlinable
-            public init(destination: Vertex, vertices: [Vertex]) {
+            init(destination: Vertex, vertices: [Vertex]) {
                 self.destination = destination
                 self.vertices = vertices
             }
@@ -154,7 +154,7 @@
                 @usableFromInline var index: Int = 0
 
                 @inlinable
-                public init(destination: Vertex, vertices: [Vertex]) {
+                init(destination: Vertex, vertices: [Vertex]) {
                     self.destination = destination
                     self.vertices = vertices
                 }
@@ -193,7 +193,7 @@
             @usableFromInline let destinations: [Vertex]
 
             @inlinable
-            public init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
+            init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
 
             @inlinable
             init(sources: [Vertex], destinations: [Vertex]) {
@@ -211,7 +211,7 @@
                 @usableFromInline var destIndex: Int = 0
 
                 @inlinable
-                public init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
+                init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
 
                 @inlinable
                 init(sources: [Vertex], destinations: [Vertex]) {
@@ -253,7 +253,7 @@
             @usableFromInline let vertices: [Vertex]
 
             @inlinable
-            public init(vertex: Vertex, vertices: [Vertex]) {
+            init(vertex: Vertex, vertices: [Vertex]) {
                 self.vertex = vertex
                 self.vertices = vertices
             }
@@ -267,7 +267,7 @@
                 @usableFromInline var index: Int = 0
 
                 @inlinable
-                public init(vertex: Vertex, vertices: [Vertex]) {
+                init(vertex: Vertex, vertices: [Vertex]) {
                     self.vertex = vertex
                     self.vertices = vertices
                 }

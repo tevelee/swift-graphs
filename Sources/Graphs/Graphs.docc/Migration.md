@@ -107,6 +107,15 @@ The result of `retainingEdges(_:)` is now ``SelectedEdges``. An explicit
 becomes `InducedSubgraph<SelectedEdges<Base>>`. See <doc:GraphConcepts> for
 the guarantees preserved by graph views.
 
+## Get sequences from the graph
+
+You can no longer create the sequences that a graph returns, such as
+`CycleGraph.Edges`, their iterators, or the values that algorithms report in their
+events. Ask the graph instead: `graph.edges()` returns the sequence and
+`graph.edges().makeIterator()` a new iterator. The type names remain available.
+The engines that sit behind `.dijkstra`, `.aStar`, `.bfs()` and `.dfs()` now also
+create their own `Result` and queue entries.
+
 ## Choose the spanning result
 
 Code that needs a total weight even on disconnected graphs can call

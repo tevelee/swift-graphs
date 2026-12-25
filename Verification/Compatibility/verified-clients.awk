@@ -7,6 +7,7 @@ BEGIN {
     required = required " storedCollections"
     required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
     if (trait != "core") required = required " factoryReferences"
+    required = required " graphSequences"
     if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs"
     split(required, names)
     for (i in names) checks[names[i]] = 1

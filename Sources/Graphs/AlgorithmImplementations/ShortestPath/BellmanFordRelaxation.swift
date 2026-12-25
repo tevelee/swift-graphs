@@ -45,6 +45,7 @@
 
         /// Relaxes the given starting distances. An edge that still improves its
         /// destination after V − 1 passes witnesses a reachable negative cycle.
+        /// If sums can round, that edge or a cycle of predecessors only suggests one.
         @inlinable
         mutating func relax<Arc>(
             cancellation: GraphCancellation,
@@ -54,8 +55,9 @@
             examined: (Arc) -> Void = { _ in },
             relaxed: (Arc, Vertex, Cost<Weight>) -> Void = { _, _, _ in },
             unchanged: (Arc) -> Void = { _ in },
-            passCompleted: (Int) -> Void = { _ in }
-        ) -> Arc? {
+            passCompleted: (Int) -> Void = { _ in },
+            hasPredecessorCycle: () -> Bool
+        ) -> RelaxationOutcome<Arc> {
             // Either the observer or the client's cost definition can cancel the task.
             func checkedWeight(_ edge: Arc) -> Weight? {
                 guard !cancellation.hasRunOut else { return nil }
@@ -65,10 +67,13 @@
                 return cancellation.hasRunOut ? nil : value
             }
 
+            let canRound = Self.canRound
+            var needsCycleChecks = false
             for pass in 0 ..< max(0, vertexCount - 1) {
                 var improved = false
                 for (source, edge, end) in edges {
-                    guard let value = checkedWeight(edge) else { return nil }
+                    guard let value = checkedWeight(edge) else { return .settled }
+                    if canRound, pass == 0, value < .zero { needsCycleChecks = true }
                     if let cost = improvement(from: source, to: end, weight: value) {
                         record(cost, at: end)
                         relaxed(edge, end, cost.cost)
@@ -77,16 +82,30 @@
                         unchanged(edge)
                     }
                 }
-                guard !cancellation.hasRunOut else { return nil }
+                guard !cancellation.hasRunOut else { return .settled }
                 passCompleted(pass)
                 if !improved { break }
+                // Rounding can keep improving a cycle until the last pass. Look for one after
+                // 8, 16, 32… passes, so that short searches need only the final check.
+                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasPredecessorCycle() { return .tangled }
             }
 
             for (source, edge, end) in edges {
-                guard let value = checkedWeight(edge) else { return nil }
-                if improvement(from: source, to: end, weight: value) != nil { return edge }
+                guard let value = checkedWeight(edge) else { return .settled }
+                if improvement(from: source, to: end, weight: value) != nil { return canRound ? .tangled : .negativeCycle(edge) }
             }
-            return nil
+            return needsCycleChecks && hasPredecessorCycle() ? .tangled : .settled
         }
+    }
+
+    /// How a round of relaxations ended.
+    @usableFromInline
+    enum RelaxationOutcome<Arc> {
+        /// No edge improves a label, or the task was cancelled.
+        case settled
+        /// This edge improves its destination however often it is relaxed.
+        case negativeCycle(Arc)
+        /// Predecessors lead back to themselves, either around a negative cycle or because of rounding.
+        case tangled
     }
 #endif

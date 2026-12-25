@@ -445,7 +445,7 @@ An admissible heuristic can be inconsistent across an edge. In that case A* reop
 **Built-in heuristics:**
 - `.manhattanDistance(to: goal)` counts horizontal and vertical steps as a `UInt`. Pair it with `.unit` on a four-neighbor grid as in <doc:Recipes>.
 - `.euclideanDistance(to: goal)` gives the straight-line distance between grid cells as a `Double`. Use it when each move costs at least its geometric length.
-- `.euclideanDistance(to:of:)` and `.manhattanDistance(to:of:)` read floating-point SIMD coordinates from vertex properties on platforms with the `simd` module.
+- `.euclideanDistance(to:of:)` and `.manhattanDistance(to:of:)` read floating-point SIMD coordinates from vertex properties.
 - `.distance(to:using:)` - Any ``DistanceAlgorithm``
 - `.init { vertex, graph in ... }` - Your own estimate
 
@@ -515,6 +515,17 @@ if result.hasNegativeCycle {
 - Want faster average performance than Bellman-Ford
 - Need single-source shortest paths to all vertices
 - Need negative cycle detection
+
+#### Negative cycles and rounding
+
+A road that climbs 2.7 and descends 2.7 on the way back costs nothing, but `2.4 + 2.7 - 2.7`
+rounds to less than `2.4`. Bellman-Ford, SPFA, Johnson and Floyd-Warshall add up such a cycle
+again without rounding, and report it only if its cost is below zero.
+
+The weights count as they are stored. `0.3` is stored slightly below 0.3, so a cycle that costs
+`0.3 - 0.1 - 0.2` is negative. If cycles like that one must cost nothing, use whole numbers,
+such as millimeters or cents. A cycle that saves less than the distances can express may go
+unreported.
 
 ### Floyd-Warshall Algorithm
 
@@ -1875,6 +1886,7 @@ let isomorphic = graph1.isIsomorphic(to: graph2, using: .vf2())
 - **Time Complexity:** O(V! × V²) worst case, much better in practice
 - **Space Complexity:** O(V)
 - **Strategy:** State space search with pruning
+- **Difficult graphs:** When many candidates fail, the search divides the vertices into classes by their neighbors. An observed search skips this step and can take much longer.
 - **Most efficient:** For practical graphs
 
 **Use when:**

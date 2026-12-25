@@ -16,7 +16,7 @@
             public let direction: Direction
 
             @inlinable
-            public init(vertex: Vertex, direction: Direction) {
+            init(vertex: Vertex, direction: Direction) {
                 self.vertex = vertex
                 self.direction = direction
             }
@@ -30,7 +30,7 @@
             public let direction: Direction
 
             @inlinable
-            public init(edge: Edge, direction: Direction) {
+            init(edge: Edge, direction: Direction) {
                 self.edge = edge
                 self.direction = direction
             }
@@ -47,7 +47,7 @@
 
             /// Creates directional edge-relaxation details.
             @inlinable
-            public init(edge: Edge, direction: Direction, newCost: Weight) {
+            init(edge: Edge, direction: Direction, newCost: Weight) {
                 self.edge = edge
                 self.direction = direction
                 self.newCost = newCost
@@ -62,7 +62,7 @@
             public let distance: Cost<Weight>
 
             @inlinable
-            public init(vertex: Vertex, distance: Cost<Weight>) {
+            init(vertex: Vertex, distance: Cost<Weight>) {
                 self.vertex = vertex
                 self.distance = distance
             }

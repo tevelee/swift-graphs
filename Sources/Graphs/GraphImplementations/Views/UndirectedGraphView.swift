@@ -113,7 +113,7 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
         /// A sequence alone cannot distinguish a paired reverse incidence from a
         /// one-way edge. Use `view.edges()` for descriptors that match the view's rows.
         @inlinable
-        public init(baseEdges: Base.Edges) {
+        init(baseEdges: Base.Edges) {
             self.baseEdges = baseEdges
         }
 
@@ -131,7 +131,7 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
             /// Wraps the remaining descriptors as forward edges without inferring pairs.
             /// Use `view.edges().makeIterator()` to apply the view's pairing rules.
             @inlinable
-            public init(baseIterator: Base.Edges.Iterator) {
+            init(baseIterator: Base.Edges.Iterator) {
                 self.baseIterator = baseIterator
             }
 
@@ -174,7 +174,7 @@ extension UndirectedGraphView: IncidenceGraph {
         @usableFromInline let paired: Bool
 
         @inlinable
-        public init(base: Base, vertex: Base.VertexDescriptor) {
+        init(base: Base, vertex: Base.VertexDescriptor) {
             self.init(base: base, vertex: vertex, incoming: false, paired: UndirectedGraphView.usesExistingPairs(base))
         }
 
@@ -213,7 +213,7 @@ extension UndirectedGraphView: IncidenceGraph {
             }
 
             @inlinable
-            public init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
+            init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
                 self.outIt = outIt
                 paired = UndirectedGraphView.usesExistingPairs(base)
                 self.inIt = paired ? nil : inIt

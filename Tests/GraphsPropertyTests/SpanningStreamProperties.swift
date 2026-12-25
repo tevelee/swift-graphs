@@ -60,6 +60,35 @@
             }
         }
 
+        /// Observers hear that each edge was either added or skipped. Prim leaves out edges between vertices that it already has.
+        @Test func observersHearWhatHappensToEveryEdge() {
+            everyGraph(SmallGraphs.simple + SmallGraphs.weighted + SmallGraphs.multi, "added and skipped edges") { spec in
+                let cost = CostDefinition<View, Int>.edge { spec.arcs[$0.base].weight }
+                func check<A: MinimumSpanningForestAlgorithm<View, Int>>(_ strategy: A, reportsAll: Bool = true) -> String?
+                where A.Event == MinimumSpanningTreeEvent<Int, Edge, Int> {
+                    var added: [Int] = []
+                    var skipped: [Int] = []
+                    let forest = Input(spec).undirected().minimumSpanningForest(
+                        using: strategy.observing { event in
+                            switch event {
+                                case .edgeAdded(let edge, _): added.append(edge.base)
+                                case .edgeSkipped(let edge, _): skipped.append(edge.base)
+                                default: break
+                            }
+                        }
+                    )
+                    if forest.edges().map(\.base) != added { return "added \(added)" }
+                    if !Set(added).isDisjoint(with: skipped) { return "skipped edges of the forest: \(skipped)" }
+                    if reportsAll && (added + skipped).sorted() != Array(spec.arcs.indices) { return "skipped \(skipped) next to \(added)" }
+                    return nil
+                }
+                if let problem = check(Kruskal(edgeWeight: cost)) { return "Kruskal \(problem)" }
+                if let problem = check(Boruvka(edgeWeight: cost)) { return "Borůvka \(problem)" }
+                if let problem = check(Prim(edgeWeight: cost), reportsAll: false) { return "Prim \(problem)" }
+                return nil
+            }
+        }
+
         @Test func forestsAndStreamsAgreeOnSinglePassInputs() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "single-pass spanning forests") { spec in
                 let cost = CostDefinition<View, Int>.edge { spec.arcs[$0.base].weight }

@@ -49,9 +49,7 @@ Only the algorithm target runs the shared path examples before a campaign. Both 
 
 The first byte modulo four selects JSON, GraphML, DOT or a generated DOT identifier. JSON and DOT try to parse the remaining bytes. Rejection is allowed. Accepted graphs must survive writing and reading with identical outgoing incidences, including multiplicity, and identical output on the next write.
 
-GraphML generates a graph of one to eight vertices and up to 48 edges. The first payload byte chooses the order of the graph. The high and low nibbles of each following byte choose the endpoints. The same bytes supply Unicode identifiers restricted to XML 1.0 scalars. The writer and reader must reproduce the generated adjacency lists, including isolated vertices and loops. Outside Linux this mode also tries the bytes directly as XML.
-
-The [Linux smoke run](https://github.com/tevelee/swift-graphs/actions/runs/48968016160) stopped in Swift 6.3 FoundationXML parsing malformed attributes. On Linux the target exercises well-formed GraphML only, with the sanitizer defaults. This leaves raw malformed XML handling on Linux outside the campaign.
+GraphML generates a graph of one to eight vertices and up to 48 edges. The first payload byte chooses the order of the graph. The high and low nibbles of each following byte choose the endpoints. The same bytes supply Unicode identifiers restricted to XML 1.0 scalars. The writer and reader must reproduce the generated adjacency lists, including isolated vertices and loops. This mode also tries the bytes directly as XML. On Linux, the target ignores one known leak in FoundationXML, which keeps the text of each XML error.
 
 The fourth mode turns the remaining bytes into a vertex name. It constructs two distinct vertices, a self-loop and two parallel edges, then checks every restored endpoint against the original graph. This catches a bad first parse even when reserialization of the damaged graph is stable. The seed `03 CC 81` places a combining accent immediately after a quote.
 

@@ -56,7 +56,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         public let context: Result
 
         @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: Result) {
+        init(from: Vertex, to: Vertex, via: Edge, context: Result) {
             self.from = from
             self.to = to
             self.via = via
@@ -169,7 +169,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
         /// Creates a new result.
         @inlinable
-        public init(
+        init(
             source: Vertex,
             currentVertex: Vertex,
             distanceProperty: any VertexProperty<Distance>.Type,
@@ -305,7 +305,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         ///   - observation: An optional observation.
         ///   - shouldTraverse: An optional policy for candidate tree edges.
         @inlinable
-        public init(
+        init(
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,
