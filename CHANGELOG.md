@@ -40,7 +40,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
 - Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.
 - Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
-- Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`.
+- Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`. In an `AdjacencyList`, one call is much faster than a loop.
+- Make those calls fast in your own storage by implementing `remove(edges:)` in an `EdgeStorage` and `remove(vertices:)` in a `VertexStorage`.
 - Look up edges by their endpoints in an `InlineGraph` or `AdjacencyList` with `edge(from:to:)`. Every graph with that lookup and outgoing edges also has `edges(from:to:)` for parallel edges.
 - Connect the vertices of a `KeyedGraph` without passing an empty edge value.
 - Use the vertices that `addEdges(providing:edges:)` creates. The call now returns them.
@@ -81,7 +82,11 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
+- Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
 - Removing a vertex with many edges is much faster in keyed graphs, adjacency matrices and adjacency lists.
+- `minimumCut(weight:)` takes less than a quarter of the time.
+- `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
+- Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
 
 ## [0.12.0](https://github.com/tevelee/swift-graphs/releases/tag/0.12.0) - 2026-12-19 — Binary trees, reusable search goals and graph indexes
