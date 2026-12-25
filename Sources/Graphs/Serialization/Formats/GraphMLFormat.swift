@@ -161,6 +161,9 @@
         }
 
         private(set) var error: SerializationError?
+        private(set) var hasRoot = false
+        /// The first error in the XML itself.
+        private(set) var syntaxError: (any Error)?
         var nodes: [(id: String, values: Values)] = []
         var edges: [(source: String, target: String, values: Values)] = []
 
@@ -195,6 +198,7 @@
             qualifiedName qName: String?,
             attributes attributeDict: [String: String]
         ) {
+            hasRoot = true
             var element = Element.other
             defer { if readsProperties { openElements.append(element) } }
             guard Self.isGraphML(namespaceURI) else { return }
@@ -227,6 +231,20 @@
                     break
             }
         }
+
+        #if canImport(FoundationXML)
+            func parser(_ parser: XMLParser, parseErrorOccurred parseError: any Error) {
+                switch (parseError as NSError).code {
+                    // In libxml2, these are warnings, namespace errors, validity errors, and a DTD that was not loaded.
+                    // The XML is well formed in each case. If 64 is a real error, `parse()` returns `false`.
+                    case 27, 64, 93, 97 ... 100, 102, 106, 107, 200 ..< 600, 1549: break
+                    default:
+                        syntaxError = parseError
+                        // The parser repairs the damage and goes on. It reports nothing more without a delegate.
+                        parser.delegate = nil
+                }
+            }
+        #endif
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
             if dataKey != nil || openKey != nil { text += string }
@@ -341,8 +359,14 @@
             let delegate = GraphMLParserDelegate(readsNodeProperties: readsNodeProperties, readsEdgeProperties: readsEdgeProperties)
             parser.shouldProcessNamespaces = true
             parser.delegate = delegate
-            guard parser.parse() else {
-                let reason = parser.parserError.map { "\($0)" } ?? "unknown error"
+            #if canImport(FoundationXML)
+                if let problem = FoundationXMLInput.problem(in: data) {
+                    throw SerializationError.invalidFormat("unsupported GraphML: \(problem)")
+                }
+            #endif
+            // FoundationXML also reports success for files that are empty, cut off or followed by more text.
+            guard parser.parse(), delegate.hasRoot, delegate.syntaxError == nil else {
+                let reason = (delegate.syntaxError ?? parser.parserError).map { "\($0)" } ?? "The file has no elements"
                 throw SerializationError.invalidFormat("malformed GraphML: \(reason)")
             }
 

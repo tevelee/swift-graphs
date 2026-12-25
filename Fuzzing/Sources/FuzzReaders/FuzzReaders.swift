@@ -15,17 +15,15 @@ public func fuzzReaders(_ start: UnsafeRawPointer?, _ count: Int) -> CInt {
         case 0: check(document, write: .json(prettyPrint: false, includeMetadata: true), read: .json())
         case 1:
             checkGraphML(document)
-            #if !os(Linux)
-                check(document, write: .graphML(directed: true, includeSchema: true), read: .graphML())
-            #endif
+            check(document, write: .graphML(directed: true, includeSchema: true), read: .graphML())
         case 2: check(document, write: .dot(directed: true, graphName: "G"), read: .dot())
         default: checkIdentifier(String(decoding: document, as: UTF8.self))
     }
     return 0
 }
 
-// Mutate the graph, keeping XML well formed. Linux FoundationXML can abort while parsing
-// malformed attributes before the GraphML delegate receives any elements.
+// Mutate the graph, keeping XML well formed. Most mutations of the text itself are rejected
+// before the reader sees a graph.
 private func checkGraphML(_ bytes: Data) {
     let count = 1 + Int((bytes.first ?? 0) % 8)
     let name = String(decoding: bytes.dropFirst().prefix(64), as: UTF8.self)
@@ -99,6 +97,18 @@ where W.G == AdjacencyList, R.G == AdjacencyList {
     let again = try? formatter.string(from: second, using: write)
     precondition(again == text, "rendering is not a fixed point:\n\(text)\n---\n\(again ?? "<error>")")
 }
+
+#if canImport(FoundationXML)
+    // FoundationXML leaks the text of each error in malformed XML. LeakSanitizer calls these functions.
+    private let knownLeaks: StaticString = "leak:_CFErrorCreateFromXMLInterface"
+    private let leakOptions: StaticString = "print_suppressions=0"
+
+    @_cdecl("__lsan_default_suppressions")
+    public func leakSuppressions() -> UnsafePointer<UInt8> { knownLeaks.utf8Start }
+
+    @_cdecl("__lsan_default_options")
+    public func leakSanitizerOptions() -> UnsafePointer<UInt8> { leakOptions.utf8Start }
+#endif
 
 @main
 enum FuzzReadersMain {
