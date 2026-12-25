@@ -59,6 +59,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
+- The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
 - `complement()` gives no edges to vertices that are not in the graph.
 - A reversed induced subgraph no longer lists the edges of vertices that a filter hides.
