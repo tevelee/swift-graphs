@@ -68,36 +68,44 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
     public let cliques: [[Vertex]]
 
     /// The number of vertices in a largest clique, or zero without cliques.
+    @inlinable
     public var maximumCliqueSize: Int {
         cliques.lazy.map(\.count).max() ?? 0
     }
 
     /// All cliques tied for largest cardinality, in result order.
+    @inlinable
     public var maximumCliques: [[Vertex]] {
         cliques(ofSize: maximumCliqueSize)
     }
 
     /// The number of maximal cliques.
+    @inlinable
     public var cliqueCount: Int {
         cliques.count
     }
 
     /// Creates a new result with the given cliques.
+    @inlinable
     public init(cliques: [[Vertex]]) {
         self.cliques = cliques
     }
 
     /// Returns all cliques of a given size.
+    @inlinable
     public func cliques(ofSize size: Int) -> [[Vertex]] {
         cliques.filter { $0.count == size }
     }
 
     /// Returns whether a set of vertices forms a clique.
+    @inlinable
     public func isClique(_ vertices: Set<Vertex>) -> Bool {
-        cliques.contains { Set($0) == vertices }
+        // Building a set takes longer than any of these checks, so only a matching clique gets that far.
+        cliques.contains { $0.count >= vertices.count && $0.allSatisfy(vertices.contains) && Set($0) == vertices }
     }
 
     /// Returns all cliques containing the given vertex.
+    @inlinable
     public func cliques(containing vertex: Vertex) -> [[Vertex]] {
         cliques.filter { $0.contains(vertex) }
     }
@@ -106,12 +114,16 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
 extension CliqueDetectionResult: Sendable where Vertex: Sendable {}
 
 extension CliqueDetectionResult: Equatable where Vertex: Equatable {
+    @inlinable
     public static func == (lhs: CliqueDetectionResult<Vertex>, rhs: CliqueDetectionResult<Vertex>) -> Bool {
-        lhs.cliques.count == rhs.cliques.count && Set(lhs.cliques.map { Set($0) }) == Set(rhs.cliques.map { Set($0) })
+        guard lhs.cliques.count == rhs.cliques.count else { return false }
+        // Two runs of the same algorithm usually agree on the order as well.
+        return lhs.cliques == rhs.cliques || Set(lhs.cliques.map { Set($0) }) == Set(rhs.cliques.map { Set($0) })
     }
 }
 
 extension CliqueDetectionResult: Hashable where Vertex: Hashable {
+    @inlinable
     public func hash(into hasher: inout Hasher) {
         hasher.combine(Set(cliques.map { Set($0) }))
     }
