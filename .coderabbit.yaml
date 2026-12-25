@@ -22,14 +22,20 @@ knowledge_base:
       - "AGENTS.md"
       - "CONTRIBUTING.md"
       - "GLOSSARY.md"
-      # A file outside the source folders needs applyTo to cover them. Reviews use a limited amount
-      # of guideline text, so list only the articles that set rules for library code.
+      # These guides apply to their own folders.
+      - "Benchmarks/README.md"
+      - "Fuzzing/README.md"
+      - "Verification/README.md"
+      - "Verification/Mutations/README.md"
+      # Reviews use a limited amount of guideline text, so list only documents with rules for
+      # contributors. Most DocC articles teach library users instead.
       - files: >-
           Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md,
-          Sources/Graphs/Graphs.docc/Concepts/AlgorithmInterfaces.md,
-          Sources/Graphs/Graphs.docc/Concepts/Architecture.md,
-          Sources/Graphs/Graphs.docc/Concepts/ChoosingStorageBackend.md,
-          Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md,
           Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md,
-          Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md
+          Sources/Graphs/Graphs.docc/Concepts/ProtocolOrientedDesign.md,
+          Verification/AlgorithmFamilies.md,
+          Verification/CapabilityReview.md,
+          Verification/Compatibility/README.md
         applyTo: "Sources/Graphs/**/*.swift"
+      - files: "Tests/GraphChecks/README.md"
+        applyTo: "Tests/GraphChecks/**/*.swift, Tests/GraphsPropertyTests/**/*.swift"
