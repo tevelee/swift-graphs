@@ -99,11 +99,11 @@ func strategyEvents() {
     // These strategies were renamed together with their events, so only the factories reach both.
     precondition(roads.isCyclic(using: .dfs()) && roads.isCyclic(using: .unionFind()))
     precondition(!roads.isTree(using: .dfs()) && !roads.isTree(using: .singlePass()))
-    precondition(roads.isPlanar(using: .eulerFormula()) && roads.isPlanar(using: .leftRight()))
     check { matched in _ = roads.isConnected(using: .bfs().observing { _ in matched() }) }
     check { matched in _ = roads.isBipartite(using: .bfs().observing { _ in matched() }) }
     check { matched in _ = roads.isBipartite(using: .dfs().observing { _ in matched() }) }
     #if !CORE
+        precondition(roads.isPlanar(using: .eulerFormula()) && roads.isPlanar(using: .leftRight()))
         precondition(roads.shortestDistance(from: 0, to: 2, using: .uniformCostSearch(weight: .value)) == 4)
         precondition(Array(roads.allPaths(from: 0, to: 2, using: .dfs(maxLength: 1))).count == 1)
     #endif
