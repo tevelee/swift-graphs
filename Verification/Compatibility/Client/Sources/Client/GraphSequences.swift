@@ -2,25 +2,26 @@ import Graphs
 
 /// Reads the sequences that graphs and views build, and starts over by asking the graph again.
 func graphSequences() {
-    let roads = InlineGraph(edges: [(0, 1), (1, 2)])
-    let rails = InlineGraph(edges: [("a", "b")])
-
-    let grid = roads.cartesianProduct(with: rails)
-    var corners = grid.vertices().makeIterator()
-    let start = corners.next()!
-    precondition(Array(grid.vertices()).count == 6 && Array(grid.edges()).count == 7)
-    precondition(Array(grid.outgoingEdges(of: start)).count == 2)
-
     let network = WeightedGraph<Int, Int> {
         (0, 1, 5)
         (1, 2, 5)
     }
     let twoWay = network.undirected()
     precondition(Array(twoWay.outgoingEdges(of: 1)).count == 2 && Array(twoWay.edges()).count == 2)
-    let missing = network.complement()
-    precondition(Array(missing.outgoingEdges(of: 2)).count == 2)
 
     #if !CORE
+        let roads = InlineGraph(edges: [(0, 1), (1, 2)])
+        let rails = InlineGraph(edges: [("a", "b")])
+
+        let grid = roads.cartesianProduct(with: rails)
+        var corners = grid.vertices().makeIterator()
+        let start = corners.next()!
+        precondition(Array(grid.vertices()).count == 6 && Array(grid.edges()).count == 7)
+        precondition(Array(grid.outgoingEdges(of: start)).count == 2)
+
+        let missing = network.complement()
+        precondition(Array(missing.outgoingEdges(of: 2)).count == 2)
+
         var paths = roads.allPaths(from: 0, to: 2).makeIterator()
         precondition(paths.next()?.vertices == [0, 1, 2] && paths.next() == nil)
     #endif
