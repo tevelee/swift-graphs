@@ -9,6 +9,9 @@ where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
 
     /// An event emitted while computing a planar drawing.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         /// Drawing computation started.
         case started

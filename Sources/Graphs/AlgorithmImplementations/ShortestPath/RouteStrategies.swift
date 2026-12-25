@@ -3,11 +3,15 @@
     #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     #endif
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
         /// The search examined this vertex. A vertex may be examined more than once.
         case vertexExamined(Vertex)
 
         /// Selects the examined vertex for an observation.
+        @inlinable
         public static func examinedVertex(from event: Self) -> Vertex? {
             switch event {
                 case .vertexExamined(let vertex): return vertex
@@ -22,26 +26,31 @@
 
     extension ShortestPathAlgorithm {
         /// Finds a minimum-hop path by expanding the smaller of two complete BFS frontiers.
+        @inlinable
         public static func bidirectionalBFS<G>() -> Self where Self == BidirectionalBFS<G> { .init() }
 
         /// Maximizes the smallest edge capacity along a path. Signed values are supported.
+        @inlinable
         public static func widest<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BottleneckPath<G, W> {
             .init(weight: weight, maximize: true)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func widest<G: EdgeValuedGraph>() -> Self where Self == BottleneckPath<G, G.Payload> {
             .init(weight: .value, maximize: true)
         }
 
         /// Minimizes the largest edge cost along a path. Signed values are supported.
+        @inlinable
         public static func minimax<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BottleneckPath<G, W> {
             .init(weight: weight, maximize: false)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func minimax<G: EdgeValuedGraph>() -> Self where Self == BottleneckPath<G, G.Payload> {
             .init(weight: .value, maximize: false)
         }
@@ -52,18 +61,26 @@
     public struct BidirectionalBFS<G: BidirectionalGraph>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+        @usableFromInline
         typealias Vertex = G.VertexDescriptor
+        @usableFromInline
         typealias Edge = G.EdgeDescriptor
 
-        private struct Layer {
-            var frontier: [Vertex]
+        @inlinable
+        init() {}
+
+        @usableFromInline
+        struct Layer {
+            @usableFromInline var frontier: [Vertex]
             // Membership means discovered. Only the root has no parent.
-            var parents: [Vertex: (vertex: Vertex, edge: Edge)?]
+            @usableFromInline var parents: [Vertex: (vertex: Vertex, edge: Edge)?]
+            @inlinable
             init(_ root: Vertex) {
                 frontier = [root]
                 parents = [root: nil]
             }
 
+            @inlinable
             mutating func expand(
                 in graph: some IncidenceGraph<Vertex, Edge>,
                 meeting other: Layer,
@@ -91,6 +108,7 @@
         }
 
         /// Joins the two search trees at their first intersection, preserving the original edge descriptors.
+        @inlinable
         public func shortestPath(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -129,18 +147,34 @@
     public struct BottleneckPath<G: IncidenceGraph, Weight: Comparable>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        let weight: CostDefinition<G, Weight>
-        let maximize: Bool
+        @usableFromInline let weight: CostDefinition<G, Weight>
+        @usableFromInline let maximize: Bool
 
-        private struct Rank: Comparable {
-            let value: Weight
-            let maximize: Bool
+        @inlinable
+        init(weight: CostDefinition<G, Weight>, maximize: Bool) {
+            self.weight = weight
+            self.maximize = maximize
+        }
+
+        @usableFromInline
+        struct Rank: Comparable {
+            @usableFromInline let value: Weight
+            @usableFromInline let maximize: Bool
+
+            @inlinable
+            init(value: Weight, maximize: Bool) {
+                self.value = value
+                self.maximize = maximize
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool {
                 lhs.maximize ? lhs.value > rhs.value : lhs.value < rhs.value
             }
         }
 
         /// Returns one optimal path or nil if no path exists. The empty path wins at the source.
+        @inlinable
         public func shortestPath(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,

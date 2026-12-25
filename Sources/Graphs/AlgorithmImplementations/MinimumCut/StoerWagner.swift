@@ -23,7 +23,7 @@
         public struct VertexAddition {
             /// The vertex added to the phase ordering.
             public let vertex: Vertex
-            /// The vertex's accumulated adjacency weight when it was added.
+            /// The vertex's accumulated adjacency weight when it was added, or the largest value of an integer type if it does not fit.
             public let weight: Weight
 
             /// Creates vertex-addition details.
@@ -38,7 +38,7 @@
         public struct PhaseCompletion {
             /// The zero-based phase index.
             public let phase: Int
-            /// The cut weight found in the phase.
+            /// The cut weight found in the phase, or the largest value of an integer type if it does not fit.
             public let cutWeight: Weight
 
             /// Creates phase-completion details.
@@ -65,6 +65,9 @@
         }
 
         /// An event emitted synchronously while Stoer-Wagner advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A minimum-cut phase started.
             case phaseStarted(Int)
@@ -129,6 +132,8 @@
             self.edgeWeight = edgeWeight
         }
 
+        @usableFromInline typealias Total = RelaxationDistance<Weight>
+
         /// Internal representation of the contracted graph for vertex merging without mutating the input.
         @usableFromInline
         struct ContractedGraph {
@@ -136,8 +141,9 @@
             @usableFromInline
             var activeVertices: Set<Vertex>
             /// Combined edge weights between super-vertices: adjacency[u][v] = total weight.
+            /// Heavy cuts that lose can weigh more than the weight type holds, so the sums need more room than the result.
             @usableFromInline
-            var adjacency: [Vertex: [Vertex: Weight]]
+            var adjacency: [Vertex: [Vertex: Total]]
             /// Original vertices contained in each super-vertex.
             @usableFromInline
             var members: [Vertex: Set<Vertex>]
@@ -146,7 +152,7 @@
             let rank: [Vertex: Int]
 
             @usableFromInline
-            init(activeVertices: Set<Vertex>, adjacency: [Vertex: [Vertex: Weight]], members: [Vertex: Set<Vertex>], rank: [Vertex: Int]) {
+            init(activeVertices: Set<Vertex>, adjacency: [Vertex: [Vertex: Total]], members: [Vertex: Set<Vertex>], rank: [Vertex: Int]) {
                 self.activeVertices = activeVertices
                 self.adjacency = adjacency
                 self.members = members
@@ -175,7 +181,7 @@
             var incidences: [Edge]? = graph.needsReverseIncidenceScan ? [] : nil
             guard var contracted = buildContractedGraph(from: graph, vertices: allVertices, incidences: &incidences) else { return nil }
 
-            var bestCutWeight: Weight?
+            var bestCutWeight: Total?
             var bestPartition: Set<Vertex>?
 
             var phase = 0
@@ -192,14 +198,14 @@
                     )
                 else { return nil }
 
-                observation?.receive(.phaseCompleted(.init(phase: phase, cutWeight: cutOfPhaseWeight)))
+                observation?.receive(.phaseCompleted(.init(phase: phase, cutWeight: cutOfPhaseWeight.clamped)))
                 guard !cancellation.hasRunOut else { return nil }
 
                 // Track the best (minimum) cut
                 if bestCutWeight == nil || cutOfPhaseWeight < bestCutWeight! {
                     bestCutWeight = cutOfPhaseWeight
                     bestPartition = contracted.members[t]
-                    observation?.receive(.minimumCutImproved(cutOfPhaseWeight))
+                    observation?.receive(.minimumCutImproved(cutOfPhaseWeight.clamped))
                     guard !cancellation.hasRunOut else { return nil }
                 }
 
@@ -260,7 +266,7 @@
         @inlinable
         func buildContractedGraph(from graph: Graph, vertices: [Vertex], incidences: inout [Edge]?) -> ContractedGraph? {
             let cancellation = GraphCancellation(Graph.self)
-            var adjacency: [Vertex: [Vertex: Weight]] = [:]
+            var adjacency: [Vertex: [Vertex: Total]] = [:]
             var members: [Vertex: Set<Vertex>] = [:]
             let activeVertices = Set(vertices)
 
@@ -279,8 +285,8 @@
                     guard activeVertices.contains(destination) else { continue }
                     guard vertex != destination else { continue }
                     incidences?.append(edge)
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    let current = adjacency[vertex]?[destination] ?? Weight.zero
+                    let weight = Total(edgeWeight.costToExplore(edge, graph))
+                    let current = adjacency[vertex]?[destination] ?? .zero
                     adjacency[vertex, default: [:]][destination] = current + weight
                 }
             }
@@ -298,7 +304,7 @@
             contracted: ContractedGraph,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
-        ) -> (s: Vertex, t: Vertex, cutWeight: Weight)? {
+        ) -> (s: Vertex, t: Vertex, cutWeight: Total)? {
             // The first listed vertex always starts the phase. Only the last
             // vertex is removed by contraction, so the first stays active.
             let current = vertices[0]
@@ -307,7 +313,7 @@
 
             // Keep the remaining candidates contiguous. Their original ranks
             // break ties without hashing vertex descriptors in the inner scan.
-            var candidates: [(rank: Int, weight: Weight)] = []
+            var candidates: [(rank: Int, weight: Total)] = []
             candidates.reserveCapacity(contracted.activeVertices.count - 1)
             var position = [Int?](repeating: nil, count: vertices.count)
             let initial = contracted.adjacency[current]
@@ -320,7 +326,7 @@
 
             var s = current
             var t = current
-            var cutOfPhaseWeight = Weight.zero
+            var cutOfPhaseWeight = Total.zero
             while !candidates.isEmpty {
                 guard !cancellation.hasRunOut else { return nil }
                 var best = 0
@@ -339,7 +345,7 @@
                 s = t
                 t = vertices[next.rank]
                 cutOfPhaseWeight = next.weight
-                observation?.receive(.vertexAdded(.init(vertex: t, weight: next.weight)))
+                observation?.receive(.vertexAdded(.init(vertex: t, weight: next.weight.clamped)))
                 guard !cancellation.hasRunOut else { return nil }
                 if !candidates.isEmpty, let neighbors = contracted.adjacency[t] {
                     for (neighbor, weight) in neighbors {
@@ -361,9 +367,9 @@
             // Combine adjacency: for each neighbor of t, add its weight to s's neighbor
             if let tNeighbors = contracted.adjacency[t] {
                 for (neighbor, weight) in tNeighbors where neighbor != s {
-                    let currentSN = contracted.adjacency[s]?[neighbor] ?? Weight.zero
+                    let currentSN = contracted.adjacency[s]?[neighbor] ?? .zero
                     contracted.adjacency[s, default: [:]][neighbor] = currentSN + weight
-                    let currentNS = contracted.adjacency[neighbor]?[s] ?? Weight.zero
+                    let currentNS = contracted.adjacency[neighbor]?[s] ?? .zero
                     contracted.adjacency[neighbor, default: [:]][s] = currentNS + weight
                     // Remove t from neighbor's adjacency
                     contracted.adjacency[neighbor]?[t] = nil
@@ -384,4 +390,12 @@
         }
     }
 
+    extension RelaxationDistance {
+        /// The value to report to observers. A sum that does not fit an integer type becomes the largest value of that type.
+        @inlinable
+        var clamped: Weight {
+            guard wraps != 0, let type = Weight.self as? any FixedWidthInteger.Type, let largest = type.max as? Weight else { return value }
+            return largest
+        }
+    }
 #endif

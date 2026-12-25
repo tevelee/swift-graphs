@@ -256,5 +256,35 @@
             try check(Prim(edgeWeight: cost), .prim)
             try check(Boruvka(edgeWeight: cost), .boruvka)
         }
+
+        private func forests(of links: [(Int, Int, Int8)]) -> [MinimumSpanningForest<UndirectedGraphView<WeightedGraph<Int, Int8>>, Int8>] {
+            let graph = WeightedGraph(edges: links).undirected()
+            return [
+                graph.minimumSpanningForest(using: .kruskal(weight: .value)),
+                graph.minimumSpanningForest(using: .prim(weight: .value)),
+                graph.minimumSpanningForest(using: .boruvka(weight: .value)),
+            ]
+        }
+
+        /// The total is -100, but the two lightest links alone weigh -200.
+        @Test func partialSumsCanLeaveTheWeightType() throws {
+            for forest in forests(of: [(0, 1, -100), (1, 2, -100), (2, 3, 100)]) {
+                #expect(forest.totalWeight == -100)
+                #expect(try #require(MinimumSpanningTree(forest)).totalWeight == -100)
+            }
+        }
+
+        /// Two components weigh 200 together. No tree spans them, so their sum does not matter.
+        @Test func disconnectedGraphsWithLargeWeightsHaveNoTree() {
+            for forest in forests(of: [(0, 1, 100), (2, 3, 100)]) {
+                #expect(forest.edgeCount == 2)
+                #expect(forest.treeCount == 2)
+                #expect(MinimumSpanningTree(forest) == nil)
+            }
+            let graph = WeightedGraph<Int, Int8>(edges: [(0, 1, 100), (2, 3, 100)]).undirected()
+            #expect(graph.minimumSpanningTree(using: .kruskal(weight: .value)) == nil)
+            #expect(graph.minimumSpanningTree(using: .prim(weight: .value)) == nil)
+            #expect(graph.minimumSpanningTree(using: .boruvka(weight: .value)) == nil)
+        }
     }
 #endif

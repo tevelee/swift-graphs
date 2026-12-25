@@ -12,15 +12,17 @@ public struct LazyBinaryTree<Vertex>: RootedTree, BinaryIncidenceGraph {
 
     /// The one vertex with no parent.
     public let root: Vertex
-    private let children: (Vertex) -> (left: Vertex?, right: Vertex?)
+    @usableFromInline let children: (Vertex) -> (left: Vertex?, right: Vertex?)
 
     /// Creates a tree with a provider for the left and right children.
+    @inlinable
     public init(root: Vertex, children: @escaping (Vertex) -> (left: Vertex?, right: Vertex?)) {
         self.root = root
         self.children = children
     }
 
     /// Generates both child edges with one provider call.
+    @inlinable
     public func binaryEdges(of vertex: Vertex) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         let pair = children(vertex)
         func edge(_ child: Vertex) -> EdgeDescriptor { .init(source: vertex, destination: child) }
@@ -28,20 +30,25 @@ public struct LazyBinaryTree<Vertex>: RootedTree, BinaryIncidenceGraph {
     }
 
     /// The left edge, if occupied.
+    @inlinable
     public func leftEdge(of vertex: Vertex) -> EdgeDescriptor? { binaryEdges(of: vertex).left }
 
     /// The right edge, if occupied.
+    @inlinable
     public func rightEdge(of vertex: Vertex) -> EdgeDescriptor? { binaryEdges(of: vertex).right }
 
     /// Lists occupied positions from left to right.
+    @inlinable
     public func outgoingEdges(of vertex: Vertex) -> [EdgeDescriptor] {
         let pair = binaryEdges(of: vertex)
         return [pair.left, pair.right].compactMap { $0 }
     }
 
     /// The parent endpoint.
+    @inlinable
     public func source(of edge: EdgeDescriptor) -> Vertex? { edge.source }
 
     /// The child endpoint.
+    @inlinable
     public func destination(of edge: EdgeDescriptor) -> Vertex? { edge.destination }
 }

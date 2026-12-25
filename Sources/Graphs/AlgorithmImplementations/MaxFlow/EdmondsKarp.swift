@@ -94,6 +94,9 @@
         }
 
         /// An event emitted synchronously while Edmonds-Karp advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A residual edge was examined.
             case edgeExamined(EdgeExamination)

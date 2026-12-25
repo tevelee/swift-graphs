@@ -59,5 +59,32 @@
             #expect(iterator.next() == nil)
             #expect(reads == afterFirst)
         }
+
+        @Test func routesDoNotSearchAgainBeforeTheirDeviation() {
+            let length = 40
+            let input = Input {
+                for i in 1 ..< length {
+                    (i - 1, i, 1)
+                    (i - 1, i, 100)
+                }
+                // The cheapest alternatives differ only in the last edge.
+                (length - 1, length, 1)
+                (length - 1, length, 2)
+                (length - 1, length, 3)
+            }
+            var reads = 0
+            let cost = CostDefinition<Input, UInt> { edge, graph in
+                reads += 1
+                return graph[edge]
+            }
+            let iterator = input.allPaths(from: 0, to: length, using: .yen(weight: cost)).makeIterator()
+            #expect(iterator.next()?.edges.last.map { input[$0] } == 1)
+            #expect(iterator.next()?.edges.last.map { input[$0] } == 2)
+            reads = 0
+            #expect(iterator.next()?.edges.last.map { input[$0] } == 3)
+            // Pricing the shared prefix takes one read per edge. Another search from
+            // each of its vertices would take hundreds.
+            #expect(reads <= length + 3)
+        }
     }
 #endif

@@ -20,8 +20,8 @@ where Base.VertexDescriptor: Hashable {
 
     /// The graph supplying vertices, edges, and their properties.
     public let base: Base
-    private let left: OrderedSet<VertexDescriptor>
-    private let right: OrderedSet<VertexDescriptor>
+    @usableFromInline let left: OrderedSet<VertexDescriptor>
+    @usableFromInline let right: OrderedSet<VertexDescriptor>
 
     /// Validates all weak components in O(V + E) time. Returns nil for a loop or an odd cycle.
     public init?(_ base: Base) {
@@ -50,6 +50,7 @@ where Base.VertexDescriptor: Hashable {
     }
 
     /// Assigns every vertex once, including isolates. Rejects any edge within a side.
+    @inlinable
     public init?(_ base: Base, partition: (VertexDescriptor) -> BipartitePartition) {
         var left = OrderedSet<VertexDescriptor>()
         var right = OrderedSet<VertexDescriptor>()
@@ -75,12 +76,15 @@ where Base.VertexDescriptor: Hashable {
     }
 
     /// Vertices in the left partition, including isolates for the default coloring.
+    @inlinable
     public func leftPartition() -> OrderedSet<VertexDescriptor> { left }
 
     /// Vertices in the right partition.
+    @inlinable
     public func rightPartition() -> OrderedSet<VertexDescriptor> { right }
 
     /// Returns the validated partition, or nil for a vertex outside the base graph.
+    @inlinable
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
         if left.contains(vertex) { return .left }
         if right.contains(vertex) { return .right }
@@ -157,6 +161,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     /// Validates caller-assigned sides without changing edge identity or direction.
+    @inlinable
     public func bipartiteView(partition: (VertexDescriptor) -> BipartitePartition) -> BipartiteGraphView<Self>? {
         BipartiteGraphView(self, partition: partition)
     }

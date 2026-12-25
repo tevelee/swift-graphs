@@ -90,7 +90,7 @@ The following decisions address lookup when a client works with multiple protoco
 
 ## Verification
 
-Run [the strategy client check](check-strategy-families) after a Swift 6.3 debug build.
+Run [the strategy client check](check-strategy-families) after a Swift 6.4 debug build.
 For every public protocol ending in `Algorithm`, it compiles a generic client that attaches
 an observer and passes the result back to the same operation. The primary associated types
 and event type must match. Searches also retain their concrete search sequence, and

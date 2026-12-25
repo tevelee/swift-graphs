@@ -22,6 +22,9 @@
         }
 
         /// An event emitted while backtracking Dijkstra runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was examined.
             case vertexExamined(Vertex)

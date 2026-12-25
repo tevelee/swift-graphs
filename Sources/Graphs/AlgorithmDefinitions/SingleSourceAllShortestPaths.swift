@@ -12,6 +12,7 @@ where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Runs one complete search. Use `recordingAllPredecessors()` to retain ties.
+    @inlinable
     public func shortestPaths<W: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         using algorithm: some SingleSourceAllShortestPathsAlgorithm<Self, W>
@@ -22,6 +23,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 extension ObservedAlgorithm: SingleSourceAllShortestPathsAlgorithm where Base: SingleSourceAllShortestPathsAlgorithm {
     /// Forwards observations while collecting labels. Reading the result does not repeat the search.
+    @inlinable
     public func shortestPaths(
         from source: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
@@ -50,14 +52,15 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     public let isComplete: Bool
 
     // Value storage keeps saved routes sendable without retaining the graph or its iterators.
-    var listing: [Vertex]?
-    var outgoing: [Vertex: [Edge]]?
-    var incoming: [Vertex: [Edge]]?
+    @usableFromInline var listing: [Vertex]?
+    @usableFromInline var outgoing: [Vertex: [Edge]]?
+    @usableFromInline var incoming: [Vertex: [Edge]]?
     // A second search can request the original listing one row at a time.
-    var selectedIncidences: [Vertex: [Edge]]?
+    @usableFromInline var selectedIncidences: [Vertex: [Edge]]?
 
     /// Creates a saved result. For each reached non-root vertex, the first incoming
     /// edge must belong to a predecessor tree rooted at the source.
+    @inlinable
     public init(source: Vertex, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: [Edge]], isComplete: Bool = true) {
         self.source = source
         self.isComplete = isComplete
@@ -66,6 +69,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     }
 
     /// Returns nil for a missing label, including an interrupted search.
+    @inlinable
     public func distance(to vertex: Vertex) -> Cost<Weight>? { distances[vertex] }
 
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.

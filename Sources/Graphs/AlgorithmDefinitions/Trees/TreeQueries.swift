@@ -5,6 +5,7 @@ extension IndexedRootedTree {
     /// Walks the parent path from the first vertex until the second lies in
     /// its subtree. For many queries on a deep tree, prepare an `ancestorIndex()`.
     /// - Complexity: O(h + 1) time for height h, O(1) additional space.
+    @inlinable
     public func lowestCommonAncestor(of first: VertexDescriptor, and second: VertexDescriptor) -> VertexDescriptor? {
         guard var i = preorderIndex(of: first), let j = preorderIndex(of: second) else { return nil }
         let cancellation = GraphCancellation(Self.self)
@@ -25,6 +26,7 @@ extension IndexedRootedTree {
     /// Use a count type that can represent every sum. For example, pass
     /// `as: Int64.self` for large trees on a platform with 32-bit integers.
     /// - Complexity: O(V) expected time and space for fixed-width counts.
+    @inlinable
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
         let cancellation = GraphCancellation(Self.self)
         let nodes = storage.nodes
@@ -62,6 +64,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     ///
     /// - Complexity: O(V) expected time and space assuming constant-time
     ///   callbacks and linear iteration over the forest.
+    @inlinable
     public func subtreeValues<Value>(
         initial: (VertexDescriptor) throws -> Value,
         combining combine: (inout Value, EdgeDescriptor, Value) throws -> Void
@@ -86,6 +89,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// Returns the maximum number of edges from each vertex down to a leaf.
     /// Leaves have height zero. No incoming edges are required.
     /// - Complexity: O(V) expected time and space.
+    @inlinable
     public func heights() -> [VertexDescriptor: Int] {
         subtreeValues(
             initial: { _ in 0 },

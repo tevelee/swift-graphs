@@ -1,6 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension ShortestPathAlgorithm where Self: SingleSourceShortestPathAlgorithm {
         /// Selects one path from an SPFA run. A reachable negative cycle invalidates the result.
+        @inlinable
         public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == SPFA<Graph, Weight>, Graph.VertexDescriptor: Hashable {
@@ -9,6 +10,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func spfa<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == SPFA<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
@@ -18,6 +20,7 @@
     extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
         /// Selects the closest matching vertex from the completed distance labels.
         @_disfavoredOverload
+        @inlinable
         public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> Self where Self == SPFA<G, W>, G.VertexDescriptor: Hashable {
@@ -26,6 +29,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == SPFA<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
@@ -35,12 +39,14 @@
     extension ShortestDistancesAlgorithm {
         /// Copies the final finite labels into a distance map.
         @_disfavoredOverload
+        @inlinable
         public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> Self where Self == SPFA<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
         where Self == SPFA<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)
@@ -49,12 +55,14 @@
 
     extension ShortestPathsForAllPairsAlgorithm {
         /// Configures repeated single-source searches with `allPairs()`.
+        @inlinable
         public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> SPFA<G, W> where Self == RepeatedSingleSource<SPFA<G, W>>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func spfa<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> SPFA<G, G.Payload>
         where Self == RepeatedSingleSource<SPFA<G, G.Payload>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .value)

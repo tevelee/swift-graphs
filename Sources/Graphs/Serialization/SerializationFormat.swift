@@ -41,17 +41,26 @@
         func deserialize(_ data: Data, into graph: inout G) throws
     }
 
-    extension DeserializationFormat {
-        /// Resolve file-local IDs before mutating the destination. Keep positions rather than
-        /// assuming the graph's new descriptors are consecutive or start at zero.
-        func appendGraph<Vertex, Edge>(
+    /// The vertices and edges of a document without their attributes.
+    ///
+    /// Parsing is the same for every graph type. Only `append` needs to specialize to the client's graph.
+    @usableFromInline
+    struct ParsedTopology {
+        @usableFromInline let vertexCount: Int
+        /// Each edge refers to positions among the vertices.
+        @usableFromInline let edges: [(source: Int, target: Int)]
+
+        init(vertexCount: Int, edges: [(source: Int, target: Int)]) {
+            self.vertexCount = vertexCount
+            self.edges = edges
+        }
+
+        /// - Throws: ``SerializationError`` for a repeated vertex id, or an edge to an unknown one.
+        init<Vertex, Edge>(
             vertices: [Vertex],
             edges: [Edge],
-            to graph: inout G,
             vertexID: (Vertex) throws -> String,
-            endpoints: (Edge) throws -> (String, String),
-            addedVertex: (inout G, G.VertexDescriptor, Vertex) throws -> Void,
-            addedEdge: (inout G, G.EdgeDescriptor, Edge) throws -> Void
+            endpoints: (Edge) throws -> (String, String)
         ) throws {
             var positions: [String: Int] = [:]
             positions.reserveCapacity(vertices.count)
@@ -70,9 +79,33 @@
                 guard let to = positions[target] else { throw SerializationError.unknownVertexReference(target) }
                 resolved.append((from, to))
             }
+            self.init(vertexCount: vertices.count, edges: resolved)
+        }
 
+        @inlinable
+        func append<G: MutableGraph>(to graph: inout G) {
+            var descriptors: [G.VertexDescriptor] = []
+            descriptors.reserveCapacity(vertexCount)
+            for _ in 0 ..< vertexCount { descriptors.append(graph.addVertex()) }
+            for edge in edges { graph.addEdge(from: descriptors[edge.source], to: descriptors[edge.target]) }
+        }
+    }
+
+    extension DeserializationFormat {
+        /// Resolve file-local IDs before mutating the destination. Keep positions rather than
+        /// assuming the graph's new descriptors are consecutive or start at zero.
+        func appendGraph<Vertex, Edge>(
+            vertices: [Vertex],
+            edges: [Edge],
+            to graph: inout G,
+            vertexID: (Vertex) throws -> String,
+            endpoints: (Edge) throws -> (String, String),
+            addedVertex: (inout G, G.VertexDescriptor, Vertex) throws -> Void,
+            addedEdge: (inout G, G.EdgeDescriptor, Edge) throws -> Void
+        ) throws {
+            let topology = try ParsedTopology(vertices: vertices, edges: edges, vertexID: vertexID, endpoints: endpoints)
             try appendVertices(vertices, to: &graph, addedVertex: addedVertex) { graph, descriptors in
-                for (index, pair) in resolved.enumerated() {
+                for (index, pair) in topology.edges.enumerated() {
                     if let descriptor = graph.addEdge(from: descriptors[pair.source], to: descriptors[pair.target]) {
                         try addedEdge(&graph, descriptor, edges[index])
                     }

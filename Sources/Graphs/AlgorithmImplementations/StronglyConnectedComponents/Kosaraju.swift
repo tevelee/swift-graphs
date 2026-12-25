@@ -7,6 +7,9 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             case vertexDiscovered(Vertex)
             case edgeExamined(Edge)

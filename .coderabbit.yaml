@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+reviews:
+  # Keep PR descriptions as written. The summary goes in the review comment.
+  high_level_summary_in_walkthrough: true
+  auto_review:
+    # Review only PRs with this label, and only once. The free plan limits reviews per hour.
+    # Comment "@coderabbitai review" to review later pushes.
+    enabled: false
+    labels:
+      - "ai-review"
+    auto_incremental_review: false
+    # Include stacked PRs, which target another branch than main.
+    base_branches:
+      - ".*"
+  tools:
+    # CI already runs SwiftLint.
+    swiftlint:
+      enabled: false
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "AGENTS.md"
+      - "CONTRIBUTING.md"
+      - "GLOSSARY.md"
+      # These guides apply to their own folders.
+      - "Benchmarks/README.md"
+      - "Fuzzing/README.md"
+      - "Verification/README.md"
+      - "Verification/Mutations/README.md"
+      # Reviews use a limited amount of guideline text, so list only documents with rules for
+      # contributors. Most DocC articles teach library users instead.
+      - files: >-
+          Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md,
+          Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md,
+          Sources/Graphs/Graphs.docc/Concepts/ProtocolOrientedDesign.md,
+          Verification/AlgorithmFamilies.md,
+          Verification/CapabilityReview.md,
+          Verification/Compatibility/README.md
+        applyTo: "Sources/Graphs/**/*.swift"
+      - files: "Tests/GraphChecks/README.md"
+        applyTo: "Tests/GraphChecks/**/*.swift, Tests/GraphsPropertyTests/**/*.swift"

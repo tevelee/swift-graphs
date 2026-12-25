@@ -95,14 +95,17 @@ extension DAGView: AdjacencyGraph where Base: AdjacencyGraph {
 
 extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Reads both original positions together.
+    @inlinable
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         base.binaryEdges(of: vertex)
     }
 
     /// Sorting changes iteration order while preserving the original positions.
+    @inlinable
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 
     /// The original right edge, even if it now occurs first.
+    @inlinable
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
 }
 

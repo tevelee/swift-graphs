@@ -113,6 +113,16 @@ cyclomatic_complexity:
   warning: 20
   error: 40
 
+# ── Custom rules ──────────────────────────────────────────────────────────
+
+custom_rules:
+  # Clients switch over events. Without this attribute, a new case breaks their build.
+  open_event_enum:
+    name: "Open Event Enum"
+    regex: '^(?![ ]*#endif\n)[^\n]*\n[ ]*public enum (Event|\w+Event)\b'
+    message: "Put `#if hasAttribute(nonexhaustive)`, `@nonexhaustive` and `#endif` above a public event enum."
+    severity: error
+
 # ── Disabled rules ─────────────────────────────────────────────────────────
 
 disabled_rules:

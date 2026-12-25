@@ -160,6 +160,35 @@
             )
         }
 
+        /// Both sides name the same subgraph, so each stands for everything the statement puts in it.
+        @Test func aSubgraphOnBothSidesOfAnEdgeConnectsAllItsParts() throws {
+            try expect(
+                "digraph { subgraph s {a} -> subgraph s {b} }",
+                vertices: ["a", "b"],
+                edges: ["a>a", "a>b", "b>a", "b>b"]
+            )
+            try expect(
+                "digraph { subgraph s {a} -> c -> subgraph s {b} }",
+                vertices: ["a", "b", "c"],
+                edges: ["a>c", "b>c", "c>a", "c>b"]
+            )
+        }
+
+        @Test func aSubgraphNameBelongsToTheSubgraphAroundIt() throws {
+            try expect(
+                """
+                digraph {
+                  subgraph p { subgraph s { node [color=red] edge [label=x] a -> b } }
+                  subgraph q { subgraph s { c -> d } -> e }
+                  f -> subgraph s {g}
+                  subgraph p { subgraph s { h } -> i }
+                }
+                """,
+                vertices: ["a red", "b red", "c", "d", "e", "f", "g", "h red", "i"],
+                edges: ["a>b x", "a>i", "b>i", "c>d", "c>e", "d>e", "f>g", "h>i"]
+            )
+        }
+
         @Test func aListOfNodesSharesAStatement() throws {
             try expect(
                 "digraph { a, b -> c, d [label=x]; e, f [color=red] }",
@@ -293,8 +322,10 @@
 
         @Test func deeplyNestedSubgraphsAreRead() throws {
             let depth = 100_000
-            let text = "digraph { a -> " + String(repeating: "{", count: depth) + "b" + String(repeating: "}", count: depth) + " }"
-            try expect(text, vertices: ["a", "b"], edges: ["a>b"])
+            for opening in ["{", "subgraph s {"] {
+                let text = "digraph { a -> " + String(repeating: opening, count: depth) + "b" + String(repeating: "}", count: depth) + " }"
+                try expect(text, vertices: ["a", "b"], edges: ["a>b"])
+            }
         }
     }
 #endif

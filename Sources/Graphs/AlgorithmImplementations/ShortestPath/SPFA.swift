@@ -8,6 +8,9 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while SPFA runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A dequeued vertex was examined.
             case vertexExamined(Vertex)
