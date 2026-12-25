@@ -16,7 +16,7 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     public let matchingEdges: [Edge]
     /// Vertices left without partners, including isolated vertices.
     public let unmatchedVertices: Set<Vertex>
-    let positions: [Vertex: Int]
+    @usableFromInline let positions: [Vertex: Int]
     let links: [SimpleEdge<Vertex>]
     let matches: (@Sendable (Edge, Edge) -> Bool)?
     let scope: MatchingScope?

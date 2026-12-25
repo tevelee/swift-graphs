@@ -35,7 +35,7 @@ struct AdjacencyMatrixTests {
         #expect(Array(graph.incomingEdges(of: center)) == [first, loop, back])
         #expect(graph.inDegree(of: center) == 3)
         #expect(graph.outDegree(of: center) == 3)
-        #expect(Array(graph.adjacentVertices(of: center)) == [vertices[1], center, vertices[4], vertices[0]])
+        #expect(Array(graph.adjacentVertices(of: center)) == [vertices[1], center, vertices[4]])
 
         graph.addEdge(from: center, to: vertices[0])
         graph.addEdge(from: center, to: vertices[3])
@@ -72,10 +72,9 @@ struct AdjacencyMatrixTests {
         #expect(Array(g.outgoingEdges(of: a)) == [ab, ac])
         #expect(Array(g.incomingEdges(of: b)) == [ab, cb])
 
-        // adjacency (neighbors) should include outgoing and incoming
-        let neighborsOfB = g.adjacentVertices(of: b)
-        #expect(neighborsOfB.contains(a))
-        #expect(neighborsOfB.contains(c))
+        // Adjacency follows the edges, so b has no neighbors of its own.
+        #expect(g.adjacentVertices(of: a) == [b, c])
+        #expect(g.adjacentVertices(of: b).isEmpty)
     }
 
     @Test func removeVertexAndEdge() {

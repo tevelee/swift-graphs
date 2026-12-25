@@ -200,6 +200,7 @@ visitProperties()
 derivedProperties()
 strategyEvents()
 openEvents()
+neighborDirection()
 
 #if FULL
     func tourFactories() {

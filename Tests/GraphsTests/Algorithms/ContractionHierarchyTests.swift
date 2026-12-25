@@ -311,7 +311,7 @@
             for (a, b, cost) in [(0, 1, 1.0), (1, 2, 1), (0, 3, 2), (3, 2, 2)] {
                 g.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
             }
-            #expect(witnessCosts(from: v[0], to: [v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g) == [:])
+            #expect(witnessCosts(from: v[0], to: [v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g).isEmpty)
             let costs = witnessCosts(from: v[0], to: [v[1], v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g, contracting: [v[1]])
             #expect(costs == [v[2]: 2.0])
         }
