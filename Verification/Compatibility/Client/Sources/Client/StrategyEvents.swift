@@ -93,6 +93,8 @@ func strategyEvents() {
         check { matched in
             _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
+        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
 
     // These strategies were renamed together with their events, so only the factories reach both.

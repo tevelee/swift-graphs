@@ -15,6 +15,10 @@ permissions:
   contents: write
   pull-requests: read
 
+# Each run rewrites the whole draft, so only the newest waiting run matters.
+concurrency:
+  group: release-drafter-${{ github.ref }}
+
 jobs:
   update-release-draft:
     runs-on: ubuntu-latest

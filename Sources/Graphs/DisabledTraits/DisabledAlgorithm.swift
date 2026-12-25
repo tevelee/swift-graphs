@@ -8,6 +8,7 @@
     /// Stands in for the algorithms of traits that are not enabled. It cannot be created.
     public struct DisabledAlgorithm<Graph, Value>: AlgorithmObserving {
         public typealias Event = Never
+        /// The weight type of the strategy it stands in for.
         public typealias Weight = Value
 
         private init() {}

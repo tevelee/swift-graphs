@@ -1,6 +1,8 @@
 /// Represents a cost that can be either finite or infinite.
 public enum Cost<Weight> {
+    /// No route is known.
     case infinite
+    /// The total weight of a route.
     case finite(Weight)
 }
 
@@ -18,6 +20,7 @@ extension Cost: Comparable where Weight: Comparable {
 }
 
 extension Cost where Weight: AdditiveArithmetic {
+    /// Adds two costs. The sum is infinite if either of them is.
     @inlinable
     public static func + (lhs: Self, rhs: Self) -> Self {
         switch (lhs, rhs) {
@@ -28,6 +31,7 @@ extension Cost where Weight: AdditiveArithmetic {
         }
     }
 
+    /// Adds a weight to a cost. An infinite cost stays infinite.
     @inlinable
     public static func + (lhs: Self, rhs: Weight) -> Self {
         switch lhs {

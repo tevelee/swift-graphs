@@ -5,8 +5,11 @@ public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeList
     /// The edges of the checked graph.
     public typealias Edge = Graph.EdgeDescriptor
 
+    /// The number of edges that a tree needs and the number in the graph.
     public struct EdgeCount {
+        /// One edge less than there are vertices.
         public let expected: Int
+        /// The number of edges in the graph.
         public let actual: Int
 
         @usableFromInline init(expected: Int, actual: Int) {
@@ -15,50 +18,66 @@ public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeList
         }
     }
 
+    /// An event emitted while the depth-first check for a tree runs.
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
     public enum Event {
+        /// The number of edges was compared with the number that a tree needs.
         case edgeCountChecked(EdgeCount)
+        /// The number of edges rules out a tree. This is the last event.
         case edgeCountMismatchDetected(EdgeCount)
+        /// The search reached a vertex for the first time.
         case vertexDiscovered(Vertex)
+        /// An edge is about to be followed or skipped.
         case edgeExamined(Edge)
+        /// This edge closes a cycle.
         case backEdgeTraversed(Edge)
+        /// The search finished. True means that it reached every vertex.
         case connectivityDetermined(Bool)
+        /// The search finished. True means that it found no cycle.
         case acyclicityDetermined(Bool)
     }
 
+    /// Selects one kind of event for `.observing`, such as `EventCases.edgeCountChecked`.
     public enum EventCases {
+        /// Selects the comparison of edge counts.
         public static var edgeCountChecked: AlgorithmEventCase<Event, EdgeCount> {
             .init {
                 guard case .edgeCountChecked(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects an edge count that rules out a tree.
         public static var edgeCountMismatchDetected: AlgorithmEventCase<Event, EdgeCount> {
             .init {
                 guard case .edgeCountMismatchDetected(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects vertices as the search discovers them.
         public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
             .vertexDiscovered
         }
+        /// Selects examined edges.
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
             .edgeExamined
         }
+        /// Selects edges that close a cycle.
         public static var backEdgeTraversed: AlgorithmEventCase<Event, Edge> {
             .init {
                 guard case .backEdgeTraversed(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects whether the search reached every vertex.
         public static var connectivityDetermined: AlgorithmEventCase<Event, Bool> {
             .init {
                 guard case .connectivityDetermined(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects whether the search found no cycle.
         public static var acyclicityDetermined: AlgorithmEventCase<Event, Bool> {
             .init {
                 guard case .acyclicityDetermined(let value) = $0 else { return nil }

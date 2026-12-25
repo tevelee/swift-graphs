@@ -7,8 +7,11 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
     /// The edges of the checked graph.
     public typealias Edge = Graph.EdgeDescriptor
 
+    /// The vertices that represent the sets of an edge’s endpoints.
     public struct RootPair {
+        /// The root of the source’s set.
         public let first: Vertex
+        /// The root of the destination’s set.
         public let second: Vertex
 
         @usableFromInline init(first: Vertex, second: Vertex) {
@@ -17,32 +20,42 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
         }
     }
 
+    /// An event emitted while the union-find cycle check runs.
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
     public enum Event {
+        /// An edge is about to be checked.
         case edgeExamined(Edge)
+        /// The sets that contain the endpoints of the examined edge were looked up. Equal roots mean that the endpoints are already connected.
         case rootsFound(RootPair)
+        /// The examined edge joined two separate sets.
         case verticesUnioned(RootPair)
+        /// This edge closes a cycle. This is the last event.
         case cycleDetected(Edge)
     }
 
+    /// Selects one kind of event, as in `.observing(.edgeExamined)`.
     public enum EventCases {
+        /// Selects examined edges.
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
             .edgeExamined
         }
+        /// Selects the roots found for each edge.
         public static var rootsFound: AlgorithmEventCase<Event, RootPair> {
             .init {
                 guard case .rootsFound(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects the roots of sets as they are joined.
         public static var verticesUnioned: AlgorithmEventCase<Event, RootPair> {
             .init {
                 guard case .verticesUnioned(let value) = $0 else { return nil }
                 return value
             }
         }
+        /// Selects the edge that closes a cycle.
         public static var cycleDetected: AlgorithmEventCase<Event, Edge> {
             .init {
                 guard case .cycleDetected(let value) = $0 else { return nil }

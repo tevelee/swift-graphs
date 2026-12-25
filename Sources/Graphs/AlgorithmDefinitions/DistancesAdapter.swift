@@ -70,6 +70,7 @@ extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorit
         distancesOnly().shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
     }
 
+    /// Writes settled costs into the map. Returns `false` if the search stopped early.
     @discardableResult
     @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
