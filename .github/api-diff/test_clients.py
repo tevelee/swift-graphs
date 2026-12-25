@@ -21,6 +21,7 @@ class ClientRunnerTests(unittest.TestCase):
         self.candidate.mkdir()
         swift = self.root / "swift"
         swift.write_text("""#!/bin/sh
+echo "$*" >> "$COMMANDS"
 case "$*" in
     */release/Client*) printf '%s\\n' "$RELEASE_OUTPUT"; exit "$RELEASE_EXIT" ;;
     */candidate/Client*) printf '%s\\n' "$CANDIDATE_OUTPUT"; exit "$CANDIDATE_EXIT" ;;
@@ -29,9 +30,9 @@ esac
 """)
         swift.chmod(0o755)
 
-    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0, saved=None):
+    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0, saved=None, tag="0.12.0"):
         env = dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ["PATH"], CLIENT_RESULTS=str(self.root),
-                   RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate,
+                   RELEASE_TAG=tag, COMMANDS=str(self.root / "commands"), RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate,
                    RELEASE_EXIT=str(release_exit), CANDIDATE_EXIT=str(candidate_exit))
         if saved is not None:
             env["SAVED_RELEASE_LOG"] = str(saved)
@@ -45,6 +46,24 @@ esac
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("separate", result.stderr)
         self.assertNotIn(passed, result.stdout)
+
+    def test_only_the_release_sees_its_version(self):
+        passed = client_log("core")
+        for tag in ("0.12.0", "v0.12.0"):
+            with self.subTest(tag=tag):
+                (self.root / "commands").unlink(missing_ok=True)
+                self.assertEqual(self.run_clients("core", passed, passed, tag=tag).returncode, 0)
+                release, candidate = (self.root / "commands").read_text().splitlines()
+                self.assertIn("-DRELEASED_0_12_0 ", release)
+                self.assertNotIn("RELEASED", candidate)
+
+    def test_requires_the_version_of_the_release(self):
+        passed = client_log("core")
+        for tag in ("", "main", "0.12"):
+            with self.subTest(tag=tag):
+                result = self.run_clients("core", passed, passed, tag=tag)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("RELEASE_TAG", result.stderr)
 
     def test_failed_rerun_cannot_leave_a_reusable_comparison(self):
         passed = client_log("core")

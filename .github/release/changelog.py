@@ -1,4 +1,4 @@
-"""Name the unreleased changes in CHANGELOG.md and write the notes for a release."""
+"""Name the unreleased changes in CHANGELOG.md, tell readers to install that version and write its release notes."""
 
 import argparse
 from dataclasses import dataclass
@@ -10,9 +10,12 @@ import sys
 
 
 CHANGELOG = Path("CHANGELOG.md")
+# Each of these shows how to depend on the newest version.
+GUIDES = [Path("README.md"), *(Path("Sources/Graphs/Graphs.docc") / name for name in ["GettingStarted.md", "Concepts/Architecture.md"])]
+REQUIREMENT = re.compile(r'(\.upToNextMinor\(from: ")([^"]*)("\))')
 REPOSITORY = "https://github.com/tevelee/swift-graphs"
 UNRELEASED = "## Unreleased"
-# Write "## 0.13.0" or "## 0.13.0 — Headline" by hand. The workflow adds the link and date.
+# "## 0.13.0" and "## 0.13.0 — Headline" also name a version. The name command adds a link and the date.
 VERSION = re.compile(r"## \[?([0-9]+\.[0-9]+\.[0-9]+)\]?(?:\(\S+\))?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: — (.+))?")
 # GitHub rejects longer release notes.
 NOTES_LIMIT = 125_000
@@ -82,7 +85,20 @@ def name_version(text, version, title, date):
     heading = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - {date}"
     if title.strip():
         heading += f" — {title.strip()}"
+    # The files that the entries link to can change after the release.
+    entries = unreleased.body.replace(f"{REPOSITORY}/blob/main/", f"{REPOSITORY}/blob/{version}/")
+    text = text.replace(unreleased.body, entries, 1)
     return re.sub(rf"^{UNRELEASED} *$", lambda _: f"{UNRELEASED}\n\n{heading}", text, count=1, flags=re.MULTILINE)
+
+
+def require(text, version):
+    """Ask for this version in the installation instructions of a guide."""
+    return REQUIREMENT.sub(rf"\g<1>{version}\g<3>", text)
+
+
+def required_versions(text):
+    """List the versions that a guide tells its readers to install."""
+    return [version for _, version, _ in REQUIREMENT.findall(text)]
 
 
 def names_version(text, before):
@@ -126,8 +142,8 @@ def changelog_at(revision):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check", help="Check the headings and look for entries under published versions")
-    name = commands.add_parser("name", help="Move the unreleased entries under a version")
+    commands.add_parser("check", help="Check the headings, look for entries under published versions and compare the guides")
+    name = commands.add_parser("name", help="Move the unreleased entries under a version and require it in the guides")
     name.add_argument("version")
     name.add_argument("--title", default="", help="Headline of the release")
     newest = commands.add_parser("newest", help="Print the newest version as workflow outputs")
@@ -140,8 +156,15 @@ def main():
     if args.command == "check":
         if late := late_entries(text, lambda version: changelog_at(f"refs/tags/{version}")):
             raise ValueError(f"New entries under published versions: {', '.join(late)}. Move them to {UNRELEASED!r}")
+        newest = parse(text)[1].version
+        for guide in GUIDES:
+            if set(versions := required_versions(guide.read_text())) != {newest}:
+                raise ValueError(f"{newest} is the newest version, but {guide} installs {', '.join(versions) or 'none'}. "
+                                 f"Run python3 .github/release/changelog.py name {newest}")
     elif args.command == "name":
         CHANGELOG.write_text(name_version(text, args.version, args.title, datetime.now(timezone.utc).date()))
+        for guide in GUIDES:
+            guide.write_text(require(guide.read_text(), args.version))
     elif args.command == "newest":
         if not args.since or names_version(text, changelog_at(args.since)):
             _, newest, previous = parse(text)[:3]

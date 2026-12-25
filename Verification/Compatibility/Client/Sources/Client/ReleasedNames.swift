@@ -1,6 +1,6 @@
-// The release spells these types differently. The other files use the current names, so this list is the whole
-// change that a client needs. Delete each name once a release has it.
-#if RELEASED
+// 0.12.0 spells these types differently. The other files use the current names, so this list is the whole
+// change that a client needs. Later releases have the current names. Give their old names a block of their own.
+#if RELEASED_0_12_0
     import Graphs
 
     typealias BreadthFirstSearch<Graph: IncidenceGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable

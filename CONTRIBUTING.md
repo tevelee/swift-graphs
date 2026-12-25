@@ -208,7 +208,7 @@ Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift 
 
 After [building the DocC archive](.github/workflows/docc.yml), run `Verification/check-rendered-examples docs "$(Verification/modules-path)"`. Each standalone listing starts with `import Graphs`. The checker compiles up to four distinct listings at a time and reports errors at every location where the example appears. Listings that import GraphFields receive a syntax check. Run `Verification/test-rendered-examples` to test the checker without building DocC.
 
-The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.12.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
+The documentation workflow runs both Getting Started programs as clients of the checkout and of the newest release. Run `Verification/check-getting-started .` to check the current tree or replace `.` with a checkout of the release.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
@@ -234,17 +234,19 @@ If a release comes out while your PR is open, your entry can merge into the rele
 
 ## Releases
 
-To release, change `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to the next version on `main`:
+To release, name the unreleased changes in a commit on `main`:
 
-```markdown
-## 0.13.0 — Faster routes
+```bash
+python3 .github/release/changelog.py name 0.13.0 --title "Faster routes"
 ```
 
-The headline is optional, and versions have no `v` prefix. When the commit lands, the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml)
+This moves the entries in [CHANGELOG.md](CHANGELOG.md) under the version and updates the installation instructions. The headline is optional, and versions have no `v` prefix. When the commit lands, the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml)
 
 1. tags the commit,
 2. publishes a GitHub release with the entries and the merged PRs,
 3. compares benchmarks with the previous release.
+
+The Documentation workflow publishes the website with the new version.
 
 No other change to the changelog releases anything. Text above the first category, such as an example or upgrade notes, opens the release notes.
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Build the two Getting Started programs as a downstream Swift package."""
+"""Build the two Getting Started programs as a downstream Swift package of a checkout."""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,13 +29,13 @@ def run_trip(package, name, expected):
     print(f"{name} passed", flush=True)
 
 
-version, checkout = sys.argv[1:]
+checkout, = sys.argv[1:]
 readme = Path("README.md").read_text()
 guide = Path("Sources/Graphs/Graphs.docc/GettingStarted.md").read_text()
 manifest = swift_block(guide, "## Install the package")
-dependency = f'.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "{version}"))'
-if dependency not in manifest or dependency not in swift_block(readme, "## Installation"):
-    sys.exit(f"Getting Started and README installation must agree with the tested version {version}")
+dependency = re.search(r'\.package\(url: "https://github\.com/tevelee/swift-graphs\.git", \.upToNextMinor\(from: "[^"]+"\)\)', manifest)[0]
+if dependency not in swift_block(readme, "## Installation"):
+    sys.exit("Getting Started and README installation must depend on the package in the same way")
 if swift_block(readme, "## Quick start") != example("QuickStart"):
     sys.exit("README Quick start differs from Snippets/QuickStart.swift")
 
