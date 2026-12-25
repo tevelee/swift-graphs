@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension MaxFlowResult where Flow: FixedWidthInteger {
+    extension MaximumFlowResult where Flow: FixedWidthInteger {
         /// Proves optimality by checking a feasible flow and an equal-capacity separating cut.
         ///
         /// Supply distinct listed terminals and the original nonnegative capacities. Each occurrence
@@ -54,8 +54,8 @@
             try verifyBalances(vertices: vertices, from: source, to: sink, arcs: arcs, cancellation: cancellation)
 
             // Equal lengths and a successful removal for each occurrence prove multiset equality.
-            guard cutCapacity == flowValue, crossingCount == minCutEdges.count else { throw VerificationError.invalidCut }
-            for edge in minCutEdges {
+            guard cutCapacity == flowValue, crossingCount == cutEdges.count else { throw VerificationError.invalidCut }
+            for edge in cutEdges {
                 try cancellation.check()
                 guard let count = arcs[edge]?.crossings, count > 0 else { throw VerificationError.invalidCut }
                 arcs[edge]?.crossings -= 1

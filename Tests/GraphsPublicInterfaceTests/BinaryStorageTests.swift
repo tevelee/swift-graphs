@@ -34,7 +34,7 @@
         }
 
         @Test func genericWrappingPreservesBinaryOrderAfterChangingTheBase() throws {
-            func index<S: EdgeStorage>(_ store: S) -> CacheInOutEdges<S> {
+            func index<S: EdgeStorage>(_ store: S) -> IndexedEdgeStorage<S> {
                 store.indexed()
             }
 

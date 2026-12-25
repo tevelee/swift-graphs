@@ -293,10 +293,10 @@
         }
 
         @inlinable
-        func result(total: Flow) -> MaxFlowResult<Vertex, Edge, Flow> {
+        func result(total: Flow) -> MaximumFlowResult<Vertex, Edge, Flow> {
             // The cancellation scope discards this result. Avoid finishing the cut and flow maps.
-            func interrupted() -> MaxFlowResult<Vertex, Edge, Flow> {
-                .init(flowValue: .zero, edgeFlows: [:], residualCapacities: [:], minCutEdges: [], sourceSideVertices: [], sinkSideVertices: [])
+            func interrupted() -> MaximumFlowResult<Vertex, Edge, Flow> {
+                .init(flowValue: .zero, edgeFlows: [:], residualCapacities: [:], cutEdges: [], sourceSideVertices: [], sinkSideVertices: [])
             }
             guard !cancellation.hasRunOut else { return interrupted() }
             var reachable = Array(repeating: false, count: vertices.count)
@@ -342,7 +342,7 @@
                 flowValue: total,
                 edgeFlows: flows,
                 residualCapacities: residuals,
-                minCutEdges: crossing,
+                cutEdges: crossing,
                 sourceSideVertices: sourceSide,
                 sinkSideVertices: sinkSide
             )

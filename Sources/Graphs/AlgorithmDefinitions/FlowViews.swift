@@ -1,4 +1,4 @@
-extension MaxFlowResult {
+extension MaximumFlowResult {
     /// One positive-capacity arc in the residual network.
     public struct ResidualArc {
         /// Original edge represented by this arc.
@@ -55,10 +55,10 @@ extension MaxFlowResult {
     }
 
 }
-extension MaxFlowResult where Flow: Numeric {
+extension MaximumFlowResult where Flow: Numeric {
     /// The saved source-to-sink minimum cut, with the source in partition A.
     @inlinable
     public var minimumCut: MinimumCutResult<Vertex, Edge, Flow> {
-        .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: minCutEdges)
+        .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges)
     }
 }

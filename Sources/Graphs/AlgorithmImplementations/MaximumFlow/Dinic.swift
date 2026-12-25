@@ -167,7 +167,7 @@
             to sink: Vertex,
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
-        ) -> MaxFlowResult<Vertex, Edge, Flow> {
+        ) -> MaximumFlowResult<Vertex, Edge, Flow> {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
             return network.result(total: total)
         }

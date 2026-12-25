@@ -35,12 +35,12 @@
 
         /// Creates a new Kruskal's algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights
+        /// - Parameter weight: The cost definition for edge weights
         @inlinable
         public init(
-            edgeWeight: CostDefinition<Graph, Weight>
+            weight: CostDefinition<Graph, Weight>
         ) {
-            self.edgeWeight = edgeWeight
+            self.edgeWeight = weight
         }
 
         /// Selects the minimum spanning forest in algorithm order.

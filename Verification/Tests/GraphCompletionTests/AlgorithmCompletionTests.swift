@@ -418,12 +418,12 @@ struct AlgorithmCompletionTests {
             client("maximumFlow(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
-            dinic() → MaxFlowAlgorithm
-            dinic(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaxFlowAlgorithm
-            edmondsKarp() → MaxFlowAlgorithm
-            edmondsKarp(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaxFlowAlgorithm
-            fordFulkerson() → MaxFlowAlgorithm
-            fordFulkerson(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaxFlowAlgorithm
+            dinic() → MaximumFlowAlgorithm
+            dinic(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
+            edmondsKarp() → MaximumFlowAlgorithm
+            edmondsKarp(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
+            fordFulkerson() → MaximumFlowAlgorithm
+            fordFulkerson(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaximumFlowAlgorithm
             """
         }
     }

@@ -42,12 +42,12 @@
             }
         }
 
-        private static func result(cut: [Int] = [0, 0]) -> MaxFlowResult<Int, Int, UInt> {
-            MaxFlowResult(
+        private static func result(cut: [Int] = [0, 0]) -> MaximumFlowResult<Int, Int, UInt> {
+            MaximumFlowResult(
                 flowValue: 6,
                 edgeFlows: [0: 6, 1: 0, 2: 0],
                 residualCapacities: [0: 0, 1: 3, 2: 3],
-                minCutEdges: cut,
+                cutEdges: cut,
                 sourceSideVertices: [0],
                 sinkSideVertices: [1]
             )

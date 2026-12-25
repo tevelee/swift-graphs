@@ -86,7 +86,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<UniformCostSearchVisits<Graph, EdgeWeight>> {
-            var search = UniformCostSearchVisits(on: graph, from: source, edgeWeight: weight)
+            var search = UniformCostSearchVisits(on: graph, from: source, weight: weight)
             search.configuration = configuration
             return .init(base: search, observation: observation)
         }

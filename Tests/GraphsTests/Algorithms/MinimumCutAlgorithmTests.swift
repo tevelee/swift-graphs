@@ -25,7 +25,7 @@
             var weights: [UInt8] = []
             typealias Algorithm = StoerWagner<UndirectedGraphView<WeightedGraph<String, UInt8>>, UInt8>
             let cut = try #require(
-                roads.minimumCut(using: Algorithm(edgeWeight: .value).observing(Algorithm.EventCases.vertexAdded) { weights.append($0.weight) })
+                roads.minimumCut(using: Algorithm(weight: .value).observing(Algorithm.EventCases.vertexAdded) { weights.append($0.weight) })
             )
             #expect(cut.cutWeight == 1)
             #expect(cut.partitionA == ["D"] || cut.partitionB == ["D"])
@@ -182,7 +182,7 @@
             var first: [Step] = []
             var second: [Step] = []
             typealias Cases = StoerWagner<AdjacencyList, Double>.EventCases
-            let algorithm = StoerWagner<AdjacencyList, Double>(edgeWeight: .property(\.weight))
+            let algorithm = StoerWagner<AdjacencyList, Double>(weight: .property(\.weight))
                 .observing(Cases.phaseStarted) { first.append(.start($0)) }
                 .observing(Cases.vertexAdded) { _ in first.append(.add) }
                 .observing(Cases.phaseCompleted) { first.append(.finish($0.phase)) }

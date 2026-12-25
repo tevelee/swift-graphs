@@ -19,7 +19,7 @@
         func updatesTrackDescriptorTotalsWhenOneOccurrenceIsUndone(writeMap: Bool) throws {
             var updates: [Edge: [UInt]] = [:]
 
-            func check(_ algorithm: some MaxFlowAlgorithm<Network, UInt>) throws {
+            func check(_ algorithm: some MaximumFlowAlgorithm<Network, UInt>) throws {
                 updates.removeAll()
                 if writeMap {
                     var flows = DictionaryPropertyMap<Edge, UInt>(defaultValue: 99)

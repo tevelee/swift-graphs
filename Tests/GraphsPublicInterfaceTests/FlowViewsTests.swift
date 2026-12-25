@@ -6,11 +6,11 @@ import Testing
     let a = SimpleEdge(source: 0, destination: 1)
     let b = SimpleEdge(source: 1, destination: 0)
     let c = SimpleEdge(source: 1, destination: 2)
-    let flow = MaxFlowResult(
+    let flow = MaximumFlowResult(
         flowValue: 3,
         edgeFlows: [a: 3, b: 0, c: 3],
         residualCapacities: [a: 1, b: 2, c: 0],
-        minCutEdges: [c],
+        cutEdges: [c],
         sourceSideVertices: Set([0, 1]),
         sinkSideVertices: Set([2])
     )

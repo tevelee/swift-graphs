@@ -9,9 +9,55 @@
     typealias DepthFirstSearchVisits<Graph: IncidenceGraph> = Graphs.DepthFirstSearch<Graph> where Graph.VertexDescriptor: Hashable
     typealias OrderedDepthFirstSearch<Graph: IncidenceGraph> = DFSOrderedSearch<Graph> where Graph.VertexDescriptor: Hashable
     typealias IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearch<Graph> where Graph.VertexDescriptor: Hashable
-    typealias IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearchIterator<Graph> where Graph.VertexDescriptor: Hashable
+    typealias IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearchIterator<Graph>
+    where Graph.VertexDescriptor: Hashable
+    typealias IndexedEdgeStorage<Base: EdgeStorage> = CacheInOutEdges<Base>
+    typealias MaximumFlowAlgorithm = MaxFlowAlgorithm
+    typealias MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> = MaxFlowResult<Vertex, Edge, Flow>
+    extension MaxFlowResult {
+        init(
+            flowValue: Flow,
+            edgeFlows: [Edge: Flow],
+            residualCapacities: [Edge: Flow],
+            cutEdges: [Edge],
+            sourceSideVertices: Set<Vertex>,
+            sinkSideVertices: Set<Vertex>
+        ) {
+            self.init(
+                flowValue: flowValue,
+                edgeFlows: edgeFlows,
+                residualCapacities: residualCapacities,
+                minCutEdges: cutEdges,
+                sourceSideVertices: sourceSideVertices,
+                sinkSideVertices: sinkSideVertices
+            )
+        }
+        var cutEdges: [Edge] { minCutEdges }
+        func isCutEdge(_ edge: Edge) -> Bool { isMinCutEdge(edge) }
+    }
 
     #if !CORE
+        extension Graphs.Dijkstra {
+            init(on graph: Graph, from source: Vertex, weight: CostDefinition<Graph, EdgeWeight>) {
+                self.init(on: graph, from: source, edgeWeight: weight)
+            }
+        }
+        extension Graphs.UniformCostSearch {
+            init(on graph: Graph, from source: Vertex, weight: CostDefinition<Graph, EdgeWeight>) {
+                self.init(on: graph, from: source, edgeWeight: weight)
+            }
+        }
+        extension Graphs.AStar {
+            init(
+                on graph: Graph,
+                from source: Vertex,
+                weight: CostDefinition<Graph, EdgeWeight>,
+                heuristic: Heuristic<Graph, HScore>,
+                calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+            ) {
+                self.init(on: graph, from: source, edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            }
+        }
         typealias Dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = DijkstraSearch<Graph, EdgeWeight>
         typealias DijkstraVisits<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = Graphs.Dijkstra<Graph, EdgeWeight>
         where Graph.VertexDescriptor: Hashable
@@ -46,5 +92,19 @@
         where Graph.VertexDescriptor: Hashable
         typealias BacktrackingHamiltonianPath<Graph: IncidenceGraph & VertexListGraph> = BacktrackingHamiltonian<Graph>
         where Graph.VertexDescriptor: Hashable
+        typealias LPAStarPlanner<Graph: BidirectionalGraph, EdgeWeight: NonnegativeWeight> = LifelongPlanningPlanner<Graph, EdgeWeight>
+        where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
+        extension Kruskal {
+            init(weight: CostDefinition<Graph, Weight>) { self.init(edgeWeight: weight) }
+        }
+        extension Prim {
+            init(weight: CostDefinition<Graph, Weight>) { self.init(edgeWeight: weight) }
+        }
+        extension Boruvka {
+            init(weight: CostDefinition<Graph, Weight>) { self.init(edgeWeight: weight) }
+        }
+        extension StoerWagner {
+            init(weight: CostDefinition<Graph, Weight>) { self.init(edgeWeight: weight) }
+        }
     #endif
 #endif

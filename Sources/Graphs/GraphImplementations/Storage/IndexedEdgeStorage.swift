@@ -5,7 +5,7 @@ import OrderedCollections
 /// Looking up a row takes expected O(1) time. Iterating either direction
 /// takes time proportional to its degree. Removing an edge preserves the
 /// order of the surviving edges in each row.
-public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
+public struct IndexedEdgeStorage<Base: EdgeStorage>: EdgeStorage {
     /// The type of the endpoints.
     public typealias Vertex = Base.Vertex
     /// The type that identifies an edge.
@@ -223,10 +223,10 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     }
 }
 
-extension CacheInOutEdges.Row: Sendable where Base.Edge: Sendable {}
-extension CacheInOutEdges: Sendable where Base: Sendable, Base.Vertex: Sendable, Base.Edge: Sendable {}
+extension IndexedEdgeStorage.Row: Sendable where Base.Edge: Sendable {}
+extension IndexedEdgeStorage: Sendable where Base: Sendable, Base.Vertex: Sendable, Base.Edge: Sendable {}
 
-extension CacheInOutEdges: BinaryEdgeStorage where Base: BinaryEdgeStorage {
+extension IndexedEdgeStorage: BinaryEdgeStorage where Base: BinaryEdgeStorage {
     /// Forwards a positional write and updates both cached incidence directions.
     @inlinable
     public mutating func setChild(of parent: Vertex, at position: BinaryChildPosition, to child: Vertex) -> EdgeInsertion<Vertex, Edge>? {

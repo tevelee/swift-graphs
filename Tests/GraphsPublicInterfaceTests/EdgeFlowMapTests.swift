@@ -30,7 +30,7 @@
             #expect(total == 5)
             #expect(loads[first] == 2 && loads[second] == 3 && loads[outlet] == 5 && loads[opposite] == 0)
 
-            func check(_ algorithm: some MaxFlowAlgorithm<AdjacencyList, Int>) {
+            func check(_ algorithm: some MaximumFlowAlgorithm<AdjacencyList, Int>) {
                 loads[opposite] = 9
                 let full = graph.maximumFlow(from: source, to: sink, using: algorithm)
                 let value = graph.maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &loads, using: algorithm)

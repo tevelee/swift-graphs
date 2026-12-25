@@ -27,9 +27,9 @@
                 #expect(second.predecessorEdge(of: end) == shortcut)
             }
 
-            try check(DijkstraVisits(on: graph, from: start, edgeWeight: .nonnegative(weight)))
-            try check(UniformCostSearchVisits(on: graph, from: start, edgeWeight: .nonnegative(weight)))
-            try check(AStarVisits(on: graph, from: start, edgeWeight: .nonnegative(weight), heuristic: .uniform(0.0), calculateTotalCost: +))
+            try check(DijkstraVisits(on: graph, from: start, weight: .nonnegative(weight)))
+            try check(UniformCostSearchVisits(on: graph, from: start, weight: .nonnegative(weight)))
+            try check(AStarVisits(on: graph, from: start, weight: .nonnegative(weight), heuristic: .uniform(0.0), calculateTotalCost: +))
         }
 
         @Test func callerSuppliedPropertyKeysAreUsedByEveryResult() throws {

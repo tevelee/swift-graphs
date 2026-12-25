@@ -9,7 +9,7 @@ extension DAGView: RepeatableOutgoingRows where Base: RepeatableOutgoingRows {}
 extension CancellableGraphView: RepeatableOutgoingRows where Base: RepeatableOutgoingRows {}
 extension KeyedGraph: RepeatableOutgoingRows {}
 extension FilteredGraphView: RepeatableOutgoingRows where Base: RepeatableOutgoingRows {}
-extension CacheInOutEdges: RepeatableOutgoingRows {}
+extension IndexedEdgeStorage: RepeatableOutgoingRows {}
 extension StorageBackedAdjacencyList: RepeatableOutgoingRows where EdgeStore: RepeatableOutgoingRows {}
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH

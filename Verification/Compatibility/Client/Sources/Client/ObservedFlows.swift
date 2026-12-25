@@ -12,9 +12,10 @@
         }
         let crossEdge = graph.edge(from: 1, to: 2)!
 
-        func checkMaximum(using strategy: some MaxFlowAlgorithm<Network, Int>) {
+        func checkMaximum<Strategy: MaximumFlowAlgorithm>(using strategy: Strategy) where Strategy.Graph == Network, Strategy.Flow == Int {
             let result = graph.maximumFlow(from: 0, to: 3, using: strategy)
             precondition(result.flowValue == 2 && result.flow(through: crossEdge) == 0)
+            precondition(result.cutEdges.count == 2 && result.cutEdges.allSatisfy(result.isCutEdge))
             var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: -1)
             let total = graph.maximumFlow(from: 0, to: 3, storingEdgeFlowsIn: &flows, using: strategy)
             precondition(total == result.flowValue)

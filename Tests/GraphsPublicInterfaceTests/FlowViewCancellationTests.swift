@@ -50,11 +50,11 @@ struct FlowViewCancellationTests {
         }
     }
 
-    private static let flow = MaxFlowResult(
+    private static let flow = MaximumFlowResult(
         flowValue: 1,
         edgeFlows: [0: 1, 1: 1],
         residualCapacities: [0: 0, 1: 0],
-        minCutEdges: [0],
+        cutEdges: [0],
         sourceSideVertices: Set([0]),
         sinkSideVertices: Set([1, 2])
     )

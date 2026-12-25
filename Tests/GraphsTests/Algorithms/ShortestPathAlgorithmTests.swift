@@ -140,7 +140,7 @@
             let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
-            let dijkstra = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            let dijkstra = DijkstraVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Extract distances from property map
@@ -214,7 +214,7 @@
             let a = graph.findVertex(labeled: "A")!
             let b = graph.findVertex(labeled: "B")!
 
-            let dijkstra = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            let dijkstra = DijkstraVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Check that b is unreachable (distance should be infinite)
@@ -227,7 +227,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let dijkstra = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            let dijkstra = DijkstraVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Check that distance to self is 0
@@ -712,7 +712,7 @@
         }
 
         /// Bidirectional Dijkstra requires a `BidirectionalGraph` (for backward search).
-        /// Both `AdjacencyList` (with `CacheInOutEdges`) and `AdjacencyMatrix` satisfy this.
+        /// Both `AdjacencyList` (with `IndexedEdgeStorage`) and `AdjacencyMatrix` satisfy this.
         /// Reverse edges must be present so the backward search has somewhere to go.
         @Test func bidirectionalDijkstraFindsPath_allBackends() {
             func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)

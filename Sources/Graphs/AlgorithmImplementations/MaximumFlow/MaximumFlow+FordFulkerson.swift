@@ -1,24 +1,24 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension MaxFlowAlgorithm {
-        /// Creates an Edmonds-Karp maximum flow algorithm.
+    extension MaximumFlowAlgorithm {
+        /// Creates a Ford-Fulkerson maximum flow algorithm.
         ///
         /// - Parameter capacity: The capacity cost definition for edge capacities.
-        /// - Returns: An Edmonds-Karp maximum flow algorithm instance.
+        /// - Returns: A Ford-Fulkerson maximum flow algorithm instance.
         @inlinable
-        public static func edmondsKarp<Graph, Flow>(
+        public static func fordFulkerson<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
-        ) -> Self where Self == EdmondsKarp<Graph, Flow> {
+        ) -> Self where Self == FordFulkerson<Graph, Flow> {
             .init(capacity: capacity)
         }
 
         /// Uses each edge's stored value as the capacity, the same as passing `capacity: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func edmondsKarp<Graph: EdgeValuedGraph>() -> Self where Self == EdmondsKarp<Graph, Graph.Payload> {
+        public static func fordFulkerson<Graph: EdgeValuedGraph>() -> Self where Self == FordFulkerson<Graph, Graph.Payload> {
             .init(capacity: .value)
         }
 
     }
 
-    extension EdmondsKarp: MaxFlowAlgorithm {}
+    extension FordFulkerson: MaximumFlowAlgorithm {}
 #endif

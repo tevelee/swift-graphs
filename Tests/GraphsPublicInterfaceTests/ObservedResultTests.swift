@@ -32,7 +32,7 @@ struct ObservedResultTests {
             let destination = graph.addVertex()
             graph.addEdge(from: source, to: destination)
 
-            let strategy = StoerWagner<AdjacencyList, Int>(edgeWeight: .uniform(3))
+            let strategy = StoerWagner<AdjacencyList, Int>(weight: .uniform(3))
             let observed = strategy.observing { _ in }
             let cut = observed.minimumCut(in: graph)
             #expect(cut?.cutWeight == 3)

@@ -12,9 +12,9 @@ extension EdgeStorage {
 ///
 /// This is the edge storage of ``AdjacencyList``. Getting either incidence row
 /// takes expected O(1) time. Iterating it takes time proportional to its degree.
-public typealias IndexedOrderedEdgeStorage<Vertex: Hashable> = CacheInOutEdges<OrderedEdgeStorage<Vertex>>
+public typealias IndexedOrderedEdgeStorage<Vertex: Hashable> = IndexedEdgeStorage<OrderedEdgeStorage<Vertex>>
 
-extension CacheInOutEdges {
+extension IndexedEdgeStorage {
     /// Creates empty, insertion-ordered storage with both incidence indexes.
     @inlinable
     public init<V>() where Base == OrderedEdgeStorage<V> {

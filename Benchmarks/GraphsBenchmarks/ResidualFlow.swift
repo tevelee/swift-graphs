@@ -85,7 +85,7 @@ private struct FlowFixture {
         graph = input
     }
 
-    func measure(_ benchmark: Benchmark, using algorithm: some MaxFlowAlgorithm<AdjacencyList, Int>) {
+    func measure(_ benchmark: Benchmark, using algorithm: some MaximumFlowAlgorithm<AdjacencyList, Int>) {
         benchmark.startMeasurement()
         let result = graph.maximumFlow(from: source, to: sink, using: algorithm)
         benchmark.stopMeasurement()

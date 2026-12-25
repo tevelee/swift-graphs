@@ -34,7 +34,7 @@
             } else {
                 let result = graph.maximumFlow(from: 0, to: 2, using: algorithm)
                 #expect(result.flowValue == 2)
-                #expect(result.minCutEdges == [outlet])
+                #expect(result.cutEdges == [outlet])
             }
             #expect(
                 steps == [

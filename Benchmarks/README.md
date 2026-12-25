@@ -837,7 +837,7 @@ two missing vertices. Compare allocations as well as time to detect
 temporary edge collections. Setup and the final degree check are untimed.
 
 At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
-without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
+without `IndexedEdgeStorage`. Each backend gets the same seeded weighted edges.
 Uncached ordered storage scans the edge list per incidence query, so the
 10,000-vertex group includes only the indexed variants. Discard historical
 `Ordered-bare/10k-d8` readings. That fixture used the cache.

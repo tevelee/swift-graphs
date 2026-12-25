@@ -1,6 +1,6 @@
 // Declarations for parts of the package whose trait is not enabled.
 //
-// Without them, the compiler says that `.dinic` is not a member of `MaxFlowAlgorithm`, which looks like a typing error.
+// Without them, the compiler says that `.dinic` is not a member of `MaximumFlowAlgorithm`, which looks like a typing error.
 // Each one repeats the signature of the real declaration, and names the trait to enable in its error message.
 // TraitMessagesTests compiles the same calls against both, so it fails to build when the signatures differ.
 

@@ -58,8 +58,8 @@
 
         /// Creates a graph-wide Prim strategy.
         @inlinable
-        public init(edgeWeight: CostDefinition<Graph, Weight>) {
-            self.edgeWeight = edgeWeight
+        public init(weight: CostDefinition<Graph, Weight>) {
+            self.edgeWeight = weight
         }
 
         /// Spans only the component containing this vertex, preserving the tie order.

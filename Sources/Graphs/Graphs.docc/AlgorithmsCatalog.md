@@ -1085,7 +1085,7 @@ let residual = flow.residualGraph(in: graph)
 
 `minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
 
-Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isMinCutEdge(edge)` to test membership in the saved cut.
+Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
 flow through the original edge descriptor. If two occurrences share a descriptor

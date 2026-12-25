@@ -56,7 +56,7 @@
                 }
             }
 
-            Search(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
+            Search(on: graph, from: a, weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
                 .observing { record($0, for: 0) }
                 .observing { record($0, for: 1) }
                 .forEach { _ in }
@@ -100,7 +100,7 @@
             let res = AStarVisits(
                 on: graph,
                 from: a,
-                edgeWeight: .nonnegative(.property(\.weight)),
+                weight: .nonnegative(.property(\.weight)),
                 heuristic: .uniform(0),
                 calculateTotalCost: +
             ).first { $0.currentVertex == d }
@@ -182,7 +182,7 @@
 
             var pathLengths: [Int] = []
             var edgeLengths: [Int] = []
-            for result in AStarVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +) {
+            for result in AStarVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +) {
                 pathLengths.append(result.vertices(in: graph).count)
                 edgeLengths.append(result.edges(in: graph).count)
                 _ = result.path(in: graph)
@@ -209,7 +209,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 3.0 }
             graph.addEdge(from: b, to: c) { $0.weight = 4.0 }
 
-            let result = AStarVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
+            let result = AStarVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
                 .reduce(into: nil) { $0 = $1 }
 
             #expect(result?.gScore(of: a) == .finite(0.0), "g-score of source is 0")
@@ -267,7 +267,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 5.0 }  // long path: a→c→d cost 7 — not relaxed
 
             var notRelaxedCount = 0
-            AStarVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
+            AStarVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
                 .observing(AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.EventCases.edgeNotRelaxed) { _ in
                     notRelaxedCount += 1
                 }
@@ -295,7 +295,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 5.0 }  // b→c costs 6 total; c already at 1
 
             var notRelaxedCount = 0
-            AStarVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
+            AStarVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
                 .observing(AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.EventCases.edgeNotRelaxed) { _ in
                     notRelaxedCount += 1
                 }

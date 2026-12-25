@@ -94,7 +94,7 @@ Name the parts by their role:
 
 A factory’s name does not identify the algorithm if it is a technique that also solves other tasks, such as greedy choice, depth-first search or union–find, or if several algorithms share it, as Tarjan’s do. Take the task from the protocol’s name.
 
-Spell out breadth-first and depth-first in type names. `.bfs()` and `.dfs()` are short forms of `.breadthFirst()` and `.depthFirst()`, so offer both wherever you add one. Examples use the short forms.
+Spell out breadth-first, depth-first, minimum and maximum in type names. Give an option the same label in the factory and in the strategy, as in `.kruskal(weight:)` and `Kruskal(weight:)`. `.bfs()` and `.dfs()` are short forms of `.breadthFirst()` and `.depthFirst()`, so offer both wherever you add one. Examples use the short forms.
 
 `Verification/check-strategy-families` checks these names. If one strategy serves several factories and no single name fits, add it to the exceptions there with a reason.
 

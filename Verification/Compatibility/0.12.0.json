@@ -56,9 +56,9 @@
     "migration": "Keep existing EdgeStorage conformances, generic constraints and explicit default storage types. No caller changes are required.",
     "edits": [
       ["Graphs", "protocol EdgeStorage", "protocol EdgeStorage<Vertex>"],
-      ["Graphs", "typealias AdjacencyList = StorageBackedAdjacencyList<OrderedVertexStorage, CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>, DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>, DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>>", "typealias AdjacencyList = AdjacencyListWithEdges<IndexedOrderedEdgeStorage<OrderedVertexStorage.Vertex>>"],
+      ["Graphs", "typealias AdjacencyList = StorageBackedAdjacencyList<OrderedVertexStorage, IndexedEdgeStorage<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>, DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>, DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>>", "typealias AdjacencyList = AdjacencyListWithEdges<IndexedOrderedEdgeStorage<OrderedVertexStorage.Vertex>>"],
       ["Graphs", "", "typealias AdjacencyListWithEdges<Store> = StorageBackedAdjacencyList<OrderedVertexStorage, Store, DictionaryPropertyMap<Store.Vertex, VertexPropertyValues>, DictionaryPropertyMap<Store.Edge, EdgePropertyValues>> where Store : EdgeStorage, Store.Vertex == OrderedVertexStorage.Vertex"],
-      ["Graphs", "", "typealias IndexedOrderedEdgeStorage<Vertex> = CacheInOutEdges<OrderedEdgeStorage<Vertex>> where Vertex : Hashable"]
+      ["Graphs", "", "typealias IndexedOrderedEdgeStorage<Vertex> = IndexedEdgeStorage<OrderedEdgeStorage<Vertex>> where Vertex : Hashable"]
     ],
     "warnings": []
   },
@@ -127,10 +127,10 @@
     "client": "adjacencyStorage",
     "traits": ["core", "default", "full"],
     "reason": "cacheInOutEdges() is renamed to indexed(), so edge storage reads as .csr().indexed().",
-    "migration": "Replace cacheInOutEdges() with indexed(). Code that must compile with both releases can call CacheInOutEdges(base: store).",
+    "migration": "Replace cacheInOutEdges() with indexed(). Code that must compile with both releases can call IndexedEdgeStorage(base: store).",
     "edits": [
-      ["EdgeStorage", "", "func indexed() -> CacheInOutEdges<Self>"],
-      ["EdgeStorage", "func cacheInOutEdges() -> CacheInOutEdges<Self>", ""]
+      ["EdgeStorage", "", "func indexed() -> IndexedEdgeStorage<Self>"],
+      ["EdgeStorage", "func cacheInOutEdges() -> IndexedEdgeStorage<Self>", ""]
     ],
     "warnings": [
       "func EdgeStorage.cacheInOutEdges() has been removed"
@@ -1661,8 +1661,8 @@
       ["BidirectionalGraph", "func weakNeighbors(of vertex: Self.VertexDescriptor) -> OrderedSet<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable", "func weakNeighbors(of vertex: Self.VertexDescriptor) -> UniqueElements<Self.VertexDescriptor> where Self.VertexDescriptor : Hashable"],
       ["BipartiteGraphView", "func leftPartition() -> OrderedSet<BipartiteGraphView<Base>.VertexDescriptor>", "func leftPartition() -> UniqueElements<BipartiteGraphView<Base>.VertexDescriptor>"],
       ["BipartiteGraphView", "func rightPartition() -> OrderedSet<BipartiteGraphView<Base>.VertexDescriptor>", "func rightPartition() -> UniqueElements<BipartiteGraphView<Base>.VertexDescriptor>"],
-      ["CacheInOutEdges", "func incomingEdges(of vertex: CacheInOutEdges<Base>.Vertex) -> OrderedSet<CacheInOutEdges<Base>.Edge>", "func incomingEdges(of vertex: CacheInOutEdges<Base>.Vertex) -> UniqueElements<CacheInOutEdges<Base>.Edge>"],
-      ["CacheInOutEdges", "func outgoingEdges(of vertex: CacheInOutEdges<Base>.Vertex) -> OrderedSet<CacheInOutEdges<Base>.Edge>", "func outgoingEdges(of vertex: CacheInOutEdges<Base>.Vertex) -> UniqueElements<CacheInOutEdges<Base>.Edge>"],
+      ["IndexedEdgeStorage", "func incomingEdges(of vertex: IndexedEdgeStorage<Base>.Vertex) -> OrderedSet<IndexedEdgeStorage<Base>.Edge>", "func incomingEdges(of vertex: IndexedEdgeStorage<Base>.Vertex) -> UniqueElements<IndexedEdgeStorage<Base>.Edge>"],
+      ["IndexedEdgeStorage", "func outgoingEdges(of vertex: IndexedEdgeStorage<Base>.Vertex) -> OrderedSet<IndexedEdgeStorage<Base>.Edge>", "func outgoingEdges(of vertex: IndexedEdgeStorage<Base>.Vertex) -> UniqueElements<IndexedEdgeStorage<Base>.Edge>"],
       ["DescriptorIndex", "let descriptors: OrderedSet<Descriptor>", "let descriptors: UniqueElements<Descriptor>"],
       ["ForestIndex", "func vertices() -> OrderedSet<ForestIndex<Base, Component>.VertexDescriptor>", "func vertices() -> UniqueElements<ForestIndex<Base, Component>.VertexDescriptor>"],
       ["ForestIndex", "var topologicalOrder: OrderedSet<ForestIndex<Base, IndexedRootedTree<Base>>.VertexDescriptor> { get } where Component == IndexedRootedTree<Base>", "var topologicalOrder: UniqueElements<ForestIndex<Base, IndexedRootedTree<Base>>.VertexDescriptor> { get } where Component == IndexedRootedTree<Base>"],
@@ -1688,8 +1688,6 @@
       "func BidirectionalGraph.weakNeighbors(of:) has return type change from OrderedCollections.OrderedSet<Self.VertexDescriptor> to Graphs.UniqueElements<Self.VertexDescriptor>",
       "func BipartiteGraphView.leftPartition() has return type change from OrderedCollections.OrderedSet<Graphs.BipartiteGraphView<Base>.VertexDescriptor> to Graphs.UniqueElements<Graphs.BipartiteGraphView<Base>.VertexDescriptor>",
       "func BipartiteGraphView.rightPartition() has return type change from OrderedCollections.OrderedSet<Graphs.BipartiteGraphView<Base>.VertexDescriptor> to Graphs.UniqueElements<Graphs.BipartiteGraphView<Base>.VertexDescriptor>",
-      "func CacheInOutEdges.incomingEdges(of:) has return type change from OrderedCollections.OrderedSet<Graphs.CacheInOutEdges<Base>.Edge> to Graphs.UniqueElements<Graphs.CacheInOutEdges<Base>.Edge>",
-      "func CacheInOutEdges.outgoingEdges(of:) has return type change from OrderedCollections.OrderedSet<Graphs.CacheInOutEdges<Base>.Edge> to Graphs.UniqueElements<Graphs.CacheInOutEdges<Base>.Edge>",
       "func ForestIndex.vertices() has return type change from OrderedCollections.OrderedSet<Graphs.ForestIndex<Base, Component>.VertexDescriptor> to Graphs.UniqueElements<Graphs.ForestIndex<Base, Component>.VertexDescriptor>",
       "func IncidenceGraph.weakNeighborIndex() has return type change from [Self.VertexDescriptor : OrderedCollections.OrderedSet<Self.VertexDescriptor>] to [Self.VertexDescriptor : Graphs.UniqueElements<Self.VertexDescriptor>]",
       "func IncidenceSnapshot.edges() has return type change from Swift.FlattenSequence<OrderedCollections.OrderedDictionary<Vertex, [Edge]>.Values> to Swift.FlattenSequence<[[Edge]]>",
@@ -1707,8 +1705,6 @@
       "typealias AdjacencyMatrix.OutgoingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.AdjacencyMatrix.Edge> to [Graphs.AdjacencyMatrix.Edge]",
       "typealias AdjacencyMatrix.Vertices has underlying type change from OrderedCollections.OrderedSet<Graphs.AdjacencyMatrix.Vertex> to Graphs.UniqueElements<Graphs.AdjacencyMatrix.Vertex>",
       "typealias BipartiteGraphView.PartitionVertices has underlying type change from OrderedCollections.OrderedSet<Graphs.BipartiteGraphView<Base>.VertexDescriptor> to Graphs.UniqueElements<Graphs.BipartiteGraphView<Base>.VertexDescriptor>",
-      "typealias CacheInOutEdges.IncomingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.CacheInOutEdges<Base>.Edge> to Graphs.UniqueElements<Graphs.CacheInOutEdges<Base>.Edge>",
-      "typealias CacheInOutEdges.OutgoingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.CacheInOutEdges<Base>.Edge> to Graphs.UniqueElements<Graphs.CacheInOutEdges<Base>.Edge>",
       "typealias ForestIndex.TopologicalOrder has underlying type change from OrderedCollections.OrderedSet<Graphs.ForestIndex<Base, Graphs.IndexedRootedTree<Base>>.VertexDescriptor> to Graphs.UniqueElements<Graphs.ForestIndex<Base, Graphs.IndexedRootedTree<Base>>.VertexDescriptor>",
       "typealias ForestIndex.Vertices has underlying type change from OrderedCollections.OrderedSet<Graphs.ForestIndex<Base, Component>.VertexDescriptor> to Graphs.UniqueElements<Graphs.ForestIndex<Base, Component>.VertexDescriptor>",
       "typealias IncidenceSnapshot.Edges has underlying type change from Swift.FlattenSequence<OrderedCollections.OrderedDictionary<Vertex, [Edge]>.Values> to Swift.FlattenSequence<[[Edge]]>",
@@ -1789,6 +1785,111 @@
       "typealias CSREdgeStorage.IncomingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.CSREdgeStorage<Vertex>.Edge> to Graphs.UniqueElements<Graphs.CSREdgeStorage<Vertex>.Edge>",
       "typealias CSREdgeStorage.OutgoingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.CSREdgeStorage<Vertex>.Edge> to Graphs.CSREdgeStorage<Vertex>.Row",
       "var GridGraph.allowedDirections has declared type change from OrderedCollections.OrderedSet<Graphs.GridDirection> to Graphs.UniqueElements<Graphs.GridDirection>"
+    ]
+  },
+  {
+    "client": "adjacencyStorage",
+    "traits": ["core", "default", "full"],
+    "reason": "The storage that indexed() returns is named after it.",
+    "migration": "Replace CacheInOutEdges with IndexedEdgeStorage where code spells out the type.",
+    "renames": {
+      "CacheInOutEdges": "IndexedEdgeStorage"
+    },
+    "edits": [],
+    "warnings": [
+      "constructor StorageBackedAdjacencyList.init() has generic signature change from <VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore where VertexStore == Graphs.OrderedVertexStorage, EdgeStore == Graphs.CacheInOutEdges<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>, VertexPropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, EdgePropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>.Edge, Graphs.EdgePropertyValues>> to <VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore where VertexStore == Graphs.OrderedVertexStorage, EdgeStore : Graphs.DefaultInitializableEdgeStorage, VertexPropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, EdgePropertyStore == Graphs.DictionaryPropertyMap<EdgeStore.Edge, Graphs.EdgePropertyValues>, EdgeStore.Vertex == Graphs.OrderedVertexStorage.Vertex>",
+      "typealias AdjacencyList has underlying type change from Graphs.StorageBackedAdjacencyList<Graphs.OrderedVertexStorage, Graphs.CacheInOutEdges<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>, Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, Graphs.DictionaryPropertyMap<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>.Edge, Graphs.EdgePropertyValues>> to Graphs.AdjacencyListWithEdges<Graphs.IndexedOrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["full"],
+    "reason": "A planner is named after its strategy, as DStarLitePlanner is.",
+    "migration": "Replace LifelongPlanningPlanner with LPAStarPlanner where code spells out the type.",
+    "renames": {
+      "LifelongPlanningPlanner": "LPAStarPlanner"
+    },
+    "edits": [],
+    "warnings": []
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["core", "default", "full"],
+    "reason": "Maximum flow spells out its name like minimum-cost flow, and its cut has the same members as a global minimum cut.",
+    "migration": "Replace MaxFlowAlgorithm and MaxFlowResult with MaximumFlowAlgorithm and MaximumFlowResult, minCutEdges with cutEdges, and isMinCutEdge(_:) with isCutEdge(_:).",
+    "renames": {
+      "MaxFlowAlgorithm": "MaximumFlowAlgorithm",
+      "MaxFlowResult": "MaximumFlowResult"
+    },
+    "edits": [
+      ["MaximumFlowResult", "", "init(flowValue: Flow, edgeFlows: [Edge : Flow], residualCapacities: [Edge : Flow], cutEdges: [Edge], sourceSideVertices: Set<Vertex>, sinkSideVertices: Set<Vertex>)"],
+      ["MaximumFlowResult", "init(flowValue: Flow, edgeFlows: [Edge : Flow], residualCapacities: [Edge : Flow], minCutEdges: [Edge], sourceSideVertices: Set<Vertex>, sinkSideVertices: Set<Vertex>)", ""],
+      ["MaximumFlowResult", "", "func isCutEdge(_ edge: Edge) -> Bool"],
+      ["MaximumFlowResult", "func isMinCutEdge(_ edge: Edge) -> Bool", ""],
+      ["MaximumFlowResult", "", "let cutEdges: [Edge]"],
+      ["MaximumFlowResult", "let minCutEdges: [Edge]", ""]
+    ],
+    "warnings": [
+      "struct ObservedAlgorithm has removed conformance to MaxFlowAlgorithm"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["default", "full"],
+    "reason": "The sequence that a search returns takes its weight under the same label as the strategy.",
+    "migration": "Replace edgeWeight: with weight: where code creates one of these sequences.",
+    "edits": [
+      ["AStarVisits", "init(on graph: Graph, from source: AStarVisits<Graph, EdgeWeight, HScore, FScore>.Vertex, edgeWeight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (AStarVisits<Graph, EdgeWeight, HScore, FScore>.Weight, HScore) -> FScore)", ""],
+      ["AStarVisits", "", "init(on graph: Graph, from source: AStarVisits<Graph, EdgeWeight, HScore, FScore>.Vertex, weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (AStarVisits<Graph, EdgeWeight, HScore, FScore>.Weight, HScore) -> FScore)"],
+      ["DijkstraVisits", "init(on graph: Graph, from source: DijkstraVisits<Graph, EdgeWeight>.Vertex, edgeWeight: CostDefinition<Graph, EdgeWeight>)", ""],
+      ["DijkstraVisits", "", "init(on graph: Graph, from source: DijkstraVisits<Graph, EdgeWeight>.Vertex, weight: CostDefinition<Graph, EdgeWeight>)"],
+      ["UniformCostSearchVisits", "init(on graph: Graph, from source: UniformCostSearchVisits<Graph, EdgeWeight>.Vertex, edgeWeight: CostDefinition<Graph, EdgeWeight>)", ""],
+      ["UniformCostSearchVisits", "", "init(on graph: Graph, from source: UniformCostSearchVisits<Graph, EdgeWeight>.Vertex, weight: CostDefinition<Graph, EdgeWeight>)"]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["full"],
+    "reason": "Spanning tree and minimum cut strategies take their weight under the same label as their factories.",
+    "migration": "Replace edgeWeight: with weight:, as in Kruskal(weight: cost).",
+    "edits": [
+      ["Boruvka", "init(edgeWeight: CostDefinition<Graph, Weight>)", ""],
+      ["Boruvka", "", "init(weight: CostDefinition<Graph, Weight>)"],
+      ["Kruskal", "init(edgeWeight: CostDefinition<Graph, Weight>)", ""],
+      ["Kruskal", "", "init(weight: CostDefinition<Graph, Weight>)"],
+      ["Prim", "init(edgeWeight: CostDefinition<Graph, Weight>)", ""],
+      ["Prim", "", "init(weight: CostDefinition<Graph, Weight>)"],
+      ["StoerWagner", "init(edgeWeight: CostDefinition<Graph, Weight>)", ""],
+      ["StoerWagner", "", "init(weight: CostDefinition<Graph, Weight>)"]
+    ],
+    "warnings": [
+      "constructor Boruvka.init(edgeWeight:) has been removed",
+      "constructor Kruskal.init(edgeWeight:) has been removed",
+      "constructor Prim.init(edgeWeight:) has been removed",
+      "constructor StoerWagner.init(edgeWeight:) has been removed"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["core", "default"],
+    "reason": "The strategy that stands in for one without its trait conforms to the renamed protocol.",
+    "migration": "Replace MaxFlowAlgorithm with MaximumFlowAlgorithm.",
+    "edits": [],
+    "warnings": [
+      "struct DisabledAlgorithm has removed conformance to MaxFlowAlgorithm"
+    ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["full"],
+    "reason": "The maximum flow strategies conform to the renamed protocol.",
+    "migration": "Replace MaxFlowAlgorithm with MaximumFlowAlgorithm.",
+    "edits": [],
+    "warnings": [
+      "struct Dinic has removed conformance to MaxFlowAlgorithm",
+      "struct EdmondsKarp has removed conformance to MaxFlowAlgorithm",
+      "struct FordFulkerson has removed conformance to MaxFlowAlgorithm"
     ]
   }
 ]

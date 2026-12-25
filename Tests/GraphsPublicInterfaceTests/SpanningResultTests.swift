@@ -65,7 +65,7 @@
                 (0, 1, 5)
                 (2, 3, 7)
             }
-            let prim = Prim<WeightedGraph<Int, Int>, Int>(edgeWeight: .value)
+            let prim = Prim<WeightedGraph<Int, Int>, Int>(weight: .value)
             var accepted: [Int] = []
             let local = prim.startingAt(2).observing { event in
                 if case .edgeAdded(_, let weight) = event { accepted.append(weight) }
@@ -87,7 +87,7 @@
                 (1, 2, 7)
             }
             var accepted = 0
-            let prim = Prim<WeightedGraph<Int, Int>, Int>(edgeWeight: .value).observing {
+            let prim = Prim<WeightedGraph<Int, Int>, Int>(weight: .value).observing {
                 if case .edgeAdded = $0 { accepted += 1 }
             }
             let tree = try #require(graph.minimumSpanningTree(using: prim))

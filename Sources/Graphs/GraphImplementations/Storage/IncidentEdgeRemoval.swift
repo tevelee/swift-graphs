@@ -21,7 +21,7 @@ extension EdgeStorage {
     @inlinable
     func prefersCompacting(without incident: OrderedSet<Edge>) -> Bool {
         guard let edges = incident as? OrderedSet<OrderedEdgeStorage<Vertex>.Edge> else { return false }
-        if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<Vertex>> { return indexed._base.prefersRebuilding(without: edges) }
+        if let indexed = self as? IndexedEdgeStorage<OrderedEdgeStorage<Vertex>> { return indexed._base.prefersRebuilding(without: edges) }
         if let ordered = self as? OrderedEdgeStorage<Vertex> { return ordered.prefersRebuilding(without: edges) }
         return false
     }
@@ -32,7 +32,7 @@ extension EdgeStorage {
         if let hub = vertex as? OrderedVertexStorage.Vertex,
             let edges = incident as? OrderedSet<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge>
         {
-            if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>> {
+            if let indexed = self as? IndexedEdgeStorage<OrderedEdgeStorage<OrderedVertexStorage.Vertex>> {
                 return edit(indexed, leaving: .init(base: .init())) { $0.removeHub(at: hub, edges) }
             }
             if let ordered = self as? OrderedEdgeStorage<OrderedVertexStorage.Vertex> {
@@ -40,7 +40,7 @@ extension EdgeStorage {
             }
         }
         guard let edges = incident as? OrderedSet<OrderedEdgeStorage<Vertex>.Edge> else { return false }
-        if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<Vertex>> {
+        if let indexed = self as? IndexedEdgeStorage<OrderedEdgeStorage<Vertex>> {
             return edit(indexed, leaving: .init(base: .init())) { $0.removeHub(at: vertex, edges) }
         }
         if let ordered = self as? OrderedEdgeStorage<Vertex> {
@@ -97,7 +97,7 @@ extension OrderedEdgeStorage {
     }
 }
 
-extension CacheInOutEdges {
+extension IndexedEdgeStorage {
     fileprivate mutating func removeHub<V: Hashable>(at vertex: V, _ incident: OrderedSet<Edge>) where Base == OrderedEdgeStorage<V> {
         // Filtering every row only pays off for a large hub with at least as many incident edges as survivors.
         let count = incident.count

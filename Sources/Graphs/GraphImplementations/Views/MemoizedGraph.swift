@@ -1,6 +1,6 @@
 /// A graph wrapper that caches each vertex's edge computation on first access.
 ///
-/// Unlike `CacheInOutEdges` (which eagerly pre-populates at initialisation), `MemoizedGraph`
+/// Unlike `IndexedEdgeStorage` (which eagerly pre-populates at initialisation), `MemoizedGraph`
 /// defers computation and records each result the first time a vertex is queried. Subsequent
 /// queries for the same vertex are served from the cache without calling the underlying graph.
 ///

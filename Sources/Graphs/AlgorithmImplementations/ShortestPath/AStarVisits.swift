@@ -108,13 +108,13 @@
         public init(
             on graph: Graph,
             from source: Vertex,
-            edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
             self.graph = graph
             self.source = source
-            self.configuration = .init(edgeWeight)
+            self.configuration = .init(weight)
             self.heuristic = heuristic
             self.calculateTotalCost = { gScore, hScore in
                 switch gScore {

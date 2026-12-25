@@ -68,11 +68,11 @@ struct ResultDescriptionTests {
         let ab = SimpleEdge(source: "a", destination: "b")
         let bc = SimpleEdge(source: "b", destination: "c")
         let ac = SimpleEdge(source: "a", destination: "c")
-        let flow = MaxFlowResult(
+        let flow = MaximumFlowResult(
             flowValue: 4,
             edgeFlows: [bc: 4, ab: 4, ac: 0],
             residualCapacities: [ab: 0, bc: 1, ac: 0],
-            minCutEdges: [ab],
+            cutEdges: [ab],
             sourceSideVertices: ["a"],
             sinkSideVertices: ["b", "c"]
         )

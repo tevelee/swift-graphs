@@ -2,7 +2,7 @@
     @testable import Graphs
     import Testing
 
-    struct MaxFlowAlgorithmTests {
+    struct MaximumFlowAlgorithmTests {
 
         // MARK: - Core Behavior
 
@@ -96,7 +96,7 @@
                     #expect(flow >= 0 && flow <= graph[edge].weight, "\(name)")
                     #expect(result.residualCapacity(of: edge) == graph[edge].weight - flow, "\(name)")
                 }
-                #expect(Set(result.minCutEdges) == Set(cut) && result.minCutEdges.count == cut.count, "\(name)")
+                #expect(Set(result.cutEdges) == Set(cut) && result.cutEdges.count == cut.count, "\(name)")
                 #expect(cut.reduce(0.0) { $0 + graph[$1].weight } == expected, "\(name)")
                 for vertex in graph.vertices() {
                     let net = vertex == source ? expected : (vertex == sink ? -expected : 0)
@@ -106,13 +106,13 @@
         }
     }
 
-    // MARK: - MaxFlowResult API Coverage
+    // MARK: - MaximumFlowResult API Coverage
 
-    /// Tests for `MaxFlowResult` methods not covered by the flow-conservation helper:
-    /// `residualCapacity(of:)` and `isMinCutEdge(_:)`.
-    struct MaxFlowResultAPITests {
+    /// Tests for `MaximumFlowResult` methods not covered by the flow-conservation helper:
+    /// `residualCapacity(of:)` and `isCutEdge(_:)`.
+    struct MaximumFlowResultAPITests {
 
-        @Test func residualCapacityAndIsMinCutEdge() throws {
+        @Test func residualCapacityAndIsCutEdge() throws {
             // Simple s→a→t network with capacity 5 on s→a and 3 on a→t.
             // Max flow = 3 (bottleneck a→t).
             var graph = AdjacencyList()
@@ -139,9 +139,9 @@
             #expect(result.residualCapacity(of: sa) == 2.0, "s→a has 5−3=2 residual capacity")
             #expect(result.residualCapacity(of: at) == 0.0, "a→t is saturated, residual=0")
 
-            // isMinCutEdge — the saturated edge a→t is in the min cut
-            #expect(result.isMinCutEdge(at), "saturated a→t edge is in the minimum cut")
-            #expect(!result.isMinCutEdge(sa), "s→a with residual capacity is not in the min cut")
+            // isCutEdge — the saturated edge a→t is in the min cut
+            #expect(result.isCutEdge(at), "saturated a→t edge is in the minimum cut")
+            #expect(!result.isCutEdge(sa), "s→a with residual capacity is not in the min cut")
         }
     }
 
@@ -154,7 +154,7 @@
     /// - `edgeExamined` fires for each edge examined during the DFS/BFS path search.
     /// - `pathAugmentationStarted` fires once when the augmenting path is found.
     /// - `flowUpdated` fires for each edge in the augmenting path (2 edges: s→v1, v1→t).
-    extension MaxFlowAlgorithmTests {
+    extension MaximumFlowAlgorithmTests {
         @Test func fordFulkersonComposedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
             let s = graph.addVertex { $0.label = "s" }

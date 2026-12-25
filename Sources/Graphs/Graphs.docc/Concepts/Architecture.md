@@ -20,7 +20,7 @@ for both strategies.
 | --- | --- | --- |
 | How to read your data | A capability in `GraphDefinitions` | Implement ``IncidenceGraph`` to generate legal moves |
 | Which graph every strategy sees | A view in `GraphImplementations/Views` | Filter closed roads once before planning several routes |
-| How the adjacency list stores data | A store in `GraphImplementations/Storage` | Cache incoming and outgoing rows with ``CacheInOutEdges`` |
+| How the adjacency list stores data | A store in `GraphImplementations/Storage` | Cache incoming and outgoing rows with ``IndexedEdgeStorage`` |
 | Which values a query reads or writes | A ``CostDefinition`` or ``PropertyMap`` | Read fares from a table or write distances into an array |
 | Which answer an operation returns | An operation in `AlgorithmDefinitions` | Ask for a single distance, a path or a search tree |
 | How to compute the answer | A strategy in `AlgorithmImplementations` | Choose Tarjan for a graph without incoming edges |
