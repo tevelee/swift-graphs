@@ -21,7 +21,7 @@ struct GraphBasicTests {
 
         #expect(graph.vertices().count == 6)
         #expect(graph.edges().count == 5)
-        #expect(graph.adjacentVertices(of: a) == [b, c, d, root])
+        #expect(graph.adjacentVertices(of: a) == [b, c, d])
     }
 
     @Test func inAndoutgoingEdgesRespectInsertionOrder() {

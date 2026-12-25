@@ -44,6 +44,17 @@ With Swift 6.3 a switch that only lists today's cases is an error in the Swift 6
 language mode and a warning in the Swift 5 mode. Observers of a single event,
 such as `.observing(.edgeRelaxed)`, need no change.
 
+## Read neighbors in the direction of the edges
+
+`adjacentVertices(of:)` lists the destinations of outgoing edges on every graph.
+Adjacency lists, adjacency matrices and keyed graphs used to include the sources
+of incoming edges and list each neighbor once. They now list a neighbor once per
+parallel edge and return an `Array`, as other representations already did.
+
+Use `weakNeighbors(of:)` where you relied on both directions or on distinct
+neighbors. It returns the same vertices in the same order as before. Use
+`predecessors(of:)` for the sources of incoming edges alone.
+
 ## Replacing a binary child
 
 If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,
@@ -91,6 +102,9 @@ if let tree = roads.minimumSpanningTree(weight: .value) {
 Use `edges()` and `vertices()` to enumerate a result. The concrete
 types are `MinimumSpanningTree<Base, Weight>` and
 `MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
+
+A forest now exists even when its total does not fit the weight type. Reading `totalWeight`
+stops the program in that case, so use a wider weight type if the sum can overflow.
 
 For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
 The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.

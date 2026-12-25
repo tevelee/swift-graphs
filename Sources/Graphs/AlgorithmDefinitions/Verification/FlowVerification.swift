@@ -6,6 +6,7 @@
         /// in the edge list contributes capacity. Equal descriptors share a flow and residual entry.
         /// Any minimum cut is accepted. Intermediate sums must fit in the flow type.
         /// - Complexity: O(V + E) expected time and space.
+        @inlinable
         public func verify<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
             in graph: G,
             from source: Vertex,
@@ -62,9 +63,10 @@
             try cancellation.check()
         }
 
-        private typealias Arc = (source: Vertex, destination: Vertex, capacity: Flow, crossings: Int)
+        @usableFromInline typealias Arc = (source: Vertex, destination: Vertex, capacity: Flow, crossings: Int)
 
-        private func verifyBalances(
+        @inlinable
+        func verifyBalances(
             vertices: Set<Vertex>,
             from source: Vertex,
             to sink: Vertex,
@@ -90,7 +92,8 @@
             try cancellation.check()
         }
 
-        private func sum(_ lhs: Flow, _ rhs: Flow) throws -> Flow {
+        @inlinable
+        func sum(_ lhs: Flow, _ rhs: Flow) throws -> Flow {
             let (total, overflow) = lhs.addingReportingOverflow(rhs)
             guard !overflow else { throw VerificationError.overflow }
             return total

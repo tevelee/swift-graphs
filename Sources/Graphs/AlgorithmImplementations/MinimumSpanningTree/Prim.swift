@@ -45,6 +45,7 @@
         @usableFromInline var tieBreak: ((Edge, Edge) -> Bool)?
 
         /// Uses a strict weak ordering to choose between equal-weight edges only.
+        @inlinable
         public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
             var copy = self
             copy.tieBreak = precedes
@@ -62,6 +63,7 @@
         }
 
         /// Spans only the component containing this vertex, preserving the tie order.
+        @inlinable
         public func startingAt(_ vertex: Vertex) -> Component {
             Component(strategy: self, start: vertex)
         }
@@ -69,15 +71,23 @@
         /// Prim restricted to a single component. The start chooses the component
         /// without designating a root in the resulting tree.
         public struct Component: SpanningTreeEdgesAlgorithm {
-            let strategy: Prim
-            let start: Vertex
+            @usableFromInline let strategy: Prim
+            @usableFromInline let start: Vertex
+
+            @inlinable
+            init(strategy: Prim, start: Vertex) {
+                self.strategy = strategy
+                self.start = start
+            }
 
             /// Uses a strict weak ordering to choose between equal-weight edges only.
+            @inlinable
             public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
                 strategy.breakingTies(by: precedes).startingAt(start)
             }
 
             /// Returns the tree containing the start, or nil if the vertex is absent or selection is interrupted.
+            @inlinable
             public func minimumSpanningTree(
                 in graph: Graph,
                 observation: AlgorithmObservation<Event>?
@@ -87,6 +97,7 @@
             }
 
             /// Yields accepted edges in the start vertex's component.
+            @inlinable
             public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
                 strategy.edges(in: graph, start: start)
             }
@@ -159,7 +170,7 @@
 
             @inlinable mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
                 var edges: [Edge] = []
-                var total = Weight.zero
+                var total = RelaxationDistance<Weight>.zero
                 let graph = self.graph
                 let matches = cancellation.hasRunOut ? nil : MinimumSpanningForest<Graph, Weight>.reverseMatcher(for: graph)
                 var reverse: [Edge] = []
@@ -174,13 +185,13 @@
 
                 while let item = next(visited: checkReverse) {
                     edges.append(item.edge)
-                    total += item.weight
+                    total += RelaxationDistance(item.weight)
                 }
                 return MinimumSpanningForest(
                     unchecked: graph,
                     vertices: vertices,
                     edges: edges,
-                    totalWeight: total,
+                    total: total,
                     reverseEdges: matches == nil ? nil : reverse
                 )
             }

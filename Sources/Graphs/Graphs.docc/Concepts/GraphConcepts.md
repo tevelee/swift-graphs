@@ -298,11 +298,11 @@ outgoing incidences once on symmetric undirected graphs.
 
 Call `adjacentVertices(of:)` to read neighbors directly.
 
-The adjacency list and adjacency matrix report each neighbor once across both
-directions. An inline graph or directed graph family reports the destinations of
-outgoing edges. A memoized view preserves its base's adjacency sequence when
-available. Use `successors(of:)` for outgoing edges and `predecessors(of:)`
-for incoming edges when a query depends on direction.
+Adjacency follows the direction of the edges in every representation. The result
+lists the destination of each outgoing edge, so a single road from A to B lists B
+for A and nothing for B. Parallel edges list their destination once each. In an
+undirected view each edge leaves both endpoints, and each lists the other.
+Use `predecessors(of:)` for the sources of incoming edges.
 
 Use `weakNeighbors(of:)` on a bidirectional graph for distinct neighbors in both
 directions, with successors first. On a graph with a vertex list, `weakNeighborIndex()`

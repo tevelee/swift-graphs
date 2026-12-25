@@ -85,6 +85,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     }
 
     // A set initializer would silently accept a repeated vertex. Each listing may be single-pass.
+    @inlinable
     static func distinctVertices(_ input: @autoclosure () -> some Sequence<Vertex>, cancellation: GraphCancellation) throws -> Set<Vertex> {
         try cancellation.check()
         let listing = input()
