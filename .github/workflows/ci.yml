@@ -171,14 +171,16 @@ jobs:
   test-macos:
     needs: scope
     if: needs.scope.outputs.build == 'true'
-    name: Test · macOS · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
+    name: Test · macOS · Swift ${{ matrix.toolchain.swift }}${{ matrix.toolchain.traits && format(' · {0} traits', matrix.toolchain.traits) || '' }}
     # A rerun uses Intel when GitHub runs out of Apple Silicon runners. Xcode 27 has no Intel image.
-    runs-on: ${{ github.run_attempt > 1 && matrix.rerun-os || matrix.os }}
+    runs-on: ${{ github.run_attempt > 1 && matrix.toolchain.rerun-os || matrix.toolchain.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
+        pull_request:
+          - ${{ github.event_name == 'pull_request' }}
+        toolchain:
           # Apple Silicon builds about three times faster than Intel.
           # Only macOS 15 ships Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
           # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
@@ -191,33 +193,42 @@ jobs:
             rerun-os: macos-15-intel
             xcode: "16.4"
             swift: "6.1"
+            main-only: true
           # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
           - os: macos-26
             rerun-os: macos-26-intel
             xcode: "26.0"
             swift: "6.2"
+            main-only: true
           # Xcode 26.4 / Swift 6.3 — validates Package@swift-6.2.swift on 6.3 toolchain
           - os: macos-26
             rerun-os: macos-26-intel
             xcode: "26.4"
             swift: "6.3"
+            main-only: true
           # Xcode 27.2 / Swift 6.4 default traits
           - os: xcode-27
             xcode: "27.2"
             swift: "6.4"
             traits: "default"
+            main-only: true
           # Xcode 27.2 / Swift 6.4 all traits
           - os: xcode-27
             xcode: "27.2"
             swift: "6.4"
             traits: "full"
+        # GitHub drops macOS jobs that wait hours for a runner. PRs test only Swift 6.0 and 6.4 with all traits.
+        exclude:
+          - pull_request: true
+            toolchain:
+              main-only: true
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-xcode
         with:
-          xcode-version: ${{ matrix.xcode }}
+          xcode-version: ${{ matrix.toolchain.xcode }}
       - name: Test
         env:
           GRAPHS_PROPERTY_TESTS: "1"
@@ -225,16 +236,16 @@ jobs:
         # Keep Debug assertions and all snippets. Linux needs its index for test discovery.
         run: >-
           swift test -Xswiftc -warnings-as-errors
-          ${{ matrix.traits && '--disable-index-store -Xswiftc -gnone' || '' }}
-          ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
-          --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
+          ${{ matrix.toolchain.traits && '--disable-index-store -Xswiftc -gnone' || '' }}
+          ${{ matrix.toolchain.traits == 'full' && '--enable-all-traits' || '' }}
+          --xunit-output /tmp/test-results-${{ matrix.toolchain.swift }}.xml
       - name: Check unsupported public calls
-        if: matrix.traits
+        if: matrix.toolchain.traits
         env:
-          CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
+          CHECK_DEFAULT_TRAITS: ${{ matrix.toolchain.traits == 'default' && '1' || '0' }}
         run: Verification/check-public-api -I "$(Verification/modules-path)"
       - name: Check observed strategy substitution
-        if: matrix.traits
+        if: matrix.toolchain.traits
         run: Verification/check-strategy-families
       - name: Check that dependencies stay out of the public API
         if: matrix.traits
@@ -243,11 +254,11 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-macos-swift-${{ matrix.swift }}${{ matrix.traits && format('-{0}', matrix.traits) || '' }}
+          name: test-results-macos-swift-${{ matrix.toolchain.swift }}${{ matrix.toolchain.traits && format('-{0}', matrix.toolchain.traits) || '' }}
           # SwiftPM can write separate xUnit reports for each test library.
           path: |
-            /tmp/test-results-${{ matrix.swift }}.xml
-            /tmp/test-results-${{ matrix.swift }}-*.xml
+            /tmp/test-results-${{ matrix.toolchain.swift }}.xml
+            /tmp/test-results-${{ matrix.toolchain.swift }}-*.xml
           retention-days: 7
 
   test-linux:
