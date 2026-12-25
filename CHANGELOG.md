@@ -47,6 +47,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Fixed
 
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
+- Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
