@@ -1,11 +1,17 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     // Keep an extra integer word through comparisons. A losing path may
     // overflow even when all final optima fit in the requested distance type.
+    @usableFromInline
     struct OrderedPathLabel<Vertex, Edge, Weight: AdditiveArithmetic & Comparable> {
+        @usableFromInline
         typealias Total = RelaxationDistance<Weight>
-        var total: Total
-        var predecessors: [(Vertex, Edge)] = []
+        @usableFromInline var total: Total
+        @usableFromInline var predecessors: [(Vertex, Edge)] = []
 
+        @inlinable
+        init(total: Total) { self.total = total }
+
+        @inlinable
         mutating func extend(_ candidate: Total, from vertex: Vertex, via edge: Edge) {
             if candidate > total {
                 total = candidate
@@ -22,8 +28,10 @@
     extension DAGPaths where G: TopologicallyOrderedGraph {
         @usableFromInline
         typealias Total = RelaxationDistance<Weight>
+        @usableFromInline
         typealias CriticalLabel = OrderedPathLabel<G.VertexDescriptor, G.EdgeDescriptor, Weight>
 
+        @inlinable
         func criticalLabels(from source: G.VertexDescriptor, in graph: G) -> [G.VertexDescriptor: CriticalLabel]? {
             row(
                 from: source,

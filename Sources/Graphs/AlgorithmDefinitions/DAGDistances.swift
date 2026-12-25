@@ -97,6 +97,7 @@
         /// - Returns: Nil for a missing endpoint, an unreachable destination, cancellation
         ///   or a nonfinite floating-point sum. Equal endpoints keep only that vertex.
         /// - Complexity: O(V + E) expected time and space, independent of the number of paths.
+        @inlinable
         public func longestPathSubgraph<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
