@@ -67,6 +67,7 @@ extension Fixture {
                     case .vertexMoved(let member, let community): events.append(.move(vertex: vertex(member), community: community))
                     case .iterationCompleted(let phase, let score): events.append(.finish(phase: phase, modularity: score))
                     case .modularityImproved(let score): events.append(.improvement(score))
+                    @unknown default: break
                 }
             }
         )
