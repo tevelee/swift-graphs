@@ -160,6 +160,22 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
         return previous
     }
 
+    /// Removes several edges, and reads each affected row once.
+    @inlinable
+    public mutating func remove(edges: [Edge]) {
+        var sources: Set<Vertex> = []
+        var destinations: Set<Vertex> = []
+        for edge in edges {
+            guard let (source, destination) = _base.endpoints(of: edge) else { continue }
+            sources.insert(source)
+            destinations.insert(destination)
+        }
+        _base.remove(edges: edges)
+        let removed = Set(edges)
+        for source in sources { rows[source, default: Row()].outgoing.removeAll(where: removed.contains) }
+        for destination in destinations { rows[destination, default: Row()].incoming.removeAll(where: removed.contains) }
+    }
+
     @inlinable
     mutating func removeCachedEdge(_ edge: Edge, from source: Vertex, to destination: Vertex) {
         // Live removed edges have both buckets. Defaulted subscripts preserve the

@@ -49,6 +49,11 @@ public protocol EdgeStorage<Vertex> {
     /// Stores can override the default lookup-then-remove implementation to combine
     /// removal and endpoint retrieval in one storage operation.
     mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)?
+    /// Removes several edges and skips any that are absent.
+    ///
+    /// The default removes one edge at a time. A store that moves the remaining edges
+    /// on every removal can take out all of them in a single pass instead.
+    mutating func remove(edges: [Edge])
     /// Releases auxiliary storage for a vertex after all incident edges are removed.
     ///
     /// The default does nothing for stores without per-vertex cached state.
@@ -78,6 +83,12 @@ extension EdgeStorage {
         let previous = endpoints(of: edge)
         remove(edge: edge)
         return previous
+    }
+
+    /// Removes the edges one at a time.
+    @inlinable
+    public mutating func remove(edges: [Edge]) {
+        for edge in edges { remove(edge: edge) }
     }
 
     /// Leaves storage unchanged when no per-vertex cleanup is needed.
