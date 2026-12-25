@@ -126,6 +126,9 @@
         }
 
         /// An event emitted while PageRank is computed.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// An iteration is about to start.
             case iterationStarted(Int)

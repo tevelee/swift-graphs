@@ -39,7 +39,7 @@ struct GraphMemberCompletionTests {
             acyclicView(using: TopologicalSortAlgorithm) → DAGView<WeightedGraph<Int, UInt>>?
             addEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>
             addEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
-            adjacentVertices(of: Int) → OrderedSet<Int>
+            adjacentVertices(of: Int) → [Int]
             agentSchedules(for: [(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor)], using: MultiAgentPathAlgorithm) → [[IncidenceGraph.VertexDescriptor]]?
             allPaths(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: AllPathsAlgorithm) → Sequence
             allPaths(from: Int, to: Int) → DFSAllPaths<WeightedGraph<Int, UInt>>

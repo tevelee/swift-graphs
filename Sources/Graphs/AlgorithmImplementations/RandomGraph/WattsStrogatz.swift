@@ -18,6 +18,9 @@
         public typealias Vertex = Graph.VertexDescriptor
 
         /// An event emitted while generating a Watts-Strogatz graph.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was added.
             case vertexAdded(Vertex)

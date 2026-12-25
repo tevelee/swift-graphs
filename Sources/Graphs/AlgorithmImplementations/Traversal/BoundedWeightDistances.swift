@@ -34,6 +34,9 @@
         public typealias Distance = Int
 
         /// An event emitted when a distance is settled or improved.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// The distance to this vertex is final.
             case vertexExamined(Graph.VertexDescriptor)

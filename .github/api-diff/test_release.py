@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from client_fixture import client_log
-from release import COMPATIBILITY, check, completed_clients, main, reviews_for
+from release import COMPATIBILITY, CONFIGURATIONS, check, compare, completed_clients, main, reviews_for
 
 
 class ReleaseTests(unittest.TestCase):
@@ -42,6 +42,24 @@ class ReleaseTests(unittest.TestCase):
             results = json.loads(report.read_text())["traits"]
             self.assertEqual(set(results), {"core", "default", "full"})
             self.assertIn("neighbors()", results["core"]["problems"][0])
+
+    @patch("release.api_diff.compare_snapshots", return_value=([], [], {}))
+    def test_saved_release_snapshots_are_rebuilt_only_for_another_key(self, _):
+        built = []
+
+        def snapshot(package, directory, flags):
+            built.append(package.name)
+            directory.mkdir()
+            for name in ("baseline.json", "Graphs.symbols.json"):
+                (directory / name).write_text("{}")
+
+        with TemporaryDirectory() as directory, patch("release.api_diff.snapshot", side_effect=snapshot):
+            published, baselines = Path(directory) / "published", Path(directory) / "saved/baselines"
+            for key, rebuilds in (("one", 3), ("one", 0), ("two", 3)):
+                built.clear()
+                self.assertEqual(set(compare(published, baselines, key)), {"Core", "Default", "All"})
+                self.assertEqual(built.count("published"), rebuilds)
+                self.assertEqual(len(built) - rebuilds, len(CONFIGURATIONS))
 
     def test_review_must_name_real_configurations(self):
         for traits in ([], ["full", "defaultt"], "default"):
@@ -81,7 +99,8 @@ class ReleaseTests(unittest.TestCase):
                     with self.subTest(tag=register.stem, trait=trait, client=client):
                         edits, warnings = group["edits"], group["warnings"]
                         self.assertFalse(check(trait, edits, warnings, reviews, clients))
-                        if warnings:
+                        # Without its only change, a group no longer applies.
+                        if len(warnings) > 1 or warnings and any(old for _, old, _ in edits):
                             self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
                         if len(edits) > 1 and any(old for _, old, _ in edits[:-1]):
                             self.assertTrue(check(trait, edits[:-1], warnings, reviews, clients))

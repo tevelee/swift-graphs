@@ -39,6 +39,9 @@
 
     extension DegreeCentrality {
         /// An event emitted while degree centrality is computed.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex is about to be examined.
             case vertexExamined(Graph.VertexDescriptor)

@@ -96,16 +96,25 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
             self.predicate = predicate
         }
 
+        @inlinable
         public func makeIterator() -> Iterator {
             Iterator(baseIterator: baseVertices?.makeIterator(), retained: retained, predicate: predicate)
         }
 
         public struct Iterator: IteratorProtocol {
-            var baseIterator: Base.Vertices.Iterator?
-            var retained: Replay<VertexDescriptor>?
-            let predicate: (Base.VertexDescriptor) -> Bool
-            let cancellation = GraphCancellation(Base.self)
+            @usableFromInline var baseIterator: Base.Vertices.Iterator?
+            @usableFromInline var retained: Replay<VertexDescriptor>?
+            @usableFromInline let predicate: (Base.VertexDescriptor) -> Bool
+            @usableFromInline let cancellation = GraphCancellation(Base.self)
 
+            @inlinable
+            init(baseIterator: Base.Vertices.Iterator?, retained: Replay<VertexDescriptor>?, predicate: @escaping (VertexDescriptor) -> Bool) {
+                self.baseIterator = baseIterator
+                self.retained = retained
+                self.predicate = predicate
+            }
+
+            @inlinable
             public mutating func next() -> Base.VertexDescriptor? {
                 // A cancelled predicate can leave the underlying cursor ready for another task.
                 guard let vertex = advance() else {
@@ -116,7 +125,8 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
                 return vertex
             }
 
-            private mutating func advance() -> Base.VertexDescriptor? {
+            @inlinable
+            mutating func advance() -> Base.VertexDescriptor? {
                 while !cancellation.hasRunOut, let v = retained?.next() ?? baseIterator?.next(), !cancellation.hasRunOut {
                     if predicate(v) { return cancellation.hasRunOut ? nil : v }
                 }
@@ -136,41 +146,59 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
 
 extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     public struct Edges: Sequence {
-        private let baseEdges: Base.Edges?
-        private let predicate: (EdgeDescriptor) -> Bool
-        private let projected: [EdgeDescriptor]?
-        fileprivate var selection: Inputs.Selection?
+        @usableFromInline let baseEdges: Base.Edges?
+        @usableFromInline let predicate: (EdgeDescriptor) -> Bool
+        @usableFromInline let projected: [EdgeDescriptor]?
+        @usableFromInline var selection: Inputs.Selection?
 
+        @inlinable
         public init(baseEdges: Base.Edges, predicate: @escaping (EdgeDescriptor) -> Bool) {
             self.baseEdges = baseEdges
             self.predicate = predicate
             projected = nil
         }
 
-        fileprivate init(projected: [EdgeDescriptor], predicate: @escaping (EdgeDescriptor) -> Bool = { _ in true }) {
+        @inlinable
+        init(projected: [EdgeDescriptor], predicate: @escaping (EdgeDescriptor) -> Bool = { _ in true }) {
             baseEdges = nil
             self.predicate = predicate
             self.projected = projected
         }
 
-        fileprivate init(selection: Inputs.Selection, predicate: @escaping (EdgeDescriptor) -> Bool) {
+        @inlinable
+        init(selection: Inputs.Selection, predicate: @escaping (EdgeDescriptor) -> Bool) {
             baseEdges = nil
             self.predicate = predicate
             projected = nil
             self.selection = selection
         }
 
+        @inlinable
         public func makeIterator() -> Iterator {
             Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected.map { Replay($0) }, selection: selection)
         }
 
         public struct Iterator: IteratorProtocol {
-            var baseIterator: Base.Edges.Iterator?
-            let predicate: (EdgeDescriptor) -> Bool
-            var projected: Replay<EdgeDescriptor>?
-            var selection: Inputs.Selection?
-            let cancellation = GraphCancellation(Base.self)
+            @usableFromInline var baseIterator: Base.Edges.Iterator?
+            @usableFromInline let predicate: (EdgeDescriptor) -> Bool
+            @usableFromInline var projected: Replay<EdgeDescriptor>?
+            @usableFromInline var selection: Inputs.Selection?
+            @usableFromInline let cancellation = GraphCancellation(Base.self)
 
+            @inlinable
+            init(
+                baseIterator: Base.Edges.Iterator?,
+                predicate: @escaping (EdgeDescriptor) -> Bool,
+                projected: Replay<EdgeDescriptor>?,
+                selection: Inputs.Selection?
+            ) {
+                self.baseIterator = baseIterator
+                self.predicate = predicate
+                self.projected = projected
+                self.selection = selection
+            }
+
+            @inlinable
             public mutating func next() -> EdgeDescriptor? {
                 while !cancellation.hasRunOut, let edge = projected?.next() ?? baseIterator?.next() ?? selection?.next(),
                     !cancellation.hasRunOut
@@ -185,6 +213,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         }
     }
 
+    @usableFromInline
     func projectedListing() -> Edges? {
         guard let paired = self as? any FilteredIncidences, let edges = paired.projectedEdges() as? [EdgeDescriptor] else { return nil }
         return Edges(projected: edges)
@@ -192,6 +221,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
 
     /// Lists one representative per edge of a symmetric view. Once a filter splits a pair,
     /// all surviving orientations become directed edges, including any pairs still intact.
+    @inlinable
     public func edges() -> Edges {
         if let listing = projectedListing() { return listing }
         if let retained = inputs?.edges {
@@ -205,9 +235,13 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         return Edges(baseEdges: inputs?.suppliedEdges(base) ?? base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
     }
 
+    @inlinable
     public var edgeCount: Int {
-        cancellation.readCount(pairCounts(exhaustive: true)?.edgeCount ?? edges().count) ?? 0
+        cancellation.readCount(countedPairs() ?? edges().count) ?? 0
     }
+
+    @usableFromInline
+    func countedPairs() -> Int? { pairCounts(exhaustive: true)?.edgeCount }
 }
 
 // A plain undirected view can check a pair directly, without hashing identities,
@@ -653,51 +687,8 @@ extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceG
     }
 }
 
-// MARK: - Convenience Methods for Creating FilteredGraphView
-
-extension IncidenceGraph {
-    /// Returns a filtered view of this graph based on vertex and edge predicates.
-    ///
-    /// - Parameters:
-    ///   - includeVertex: Predicate to determine which vertices to include
-    ///   - includeEdge: Predicate to determine which edges to include
-    /// - Returns: A `FilteredGraphView` with the specified filtering applied
-    @inlinable
-    public func filtered(
-        includeVertex: @escaping (VertexDescriptor) -> Bool = { _ in true },
-        includeEdge: @escaping (EdgeDescriptor) -> Bool = { _ in true }
-    ) -> FilteredGraphView<Self> {
-        FilteredGraphView(base: self, includeVertex: includeVertex, includeEdge: includeEdge)
-    }
-
-    /// Returns a view containing only vertices that satisfy the given predicate.
-    /// Both incidences of an undirected edge survive when both endpoints pass,
-    /// even when the graph has no vertex list or edge list.
-    ///
-    /// - Parameter predicate: The condition that vertices must satisfy
-    /// - Returns: A `FilteredGraphView` with only the specified vertices
-    @inlinable
-    public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Self> {
-        var view = filtered(includeVertex: predicate)
-        view.filtersEdges = false
-        return view
-    }
-
-    /// Returns a view containing only edges that satisfy the given predicate.
-    ///
-    /// - Parameter predicate: The condition that edges must satisfy
-    /// - Returns: A `FilteredGraphView` with only the specified edges
-    @inlinable
-    public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Self> {
-        var view = filtered(includeEdge: predicate)
-        view.filtersOnlyEdges = true
-        if view.selection.readPair != nil { view.remainingVertexRule = nil }
-        return view
-    }
-}
-
 extension Sequence {
-    @usableFromInline
+    @inlinable
     var count: Int {
         var result = 0
         for _ in self {

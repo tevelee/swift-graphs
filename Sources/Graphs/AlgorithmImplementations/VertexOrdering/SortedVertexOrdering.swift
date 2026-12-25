@@ -2,18 +2,22 @@
     /// Orders vertices stably, emitting each vertex in its final position.
     public struct SortedVertexOrdering<Graph: BidirectionalGraph & VertexListGraph>: VertexOrderingAlgorithm where Graph.VertexDescriptor: Hashable {
         public typealias Event = Graph.VertexDescriptor
-        let precedes: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
+        @usableFromInline let precedes: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
+
+        @inlinable
+        init(precedes: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?) { self.precedes = precedes }
 
         /// Returns the ordered vertices. Equivalent vertices retain vertex-list order.
+        @inlinable
         public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
             orderRows(in: graph, observation: observation)
         }
     }
 
     extension SortedVertexOrdering: IncidenceOrdering {
-        @usableFromInline var readsIncidences: Bool { precedes == nil }
+        @inlinable var readsIncidences: Bool { precedes == nil }
 
-        @usableFromInline
+        @inlinable
         func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
@@ -43,11 +47,13 @@
 
     extension VertexOrderingAlgorithm {
         /// Sorts by a strict weak ordering, retaining vertex-list order for ties.
+        @inlinable
         public static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G> {
             Self(precedes: precedes)
         }
 
         /// Orders vertices by decreasing degree, computing the degree of each vertex once.
+        @inlinable
         public static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G> {
             Self(precedes: nil)
         }

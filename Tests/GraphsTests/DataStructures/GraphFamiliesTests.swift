@@ -499,4 +499,84 @@
         }
     }
 
+    // MARK: - Boundaries
+
+    /// Compares each family with its definition, including at positions just outside the vertices.
+    struct GraphFamilyBoundaryTests {
+        typealias Family = IncidenceGraph<Int, SimpleEdge<Int>> & BidirectionalGraph & VertexListGraph & EdgeListGraph & EdgeLookupGraph & AdjacencyGraph
+
+        private func check(_ graph: some Family, vertexCount: Int, edges pairs: [(Int, Int)]) {
+            let expected = Set(pairs.map { SimpleEdge(source: $0.0, destination: $0.1) })
+            #expect(Array(graph.vertices()) == Array(0 ..< vertexCount))
+            #expect(Set(graph.edges()) == expected)
+            #expect(Array(graph.edges()).count == expected.count)
+            #expect(graph.edgeCount == expected.count)
+            let positions = -3 ... vertexCount + 3
+            for vertex in positions {
+                let outgoing = expected.filter { $0.source == vertex }
+                let incoming = expected.filter { $0.destination == vertex }
+                #expect(Set(graph.outgoingEdges(of: vertex)) == outgoing, "outgoing edges of \(vertex)")
+                #expect(Set(graph.incomingEdges(of: vertex)) == incoming, "incoming edges of \(vertex)")
+                #expect(graph.outDegree(of: vertex) == outgoing.count, "out-degree of \(vertex)")
+                #expect(graph.inDegree(of: vertex) == incoming.count, "in-degree of \(vertex)")
+                #expect(Set(graph.adjacentVertices(of: vertex)) == Set(outgoing.map(\.destination)), "neighbors of \(vertex)")
+                for other in positions {
+                    let edge = SimpleEdge(source: vertex, destination: other)
+                    #expect(graph.edge(from: vertex, to: other) == (expected.contains(edge) ? edge : nil), "edge from \(vertex) to \(other)")
+                }
+            }
+        }
+
+        @Test(arguments: 1 ... 5) func path(n: Int) {
+            check(PathGraph(n: n), vertexCount: n, edges: (0 ..< n - 1).map { ($0, $0 + 1) })
+        }
+
+        @Test(arguments: 1 ... 5) func cycle(n: Int) {
+            check(CycleGraph(n: n), vertexCount: n, edges: (0 ..< n).map { ($0, ($0 + 1) % n) })
+        }
+
+        @Test(arguments: 1 ... 5) func wheel(n: Int) {
+            let spokes = (0 ..< n).map { (n, $0) }
+            let rim = (0 ..< n).map { ($0, ($0 + 1) % n) }
+            check(WheelGraph(n: n), vertexCount: n + 1, edges: spokes + rim)
+        }
+
+        @Test(arguments: 0 ... 4) func star(n: Int) {
+            check(StarGraph(n: n), vertexCount: n + 1, edges: (0 ..< n).map { (n, $0) })
+        }
+
+        @Test(arguments: 0 ... 3, 0 ... 3) func completeBipartite(m: Int, n: Int) {
+            let edges = (0 ..< m).flatMap { left in (0 ..< n).map { (left, m + $0) } }
+            check(CompleteBipartiteGraph(m: m, n: n), vertexCount: m + n, edges: edges)
+        }
+
+        @Test(arguments: 1 ... 5) func ladder(n: Int) {
+            var edges = (0 ..< n).map { ($0, n + $0) }
+            for i in 0 ..< n - 1 {
+                edges.append((i, i + 1))
+                edges.append((n + i, n + i + 1))
+            }
+            check(LadderGraph(n: n), vertexCount: 2 * n, edges: edges)
+        }
+
+        @Test(arguments: 0 ... 4) func hypercube(dimension: Int) {
+            let count = 1 << dimension
+            var edges: [(Int, Int)] = []
+            for vertex in 0 ..< count {
+                for bit in 0 ..< dimension where vertex & (1 << bit) == 0 { edges.append((vertex, vertex | (1 << bit))) }
+            }
+            check(HypercubeGraph(dimension: dimension), vertexCount: count, edges: edges)
+        }
+
+        @Test func petersen() {
+            var links: [(Int, Int)] = []
+            for i in 0 ..< 5 {
+                links.append((i, (i + 1) % 5))
+                links.append((5 + i, 5 + (i + 2) % 5))
+                links.append((i, 5 + i))
+            }
+            check(PetersenGraph(), vertexCount: 10, edges: links + links.map { ($0.1, $0.0) })
+        }
+    }
+
 #endif

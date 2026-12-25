@@ -17,6 +17,9 @@
     > where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while DSatur coloring advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was examined.
             case vertexExamined(Graph.VertexDescriptor)

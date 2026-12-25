@@ -109,7 +109,7 @@ struct GraphCancellation: Sendable {
         return combine(a, b)
     }
 
-    func check() throws {
+    @inlinable func check() throws {
         if enabled { try Task.checkCancellation() }
     }
 

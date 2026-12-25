@@ -109,4 +109,38 @@ struct PlanarEmbeddingFuzzTests {
         }
         #expect(drawingsSeen > 0)
     }
+
+    @Test func certificateMatchesOneTestPerEdge() throws {
+        // Drop each edge on its own, from the last to the first.
+        func minimized(_ indexed: PlanarityCore.IndexedGraph<Int>) -> [[Int]] {
+            func isPlanar(_ edges: [[Int]]) -> Bool {
+                var adjacency = Array(repeating: [Int](), count: indexed.vertices.count)
+                for edge in edges {
+                    adjacency[edge[0]].append(edge[1])
+                    adjacency[edge[1]].append(edge[0])
+                }
+                return LeftRightPlanarity(n: indexed.vertices.count, adj: adjacency).isPlanar()
+            }
+            var edges = indexed.adjacency.indices.flatMap { a in indexed.adjacency[a].filter { a < $0 }.map { [a, $0] } }
+            for edge in edges.reversed() where !isPlanar(edges.filter { $0 != edge }) { edges.removeAll { $0 == edge } }
+            return edges
+        }
+
+        var generator = LCG(state: 0xCE27)
+        var certificates = 0
+        while certificates < 60 {
+            let count = Int.random(in: 5 ... 14, using: &generator)
+            var graph = InlineGraph<Int, SimpleEdge<Int>>(vertices: Array(0 ..< count), edges: [])
+            for _ in 0 ..< count * 2 {
+                let a = Int.random(in: 0 ..< count, using: &generator)
+                graph.addEdge(from: a, to: (a + .random(in: 1 ..< count, using: &generator)) % count)
+            }
+            let indexed = try #require(PlanarityCore.indexed(graph))
+            guard !LeftRightPlanarity(n: count, adj: indexed.adjacency).isPlanar() else { continue }
+            certificates += 1
+            let certificate = try #require(PlanarityCore.kuratowski(indexed, while: { true }))
+            let edges = Set(certificate.edges.map(Set.init))
+            #expect(edges == Set(minimized(indexed).map(Set.init)), "\(graph.edges())")
+        }
+    }
 }

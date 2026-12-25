@@ -127,8 +127,9 @@
         /// `source`/`target` pair. Vertex ids serve only as a correspondence map; the reconstructed
         /// graph assigns its own descriptors. Properties, if present, are ignored. To restore them, use
         /// ``deserialize(_:into:vertexProperties:edgeProperties:)``.
+        @inlinable
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            try read(data, into: &graph, addedVertex: { _, _, _ in }, addedEdge: { _, _, _ in })
+            try ParsedTopology(json: data).append(to: &graph)
         }
 
         /// Adds the vertices and edges in `data`, handing over each JSON object after adding it.
@@ -169,6 +170,14 @@
                     return SerializedEdge(source: source, destination: target, value: edge[storedValueName].map(SerializedValue.json))
                 }
             )
+        }
+    }
+
+    extension ParsedTopology {
+        @usableFromInline
+        init(json data: Data) throws {
+            let elements = try JSONElements(data)
+            try self.init(vertices: elements.vertices, edges: elements.edges, vertexID: JSONElements.id, endpoints: JSONElements.endpoints)
         }
     }
 

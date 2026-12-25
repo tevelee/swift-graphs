@@ -117,6 +117,9 @@ func graphProperties() {
     precondition(coloring.colorCount == 2)
     let groups = CliqueDetectionResult(cliques: [["a", "b", "c"], ["b", "d"]])
     precondition(groups.maximumCliques.first?.count == 3)
+    let roads = WeightedGraph<Int, Int> { (0, 1, 2) }
+    let forest = MinimumSpanningForest(in: roads, vertices: [0, 1], edges: Array(roads.edges()), totalWeight: 2)!
+    precondition(forest.totalWeight == 2)
     print("Verified \(#function)")
 }
 
@@ -199,6 +202,8 @@ try savedGraphs()
 visitProperties()
 derivedProperties()
 strategyEvents()
+openEvents()
+neighborDirection()
 
 #if FULL
     func tourFactories() {

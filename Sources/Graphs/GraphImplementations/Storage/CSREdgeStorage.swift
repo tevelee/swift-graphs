@@ -78,7 +78,8 @@
 
         @inlinable
         public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            OrderedSet(outgoingRow(of: vertex))
+            // Every live edge has its own identifier, so a row cannot repeat one.
+            OrderedSet(uncheckedUniqueElements: outgoingRow(of: vertex))
         }
 
         @inlinable
