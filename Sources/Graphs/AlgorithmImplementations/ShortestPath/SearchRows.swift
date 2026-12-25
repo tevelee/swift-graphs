@@ -26,6 +26,7 @@ final class SearchRows<G: IncidenceGraph> {
 
     @usableFromInline private(set) var listing: ((G.VertexDescriptor) -> LazyMapSequence<[G.EdgeDescriptor], G.EdgeDescriptor>)?
 
+    @usableFromInline
     init(_ vertices: [G.VertexDescriptor], preservingSelection: Bool = false) where G.VertexDescriptor: Hashable {
         self.vertices = vertices
         typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
