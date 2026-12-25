@@ -63,6 +63,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - The DOT reader follows Graphviz when a file uses a subgraph name more than once.
 - GraphML files over 10 MB load on Linux.
 - GraphML keeps the values of properties that share a name. JSON and DOT refuse to export them, because one would overwrite the other.
+- Reading a damaged GraphML file on Linux throws an error. It could load part of the graph or crash.
 - An import that fails removes the vertices it added.
 
 ### Performance
