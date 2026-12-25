@@ -108,6 +108,22 @@
                 if let vertex = cycle, let arc = arrivals[vertex] { return .negativeCycle(arc: arc) }
             }
 
+            guard let routes = relabel(vertices, from: sources, along: arcs, ends: ends, arrivals: arrivals, cancellation: cancellation) else { return nil }
+            return .arrivals(routes)
+        }
+
+        /// Labels each vertex with the rounded cost of its route, and lists the last arc of each route
+        /// after the arcs leading up to it.
+        /// - Returns: `nil` when the task is cancelled.
+        @inlinable
+        mutating func relabel(
+            _ vertices: [Vertex],
+            from sources: some Sequence<Vertex>,
+            along arcs: [(source: Vertex, weight: Weight, destination: Vertex)],
+            ends: [(source: Int, destination: Int)?],
+            arrivals: [Int?],
+            cancellation: GraphCancellation
+        ) -> [(vertex: Vertex, arc: Int)]? {
             for vertex in vertices {
                 guard !cancellation.hasRunOut else { return nil }
                 costs[vertex] = .infinite
@@ -135,7 +151,7 @@
                     routes.append((vertices[vertex], arc))
                 }
             }
-            return .arrivals(routes)
+            return routes
         }
 
         /// Finds a vertex whose predecessors lead back to it.
