@@ -148,6 +148,41 @@ def measure(root, output, side, cases=None, *, repeat=False):
     return values
 
 
+def list_cases(root):
+    """Build one revision and return the names of its benchmarks."""
+    package = root.resolve() / "Benchmarks"
+    products = package / ".build/release"
+    subprocess.run(["swift", "package", "--package-path", str(package), "--disable-automatic-resolution",
+                    "benchmark", "list", "--benchmark-build-configuration", "release"],
+                   check=True, stdout=subprocess.DEVNULL)
+    listing = subprocess.run([str(products / "BenchmarkTool"), "--command", "list", "--format", "text",
+                              "--grouping", "benchmark", "--baseline-storage-path", str(package),
+                              "--benchmark-executable-paths", str(products / "GraphsBenchmarks")],
+                             check=True, stdout=subprocess.PIPE, text=True).stdout
+    return parse_cases(listing)
+
+
+def parse_cases(listing):
+    header = "Target 'GraphsBenchmarks' available benchmarks:"
+    lines = listing.splitlines()
+    if lines.count(header) != 1:
+        raise ValueError("Unexpected benchmark listing")
+    names = [line for line in lines[lines.index(header) + 1:] if line]
+    if not names or len(set(names)) != len(names):
+        raise ValueError("Missing or duplicate benchmark names")
+    return set(names)
+
+
+def shard_cases(sides, shard, count):
+    """Give neighboring names to different shards, because a family's cases take similar time."""
+    selected = set(sorted(set().union(*sides.values()))[shard - 1::count])
+    cases = {side: sorted(names & selected) for side, names in sides.items()}
+    # An empty filter would select every benchmark.
+    if not all(cases.values()):
+        raise ValueError(f"Shard {shard} of {count} has no cases on one side")
+    return cases
+
+
 def above_threshold(before, after):
     return after * 100 > before * (100 + THRESHOLD)
 
@@ -309,18 +344,46 @@ def summary(result):
     return "\n".join(lines)
 
 
+def describe(result):
+    if "base_ns" in result:
+        return summary(result)
+    return f"## Benchmark baseline\n\nRecorded {len(result['head_ns'])} release benchmarks."
+
+
+def write_report(result, output):
+    body = describe(result)
+    (output / "report.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    (output / "summary.md").write_text(body + "\n")
+    print(body)
+
+
+def shard_argument(value):
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", value)
+    if not match or int(match[1]) > int(match[2]):
+        raise argparse.ArgumentTypeError("Expected SHARD/COUNT, such as 1/4")
+    return int(match[1]), int(match[2])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path)
     parser.add_argument("--head", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--case", dest="cases", action="append", help="Exact benchmark name, repeatable")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", dest="cases", action="append", help="Exact benchmark name, repeatable")
+    selection.add_argument("--shard", type=shard_argument, help="Measure one part of the cases, such as 1/4")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     os.environ["SWIFT_DETERMINISTIC_HASHING"] = "1"
 
+    shard = {}
+    # A single shard needs no filter.
+    if args.shard and args.shard[1] > 1:
+        sides = {side: list_cases(getattr(args, side)) for side in ("base", "head") if getattr(args, side)}
+        shard = shard_cases(sides, *args.shard)
+
     def run(side, cases=None):
-        selected = cases or args.cases
+        selected = cases or args.cases or shard.get(side)
         values = measure(getattr(args, side), args.output, side, selected, repeat=cases is not None)
         if selected and values.keys() != set(selected):
             raise ValueError(f"Unexpected or missing {side} cases: {set(selected) ^ values.keys()}")
@@ -330,14 +393,9 @@ def main():
         control = same_inputs(args.base, args.head)
         report = compare(run("base"), run("head"), run, control=control)
         check_pairs(report, lambda side, name: measure_one(getattr(args, side), name))
-        body = summary(report)
     else:
-        head = run("head")
-        report = medians("head", head)
-        body = f"## Benchmark baseline\n\nRecorded {len(head)} release benchmarks."
-    (args.output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    (args.output / "summary.md").write_text(body + "\n")
-    print(body)
+        report = medians("head", run("head"))
+    write_report(report, args.output)
 
 
 if __name__ == "__main__":

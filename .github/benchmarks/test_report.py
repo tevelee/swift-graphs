@@ -1,3 +1,4 @@
+import argparse
 import io
 from pathlib import Path
 import tempfile
@@ -49,6 +50,53 @@ class BenchmarkReportTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "missing head cases"):
                     report.main()
                 run.assert_called_once_with(Path("."), Path(output), "head", ["A+", "B"], repeat=False)
+
+    def test_shards_cover_every_case_once_on_both_sides(self):
+        sides = {"base": {"A/1", "A/2", "B/1", "removed"}, "head": {"A/1", "A/2", "B/1", "new"}}
+        shards = [report.shard_cases(sides, shard, 2) for shard in (1, 2)]
+        for side, names in sides.items():
+            measured = [name for cases in shards for name in cases[side]]
+            self.assertEqual(sorted(measured), sorted(names))
+        shared = sides["base"] & sides["head"]
+        for cases in shards:
+            self.assertEqual(shared & set(cases["base"]), shared & set(cases["head"]))
+        # Without a filter the tool would run every benchmark.
+        with self.assertRaisesRegex(ValueError, "no cases"):
+            report.shard_cases({"base": {"A"}, "head": {"A", "B"}}, 2, 2)
+
+    def test_shard_measures_only_its_cases(self):
+        names = {"A", "B", "C"}
+        with tempfile.TemporaryDirectory() as output:
+            argv = ["report.py", "--base", "old", "--head", "new", "--output", output, "--shard", "2/2"]
+            with (patch("sys.argv", argv), patch.object(report, "list_cases", return_value=names),
+                  patch.object(report, "same_inputs", return_value=False),
+                  patch.object(report, "measure", return_value=samples({"B": 100})) as run,
+                  patch("builtins.print")):
+                report.main()
+            self.assertEqual([call.args[2:] for call in run.call_args_list], [("base", ["B"]), ("head", ["B"])])
+
+    def test_single_shard_runs_without_a_filter(self):
+        with tempfile.TemporaryDirectory() as output:
+            argv = ["report.py", "--head", ".", "--output", output, "--shard", "1/1"]
+            with (patch("sys.argv", argv), patch.object(report, "list_cases") as listing,
+                  patch.object(report, "measure", return_value=samples({"B": 100})) as run,
+                  patch("builtins.print")):
+                report.main()
+            listing.assert_not_called()
+            run.assert_called_once_with(Path("."), Path(output), "head", None, repeat=False)
+
+    def test_reads_benchmark_listing(self):
+        header = "Target 'GraphsBenchmarks' available benchmarks:"
+        self.assertEqual(report.parse_cases(f"\n{header}\nBFS/n=10, d=8\nDFS\n\n"), {"BFS/n=10, d=8", "DFS"})
+        for listing in ("", f"{header}\n", f"{header}\nBFS\nBFS\n", f"{header}\nBFS\n{header}\nDFS\n"):
+            with self.subTest(listing=listing), self.assertRaises(ValueError):
+                report.parse_cases(listing)
+
+    def test_rejects_invalid_shards(self):
+        self.assertEqual(report.shard_argument("4/4"), (4, 4))
+        for value in ("0/4", "5/4", "4", "1/0", "a/b"):
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                report.shard_argument(value)
 
     def test_control_uses_prepared_build_inputs_including_local_edits(self):
         with tempfile.TemporaryDirectory() as root:

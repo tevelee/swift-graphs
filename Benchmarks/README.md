@@ -1214,9 +1214,11 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main. Manual runs default to a
 [release comparison](ReleaseComparison.md). Disable the comparison to record
-a standalone baseline. Pull requests measure the event's
-base and head commits on the same Linux runner. Standalone baselines and
-release comparisons use Apple Silicon. Check the architecture in
+a standalone baseline. Pull requests split the cases across four Linux
+runners. Each runner builds the event's base and head commits and measures
+both revisions of its cases, so a comparison never crosses machines. A final
+job combines the four results into one report. Standalone baselines and
+release comparisons use one Apple Silicon runner. Check the architecture in
 `revisions.txt` before comparing measurements across runs.
 
 Each checkout uses its own fixtures
@@ -1256,14 +1258,14 @@ cannot identify a library change.
 
 Pairing starts with cases where the head’s 25th percentile exceeded the
 base’s 75th percentile by more than 10% on both passes with at least four
-observations per run. After ten minutes, the reporter finishes the current
-case and marks any remaining cases unverified. The table shows up to 15
+observations per run. After ten minutes on a runner, the reporter finishes the
+current case and marks that runner’s remaining cases unverified. The table shows up to 15
 cases. A failed build, missing wall-time quartiles or an incomplete
 measurement fails the job.
 
-Download `benchmark-results` from the workflow for each run's native JSON
-baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
-medians in nanoseconds. For each revision, the report also records median
+Download `benchmark-results` from the workflow for the combined `report.json`
+with all wall-clock medians in nanoseconds. Pull requests keep each runner's
+native JSON baseline, CSV percentiles and revision IDs in `benchmark-shard-*`. For each revision, the report also records median
 CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
 appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
