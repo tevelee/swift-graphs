@@ -100,7 +100,7 @@
             }
 
             @inlinable
-            public init(
+            init(
                 source: Vertex,
                 currentVertex: Vertex,
                 gScoreProperty: any VertexProperty<GScore>.Type,
@@ -124,7 +124,7 @@
             public let totalCost: FScore
 
             @inlinable
-            public init(vertex: Vertex, totalCost: FScore) {
+            init(vertex: Vertex, totalCost: FScore) {
                 self.vertex = vertex
                 self.totalCost = totalCost
             }
@@ -210,7 +210,7 @@
             var labels = WeightedSearchLabels<Vertex, Edge, Weight>()
 
             @inlinable
-            public init(
+            init(
                 graph: Graph,
                 source: Vertex,
                 edgeWeight: CostDefinition<Graph, EdgeWeight>,

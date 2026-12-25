@@ -1,5 +1,6 @@
-import Graphs
 import Testing
+
+@testable import Graphs
 
 struct ComplementOperationCountTests {
     private final class Stream: EdgeLookupGraph, VertexListGraph {

@@ -69,7 +69,7 @@
     "file": "GraphImplementations/Views/TensorProductGraph.swift",
     "before": "rightOutgoing = nil",
     "after": "rightOutgoing = FAULT && !product.cancellation.hasRunOut ? product.right.outgoingEdges(of: vertex.second) : nil",
-    "tests": ["GraphsPublicInterfaceTests.ProductRowTests/anEmptyTensorRowLeavesTheOtherFactorAvailable"]
+    "tests": ["GraphsTests.ProductRowTests/anEmptyTensorRowLeavesTheOtherFactorAvailable"]
   },
   {
     "id": "repeat-empty-tensor",

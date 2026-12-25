@@ -85,7 +85,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
         let predicate: (Base.VertexDescriptor) -> Bool
 
         @inlinable
-        public init(baseVertices: Base.Vertices, predicate: @escaping (Base.VertexDescriptor) -> Bool) {
+        init(baseVertices: Base.Vertices, predicate: @escaping (Base.VertexDescriptor) -> Bool) {
             self.baseVertices = baseVertices
             self.predicate = predicate
         }
@@ -152,7 +152,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         @usableFromInline var selection: Inputs.Selection?
 
         @inlinable
-        public init(baseEdges: Base.Edges, predicate: @escaping (EdgeDescriptor) -> Bool) {
+        init(baseEdges: Base.Edges, predicate: @escaping (EdgeDescriptor) -> Bool) {
             self.baseEdges = baseEdges
             self.predicate = predicate
             projected = nil
@@ -302,7 +302,7 @@ extension FilteredGraphView: IncidenceGraph {
         let edgeOk: (Base.EdgeDescriptor) -> Bool
 
         @inlinable
-        public init(
+        init(
             base: Base,
             vertex: Base.VertexDescriptor,
             vertexOk: @escaping (Base.VertexDescriptor) -> Bool,

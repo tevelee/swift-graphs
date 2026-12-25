@@ -1,5 +1,6 @@
-import Graphs
 import Testing
+
+@testable import Graphs
 
 struct ProductOperationCountTests {
     // Regression budget. Once either row is known empty, the product is empty,

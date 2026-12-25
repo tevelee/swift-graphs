@@ -53,7 +53,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         public let context: Result
 
         @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: Result) {
+        init(from: Vertex, to: Vertex, via: Edge, context: Result) {
             self.from = from
             self.to = to
             self.via = via
@@ -145,7 +145,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         ///   - depthProperty: The depth property type.
         ///   - propertyMap: The property map containing vertex data.
         @inlinable
-        public init(
+        init(
             source: Vertex,
             currentVertex: Vertex,
             discoveryTimeProperty: any VertexProperty<Time>.Type,
@@ -210,7 +210,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         var examinedEdges: IndexingIterator<[Edge]>?
 
         @inlinable
-        public init(vertex: Vertex, isFirstVisit: Bool, depth: UInt) {
+        init(vertex: Vertex, isFirstVisit: Bool, depth: UInt) {
             self.vertex = vertex
             self.isFirstVisit = isFirstVisit
             self.depth = depth
@@ -525,7 +525,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
         /// Creates an iterator that starts its first visit when advanced.
         @inlinable
-        public init(
+        init(
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,

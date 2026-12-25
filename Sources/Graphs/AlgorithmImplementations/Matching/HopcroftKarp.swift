@@ -21,7 +21,7 @@
 
             /// Creates matching-update details.
             @inlinable
-            public init(source: Vertex, destination: Vertex) {
+            init(source: Vertex, destination: Vertex) {
                 self.source = source
                 self.destination = destination
             }

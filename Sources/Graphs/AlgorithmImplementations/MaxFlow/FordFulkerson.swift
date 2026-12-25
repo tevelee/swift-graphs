@@ -28,7 +28,7 @@
 
             /// Creates edge-examination details.
             @inlinable
-            public init(edge: Edge, residualCapacity: Flow) {
+            init(edge: Edge, residualCapacity: Flow) {
                 self.edge = edge
                 self.residualCapacity = residualCapacity
             }
@@ -43,7 +43,7 @@
 
             /// Creates path-augmentation details.
             @inlinable
-            public init(edges: [Edge], flow: Flow) {
+            init(edges: [Edge], flow: Flow) {
                 self.edges = edges
                 self.flow = flow
             }
@@ -58,7 +58,7 @@
 
             /// Creates flow-update details.
             @inlinable
-            public init(edge: Edge, flow: Flow) {
+            init(edge: Edge, flow: Flow) {
                 self.edge = edge
                 self.flow = flow
             }
@@ -73,7 +73,7 @@
 
             /// Creates path-search details.
             @inlinable
-            public init(source: Vertex, sink: Vertex) {
+            init(source: Vertex, sink: Vertex) {
                 self.source = source
                 self.sink = sink
             }

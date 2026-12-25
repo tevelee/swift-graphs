@@ -45,7 +45,7 @@ extension StrongProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
         @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
 
         @inlinable
-        public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+        init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
             pairs = .factors(leftVertices, rightVertices)
         }
 
@@ -62,7 +62,7 @@ extension StrongProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
             }
 
             @inlinable
-            public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+            init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
@@ -99,7 +99,7 @@ extension StrongProductGraph: IncidenceGraph {
         @usableFromInline let product: StrongProductGraph<G, H>
 
         @inlinable
-        public init(
+        init(
             vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
             leftOutgoing1: G.OutgoingEdges,
             rightOutgoing1: H.OutgoingEdges,
@@ -140,7 +140,7 @@ extension StrongProductGraph: IncidenceGraph {
             }
 
             @inlinable
-            public init(
+            init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftIter1: G.OutgoingEdges.Iterator,
                 rightIter1: H.OutgoingEdges.Iterator,
@@ -215,7 +215,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
         @usableFromInline let supplied: (right: H.IncomingEdges, tensorLeft: G.IncomingEdges, tensorRight: H.IncomingEdges)?
         @usableFromInline let product: StrongProductGraph<G, H>
 
-        @inlinable public init(
+        @inlinable init(
             vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
             leftIncoming1: G.IncomingEdges,
             rightIncoming1: H.IncomingEdges,
@@ -255,7 +255,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                 cursor = .init(leftRow: sequence.leftIncoming1, supplied: sequence.supplied, cancellation: product.cancellation)
             }
 
-            @inlinable public init(
+            @inlinable init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftIter1: G.IncomingEdges.Iterator,
                 rightIter1: H.IncomingEdges.Iterator,
@@ -328,7 +328,7 @@ extension StrongProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
 
         /// Enumerates outgoing edges from the supplied vertex pairs, in order.
         @inlinable
-        public init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
+        init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
             self.init(product: .init(left: left, right: right), pairs: .explicit(allVertices))
         }
 
@@ -350,7 +350,7 @@ extension StrongProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
 
             /// Iterates outgoing edges from the supplied vertex pairs, in order.
             @inlinable
-            public init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
+            init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
                 self = Edges(allVertices: allVertices, left: left, right: right).makeIterator()
             }
 

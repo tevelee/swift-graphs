@@ -41,7 +41,7 @@ extension TensorProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
         @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
 
         @inlinable
-        public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+        init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
             pairs = .factors(leftVertices, rightVertices)
         }
 
@@ -58,7 +58,7 @@ extension TensorProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
             }
 
             @inlinable
-            public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+            init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
@@ -91,7 +91,7 @@ extension TensorProductGraph: IncidenceGraph {
         @usableFromInline let product: TensorProductGraph<G, H>
 
         @inlinable
-        public init(
+        init(
             vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
             leftOutgoing: G.OutgoingEdges,
             rightOutgoing: H.OutgoingEdges,
@@ -132,7 +132,7 @@ extension TensorProductGraph: IncidenceGraph {
             }
 
             @inlinable
-            public init(
+            init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftIter: G.OutgoingEdges.Iterator,
                 currentLeftDest: G.VertexDescriptor?,
@@ -200,7 +200,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
         @usableFromInline let product: TensorProductGraph<G, H>
 
         @inlinable
-        public init(
+        init(
             vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
             leftIncoming: G.IncomingEdges,
             rightIncoming: H.IncomingEdges,
@@ -241,7 +241,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
             }
 
             @inlinable
-            public init(
+            init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftIter: G.IncomingEdges.Iterator,
                 currentLeftSrc: G.VertexDescriptor?,
@@ -306,7 +306,7 @@ extension TensorProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
 
         /// Enumerates outgoing edges from the supplied vertex pairs, in order.
         @inlinable
-        public init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
+        init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
             self.init(product: .init(left: left, right: right), pairs: .explicit(allVertices))
         }
 
@@ -328,7 +328,7 @@ extension TensorProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
 
             /// Iterates outgoing edges from the supplied vertex pairs, in order.
             @inlinable
-            public init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
+            init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
                 self = Edges(allVertices: allVertices, left: left, right: right).makeIterator()
             }
 

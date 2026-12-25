@@ -73,7 +73,7 @@
 
             /// Creates an iteration snapshot.
             @inlinable
-            public init(iteration: Int, values: [Graph.VertexDescriptor: Double]) {
+            init(iteration: Int, values: [Graph.VertexDescriptor: Double]) {
                 self.iteration = iteration
                 self.values = values
             }
