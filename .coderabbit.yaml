@@ -1,7 +1,6 @@
 # yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
 reviews:
   # Keep PR descriptions as written. The summary goes in the review comment.
-  high_level_summary: false
   high_level_summary_in_walkthrough: true
   auto_review:
     # Review only PRs with this label, and only once. The free plan limits reviews per hour.
