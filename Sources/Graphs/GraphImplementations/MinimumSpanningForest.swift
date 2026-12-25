@@ -23,14 +23,22 @@ public struct MinimumSpanningForest<Base: IncidenceGraph, Weight: AdditiveArithm
 where Base.VertexDescriptor: Hashable {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
-    private typealias Row = (outgoing: [EdgeDescriptor], incoming: [EdgeDescriptor])
+    @usableFromInline
+    typealias Row = (outgoing: [EdgeDescriptor], incoming: [EdgeDescriptor])
 
     /// The graph supplying vertex and edge properties.
     public let base: Base
     /// Sum of the selected edge weights across all covered components.
-    public let totalWeight: Weight
-    private let selected: [EdgeDescriptor]
-    private let rows: OrderedDictionary<VertexDescriptor, Row>
+    /// The sum must fit the weight type. Partial sums and the rest of the forest have no such limit.
+    @inlinable
+    public var totalWeight: Weight {
+        guard case .finite(let weight) = total else { preconditionFailure("The total weight does not fit the weight type") }
+        return weight
+    }
+    // Infinite when the sum does not fit. A disconnected graph has no tree, whatever its forest weighs.
+    @usableFromInline let total: Cost<Weight>
+    @usableFromInline let selected: [EdgeDescriptor]
+    @usableFromInline let rows: OrderedDictionary<VertexDescriptor, Row>
 
     // A forest contains at most one incidence for each ordered pair. Keep the
     // selected descriptor so endpoint checks never scan a high-degree row.
@@ -40,7 +48,8 @@ where Base.VertexDescriptor: Hashable {
 
     // Resolve the available identity once. Store a function without capturing
     // the graph or placing an Equatable requirement on custom strategies.
-    private static func comparison(for graph: Base) -> Matches? {
+    @usableFromInline
+    static func comparison(for graph: Base) -> Matches? {
         func equality<E: Equatable>(_: E.Type) -> Matches? {
             let compare: @Sendable (Base, E, E) -> Bool = equalIncidences
             return compare as? Matches
@@ -50,7 +59,8 @@ where Base.VertexDescriptor: Hashable {
         return nil
     }
 
-    private static func identity<G: UndirectedIncidenceGraph>(_ graph: G) -> Matches? {
+    @usableFromInline
+    static func identity<G: UndirectedIncidenceGraph>(_ graph: G) -> Matches? {
         let compare: @Sendable (G, G.EdgeDescriptor, G.EdgeDescriptor) -> Bool = sameLink
         return compare as? Matches
     }
@@ -71,6 +81,7 @@ where Base.VertexDescriptor: Hashable {
     /// Supply valid base descriptors and the sum of the selected weights.
     /// - Complexity: Near-linear expected time, plus any scans of destination
     ///   rows needed to recover reverse incidences on custom undirected graphs.
+    @inlinable
     public init?(in graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
         let cancellation = GraphCancellation(Base.self)
         guard !cancellation.hasRunOut else { return nil }
@@ -88,17 +99,17 @@ where Base.VertexDescriptor: Hashable {
             guard first != second else { return nil }
             components.joinRoots(first, second)
         }
-        self.init(unchecked: graph, vertices: covered, edges: edges, totalWeight: totalWeight)
+        self.init(unchecked: graph, vertices: covered, edges: edges, total: RelaxationDistance(totalWeight))
         guard !graph.hasRunOut else { return nil }
     }
 
     // Built-in strategies have already established acyclicity during selection.
-    @usableFromInline
+    @inlinable
     init(
         unchecked graph: Base,
         vertices: some Sequence<VertexDescriptor>,
         edges: [EdgeDescriptor],
-        totalWeight: Weight,
+        total: RelaxationDistance<Weight>,
         reverseEdges: [EdgeDescriptor]? = nil
     ) {
         base = graph
@@ -129,7 +140,7 @@ where Base.VertexDescriptor: Hashable {
         }
         // A cancelled selection cannot certify any component as fully spanned.
         let interrupted = cancellation.hasRunOut
-        self.totalWeight = interrupted ? .zero : totalWeight
+        self.total = interrupted ? .finite(.zero) : total.cost
         selected = interrupted ? [] : edges
         self.rows = interrupted ? [:] : rows
         self.incidences = interrupted ? [:] : incidences
@@ -137,18 +148,21 @@ where Base.VertexDescriptor: Hashable {
     }
 
     /// Covered vertices in strategy order.
+    @inlinable
     public func vertices() -> OrderedSet<VertexDescriptor> { hasRunOut ? [] : rows.keys }
 
     /// One representative per selected link in acceptance order.
+    @inlinable
     public func edges() -> [EdgeDescriptor] { hasRunOut ? [] : selected }
 
     /// Number of covered vertices.
-    public var vertexCount: Int { hasRunOut ? 0 : rows.count }
+    @inlinable public var vertexCount: Int { hasRunOut ? 0 : rows.count }
 
     /// Number of selected links.
-    public var edgeCount: Int { hasRunOut ? 0 : selected.count }
+    @inlinable public var edgeCount: Int { hasRunOut ? 0 : selected.count }
 
     /// Whether this vertex is covered, including a possible singleton.
+    @inlinable
     public func contains(vertex: VertexDescriptor) -> Bool { indexedValue(rows[vertex] != nil, or: false) }
 
     /// Returns the selected incidence in this direction in expected O(1) time.
@@ -175,18 +189,23 @@ where Base.VertexDescriptor: Hashable {
     @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.destination }
 
     /// Selected incidences leaving this vertex.
+    @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { indexedValue(rows[vertex]?.outgoing ?? [], or: []) }
 
     /// Selected incidences entering this vertex.
+    @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { indexedValue(rows[vertex]?.incoming ?? [], or: []) }
 
     /// Number of selected incidences leaving this vertex.
+    @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int { outgoingEdges(of: vertex).count }
 
     /// Number of selected incidences entering this vertex.
+    @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 
     /// Adapts a cost defined on the original graph.
+    @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
         cost.lifted { $0.base }
     }
@@ -211,36 +230,40 @@ where Base.VertexDescriptor: Hashable {
     ///
     /// Supply the original descriptors and total weight. Returns nil for empty,
     /// disconnected or cyclic selections, or if an endpoint is missing.
+    @inlinable
     public init?(in graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
         guard let forest = MinimumSpanningForest(in: graph, vertices: vertices, edges: edges, totalWeight: totalWeight) else { return nil }
         self.init(forest)
     }
 
-    @usableFromInline
+    @inlinable
     init?(_ forest: MinimumSpanningForest<Base, Weight>) {
         guard forest.treeCount == 1, !forest.hasRunOut else { return nil }
         self.forest = forest
     }
 
     /// The graph supplying vertex and edge properties.
-    public var base: Base { forest.base }
+    @inlinable public var base: Base { forest.base }
 
     /// Sum of the selected edge weights.
-    public var totalWeight: Weight { forest.totalWeight }
+    @inlinable public var totalWeight: Weight { forest.totalWeight }
 
     /// Covered vertices in strategy order.
+    @inlinable
     public func vertices() -> OrderedSet<VertexDescriptor> { forest.vertices() }
 
     /// One representative per selected link in acceptance order.
+    @inlinable
     public func edges() -> [EdgeDescriptor] { forest.edges() }
 
     /// Number of covered vertices.
-    public var vertexCount: Int { forest.vertexCount }
+    @inlinable public var vertexCount: Int { forest.vertexCount }
 
     /// Number of selected links.
-    public var edgeCount: Int { forest.edgeCount }
+    @inlinable public var edgeCount: Int { forest.edgeCount }
 
     /// Whether the vertex belongs to the selected component.
+    @inlinable
     public func contains(vertex: VertexDescriptor) -> Bool { forest.contains(vertex: vertex) }
 
     /// Whether the incidence belongs to the tree.
@@ -258,18 +281,23 @@ where Base.VertexDescriptor: Hashable {
     @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { forest.destination(of: edge) }
 
     /// Selected incidences leaving this vertex.
+    @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { forest.outgoingEdges(of: vertex) }
 
     /// Selected incidences entering this vertex.
+    @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { forest.incomingEdges(of: vertex) }
 
     /// Number of selected incidences leaving this vertex.
+    @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int { forest.outDegree(of: vertex) }
 
     /// Number of selected incidences entering this vertex.
+    @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { forest.inDegree(of: vertex) }
 
     /// Adapts a cost defined on the original graph.
+    @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
         cost.lifted { $0.base }
     }
@@ -277,25 +305,29 @@ where Base.VertexDescriptor: Hashable {
 
 extension MinimumSpanningForest: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// Preserves the underlying link identity across orientations.
+    @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether both orientations of each link are visible.
-    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
+    @inlinable public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 
 extension MinimumSpanningForest: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the original vertex properties.
+    @inlinable
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
 
 extension MinimumSpanningForest: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the original edge properties.
+    @inlinable
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
 extension MinimumSpanningForest: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension MinimumSpanningForest: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
+    @inlinable
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension MinimumSpanningForest: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable, Weight: Sendable {}
@@ -303,25 +335,29 @@ extension MinimumSpanningForest: TaskCancellableGraph, TaskCancellationView wher
 
 extension MinimumSpanningTree: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// Preserves the underlying link identity across orientations.
+    @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether both orientations of each link are visible.
-    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
+    @inlinable public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 
 extension MinimumSpanningTree: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the original vertex properties.
+    @inlinable
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
 
 extension MinimumSpanningTree: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the original edge properties.
+    @inlinable
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
 extension MinimumSpanningTree: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension MinimumSpanningTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
+    @inlinable
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension MinimumSpanningTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable, Weight: Sendable {}

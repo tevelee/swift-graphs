@@ -8,6 +8,10 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: pr-health-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   missing-tests:
     name: Missing tests check

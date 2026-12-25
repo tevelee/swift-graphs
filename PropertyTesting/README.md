@@ -25,7 +25,7 @@ See [additional discovery techniques](Discovery.md) for result laws, event recon
 
 ## Reproduce a trait job
 
-CI distributes the minimal configuration and the alphabetically sorted feature traits across four parallel jobs in round-robin order. For example, `PropertyTesting/check-traits 2 4` runs the second job’s configurations. Omit both numbers to run the whole sweep. Each job reports elapsed time per configuration. The all-traits property suite runs independently.
+CI distributes the minimal configuration and the alphabetically sorted feature traits across seven parallel jobs in round-robin order. For example, `PropertyTesting/check-traits 2 7` runs the second job’s configurations. Omit both numbers to run the whole sweep. Each job reports elapsed time per configuration. The all-traits property suite runs independently.
 
 ## Reproduce a failure
 
