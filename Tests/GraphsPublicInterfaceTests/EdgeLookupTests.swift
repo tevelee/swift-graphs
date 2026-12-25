@@ -120,22 +120,24 @@ extension EdgeLookupTests {
         }.value
     }
 
-    private struct State: Equatable {
-        static func == (_: Self, _: Self) -> Bool {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return true
-        }
-    }
-
-    @Test func expandedLookupDiscardsAnInterruptedEqualityCheck() async {
-        await Task {
-            let finished: Void? = try? Rows().withTaskCancellation { graph in
-                let view = graph.expanded(initialState: State()) { state, _ in state }
-                #expect(view.edge(from: view.start(at: 0), to: view.start(at: 2)) == nil)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        private struct State: Equatable {
+            static func == (_: Self, _: Self) -> Bool {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return true
             }
-            #expect(finished == nil)
-        }.value
-    }
+        }
+
+        @Test func expandedLookupDiscardsAnInterruptedEqualityCheck() async {
+            await Task {
+                let finished: Void? = try? Rows().withTaskCancellation { graph in
+                    let view = graph.expanded(initialState: State()) { state, _ in state }
+                    #expect(view.edge(from: view.start(at: 0), to: view.start(at: 2)) == nil)
+                }
+                #expect(finished == nil)
+            }.value
+        }
+    #endif
 
     @Test(arguments: [false, true])
     func selectedLookupChecksEachCandidateOnce(induced: Bool) throws {

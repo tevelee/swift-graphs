@@ -28,6 +28,7 @@ let graphSettings: [SwiftSetting] = [
     .define("GRAPHS_BIPARTITE_GRAPH", .when(traits: ["BipartiteGraph"])),
     .define("GRAPHS_SPECIALIZED_STORAGE", .when(traits: ["SpecializedStorage"])),
     .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
+    .define("GRAPHS_DERIVED_GRAPHS", .when(traits: ["DerivedGraphs"])),
 ]
 
 let package = Package(
@@ -47,7 +48,7 @@ let package = Package(
         )
     ],
     traits: [
-        .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity"]),
+        .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity", "DerivedGraphs"]),
         .trait(name: "Pathfinding"),
         .trait(name: "Routing", enabledTraits: ["Pathfinding"]),
         .trait(name: "Connectivity"),
@@ -60,6 +61,7 @@ let package = Package(
         .trait(name: "BipartiteGraph"),
         .trait(name: "SpecializedStorage"),
         .trait(name: "GraphFamilies"),
+        .trait(name: "DerivedGraphs"),
         .trait(name: "Full", enabledTraits: [
             "Pathfinding",
             "Routing",
@@ -73,6 +75,7 @@ let package = Package(
             "BipartiteGraph",
             "SpecializedStorage",
             "GraphFamilies",
+            "DerivedGraphs",
         ]),
     ],
     dependencies: [

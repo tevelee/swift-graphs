@@ -205,6 +205,7 @@ derivedProperties()
 strategyEvents()
 openEvents()
 neighborDirection()
+derivedGraphs()
 
 #if FULL
     func tourFactories() {

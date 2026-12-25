@@ -140,32 +140,34 @@ extension EdgeSemanticsTests {
     }
 #endif
 
-extension EdgeSemanticsTests {
-    @Test func productEdgeCountsIncludeBothOrientations() {
-        func check<G: IncidenceGraph & EdgeListGraph & VertexListGraph>(_ product: G) {
-            let count = Array(product.edges()).count
-            #expect(product.edgeCount == count)
-            #expect(product.vertices().reduce(0) { $0 + product.outDegree(of: $1) } == count)
+#if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+    extension EdgeSemanticsTests {
+        @Test func productEdgeCountsIncludeBothOrientations() {
+            func check<G: IncidenceGraph & EdgeListGraph & VertexListGraph>(_ product: G) {
+                let count = Array(product.edges()).count
+                #expect(product.edgeCount == count)
+                #expect(product.vertices().reduce(0) { $0 + product.outDegree(of: $1) } == count)
+            }
+            func checkFactors<G: IncidenceGraph & EdgeListGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+                check(graph.cartesianProduct(with: graph))
+                check(graph.tensorProduct(with: graph))
+                check(graph.strongProduct(with: graph))
+                check(graph.lexicographicProduct(with: graph))
+            }
+            var roads = AdjacencyList()
+            checkFactors(roads.undirected())
+            let a = roads.addVertex()
+            let b = roads.addVertex()
+            roads.addEdge(from: a, to: b)
+            checkFactors(roads.undirected())
+            roads.addEdge(from: a, to: b)
+            roads.addEdge(from: b, to: b)
+            checkFactors(roads.undirected())
+            checkFactors(roads.undirected().filterEdges { $0.flipped })
+            check(roads.cartesianProduct(with: roads.undirected()))
         }
-        func checkFactors<G: IncidenceGraph & EdgeListGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
-            check(graph.cartesianProduct(with: graph))
-            check(graph.tensorProduct(with: graph))
-            check(graph.strongProduct(with: graph))
-            check(graph.lexicographicProduct(with: graph))
-        }
-        var roads = AdjacencyList()
-        checkFactors(roads.undirected())
-        let a = roads.addVertex()
-        let b = roads.addVertex()
-        roads.addEdge(from: a, to: b)
-        checkFactors(roads.undirected())
-        roads.addEdge(from: a, to: b)
-        roads.addEdge(from: b, to: b)
-        checkFactors(roads.undirected())
-        checkFactors(roads.undirected().filterEdges { $0.flipped })
-        check(roads.cartesianProduct(with: roads.undirected()))
     }
-}
+#endif
 
 extension EdgeSemanticsTests {
     @Test func totalDegreeCountsAnUndirectedIncidenceOnlyOnce() {

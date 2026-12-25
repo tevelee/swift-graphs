@@ -111,7 +111,10 @@ struct CountCancellationTests {
     }
 
     enum Scan: CaseIterable, Sendable {
-        case vertices, edges, outgoing, incoming, induced, memoized, transitions
+        case vertices, edges, outgoing, incoming, induced, memoized
+        #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+            case transitions
+        #endif
     }
 
     @Test(arguments: Scan.allCases, 0 ... 4)
@@ -135,9 +138,11 @@ struct CountCancellationTests {
                         case .incoming: count = view.reversed().filterEdges { keep($0.destination) }.inDegree(of: 0)
                         case .induced: count = filtered.induced(by: 0 ..< 4).edgeCount
                         case .memoized: count = view.induced(by: 0 ..< 4).filterEdges { keep($0.destination) }.memoized().edgeCount
-                        case .transitions:
-                            let expanded = view.expanded(initialState: 0) { _, edge in keep(edge.destination) ? 0 : nil }
-                            count = expanded.outDegree(of: expanded.start(at: 0))
+                        #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                            case .transitions:
+                                let expanded = view.expanded(initialState: 0) { _, edge in keep(edge.destination) ? 0 : nil }
+                                count = expanded.outDegree(of: expanded.start(at: 0))
+                        #endif
                     }
                     return count
                 }
