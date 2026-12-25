@@ -889,10 +889,12 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 ```swift
 // Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.9.0")
+.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))
 // Target dependencies
 .product(name: "Graphs", package: "swift-graphs")
 ```
+
+Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accepts patch releases such as 0.12.1 and waits for you to choose 0.13. In Xcode, select **Up to Next Minor Version**.
 
 [Follow the getting started guide](Sources/Graphs/Graphs.docc/GettingStarted.md) for a complete package manifest.
 

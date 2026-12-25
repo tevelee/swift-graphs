@@ -180,7 +180,7 @@ Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift 
 
 After [building the DocC archive](.github/workflows/docc.yml), run `Verification/check-rendered-examples docs "$(Verification/modules-path)"`. Each standalone listing starts with `import Graphs`. The checker compiles up to four distinct listings at a time and reports errors at every location where the example appears. Listings that import GraphFields receive a syntax check. Run `Verification/test-rendered-examples` to test the checker without building DocC.
 
-The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.9.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
+The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.12.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
