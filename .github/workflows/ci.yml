@@ -248,7 +248,7 @@ jobs:
         if: matrix.toolchain.traits
         run: Verification/check-strategy-families
       - name: Check that dependencies stay out of the public API
-        if: matrix.traits
+        if: matrix.toolchain.traits
         run: Verification/check-public-dependencies
       - name: Upload test results
         if: failure()
