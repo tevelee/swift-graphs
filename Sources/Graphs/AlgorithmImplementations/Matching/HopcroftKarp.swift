@@ -126,7 +126,7 @@
             solve(in: graph, partners: &partners, observation: observation).size
         }
 
-        @usableFromInline
+        @inlinable
         func solve(
             in graph: Graph,
             partners: inout some MutablePropertyMap<Vertex, Vertex?>,
@@ -153,27 +153,38 @@
             return (search.cancellation.hasRunOut ? 0 : size, search.left, search.matchedEdges)
         }
 
-        private struct Search {
+        @usableFromInline
+        struct Search {
+            @usableFromInline
             struct Candidate {
-                let edge: Edge
-                let right: Vertex
-                let reversed: Bool
+                @usableFromInline let edge: Edge
+                @usableFromInline let right: Vertex
+                @usableFromInline let reversed: Bool
 
+                @inlinable
+                init(edge: Edge, right: Vertex, reversed: Bool) {
+                    self.edge = edge
+                    self.right = right
+                    self.reversed = reversed
+                }
+
+                @inlinable
                 func update(with left: Vertex) -> MatchingUpdate {
                     reversed ? MatchingUpdate(source: right, destination: left) : MatchingUpdate(source: left, destination: right)
                 }
             }
 
-            let cancellation = GraphCancellation(Graph.self)
-            let left: [Vertex]
-            let index: [Vertex: Int]
-            let candidates: [[Candidate]]
-            var matchedEdges: [Edge?]
-            var depth: [Int]
-            var cursor: [Int]
-            var shortest = Int.max
-            private var path: [Int] = []
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let left: [Vertex]
+            @usableFromInline let index: [Vertex: Int]
+            @usableFromInline let candidates: [[Candidate]]
+            @usableFromInline var matchedEdges: [Edge?]
+            @usableFromInline var depth: [Int]
+            @usableFromInline var cursor: [Int]
+            @usableFromInline var shortest = Int.max
+            @usableFromInline var path: [Int] = []
 
+            @inlinable
             init(graph: Graph, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
                 let left = Array(graph.leftPartition())
                 self.left = left
@@ -198,6 +209,7 @@
 
             // Initially every vertex is free. Any candidate gives a shortest path of
             // length one, so only observers need a complete scan of the first layer.
+            @inlinable
             mutating func firstLayer(observation: AlgorithmObservation<Event>?) -> Bool {
                 if let observation {
                     for i in left.indices {
@@ -215,6 +227,7 @@
                 return true
             }
 
+            @inlinable
             mutating func buildLayers(partners: some PropertyMap<Vertex, Vertex?>, observation: AlgorithmObservation<Event>?) -> Bool {
                 depth = Array(repeating: .max, count: left.count)
                 cursor = Array(repeating: 0, count: left.count)
@@ -253,6 +266,7 @@
                 return shortest != .max
             }
 
+            @inlinable
             mutating func augment(
                 from root: Int,
                 partners: inout some MutablePropertyMap<Vertex, Vertex?>,
@@ -280,7 +294,8 @@
                 return false
             }
 
-            private mutating func applyPath(
+            @inlinable
+            mutating func applyPath(
                 partners: inout some MutablePropertyMap<Vertex, Vertex?>,
                 observation: AlgorithmObservation<Event>?
             ) -> Bool {

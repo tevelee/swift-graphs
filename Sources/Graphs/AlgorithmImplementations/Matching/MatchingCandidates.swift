@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
         /// Visit candidates in graph order, keeping the original edge even when it points right to left.
-        @inline(__always)
+        @inline(__always) @inlinable
         func forEachMatchingCandidate(
             leftIndex: [VertexDescriptor: Int],
             visit: (VertexDescriptor) -> Void = { _ in },
@@ -34,7 +34,8 @@
         }
 
         /// A bipartite list keeps its edges without rows by default. Asking for each row would read all edges once per vertex.
-        private func scannedRows() -> [VertexDescriptor: [EdgeDescriptor]]? {
+        @usableFromInline
+        func scannedRows() -> [VertexDescriptor: [EdgeDescriptor]]? {
             func grouped<G: ScannedIncidences>(_ graph: G) -> [VertexDescriptor: [EdgeDescriptor]]? {
                 graph.groupedOutgoingEdges() as? [VertexDescriptor: [EdgeDescriptor]]
             }
