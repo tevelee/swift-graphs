@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+reviews:
+  # Keep PR descriptions as written. The summary goes in the review comment.
+  high_level_summary: false
+  high_level_summary_in_walkthrough: true
+  auto_review:
+    # Review once, when the PR opens or leaves draft. The free plan limits reviews per hour.
+    # Comment "@coderabbitai review" to review later pushes.
+    auto_incremental_review: false
+    # Include stacked PRs, which target another branch than main.
+    base_branches:
+      - ".*"
+    ignore_usernames:
+      - "dependabot[bot]"
+  tools:
+    # CI already runs SwiftLint.
+    swiftlint:
+      enabled: false
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "AGENTS.md"
+      - "CONTRIBUTING.md"
+      - "GLOSSARY.md"
