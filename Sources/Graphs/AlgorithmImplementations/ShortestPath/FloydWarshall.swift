@@ -18,7 +18,7 @@
 
             /// Creates a distance-update payload.
             @inlinable
-            public init(source: Vertex, destination: Vertex, distance: Cost<Weight>) {
+            init(source: Vertex, destination: Vertex, distance: Cost<Weight>) {
                 self.source = source
                 self.destination = destination
                 self.distance = distance

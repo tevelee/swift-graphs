@@ -107,7 +107,7 @@
             let height: Int
 
             @inlinable
-            public init(width: Int, height: Int) {
+            init(width: Int, height: Int) {
                 self.width = width
                 self.height = height
             }
@@ -128,7 +128,7 @@
                 var currentY: Int = 0
 
                 @inlinable
-                public init(width: Int, height: Int) {
+                init(width: Int, height: Int) {
                     self.width = width
                     self.height = height
                 }

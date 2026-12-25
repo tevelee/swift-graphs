@@ -3,7 +3,7 @@ import Testing
 
 struct FilterExhaustionTests {
     enum Listing: CaseIterable {
-        case vertices, edges, explicitEdges, outgoing, incoming
+        case vertices, edges, edgePredicate, outgoing, incoming
     }
 
     @MainActor
@@ -43,13 +43,13 @@ struct FilterExhaustionTests {
         switch listing {
             case .vertices: await check(view.vertices(), count: 3)
             case .edges: await check(view.edges(), count: 3)
-            case .explicitEdges:
-                let edges = FilteredGraphView<CancellableGraphView<WeightedGraph<Int, UInt>>>.Edges(baseEdges: graph.edges()) { _ in
+            case .edgePredicate:
+                let roads = graph.filterEdges { _ in
                     checks += 1
                     if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
                     return true
                 }
-                await check(edges, count: 3)
+                await check(roads.edges(), count: 3)
             case .outgoing: await check(view.outgoingEdges(of: 0), count: 2)
             case .incoming: await check(view.incomingEdges(of: 2), count: 2)
         }

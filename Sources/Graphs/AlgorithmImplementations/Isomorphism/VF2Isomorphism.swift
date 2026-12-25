@@ -22,7 +22,7 @@
             public let second: Vertex
 
             @inlinable
-            public init(first: Vertex, second: Vertex) {
+            init(first: Vertex, second: Vertex) {
                 self.first = first
                 self.second = second
             }

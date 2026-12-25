@@ -35,7 +35,7 @@
             public let weight: Weight
 
             @inlinable
-            public init(edge: Edge, weight: Weight) {
+            init(edge: Edge, weight: Weight) {
                 self.edge = edge
                 self.weight = weight
             }

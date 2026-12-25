@@ -28,7 +28,7 @@
 
             /// Creates vertex-addition details.
             @inlinable
-            public init(vertex: Vertex, weight: Weight) {
+            init(vertex: Vertex, weight: Weight) {
                 self.vertex = vertex
                 self.weight = weight
             }
@@ -43,7 +43,7 @@
 
             /// Creates phase-completion details.
             @inlinable
-            public init(phase: Int, cutWeight: Weight) {
+            init(phase: Int, cutWeight: Weight) {
                 self.phase = phase
                 self.cutWeight = cutWeight
             }
@@ -58,7 +58,7 @@
 
             /// Creates vertex-merge details.
             @inlinable
-            public init(retained: Vertex, removed: Vertex) {
+            init(retained: Vertex, removed: Vertex) {
                 self.retained = retained
                 self.removed = removed
             }

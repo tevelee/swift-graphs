@@ -89,7 +89,7 @@ public struct IterativelyDeepeningDFSSearchIterator<Graph: IncidenceGraph>: Sequ
     let maxDepth: UInt?
 
     @inlinable
-    public init(
+    init(
         graph: Graph,
         source: Graph.VertexDescriptor,
         observation: AlgorithmObservation<Event>? = nil,
@@ -138,7 +138,7 @@ public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorPr
     @usableFromInline var visitedVertices = Set<Graph.VertexDescriptor>()
 
     @inlinable
-    public init(
+    init(
         graph: Graph,
         source: Graph.VertexDescriptor,
         observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>? = nil,

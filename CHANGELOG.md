@@ -14,6 +14,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
+- Only the library creates the sequences that a graph returns, their iterators and the values inside events. Call `graph.edges()` instead of creating `CycleGraph.Edges`, for example.
 - `satisfiesDirac()` and `satisfiesOre()` need the Advanced trait, which is off by default. Add `traits: [.defaults, "Advanced"]` to your dependency to keep them.
 - Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
