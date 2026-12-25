@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, closed]
     branches: [main]
     paths:
       - "Sources/**"
@@ -21,15 +22,17 @@ on:
 permissions:
   contents: read
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
   # A PR build must never replace a pending Pages deployment from main.
-  group: pages-${{ github.ref }}
+  group: pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   examples:
     name: Run examples
     # Runs beside the documentation build. Publishing waits for both.
+    if: github.event.action != 'closed'
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26-intel' }}
     container: ${{ github.event_name == 'pull_request' && 'swift:6.2-noble' || '' }}
     timeout-minutes: 60
@@ -72,6 +75,7 @@ jobs:
     name: Build DocC
     # Publish from macOS to include the APIs that require Apple's simd module.
     # PRs use Linux, where runners are plentiful.
+    if: github.event.action != 'closed'
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26-intel' }}
     container: ${{ github.event_name == 'pull_request' && 'swift:6.2-noble' || '' }}
     timeout-minutes: 60

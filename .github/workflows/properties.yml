@@ -2,6 +2,7 @@ name: Graph properties
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, closed]
     paths:
       - "Package*.swift"
       - "PropertyTesting/check-traits"
@@ -17,12 +18,14 @@ on:
 permissions:
   contents: read
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
-  group: properties-${{ github.ref }}
+  group: properties-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   properties:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     container: swift:6.3-noble
     timeout-minutes: 45
@@ -40,6 +43,7 @@ jobs:
 
   traits:
     name: Traits · ${{ matrix.shard }}/${{ strategy.job-total }}
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     container: swift:6.3-noble
     timeout-minutes: 45
