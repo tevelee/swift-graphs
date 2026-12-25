@@ -161,5 +161,54 @@ struct NarrowWeightProperties {
                 #expect(totals(as: Int8.self) == totals(as: Int.self))
             }
         }
+
+        /// Sums of costs near the ends of a 64-bit type don't fit it, and neighboring costs make many totals almost equal.
+        ///
+        /// The search adds costs as machine words while 16 · left vertices · widest cost fits in `UInt`, so this also draws
+        /// costs at that limit and right after it.
+        @Test func assignmentsWithHugeCostsMatchEveryMatchingTriedInTurn() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 24, weights: 0 ... 7)) { spec in
+                let leftVertices = UInt(spec.vertexCount + 1) / 2
+                let limit = Int(UInt.max / (16 * leftVertices))
+                checkAssignments(spec, costs: [Int.max, Int.max - 1, Int.max / 2, 1, 0, -1, Int.min + 1, Int.min])
+                checkAssignments(spec, costs: [UInt.max, UInt.max - 1, UInt.max - 2, UInt.max / 2 + 1, UInt.max / 2, 2, 1, 0])
+                checkAssignments(spec, costs: [limit, limit - 1, limit / 2, 1, 0, -1, 1 - limit, -limit])
+                checkAssignments(spec, costs: [limit + 1, limit, limit / 2, 1, 0, -1, -limit, -limit - 1])
+            }
+        }
+
+        /// Each generated weight stands for one of the costs.
+        private func checkAssignments<W: FixedWidthInteger & Sendable>(_ generated: GraphSpec, costs: [W]) {
+            let arcs = generated.arcs.filter { ($0.source + $0.target) % 2 == 1 }
+            let built = Built(GraphSpec(vertexCount: generated.vertexCount, arcs: arcs))
+            guard let sides = built.graph.bipartiteView(partition: { built.id($0) % 2 == 0 ? .left : .right }) else { return }
+
+            // The exact total. The upper and lower halves of the costs are added separately, so neither sum overflows.
+            func total(_ ids: [Int]) -> [Int] {
+                let upper = ids.reduce(0) { $0 + Int(costs[arcs[$1].weight] >> 32) }
+                let lower = ids.reduce(0) { $0 + Int(costs[arcs[$1].weight] & 0xFFFF_FFFF) }
+                return [upper + (lower >> 32), lower & 0xFFFF_FFFF]
+            }
+            func shareAnEnd(_ first: Int, _ second: Int) -> Bool {
+                let ends = [arcs[first].source, arcs[first].target]
+                return ends.contains(arcs[second].source) || ends.contains(arcs[second].target)
+            }
+            var matchings: [[Int]] = [[]]
+            for id in arcs.indices {
+                let extensible = matchings.filter { matching in !matching.contains { shareAnEnd($0, id) } }
+                matchings += extensible.map { $0 + [id] }
+            }
+            let size = matchings.map(\.count).max() ?? 0
+            let totals = matchings.filter { $0.count == size }.map(total).sorted { $0.lexicographicallyPrecedes($1) }
+
+            let cost = sides.costFromBase(CostDefinition<AdjacencyList, W> { edge, _ in costs[arcs[built.id(edge)].weight] })
+            func check(_ strategy: Hungarian<BipartiteGraphView<AdjacencyList>, W>, _ best: [Int]?, _ goal: String) {
+                let assignment = sides.maximumMatching(using: strategy).matchingEdges.map(built.id).sorted()
+                #expect(matchings.contains(assignment), "\(goal) with \(costs)")
+                #expect(assignment.count == size && total(assignment) == best, "\(goal) with \(costs)")
+            }
+            check(.hungarian(minimizing: cost), totals.first, "cheapest")
+            check(.hungarian(maximizing: cost), totals.last, "most valuable")
+        }
     #endif
 }

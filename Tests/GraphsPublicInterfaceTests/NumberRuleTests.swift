@@ -46,9 +46,12 @@ struct NumberRuleTests {
             #expect(["Ada", "Ben", "Cleo"].map { cheapest.partner(of: $0) } == ["late", "early", "night"])
         }
 
+        /// The largest cost for which the sums over nine workers are added as machine words.
+        private static let widestMachineWord = Int(UInt.max / (16 * 9))
+
         /// Each worker first takes the cheap shift with their number. Worker 8 can only take shift 0, so everyone moves on by one.
         /// The search adds up all costs along the way.
-        @Test(arguments: [1, Int.max]) func anAssignmentIgnoresTheSizeOfIntermediateSums(cost: Int) throws {
+        @Test(arguments: [1, widestMachineWord, widestMachineWord + 1, .max]) func anAssignmentIgnoresTheSizeOfIntermediateSums(cost: Int) throws {
             let workers = 0 ... 8
             let first = 100
             var costs = WeightedGraph<Int, Int>(edges: workers.dropLast().flatMap { [($0, first + $0, -cost), ($0, first + $0 + 1, cost)] })
