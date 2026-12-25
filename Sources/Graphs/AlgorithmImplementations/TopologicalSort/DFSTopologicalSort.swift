@@ -9,7 +9,7 @@
     ///
     /// - Complexity: O(V + E) time and O(V + C) temporary space for C cross edges.
     ///   Observers also buffer outgoing edges on the active path.
-    public struct DFSTopologicalSort<Graph: IncidenceGraph & VertexListGraph>: TopologicalSortAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct DFSTopologicalSort<Graph: IncidenceGraph & VertexListGraph>: TopologicalSortAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.

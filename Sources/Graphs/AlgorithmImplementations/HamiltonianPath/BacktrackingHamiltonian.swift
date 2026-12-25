@@ -5,7 +5,7 @@
     /// paths and cycles in the graph to find Hamiltonian ones.
     ///
     /// - Complexity: O(V!) in the worst case where V is the number of vertices
-    public struct BacktrackingHamiltonian<Graph: IncidenceGraph & VertexListGraph>
+    public struct BacktrackingHamiltonian<Graph: IncidenceGraph & VertexListGraph>: Sendable
     where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while the backtracking Hamiltonian algorithm runs.

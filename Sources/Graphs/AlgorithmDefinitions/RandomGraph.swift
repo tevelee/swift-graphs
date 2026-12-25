@@ -134,6 +134,8 @@ public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm,
     }
 }
 
+extension RandomGraphAlgorithmWithGenerator: Sendable where Algorithm: Sendable, RNG: Sendable {}
+
 extension RandomGraphAlgorithm {
     /// Appends a random graph without observing algorithm events.
     @inlinable

@@ -58,7 +58,7 @@
 
     /// A directed, unweighted search in O(V + E) time and O(V) space.
     /// Observers receive each expanded vertex in forward or reverse search order.
-    public struct BidirectionalBFS<G: BidirectionalGraph>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
+    public struct BidirectionalBFS<G: BidirectionalGraph>: ShortestPathAlgorithm, Sendable where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         @usableFromInline

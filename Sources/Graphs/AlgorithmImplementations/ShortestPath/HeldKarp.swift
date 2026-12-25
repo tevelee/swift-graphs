@@ -79,6 +79,8 @@ where
     }
 }
 
+extension HeldKarp: Sendable where Search: Sendable {}
+
 extension StopOrder {
     /// Extends the cheapest route through each set of stops by one more stop (Held and Karp, 1962).
     @inlinable
