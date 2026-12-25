@@ -99,12 +99,20 @@
 
     /// Vertex names built from pieces that DOT, GraphML or JSON must quote or escape.
     enum NameGen {
-        static let pieces = [
-            "a", "b7", " ", "\"", "\\", ";", "-", ">", "->", "--", "{", "}", "[", "]", "=", ",", "<", "&", "'",
-            "\n", "\t", "é", "🙂", "node", "graph", "edge", "strict", "//", "#", "/*", ":",
-            // These scalars can join a neighboring quote, backslash or newline in a single Swift Character.
-            "\u{0301}", "\u{0600}", "\u{200D}", "\u{FE0F}", "\r\n",
-        ]
+        static let pieces =
+            [
+                "a", "b7", " ", "\"", "\\", ";", "-", ">", "->", "--", "{", "}", "[", "]", "=", ",", "<", "&", "'",
+                "\n", "\t", "é", "🙂", "node", "graph", "edge", "strict", "//", "#", "/*", ":",
+                // These scalars can join a neighboring quote, backslash or newline in a single Swift Character.
+                "\u{0301}", "\u{0600}", "\u{200D}", "\u{FE0F}", "\r\n",
+            ] + byteOrderMarks
+
+        /// A reader can drop this at the start of a name. Apple's XML parser does, so GraphML cannot keep it there.
+        #if canImport(Darwin)
+            private static let byteOrderMarks: [String] = []
+        #else
+            private static let byteOrderMarks = ["\u{FEFF}"]
+        #endif
 
         /// Seven distinct names, one per possible vertex. A repeated name gets primes until it is new.
         static var names: Generator<[String], some SendableSequenceType> {
@@ -522,29 +530,35 @@
             return "\(value)"
         }
 
-        /// Labels and weights from JSON, as Foundation's parser reads them.
+        /// Labels and weights from JSON, as Foundation's decoder reads them.
+        /// `JSONSerialization` would drop a byte order mark at the start of a label.
         static func jsonValues(_ text: String) -> Result<Values, ReadProblem> {
-            guard let root = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
-                let vertices = root["vertices"] as? [[String: Any]],
-                let edges = root["edges"] as? [[String: Any]]
-            else { return .failure(ReadProblem("not a JSON object with vertex and edge lists")) }
-            func values(_ entries: [[String: Any]], _ kind: String) -> Result<([String], [Double]), ReadProblem> {
-                var labels: [String] = []
-                var weights: [Double] = []
-                for (index, entry) in entries.enumerated() {
-                    guard let properties = entry["properties"] as? [String: Any],
-                        let label = properties["Label"] as? String,
-                        let weight = properties["Weight"] as? NSNumber
-                    else { return .failure(ReadProblem("\(kind) \(index) lacks a string Label or a numeric Weight")) }
-                    labels.append(label)
-                    weights.append(weight.doubleValue)
+            struct File: Decodable {
+                struct Element: Decodable { var properties: Properties }
+                struct Properties: Decodable {
+                    var label: String
+                    var weight: Double
+                    enum CodingKeys: String, CodingKey {
+                        case label = "Label"
+                        case weight = "Weight"
+                    }
                 }
-                return .success((labels, weights))
+                var vertices: [Element]
+                var edges: [Element]
             }
-            return values(vertices, "vertex").flatMap { vertexValues in
-                values(edges, "edge").map { edgeValues in
-                    Values(vertexLabels: vertexValues.0, vertexWeights: vertexValues.1, edgeLabels: edgeValues.0, edgeWeights: edgeValues.1)
-                }
+            do {
+                let file = try JSONDecoder().decode(File.self, from: Data(text.utf8))
+                let (vertices, edges) = (file.vertices.map(\.properties), file.edges.map(\.properties))
+                return .success(
+                    Values(
+                        vertexLabels: vertices.map(\.label),
+                        vertexWeights: vertices.map(\.weight),
+                        edgeLabels: edges.map(\.label),
+                        edgeWeights: edges.map(\.weight)
+                    )
+                )
+            } catch {
+                return .failure(ReadProblem("\(error)"))
             }
         }
     }

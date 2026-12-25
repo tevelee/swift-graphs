@@ -295,6 +295,28 @@ struct ExhaustiveRepresentationChecks {
             }
         }
 
+        /// Adding and removing vertices as reported gives the returned path, or an empty path if there is none.
+        @Test func hamiltonianEventsReplayTheSearch() {
+            everyGraph(SmallGraphs.simple + SmallGraphs.multi, "events of the Hamiltonian search") { spec in
+                let graph = Built(spec).graph
+                var path: [Built.Vertex] = []
+                var isReplayable = true
+                func replay(_ event: BacktrackingHamiltonianPath<AdjacencyList>.Event) {
+                    switch event {
+                        case .vertexAddedToPath(let vertex): path.append(vertex)
+                        case .vertexRemovedFromPath(let vertex): if path.popLast() != vertex { isReplayable = false }
+                        default: break
+                    }
+                }
+                let anyStart = graph.hamiltonianPath(using: .backtracking().observing(replay))?.vertices ?? []
+                guard isReplayable, path == anyStart else { return "the path is \(anyStart), and its events give \(path)" }
+                path = []
+                let cycle = graph.hamiltonianCycle(using: .backtracking().observing(replay))?.vertices ?? []
+                guard isReplayable, path == cycle else { return "the cycle is \(cycle), and its events give \(path)" }
+                return nil
+            }
+        }
+
         /// The degree shortcuts must agree with enumeration on every directed graph, with loops and
         /// parallel arcs, and on every undirected graph stored in both directions.
         @Test func hamiltonianShortcutsMatchEnumeration() {

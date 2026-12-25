@@ -40,7 +40,7 @@
 
             /// Creates a new priority item.
             @inlinable
-            public init(path: Path<Vertex, Edge>, cost: Cost<Weight>) {
+            init(path: Path<Vertex, Edge>, cost: Cost<Weight>) {
                 self.path = path
                 self.cost = cost
             }
@@ -55,7 +55,7 @@
 
             /// Creates a candidate payload.
             @inlinable
-            public init(path: Path<Vertex, Edge>, cost: Cost<Weight>) {
+            init(path: Path<Vertex, Edge>, cost: Cost<Weight>) {
                 self.path = path
                 self.cost = cost
             }

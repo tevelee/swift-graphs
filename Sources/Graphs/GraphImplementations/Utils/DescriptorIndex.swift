@@ -1,12 +1,10 @@
-import OrderedCollections
-
 /// Assigns a dense position to each distinct descriptor, in first encounter order.
 ///
 /// Build with `vertexIndex()` or `edgeIndex()`. Keep the index for a fixed set of
 /// descriptors and reuse its positions across any number of property maps.
 public struct DescriptorIndex<Descriptor: Hashable>: PropertyMap {
     /// The inverse mapping. Read `descriptors[position]` to recover a descriptor.
-    public let descriptors: OrderedSet<Descriptor>
+    public let descriptors: UniqueElements<Descriptor>
 
     @inlinable
     init(descriptors: some Sequence<Descriptor>) {
@@ -35,7 +33,7 @@ extension VertexListGraph where VertexDescriptor: Hashable {
     /// Indexes all vertices in listing order, including isolates. Expected O(V) time and space.
     @inlinable
     public func vertexIndex() -> DescriptorIndex<VertexDescriptor> {
-        DescriptorIndex(descriptors: OrderedSet(vertices()))
+        DescriptorIndex(descriptors: UniqueElements(vertices()))
     }
 }
 
@@ -46,6 +44,6 @@ extension EdgeListGraph where EdgeDescriptor: Hashable {
     /// orientation. Only descriptors returned by `edges()` are included.
     @inlinable
     public func edgeIndex() -> DescriptorIndex<EdgeDescriptor> {
-        DescriptorIndex(descriptors: OrderedSet(edges()))
+        DescriptorIndex(descriptors: UniqueElements(edges()))
     }
 }

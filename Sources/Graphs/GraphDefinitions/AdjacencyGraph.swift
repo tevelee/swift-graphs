@@ -35,10 +35,10 @@ extension BidirectionalGraph where VertexDescriptor: Hashable {
     /// Successors come first in outgoing order, then previously unseen predecessors in incoming order.
     /// Use the incidence sequences directly to distinguish parallel edges.
     @inlinable
-    public func weakNeighbors(of vertex: VertexDescriptor) -> OrderedSet<VertexDescriptor> {
+    public func weakNeighbors(of vertex: VertexDescriptor) -> UniqueElements<VertexDescriptor> {
         var neighbors = OrderedSet(successors(of: vertex))
         guard !hasRunOut else { return [] }
         neighbors.formUnion(predecessors(of: vertex))
-        return hasRunOut ? [] : neighbors
+        return hasRunOut ? [] : UniqueElements(neighbors)
     }
 }

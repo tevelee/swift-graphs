@@ -88,7 +88,7 @@ public struct IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph>:
     let maxDepth: UInt?
 
     @inlinable
-    public init(
+    init(
         graph: Graph,
         source: Graph.VertexDescriptor,
         observation: AlgorithmObservation<Event>? = nil,
@@ -124,7 +124,7 @@ extension IterativelyDeepeningDepthFirstSearchVisits {
         @usableFromInline var visitedVertices = Set<Graph.VertexDescriptor>()
 
         @inlinable
-        public init(
+        init(
             graph: Graph,
             source: Graph.VertexDescriptor,
             observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>? = nil,

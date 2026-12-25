@@ -35,7 +35,7 @@
     extension BinaryEdgeStore: EdgeStorage {
         /// Every live edge, in insertion order.
         @inlinable
-        public func edges() -> OrderedSet<Edge> { edgesStore.keys }
+        public func edges() -> UniqueElements<Edge> { UniqueElements(edgesStore.keys) }
 
         /// The number of live edges.
         @inlinable
@@ -49,10 +49,10 @@
 
         /// The edges to the children of a vertex, the left one first.
         @inlinable
-        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
-            if let e = leftEdgeMap[vertex] { result.updateOrAppend(e) }
-            if let e = rightEdgeMap[vertex] { result.updateOrAppend(e) }
+        public func outgoingEdges(of vertex: Vertex) -> [Edge] {
+            var result: [Edge] = []
+            if let e = leftEdgeMap[vertex] { result.append(e) }
+            if let e = rightEdgeMap[vertex] { result.append(e) }
             return result
         }
 
@@ -64,10 +64,10 @@
 
         /// The edges from the parents of a vertex. This checks every edge.
         @inlinable
-        public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            var result: OrderedSet<Edge> = []
+        public func incomingEdges(of vertex: Vertex) -> [Edge] {
+            var result: [Edge] = []
             for (edge, endpoints) in edgesStore where endpoints.destination == vertex {
-                result.updateOrAppend(edge)
+                result.append(edge)
             }
             return result
         }

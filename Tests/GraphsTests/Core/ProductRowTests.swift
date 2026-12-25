@@ -1,6 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
-    import Graphs
     import Testing
+
+    @testable import Graphs
 
     struct ProductRowTests {
         private typealias Factor = KeyedGraph<Int, Void, Void>

@@ -125,7 +125,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
 
         /// Creates a new result.
         @inlinable
-        public init(
+        init(
             source: Vertex,
             currentVertex: Vertex,
             distanceProperty: any VertexProperty<Distance>.Type,
@@ -261,7 +261,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         ///   - observation: An optional observation.
         ///   - shouldTraverse: An optional policy for candidate tree edges.
         @inlinable
-        public init(
+        init(
             graph: Graph,
             source: Vertex,
             observation: AlgorithmObservation<Event>? = nil,

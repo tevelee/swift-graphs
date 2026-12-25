@@ -138,9 +138,9 @@
                     receive?(.vertexAddedToPath(neighbor))
                 } else {
                     if remaining.count == path.count { remaining.removeLast() }
-                    guard path.count > 1 else { return nil }
+                    // The start has no edge. Removing it ends this attempt.
                     path.removeLast()
-                    edges.removeLast()
+                    _ = edges.popLast()
                     visited.remove(current)
                     receive?(.vertexRemovedFromPath(current))
                     guard !cancellation.hasRunOut else { return nil }

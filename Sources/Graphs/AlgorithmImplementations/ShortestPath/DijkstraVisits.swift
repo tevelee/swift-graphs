@@ -55,7 +55,7 @@
 
             /// Creates a new result.
             @inlinable
-            public init(
+            init(
                 source: Vertex,
                 currentVertex: Vertex,
                 distanceProperty: any VertexProperty<Cost<Weight>>.Type,
@@ -80,7 +80,7 @@
             public let cost: Cost<Weight>
 
             @inlinable
-            public init(vertex: Vertex, cost: Cost<Weight>) {
+            init(vertex: Vertex, cost: Cost<Weight>) {
                 self.vertex = vertex
                 self.cost = cost
             }
@@ -119,7 +119,7 @@
 
             /// Starts a new search with independent queue and distance state.
             @inlinable
-            public init(
+            init(
                 graph: Graph,
                 source: Vertex,
                 edgeWeight: CostDefinition<Graph, EdgeWeight>,

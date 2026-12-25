@@ -313,10 +313,10 @@ struct GraphMemberCompletionTests {
             vertexCount → Int
             vertexIndex() → DescriptorIndex<Int>
             vertexMap(read: (Int) -> Value) → ComputedPropertyMap<Int, Value>
-            vertices() → OrderedSet<Int>
+            vertices() → UniqueElements<Int>
             weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
-            weakNeighborIndex() → [Int : OrderedSet<Int>]
-            weakNeighbors(of: Int) → OrderedSet<Int>
+            weakNeighborIndex() → [Int : UniqueElements<Int>]
+            weakNeighbors(of: Int) → UniqueElements<Int>
             withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<WeightedGraph<Int, UInt>>) throws -> Result) throws → Result

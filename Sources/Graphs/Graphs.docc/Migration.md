@@ -63,6 +63,19 @@ Use `weakNeighbors(of:)` where you relied on both directions or on distinct
 neighbors. It returns the same vertices in the same order as before. Use
 `predecessors(of:)` for the sources of incoming edges alone.
 
+## Read vertices and edges without Swift Collections
+
+Graphs and edge stores no longer return `OrderedSet` or `OrderedDictionary`.
+A result that is kept in a set is now a ``UniqueElements``. It keeps its order,
+and `contains(_:)`, `firstIndex(of:)` and integer subscripts work as before.
+Queries that build a new result, such as `outgoingEdges(of:)` on an adjacency
+matrix, return an `Array`, and compressed sparse rows return their own collection.
+
+Wrap a result in `OrderedSet` or `Set` for set algebra. Do the same where your
+code names the old type. `GridGraph` takes its directions as a ``UniqueElements``,
+so `.orthogonal` and array literals keep working. Only a grid creates its edge
+sequences now, so call `grid.edges()` instead of `GridGraph.Edges(width:height:directions:)`.
+
 ## Replacing a binary child
 
 If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,
@@ -91,6 +104,15 @@ The result of `retainingEdges(_:)` is now ``SelectedEdges``. An explicit
 `InducedSubgraph<FilteredGraphView<Base>>` annotation for `induced(byEdges:)`
 becomes `InducedSubgraph<SelectedEdges<Base>>`. See <doc:GraphConcepts> for
 the guarantees preserved by graph views.
+
+## Get sequences from the graph
+
+You can no longer create the sequences that a graph returns, such as
+`CycleGraph.Edges`, their iterators, or the values that algorithms report in their
+events. Ask the graph instead: `graph.edges()` returns the sequence and
+`graph.edges().makeIterator()` a new iterator. The type names remain available.
+The engines that sit behind `.dijkstra`, `.aStar`, `.bfs()` and `.dfs()` now also
+create their own `Result` and queue entries.
 
 ## Choose the spanning result
 

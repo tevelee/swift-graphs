@@ -243,6 +243,66 @@ struct EdgeMutationLifetimeTests {
         #expect(store.inDegree(of: neighbor) == 0)
     }
 
+    @Test(arguments: [2, 8, 64, 600], [0, 40, 1_500])
+    func removingAVertexMatchesRemovingItsEdgesOneAtATime(incident: Int, others: Int) {
+        func check<Store: EdgeStorage>(_ empty: Store, _ vertices: [Store.Vertex]) {
+            let hub = vertices[0]
+            var store = empty
+            var properties = DictionaryPropertyMap<Store.Edge, EdgePropertyValues>(defaultValue: .init())
+            // Spread the incident edges over the whole table. The hub has edges in both
+            // directions, loops and parallel edges.
+            let total = incident + others
+            for i in 0 ..< total {
+                let (source, destination) =
+                    if i * incident / total == (i + 1) * incident / total {
+                        (1 + i % 13, 1 + i % 17)
+                    } else if i.isMultiple(of: 7) {
+                        (0, 0)
+                    } else if i.isMultiple(of: 2) {
+                        (0, 1 + i % 5)
+                    } else {
+                        (1 + i % 50, 0)
+                    }
+                let edge = store.addEdge(from: vertices[source], to: vertices[destination])
+                properties[edge].label = "\(i)"
+            }
+            let original = store
+            var expected = store
+            var expectedProperties = properties
+            for edge in store.edges() {
+                guard let (source, destination) = store.endpoints(of: edge), source == hub || destination == hub else { continue }
+                expected.remove(edge: edge)
+                expectedProperties.removeValue(forKey: edge, defaultValue: .init())
+            }
+
+            store.removeIncidentEdges(of: hub, properties: &properties)
+            #expect(store.edgeCount == others)
+            #expect(store.edges().elementsEqual(expected.edges()))
+            for vertex in vertices {
+                #expect(store.outgoingEdges(of: vertex).elementsEqual(expected.outgoingEdges(of: vertex)))
+                #expect(store.incomingEdges(of: vertex).elementsEqual(expected.incomingEdges(of: vertex)))
+            }
+            for edge in original.edges() { #expect(properties[edge].label == expectedProperties[edge].label) }
+            #expect(original.edgeCount == total)
+            #expect(original.outDegree(of: hub) + original.inDegree(of: hub) >= incident)
+
+            // The table keeps accepting edges and removals after a rebuild.
+            let added = store.addEdge(from: hub, to: vertices[1])
+            #expect(!original.edges().contains(added))
+            #expect(store.outgoingEdges(of: hub).elementsEqual([added]))
+            store.remove(edge: added)
+            #expect(store.edges().elementsEqual(expected.edges()))
+        }
+        check(OrderedEdgeStorage<Int>(), Array(0 ... 50))
+        check(OrderedEdgeStorage<Int>().indexed(), Array(0 ... 50))
+
+        // The default vertex type takes a separate path.
+        var storage = OrderedVertexStorage()
+        let vertices = (0 ... 50).map { _ in storage.addVertex() }
+        check(OrderedEdgeStorage<OrderedVertexStorage.Vertex>(), vertices)
+        check(OrderedEdgeStorage<OrderedVertexStorage.Vertex>().indexed(), vertices)
+    }
+
     @Test func matrixRemovalClearsOnlyRetiredPropertiesAndPreservesCopies() throws {
         var graph = AdjacencyMatrix()
         let a = graph.addVertex { $0.label = "a" }
@@ -598,9 +658,9 @@ private struct ReplacingLegacyStorage<Vertex: Hashable>: EdgeStorage {
     }
 
     func endpoints(of edge: Int) -> (source: Vertex, destination: Vertex)? { edge == 0 ? endpoints : nil }
-    func edges() -> OrderedSet<Int> { endpoints == nil ? [] : [0] }
-    func outgoingEdges(of vertex: Vertex) -> OrderedSet<Int> { endpoints?.source == vertex ? [0] : [] }
-    func incomingEdges(of vertex: Vertex) -> OrderedSet<Int> { endpoints?.destination == vertex ? [0] : [] }
+    func edges() -> UniqueElements<Int> { endpoints == nil ? [] : [0] }
+    func outgoingEdges(of vertex: Vertex) -> UniqueElements<Int> { endpoints?.source == vertex ? [0] : [] }
+    func incomingEdges(of vertex: Vertex) -> UniqueElements<Int> { endpoints?.destination == vertex ? [0] : [] }
     func outDegree(of vertex: Vertex) -> Int { outgoingEdges(of: vertex).count }
     func inDegree(of vertex: Vertex) -> Int { incomingEdges(of: vertex).count }
 }
@@ -626,12 +686,12 @@ private struct IncrementalReplacementStorage<Vertex: Hashable>: EdgeStorage {
 
     mutating func remove(edge: Int) { base.remove(edge: edge) }
     func endpoints(of edge: Int) -> (source: Vertex, destination: Vertex)? { base.endpoints(of: edge) }
-    func edges() -> OrderedSet<Int> {
+    func edges() -> UniqueElements<Int> {
         counter.reads += 1
         return base.edges()
     }
-    func outgoingEdges(of vertex: Vertex) -> OrderedSet<Int> { base.outgoingEdges(of: vertex) }
-    func incomingEdges(of vertex: Vertex) -> OrderedSet<Int> { base.incomingEdges(of: vertex) }
+    func outgoingEdges(of vertex: Vertex) -> UniqueElements<Int> { base.outgoingEdges(of: vertex) }
+    func incomingEdges(of vertex: Vertex) -> UniqueElements<Int> { base.incomingEdges(of: vertex) }
     func outDegree(of vertex: Vertex) -> Int { base.outDegree(of: vertex) }
     func inDegree(of vertex: Vertex) -> Int { base.inDegree(of: vertex) }
 }

@@ -62,7 +62,7 @@
         public let height: Int
 
         /// The allowed movement directions in the grid.
-        public let allowedDirections: OrderedSet<GridDirection>
+        public let allowedDirections: UniqueElements<GridDirection>
 
         /// Creates a new grid graph.
         ///
@@ -71,7 +71,7 @@
         ///   - height: The height of the grid
         ///   - allowedDirections: The allowed movement directions (defaults to orthogonal)
         @inlinable
-        public init(width: Int, height: Int, allowedDirections: OrderedSet<GridDirection> = .orthogonal) {
+        public init(width: Int, height: Int, allowedDirections: UniqueElements<GridDirection> = .orthogonal) {
             self.width = width
             self.height = height
             self.allowedDirections = allowedDirections
@@ -85,7 +85,7 @@
         @inlinable
         public static func cells<Rows: Sequence>(
             in rows: Rows,
-            allowedDirections: OrderedSet<GridDirection> = .orthogonal,
+            allowedDirections: UniqueElements<GridDirection> = .orthogonal,
             where includeCell: @escaping (Rows.Element.Element) -> Bool
         ) -> FilteredGraphView<GridGraph> where Rows.Element: Sequence {
             let cells = rows.map { Array($0) }
@@ -107,7 +107,7 @@
             let height: Int
 
             @inlinable
-            public init(width: Int, height: Int) {
+            init(width: Int, height: Int) {
                 self.width = width
                 self.height = height
             }
@@ -128,7 +128,7 @@
                 var currentY: Int = 0
 
                 @inlinable
-                public init(width: Int, height: Int) {
+                init(width: Int, height: Int) {
                     self.width = width
                     self.height = height
                 }
@@ -164,10 +164,10 @@
             @usableFromInline
             let height: Int
             @usableFromInline
-            let directions: OrderedSet<GridDirection>
+            let directions: UniqueElements<GridDirection>
 
             @inlinable
-            public init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: OrderedSet<GridDirection>) {
+            init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
                 self.vertex = vertex
                 self.width = width
                 self.height = height
@@ -187,12 +187,12 @@
                 @usableFromInline
                 let height: Int
                 @usableFromInline
-                let directions: OrderedSet<GridDirection>
+                let directions: UniqueElements<GridDirection>
                 @usableFromInline
                 var currentIndex: Int = 0
 
                 @inlinable
-                public init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: OrderedSet<GridDirection>) {
+                init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
                     self.vertex = vertex
                     self.width = width
                     self.height = height
@@ -260,10 +260,10 @@
             @usableFromInline
             let height: Int
             @usableFromInline
-            let directions: OrderedSet<GridDirection>
+            let directions: UniqueElements<GridDirection>
 
             @inlinable
-            public init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: OrderedSet<GridDirection>) {
+            init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
                 self.vertex = vertex
                 self.width = width
                 self.height = height
@@ -281,12 +281,12 @@
                 @usableFromInline
                 let height: Int
                 @usableFromInline
-                let directions: OrderedSet<GridDirection>
+                let directions: UniqueElements<GridDirection>
                 @usableFromInline
                 var currentIndex: Int = 0
 
                 @inlinable
-                public init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: OrderedSet<GridDirection>) {
+                init(vertex: GridGraph.Vertex, width: Int, height: Int, directions: UniqueElements<GridDirection>) {
                     self.vertex = vertex
                     self.width = width
                     self.height = height
@@ -346,10 +346,10 @@
             @usableFromInline
             let height: Int
             @usableFromInline
-            let directions: OrderedSet<GridDirection>
+            let directions: UniqueElements<GridDirection>
 
             @inlinable
-            public init(width: Int, height: Int, directions: OrderedSet<GridDirection>) {
+            init(width: Int, height: Int, directions: UniqueElements<GridDirection>) {
                 self.width = width
                 self.height = height
                 self.directions = directions
@@ -364,7 +364,7 @@
                 @usableFromInline
                 let height: Int
                 @usableFromInline
-                let directions: OrderedSet<GridDirection>
+                let directions: UniqueElements<GridDirection>
                 @usableFromInline
                 var currentX: Int = 0
                 @usableFromInline
@@ -373,7 +373,7 @@
                 var edgeIterator: GridGraph.OutgoingEdges.Iterator?
 
                 @inlinable
-                public init(width: Int, height: Int, directions: OrderedSet<GridDirection>) {
+                init(width: Int, height: Int, directions: UniqueElements<GridDirection>) {
                     self.width = width
                     self.height = height
                     self.directions = directions
@@ -472,7 +472,7 @@
         case upLeft
     }
 
-    extension OrderedSet<GridDirection> {
+    extension UniqueElements<GridDirection> {
         /// Horizontal movement directions (left and right).
         public static let horizontal: Self = [.left, .right]
 
@@ -489,11 +489,11 @@
         public static let all: Self = orthogonal + diagonal
 
         static func + (lhs: Self, rhs: Self) -> Self {
-            lhs.union(rhs)
+            Self(lhs.storage.union(rhs.storage))
         }
 
         static func - (lhs: Self, rhs: Self) -> Self {
-            lhs.subtracting(rhs)
+            Self(lhs.storage.subtracting(rhs.storage))
         }
     }
 

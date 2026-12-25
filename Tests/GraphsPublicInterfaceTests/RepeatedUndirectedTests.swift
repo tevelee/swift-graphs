@@ -35,10 +35,6 @@ struct RepeatedUndirectedTests {
             typealias View = UndirectedGraphView<G>
             let graph = View(base: base)
             let raw = View.EdgeDescriptor(base: reverse, flipped: false)
-            #expect(Array(View.Edges(baseEdges: base.edges())) == [raw])
-            var iterator = View.Edges.Iterator(baseIterator: base.edges().makeIterator())
-            #expect(iterator.next() == raw)
-            #expect(iterator.next() == nil)
 
             let edge = try #require(graph.edges().first { _ in true })
             #expect(Array(graph.outgoingEdges(of: 1)) == [edge])

@@ -71,103 +71,99 @@
         }
     }
 
-    #if canImport(simd)
-        import simd
+    extension AStarTests {
 
-        extension AStarTests {
+        // MARK: - Core Behavior
 
-            // MARK: - Core Behavior
+        @Test func findsShortestPathWithHeuristic() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            let d = graph.addVertex()
 
-            @Test func findsShortestPathWithHeuristic() {
-                var graph = AdjacencyList()
-                let a = graph.addVertex()
-                let b = graph.addVertex()
-                let c = graph.addVertex()
-                let d = graph.addVertex()
+            graph.addEdge(from: a, to: b) { $0.weight = 1 }
+            graph.addEdge(from: a, to: c) { $0.weight = 2 }
+            graph.addEdge(from: c, to: d) { $0.weight = 1 }
+            graph.addEdge(from: b, to: d) { $0.weight = 5 }
 
-                graph.addEdge(from: a, to: b) { $0.weight = 1 }
-                graph.addEdge(from: a, to: c) { $0.weight = 2 }
-                graph.addEdge(from: c, to: d) { $0.weight = 1 }
-                graph.addEdge(from: b, to: d) { $0.weight = 5 }
-
-                let path = graph.shortestPath(
-                    from: a,
-                    to: d,
-                    using: .aStar(
-                        weight: .nonnegative(.property(\.weight)),
-                        heuristic: .euclideanDistance(of: \.coordinates)
-                    )
+            let path = graph.shortestPath(
+                from: a,
+                to: d,
+                using: .aStar(
+                    weight: .nonnegative(.property(\.weight)),
+                    heuristic: .euclideanDistance(of: \.coordinates)
                 )
-                #expect(path?.vertices == [a, c, d])
+            )
+            #expect(path?.vertices == [a, c, d])
 
-                let res = AStarVisits(
-                    on: graph,
-                    from: a,
-                    edgeWeight: .nonnegative(.property(\.weight)),
-                    heuristic: .uniform(0),
-                    calculateTotalCost: +
-                ).first { $0.currentVertex == d }
-                #expect(res?.shortestPath(to: d, in: graph)?.vertices == [a, c, d])
-            }
-
-            // MARK: - DistanceAlgorithm SIMD overloads
-
-            /// `DistanceAlgorithm.euclidean(_: SIMD2<Double>)` (Double-specific overload) calculates
-            /// the correct Euclidean distance via `simd_distance`. Also exercises `SIMD.squared()`.
-            @Test func distanceAlgorithmEuclideanSIMD2Double() {
-                // 3-4-5 right triangle
-                let algo = DistanceAlgorithm<SIMD2<Double>, Double>.euclidean { $0 }
-                #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 5.0)
-                #expect(algo.calculateDistance(SIMD2(1, 1), SIMD2(1, 1)) == 0.0)
-            }
-
-            /// `DistanceAlgorithm.manhattan(_: SIMD2<Double>)` (Double-specific overload) calculates
-            /// the correct Manhattan distance as |dx| + |dy|.
-            @Test func distanceAlgorithmManhattanSIMD2Double() {
-                let algo = DistanceAlgorithm<SIMD2<Double>, Double>.manhattan { $0 }
-                #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 7.0)
-                #expect(algo.calculateDistance(SIMD2(1, 2), SIMD2(4, 6)) == 7.0)
-            }
-
-            /// `DistanceAlgorithm.euclidean(_: SIMD)` (generic SIMD overload) uses `squared().sum().squareRoot()`.
-            @Test func distanceAlgorithmEuclideanGenericSIMD() {
-                // Use SIMD4<Float> to exercise the generic overload (distinct from SIMD2<Double>)
-                let algo = DistanceAlgorithm<SIMD4<Float>, Float>.euclidean { $0 }
-                let a = SIMD4<Float>(1, 0, 0, 0)
-                let b = SIMD4<Float>(0, 0, 0, 0)
-                #expect(algo.calculateDistance(a, b) == 1.0, "unit vector has Euclidean distance 1 from origin")
-            }
-
-            /// The generic SIMD overload adds absolute differences, whichever point comes first.
-            @Test func distanceAlgorithmManhattanGenericSIMD() {
-                let algo = DistanceAlgorithm<SIMD2<Float>, Float>.manhattan { $0 }
-                #expect(algo.calculateDistance(SIMD2(3, 4), SIMD2(0, 0)) == 7.0)
-                #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 7.0)
-                #expect(algo.calculateDistance(SIMD2(3, 0), SIMD2(0, 4)) == 7.0)
-            }
-
-            /// A* with `.manhattanDistance` heuristic finds the correct path.
-            @Test func aStarManhattanDistanceHeuristic() {
-                var graph = AdjacencyList()
-                let a = graph.addVertex { $0.coordinates = SIMD2<Double>(0, 0) }
-                let b = graph.addVertex { $0.coordinates = SIMD2<Double>(1, 0) }
-                let c = graph.addVertex { $0.coordinates = SIMD2<Double>(0, 1) }
-                let d = graph.addVertex { $0.coordinates = SIMD2<Double>(1, 1) }
-
-                graph.addEdge(from: a, to: b) { $0.weight = 1 }
-                graph.addEdge(from: b, to: d) { $0.weight = 1 }
-                graph.addEdge(from: a, to: c) { $0.weight = 1 }
-                graph.addEdge(from: c, to: d) { $0.weight = 5 }
-
-                let path = graph.shortestPath(
-                    from: a,
-                    to: d,
-                    using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .manhattanDistance(of: \.coordinates))
-                )
-                #expect(path?.vertices == [a, b, d], "Manhattan heuristic prefers a→b→d (cost 2) over a→c→d (cost 6)")
-            }
+            let res = AStarVisits(
+                on: graph,
+                from: a,
+                edgeWeight: .nonnegative(.property(\.weight)),
+                heuristic: .uniform(0),
+                calculateTotalCost: +
+            ).first { $0.currentVertex == d }
+            #expect(res?.shortestPath(to: d, in: graph)?.vertices == [a, c, d])
         }
-    #endif  // canImport(simd)
+
+        // MARK: - DistanceAlgorithm SIMD overloads
+
+        /// `DistanceAlgorithm.euclidean(_: SIMD2<Double>)` (Double-specific overload) calculates
+        /// the correct Euclidean distance.
+        @Test func distanceAlgorithmEuclideanSIMD2Double() {
+            // 3-4-5 right triangle
+            let algo = DistanceAlgorithm<SIMD2<Double>, Double>.euclidean { $0 }
+            #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 5.0)
+            #expect(algo.calculateDistance(SIMD2(1, 1), SIMD2(1, 1)) == 0.0)
+        }
+
+        /// `DistanceAlgorithm.manhattan(_: SIMD2<Double>)` (Double-specific overload) calculates
+        /// the correct Manhattan distance as |dx| + |dy|.
+        @Test func distanceAlgorithmManhattanSIMD2Double() {
+            let algo = DistanceAlgorithm<SIMD2<Double>, Double>.manhattan { $0 }
+            #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 7.0)
+            #expect(algo.calculateDistance(SIMD2(1, 2), SIMD2(4, 6)) == 7.0)
+        }
+
+        /// `DistanceAlgorithm.euclidean(_: SIMD)` (generic SIMD overload) uses `squared().sum().squareRoot()`.
+        @Test func distanceAlgorithmEuclideanGenericSIMD() {
+            // Use SIMD4<Float> to exercise the generic overload (distinct from SIMD2<Double>)
+            let algo = DistanceAlgorithm<SIMD4<Float>, Float>.euclidean { $0 }
+            let a = SIMD4<Float>(1, 0, 0, 0)
+            let b = SIMD4<Float>(0, 0, 0, 0)
+            #expect(algo.calculateDistance(a, b) == 1.0, "unit vector has Euclidean distance 1 from origin")
+        }
+
+        /// The generic SIMD overload adds absolute differences, whichever point comes first.
+        @Test func distanceAlgorithmManhattanGenericSIMD() {
+            let algo = DistanceAlgorithm<SIMD2<Float>, Float>.manhattan { $0 }
+            #expect(algo.calculateDistance(SIMD2(3, 4), SIMD2(0, 0)) == 7.0)
+            #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 7.0)
+            #expect(algo.calculateDistance(SIMD2(3, 0), SIMD2(0, 4)) == 7.0)
+        }
+
+        /// A* with `.manhattanDistance` heuristic finds the correct path.
+        @Test func aStarManhattanDistanceHeuristic() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex { $0.coordinates = SIMD2<Double>(0, 0) }
+            let b = graph.addVertex { $0.coordinates = SIMD2<Double>(1, 0) }
+            let c = graph.addVertex { $0.coordinates = SIMD2<Double>(0, 1) }
+            let d = graph.addVertex { $0.coordinates = SIMD2<Double>(1, 1) }
+
+            graph.addEdge(from: a, to: b) { $0.weight = 1 }
+            graph.addEdge(from: b, to: d) { $0.weight = 1 }
+            graph.addEdge(from: a, to: c) { $0.weight = 1 }
+            graph.addEdge(from: c, to: d) { $0.weight = 5 }
+
+            let path = graph.shortestPath(
+                from: a,
+                to: d,
+                using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .manhattanDistance(of: \.coordinates))
+            )
+            #expect(path?.vertices == [a, b, d], "Manhattan heuristic prefers a→b→d (cost 2) over a→c→d (cost 6)")
+        }
+    }
 
     // MARK: - A* Result Context API Coverage
     // These tests do not require simd — they use a uniform heuristic (no coordinate math).

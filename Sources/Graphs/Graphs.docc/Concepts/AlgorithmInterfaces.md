@@ -44,7 +44,6 @@ The tree check combines two independent choices. The graph supplies the vertex a
 | Which neighbors contribute to refinement? | `.weisfeilerLehman().includingIncomingEdges()` | Advanced |
 | Which vertices receive restart probability? | `.pageRank().personalized(by: weights)` | Analysis |
 | Which distances determine centrality? | `.harmonic(using: .bfs())` | Analysis |
-
 | Which paths contribute to betweenness? | `.betweenness(using: .bfs().recordingAllPredecessors())` | Analysis |
 | Which links carry more influence? | `.pageRank().weighted(by: .edge { clicks[$0] })` | Analysis |
 | Which vertices move first? | `.louvain().ordered(using: .sorted(by: precedes))` | Analysis |
@@ -199,10 +198,10 @@ Use `colorGraph(storingIn:using:)` to write the assigned colors into a vertex ma
 ### Connected Components Algorithms
 
 ```swift
-protocol ConnectedComponentsAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph & VertexListGraph
+public protocol ConnectedComponentsAlgorithm<Graph>: AlgorithmObserving {
+    associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable
     associatedtype Event
-    
+
     func connectedComponents(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -223,8 +222,8 @@ let components = graph.connectedComponents(using: .unionFind())
 ### Articulation Points Algorithms
 
 ```swift
-protocol ArticulationPointsAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
+public protocol ArticulationPointsAlgorithm<Graph>: AlgorithmObserving {
+    associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
     associatedtype Event
 
     func articulationPoints(
@@ -275,8 +274,9 @@ Use `spanningTreeEdges(using:)` to consume one accepted edge at a time.
 ### Minimum Cut Algorithms
 
 ```swift
-protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
+public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
     associatedtype Graph: IncidenceGraph & VertexListGraph
+    where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
     associatedtype Weight: Numeric & Comparable
     associatedtype Event
 
@@ -301,114 +301,16 @@ print("Partition B: \(result?.partitionB)")
 
 ## Creating Custom Algorithms
 
-### Step 1: Define Algorithm Type
+Conform a type to the protocol of the operation, and give it a factory so that callers can write it like a built-in strategy. Run `swift run CustomAlgorithm` to try this one.
 
-Conform to appropriate protocol:
+@Snippet(path: "Graphs/Snippets/CustomAlgorithm")
 
-```swift
-/// Custom bidirectional Dijkstra
-struct BidirectionalDijkstra<G: BidirectionalGraph, W: NonnegativeWeight>:
-    ShortestPathAlgorithm
-{
-    typealias Graph = G
-    typealias Weight = W.Distance
-    enum Event {
-        case vertexExamined(G.VertexDescriptor)
-    }
-    
-    let weight: CostDefinition<G, W>
-    
-    init(weight: CostDefinition<G, W>) {
-        self.weight = weight
-    }
-}
-```
+- `Graph` asks only for the capabilities the search uses. Outgoing edges are enough here, so the strategy also works with a ``LazyIncidenceGraph``. The dictionaries need hashable vertices.
+- ``NonnegativeWeight`` keeps out weights that the search cannot handle. Callers mark a signed cost with ``CostDefinition/nonnegative(_:)``.
+- `Event` describes the steps an observer can follow. A strategy without any uses `Never`.
+- The factory returns `Self where Self == …`, which lets Swift find it behind the leading dot.
 
-### Step 2: Implement Required Methods
-
-```swift
-extension BidirectionalDijkstra {
-    func shortestPath(
-        from source: G.VertexDescriptor,
-        to destination: G.VertexDescriptor,
-        in graph: G,
-        observation: AlgorithmObservation<Event>?
-    ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
-        // Search from both source and destination simultaneously
-        var forwardDist: [G.VertexDescriptor: Weight] = [source: .zero]
-        var backwardDist: [G.VertexDescriptor: Weight] = [destination: .zero]
-        
-        var forwardQueue = PriorityQueue<(G.VertexDescriptor, Weight)>()
-        var backwardQueue = PriorityQueue<(G.VertexDescriptor, Weight)>()
-        
-        forwardQueue.push((source, .zero))
-        backwardQueue.push((destination, .zero))
-        
-        var bestPath: Weight? = nil
-        var meetingVertex: G.VertexDescriptor? = nil
-        
-        while !forwardQueue.isEmpty && !backwardQueue.isEmpty {
-            // Forward search step
-            if let (u, distU) = forwardQueue.pop() {
-                observation?.receive(.vertexExamined(u))
-                
-                for edge in graph.outgoingEdges(of: u) {
-                    guard let v = graph.destination(of: edge) else { continue }
-                    let edgeWeight = weight.costToExplore(edge, graph).distance
-                    let newDist = distU + edgeWeight
-                    
-                    if forwardDist[v] == nil || newDist < forwardDist[v]! {
-                        forwardDist[v] = newDist
-                        forwardQueue.push((v, newDist))
-                        
-                        // Check if paths meet
-                        if let backDist = backwardDist[v] {
-                            let totalDist = newDist + backDist
-                            if bestPath == nil || totalDist < bestPath! {
-                                bestPath = totalDist
-                                meetingVertex = v
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Backward search step (symmetric)
-            // ... similar code for backward direction ...
-        }
-        
-        // Reconstruct path if found
-        if let meeting = meetingVertex {
-            return reconstructPath(forward: forwardDist, backward: backwardDist, meeting: meeting)
-        }
-        
-        return nil
-    }
-}
-```
-
-### Step 3: Add Convenience Factory
-
-```swift
-extension ShortestPathAlgorithm where Self == BidirectionalDijkstra<some BidirectionalGraph, some NonnegativeWeight> {
-    static func bidirectionalDijkstra<G: BidirectionalGraph, W: NonnegativeWeight>(
-        weight: CostDefinition<G, W>
-    ) -> BidirectionalDijkstra<G, W> {
-        BidirectionalDijkstra(weight: weight)
-    }
-}
-```
-
-### Step 4: Use It
-
-```swift
-// Works with any bidirectional graph!
-let path = graph.shortestPath(
-    from: start,
-    to: goal,
-    using: .bidirectionalDijkstra(weight: .nonnegative(.property(\.weight)))
-)
-```
+To add an algorithm to the library itself, continue with <doc:AddingAnAlgorithm>.
 
 ## Algorithm Selection Strategies
 
@@ -551,64 +453,11 @@ protocol MyAlgorithm {
 
 ## Real-World Example: Custom Search
 
-Let's implement a custom best-first search with custom priority:
+A ``SearchAlgorithm`` returns a sequence, so the caller decides how far the search goes. This one takes a closure that ranks the vertices. Run `swift run CustomSearch` to try it.
 
-```swift
-/// Best-first search with custom priority function
-struct CustomBestFirstSearch<G: IncidenceGraph>: SearchAlgorithm
-where G.VertexDescriptor: Hashable
-{
-    typealias Graph = G
-    typealias SearchSequence = AnySequence<G.VertexDescriptor>
-    enum Event {
-        case vertexExamined(G.VertexDescriptor)
-        case vertexDiscovered(G.VertexDescriptor)
-    }
-    
-    let priority: (G.VertexDescriptor, G) -> Double
-    
-    func search(
-        from source: G.VertexDescriptor,
-        in graph: G,
-        observation: AlgorithmObservation<Event>?
-    ) -> SearchSequence {
-        var visited: Set<G.VertexDescriptor> = []
-        var queue = PriorityQueue<(G.VertexDescriptor, Double)>()
-        
-        queue.push((source, priority(source, graph)))
-        visited.insert(source)
-        
-        return AnySequence {
-            AnyIterator {
-                guard let (vertex, _) = queue.pop() else { return nil }
-                
-                observation?.receive(.vertexExamined(vertex))
-                
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let neighbor = graph.destination(of: edge) else { continue }
-                    
-                    if !visited.contains(neighbor) {
-                        visited.insert(neighbor)
-                        let pri = self.priority(neighbor, graph)
-                        queue.push((neighbor, pri))
-                        observation?.receive(.vertexDiscovered(neighbor))
-                    }
-                }
-                
-                return vertex
-            }
-        }
-    }
-}
+@Snippet(path: "Graphs/Snippets/CustomSearch")
 
-// Use it
-for vertex in graph.search(from: start, using: CustomBestFirstSearch { vertex, graph in
-    // Prioritize by degree (visit high-degree vertices first)
-    -Double(graph.outDegree(of: vertex))
-}) {
-    print("Visited: \(vertex)")
-}
-```
+The search keeps its state inside the closure passed to `AnySequence`. State created outside of it would be used up by the first loop, and a second loop would find nothing.
 
 ## Next Steps
 

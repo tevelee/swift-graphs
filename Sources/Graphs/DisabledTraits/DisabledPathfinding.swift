@@ -402,6 +402,18 @@
         ) -> Self { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension Heuristic where Graph: PropertyGraph {
+        public static func euclideanDistance<Coordinate: SIMD>(
+            to destination: Graph.VertexDescriptor,
+            of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
+        ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint { disabledTrait() }
+        public static func manhattanDistance<Coordinate: SIMD>(
+            to destination: Graph.VertexDescriptor,
+            of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
+        ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: SingleSourceAllShortestPathsAlgorithm
     where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func shortestPaths(

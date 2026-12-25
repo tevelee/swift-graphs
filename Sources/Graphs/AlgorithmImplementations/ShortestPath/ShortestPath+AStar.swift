@@ -210,27 +210,23 @@
         let estimatedCost: (Graph.VertexDescriptor) -> Heuristic<Graph, EstimatedCost>
     }
 
-    #if canImport(simd)
-        import simd
-
-        extension HeuristicToDestination where Graph: PropertyGraph {
-            static func euclideanDistance<Coordinate: SIMD>(
-                of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
-            ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
-                .init { destination in
-                    .euclideanDistance(to: destination, of: coordinates)
-                }
-            }
-
-            static func manhattanDistance<Coordinate: SIMD>(
-                of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
-            ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
-                .init { destination in
-                    .manhattanDistance(to: destination, of: coordinates)
-                }
+    extension HeuristicToDestination where Graph: PropertyGraph {
+        static func euclideanDistance<Coordinate: SIMD>(
+            of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
+        ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
+            .init { destination in
+                .euclideanDistance(to: destination, of: coordinates)
             }
         }
-    #endif
+
+        static func manhattanDistance<Coordinate: SIMD>(
+            of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
+        ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
+            .init { destination in
+                .manhattanDistance(to: destination, of: coordinates)
+            }
+        }
+    }
 
     extension AStarShortestPathToDestination: AlgorithmObserving {}
 #endif

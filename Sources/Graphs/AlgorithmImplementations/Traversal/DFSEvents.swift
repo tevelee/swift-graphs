@@ -61,7 +61,7 @@ extension DepthFirstSearch {
         public let context: DepthFirstSearchVisits<Graph>.Visit
 
         @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: DepthFirstSearchVisits<Graph>.Visit) {
+        init(from: Vertex, to: Vertex, via: Edge, context: DepthFirstSearchVisits<Graph>.Visit) {
             self.from = from
             self.to = to
             self.via = via

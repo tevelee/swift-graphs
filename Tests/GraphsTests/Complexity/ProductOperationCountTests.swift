@@ -1,6 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
-    import Graphs
     import Testing
+
+    @testable import Graphs
 
     struct ProductOperationCountTests {
         // Regression budget. Once either row is known empty, the product is empty,

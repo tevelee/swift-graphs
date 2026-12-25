@@ -42,7 +42,7 @@
             @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
 
             @inlinable
-            public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+            init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
                 pairs = .factors(leftVertices, rightVertices)
             }
 
@@ -59,7 +59,7 @@
                 }
 
                 @inlinable
-                public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+                init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
                     cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
                 }
 
@@ -92,7 +92,7 @@
             @usableFromInline let product: TensorProductGraph<G, H>
 
             @inlinable
-            public init(
+            init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftOutgoing: G.OutgoingEdges,
                 rightOutgoing: H.OutgoingEdges,
@@ -133,7 +133,7 @@
                 }
 
                 @inlinable
-                public init(
+                init(
                     vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                     leftIter: G.OutgoingEdges.Iterator,
                     currentLeftDest: G.VertexDescriptor?,
@@ -201,7 +201,7 @@
             @usableFromInline let product: TensorProductGraph<G, H>
 
             @inlinable
-            public init(
+            init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftIncoming: G.IncomingEdges,
                 rightIncoming: H.IncomingEdges,
@@ -242,7 +242,7 @@
                 }
 
                 @inlinable
-                public init(
+                init(
                     vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                     leftIter: G.IncomingEdges.Iterator,
                     currentLeftSrc: G.VertexDescriptor?,
@@ -307,7 +307,7 @@
 
             /// Enumerates outgoing edges from the supplied vertex pairs, in order.
             @inlinable
-            public init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
+            init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
                 self.init(product: .init(left: left, right: right), pairs: .explicit(allVertices))
             }
 
@@ -329,7 +329,7 @@
 
                 /// Iterates outgoing edges from the supplied vertex pairs, in order.
                 @inlinable
-                public init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
+                init(allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>], left: G, right: H) {
                     self = Edges(allVertices: allVertices, left: left, right: right).makeIterator()
                 }
 

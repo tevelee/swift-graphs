@@ -65,7 +65,7 @@ extension BreadthFirstSearch {
         public let context: BreadthFirstSearchVisits<Graph>.Visit
 
         @inlinable
-        public init(from: Vertex, to: Vertex, via: Edge, context: BreadthFirstSearchVisits<Graph>.Visit) {
+        init(from: Vertex, to: Vertex, via: Edge, context: BreadthFirstSearchVisits<Graph>.Visit) {
             self.from = from
             self.to = to
             self.via = via

@@ -36,8 +36,8 @@ public struct OrderedVertexStorage: VertexStorage {
 
     /// Returns all vertices in storage.
     @inlinable
-    public func vertices() -> OrderedSet<Vertex> {
-        _vertices
+    public func vertices() -> UniqueElements<Vertex> {
+        UniqueElements(_vertices)
     }
 
     /// Checks if a vertex exists in storage.
@@ -68,6 +68,15 @@ public struct OrderedVertexStorage: VertexStorage {
     @inlinable
     public mutating func remove(vertex: Vertex) {
         _vertices.remove(vertex)
+    }
+
+    /// Removes several vertices in one pass, because each separate removal shifts the vertices after it.
+    ///
+    /// - Complexity: O(V).
+    @inlinable
+    public mutating func remove(vertices: [Vertex]) {
+        guard !vertices.isEmpty else { return }
+        _vertices.removeAll(where: Set(vertices).contains)
     }
 
     /// Creates a new empty ordered vertex storage.

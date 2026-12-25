@@ -103,6 +103,7 @@
     /// The Bellman-Ford algorithm for finding shortest paths in graphs with negative edge weights.
     ///
     /// Bellman-Ford can handle graphs with negative edge weights and detects negative cycles.
+    /// A cycle that only seems negative because of rounding does not count as one.
     /// It has a time complexity of O(VE) where V is the number of vertices and E is the number of edges.
     public struct BellmanFord<
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,

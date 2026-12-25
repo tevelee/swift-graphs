@@ -4,8 +4,10 @@ BEGIN {
     required = "adjacencyStorage labeledEdges customGraph customBinaryGraph searchFactories observedRoutes observedDistances savedTies"
     required = required " graphCapabilities"
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts hopMaps"
+    required = required " storedCollections"
     required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents strategyNames openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
     if (trait != "core") required = required " factoryReferences"
+    required = required " graphSequences"
     if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs"
     split(required, names)
     for (i in names) checks[names[i]] = 1

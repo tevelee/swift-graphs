@@ -1,6 +1,4 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_GRID_GRAPH
-    import OrderedCollections
-
     /// A rectangular grid whose cells are connected to their neighbors.
     @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
     public struct GridGraph: IncidenceGraph {
@@ -15,11 +13,11 @@
 
         public static func cells<Rows: Sequence>(
             in rows: Rows,
-            allowedDirections: OrderedSet<GridDirection> = .orthogonal,
+            allowedDirections: UniqueElements<GridDirection> = .orthogonal,
             where includeCell: @escaping (Rows.Element.Element) -> Bool
         ) -> FilteredGraphView<GridGraph> where Rows.Element: Sequence { disabledTrait() }
 
-        public init(width: Int, height: Int, allowedDirections: OrderedSet<GridDirection> = []) {}
+        public init(width: Int, height: Int, allowedDirections: UniqueElements<GridDirection> = []) {}
     }
 
     /// A direction in which a grid's cells are connected.
@@ -27,7 +25,7 @@
     public enum GridDirection: Hashable {}
 
     @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
-    extension OrderedSet<GridDirection> {
+    extension UniqueElements<GridDirection> {
         public static var horizontal: Self { [] }
         public static var vertical: Self { [] }
         public static var orthogonal: Self { [] }

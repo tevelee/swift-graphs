@@ -202,13 +202,13 @@ struct DFSInterruptionTests {
         await Task {
             let input = Singleton()
             let completed = try? input.withTaskCancellation { graph in
-                var iterator = DepthFirstSearchVisits<CancellableGraphView<Singleton>>.Iterator(
-                    graph: graph,
-                    source: input.root,
-                    observation: .init { event in
+                let visits = graph.search(
+                    from: input.root,
+                    using: .dfs().observing { event in
                         if case .vertexFinished = event { input.root.cancelOnHash = true }
                     }
                 )
+                var iterator = visits.makeIterator()
                 let first = iterator.next()
                 #expect(first == nil)
                 #expect(iterator.next() == nil)
@@ -254,17 +254,17 @@ struct DFSInterruptionTests {
             let input = Graph(edges: [(root, target)])
             var policies = 0
             let completed = try? input.withTaskCancellation { graph in
-                var iterator = DepthFirstSearchVisits<CancellableGraphView<Graph>>.Iterator(
-                    graph: graph,
-                    source: root,
-                    observation: .init { event in
-                        if case .edgeExamined = event { target.cancelOnHash = true }
-                    },
-                    shouldTraverse: { _ in
+                let visits = graph.search(
+                    from: root,
+                    using: .dfs().allowingTraversal { _ in
                         policies += 1
                         return true
                     }
+                    .observing { event in
+                        if case .edgeExamined = event { target.cancelOnHash = true }
+                    }
                 )
+                var iterator = visits.makeIterator()
                 #expect(iterator.next() == nil)
                 return true
             }

@@ -1,6 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    import Graphs
     import Testing
+
+    @testable import Graphs
 
     struct PriorityComparisonTests {
         @Test func equalPrioritiesAgreeWithOrdering() {

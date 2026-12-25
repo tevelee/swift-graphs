@@ -122,5 +122,28 @@
                 }.value
             }
         }
+
+        @Test func phasesDoNotHashVertices() throws {
+            final class Hashes { var count = 0 }
+            let hashes = Hashes()
+            func vertex(_ id: Int) -> Vertex { Vertex(id: id) { hashes.count += 1 } }
+            let count = 24
+            // Vertex 0 has the weakest links in an otherwise complete graph.
+            let links = (0 ..< count).flatMap { a in (a + 1 ..< count).map { (vertex(a), vertex($0)) } }
+            let graph = InlineGraph(vertices: (0 ..< count).map(vertex), edges: links).indexingIncomingEdges().undirected()
+            var started = 0
+            var completed = 0
+            hashes.count = 0
+            let cut = try #require(
+                graph.minimumCut(
+                    using: .stoerWagner(weight: .uniform(1)).observing { event in
+                        if case .phaseStarted(let phase) = event, phase == 0 { started = hashes.count }
+                        if case .phaseCompleted = event { completed = hashes.count }
+                    }
+                )
+            )
+            #expect(cut.cutWeight == count - 1)
+            #expect(completed == started)
+        }
     }
 #endif
