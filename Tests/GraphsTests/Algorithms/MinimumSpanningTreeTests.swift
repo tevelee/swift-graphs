@@ -109,7 +109,7 @@
             let graph = createTestGraph()
             typealias Algorithm = Kruskal<AdjacencyList, Double>
             typealias Cases = MinimumSpanningTreeEventCases<Algorithm.Vertex, Algorithm.Edge, Double>
-            let strategy = Algorithm(edgeWeight: .property(\.weight))
+            let strategy = Algorithm(weight: .property(\.weight))
             var examined = 0
             let observed = strategy.observing(Cases.edgeExamined) { _ in examined += 1 }
             let expected = graph.minimumSpanningForest(using: observed)
@@ -252,9 +252,9 @@
             }
 
             let cost = CostDefinition<AdjacencyList, Double>.property(\.weight)
-            try check(Kruskal(edgeWeight: cost), .kruskal)
-            try check(Prim(edgeWeight: cost), .prim)
-            try check(Boruvka(edgeWeight: cost), .boruvka)
+            try check(Kruskal(weight: cost), .kruskal)
+            try check(Prim(weight: cost), .prim)
+            try check(Boruvka(weight: cost), .boruvka)
         }
 
         /// Both ends of the lightest link choose it. That does not make it a skipped link.

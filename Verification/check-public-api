@@ -173,7 +173,7 @@ check_client '
 import Graphs
 let store = OrderedEdgeStorage<Int>()
 ' '
-let indexed: CacheInOutEdges<OrderedEdgeStorage<Int>> = store.indexed()
+let indexed: IndexedEdgeStorage<OrderedEdgeStorage<Int>> = store.indexed()
 ' \
     '_ = store.cacheInOutEdges()'
 # One type names an algorithm: it is the strategy and owns the events. A run over a graph is internal.

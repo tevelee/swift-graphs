@@ -139,7 +139,7 @@ struct AdjacencyListStorageTests {
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
             @Test func indexedCoordinateListSupportsBipartitePaths() {
-                typealias Market = BipartiteAdjacencyListWithEdges<CacheInOutEdges<COOEdgeStorage<AdjacencyList.Vertex>>>
+                typealias Market = BipartiteAdjacencyListWithEdges<IndexedEdgeStorage<COOEdgeStorage<AdjacencyList.Vertex>>>
                 var graph: Market = BipartiteAdjacencyList.with(edges: .coo().indexed())
                 let seller: Market.Vertex = graph.addVertex(to: .left)
                 let buyer = graph.addVertex(to: .right)
@@ -176,7 +176,7 @@ struct AdjacencyListStorageTests {
             let b = roads.addVertex()
             roads.addEdge(from: a, to: b)
             #expect(roads.inDegree(of: b) == 1)
-            let slots: AdjacencyListWithStores<Stops, CacheInOutEdges<COOEdgeStorage<Int>>> = AdjacencyList.with(vertices: Stops(), edges: .coo().indexed())
+            let slots: AdjacencyListWithStores<Stops, IndexedEdgeStorage<COOEdgeStorage<Int>>> = AdjacencyList.with(vertices: Stops(), edges: .coo().indexed())
             let tree = AdjacencyList.Binary.Indexed(edgeStorage: .binary().indexed())
             #expect(slots.edgeCount == 0 && tree.edgeCount == 0)
         }

@@ -98,11 +98,11 @@
         public init(
             on graph: Graph,
             from source: Vertex,
-            edgeWeight: CostDefinition<Graph, EdgeWeight>
+            weight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.graph = graph
             self.source = source
-            self.configuration = .init(edgeWeight)
+            self.configuration = .init(weight)
         }
 
         @inlinable

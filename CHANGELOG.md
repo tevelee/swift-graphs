@@ -20,6 +20,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - A type whose name ends in `Algorithm` is always a protocol. `GreedyColoringAlgorithm` is now `GreedyColoring`, for example. Factories such as `.greedy()` keep their names.
 - `satisfiesDirac()` and `satisfiesOre()` need the Advanced trait, which is off by default. Add `traits: [.defaults, "Advanced"]` to your dependency to keep them.
 - Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
+- The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
+- `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.

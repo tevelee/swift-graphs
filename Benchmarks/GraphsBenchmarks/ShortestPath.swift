@@ -10,7 +10,7 @@ func registerShortestPathBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var last: DijkstraVisits<BenchGraph, Nonnegative<Double>>.Visit?
-            for r in DijkstraVisits(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
+            for r in DijkstraVisits(on: graph, from: source, weight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -23,7 +23,7 @@ func registerShortestPathBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var last: DijkstraVisits<BenchGraph, Nonnegative<Double>>.Visit?
-            for r in DijkstraVisits(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
+            for r in DijkstraVisits(on: graph, from: source, weight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -36,7 +36,7 @@ func registerShortestPathBenchmarks() {
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var last: DijkstraVisits<BenchGraph, Nonnegative<Double>>.Visit?
-            for r in DijkstraVisits(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
+            for r in DijkstraVisits(on: graph, from: source, weight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)

@@ -130,15 +130,15 @@
             }
             switch strategy {
                 case .kruskal:
-                    var algorithm = Kruskal(edgeWeight: cost)
+                    var algorithm = Kruskal(weight: cost)
                     if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
                     return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
                 case .boruvka:
-                    var algorithm = Boruvka(edgeWeight: cost)
+                    var algorithm = Boruvka(weight: cost)
                     if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
                     return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
                 case .prim:
-                    var algorithm = Prim(edgeWeight: cost)
+                    var algorithm = Prim(weight: cost)
                     if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
                     return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
             }

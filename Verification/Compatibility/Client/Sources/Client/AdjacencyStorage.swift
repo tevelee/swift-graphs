@@ -3,7 +3,7 @@ import Graphs
 // The published default and its explicit four-store spelling must remain interchangeable.
 private typealias PublishedGraph = StorageBackedAdjacencyList<
     OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
+    IndexedEdgeStorage<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
     DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
     DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
 >
@@ -19,7 +19,7 @@ func adjacencyStorage() {
         StorageBackedAdjacencyList(edgeStorage: store)
     }
 
-    var graph: AdjacencyList = make(CacheInOutEdges(base: OrderedEdgeStorage()))
+    var graph: AdjacencyList = make(IndexedEdgeStorage(base: OrderedEdgeStorage()))
     let a = graph.addVertex()
     let b = graph.addVertex()
     let edge = graph.addEdge(from: a, to: b)!

@@ -89,7 +89,7 @@ An unchanged copy of the graph keeps its own edges and properties.
 ### IndexedOrderedEdgeStorage *(default)*
 
 ``IndexedOrderedEdgeStorage`` combines ``OrderedEdgeStorage`` with
-``CacheInOutEdges``. Each incidence row keeps insertion order. Parallel edges
+``IndexedEdgeStorage``. Each incidence row keeps insertion order. Parallel edges
 have distinct descriptors, and a loop appears once in each direction.
 
 ### OrderedEdgeStorage
@@ -152,7 +152,7 @@ removing a child.
 
 ## Caching incoming and outgoing edges
 
-``CacheInOutEdges`` maintains an ordered set for each incidence direction. Fetching
+``IndexedEdgeStorage`` maintains an ordered set for each incidence direction. Fetching
 a bucket takes O(1) expected time, and iterating it takes time proportional to
 its degree. The extra memory and write cost can pay off for repeated queries
 on ordered and COO storage. CSR already maintains indexes in both directions.

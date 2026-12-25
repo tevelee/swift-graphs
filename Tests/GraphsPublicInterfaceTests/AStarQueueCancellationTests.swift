@@ -58,7 +58,7 @@
                     let search = AStarVisits(
                         on: graph,
                         from: vertices[0],
-                        edgeWeight: .uniform(UInt(1)),
+                        weight: .uniform(UInt(1)),
                         heuristic: .init { vertex, _ in vertex.id },
                         calculateTotalCost: { _, id in
                             // The second child has a sibling already in the heap.

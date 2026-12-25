@@ -647,7 +647,7 @@ protocol RepeatableIncidenceRows {}
 extension InlineGraph: RepeatableIncidenceRows {}
 extension KeyedGraph: RepeatableIncidenceRows {}
 extension AdjacencyMatrix: RepeatableIncidenceRows {}
-extension CacheInOutEdges: RepeatableIncidenceRows {}
+extension IndexedEdgeStorage: RepeatableIncidenceRows {}
 extension StorageBackedAdjacencyList: RepeatableIncidenceRows where EdgeStore: RepeatableIncidenceRows {}
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH

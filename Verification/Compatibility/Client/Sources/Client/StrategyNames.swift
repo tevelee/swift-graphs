@@ -1,5 +1,28 @@
 import Graphs
 
+/// A client's own maximum flow strategy needs no package trait. This one fills the road between the two vertices.
+private struct DirectRoadFlow: MaximumFlowAlgorithm {
+    typealias Graph = WeightedGraph<Int, UInt>
+    typealias Event = Never
+
+    func maximumFlow(
+        from source: Int,
+        to sink: Int,
+        in graph: Graph,
+        observation: AlgorithmObservation<Never>?
+    ) -> MaximumFlowResult<Int, Graph.EdgeDescriptor, UInt> {
+        let road = graph.outgoingEdges(of: source).first { graph.destination(of: $0) == sink }!
+        return MaximumFlowResult(
+            flowValue: 9,
+            edgeFlows: [road: 9],
+            residualCapacities: [road: 0],
+            cutEdges: [road],
+            sourceSideVertices: [source],
+            sinkSideVertices: [sink]
+        )
+    }
+}
+
 /// A strategy has the name of its factory, and the sequence that a search returns adds Visits to it.
 func strategyNames() {
     typealias Roads = WeightedGraph<Int, UInt>
@@ -22,19 +45,22 @@ func strategyNames() {
     let deepening: IterativelyDeepeningDepthFirstSearch<Roads> = .iterativelyDeepeningDFS()
     precondition(first(deepening.search(from: 0, in: roads, observation: nil), as: IterativelyDeepeningDepthFirstSearchVisits<Roads>.self) != nil)
 
+    let flow = DirectRoadFlow().maximumFlow(from: 0, to: 2, in: roads)
+    precondition(flow.flowValue == 9 && flow.cutEdges.count == 1 && flow.cutEdges.allSatisfy(flow.isCutEdge))
+
     #if !CORE
         // A run over a graph and the strategy that makes it agree on the distance.
         let dijkstra: Dijkstra<Roads, UInt> = .dijkstra(weight: .value)
         precondition(roads.shortestDistance(from: 0, to: 2, using: dijkstra) == 4)
-        let settled = DijkstraVisits(on: roads, from: 0, edgeWeight: .value).first { $0.currentVertex == 2 }
+        let settled = DijkstraVisits(on: roads, from: 0, weight: .value).first { $0.currentVertex == 2 }
         precondition(settled?.distance(to: 2) == 4)
         let uniform: UniformCostSearch<Roads, UInt> = .uniformCostSearch(weight: .value)
         precondition(roads.shortestDistance(from: 0, to: 2, using: uniform) == 4)
-        let cheapest = UniformCostSearchVisits(on: roads, from: 0, edgeWeight: .value).first { $0.currentVertex == 2 }
+        let cheapest = UniformCostSearchVisits(on: roads, from: 0, weight: .value).first { $0.currentVertex == 2 }
         precondition(cheapest?.distance(to: 2) == 4)
         let aStar: AStar<Roads, UInt, UInt, UInt> = .aStar(weight: .value, heuristic: .uniform(0), calculateTotalCost: +)
         precondition(roads.shortestDistance(from: 0, to: 2, using: aStar) == 4)
-        let informed = AStarVisits(on: roads, from: 0, edgeWeight: .value, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+        let informed = AStarVisits(on: roads, from: 0, weight: .value, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
         precondition(informed.first { $0.currentVertex == 2 }?.distance(to: 2) == 4)
 
         typealias Steps = WeightedGraph<Int, Int>
@@ -52,6 +78,28 @@ func strategyNames() {
         precondition(roads.isIsomorphic(to: roads, using: isomorphism) && roads.isIsomorphic(to: roads, using: refinement))
         let tour: BacktrackingHamiltonianPath<Roads> = .backtracking()
         precondition(roads.hamiltonianPath(from: 0, using: tour)?.vertices == [0, 1, 2])
+
+        // A strategy takes its weight under the same label as its factory.
+        let kruskal = Kruskal<Roads, UInt>(weight: .value)
+        let boruvka = Boruvka<Roads, UInt>(weight: .value)
+        let prim = Prim<Roads, UInt>(weight: .value)
+        precondition(roads.minimumSpanningForest(using: kruskal).totalWeight == 4)
+        precondition(roads.minimumSpanningForest(using: boruvka).totalWeight == 4)
+        precondition(roads.minimumSpanningForest(using: prim).totalWeight == 4)
+        let stoerWagner = StoerWagner<Roads, UInt>(weight: .value)
+        precondition(roads.minimumCut(using: stoerWagner)?.cutWeight == 4)
+
+        var directions = AdjacencyList()
+        let here = directions.addVertex()
+        let there = directions.addVertex()
+        directions.addEdge(from: here, to: there)
+        let repeated: LPAStarPlanner<AdjacencyList, UInt> = LPAStar<AdjacencyList, UInt>.lpaStar(weight: .uniform(3)).planner(
+            from: here,
+            to: there,
+            in: directions,
+            observation: nil
+        )
+        precondition(repeated.distance() == 3)
     #endif
     print("Verified \(#function)")
 }

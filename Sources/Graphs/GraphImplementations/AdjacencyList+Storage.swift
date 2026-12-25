@@ -37,7 +37,7 @@ extension OrderedEdgeStorage: DefaultInitializableEdgeStorage {}
 
     // When the expected type is already indexed, Swift looks up the first factory
     // in `.csr().indexed()` on the wrapper instead of on `EdgeStorage`.
-    extension CacheInOutEdges {
+    extension IndexedEdgeStorage {
         /// Starts an indexed store with empty compressed sparse rows.
         @inlinable
         public static func csr<V>() -> Base where Base == CSREdgeStorage<V> {
@@ -71,8 +71,8 @@ extension OrderedEdgeStorage: DefaultInitializableEdgeStorage {}
 
 extension StorageBackedAdjacencyList where EdgeStore: DefaultInitializableEdgeStorage {
     /// The same storage choices with both incidence directions indexed.
-    /// For example, `AdjacencyList.CSR.Indexed()` wraps compressed rows in `CacheInOutEdges`.
-    public typealias Indexed = StorageBackedAdjacencyList<VertexStore, CacheInOutEdges<EdgeStore>, VertexPropertyStore, EdgePropertyStore>
+    /// For example, `AdjacencyList.CSR.Indexed()` wraps compressed rows in `IndexedEdgeStorage`.
+    public typealias Indexed = StorageBackedAdjacencyList<VertexStore, IndexedEdgeStorage<EdgeStore>, VertexPropertyStore, EdgePropertyStore>
 }
 
 extension StorageBackedAdjacencyList
@@ -89,7 +89,7 @@ where
 
     /// Creates an empty list with incoming and outgoing incidence indexes.
     @inlinable
-    public init<Base: DefaultInitializableEdgeStorage>() where EdgeStore == CacheInOutEdges<Base> {
+    public init<Base: DefaultInitializableEdgeStorage>() where EdgeStore == IndexedEdgeStorage<Base> {
         self.init(edgeStorage: Base().indexed())
     }
 }
@@ -98,12 +98,12 @@ extension EdgeStorage {
     /// Indexes both incidence directions of this edge store. For example,
     /// `AdjacencyList.with(edges: .csr().indexed())` indexes compressed rows.
     @inlinable
-    public func indexed() -> CacheInOutEdges<Self> {
-        CacheInOutEdges(base: self)
+    public func indexed() -> IndexedEdgeStorage<Self> {
+        IndexedEdgeStorage(base: self)
     }
 }
 
-extension CacheInOutEdges {
+extension IndexedEdgeStorage {
     /// Starts an indexed store with empty, insertion-ordered edges.
     @inlinable
     public static func ordered<V>() -> Base where Base == OrderedEdgeStorage<V> {

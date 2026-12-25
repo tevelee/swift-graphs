@@ -174,9 +174,9 @@ struct GraphMemberCompletionTests {
             mapVertexValues(transform: (Void) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
             maximalCliques() → AlgorithmResults<[Int], BronKerbosch<WeightedGraph<Int, UInt>>.Event>
             maximalCliques(using: MaximalCliqueSequenceAlgorithm) → AlgorithmResults<[Hashable], MaximalCliqueSequenceAlgorithm.Event>
-            maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaxFlowAlgorithm) → AdditiveArithmetic & Comparable
-            maximumFlow(from: Hashable, to: Hashable, using: MaxFlowAlgorithm) → MaxFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
-            maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaxFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
+            maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaximumFlowAlgorithm) → AdditiveArithmetic & Comparable
+            maximumFlow(from: Hashable, to: Hashable, using: MaximumFlowAlgorithm) → MaximumFlowResult<Hashable, Hashable, AdditiveArithmetic & Comparable>
+            maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
             maximumMatching() → GeneralMatchingResult<Int, KeyedEdge<Int>>
             maximumMatching(storingPartnersIn: &MutablePropertyMap, using: GeneralMatchingAlgorithm) → Int

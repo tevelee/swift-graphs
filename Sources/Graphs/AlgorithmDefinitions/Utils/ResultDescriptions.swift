@@ -167,7 +167,7 @@ extension Eccentricities: CustomStringConvertible {
 
 // MARK: - Selected edges
 
-extension MaxFlowResult: CustomStringConvertible {
+extension MaximumFlowResult: CustomStringConvertible {
     /// The total, then one line per edge that carries flow, such as `A → B (4)`.
     public var description: String { lines(["flow: \(flowValue)"] + flowLines(edgeFlows)) }
 }

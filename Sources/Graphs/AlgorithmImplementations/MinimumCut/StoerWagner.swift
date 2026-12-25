@@ -126,10 +126,10 @@
 
         /// Creates a new Stoer-Wagner algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights
+        /// - Parameter weight: The cost definition for edge weights
         @inlinable
-        public init(edgeWeight: CostDefinition<Graph, Weight>) {
-            self.edgeWeight = edgeWeight
+        public init(weight: CostDefinition<Graph, Weight>) {
+            self.edgeWeight = weight
         }
 
         @usableFromInline typealias Total = RelaxationDistance<Weight>

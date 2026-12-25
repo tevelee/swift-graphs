@@ -82,7 +82,7 @@
                 let flow = graph.maximumFlow(from: input.start, to: input.end, using: .dinic(capacity: .uniform(1)))
                 if Task.isCancelled {
                     #expect(flow.flowValue == 0 && flow.edgeFlows.isEmpty && flow.residualCapacities.isEmpty)
-                    #expect(flow.minCutEdges.isEmpty && flow.sourceSideVertices.isEmpty && flow.sinkSideVertices.isEmpty)
+                    #expect(flow.cutEdges.isEmpty && flow.sourceSideVertices.isEmpty && flow.sinkSideVertices.isEmpty)
                 }
                 return flow.flowValue
             }

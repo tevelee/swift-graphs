@@ -21,7 +21,7 @@
             (2, 3, 3)
         }
         var events: [String] = []
-        let prim = Prim<WeightedGraph<Int, Int>, Int>(edgeWeight: .value)
+        let prim = Prim<WeightedGraph<Int, Int>, Int>(weight: .value)
         let edges = g.spanningTreeEdges(
             using: prim.observing {
                 if case .edgeAdded = $0 { events.append("strategy") }

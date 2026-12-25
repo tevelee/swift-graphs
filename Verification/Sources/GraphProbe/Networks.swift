@@ -103,7 +103,7 @@ extension Fixture {
                     )
                     return Flow(value: result.flowValue, flows: edges.map(result.flow(through:)), cost: result.totalCost, feasible: result.isFeasible)
                 }
-                let result: MaxFlowResult<Vertex, Edge, Int>
+                let result: MaximumFlowResult<Vertex, Edge, Int>
                 switch strategy {
                     case "dinic": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .dinic(capacity: capacity))
                     case "edmondsKarp": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .edmondsKarp(capacity: capacity))

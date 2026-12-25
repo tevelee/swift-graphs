@@ -82,9 +82,9 @@
                     if reportsAll && (added + skipped).sorted() != Array(spec.arcs.indices) { return "skipped \(skipped) next to \(added)" }
                     return nil
                 }
-                if let problem = check(Kruskal(edgeWeight: cost)) { return "Kruskal \(problem)" }
-                if let problem = check(Boruvka(edgeWeight: cost)) { return "Borůvka \(problem)" }
-                if let problem = check(Prim(edgeWeight: cost), reportsAll: false) { return "Prim \(problem)" }
+                if let problem = check(Kruskal(weight: cost)) { return "Kruskal \(problem)" }
+                if let problem = check(Boruvka(weight: cost)) { return "Borůvka \(problem)" }
+                if let problem = check(Prim(weight: cost), reportsAll: false) { return "Prim \(problem)" }
                 return nil
             }
         }
@@ -93,9 +93,9 @@
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "single-pass spanning forests") { spec in
                 let cost = CostDefinition<View, Int>.edge { spec.arcs[$0.base].weight }
                 // Ordering equal weights by original ID makes the selected link set unique.
-                let prim = Prim(edgeWeight: cost).breakingTies { $0.base < $1.base }
-                let kruskal = Kruskal(edgeWeight: cost).breakingTies { $0.base < $1.base }
-                let boruvka = Boruvka(edgeWeight: cost).breakingTies { $0.base < $1.base }
+                let prim = Prim(weight: cost).breakingTies { $0.base < $1.base }
+                let kruskal = Kruskal(weight: cost).breakingTies { $0.base < $1.base }
+                let boruvka = Boruvka(weight: cost).breakingTies { $0.base < $1.base }
                 let first = Input(spec)
                 let second = Input(spec)
                 let third = Input(spec)

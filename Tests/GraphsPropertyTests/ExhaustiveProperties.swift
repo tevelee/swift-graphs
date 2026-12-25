@@ -604,7 +604,7 @@ struct ExhaustiveRepresentationChecks {
                 }
                 let expected = spec.minimumCutCapacity(from: 0, to: 2)
                 var last: [SimpleEdge<Int>: Int] = [:]
-                func agrees(_ strategy: some MaxFlowAlgorithm<Network, Int>) -> Bool {
+                func agrees(_ strategy: some MaximumFlowAlgorithm<Network, Int>) -> Bool {
                     last.removeAll()
                     let result = graph.maximumFlow(from: 0, to: 2, using: strategy)
                     return result.flowValue == expected

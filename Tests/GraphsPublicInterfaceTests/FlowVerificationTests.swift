@@ -23,11 +23,11 @@ import Testing
             let a = graph.edges()[0]
             let b = graph.edges()[1]
             func check(_ first: Int, _ second: Int, _ cut: [SimpleEdge<Int>]) throws {
-                let flow = MaxFlowResult(
+                let flow = MaximumFlowResult(
                     flowValue: first,
                     edgeFlows: [a: first, b: second],
                     residualCapacities: [a: 3 - first, b: 3 - second],
-                    minCutEdges: cut,
+                    cutEdges: cut,
                     sourceSideVertices: [0],
                     sinkSideVertices: [1, 2]
                 )
@@ -57,11 +57,11 @@ import Testing
             let a = graph.edges()[0]
             let b = graph.edges()[1]
             func check(_ sourceSide: Set<Int>, _ sinkSide: Set<Int>, cut: [SimpleEdge<Int>], second: Int) throws {
-                let flow = MaxFlowResult(
+                let flow = MaximumFlowResult(
                     flowValue: 0,
                     edgeFlows: [a: 0, b: 0],
                     residualCapacities: [a: 3, b: second],
-                    minCutEdges: cut,
+                    cutEdges: cut,
                     sourceSideVertices: sourceSide,
                     sinkSideVertices: sinkSide
                 )

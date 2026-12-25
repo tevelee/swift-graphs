@@ -124,7 +124,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<DijkstraVisits<Graph, EdgeWeight>> {
-            var search = DijkstraVisits(on: graph, from: source, edgeWeight: weight)
+            var search = DijkstraVisits(on: graph, from: source, weight: weight)
             search.configuration = configuration
             return .init(base: search, observation: observation)
         }

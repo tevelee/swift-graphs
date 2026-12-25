@@ -10,9 +10,9 @@ func registerSearchSnapshotBenchmarks() {
 
     for count in [1_000, 4_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
-        let dijkstra = DijkstraVisits(on: corridor, from: source, edgeWeight: .nonnegative(weight))
-        let aStar = AStarVisits(on: corridor, from: source, edgeWeight: .nonnegative(weight), heuristic: .uniform(UInt.zero), calculateTotalCost: +)
-        let uniform = UniformCostSearchVisits(on: corridor, from: source, edgeWeight: .nonnegative(weight))
+        let dijkstra = DijkstraVisits(on: corridor, from: source, weight: .nonnegative(weight))
+        let aStar = AStarVisits(on: corridor, from: source, weight: .nonnegative(weight), heuristic: .uniform(UInt.zero), calculateTotalCost: +)
+        let uniform = UniformCostSearchVisits(on: corridor, from: source, weight: .nonnegative(weight))
         let bfs = BreadthFirstSearchVisits(on: corridor, from: source)
         let dfs = DepthFirstSearchVisits(on: corridor, from: source)
 

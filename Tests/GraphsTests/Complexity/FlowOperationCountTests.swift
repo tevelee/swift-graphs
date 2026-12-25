@@ -51,7 +51,7 @@
         }
 
         @Test func cutUsesTheOriginalVertexListingIncludingIsolates() {
-            func check(_ algorithm: some MaxFlowAlgorithm<Network, Int>) {
+            func check(_ algorithm: some MaximumFlowAlgorithm<Network, Int>) {
                 let graph = Network()
                 let result = graph.maximumFlow(from: 0, to: 2, using: algorithm)
                 #expect(graph.listing.consumedOnce)
@@ -59,7 +59,7 @@
                 #expect(result.flowValue == 1)
                 #expect(result.sourceSideVertices == [0])
                 #expect(result.sinkSideVertices == [1, 2, 3])
-                #expect(result.minCutEdges == [0])
+                #expect(result.cutEdges == [0])
             }
             check(.edmondsKarp(capacity: .uniform(1)))
             check(.fordFulkerson(capacity: .uniform(1)))

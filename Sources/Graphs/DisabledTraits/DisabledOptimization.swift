@@ -47,7 +47,7 @@
 
     // MARK: - Flow
 
-    extension DisabledAlgorithm: MaxFlowAlgorithm
+    extension DisabledAlgorithm: MaximumFlowAlgorithm
     where
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Graph.VertexDescriptor: Hashable,
@@ -59,7 +59,7 @@
             to sink: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+        ) -> MaximumFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
     }
 
     extension DisabledAlgorithm: MinimumCostFlowAlgorithm
@@ -79,7 +79,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
-    extension MaxFlowAlgorithm {
+    extension MaximumFlowAlgorithm {
         public static func dinic<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
@@ -108,7 +108,7 @@
             from source: VertexDescriptor,
             to sink: VertexDescriptor,
             capacity: CostDefinition<Self, Flow>
-        ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> { disabledTrait() }
+        ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> { disabledTrait() }
 
         public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
             from source: VertexDescriptor,

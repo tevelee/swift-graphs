@@ -1,41 +1,67 @@
 # Migrating graph queries and strategies
 
-Use the graph operation to choose the answer. Supply a cost when it matters, then choose a strategy if you need to change how the search runs.
+Find the version you use now and make the changes below its heading. If you come from 0.11 or earlier, make the changes in both parts.
 
-```swift
-let roads = WeightedGraph<String, UInt> {
-    ("A", "B", 2)
-    ("B", "C", 3)
-    ("A", "C", 8)
-}
+## Update from 0.12
 
-let direct = roads.shortestPath(from: "A", to: "C")
-let cheapest = roads.shortestPath(from: "A", to: "C", weight: .value)
-let price = roads.shortestDistance(from: "A", to: "C", weight: .value)
-let ties = roads.allShortestPaths(from: "A", to: "C")
-```
+Code that only calls graph operations and picks strategies by their factory, as in `using: .dijkstra(weight: .value)`, often needs no change.
 
-The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
+### Keep the features that moved to a trait
 
-## Give a strategy its operation as context
+This applies from Swift 6.2. Earlier versions include every feature.
 
-Calls such as `graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .value))`
-keep their spelling. A helper that requires both `ShortestPathAlgorithm<Network>`
-and `ShortestDistanceAlgorithm` can also accept `.dijkstra(weight: .value)`.
-For a helper constrained only to ``AlgorithmObserving``, pass the concrete strategy
-`Dijkstra<Network, UInt>(weight: .value)`.
-Rebuild binary clients after updating.
+Graph products, `complement()` and `expanded(initialState:transition:)` used to be part of the core and are now in the default DerivedGraphs trait. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"` to keep them. Filtered, reversed, undirected and memoized views stay in core.
 
-## Refresh saved contraction hierarchies
+Planarity used to be part of the core and is now a default trait. If your dependency lists its traits without `.defaults`, add `"Planarity"` to keep `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. `PlanarEmbedding`, `PlanarDrawing` and the strategy protocols stay in core, so custom strategies work without the trait.
 
-Pass your decoded snapshot to `ContractionHierarchy.restore(from:graph:weight:)`
-with a fresh traversal of the original graph and the same costs. Unversioned
-and version 2 snapshots can be missing shortcuts, even when decoding succeeds.
-Restoration repeats preprocessing in the saved contraction order for these
-snapshots. Store the result of `snapshot()` on the restored hierarchy to use
-the version 3 format. Later restores reuse the saved shortcuts.
+`satisfiesDirac()` and `satisfiesOre()` were core operations. They now need Advanced, which is off by default, like the Hamiltonian searches that they support.
 
-## Expect new events
+### Update call sites
+
+| Previous API | Replacement |
+| --- | --- |
+| `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
+| `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
+| `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
+| `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
+| `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
+| `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
+| `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
+| `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
+
+### Read neighbors in the direction of the edges
+
+`adjacentVertices(of:)` lists the destinations of outgoing edges on every graph.
+Adjacency lists, adjacency matrices and keyed graphs used to include the sources
+of incoming edges and list each neighbor once. They now list a neighbor once per
+parallel edge and return an `Array`, as other representations already did.
+
+Use `weakNeighbors(of:)` where you relied on both directions or on distinct
+neighbors. It returns the same vertices in the same order as before. Use
+`predecessors(of:)` for the sources of incoming edges alone.
+
+### Read vertices and edges without Swift Collections
+
+Graphs and edge stores no longer return `OrderedSet` or `OrderedDictionary`.
+A result that is kept in a set is now a ``UniqueElements``. It keeps its order,
+and `contains(_:)`, `firstIndex(of:)` and integer subscripts work as before.
+Queries that build a new result, such as `outgoingEdges(of:)` on an adjacency
+matrix, return an `Array`, and compressed sparse rows return their own collection.
+
+Wrap a result in `OrderedSet` or `Set` for set algebra. Do the same where your
+code names the old type. `GridGraph` takes its directions as a ``UniqueElements``,
+so `.orthogonal` and array literals keep working. Only a grid creates its edge
+sequences now, so call `grid.edges()` instead of `GridGraph.Edges(width:height:directions:)`.
+
+### Get sequences from the graph
+
+You can no longer create the sequences that a graph returns, such as
+`CycleGraph.Edges`, their iterators, or the values that algorithms report in their
+events. Ask the graph instead: `graph.edges()` returns the sequence and
+`graph.edges().makeIterator()` a new iterator. The type names remain available.
+Only a search creates its visits and queue entries.
+
+### Expect new events
 
 Event enums can gain cases in any release. End a `switch` over an event with
 `default`, or with `@unknown default` to get a warning when a case is added.
@@ -52,170 +78,12 @@ pair of vertices it compares. Weisfeiler–Lehman refinement still sends
 declare `vertexSkipped`. They color every vertex and never sent it.
 `WelshPowell` still sends it for vertices that an earlier color class took.
 
-## Read neighbors in the direction of the edges
+### Read the total of a spanning forest
 
-`adjacentVertices(of:)` lists the destinations of outgoing edges on every graph.
-Adjacency lists, adjacency matrices and keyed graphs used to include the sources
-of incoming edges and list each neighbor once. They now list a neighbor once per
-parallel edge and return an `Array`, as other representations already did.
-
-Use `weakNeighbors(of:)` where you relied on both directions or on distinct
-neighbors. It returns the same vertices in the same order as before. Use
-`predecessors(of:)` for the sources of incoming edges alone.
-
-## Read vertices and edges without Swift Collections
-
-Graphs and edge stores no longer return `OrderedSet` or `OrderedDictionary`.
-A result that is kept in a set is now a ``UniqueElements``. It keeps its order,
-and `contains(_:)`, `firstIndex(of:)` and integer subscripts work as before.
-Queries that build a new result, such as `outgoingEdges(of:)` on an adjacency
-matrix, return an `Array`, and compressed sparse rows return their own collection.
-
-Wrap a result in `OrderedSet` or `Set` for set algebra. Do the same where your
-code names the old type. `GridGraph` takes its directions as a ``UniqueElements``,
-so `.orthogonal` and array literals keep working. Only a grid creates its edge
-sequences now, so call `grid.edges()` instead of `GridGraph.Edges(width:height:directions:)`.
-
-## Replacing a binary child
-
-If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,
-an occupied position now returns `nil` even for a live child. Previously a
-rejected insertion could discard the old edge and its properties.
-
-To support replacement, implement `setLeftNeighbor(of:to:)` and
-`setRightNeighbor(of:to:)` on your conformer. Validate both vertices and
-any insertion constraints before displacing the old edge. A wrapper can
-forward both calls directly to its backing graph. The built-in binary
-adjacency list already supports replacement in either position.
-
-## Choose the tree guarantee your code uses
-
-| Previous spelling | Use now |
-| --- | --- |
-| `T: Tree` when you read `tree.root`, or a custom tree conformance that supplies a root | `T: RootedTree` or conform to ``RootedTree`` |
-| `T: Tree` when you only need one connected acyclic component | Keep `T: Tree` |
-| `T: Tree` for operations on children across one or more hierarchies | `T: RootedForest` |
-| `RootedTree<Base>` in a stored property or return type | `IndexedRootedTree<Base>` |
-| `paths.predecessorTree()` on a bound result | `paths.tree()` for an indexed rooted tree with equatable edge descriptors |
-| `paths.tree()` for a mutable keyed graph | `paths.makePredecessorGraph()` |
-| An array from `forest()`, `rootedForest()` or `dominatorForest(from:)` | Use the result's `trees` to iterate components or `tree(containing:)` to look one up |
-
-The result of `retainingEdges(_:)` is now ``SelectedEdges``. An explicit
-`InducedSubgraph<FilteredGraphView<Base>>` annotation for `induced(byEdges:)`
-becomes `InducedSubgraph<SelectedEdges<Base>>`. See <doc:GraphConcepts> for
-the guarantees preserved by graph views.
-
-## Get sequences from the graph
-
-You can no longer create the sequences that a graph returns, such as
-`CycleGraph.Edges`, their iterators, or the values that algorithms report in their
-events. Ask the graph instead: `graph.edges()` returns the sequence and
-`graph.edges().makeIterator()` a new iterator. The type names remain available.
-The engines that sit behind `.dijkstra`, `.aStar`, `.bfs()` and `.dfs()` now also
-create their own `Result` and queue entries.
-
-## Choose the spanning result
-
-Code that needs a total weight even on disconnected graphs can call
-`minimumSpanningForest(weight:)` or `minimumSpanningForest(using:)`.
-Use `minimumSpanningTree` when the caller needs exactly one tree.
-It returns nil for empty or disconnected coverage.
-
-```swift
-let forest = roads.minimumSpanningForest(weight: .value)
-print(forest.treeCount, forest.totalWeight)
-if let tree = roads.minimumSpanningTree(weight: .value) {
-    let hierarchy = tree.rooted(at: depot)
-}
-```
-
-Use `edges()` and `vertices()` to enumerate a result. The concrete
-types are `MinimumSpanningTree<Base, Weight>` and
-`MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
-
-A forest now exists even when its total does not fit the weight type. Reading `totalWeight`
+A spanning forest now exists even when its total does not fit the weight type. Reading `totalWeight`
 stops the program in that case, so use a wider weight type if the sum can overflow.
 
-For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
-The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.
-For a reusable strategy, replace `Prim(edgeWeight: cost, startVertex: depot)`
-with `Prim(edgeWeight: cost).startingAt(depot)`. Omit the start to use
-`minimumSpanningForest(using:)`.
-
-Custom strategies that select one tree conform to ``MinimumSpanningTreeAlgorithm``
-and implement `minimumSpanningTree(in:observation:)`. Use
-`MinimumSpanningTree(in:vertices:edges:totalWeight:)` to validate the selection.
-Strategies that span all components conform to ``MinimumSpanningForestAlgorithm``
-and implement `minimumSpanningForest(in:observation:)`. The protocol provides
-the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
-`minimumSpanningForest(in:)` in place of `minimumSpanningTree(on:)`.
-
-## Choose package traits
-
-On Swift 6.2 and later, keep the default Pathfinding, Connectivity, Planarity and DerivedGraphs features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
-
-| Enable | When you use |
-| --- | --- |
-| Routing | Timetables, Pareto costs, improving solutions, coordinated schedules, incremental planners or landmarks |
-| Analysis | Centrality, coloring, community detection or vertex ordering |
-| Optimization | Matching, flow, cuts, spanning trees or streamed spanning edges |
-| Advanced | Isomorphism, cliques, the Dirac and Ore conditions, or constructing Eulerian and Hamiltonian routes |
-
-The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
-
-Graph products, `complement()` and `expanded(initialState:transition:)` used to be part of the core and are now in the default DerivedGraphs trait. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"` to keep them. Filtered, reversed, undirected and memoized views stay in core.
-
-Planarity used to be part of the core and is now a default trait. If your dependency lists its traits without `.defaults`, add `"Planarity"` to keep `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. `PlanarEmbedding`, `PlanarDrawing` and the strategy protocols stay in core, so custom strategies work without the trait.
-
-`satisfiesDirac()` and `satisfiesOre()` were core operations. They now need Advanced, like the Hamiltonian searches that they support.
-
-`shortestRoute(from:to:visiting:)` and the `.heldKarp` and `.twoOpt` strategies need Pathfinding even when they count hops. A custom `StopRouteAlgorithm` still works without that trait.
-
-Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
-
-## Check what a search established
-
-- A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
-- With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
-- A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
-- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
-- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
-
-See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.
-
-## Update call sites
-
-| Previous API | Replacement |
-| --- | --- |
-| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. Searches such as `DijkstraVisits(on:from:edgeWeight:)` keep their own labels. |
-| `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
-| `KosarajuStronglyConnectedComponentsAlgorithm`, `BellmanFordShortestPath` and other long strategy names | Use the short name, such as `Kosaraju` or `BellmanFord`. Event names stay the same. See <doc:Migration#Update-explicit-type-references>. |
-| `.bfs().singleSource()` | Pass `.bfs()` directly. |
-| `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
-| `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |
-| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. Plain hop counts and caller-supplied maps keep the unweighted calls. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
-| Graph-level `maximumEdgeWeight:` | Use `shortestDistances(from: start, using: .dial(maximumEdgeWeight: 3, weight: .value))`. The weight provider is stored. Copy any borrowed data needed by an escaping `.edge` closure. |
-| Point-query `.johnson` or `.floydWarshall` | Save `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` or the Floyd–Warshall table and call `table.path(from: a, to: b, in: graph)`. |
-| Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |
-| Point-query `.yen` | Use `kShortestPaths(from:to:k:using:)` for ranked alternatives. |
-| `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
-| `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
-| `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
-| `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
-| `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
-| `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |
-| `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
-| `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
-| `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
-| `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` need the Planarity trait, which is enabled by default. |
-| Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |
-| `DFSOrder` with a `SharedBuffer` | Call the supplied closure as `emit(vertex)`. Keep any state for your custom order inside its observation factory. |
-| `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
-| Array stack methods and public queue helpers | Use `append` and `popLast` for a stack. Keep queue or heap storage in the client that owns it. |
-
-Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettledDestinations()`. It skips policy checks, weight reads and relaxation events for edges into settled vertices. See <doc:ObservingAlgorithms>.
-
-## Update explicit type references
+### Update explicit type references
 
 Only code that spells out a type needs these changes. Calls that use a factory, such as `using: .dijkstra(weight: .value)`, stay the same.
 
@@ -241,6 +109,7 @@ A strategy now has the name of its factory, so `.bfs()` makes a `BreadthFirstSea
 | `BFSBipartitePropertyAlgorithm`, `DFSBipartitePropertyAlgorithm` | `BreadthFirstBipartiteProperty`, `DepthFirstBipartiteProperty` |
 | `DFSCyclicPropertyAlgorithm` | `DepthFirstCyclicProperty` |
 | `LifelongPlanningAStar`, `AnytimeRepairingAStar` | `LPAStar`, `ARAStar` |
+| `LifelongPlanningPlanner` | `LPAStarPlanner` |
 | `TarjanStronglyConnectedComponentsAlgorithm` | `TarjanStronglyConnectedComponents` |
 | `DSaturColoringAlgorithm`, `WelshPowellColoringAlgorithm` | `DSatur`, `WelshPowell` |
 | `SequentialVertexColoringAlgorithm` | `SequentialColoring` |
@@ -254,11 +123,12 @@ A strategy now has the name of its factory, so `.bfs()` makes a `BreadthFirstSea
 | `BacktrackingHamiltonian`, `HeuristicHamiltonian` | `BacktrackingHamiltonianPath`, `HeuristicHamiltonianPath` |
 | `DFSTreePropertyAlgorithm` | `SinglePassTreeProperty` |
 | `RandomGraphAlgorithmWithGenerator` | `WithGenerator` |
+| `MaxFlowAlgorithm`, `MaxFlowResult` | `MaximumFlowAlgorithm`, `MaximumFlowResult` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
 
-The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The factories `.bfs()` and `.dfs()` stay, and `.breadthFirst()` and `.depthFirst()` are the same strategies spelled out.
+The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The storage that `indexed()` returns is an `IndexedEdgeStorage` in place of a `CacheInOutEdges`. The factories `.bfs()` and `.dfs()` stay, and `.breadthFirst()` and `.depthFirst()` are the same strategies spelled out.
 
-A search strategy returns a sequence of visits. That sequence has the strategy’s name with `Visits` added, and its elements are called `Visit` instead of `Result`.
+A search strategy returns a sequence of visits. That sequence has the strategy’s name with `Visits` added, and its elements are called `Visit` instead of `Result`. It takes `weight:` in place of `edgeWeight:`, like the strategy.
 
 | Retired sequence | Current name |
 | --- | --- |
@@ -270,4 +140,153 @@ A search strategy returns a sequence of visits. That sequence has the strategy�
 
 Events belong to the strategy. `Dijkstra<Roads, UInt>.EventCases.edgeRelaxed` and `BreadthFirstSearch<Roads>.EventCases.vertexExamined` keep their spelling, and so does `BreadthFirstSearch<Roads>.TraversalCandidate`.
 
-`GreedyColoring`, `DSatur` and `SequentialColoring` no longer declare `vertexSkipped`. They color every vertex and never sent it. `WelshPowell` still sends it for vertices that an earlier color class took.
+## Update from 0.11 or earlier
+
+Use the graph operation to choose the answer. Supply a cost when it matters, then choose a strategy if you need to change how the search runs.
+
+```swift
+let roads = WeightedGraph<String, UInt> {
+    ("A", "B", 2)
+    ("B", "C", 3)
+    ("A", "C", 8)
+}
+
+let direct = roads.shortestPath(from: "A", to: "C")
+let cheapest = roads.shortestPath(from: "A", to: "C", weight: .value)
+let price = roads.shortestDistance(from: "A", to: "C", weight: .value)
+let ties = roads.allShortestPaths(from: "A", to: "C")
+```
+
+The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
+
+### Give a strategy its operation as context
+
+Calls such as `graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .value))`
+keep their spelling. A helper that requires both `ShortestPathAlgorithm<Network>`
+and `ShortestDistanceAlgorithm` can also accept `.dijkstra(weight: .value)`.
+For a helper constrained only to ``AlgorithmObserving``, pass the concrete strategy
+`Dijkstra<Network, UInt>(weight: .value)`.
+Rebuild binary clients after updating.
+
+### Refresh saved contraction hierarchies
+
+Pass your decoded snapshot to `ContractionHierarchy.restore(from:graph:weight:)`
+with a fresh traversal of the original graph and the same costs. Unversioned
+and version 2 snapshots can be missing shortcuts, even when decoding succeeds.
+Restoration repeats preprocessing in the saved contraction order for these
+snapshots. Store the result of `snapshot()` on the restored hierarchy to use
+the version 3 format. Later restores reuse the saved shortcuts.
+
+### Replacing a binary child
+
+If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,
+an occupied position now returns `nil` even for a live child. Previously a
+rejected insertion could discard the old edge and its properties.
+
+To support replacement, implement `setLeftNeighbor(of:to:)` and
+`setRightNeighbor(of:to:)` on your conformer. Validate both vertices and
+any insertion constraints before displacing the old edge. A wrapper can
+forward both calls directly to its backing graph. The built-in binary
+adjacency list already supports replacement in either position.
+
+### Choose the tree guarantee your code uses
+
+| Previous spelling | Use now |
+| --- | --- |
+| `T: Tree` when you read `tree.root`, or a custom tree conformance that supplies a root | `T: RootedTree` or conform to ``RootedTree`` |
+| `T: Tree` when you only need one connected acyclic component | Keep `T: Tree` |
+| `T: Tree` for operations on children across one or more hierarchies | `T: RootedForest` |
+| `RootedTree<Base>` in a stored property or return type | `IndexedRootedTree<Base>` |
+| `paths.predecessorTree()` on a bound result | `paths.tree()` for an indexed rooted tree with equatable edge descriptors |
+| `paths.tree()` for a mutable keyed graph | `paths.makePredecessorGraph()` |
+| An array from `forest()`, `rootedForest()` or `dominatorForest(from:)` | Use the result's `trees` to iterate components or `tree(containing:)` to look one up |
+
+The result of `retainingEdges(_:)` is now ``SelectedEdges``. An explicit
+`InducedSubgraph<FilteredGraphView<Base>>` annotation for `induced(byEdges:)`
+becomes `InducedSubgraph<SelectedEdges<Base>>`. See <doc:GraphConcepts> for
+the guarantees preserved by graph views.
+
+### Choose the spanning result
+
+Code that needs a total weight even on disconnected graphs can call
+`minimumSpanningForest(weight:)` or `minimumSpanningForest(using:)`.
+Use `minimumSpanningTree` when the caller needs exactly one tree.
+It returns nil for empty or disconnected coverage.
+
+```swift
+let forest = roads.minimumSpanningForest(weight: .value)
+print(forest.treeCount, forest.totalWeight)
+if let tree = roads.minimumSpanningTree(weight: .value) {
+    let hierarchy = tree.rooted(at: depot)
+}
+```
+
+Use `edges()` and `vertices()` to enumerate a result. The concrete
+types are `MinimumSpanningTree<Base, Weight>` and
+`MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
+
+For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
+The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.
+For a reusable strategy, replace `Prim(edgeWeight: cost, startVertex: depot)`
+with `Prim(weight: cost).startingAt(depot)`. Omit the start to use
+`minimumSpanningForest(using:)`.
+
+Custom strategies that select one tree conform to ``MinimumSpanningTreeAlgorithm``
+and implement `minimumSpanningTree(in:observation:)`. Use
+`MinimumSpanningTree(in:vertices:edges:totalWeight:)` to validate the selection.
+Strategies that span all components conform to ``MinimumSpanningForestAlgorithm``
+and implement `minimumSpanningForest(in:observation:)`. The protocol provides
+the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
+`minimumSpanningForest(in:)` in place of `minimumSpanningTree(on:)`.
+
+### Choose package traits
+
+On Swift 6.2 and later, keep the default Pathfinding, Connectivity, Planarity and DerivedGraphs features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
+
+| Enable | When you use |
+| --- | --- |
+| Routing | Timetables, Pareto costs, improving solutions, coordinated schedules, incremental planners or landmarks |
+| Analysis | Centrality, coloring, community detection or vertex ordering |
+| Optimization | Matching, flow, cuts, spanning trees or streamed spanning edges |
+| Advanced | Isomorphism, cliques, the Dirac and Ore conditions, or constructing Eulerian and Hamiltonian routes |
+
+The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
+
+`shortestRoute(from:to:visiting:)` and the `.heldKarp` and `.twoOpt` strategies need Pathfinding even when they count hops. A custom `StopRouteAlgorithm` still works without that trait.
+
+Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
+
+### Check what a search established
+
+- A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
+- With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
+- A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
+- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
+- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
+
+See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.
+
+### Replace calls that were renamed or removed
+
+| Previous API | Replacement |
+| --- | --- |
+| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. |
+| `.bfs().singleSource()` | Pass `.bfs()` directly. |
+| `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
+| `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |
+| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. Plain hop counts and caller-supplied maps keep the unweighted calls. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
+| Graph-level `maximumEdgeWeight:` | Use `shortestDistances(from: start, using: .dial(maximumEdgeWeight: 3, weight: .value))`. The weight provider is stored. Copy any borrowed data needed by an escaping `.edge` closure. |
+| Point-query `.johnson` or `.floydWarshall` | Save `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` or the Floyd–Warshall table and call `table.path(from: a, to: b, in: graph)`. |
+| Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |
+| Point-query `.yen` | Use `kShortestPaths(from:to:k:using:)` for ranked alternatives. |
+| `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
+| `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
+| `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
+| `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |
+| `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
+| `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` need the Planarity trait, which is enabled by default. |
+| Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |
+| `DFSOrder` with a `SharedBuffer` | Call the supplied closure as `emit(vertex)`. Keep any state for your custom order inside its observation factory. |
+| Array stack methods and public queue helpers | Use `append` and `popLast` for a stack. Keep queue or heap storage in the client that owns it. |
+
+Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettledDestinations()`. It skips policy checks, weight reads and relaxation events for edges into settled vertices. See <doc:ObservingAlgorithms>.

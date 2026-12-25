@@ -3,7 +3,7 @@
 @usableFromInline
 protocol StoredIncidences {}
 
-extension CacheInOutEdges: StoredIncidences {}
+extension IndexedEdgeStorage: StoredIncidences {}
 extension StorageBackedAdjacencyList: StoredIncidences where EdgeStore: StoredIncidences {}
 extension KeyedGraph: StoredIncidences {}
 

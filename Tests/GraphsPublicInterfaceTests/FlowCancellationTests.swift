@@ -10,7 +10,7 @@
         }
 
         // Exercise the default map adapter that custom result-only strategies inherit.
-        private struct ResultOnly<Base: MaxFlowAlgorithm>: MaxFlowAlgorithm {
+        private struct ResultOnly<Base: MaximumFlowAlgorithm>: MaximumFlowAlgorithm {
             typealias Graph = Base.Graph
             typealias Flow = Base.Flow
             typealias Event = Base.Event
@@ -21,7 +21,7 @@
                 to sink: Graph.VertexDescriptor,
                 in graph: Graph,
                 observation: AlgorithmObservation<Event>?
-            ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow> {
+            ) -> MaximumFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow> {
                 base.maximumFlow(from: source, to: sink, in: graph, observation: observation)
             }
         }
@@ -52,7 +52,7 @@
             step: @escaping () -> Void
         ) -> Int {
             let capacity = CostDefinition<G, Int>.uniform(1)
-            func solve<A: MaxFlowAlgorithm<G, Int>>(_ algorithm: A) -> Int {
+            func solve<A: MaximumFlowAlgorithm<G, Int>>(_ algorithm: A) -> Int {
                 graph.maximumFlow(from: 0, to: 3, storingEdgeFlowsIn: &output, using: algorithm.observing { _ in step() })
             }
             switch method {

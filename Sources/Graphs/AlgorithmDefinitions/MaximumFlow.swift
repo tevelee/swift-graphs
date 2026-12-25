@@ -3,7 +3,7 @@
 /// The built-in algorithms assign capacity to each directed edge in `edges()`. An undirected
 /// view lists only one representative of each road. Model independent capacities in opposite
 /// directions with two directed edges. Each flow and capacity total must fit in `Flow`.
-public protocol MaxFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
+public protocol MaximumFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & EdgeListGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
     /// The flow type for edge capacities and flows.
@@ -24,7 +24,7 @@ public protocol MaxFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
         to sink: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow>
+    ) -> MaximumFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow>
 
     /// Writes each original edge’s final flow and returns the total flow.
     func maximumFlow(
@@ -37,7 +37,7 @@ public protocol MaxFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
 }
 
 /// Result of a maximum flow computation.
-public struct MaxFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> {
+public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> {
     /// The maximum flow value.
     public let flowValue: Flow
 
@@ -50,7 +50,7 @@ public struct MaxFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArit
     public let residualCapacities: [Edge: Flow]
 
     /// The minimum cut edges (edges that are saturated in the maximum flow).
-    public let minCutEdges: [Edge]
+    public let cutEdges: [Edge]
 
     /// The source side vertices of the minimum cut.
     public let sourceSideVertices: Set<Vertex>
@@ -64,7 +64,7 @@ public struct MaxFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArit
     ///   - flowValue: The maximum flow value
     ///   - edgeFlows: The flow through each edge
     ///   - residualCapacities: The residual capacity of each edge
-    ///   - minCutEdges: The minimum cut edges
+    ///   - cutEdges: The minimum cut edges
     ///   - sourceSideVertices: The source side vertices of the minimum cut
     ///   - sinkSideVertices: The sink side vertices of the minimum cut
     @inlinable
@@ -72,14 +72,14 @@ public struct MaxFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArit
         flowValue: Flow,
         edgeFlows: [Edge: Flow],
         residualCapacities: [Edge: Flow],
-        minCutEdges: [Edge],
+        cutEdges: [Edge],
         sourceSideVertices: Set<Vertex>,
         sinkSideVertices: Set<Vertex>
     ) {
         self.flowValue = flowValue
         self.edgeFlows = edgeFlows
         self.residualCapacities = residualCapacities
-        self.minCutEdges = minCutEdges
+        self.cutEdges = cutEdges
         self.sourceSideVertices = sourceSideVertices
         self.sinkSideVertices = sinkSideVertices
     }
@@ -107,14 +107,14 @@ public struct MaxFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArit
     /// - Parameter edge: The edge to check.
     /// - Returns: True if the edge is part of the minimum cut.
     @inlinable
-    public func isMinCutEdge(_ edge: Edge) -> Bool {
-        minCutEdges.contains(edge)
+    public func isCutEdge(_ edge: Edge) -> Bool {
+        cutEdges.contains(edge)
     }
 }
 
-extension MaxFlowResult: Sendable where Vertex: Sendable, Edge: Sendable, Flow: Sendable {}
+extension MaximumFlowResult: Sendable where Vertex: Sendable, Edge: Sendable, Flow: Sendable {}
 
-extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
+extension ObservedAlgorithm: MaximumFlowAlgorithm where Base: MaximumFlowAlgorithm {
     public typealias Graph = Base.Graph
     public typealias Flow = Base.Flow
 
@@ -124,7 +124,7 @@ extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
         to sink: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> MaxFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Flow> {
+    ) -> MaximumFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Flow> {
         withObservation(observation) { base, combined in base.maximumFlow(from: source, to: sink, in: graph, observation: combined) }
     }
 
@@ -157,8 +157,8 @@ extension IncidenceGraph {
     public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         to sink: VertexDescriptor,
-        using algorithm: some MaxFlowAlgorithm<Self, Flow>
-    ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
+        using algorithm: some MaximumFlowAlgorithm<Self, Flow>
+    ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
         algorithm.maximumFlow(from: source, to: sink, in: self, observation: nil)
     }
 
@@ -172,7 +172,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         to sink: VertexDescriptor,
         storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>,
-        using algorithm: some MaxFlowAlgorithm<Self, Flow>
+        using algorithm: some MaximumFlowAlgorithm<Self, Flow>
     ) -> Flow {
         algorithm.maximumFlow(from: source, to: sink, in: self, storingEdgeFlowsIn: &flows, observation: nil)
     }
@@ -195,7 +195,7 @@ extension IncidenceGraph {
             from source: VertexDescriptor,
             to sink: VertexDescriptor,
             capacity: CostDefinition<Self, Flow>
-        ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
+        ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
             maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))
         }
 
@@ -212,14 +212,14 @@ extension IncidenceGraph {
     }
 #endif
 
-extension MaxFlowAlgorithm {
+extension MaximumFlowAlgorithm {
     /// Computes maximum flow without observing algorithm events.
     @inlinable
     public func maximumFlow(
         from source: Graph.VertexDescriptor,
         to sink: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow> {
+    ) -> MaximumFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow> {
         maximumFlow(from: source, to: sink, in: graph, observation: nil)
     }
 

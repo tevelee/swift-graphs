@@ -145,7 +145,7 @@
             var search = AStarVisits(
                 on: graph,
                 from: source,
-                edgeWeight: weight,
+                weight: weight,
                 heuristic: heuristic,
                 calculateTotalCost: calculateTotalCost
             )

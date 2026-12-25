@@ -27,7 +27,7 @@ struct SendableConformanceTests {
     }
 
     @Test func indexedEdgesAreSendable() async {
-        var store = CacheInOutEdges(base: OrderedEdgeStorage<Int>())
+        var store = IndexedEdgeStorage(base: OrderedEdgeStorage<Int>())
         _ = store.addEdge(from: 1, to: 2)
         let count = await detachedCount(store) { $0.edgeCount }
         #expect(count == 1)

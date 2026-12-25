@@ -39,7 +39,7 @@
             to goal: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> LifelongPlanningPlanner<G, W> {
+        ) -> LPAStarPlanner<G, W> {
             // Reversing the graph makes the reverse repair engine propagate from the source.
             let reverse = DStarLitePlanner<ReversedGraphView<G>, W>(
                 start: goal,
@@ -50,12 +50,12 @@
                 observation: observation,
                 accumulatingForward: true
             )
-            return LifelongPlanningPlanner(reverse)
+            return LPAStarPlanner(reverse)
         }
     }
 
     /// A mutable LPA* session. Keep topology stable and apply cost updates through this session.
-    public final class LifelongPlanningPlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+    public final class LPAStarPlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         @usableFromInline let reverse: DStarLitePlanner<ReversedGraphView<G>, W>
         @inlinable
         init(_ reverse: DStarLitePlanner<ReversedGraphView<G>, W>) { self.reverse = reverse }
