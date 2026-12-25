@@ -53,6 +53,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
+- Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
