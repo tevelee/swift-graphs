@@ -135,6 +135,8 @@ where
     }
 }
 
+extension TwoOpt: Sendable where Search: Sendable {}
+
 /// How an order of the stops came about.
 @usableFromInline
 enum StopOrderChange { case start, reversal, relocation }

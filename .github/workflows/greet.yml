@@ -48,7 +48,7 @@ jobs:
               await github.rest.issues.createComment({
                 ...context.repo,
                 issue_number: pr.number,
-                body: `👋 Thanks for your first pull request to swift-graphs, @${sender}!\n\nA maintainer will review it shortly. While you wait, please make sure:\n- [ ] \`GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits\` passes locally (all algorithms and property tests)\n- [ ] New public API has \`///\` doc comments\n- [ ] The PR has a label set (helps the automated release notes)\n\nSee [CONTRIBUTING.md](https://github.com/tevelee/swift-graphs/blob/main/CONTRIBUTING.md) for the full guide.`,
+                body: `👋 Thanks for your first pull request to swift-graphs, @${sender}!\n\nA maintainer will review it shortly. While you wait, please make sure:\n- [ ] \`GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits\` passes locally (all algorithms and property tests)\n- [ ] New public API has \`///\` doc comments\n- [ ] \`CHANGELOG.md\` has an entry if the change affects people who use the library\n\nSee [CONTRIBUTING.md](https://github.com/tevelee/swift-graphs/blob/main/CONTRIBUTING.md) for the full guide.`,
               });
             } else {
               const sender = context.payload.sender.login;
