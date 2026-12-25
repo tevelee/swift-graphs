@@ -332,7 +332,7 @@
 
             /// Every blocked vertex has a predecessor among the remaining vertices.
             /// Following those edges backward must eventually revisit a vertex.
-            @usableFromInline
+            @inlinable
             func cycle(among unprocessed: [Vertex]) -> [Vertex] {
                 let remaining = Set(unprocessed)
                 var predecessors = SparsePropertyMap<Vertex, Vertex>()
