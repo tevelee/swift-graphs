@@ -68,6 +68,7 @@ extension ObservedAlgorithm: MinimumSpanningTreeAlgorithm where Base: MinimumSpa
     public typealias Weight = Base.Weight
 
     /// Forwards the tree query with both observations in attachment order.
+    @inlinable
     public func minimumSpanningTree(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
@@ -78,6 +79,7 @@ extension ObservedAlgorithm: MinimumSpanningTreeAlgorithm where Base: MinimumSpa
 
 extension ObservedAlgorithm: MinimumSpanningForestAlgorithm where Base: MinimumSpanningForestAlgorithm {
     /// Preserves the order of the strategy and caller observations.
+    @inlinable
     public func minimumSpanningForest(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
@@ -111,6 +113,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
         /// Uses Kruskal's algorithm. Returns nil for an empty or disconnected graph.
+        @inlinable
         public func minimumSpanningTree<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumSpanningTree<Self, Weight>? {
@@ -118,6 +121,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         }
 
         /// Uses Kruskal's algorithm to span all components, including isolated vertices.
+        @inlinable
         public func minimumSpanningForest<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumSpanningForest<Self, Weight> {
