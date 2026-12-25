@@ -139,13 +139,15 @@ On Swift 6.2 and later, keep the default Pathfinding, Connectivity, Planarity an
 | Routing | Timetables, Pareto costs, improving solutions, coordinated schedules, incremental planners or landmarks |
 | Analysis | Centrality, coloring, community detection or vertex ordering |
 | Optimization | Matching, flow, cuts, spanning trees or streamed spanning edges |
-| Advanced | Isomorphism, cliques or constructing Eulerian and Hamiltonian routes |
+| Advanced | Isomorphism, cliques, the Dirac and Ore conditions, or constructing Eulerian and Hamiltonian routes |
 
 The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
 
 Graph products, `complement()` and `expanded(initialState:transition:)` used to be part of the core and are now in the default DerivedGraphs trait. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"` to keep them. Filtered, reversed, undirected and memoized views stay in core.
 
 Planarity used to be part of the core and is now a default trait. If your dependency lists its traits without `.defaults`, add `"Planarity"` to keep `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. `PlanarEmbedding`, `PlanarDrawing` and the strategy protocols stay in core, so custom strategies work without the trait.
+
+`satisfiesDirac()` and `satisfiesOre()` were core operations. They now need Advanced, like the Hamiltonian searches that they support.
 
 Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
 

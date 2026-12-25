@@ -54,6 +54,12 @@
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: DiracPropertyAlgorithm, OrePropertyAlgorithm
+    where Graph: IncidenceGraph & BidirectionalGraph, Graph.VertexDescriptor: Hashable {
+        public func satisfiesDirac(in graph: Graph, observation: AlgorithmObservation<Never>?) -> Bool { disabledTrait() }
+        public func satisfiesOre(in graph: Graph, observation: AlgorithmObservation<Never>?) -> Bool { disabledTrait() }
+    }
+
     /// The candidate choices accepted by the Advanced Hamiltonian strategy.
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     public enum HeuristicHamiltonian<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
@@ -101,6 +107,16 @@
         where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+    extension DiracPropertyAlgorithm {
+        public static func standard<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+    extension OrePropertyAlgorithm {
+        public static func standard<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
     // MARK: - Isomorphism
 
     extension DisabledAlgorithm: IsomorphismAlgorithm
@@ -135,8 +151,20 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+        public func satisfiesDirac() -> Bool { disabledTrait() }
+        public func satisfiesOre() -> Bool { disabledTrait() }
         public func hasHamiltonianPath() -> Bool { disabledTrait() }
+        public func hasHamiltonianPath(
+            using diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>,
+            pathAlgorithm: some HamiltonianPathAlgorithm<Self>
+        ) -> Bool { disabledTrait() }
         public func hasHamiltonianCycle() -> Bool { disabledTrait() }
+        public func hasHamiltonianCycle(
+            using diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>,
+            cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>
+        ) -> Bool { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")

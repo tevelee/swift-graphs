@@ -937,7 +937,7 @@ Swift Graphs needs Swift 5.9 or newer.
 | Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |
 | Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
 | Analysis | Coloring, vertex ordering, communities and centrality |
-| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes |
+| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes, Dirac and Ore conditions |
 | Generation | Random graph models |
 | Serialization | DOT, GraphML and JSON readers and writers |
 

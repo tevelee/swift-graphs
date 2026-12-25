@@ -1740,7 +1740,7 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 
 ## Hamiltonian Paths and Cycles
 
-The Dirac and Ore tests are core. The built-in path and cycle searches use the **Advanced** trait.
+Uses the **Advanced** trait.
 
 Visit every vertex exactly once.
 
@@ -1779,7 +1779,7 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 ### Testing for a Hamiltonian path or cycle
 
-On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The core methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
+On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
 The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the fallback, supply `cycleAlgorithm:` or `pathAlgorithm:` alongside the two checks.
 
