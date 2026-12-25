@@ -18,13 +18,18 @@ extension EdgeStorage {
     // Rebuild the table once when that costs less than the separate shifts.
     @usableFromInline
     mutating func compactIncidentEdges(at vertex: Vertex, _ incident: OrderedSet<Edge>) -> Bool {
-        // Keep the default vertex type concrete through row filtering.
-        if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
-            let hub = vertex as? OrderedVertexStorage.Vertex,
+        // Keep the default vertex type concrete through the rebuild.
+        if let hub = vertex as? OrderedVertexStorage.Vertex,
             let edges = incident as? OrderedSet<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge>
         {
-            guard indexed._base.prefersRebuilding(without: edges) else { return false }
-            return edit(indexed, leaving: .init(base: .init())) { $0.removeHub(at: hub, edges) }
+            if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>> {
+                guard indexed._base.prefersRebuilding(without: edges) else { return false }
+                return edit(indexed, leaving: .init(base: .init())) { $0.removeHub(at: hub, edges) }
+            }
+            if let ordered = self as? OrderedEdgeStorage<OrderedVertexStorage.Vertex> {
+                guard ordered.prefersRebuilding(without: edges) else { return false }
+                return edit(ordered, leaving: .init()) { $0.removeEdges(at: hub) }
+            }
         }
         guard let edges = incident as? OrderedSet<OrderedEdgeStorage<Vertex>.Edge> else { return false }
         if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<Vertex>> {
@@ -69,12 +74,16 @@ extension OrderedEdgeStorage {
     fileprivate func prefersRebuilding(without edges: OrderedSet<Edge>) -> Bool {
         // Reindexing one edge costs about as much as adding it to a new table.
         // The margin covers the allocations and the estimate itself.
-        let rebuild = _edges.count + _edges.count / 2
-        var shifted = 0
-        for edge in edges {
+        let rebuild = _edges.count - edges.count + _edges.count / 2
+        var separate = 0
+        for (removed, edge) in edges.enumerated() {
             guard let index = _edges.index(forKey: edge) else { continue }
-            shifted += Swift.min(index, _edges.count - index)
-            if shifted > rebuild { return true }
+            let following = _edges.count - index
+            // Earlier removals have brought the edge closer to an end, by one position each at most.
+            let reindexed = Swift.max(0, Swift.min(index, following) - removed)
+            // The edges that follow also move in memory, about 64 of them in the time that it takes to reindex one.
+            separate += 1 + reindexed + following / 64
+            if separate > rebuild { return true }
         }
         return false
     }
