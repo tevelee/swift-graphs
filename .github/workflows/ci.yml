@@ -87,7 +87,8 @@ jobs:
     name: Source stability
     runs-on: ubuntu-latest
     needs: [scope, release-comparison]
-    if: always() && github.event.action != 'closed'
+    # Report failed and skipped comparisons, but do not wait for a runner after a cancellation.
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     steps:
       - name: Require all applicable comparisons
         env:
