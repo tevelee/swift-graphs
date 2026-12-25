@@ -270,14 +270,14 @@
             let vertices = (0 ..< 300).map { _ in Counted() }
             let cliques = stride(from: 0, to: 300, by: 3).map { Array(vertices[$0 ..< $0 + 3]) }
             let result = CliqueDetectionResult(cliques: cliques)
-            func hashes(_ body: () -> Bool) -> (result: Bool, count: Int) {
+            func hashes(_ body: () -> Bool) -> (result: Bool, hashes: Int) {
                 for vertex in vertices { vertex.hashes = 0 }
                 let result = body()
                 return (result, vertices.reduce(0) { $0 + $1.hashes })
             }
 
             let sameOrder = hashes { result == CliqueDetectionResult(cliques: cliques) }
-            #expect(sameOrder.result && sameOrder.isEmpty)
+            #expect(sameOrder.result && sameOrder.hashes == 0)
             #expect(result == CliqueDetectionResult(cliques: cliques.reversed().map { $0.reversed() }))
             #expect(result != CliqueDetectionResult(cliques: cliques.dropLast() + [[vertices[0], vertices[4], vertices[8]]]))
 
@@ -286,11 +286,11 @@
             let mixed = Set([vertices[0], vertices[1], vertices[5]])
             let larger = Set(vertices[0 ..< 4])
             let found = hashes { result.isClique(last) }
-            #expect(found.result && found.count <= 120)
+            #expect(found.result && found.hashes <= 120)
             let missing = hashes { result.isClique(mixed) }
-            #expect(!missing.result && missing.count <= 120)
+            #expect(!missing.result && missing.hashes <= 120)
             let tooLarge = hashes { result.isClique(larger) }
-            #expect(!tooLarge.result && tooLarge.isEmpty)
+            #expect(!tooLarge.result && tooLarge.hashes == 0)
             #expect(!CliqueDetectionResult(cliques: [[vertices[0], vertices[0]]]).isClique([vertices[0], vertices[1]]))
         }
 
