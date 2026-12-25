@@ -49,6 +49,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
+- Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
