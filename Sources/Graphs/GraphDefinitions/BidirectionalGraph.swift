@@ -4,7 +4,7 @@
 /// in both directions - from vertices to their successors (outgoing edges) and
 /// from vertices to their predecessors (incoming edges). This is essential for
 /// many graph algorithms that need to traverse edges in both directions.
-public protocol BidirectionalGraph: IncidenceGraph {
+public protocol BidirectionalGraph<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {
     /// The type of sequence returned when querying incoming edges.
     associatedtype IncomingEdges: Sequence<EdgeDescriptor>
 

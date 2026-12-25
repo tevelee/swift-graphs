@@ -10,7 +10,7 @@ public typealias BinaryForest = RootedForest & BinaryIncidenceGraph
 /// iteration order. A right edge can exist on its own. Vertices can have
 /// multiple parents or participate in cycles unless a stronger guarantee
 /// such as ``RootedForest`` applies.
-public protocol BinaryIncidenceGraph: IncidenceGraph {
+public protocol BinaryIncidenceGraph<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {
     /// Returns the left edge from the specified vertex.
     ///
     /// - Parameter vertex: The vertex to query

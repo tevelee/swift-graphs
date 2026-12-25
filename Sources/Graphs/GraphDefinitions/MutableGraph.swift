@@ -2,7 +2,7 @@
 ///
 /// Vertex-mutable graphs allow dynamic modification of the vertex set,
 /// enabling the construction and modification of graphs at runtime.
-public protocol VertexMutableGraph: Graph {
+public protocol VertexMutableGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// Adds a new vertex to the graph.
     ///
     /// - Returns: The descriptor of the newly added vertex
@@ -21,7 +21,7 @@ public protocol VertexMutableGraph: Graph {
 ///
 /// Edge-mutable graphs allow dynamic modification of the edge set,
 /// enabling the construction and modification of graph connectivity at runtime.
-public protocol EdgeMutableGraph: Graph {
+public protocol EdgeMutableGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// Adds a new edge to the graph.
     ///
     /// - Parameters:
@@ -44,4 +44,4 @@ public protocol EdgeMutableGraph: Graph {
 ///
 /// Mutable graphs allow complete dynamic modification of both the vertex and edge sets,
 /// providing full flexibility for graph construction and modification.
-public protocol MutableGraph: VertexMutableGraph, EdgeMutableGraph {}
+public protocol MutableGraph<VertexDescriptor, EdgeDescriptor>: VertexMutableGraph, EdgeMutableGraph {}
