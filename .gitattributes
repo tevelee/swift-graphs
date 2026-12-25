@@ -1,0 +1,2 @@
+# Merge entries from two branches without a conflict. GitHub ignores this on its website.
+CHANGELOG.md merge=union

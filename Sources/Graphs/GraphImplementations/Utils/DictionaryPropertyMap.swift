@@ -6,6 +6,7 @@
 public struct DictionaryPropertyMap<Key: Hashable, Value> {
     @usableFromInline
     var values: [Key: Value]
+    /// The value of keys that have none stored.
     public let defaultValue: Value
 
     /// Creates a new dictionary property map.
@@ -66,6 +67,7 @@ extension DictionaryPropertyMap: MutablePropertyMap {
 extension DictionaryPropertyMap: Sendable where Key: Sendable, Value: Sendable {}
 
 extension Graph where VertexDescriptor: Hashable {
+    /// Creates an empty map for the properties of vertices.
     @inlinable
     public func makeVertexPropertyMap() -> DictionaryPropertyMap<VertexDescriptor, VertexPropertyValues> {
         .init(defaultValue: .init())
@@ -73,6 +75,7 @@ extension Graph where VertexDescriptor: Hashable {
 }
 
 extension Graph where EdgeDescriptor: Hashable {
+    /// Creates an empty map for the properties of edges.
     @inlinable
     public func makeEdgePropertyMap() -> DictionaryPropertyMap<EdgeDescriptor, EdgePropertyValues> {
         .init(defaultValue: .init())
@@ -80,11 +83,11 @@ extension Graph where EdgeDescriptor: Hashable {
 }
 
 extension Dictionary {
-    /// Exposes optional dictionary lookups as a writable property map.
-    ///
-    /// Pass `&distances.propertyMap` to write results into this dictionary.
-    /// Assigning the map to a separate variable gives it independent value semantics.
     #if compiler(>=6.2)
+        /// Exposes optional dictionary lookups as a writable property map.
+        ///
+        /// Pass `&distances.propertyMap` to write results into this dictionary.
+        /// Assigning the map to a separate variable gives it independent value semantics.
         @inlinable
         public var propertyMap: SparsePropertyMap<Key, Value> {
             get { SparsePropertyMap(self) }
@@ -96,6 +99,10 @@ extension Dictionary {
             }
         }
     #else
+        /// Exposes optional dictionary lookups as a writable property map.
+        ///
+        /// Pass `&distances.propertyMap` to write results into this dictionary.
+        /// Assigning the map to a separate variable gives it independent value semantics.
         @inlinable
         public var propertyMap: SparsePropertyMap<Key, Value> {
             get { SparsePropertyMap(self) }

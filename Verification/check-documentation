@@ -1,0 +1,69 @@
+#!/bin/bash
+# Fail when a new public declaration has no documentation comment.
+# Undocumented.txt lists the declarations that predate this check.
+set -euo pipefail
+if [[ $# -gt 2 || ( $# -eq 2 && $2 != --record ) || ( $# -eq 1 && $1 == -* && $1 != --record ) ]]; then
+    echo "Usage: $0 [modules directory] [--record]" >&2
+    exit 2
+fi
+root=$(cd "$(dirname "$0")" && pwd)
+if [[ ${1:-} == --record ]]; then set -- "$("$root/modules-path")" --record; fi
+modules=${1:-$("$root/modules-path")}
+known=$root/Undocumented.txt
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
+extract=(swift-symbolgraph-extract)
+if [[ $(uname -s) == Darwin ]]; then
+    # A standalone extractor in PATH can belong to another Xcode.
+    extract=(xcrun swift-symbolgraph-extract -sdk "$(xcrun --show-sdk-path)")
+fi
+# A member that satisfies a documented requirement inherits its comment here, as it does in Quick Help.
+"${extract[@]}" -module-name Graphs -target "$target" -I "$modules" \
+    -minimum-access-level public -skip-synthesized-members -output-dir "$work"
+
+swift - "$work" <<'SWIFT' | LC_ALL=C sort > "$work/current"
+import Foundation
+
+struct SymbolGraph: Decodable { let symbols: [Symbol] }
+
+struct Symbol: Decodable {
+    struct Kind: Decodable { let displayName: String }
+    struct Comment: Decodable {}
+    struct Availability: Decodable { let isUnconditionallyUnavailable: Bool? }
+
+    let kind: Kind
+    let pathComponents: [String]
+    let docComment: Comment?
+    let availability: [Availability]?
+}
+
+let folder = URL(fileURLWithPath: CommandLine.arguments[1])
+let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+var count = 0
+for file in files where file.lastPathComponent.hasSuffix(".symbols.json") {
+    for symbol in try JSONDecoder().decode(SymbolGraph.self, from: Data(contentsOf: file)).symbols {
+        count += 1
+        // Stand-ins for a disabled trait carry a message instead.
+        let unavailable = (symbol.availability ?? []).contains { $0.isUnconditionallyUnavailable ?? false }
+        if symbol.docComment == nil, !unavailable {
+            print(symbol.pathComponents.joined(separator: "."), "(\(symbol.kind.displayName))")
+        }
+    }
+}
+guard count > 0 else { fatalError("No public declarations found") }
+SWIFT
+
+if [[ ${2:-} == --record ]]; then
+    cp "$work/current" "$known"
+    echo "Recorded $(wc -l < "$known") declarations."
+    exit
+fi
+# Overloads repeat a name, so compare how often each one appears.
+added=$(LC_ALL=C comm -13 "$known" "$work/current")
+if [[ -n $added ]]; then
+    echo "Add a documentation comment to these public declarations:" >&2
+    echo "$added" >&2
+    exit 1
+fi
+echo "No new undocumented declarations. $(wc -l < "$work/current") of $(wc -l < "$known") recorded ones remain."

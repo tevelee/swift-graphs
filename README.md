@@ -883,16 +883,18 @@ The [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost
 
 ## Installation
 
-Upgrading an existing client? See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) for trait selection, renamed strategies and result changes.
+Upgrading an existing client? See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) for trait selection, renamed strategies and result changes. The [stability policy](Sources/Graphs/Graphs.docc/Stability.md) explains what each kind of release can change.
 
 In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
 
 ```swift
 // Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.9.0")
+.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))
 // Target dependencies
 .product(name: "Graphs", package: "swift-graphs")
 ```
+
+Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accepts patch releases such as 0.12.1 and waits for you to choose 0.13. In Xcode, select **Up to Next Minor Version**.
 
 [Follow the getting started guide](Sources/Graphs/Graphs.docc/GettingStarted.md) for a complete package manifest.
 
@@ -911,6 +913,17 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 ```
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
+
+## Supported platforms
+
+Swift Graphs needs Swift 5.9 or newer.
+
+| Platform | Support |
+| --- | --- |
+| macOS 10.15 and Linux | Supported. CI runs every test. |
+| iOS 13, tvOS 13, watchOS 6, visionOS 1 | Supported. CI builds the library for devices and tests the same code on macOS. |
+| Mac Catalyst 13 | Supported. CI tests the same code on macOS, but has no Mac Catalyst build. |
+| Windows, Android, WebAssembly | Not supported yet. CI builds the library, but no tests run there. |
 
 ## Algorithms by trait
 

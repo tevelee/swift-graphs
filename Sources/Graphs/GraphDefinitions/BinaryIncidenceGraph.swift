@@ -10,7 +10,7 @@ public typealias BinaryForest = RootedForest & BinaryIncidenceGraph
 /// iteration order. A right edge can exist on its own. Vertices can have
 /// multiple parents or participate in cycles unless a stronger guarantee
 /// such as ``RootedForest`` applies.
-public protocol BinaryIncidenceGraph: IncidenceGraph {
+public protocol BinaryIncidenceGraph<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {
     /// Returns the left edge from the specified vertex.
     ///
     /// - Parameter vertex: The vertex to query
@@ -36,11 +36,13 @@ extension BinaryIncidenceGraph {
         (leftEdge(of: vertex), rightEdge(of: vertex))
     }
 
+    /// The left child of a vertex, or `nil` if that position is empty.
     @inlinable
     public func leftNeighbor(of v: VertexDescriptor) -> VertexDescriptor? {
         leftEdge(of: v).flatMap(destination)
     }
 
+    /// The right child of a vertex, or `nil` if that position is empty.
     @inlinable
     public func rightNeighbor(of v: VertexDescriptor) -> VertexDescriptor? {
         rightEdge(of: v).flatMap(destination)
