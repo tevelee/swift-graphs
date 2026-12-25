@@ -107,7 +107,7 @@ import Testing
             (1, 2, 1)
         }
         var events: [String] = []
-        let strategy = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value).recordingAllPredecessors()
+        let strategy = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).recordingAllPredecessors()
         let paths = graph.shortestPathSequence(
             from: 0,
             to: 2,
@@ -121,7 +121,7 @@ import Testing
         #expect(events == ["strategy", "sequence"])
         #expect(it.next() != nil)
         #expect(events == ["strategy", "sequence", "strategy", "sequence"])
-        let limited = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value).stoppingAfterExpanding(1)
+        let limited = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).stoppingAfterExpanding(1)
         #expect(Array(graph.shortestPathSequence(from: 0, to: 2, using: limited.recordingAllPredecessors())).isEmpty)
     }
 #endif

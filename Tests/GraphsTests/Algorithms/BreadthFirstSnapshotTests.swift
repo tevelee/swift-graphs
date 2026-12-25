@@ -7,7 +7,7 @@ import Testing
     let graph = G(edges: [(0, 1), (1, 2), (0, 3)])
     let visit = try #require(graph.search(from: 0, using: .bfs()).first { $0.currentVertex == 2 })
     var reads: [Int] = []
-    let snapshot = BreadthFirstSearch<G>.Result(
+    let snapshot = BreadthFirstSearchVisits<G>.Visit(
         source: 0,
         currentVertex: 2,
         distanceProperty: visit.distanceProperty,

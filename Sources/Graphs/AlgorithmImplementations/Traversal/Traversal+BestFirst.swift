@@ -52,7 +52,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-            let search: AStarSearch<Graph, UInt, HScore, HScore> = .aStar(
+            let search: AStar<Graph, UInt, HScore, HScore> = .aStar(
                 weight: .uniform(UInt(0)),
                 heuristic: heuristic,
                 calculateTotalCost: { $1 }

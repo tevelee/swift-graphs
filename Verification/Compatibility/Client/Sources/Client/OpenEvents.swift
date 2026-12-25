@@ -21,7 +21,7 @@ func openEvents() {
 
     #if FULL
         var tried = 0
-        let pairs = VF2Isomorphism<Network>.EventCases.mappingTried
+        let pairs = VF2<Network>.EventCases.mappingTried
         let other = Network(edges: [(2, 3)])
         let matched = Network(edges: [(0, 1)]).isIsomorphic(to: other, using: .vf2().observing(pairs) { _ in tried += 1 })
         precondition(matched && tried > 0)

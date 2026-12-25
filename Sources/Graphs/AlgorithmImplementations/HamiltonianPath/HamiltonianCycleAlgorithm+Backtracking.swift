@@ -4,10 +4,10 @@
         ///
         /// - Returns: A new backtracking Hamiltonian cycle algorithm
         @inlinable
-        public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonian<Graph> {
+        public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonianPath<Graph> {
             .init()
         }
     }
 
-    extension BacktrackingHamiltonian: HamiltonianCycleAlgorithm {}
+    extension BacktrackingHamiltonianPath: HamiltonianCycleAlgorithm {}
 #endif

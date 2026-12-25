@@ -80,7 +80,7 @@
         }
     }
 
-    extension Tarjan: Condensing {
+    extension TarjanStronglyConnectedComponents: Condensing {
         fileprivate func collapse(
             _ graph: Graph,
             observation: AlgorithmObservation<Event>?

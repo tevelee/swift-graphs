@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from client_fixture import client_log
-from release import COMPATIBILITY, CONFIGURATIONS, check, compare, completed_clients, main, reviews_for
+from release import COMPATIBILITY, CONFIGURATIONS, check, compare, completed_clients, main, renames_for, reviews_for
 
 
 class ReleaseTests(unittest.TestCase):
@@ -104,6 +104,10 @@ class ReleaseTests(unittest.TestCase):
                             self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
                         if len(edits) > 1 and any(old for _, old, _ in edits[:-1]):
                             self.assertTrue(check(trait, edits[:-1], warnings, reviews, clients))
+
+    def test_renames_apply_to_the_configurations_of_their_group(self):
+        reviews = [dict(self.group, renames={"Search": "BFS"}), dict(self.group, traits=["core", "full"], renames={"Tour": "Path"})]
+        self.assertEqual(renames_for(reviews), {"default": {}, "full": {"Search": "BFS", "Tour": "Path"}, "core": {"Tour": "Path"}})
 
     def test_full_only_client_is_not_required_in_default_build(self):
         self.assertFalse(check("default", [], [], [self.group], set()))

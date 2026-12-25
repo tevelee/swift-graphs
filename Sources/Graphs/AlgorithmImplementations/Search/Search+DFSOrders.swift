@@ -6,7 +6,13 @@ extension SearchAlgorithm {
     /// - Parameter order: The DFS order to use for traversal.
     /// - Returns: A DFS ordered search algorithm instance.
     @inlinable
-    public static func dfs<Graph>(order: DFSOrder<Graph>) -> Self where Self == DFSOrderedSearch<Graph> {
+    public static func dfs<Graph>(order: DepthFirstOrder<Graph>) -> Self where Self == OrderedDepthFirstSearch<Graph> {
+        .init(order: order)
+    }
+
+    /// The same strategy as `dfs(order:)`, spelled out.
+    @inlinable
+    public static func depthFirst<Graph>(order: DepthFirstOrder<Graph>) -> Self where Self == OrderedDepthFirstSearch<Graph> {
         .init(order: order)
     }
 }
@@ -14,18 +20,18 @@ extension SearchAlgorithm {
 /// A lazy depth-first search that emits vertices in the requested order.
 /// If a vertex reopens, only its first occurrence in that order is returned.
 /// Observers still receive all discoveries and finishes.
-public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+public struct OrderedDepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Event = DepthFirstSearch<Graph>.Event
 
     /// The DFS order to use for traversal.
-    public let order: DFSOrder<Graph>
-    @usableFromInline var base = DFSSearch<Graph>()
+    public let order: DepthFirstOrder<Graph>
+    @usableFromInline var base = DepthFirstSearch<Graph>()
 
     /// Creates a new DFS ordered search algorithm.
     ///
     /// - Parameter order: The DFS order to use for traversal.
     @inlinable
-    public init(order: DFSOrder<Graph>) {
+    public init(order: DepthFirstOrder<Graph>) {
         self.order = order
     }
 
@@ -75,19 +81,19 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     }
 }
 
-extension DFSOrderedSearch: AlgorithmObserving {}
+extension OrderedDepthFirstSearch: AlgorithmObserving {}
 
-extension DFSSearch {
+extension DepthFirstSearch {
     /// Only candidate policies need visit snapshots.
     @inlinable
     func orderedIterator(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
-        order: DFSOrder<Graph>,
+        order: DepthFirstOrder<Graph>,
         emit: @escaping (Graph.VertexDescriptor) -> Void,
         observation: AlgorithmObservation<Event>?
-    ) -> DepthFirstSearch<Graph>.Iterator {
-        var iterator: DepthFirstSearch<Graph>.Iterator
+    ) -> DepthFirstSearchVisits<Graph>.Iterator {
+        var iterator: DepthFirstSearchVisits<Graph>.Iterator
         switch order.mode {
             case .events(let makeObservation):
                 let events = makeObservation(graph, emit).followed(by: observation)

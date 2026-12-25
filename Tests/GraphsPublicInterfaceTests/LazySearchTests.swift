@@ -3,14 +3,14 @@ import Testing
 
 @Test func depthFirstStrategiesAlsoCollectTraversals() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
-    let strategy = DFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([2]).withinDepth(2)
+    let strategy = DepthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([2]).withinDepth(2)
     let visits = graph.search(from: 0, using: strategy)
     #expect(visits.map(\.currentVertex) == [3, 1, 0])
     #expect(graph.traverse(from: 0, using: strategy).vertices == [0, 1, 3])
-    let iterative = IterativelyDeepeningDFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([2])
+    let iterative = IterativelyDeepeningDepthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([2])
     #expect(graph.traverse(from: 0, using: iterative).vertices == [0, 1, 3])
     #expect(graph.search(from: 0, using: iterative).map(\.currentVertex) == [0, 1, 3])
-    let ordered = DFSOrderedSearch<InlineGraph<Int, SimpleEdge<Int>>>(order: .postorder).excluding([2])
+    let ordered = OrderedDepthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>(order: .postorder).excluding([2])
     #expect(graph.traverse(from: 0, using: ordered).vertices == Array(graph.search(from: 0, using: ordered)))
     #expect(graph.traverse(from: 0, using: ordered).vertices == [3, 1, 0])
 }

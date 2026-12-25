@@ -28,8 +28,8 @@
             let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
             var examined: [SimpleEdge<Int>] = []
             var completed: [[Int]] = []
-            typealias Cases = DFSConnectedComponents<Roads>.EventCases
-            let dfs = DFSConnectedComponents<Roads>()
+            typealias Cases = DepthFirstConnectedComponents<Roads>.EventCases
+            let dfs = DepthFirstConnectedComponents<Roads>()
                 .observing(Cases.edgeExamined) { examined.append($0) }
                 .observing(Cases.componentFinished) { completed.append($0) }
             let result = graph.connectedComponents(using: dfs)
@@ -116,7 +116,7 @@
                 let result: ConnectedComponentsResult<G.VertexDescriptor>
                 switch strategy {
                     case .dfs:
-                        let dfs = DFSConnectedComponentsRun(on: graph)
+                        let dfs = DepthFirstConnectedComponentsRun(on: graph)
                         direct = dfs.connectedComponents(observation: nil)
                         repeated = dfs.connectedComponents(observation: nil)
                         result = graph.connectedComponents(using: .dfs())
@@ -177,8 +177,8 @@
             var components1 = 0
             var components2 = 0
 
-            typealias Cases = DFSConnectedComponents<AdjacencyList>.EventCases
-            let observed = DFSConnectedComponents<AdjacencyList>()
+            typealias Cases = DepthFirstConnectedComponents<AdjacencyList>.EventCases
+            let observed = DepthFirstConnectedComponents<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.componentFinished) { _ in components1 += 1 }

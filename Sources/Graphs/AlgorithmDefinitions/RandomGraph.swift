@@ -40,8 +40,8 @@ extension RandomGraphAlgorithm {
     /// - Parameter generator: The random number generator to use
     /// - Returns: A random graph algorithm with the specified generator
     @inlinable
-    public func withGenerator<RNG: RandomNumberGenerator>(_ generator: RNG) -> RandomGraphAlgorithmWithGenerator<Self, RNG> {
-        RandomGraphAlgorithmWithGenerator(self, generator: generator)
+    public func withGenerator<RNG: RandomNumberGenerator>(_ generator: RNG) -> WithGenerator<Self, RNG> {
+        WithGenerator(self, generator: generator)
     }
 }
 
@@ -108,8 +108,8 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
     }
 #endif
 
-/// A strategy with its own random number generator, so that every run creates the same graph.
-public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm, RNG: RandomNumberGenerator>: RandomGraphAlgorithm {
+/// A random graph strategy that always starts from the same generator state. ``RandomGraphAlgorithm/withGenerator(_:)`` creates it.
+public struct WithGenerator<Algorithm: RandomGraphAlgorithm, RNG: RandomNumberGenerator>: RandomGraphAlgorithm {
     public typealias Graph = Algorithm.Graph
     public typealias Event = Algorithm.Event
 
@@ -137,7 +137,7 @@ public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm,
     }
 }
 
-extension RandomGraphAlgorithmWithGenerator: Sendable where Algorithm: Sendable, RNG: Sendable {}
+extension WithGenerator: Sendable where Algorithm: Sendable, RNG: Sendable {}
 
 extension RandomGraphAlgorithm {
     /// Appends a random graph without observing algorithm events.

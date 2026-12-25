@@ -10,11 +10,11 @@ func registerSearchSnapshotBenchmarks() {
 
     for count in [1_000, 4_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
-        let dijkstra = Dijkstra(on: corridor, from: source, edgeWeight: .nonnegative(weight))
-        let aStar = AStar(on: corridor, from: source, edgeWeight: .nonnegative(weight), heuristic: .uniform(UInt.zero), calculateTotalCost: +)
-        let uniform = UniformCostSearch(on: corridor, from: source, edgeWeight: .nonnegative(weight))
-        let bfs = BreadthFirstSearch(on: corridor, from: source)
-        let dfs = DepthFirstSearch(on: corridor, from: source)
+        let dijkstra = DijkstraVisits(on: corridor, from: source, edgeWeight: .nonnegative(weight))
+        let aStar = AStarVisits(on: corridor, from: source, edgeWeight: .nonnegative(weight), heuristic: .uniform(UInt.zero), calculateTotalCost: +)
+        let uniform = UniformCostSearchVisits(on: corridor, from: source, edgeWeight: .nonnegative(weight))
+        let bfs = BreadthFirstSearchVisits(on: corridor, from: source)
+        let dfs = DepthFirstSearchVisits(on: corridor, from: source)
 
         Benchmark("Snapshots/Dijkstra/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(dijkstra) }
         Benchmark("Snapshots/AStar/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(aStar) }
@@ -58,13 +58,13 @@ func registerSearchSnapshotBenchmarks() {
             blackHole(corridor.unweightedDistance(from: source, to: end))
         }
         Benchmark("Reconstruction/BFSVertices/corridor-\(count)", configuration: configuration) { benchmark in
-            let visit = BreadthFirstSearch(on: corridor, from: source).first { $0.currentVertex == end }!
+            let visit = BreadthFirstSearchVisits(on: corridor, from: source).first { $0.currentVertex == end }!
             benchmark.startMeasurement()
             blackHole(visit.vertices(to: end, in: corridor))
             benchmark.stopMeasurement()
         }
         Benchmark("Reconstruction/BFS/corridor-\(count)", configuration: configuration) { benchmark in
-            let visit = BreadthFirstSearch(on: corridor, from: source).first { $0.currentVertex == end }!
+            let visit = BreadthFirstSearchVisits(on: corridor, from: source).first { $0.currentVertex == end }!
             benchmark.startMeasurement()
             blackHole(visit.path(to: end, in: corridor))
             benchmark.stopMeasurement()
@@ -104,7 +104,7 @@ private func registerBreadthFirstForestBenchmarks(configuration: Benchmark.Confi
 
         let graph = input
         let shape = sharedTail ? "shared-tail" : "disjoint"
-        let strategy = BFSSearch<AdjacencyList>()
+        let strategy = BreadthFirstSearch<AdjacencyList>()
         let endpoints = strategy.allowingTraversal { _, _ in true }
         let contextual = strategy.allowingTraversal { _ in true }
 

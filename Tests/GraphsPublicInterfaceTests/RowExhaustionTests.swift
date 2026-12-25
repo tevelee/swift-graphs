@@ -13,7 +13,7 @@ struct RowExhaustionTests {
         let graph = try input.withTaskCancellation { $0 }
         var interrupt = false
         var examined: [Int] = []
-        let strategy = BFSSearch<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>>().observing(.vertexExamined) { vertex in
+        let strategy = BreadthFirstSearch<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>>().observing(.vertexExamined) { vertex in
             examined.append(vertex)
             if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
         }

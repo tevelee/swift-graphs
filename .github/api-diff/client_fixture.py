@@ -6,8 +6,8 @@ def client_log(trait):
         "graphSequences",
         "adjacencyStorage", "labeledEdges", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "savedTies",
         "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "hopMaps", "composedViews", "graphCapabilities",
-        "memoizedRows", "boundRoutes", "savedGraphs", "visitProperties", "derivedProperties", "strategyEvents", "openEvents",
-        "neighborDirection", "storedCollections", "derivedGraphs", "planarGraphs", "hamiltonianConditions",
+        "memoizedRows", "boundRoutes", "savedGraphs", "visitProperties", "derivedProperties", "strategyEvents", "strategyNames",
+        "openEvents", "neighborDirection", "storedCollections", "derivedGraphs", "planarGraphs", "hamiltonianConditions",
     ]
     if trait != "core":
         names.append("factoryReferences")

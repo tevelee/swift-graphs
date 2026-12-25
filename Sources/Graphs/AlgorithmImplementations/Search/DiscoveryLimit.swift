@@ -19,7 +19,7 @@ struct SearchBudget {
     }
 }
 
-extension BFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension BreadthFirstSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Stops discovering vertices at the limit and drains the queue without reading more outgoing edges.
     @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
@@ -38,7 +38,7 @@ extension BFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     }
 }
 
-extension DFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension DepthFirstSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Finishes the active DFS stack once the discovery budget is spent.
     @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
@@ -54,7 +54,7 @@ extension DFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     }
 }
 
-extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+extension OrderedDepthFirstSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Finishes the active DFS stack once the discovery budget is spent.
     @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
@@ -71,7 +71,7 @@ extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurab
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension DijkstraSearch: ExpansionLimitConfigurable {
+    extension Dijkstra: ExpansionLimitConfigurable {
         /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
         @inlinable
         public func stoppingAfterExpanding(_ limit: Int) -> Self {
@@ -81,7 +81,7 @@ extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurab
         }
     }
 
-    extension UCSSearch: ExpansionLimitConfigurable {
+    extension UniformCostSearch: ExpansionLimitConfigurable {
         /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
         @inlinable
         public func stoppingAfterExpanding(_ limit: Int) -> Self {
@@ -91,7 +91,7 @@ extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurab
         }
     }
 
-    extension AStarSearch: ExpansionLimitConfigurable {
+    extension AStar: ExpansionLimitConfigurable {
         /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
         @inlinable
         public func stoppingAfterExpanding(_ limit: Int) -> Self {

@@ -9,7 +9,7 @@ import Testing
         func stopBeforeReadingGoalCosts(size: Int, binary: Bool) {
             let graph = CountedGraph(vertices: 1, arcs: Array(repeating: (0, 0), count: size))
             let weight = graph.weight { _ in 0 }
-            let strategy: DialShortestDistances<CountedGraph> = binary ? .zeroOneBFS(weight: weight) : .dial(maximumEdgeWeight: 2, weight: weight)
+            let strategy: Dial<CountedGraph> = binary ? .zeroOneBFS(weight: weight) : .dial(maximumEdgeWeight: 2, weight: weight)
             #expect(graph.shortestDistance(from: 0, to: 0, using: strategy) == 0)
             #expect(graph.shortestPath(from: 0, to: 0, using: strategy)?.vertices == [0])
             #expect(graph.rows.isEmpty)
@@ -20,7 +20,7 @@ import Testing
         func finishObservedVisitsAndKeepZeroCostImprovements(binary: Bool) {
             let graph = CountedGraph(vertices: 4, arcs: [(0, 1), (0, 2), (2, 1), (1, 3)])
             let weight = graph.weight { $0 == 0 ? 1 : 0 }
-            let strategy: DialShortestDistances<CountedGraph> = binary ? .zeroOneBFS(weight: weight) : .dial(maximumEdgeWeight: 2, weight: weight)
+            let strategy: Dial<CountedGraph> = binary ? .zeroOneBFS(weight: weight) : .dial(maximumEdgeWeight: 2, weight: weight)
             var goals: [Int] = []
             let path = graph.shortestPath(
                 from: 0,

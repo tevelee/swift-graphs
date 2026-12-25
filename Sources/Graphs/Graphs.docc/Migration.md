@@ -22,9 +22,8 @@ The direct road has the fewest hops. The cheapest route goes through B and costs
 Calls such as `graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .value))`
 keep their spelling. A helper that requires both `ShortestPathAlgorithm<Network>`
 and `ShortestDistanceAlgorithm` can also accept `.dijkstra(weight: .value)`.
-If the helper must work with 0.11.0, pass `DijkstraSearch<Network, UInt>(weight: .value)`
-to avoid ambiguous lookup on that version. Use the same concrete strategy
-for a helper constrained only to ``AlgorithmObserving``.
+For a helper constrained only to ``AlgorithmObserving``, pass the concrete strategy
+`Dijkstra<Network, UInt>(weight: .value)`.
 Rebuild binary clients after updating.
 
 ## Refresh saved contraction hierarchies
@@ -44,14 +43,14 @@ With Swift 6.3 a switch that only lists today's cases is an error in the Swift 6
 language mode and a warning in the Swift 5 mode. Observers of a single event,
 such as `.observing(.edgeRelaxed)`, need no change.
 
-`VF2Isomorphism` no longer declares `edgeExamined`. It never sent the event,
+`VF2` no longer declares `edgeExamined`. It never sent the event,
 because the search compares whole neighborhoods. Observe `mappingTried` for each
 pair of vertices it compares. Weisfeiler–Lehman refinement still sends
 `edgeExamined`.
 
-`GreedyColoring`, `DSaturColoring` and `SequentialVertexColoring` no longer
+`GreedyColoring`, `DSatur` and `SequentialColoring` no longer
 declare `vertexSkipped`. They color every vertex and never sent it.
-`WelshPowellColoring` still sends it for vertices that an earlier color class took.
+`WelshPowell` still sends it for vertices that an earlier color class took.
 
 ## Read neighbors in the direction of the edges
 
@@ -180,7 +179,7 @@ Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(
 - With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
 - A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
 - For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
-- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBFSSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
+- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
 
 See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.
 
@@ -188,9 +187,9 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 
 | Previous API | Replacement |
 | --- | --- |
-| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. Searches such as `Dijkstra(on:from:edgeWeight:)` keep their own labels. |
+| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. Searches such as `DijkstraVisits(on:from:edgeWeight:)` keep their own labels. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
-| `KosarajuStronglyConnectedComponentsAlgorithm`, `BellmanFordShortestPath` and 17 other strategy types | Use the short name that already owned the events, such as `Kosaraju` or `BellmanFord`. Event names stay the same. |
+| `KosarajuStronglyConnectedComponentsAlgorithm`, `BellmanFordShortestPath` and other long strategy names | Use the short name, such as `Kosaraju` or `BellmanFord`. Event names stay the same. See <doc:Migration#Update-explicit-type-references>. |
 | `.bfs().singleSource()` | Pass `.bfs()` directly. |
 | `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
 | `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |
@@ -218,21 +217,57 @@ Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettle
 
 ## Update explicit type references
 
-| Retired names | Shared type |
+Only code that spells out a type needs these changes. Calls that use a factory, such as `using: .dijkstra(weight: .value)`, stay the same.
+
+A strategy now has the name of its factory, so `.bfs()` makes a `BreadthFirstSearch`. The task is part of the name only where the rest does not identify the algorithm, as in `GreedyColoring`. Type names spell out breadth-first and depth-first. A name that ends in `Algorithm` is always a protocol.
+
+| Retired strategy | Current name |
 | --- | --- |
-| `BFSTraversal`, `BreadthFirstPaths` | `BFSSearch` |
-| `DFSTraversal` | `DFSOrderedSearch` |
-| `IterativelyDeepeningDFSTraversal` | `IterativelyDeepeningDFSSearch` |
-| `DijkstraShortestPathAlgorithm`, `AStarShortestPathAlgorithm` | `DijkstraSearch`, `AStarSearch` |
+| `BFSSearch`, `BFSTraversal`, `BreadthFirstPaths` | `BreadthFirstSearch` |
+| `ContextualBFSSearch` | `ContextualBreadthFirstSearch` |
+| `DFSSearch` | `DepthFirstSearch` |
+| `DFSOrderedSearch`, `DFSTraversal` | `OrderedDepthFirstSearch` |
+| `IterativelyDeepeningDFSSearch`, `IterativelyDeepeningDFSTraversal` | `IterativelyDeepeningDepthFirstSearch` |
+| `DijkstraSearch`, `DijkstraShortestPathAlgorithm` | `Dijkstra` |
+| `AStarSearch`, `AStarShortestPathAlgorithm` | `AStar` |
+| `UniformCostSearchAlgorithm` | `UniformCostSearch` |
+| `DialShortestDistances` | `Dial` |
 | `YenShortestPath`, `YenKShortestPath` | `Yen` |
 | `JohnsonShortestPath`, `FloydWarshallShortestPath` | `Johnson`, `FloydWarshall` |
+| `ContractionHierarchyAlgorithm` | `ContractionHierarchyShortestPath` |
+| `DFSAllPathsAlgorithm` | `DepthFirstAllPaths` |
+| `BidirectionalBFS` | `BidirectionalBreadthFirstSearch` |
+| `DFSTopologicalSort`, `DFSConnectedComponentsAlgorithm` | `DepthFirstTopologicalSort`, `DepthFirstConnectedComponents` |
+| `BFSBipartitePropertyAlgorithm`, `DFSBipartitePropertyAlgorithm` | `BreadthFirstBipartiteProperty`, `DepthFirstBipartiteProperty` |
+| `DFSCyclicPropertyAlgorithm` | `DepthFirstCyclicProperty` |
+| `LifelongPlanningAStar`, `AnytimeRepairingAStar` | `LPAStar`, `ARAStar` |
+| `TarjanStronglyConnectedComponentsAlgorithm` | `TarjanStronglyConnectedComponents` |
+| `DSaturColoringAlgorithm`, `WelshPowellColoringAlgorithm` | `DSatur`, `WelshPowell` |
+| `SequentialVertexColoringAlgorithm` | `SequentialColoring` |
+| `ReverseCuthillMcKeeOrderingAlgorithm` | `ReverseCuthillMcKee` |
+| `BronKerboschCliqueDetectionAlgorithm` | `BronKerbosch` |
+| `LouvainCommunityDetectionAlgorithm` | `Louvain` |
+| `PageRankCentralityAlgorithm`, `PredecessorBetweenness` | `PageRank`, `PredecessorBetweennessCentrality` |
+| `VF2Isomorphism` | `VF2` |
+| `WeisfeilerLehmanIsomorphism`, `EnhancedWeisfeilerLehmanIsomorphism` | `WeisfeilerLehman`, `EnhancedWeisfeilerLehman` |
+| `ChrobakPayneDrawing` | `ChrobakPayne` |
+| `BacktrackingHamiltonian`, `HeuristicHamiltonian` | `BacktrackingHamiltonianPath`, `HeuristicHamiltonianPath` |
+| `DFSTreePropertyAlgorithm` | `SinglePassTreeProperty` |
+| `RandomGraphAlgorithmWithGenerator` | `WithGenerator` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
-| `UniformCostSearchAlgorithm` | `UCSSearch` |
-| `ContractionHierarchyAlgorithm` | `ContractionHierarchySearch` |
-| `DFSAllPathsAlgorithm` | `DFSAllPathsSearch` |
 
-A name that ends in `Algorithm` is now always a protocol. Fifteen more strategies drop
-the suffix and are otherwise unchanged: the colorings such as `GreedyColoring`, the
-vertex orderings such as `SmallestLastVertexOrdering`, and the graph property checks
-such as `DFSCyclicProperty`. Factories such as `.greedy()` keep their names, so only code
-that spells out a type needs the new one.
+The remaining strategies only lose the `Algorithm` suffix, for example `GreedyColoring`, `SmallestLastVertexOrdering` and `UnionFindCyclicProperty`. `DFSOrder` and `DFSRevisitPolicy` are now `DepthFirstOrder` and `DepthFirstRevisitPolicy`. The factories `.bfs()` and `.dfs()` stay, and `.breadthFirst()` and `.depthFirst()` are the same strategies spelled out.
+
+A search strategy returns a sequence of visits. That sequence has the strategy’s name with `Visits` added, and its elements are called `Visit` instead of `Result`.
+
+| Retired sequence | Current name |
+| --- | --- |
+| `BreadthFirstSearch`, `DepthFirstSearch` | `BreadthFirstSearchVisits`, `DepthFirstSearchVisits` |
+| `Dijkstra(on:from:edgeWeight:)`, `AStar(on:from:edgeWeight:heuristic:calculateTotalCost:)` | `DijkstraVisits`, `AStarVisits` |
+| `UniformCostSearch(on:from:edgeWeight:)`, `DialSearch` | `UniformCostSearchVisits`, `DialVisits` |
+| `IterativelyDeepeningDFSSearchIterator`, `IterativelyDeepeningDFSIterator` | `IterativelyDeepeningDepthFirstSearchVisits` and its `Iterator` |
+| `DFSAllPaths(graph:source:destination:maxLength:)` | `SimplePaths` |
+
+Events belong to the strategy. `Dijkstra<Roads, UInt>.EventCases.edgeRelaxed` and `BreadthFirstSearch<Roads>.EventCases.vertexExamined` keep their spelling, and so does `BreadthFirstSearch<Roads>.TraversalCandidate`.
+
+`GreedyColoring`, `DSatur` and `SequentialColoring` no longer declare `vertexSkipped`. They color every vertex and never sent it. `WelshPowell` still sends it for vertices that an earlier color class took.

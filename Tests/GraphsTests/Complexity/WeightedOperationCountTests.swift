@@ -11,7 +11,7 @@ import Testing
             var checks = 0
             var examined = 0
             var outcomes = 0
-            let strategy = DijkstraSearch(weight: graph.weight { _ in UInt(1) })
+            let strategy = Dijkstra(weight: graph.weight { _ in UInt(1) })
                 .allowing { _, _ in
                     checks += 1
                     return true
@@ -38,7 +38,7 @@ import Testing
             let arcs = [(0, 1), (0, 1), (0, 2), (2, 1), (1, 3)]
             let costs: [UInt] = [9, 7, 1, 2, 10]
             let graph = CountedGraph(vertices: 4, arcs: arcs)
-            let search = DijkstraSearch(weight: graph.weight { costs[$0] })
+            let search = Dijkstra(weight: graph.weight { costs[$0] })
                 .skippingSettledDestinations()
                 .stoppingAfterExpanding(4)
             let visits = Array(graph.search(from: 0, using: search))
@@ -55,13 +55,13 @@ import Testing
         @Test(arguments: [1, 2, 64])
         func unobservedGoalSkipsItsRow(size: Int) {
             let graph = GraphFamily.star.make(size: size).graph
-            let dijkstra = DijkstraSearch(weight: graph.weight { _ in UInt(1) })
+            let dijkstra = Dijkstra(weight: graph.weight { _ in UInt(1) })
             #expect(graph.shortestDistance(from: 0, to: 0, using: dijkstra) == 0)
             #expect(graph.shortestPath(from: 0, to: 0, using: dijkstra.skippingSettledDestinations())?.edges.isEmpty == true)
             #expect(graph.rows.isEmpty && graph.costs.isEmpty)
 
             let incoming = CountedGraph(vertices: size + 2, arcs: [(0, 1)] + (2 ... (size + 1)).map { (1, $0) })
-            let search = DijkstraSearch(weight: incoming.weight { _ in UInt(1) })
+            let search = Dijkstra(weight: incoming.weight { _ in UInt(1) })
             #expect(incoming.shortestPath(from: 0, to: 1, using: search)?.edges == [0])
             #expect(incoming.shortestDistance(from: 0, to: 1, using: search.skippingSettledDestinations()) == 1)
             #expect(incoming.rows == [0, 0])
@@ -70,7 +70,7 @@ import Testing
 
         @Test func observedGoalFinishesItsRowAndHonorsBudget() {
             let graph = GraphFamily.chain.make(size: 2).graph
-            let search = DijkstraSearch(weight: graph.weight { _ in UInt(1) })
+            let search = Dijkstra(weight: graph.weight { _ in UInt(1) })
             #expect(graph.shortestDistance(from: 0, to: 0, using: search.stoppingAfterExpanding(0)) == nil)
             #expect(graph.rows.isEmpty)
             var finished: [Int] = []

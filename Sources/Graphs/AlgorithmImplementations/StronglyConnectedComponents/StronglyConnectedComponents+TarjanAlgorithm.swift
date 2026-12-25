@@ -5,7 +5,7 @@
     /// using a single depth-first search with a stack to track the current path.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct Tarjan<Graph: IncidenceGraph & VertexListGraph>: StronglyConnectedComponentsAlgorithm, Sendable
+    public struct TarjanStronglyConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: StronglyConnectedComponentsAlgorithm, Sendable
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new Tarjan SCC algorithm.
         @inlinable
@@ -27,7 +27,7 @@
         /// - Returns: A new Tarjan SCC algorithm
         @inlinable
         public static func tarjan<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == Tarjan<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == TarjanStronglyConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

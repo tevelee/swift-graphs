@@ -56,7 +56,7 @@ struct ClientObservationTests {
         let end = roads.addVertex()
         roads.addEdge(from: start, to: end)
         var discoveries: [AdjacencyList.VertexDescriptor] = []
-        let search = BFSSearch<AdjacencyList>().observing(.vertexDiscovered) { discoveries.append($0) }
+        let search = BreadthFirstSearch<AdjacencyList>().observing(.vertexDiscovered) { discoveries.append($0) }
         let blocked = search.configuring { $0.allowingTraversal { _, to in to != end } }
         let visits = roads.search(from: start, using: blocked)
 

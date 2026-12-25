@@ -131,11 +131,11 @@ extension RootCancellationTests {
 
     private struct Strategy: MultiSourceSearchAlgorithm {
         typealias Graph = Network
-        typealias SearchSequence = BreadthFirstSearch<Network>
+        typealias SearchSequence = BreadthFirstSearchVisits<Network>
         typealias Event = SearchSequence.Event
         typealias Distance = Int
         let onSetup: ([Int]) -> Void
-        let base = BFSSearch<Network>()
+        let base = BreadthFirstSearch<Network>()
 
         func search(from source: Int, in graph: Network, observation: AlgorithmObservation<Event>?) -> SearchSequence {
             base.search(from: source, in: graph, observation: observation)
@@ -164,7 +164,7 @@ extension RootCancellationTests {
     @Test(arguments: Stop.allCases)
     func interruptedSetupCannotReplayAPartialSetOfRoots(_ stop: Stop) async throws {
         let graph = try InlineGraph(edges: [(0, 1), (1, 3), (2, 3)]).withTaskCancellation { $0 }
-        var saved: MultiSourceVisits<BreadthFirstSearch<Network>, Int>?
+        var saved: MultiSourceVisits<BreadthFirstSearchVisits<Network>, Int>?
         var pulls: [Stop] = []
         var setups: [[Int]] = []
         await Task { @MainActor in

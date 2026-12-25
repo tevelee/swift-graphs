@@ -7,8 +7,8 @@ import VerificationModel
 
 struct AlgorithmLocationTests {
     @Test(arguments: [
-        ("path/astarAdmissible", "path costs differ", "AStar"),
-        ("path/astarUntilAny", "path costs differ", "AStar"),
+        ("path/astarAdmissible", "path costs differ", "AStarVisits"),
+        ("path/astarUntilAny", "path costs differ", "AStarVisits"),
         ("path/bidirectional", "wrong vertex endpoints", "BidirectionalPath"),
         ("path/bidirectional", "path vertex/edge counts disagree", "BidirectionalPath"),
         ("path/bidirectional", "edge does not join consecutive vertices", "BidirectionalPath"),
@@ -16,19 +16,19 @@ struct AlgorithmLocationTests {
         ("path/hierarchy", "path costs differ", "ContractionHierarchyPreprocessing"),
         ("path/savedBellmanFord", "saved path accepted a different source", "SingleSourceShortestPath"),
         ("path/savedSPFA", "saved path accepted a different source", "SingleSourceShortestPath"),
-        ("components/dfsDirected", "incorrect component partition", "DFSConnectedComponents"),
-        ("properties/bipartite", "incorrect bipartite decision", "DFSBipartiteProperty"),
-        ("properties/bipartiteBFSDirected", "incorrect bipartiteBFSDirected decision", "BFSBipartiteProperty"),
-        ("properties/bipartiteDFSDirected", "incorrect bipartiteDFSDirected decision", "DFSBipartiteProperty"),
+        ("components/dfsDirected", "incorrect component partition", "DepthFirstConnectedComponents"),
+        ("properties/bipartite", "incorrect bipartite decision", "DepthFirstBipartiteProperty"),
+        ("properties/bipartiteBFSDirected", "incorrect bipartiteBFSDirected decision", "BreadthFirstBipartiteProperty"),
+        ("properties/bipartiteDFSDirected", "incorrect bipartiteDFSDirected decision", "DepthFirstBipartiteProperty"),
         ("ordering/smallestLast", "did not remove a minimum-degree vertex", "SmallestLastVertexOrdering"),
-        ("topology/dfs", "edge violates topological order", "DFSTopologicalSort"),
+        ("topology/dfs", "edge violates topological order", "DepthFirstTopologicalSort"),
         ("topology/kahn", "edge violates topological order", "Kahn"),
         ("topology/dfs", "wrong reconstructed generations", "TopologicalGenerations"),
         ("topology/priority", "wrong ready order", "Kahn"),
         ("color/greedy", "improper coloring", "Coloring+Greedy"),
-        ("color/dsatur", "improper coloring", "DSaturColoring"),
-        ("color/welshPowell", "improper coloring", "WelshPowellColoring"),
-        ("communities/louvain", "reported modularity differs from the partition", "LouvainCommunityDetection"),
+        ("color/dsatur", "improper coloring", "DSatur"),
+        ("color/welshPowell", "improper coloring", "WelshPowell"),
+        ("communities/louvain", "reported modularity differs from the partition", "Louvain"),
     ])
     func failureIdentifiesTheImplementation(id: String, rule: String, implementation: String) throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

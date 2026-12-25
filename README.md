@@ -237,7 +237,7 @@ Suppose you can start at Junction or Harbor. For one trip, ask for a path from e
 
 ```swift
 let stations = ["Junction", "Harbor"]
-let byTime = DijkstraSearch<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
+let byTime = Dijkstra<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
 let trip = trips.shortestPath(fromAnyOf: stations, to: "Airport", using: byTime)
 let departure = trip?.source  // Junction
 ```

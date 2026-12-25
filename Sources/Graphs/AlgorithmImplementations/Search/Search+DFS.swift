@@ -3,21 +3,27 @@ extension SearchAlgorithm {
     ///
     /// - Returns: A DFS search algorithm instance.
     @inlinable
-    public static func dfs<Graph>() -> Self where Self == DFSSearch<Graph> {
+    public static func dfs<Graph>() -> Self where Self == DepthFirstSearch<Graph> {
+        .init()
+    }
+
+    /// The same strategy as `dfs()`, spelled out.
+    @inlinable
+    public static func depthFirst<Graph>() -> Self where Self == DepthFirstSearch<Graph> {
         .init()
     }
 }
 
-/// A lazy depth-first search that yields a snapshot each time a vertex finishes.
+/// The depth-first strategy, which follows each branch to its end before it backtracks.
 ///
-/// With ``DFSRevisitPolicy/whenShallower``, a vertex can yield another snapshot
+/// A search returns ``DepthFirstSearchVisits``, which advances as you read it and yields a snapshot each time a vertex finishes.
+///
+/// With ``DepthFirstRevisitPolicy/whenShallower``, a vertex can yield another snapshot
 /// with a shorter path. Earlier snapshots retain their original paths.
 ///
 /// - Complexity: O(V + E) by default. With reopening, each vertex can be
 ///   examined once per distinct depth, in strictly decreasing order.
-public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DepthFirstSearch<Graph>.Event
-
+public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline var budget = SearchBudget()
     @usableFromInline var reopeningDepth: UInt?
@@ -52,9 +58,9 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> DepthFirstSearch<Graph> {
-        DepthFirstSearch(on: graph, from: source, observation: observation, strategy: self)
+    ) -> DepthFirstSearchVisits<Graph> {
+        DepthFirstSearchVisits(on: graph, from: source, observation: observation, strategy: self)
     }
 }
 
-extension DFSSearch: AlgorithmObserving {}
+extension DepthFirstSearch: AlgorithmObserving {}

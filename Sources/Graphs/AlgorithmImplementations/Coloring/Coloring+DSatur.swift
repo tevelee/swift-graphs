@@ -5,10 +5,10 @@
         /// - Returns: A DSatur coloring algorithm instance.
         @inlinable
         public static func dsatur<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == DSaturColoring<Graph, Int>, Graph.VertexDescriptor: Hashable {
+        where Self == DSatur<Graph, Int>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }
 
-    extension DSaturColoring: ColoringAlgorithm {}
+    extension DSatur: ColoringAlgorithm {}
 #endif

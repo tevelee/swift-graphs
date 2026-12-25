@@ -20,7 +20,7 @@ extension TraversalBasedConnectedProperty: EulerianConnectivity where Graph: Bid
     }
 }
 
-extension BFSSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
+extension BreadthFirstSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
     fileprivate func check(_ graph: Graph, closed: Bool, exhaustsRows: Bool, observation: AlgorithmObservation<Event>?) -> Bool? {
         guard policy == nil, !hasBudget else { return nil }
         guard let pass = EulerianPass(graph, closed: closed) else { return false }
@@ -47,14 +47,14 @@ extension BFSSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexL
         // Unrestricted BFS yields each vertex once. Forward events without
         // retaining examined edges or hashing a cancelled prefix.
         var visited = 0
-        for _ in BFSSearch<EulerianPass<Graph>>().search(from: start, in: pass, observation: events) {
+        for _ in BreadthFirstSearch<EulerianPass<Graph>>().search(from: start, in: pass, observation: events) {
             visited += 1
         }
         return !graph.hasRunOut && visited == count
     }
 }
 
-extension DFSOrderedSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
+extension OrderedDepthFirstSearch: EulerianTraversal where Graph: BidirectionalGraph & VertexListGraph {
     fileprivate func check(_ graph: Graph, closed: Bool, exhaustsRows: Bool, observation: AlgorithmObservation<Event>?) -> Bool? {
         guard base.shouldTraverse == nil, base.budget.remaining == nil, base.reopeningDepth == nil,
             case .events(let makeObservation) = order.mode
@@ -83,7 +83,7 @@ extension DFSOrderedSearch: EulerianTraversal where Graph: BidirectionalGraph & 
                 }
             }
         }
-        var forest = DepthFirstSearch<EulerianPass<Graph>>.Forest(graph: pass, observation: events)
+        var forest = DepthFirstSearchVisits<EulerianPass<Graph>>.Forest(graph: pass, observation: events)
         forest.reserveVisitCapacity(count)
         guard !cancellation.hasRunOut, forest.startTree(at: pass.endpoints.start) else { return false }
         while forest.advance(allowing: { _, _, _ in true }) != nil {}

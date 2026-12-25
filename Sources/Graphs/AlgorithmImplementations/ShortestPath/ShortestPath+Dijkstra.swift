@@ -4,7 +4,7 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
-        where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        where Self == Dijkstra<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -12,7 +12,7 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value))
         }
     }
@@ -26,7 +26,7 @@
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == Dijkstra<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -34,12 +34,12 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
-        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value))
         }
     }
 
-    extension DijkstraSearch: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension Dijkstra: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Finds the shortest path from source until a condition is met using Dijkstra's algorithm.
         ///
         /// - Parameters:
@@ -65,12 +65,12 @@
             until isGoal: (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Dijkstra<Graph, EdgeWeight>.Result? {
+        ) -> DijkstraVisits<Graph, EdgeWeight>.Visit? {
             configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: false, observation: observation)
         }
     }
 
-    extension DijkstraSearch: ShortestDistanceAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension Dijkstra: ShortestDistanceAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Returns the travel cost at the first goal reached by the search.
         @inlinable
         public func shortestDistance(
@@ -84,24 +84,24 @@
         }
     }
 
-    extension DijkstraSearch: AlgorithmObserving {}
+    extension Dijkstra: AlgorithmObserving {}
 
     extension ShortestPathsForAllPairsAlgorithm {
         /// Configures Dijkstra for repeated single-source searches with `allPairs()`.
         @inlinable
         public static func dijkstra<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
-        ) -> DijkstraSearch<G, W>
-        where Self == RepeatedSingleSource<DijkstraSearch<G, W>>, G.VertexDescriptor: Hashable {
+        ) -> Dijkstra<G, W>
+        where Self == RepeatedSingleSource<Dijkstra<G, W>>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
         @inlinable
-        public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
+        public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Dijkstra<G, Nonnegative<G.Payload>>
         where
-            Self == RepeatedSingleSource<DijkstraSearch<G, Nonnegative<G.Payload>>>,
+            Self == RepeatedSingleSource<Dijkstra<G, Nonnegative<G.Payload>>>,
             G.VertexDescriptor: Hashable,
             G.Payload: AdditiveArithmetic & Comparable
         {
@@ -115,7 +115,7 @@
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == Dijkstra<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
@@ -123,12 +123,12 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value))
         }
     }
 
-    extension DijkstraSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
+    extension Dijkstra: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Saves a distance for every listed vertex and the incoming edge of each reachable vertex except the source.
         /// Unreachable vertices have infinite distance. For a sparse distance map use `shortestDistances(from:using:)`.
         @inlinable
@@ -170,7 +170,7 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
-        where Self == DijkstraSearch<Graph, EdgeWeight> {
+        where Self == Dijkstra<Graph, EdgeWeight> {
             .init(weight: weight)
         }
 
@@ -178,12 +178,12 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value))
         }
     }
 
-    extension DijkstraSearch: ShortestDistancesAlgorithm {
+    extension Dijkstra: ShortestDistancesAlgorithm {
         public typealias Distance = Weight
 
         /// Uses the supplied map for tentative and final distances. Initially every vertex must map to nil.
@@ -286,7 +286,7 @@
 
     }
 
-    extension DijkstraSearch.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension Dijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns an examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {

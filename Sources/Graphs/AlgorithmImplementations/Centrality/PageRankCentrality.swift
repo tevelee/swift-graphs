@@ -50,7 +50,7 @@
     /// (dangling nodes) redistribute their rank uniformly to all vertices.
     ///
     /// - Complexity: O(k × (V + E)) where k is the number of iterations until convergence
-    public struct PageRankCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm
+    public struct PageRank<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm
     where Graph.VertexDescriptor: Hashable {
         @usableFromInline var strength: CostDefinition<Graph, Double>?
 
@@ -110,7 +110,7 @@
         }
     }
 
-    extension PageRankCentrality {
+    extension PageRank {
         /// A completed PageRank iteration.
         public struct IterationSnapshot {
             /// The zero-based iteration index.
@@ -167,11 +167,11 @@
         }
     }
 
-    /// One run of ``PageRankCentrality`` over a graph.
+    /// One run of ``PageRank`` over a graph.
     @usableFromInline
     struct PageRankCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-        @usableFromInline typealias IterationSnapshot = PageRankCentrality<Graph>.IterationSnapshot
-        @usableFromInline typealias Event = PageRankCentrality<Graph>.Event
+        @usableFromInline typealias IterationSnapshot = PageRank<Graph>.IterationSnapshot
+        @usableFromInline typealias Event = PageRank<Graph>.Event
 
         @usableFromInline
         let graph: Graph

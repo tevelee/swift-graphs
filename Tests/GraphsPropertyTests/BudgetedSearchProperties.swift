@@ -31,13 +31,13 @@
         private func checkSearches(_ spec: GraphSpec, from source: Int) {
             let built = Built(spec)
             let weight = CostDefinition<AdjacencyList, Nonnegative<Int>>.nonnegative(built.capacity)
-            let dijkstra = DijkstraSearch(weight: weight)
+            let dijkstra = Dijkstra(weight: weight)
             checkBudgets(built, from: source, using: dijkstra)
             checkBudgets(built, from: source, using: dijkstra.skippingSettledDestinations())
 
             var unit = spec
             for index in unit.arcs.indices { unit.arcs[index].weight = 1 }
-            checkBudgets(Built(unit), from: source, using: BFSSearch<AdjacencyList>())
+            checkBudgets(Built(unit), from: source, using: BreadthFirstSearch<AdjacencyList>())
         }
 
         // A budget can split a tie. Check the multiset of costs and each returned

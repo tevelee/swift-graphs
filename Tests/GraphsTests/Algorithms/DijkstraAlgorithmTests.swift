@@ -24,7 +24,7 @@
 
             #expect(graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))?.vertices == [a, b])
 
-            let res = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
+            let res = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(res?.distance(to: b) == 2.0)
             #expect(res?.shortestPath(to: b, in: graph)?.vertices == [a, b])
             #expect(graph[e].weight == 2)
@@ -33,7 +33,7 @@
         // MARK: - Result Context API Coverage
 
         /// `predecessor(in:)`, `predecessorEdge()`, `vertices(in:)`, `edges(in:)` and `path(in:)`
-        /// are currentVertex-based convenience methods on `Dijkstra.Result`. They delegate to the
+        /// are currentVertex-based convenience methods on `DijkstraVisits.Visit`. They delegate to the
         /// explicit-vertex overloads using `currentVertex`. Only safe to call on non-source elements.
         @Test func dijkstraResultContextMethodsDuringIteration() {
             var graph = AdjacencyList()
@@ -45,7 +45,7 @@
 
             var pathLengths: [Int] = []
             var edgeLengths: [Int] = []
-            for result in Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))) {
+            for result in DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))) {
                 pathLengths.append(result.vertices(in: graph).count)
                 edgeLengths.append(result.edges(in: graph).count)
                 _ = result.path(in: graph)
@@ -71,7 +71,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
             graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
 
-            let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
+            let result = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(result?.hasPath(to: a) == true, "source is always reachable")
             #expect(result?.hasPath(to: b) == true, "b reachable via a→b")
             #expect(result?.hasPath(to: c) == true, "c reachable via a→b→c")
@@ -114,7 +114,7 @@
             var finished2 = 0
             var observationOrder: [Int] = []
 
-            Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
+            DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
                 .observing { event in
                     observationOrder.append(1)
                     switch event {

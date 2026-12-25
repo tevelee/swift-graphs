@@ -7,9 +7,9 @@ struct AlgorithmObservationTests {
         @Test func weightedSearchOnlyInstallsRequestedObservers() {
             let graph = InlineGraph(edges: [(0, 1)])
             let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit
-            let dijkstra = DijkstraSearch(weight: weight)
+            let dijkstra = Dijkstra(weight: weight)
             let uniform = dijkstra.skippingSettledDestinations()
-            let aStar = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+            let aStar = AStar(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
             let dial = graph.search(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
             #expect(dial.makeIterator().observation == nil)
             let visits = graph.search(from: 0, using: dijkstra)
@@ -33,7 +33,7 @@ struct AlgorithmObservationTests {
         var examined: [AdjacencyList.VertexDescriptor] = []
         let result = graph.traverse(
             from: a,
-            using: BFSSearch<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .observing(.vertexExamined) {
                     examined.append($0)
                 }
@@ -52,7 +52,7 @@ struct AlgorithmObservationTests {
         var calls: [Int] = []
         _ = graph.traverse(
             from: a,
-            using: BFSSearch<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .observing(.vertexExamined) { _ in
                     calls.append(1)
                 }
@@ -75,7 +75,7 @@ struct AlgorithmObservationTests {
         let baseline = graph.traverse(from: a, using: .bfs())
         let observed = graph.traverse(
             from: a,
-            using: BFSSearch<AdjacencyList>().observing { _ in }
+            using: BreadthFirstSearch<AdjacencyList>().observing { _ in }
         )
 
         #expect(observed.vertices == baseline.vertices)
@@ -94,7 +94,7 @@ struct AlgorithmObservationTests {
         var secondPolicyCalls = 0
         let result = graph.traverse(
             from: a,
-            using: BFSSearch<AdjacencyList>()
+            using: BreadthFirstSearch<AdjacencyList>()
                 .allowingTraversal { candidate in
                     firstPolicyCalls += 1
                     return candidate.to != b
@@ -115,7 +115,7 @@ struct AlgorithmObservationTests {
         let source = graph.addVertex()
         var events: [String] = []
 
-        BreadthFirstSearch(on: graph, from: source)
+        BreadthFirstSearchVisits(on: graph, from: source)
             .observing { event in
                 switch event {
                     case .vertexDiscovered(let vertex) where vertex == source:
@@ -140,7 +140,7 @@ struct AlgorithmObservationTests {
         graph.addEdge(from: b, to: c)
 
         var examined: [AdjacencyList.VertexDescriptor] = []
-        let search = BreadthFirstSearch(on: graph, from: a)
+        let search = BreadthFirstSearchVisits(on: graph, from: a)
             .observing(.vertexExamined) {
                 examined.append($0)
             }
@@ -157,7 +157,7 @@ struct AlgorithmObservationTests {
         graph.addEdge(from: a, to: b)
 
         var examined: [AdjacencyList.VertexDescriptor] = []
-        let search = BreadthFirstSearch(on: graph, from: a)
+        let search = BreadthFirstSearchVisits(on: graph, from: a)
             .observing(.vertexExamined) {
                 examined.append($0)
             }
@@ -182,7 +182,7 @@ struct AlgorithmObservationTests {
             let path = graph.shortestPath(
                 from: a,
                 to: c,
-                using: DijkstraSearch<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
+                using: Dijkstra<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                     .observing(.vertexExamined) {
                         examined.append($0)
                     }

@@ -27,7 +27,7 @@ The selected-event form delivers only the selected payload. Use the full event
 stream when one handler needs several event kinds:
 
 ```swift
-let algorithm = BFSSearch<AdjacencyList>()
+let algorithm = BreadthFirstSearch<AdjacencyList>()
     .observing { event in
         switch event {
             case .vertexDiscovered(let vertex):
@@ -57,7 +57,7 @@ Attach multiple observations by chaining `observing`. Handlers run
 synchronously in attachment order before the algorithm continues:
 
 ```swift
-let algorithm = BFSSearch<AdjacencyList>()
+let algorithm = BreadthFirstSearch<AdjacencyList>()
     .observing { metrics.record($0) }
     .observing { logger.log($0) }
 ```
@@ -65,7 +65,7 @@ let algorithm = BFSSearch<AdjacencyList>()
 If multiple runs share the same event type, name the handler once. Applying an observation to a strategy preserves the handler across executions. Each execution gets fresh search state.
 
 ```swift
-let metrics = AlgorithmObservation<BFSSearch<AdjacencyList>.Event> { event in
+let metrics = AlgorithmObservation<BreadthFirstSearch<AdjacencyList>.Event> { event in
     print(event)
 }
 let visits = graph.search(from: source, using: .bfs().observing(metrics))
@@ -95,8 +95,8 @@ where A.Graph == Network {
     graph.shortestDistances(from: 0, using: strategy)
 }
 
-let bfs = BFSSearch<Network>()
-let dijkstra = DijkstraSearch<Network, UInt>(weight: .value)
+let bfs = BreadthFirstSearch<Network>()
+let dijkstra = Dijkstra<Network, UInt>(weight: .value)
 let hops = costs(using: bfs.observing { print($0) })
 let weights = costs(using: dijkstra.observing { print($0) })
 precondition(hops[2] == 1 && weights[2] == 5)
@@ -125,7 +125,7 @@ and depth-first traversal expose `allowingTraversal`:
 ```swift
 let result = graph.traverse(
     from: source,
-    using: BFSSearch<AdjacencyList>()
+    using: BreadthFirstSearch<AdjacencyList>()
         .allowingTraversal { candidate in
             candidate.to != blockedVertex
         }
@@ -159,7 +159,7 @@ Run `swift run SearchLimits` to apply the same road closure to three searches. T
 
 @Snippet(path: "Graphs/Snippets/SearchLimits")
 
-Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. In BFS, that rule selects a ``ContextualBFSSearch``. You can still observe visits, ask for a single path or save a predecessor tree. To count paths or retain all tied predecessors, use endpoint rules, `withinHops` or a graph filtered by edge.
+Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. In BFS, that rule selects a ``ContextualBreadthFirstSearch``. You can still observe visits, ask for a single path or save a predecessor tree. To count paths or retain all tied predecessors, use endpoint rules, `withinHops` or a graph filtered by edge.
 
 Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
 
@@ -193,7 +193,7 @@ A stored strategy can answer several queries. Apply limits and traversal
 rules before attaching the goal. Observers work on either side of `until`.
 
 ```swift
-let nearby = DijkstraSearch<WeightedGraph<String, UInt>, UInt>(weight: .value)
+let nearby = Dijkstra<WeightedGraph<String, UInt>, UInt>(weight: .value)
     .withinCost(5)
     .until { $0 == "Station" }
 let cost = roads.shortestDistance(from: "Market", using: nearby)  // 3
@@ -260,7 +260,7 @@ A* counts the next examination as another expansion.
 | How many vertices may enter the search? | `.stoppingAfterDiscovering(100)` | BFS and DFS discoveries, including the source |
 | How much work may the search do? | `.stoppingAfterExpanding(100)` | Vertex examinations in BFS, DFS, Dijkstra, uniform-cost search and A* |
 
-By default, DFS keeps finished vertices closed. With ``DFSRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
+By default, DFS keeps finished vertices closed. With ``DepthFirstRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
 
 Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
 
@@ -279,7 +279,7 @@ iterator does not synthesize completion events, and each new iterator starts
 with independent algorithm state:
 
 ```swift
-let search = BreadthFirstSearch(on: graph, from: source)
+let search = BreadthFirstSearchVisits(on: graph, from: source)
     .observing(.vertexExamined) {
         print($0)
     }

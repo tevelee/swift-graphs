@@ -10,7 +10,7 @@ The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift)
 
 The [member tests](Tests/GraphCompletionTests/GraphMemberCompletionTests.swift) compare what appears at `graph.1️⃣` for a generic `G: Graph` and a concrete `WeightedGraph<Int, UInt>`. They also cover multi-source search, bipartite matching, weights, grid heuristics, traversal and search results. Member snapshots include declarations from Graphs so additions to the Swift standard library do not change the expected lists.
 
-SourceKit can suggest a call that fails to compile. For example, `MultiSourceSearchAlgorithm` inherits `SearchAlgorithm`, so SourceKit suggests `.aStar` for `search(fromAnyOf:using:)` even though `AStarSearch` lacks multi-source support. Review changes at the affected call site before updating a snapshot. Recording is disabled to keep CI and local runs read-only.
+SourceKit can suggest a call that fails to compile. For example, `MultiSourceSearchAlgorithm` inherits `SearchAlgorithm`, so SourceKit suggests `.aStar` for `search(fromAnyOf:using:)` even though `AStar` lacks multi-source support. Review changes at the affected call site before updating a snapshot. Recording is disabled to keep CI and local runs read-only.
 
 ## Run locally
 

@@ -84,7 +84,7 @@
 
         @Test func aDifferentShapeWithTheSameDegreesIsRejectedEarly() {
             var attempts = 0
-            let strategy = VF2Isomorphism<InlineGraph<Int, SimpleEdge<Int>>>().matchingVertices { _, _ in
+            let strategy = VF2<InlineGraph<Int, SimpleEdge<Int>>>().matchingVertices { _, _ in
                 attempts += 1
                 return true
             }

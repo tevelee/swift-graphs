@@ -217,7 +217,7 @@ extension SinglePassTreeTests {
 
         func check<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(_ source: G) -> Bool
         where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
-            let strategy = DFSTreeProperty<G>.singlePass().observing { event in
+            let strategy = SinglePassTreeProperty<G>.singlePass().observing { event in
                 switch event {
                     case .vertexDiscovered(let vertex): vertices.append(vertex)
                     case .edgeExamined(let edge): edges.append(edge)

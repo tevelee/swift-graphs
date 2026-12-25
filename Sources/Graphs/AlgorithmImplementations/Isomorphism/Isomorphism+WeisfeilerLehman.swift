@@ -7,12 +7,12 @@
         @inlinable
         public static func weisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
             maxIterations: Int = 10
-        ) -> Self where Self == WeisfeilerLehmanIsomorphism<Graph>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == WeisfeilerLehman<Graph>, Graph.VertexDescriptor: Hashable {
             .init(maxIterations: maxIterations)
         }
     }
 
-    extension WeisfeilerLehmanIsomorphism: IsomorphismAlgorithm {
+    extension WeisfeilerLehman: IsomorphismAlgorithm {
         /// Whether the graphs have an exact mapping between them.
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph) -> Bool {
@@ -36,12 +36,12 @@
         @inlinable
         public static func enhancedWeisfeilerLehman<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
             maxIterations: Int = 10
-        ) -> Self where Self == EnhancedWeisfeilerLehmanIsomorphism<Graph>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == EnhancedWeisfeilerLehman<Graph>, Graph.VertexDescriptor: Hashable {
             .init(maxIterations: maxIterations)
         }
     }
 
-    extension EnhancedWeisfeilerLehmanIsomorphism: IsomorphismAlgorithm {
+    extension EnhancedWeisfeilerLehman: IsomorphismAlgorithm {
         /// Whether the graphs have an exact mapping between them.
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph) -> Bool {

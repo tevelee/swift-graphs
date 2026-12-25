@@ -5,7 +5,7 @@
     /// Each component includes vertices joined by edges in either direction.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
-    public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm, Sendable
+    public struct DepthFirstConnectedComponents<Graph: IncidenceGraph & VertexListGraph>: ConnectedComponentsAlgorithm, Sendable
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new DFS connected components algorithm.
         @inlinable
@@ -16,7 +16,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            let dfs = DFSConnectedComponentsRun(on: graph)
+            let dfs = DepthFirstConnectedComponentsRun(on: graph)
             return dfs.connectedComponents(observation: observation)
         }
     }
@@ -27,7 +27,14 @@
         /// - Returns: A new DFS connected components algorithm
         @inlinable
         public static func dfs<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == DFSConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == DepthFirstConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
+            .init()
+        }
+
+        /// The same strategy as `dfs()`, spelled out.
+        @inlinable
+        public static func depthFirst<Graph: IncidenceGraph & VertexListGraph>() -> Self
+        where Self == DepthFirstConnectedComponents<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

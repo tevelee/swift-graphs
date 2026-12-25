@@ -55,7 +55,7 @@ private func registerRankingBenchmarks() {
             let name = "Centrality/PageRank/\(kind)-steps-\(sample.steps)-sparse-5k-d8"
             Benchmark(name, configuration: config) { benchmark, fixture in
                 let (graph, vertices) = fixture
-                let algorithm = PageRankCentrality<BenchGraph>(maxIterations: sample.steps, tolerance: 0)
+                let algorithm = PageRank<BenchGraph>(maxIterations: sample.steps, tolerance: 0)
                 let strategy = weighted ? algorithm.weighted(by: .property(\.weight)) : algorithm
                 let scores = graph.centrality(using: strategy).values
                 benchmark.stopMeasurement()

@@ -104,14 +104,14 @@
         // SearchTreeAlgorithm default indexes the emitted settled visits.
         private struct LocalRoads: SearchTreeAlgorithm {
             typealias Graph = WeightedGraph<Int, UInt>
-            typealias Event = DijkstraSearch<Graph, UInt>.Event
+            typealias Event = Dijkstra<Graph, UInt>.Event
 
             func search(
                 from source: Int,
                 in graph: Graph,
                 observation: AlgorithmObservation<Event>?
-            ) -> ObservedAlgorithm<Dijkstra<Graph, UInt>> {
-                DijkstraSearch<Graph, UInt>(weight: .value)
+            ) -> ObservedAlgorithm<DijkstraVisits<Graph, UInt>> {
+                Dijkstra<Graph, UInt>(weight: .value)
                     .withinCost(2).search(from: source, in: graph, observation: observation)
             }
         }

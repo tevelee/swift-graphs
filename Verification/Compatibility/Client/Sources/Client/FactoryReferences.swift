@@ -18,18 +18,18 @@ import Graphs
         func traversal<S: SearchAlgorithm>(_: S.Type) -> SearchTraversal<S>.Type { SearchTraversal<S>.self }
         func ties<S: AllShortestPathsAlgorithm>(_: S) -> S.Type where S.Graph == Network { S.self }
 
-        let make = DijkstraSearch<Network, Weight>.dijkstra
+        let make = Dijkstra<Network, Weight>.dijkstra
         let unit = make(.nonnegative(.uniform(1)))
         let stored = make(.nonnegative(.value))
         precondition(graph.shortestDistance(from: 0, to: 2, using: unit) == 1)
         precondition(graph.shortestDistance(from: 0, to: 2, using: stored) == 5)
-        let searched: DijkstraSearch<Network, Weight>.Graph = graph
+        let searched: Dijkstra<Network, Weight>.Graph = graph
         precondition(searched.vertexCount == 3)
 
         // A custom heuristic score keeps the additive A* overload out of consideration.
-        typealias AStar = AStarSearch<Network, Weight, Float, Double>
-        _ = AStar.aStar
-        _ = SearchTraversal<AStar>.aStar
+        typealias Estimated = AStar<Network, Weight, Float, Double>
+        _ = Estimated.aStar
+        _ = SearchTraversal<Estimated>.aStar
         _ = route(.uniformCostSearch(weight: .nonnegative(.value))).uniformCostSearch
         _ = route(.bellmanFord(weight: .value)).bellmanFord
         _ = route(.spfa(weight: .value)).spfa
@@ -46,16 +46,16 @@ import Graphs
         _ = tied.backtrackingDijkstra
         _ = tied.dijkstra
         _ = tied.uniformCostSearch
-        _ = SearchTraversal<DijkstraSearch<Network, Weight>>.dijkstra
+        _ = SearchTraversal<Dijkstra<Network, Weight>>.dijkstra
         _ = traversal(route(.uniformCostSearch(weight: .nonnegative(.value)))).uniformCostSearch
-        _ = RepeatedSingleSource<DijkstraSearch<Network, Weight>>.dijkstra
+        _ = RepeatedSingleSource<Dijkstra<Network, Weight>>.dijkstra
         _ = repeated(route(.uniformCostSearch(weight: .nonnegative(.value)))).uniformCostSearch
         _ = repeated(route(.bellmanFord(weight: .value))).bellmanFord
         _ = repeated(route(.spfa(weight: .value))).spfa
 
         // These references can still compile after changing arity. Bind first,
         // then call each function so inference cannot use the argument list.
-        typealias Buckets = DialShortestDistances<Network>
+        typealias Buckets = Dial<Network>
         typealias All = RepeatedSingleSource<Buckets>
         typealias Predecessors = AllPredecessors<Network, Buckets.Event>
         let dial = Buckets.dial
@@ -77,9 +77,9 @@ import Graphs
 
         #if FULL
             let anytime = AnytimeAStar<Network, Weight>.anytimeAStar
-            let repairing = AnytimeRepairingAStar<Network, Weight>.araStar
+            let repairing = ARAStar<Network, Weight>.araStar
             let dStar = DStarLite<Network, Weight>.dStarLite
-            let lifelong = LifelongPlanningAStar<Network, Weight>.lpaStar
+            let lifelong = LPAStar<Network, Weight>.lpaStar
             _ = anytime(.nonnegative(.value), .uniform(0), 3)
             _ = repairing(.nonnegative(.value), .uniform(0), 3)
             _ = dStar(.nonnegative(.value), nil)

@@ -301,7 +301,7 @@ struct ExhaustiveRepresentationChecks {
                 let graph = Built(spec).graph
                 var path: [Built.Vertex] = []
                 var isReplayable = true
-                func replay(_ event: BacktrackingHamiltonian<AdjacencyList>.Event) {
+                func replay(_ event: BacktrackingHamiltonianPath<AdjacencyList>.Event) {
                     switch event {
                         case .vertexAddedToPath(let vertex): path.append(vertex)
                         case .vertexRemovedFromPath(let vertex): if path.popLast() != vertex { isReplayable = false }

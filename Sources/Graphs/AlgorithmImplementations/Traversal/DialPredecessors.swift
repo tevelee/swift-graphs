@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension DialShortestDistances where Graph.VertexDescriptor: Hashable {
+    extension Dial where Graph.VertexDescriptor: Hashable {
         /// Completes the minimum-cost level so that later zero-cost arrivals are included.
         @inlinable
         public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
@@ -37,28 +37,28 @@
     extension AllShortestPathsAlgorithm {
         /// Configures Dial before selecting `recordingAllPredecessors()`.
         @inlinable
-        public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> DialShortestDistances<G>
-        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable {
+        public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Dial<G>
+        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> DialShortestDistances<G>
-        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Dial<G>
+        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
         }
         /// Configures a binary deque before selecting `recordingAllPredecessors()`.
         @inlinable
-        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G>
-        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable { .init(binaryWeight: weight) }
+        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Dial<G>
+        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable { .init(binaryWeight: weight) }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> DialShortestDistances<G>
-        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Dial<G>
+        where Self == AllPredecessors<G, Dial<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
             .init(binaryWeight: .value)
         }
     }

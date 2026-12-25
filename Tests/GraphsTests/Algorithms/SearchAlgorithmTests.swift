@@ -229,7 +229,7 @@ struct SearchAlgorithmTests {
 }
 
 // MARK: - A* Search API
-// These tests exercise AStarSearch — the SearchAlgorithm-conforming wrapper around the core AStar sequence.
+// These tests exercise AStar — the SearchAlgorithm-conforming wrapper around the core AStar sequence.
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     struct AStarSearchTests {

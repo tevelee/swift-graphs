@@ -14,7 +14,7 @@ func registerColoringBenchmarks() {
 
     Benchmark("Coloring/DSatur/undirected-2k-d12") { benchmark in
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
-        let algorithm: DSaturColoring<BenchGraph, Int> = .dsatur()
+        let algorithm: DSatur<BenchGraph, Int> = .dsatur()
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             let result = graph.colorGraph(using: algorithm)

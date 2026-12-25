@@ -16,7 +16,7 @@ struct RepeatedSourceProperties {
 
             #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                 let weighted = SinglePassGraph(spec)
-                let strategy = DijkstraSearch<SinglePassGraph, Nonnegative<Int>>(weight: .edge { Nonnegative(spec.arcs[$0].weight) })
+                let strategy = Dijkstra<SinglePassGraph, Nonnegative<Int>>(weight: .edge { Nonnegative(spec.arcs[$0].weight) })
                 check(weighted.shortestPathsForAllPairs(using: strategy.allPairs()), in: weighted, expected: spec.distances)
             #endif
         }

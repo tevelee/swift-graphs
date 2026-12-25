@@ -196,11 +196,11 @@
                 let arcs = spec.arcs
                 let cost = CostDefinition<AdjacencyList, Int> { edge, _ in arcs[built.id(edge)].weight }
                 var settled: [Int] = []
-                let observation = AlgorithmObservation<DialShortestDistances<AdjacencyList>.Event> { event in
+                let observation = AlgorithmObservation<Dial<AdjacencyList>.Event> { event in
                     if case .vertexExamined(let v) = event { settled.append(built.id(v)) }
                 }
                 var map = DictionaryPropertyMap<Built.Vertex, Int?>(defaultValue: nil)
-                DialShortestDistances(maximumEdgeWeight: bound, weight: cost)
+                Dial(maximumEdgeWeight: bound, weight: cost)
                     .shortestDistances(from: built.vertices[s], in: built.graph, storingIn: &map, observation: observation)
                 let closure = built.graph.shortestDistances(
                     from: built.vertices[s],
@@ -359,7 +359,7 @@
             check("Dial", .dial(maximumEdgeWeight: bound, weight: built.capacity))
             check("Floyd–Warshall", FloydWarshall(weight: weight))
             check("Johnson", Johnson(weight: weight))
-            check("contraction hierarchy", ContractionHierarchySearch(weight: .nonnegative(weight)))
+            check("contraction hierarchy", ContractionHierarchyShortestPath(weight: .nonnegative(weight)))
             check("Yen", Yen(weight: .nonnegative(weight)))
             #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
                 check(

@@ -1,6 +1,6 @@
 /// A unified query API for the per-vertex result of a single-source shortest-path computation.
 ///
-/// Conforming types (e.g. ``Dijkstra/Result``, ``UniformCostSearch/Result``, ``AStar/Result``)
+/// Conforming types (e.g. ``DijkstraVisits/Visit`` and ``AStarVisits/Visit``)
 /// expose the same surface for reading distances and reconstructing paths, so call sites can
 /// swap algorithms without changing how they consume the result.
 public protocol ShortestPathResult<Vertex, Edge, Weight> {

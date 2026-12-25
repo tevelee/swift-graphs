@@ -52,7 +52,7 @@ func measure(_ shape: Shape, count: Int) -> [Int] {
     // The undirected view reaches both partitions, including vertices with only incoming edges.
     var visited = 0
     let search = now()
-    for _ in BreadthFirstSearch(on: graph.undirected(), from: first) { visited += 1 }
+    for _ in BreadthFirstSearchVisits(on: graph.undirected(), from: first) { visited += 1 }
     let searched = now()
     precondition(visited == count)
 

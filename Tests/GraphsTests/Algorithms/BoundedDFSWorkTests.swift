@@ -8,7 +8,7 @@ struct BoundedDFSWorkTests {
         var graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 1)])
         if limit == 1 { _ = graph.addEdge(from: 2, to: 3) }
         typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
-        let strategy = DFSSearch<Graph>().withinDepth(limit, revisiting: .whenShallower)
+        let strategy = DepthFirstSearch<Graph>().withinDepth(limit, revisiting: .whenShallower)
         var cross: [SimpleEdge<Int>] = []
         let search = strategy.search(
             from: 0,

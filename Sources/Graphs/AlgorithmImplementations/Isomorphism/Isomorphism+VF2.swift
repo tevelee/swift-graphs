@@ -5,12 +5,12 @@
         /// - Returns: A new VF2 isomorphism algorithm
         @inlinable
         public static func vf2<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self
-        where Self == VF2Isomorphism<Graph>, Graph.VertexDescriptor: Hashable {
+        where Self == VF2<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }
 
-    extension VF2Isomorphism: IsomorphismAlgorithm {
+    extension VF2: IsomorphismAlgorithm {
         /// Whether the graphs have an exact mapping between them.
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph) -> Bool {

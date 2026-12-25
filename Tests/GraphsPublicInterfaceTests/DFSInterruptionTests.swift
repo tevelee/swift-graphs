@@ -68,7 +68,7 @@ struct DFSInterruptionTests {
         await Task {
             let input = Input(stop)
             let completed = try? input.withTaskCancellation { graph in
-                let strategy = DFSSearch<CancellableGraphView<Input>>()
+                let strategy = DepthFirstSearch<CancellableGraphView<Input>>()
                     .allowingTraversal { _ in
                         input.record("policy", at: .policy)
                         return true
@@ -119,7 +119,7 @@ struct DFSInterruptionTests {
         await Task {
             let input = Input()
             let completed = try? input.withTaskCancellation { graph in
-                let order = DFSOrder<CancellableGraphView<Input>> { _, emit in
+                let order = DepthFirstOrder<CancellableGraphView<Input>> { _, emit in
                     .init { event in
                         if case .vertexDiscovered(let vertex) = event {
                             emit(vertex)
@@ -285,7 +285,7 @@ struct DFSInterruptionTests {
             let completed = try? input.withTaskCancellation { graph in
                 // Emit a batch after all DFS bookkeeping so only result
                 // deduplication can hash the root after this point.
-                let order = DFSOrder<CancellableGraphView<InputGraph>> { _, emit in
+                let order = DepthFirstOrder<CancellableGraphView<InputGraph>> { _, emit in
                     .init { event in
                         guard case .vertexFinished(let vertex) = event, vertex === root else { return }
                         root.cancelOnHash = emission != .duplicate
@@ -294,7 +294,7 @@ struct DFSInterruptionTests {
                         for child in children { emit(child) }
                     }
                 }
-                let strategy = DFSOrderedSearch(order: order).withinDepth(2, revisiting: .whenShallower)
+                let strategy = OrderedDepthFirstSearch(order: order).withinDepth(2, revisiting: .whenShallower)
                 if emission == .eager {
                     let result = graph.traverse(from: root, using: strategy)
                     #expect(result.vertices.isEmpty && result.edges.isEmpty)

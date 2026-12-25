@@ -27,9 +27,9 @@
                 #expect(second.predecessorEdge(of: end) == shortcut)
             }
 
-            try check(Dijkstra(on: graph, from: start, edgeWeight: .nonnegative(weight)))
-            try check(UniformCostSearch(on: graph, from: start, edgeWeight: .nonnegative(weight)))
-            try check(AStar(on: graph, from: start, edgeWeight: .nonnegative(weight), heuristic: .uniform(0.0), calculateTotalCost: +))
+            try check(DijkstraVisits(on: graph, from: start, edgeWeight: .nonnegative(weight)))
+            try check(UniformCostSearchVisits(on: graph, from: start, edgeWeight: .nonnegative(weight)))
+            try check(AStarVisits(on: graph, from: start, edgeWeight: .nonnegative(weight), heuristic: .uniform(0.0), calculateTotalCost: +))
         }
 
         @Test func callerSuppliedPropertyKeysAreUsedByEveryResult() throws {
@@ -48,7 +48,7 @@
                 #expect(result.predecessorEdge(of: b) == edge)
             }
             check(
-                Dijkstra<AdjacencyList, Nonnegative<Double>>.Result(
+                DijkstraVisits<AdjacencyList, Nonnegative<Double>>.Visit(
                     source: a,
                     currentVertex: b,
                     distanceProperty: CustomDistance.self,
@@ -57,7 +57,7 @@
                 )
             )
             check(
-                UniformCostSearch<AdjacencyList, Nonnegative<Double>>.Result(
+                UniformCostSearchVisits<AdjacencyList, Nonnegative<Double>>.Visit(
                     source: a,
                     currentVertex: b,
                     distanceProperty: CustomDistance.self,
@@ -66,7 +66,7 @@
                 )
             )
             check(
-                AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.Result(
+                AStarVisits<AdjacencyList, Nonnegative<Double>, Double, Double>.Visit(
                     source: a,
                     currentVertex: b,
                     gScoreProperty: CustomDistance.self,

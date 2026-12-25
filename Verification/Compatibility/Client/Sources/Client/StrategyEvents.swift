@@ -19,14 +19,14 @@ func strategyEvents() {
 
     #if !CORE
         check { matched in
-            _ = roads.connectedComponents(using: .dfs().observing(DFSConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.connectedComponents(using: .dfs().observing(DepthFirstConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }
         check { matched in
             let selector = UnionFindConnectedComponents<Roads>.EventCases.componentFinished
             _ = roads.connectedComponents(using: .unionFind().observing(selector) { _ in matched() })
         }
         check { matched in
-            _ = roads.stronglyConnectedComponents(using: .tarjan().observing(Tarjan<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.stronglyConnectedComponents(using: .tarjan().observing(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
         }
         check { matched in
             _ = roads.stronglyConnectedComponents(using: .kosaraju().observing(Kosaraju<Roads>.EventCases.componentFinished) { _ in matched() })
@@ -84,13 +84,13 @@ func strategyEvents() {
             _ = roads.centrality(using: .eigenvector().observing(EigenvectorCentrality<Roads>.EventCases.iterationFinished) { _ in matched() })
         }
         check { matched in
-            _ = roads.centrality(using: .pageRank().observing(PageRankCentrality<Roads>.EventCases.iterationFinished) { _ in matched() })
+            _ = roads.centrality(using: .pageRank().observing(PageRank<Roads>.EventCases.iterationFinished) { _ in matched() })
         }
         check { matched in
-            _ = roads.detectCommunities(using: .louvain().observing(LouvainCommunityDetection<Roads>.EventCases.vertexMoved) { _ in matched() })
+            _ = roads.detectCommunities(using: .louvain().observing(Louvain<Roads>.EventCases.vertexMoved) { _ in matched() })
         }
         check { matched in
-            _ = roads.findCliques(using: .bronKerbosch().observing(BronKerboschCliqueDetection<Roads>.EventCases.cliqueFound) { _ in matched() })
+            _ = roads.findCliques(using: .bronKerbosch().observing(BronKerbosch<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
         check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
         check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
@@ -113,6 +113,8 @@ func strategyEvents() {
         precondition(roads.colorGraph(using: .welshPowell()).colorCount == 3)
         precondition(roads.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())).colorCount == 3)
         precondition(roads.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())).colorCount == 3)
+        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
     print("Verified \(#function)")
 }

@@ -67,7 +67,7 @@
         @Test func observersSeeTheLegsAndTheChosenOrder() throws {
             var legs: [StopLeg<String, Int>] = []
             var orders: [[String]] = []
-            typealias Strategy = HeldKarp<BFSSearch<InlineGraph<String, SimpleEdge<String>>>>
+            typealias Strategy = HeldKarp<BreadthFirstSearch<InlineGraph<String, SimpleEdge<String>>>>
             let strategy = Strategy(using: .init())
                 .observing(Strategy.EventCases.legMeasured) { legs.append($0) }
                 .observing(Strategy.EventCases.orderSelected) { orders.append($0) }
@@ -82,7 +82,7 @@
         @Test func twoOptReportsEveryImprovement() throws {
             var starts = 0
             var last: [String: Int] = [:]
-            let strategy = TwoOpt(using: BFSSearch<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
+            let strategy = TwoOpt(using: BreadthFirstSearch<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
                 switch event {
                     case .orderStarted: starts += 1
                     case .sectionReversed(let order), .stopsRelocated(let order), .orderSelected(let order):
@@ -109,7 +109,7 @@
                 let example = randomExample(stops: 3 + round % 6, vertices: 12, edges: 70)
                 let best = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .heldKarp(weight: .value))
                 var relocations = 0
-                typealias Strategy = TwoOpt<DijkstraSearch<WeightedGraph<Int, UInt>, UInt>>
+                typealias Strategy = TwoOpt<Dijkstra<WeightedGraph<Int, UInt>, UInt>>
                 let reversals = Strategy(using: .init(weight: .value)).relocatingStops(upTo: 0)
                 let route = example.graph.shortestRoute(
                     from: 0,
@@ -129,7 +129,7 @@
         @Test func relocationsCanBeUnlimited() throws {
             let roads = WeightedGraph<Int, UInt>(edges: (0 ..< 6).flatMap { a in (0 ..< 6).map { b in (a, b, UInt(a.distance(to: b).magnitude)) } })
             for stops in 0 ... 5 {
-                let strategy = TwoOpt(using: DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value))
+                let strategy = TwoOpt(using: Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value))
                 let all = roads.shortestRoute(from: 0, visiting: (1 ... 5).suffix(stops), using: strategy.relocatingStops(upTo: stops))
                 let unlimited = roads.shortestRoute(from: 0, visiting: (1 ... 5).suffix(stops), using: strategy.relocatingStops(upTo: .max))
                 #expect(unlimited == all)

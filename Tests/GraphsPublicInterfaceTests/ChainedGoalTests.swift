@@ -4,7 +4,7 @@ import Testing
 struct ChainedGoalTests {
     @Test func reusableGoalsCanBeUpdatedWithoutChangingTheOriginal() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
-        let stops = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().until { $0 == 1 || $0 == 3 }
+        let stops = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().until { $0 == 1 || $0 == 3 }
         var terminal = stops
         terminal = terminal.until { $0 == 3 }
         #expect(graph.shortestPath(from: 0, using: stops)?.vertices == [0, 1])

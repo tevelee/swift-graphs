@@ -274,7 +274,7 @@ struct CyclicPropertyTests {
         var backEdgeCount = 0
 
         typealias Cases = DepthFirstSearch<AdjacencyList>.EventCases
-        let observed = DFSCyclicProperty<AdjacencyList>()
+        let observed = DepthFirstCyclicProperty<AdjacencyList>()
             .observing(Cases.vertexDiscovered) { _ in discoverVertexCount += 1 }
             .observing(Cases.vertexExamined) { _ in examineVertexCount += 1 }
             .observing(Cases.edgeExamined) { _ in examineEdgeCount += 1 }

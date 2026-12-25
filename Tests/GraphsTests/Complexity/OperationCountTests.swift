@@ -160,7 +160,7 @@ struct OperationCountTests {
 
         @Test func policyPrecedesCostLookup() {
             let graph = GraphFamily.star.make(size: 64).graph
-            let strategy = DijkstraSearch(weight: graph.weight { _ in UInt(1) }).allowing { _, next in next == 1 }
+            let strategy = Dijkstra(weight: graph.weight { _ in UInt(1) }).allowing { _, next in next == 1 }
             #expect(graph.shortestDistances(from: 0, using: strategy) == [0: 0, 1: 1])
             #expect(graph.costs == [0])
         }

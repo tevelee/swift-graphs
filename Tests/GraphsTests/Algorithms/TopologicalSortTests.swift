@@ -34,7 +34,7 @@
             let dfs = graph.topologicalSort(using: .dfs())
             if fixture == .diamond {
                 #expect(Kahn<AdjacencyList>().topologicalSort(in: graph, observation: nil) == kahn)
-                #expect(DFSTopologicalSort<AdjacencyList>().topologicalSort(in: graph, observation: nil) == dfs)
+                #expect(DepthFirstTopologicalSort<AdjacencyList>().topologicalSort(in: graph, observation: nil) == dfs)
             }
             if fixture == .disconnected {
                 #expect(kahn.sortedVertices == [vertices[0], vertices[2], vertices[1], vertices[3]])
@@ -110,8 +110,8 @@
             var treeEdges: Int = 0
             var finishedVertices: [String] = []
 
-            typealias Cases = DFSTopologicalSort<AdjacencyList>.EventCases
-            let observed = DFSTopologicalSort<AdjacencyList>()
+            typealias Cases = DepthFirstTopologicalSort<AdjacencyList>.EventCases
+            let observed = DepthFirstTopologicalSort<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { vertex in
                     discoveredVertices.append(graph[vertex].label)
                 }
@@ -242,8 +242,8 @@
             var cycle1 = 0
             var cycle2 = 0
 
-            typealias Cases = DFSTopologicalSort<AdjacencyList>.EventCases
-            let observed = DFSTopologicalSort<AdjacencyList>()
+            typealias Cases = DepthFirstTopologicalSort<AdjacencyList>.EventCases
+            let observed = DepthFirstTopologicalSort<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.treeEdgeTraversed) { _ in tree1 += 1 }
@@ -419,7 +419,7 @@
             var observed: [[String]] = []
 
             let dfs = graph.topologicalSort(
-                using: DFSTopologicalSort().observing(DFSTopologicalSort<Roads>.EventCases.cycleDetected) { observed.append($0) }
+                using: DepthFirstTopologicalSort().observing(DepthFirstTopologicalSort<Roads>.EventCases.cycleDetected) { observed.append($0) }
             )
             let kahn = graph.topologicalSort(
                 using: Kahn().observing(Kahn<Roads>.EventCases.cycleDetected) { observed.append($0) }

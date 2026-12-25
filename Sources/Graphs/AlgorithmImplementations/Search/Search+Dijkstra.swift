@@ -7,7 +7,7 @@
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight> {
+        ) -> Self where Self == Dijkstra<Graph, EdgeWeight> {
             .init(weight: weight)
         }
 
@@ -15,24 +15,34 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
+        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value))
         }
 
     }
 
-    /// A reusable Dijkstra strategy for lazy search, goal queries, distance maps and saved paths.
+    /// Dijkstra's algorithm, which finds the cheapest routes from a source when no edge has a negative weight.
+    /// For fixed-width integer distances, routes whose cost exceeds the maximum value are skipped.
+    ///
+    /// The same strategy answers goal queries and fills distance maps. A search returns ``DijkstraVisits``,
+    /// which advances as you read it.
     ///
     /// Distance queries use the supplied vertex map to record each improvement. Graphs with
     /// hashable vertices also support path reconstruction and condition-based search.
     ///
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
-    public struct DijkstraSearch<
+    public struct Dijkstra<
         Graph: IncidenceGraph,
         EdgeWeight: NonnegativeWeight
     > {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
+        /// The vertex type of the graph.
+        public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
+        public typealias Edge = Graph.EdgeDescriptor
+        /// Details about an edge that improved its destination's distance.
+        public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Dijkstra's algorithm runs.
         #if hasAttribute(nonexhaustive)
@@ -40,15 +50,45 @@
         #endif
         public enum Event {
             /// A vertex was removed from the priority queue for examination.
-            case vertexExamined(Graph.VertexDescriptor)
+            case vertexExamined(Vertex)
             /// An outgoing edge was examined.
-            case edgeExamined(Graph.EdgeDescriptor)
+            case edgeExamined(Edge)
             /// An edge improved its destination's distance.
-            case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Weight>)
+            case edgeRelaxed(Relaxation)
             /// An edge did not improve its destination's distance.
-            case edgeNotRelaxed(Graph.EdgeDescriptor)
+            case edgeNotRelaxed(Edge)
             /// A vertex and all of its outgoing edges were finished.
-            case vertexFinished(Graph.VertexDescriptor)
+            case vertexFinished(Vertex)
+        }
+
+        /// Selectors for Dijkstra events.
+        public enum EventCases {
+            /// Selects examined vertices.
+            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+                .vertexExamined
+            }
+            /// Selects examined edges.
+            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+                .edgeExamined
+            }
+            /// Selects successful edge relaxations.
+            public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
+                .edgeRelaxed
+            }
+            /// Selects edges that were not relaxed.
+            public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
+                .init {
+                    guard case .edgeNotRelaxed(let edge) = $0 else { return nil }
+                    return edge
+                }
+            }
+            /// Selects finished vertices.
+            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
+                .init {
+                    guard case .vertexFinished(let vertex) = $0 else { return nil }
+                    return vertex
+                }
+            }
         }
 
         /// The cost definition for edge weights.
@@ -68,9 +108,9 @@
         }
     }
 
-    extension DijkstraSearch: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
+    extension Dijkstra: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
 
-    extension DijkstraSearch: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension Dijkstra: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Performs a Dijkstra search from the source vertex.
         ///
         /// - Parameters:
@@ -83,8 +123,8 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>> {
-            var search = Dijkstra(on: graph, from: source, edgeWeight: weight)
+        ) -> ObservedAlgorithm<DijkstraVisits<Graph, EdgeWeight>> {
+            var search = DijkstraVisits(on: graph, from: source, edgeWeight: weight)
             search.configuration = configuration
             return .init(base: search, observation: observation)
         }

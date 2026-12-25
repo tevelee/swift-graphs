@@ -64,7 +64,7 @@
                 }
                 let result = try? input.withTaskCancellation { graph in
                     record("before")
-                    let strategy = LouvainCommunityDetection<CancellableGraphView<Input>>()
+                    let strategy = Louvain<CancellableGraphView<Input>>()
                         .ordered(using: .sorted(by: <).observing { _ in record("order") })
                         .weighted(
                             by: .edge { _ in

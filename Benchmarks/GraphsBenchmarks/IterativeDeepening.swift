@@ -43,7 +43,7 @@ func registerIterativeDeepeningBenchmarks() {
                     vertices = graph.search(from: 0, using: .iterativelyDeepeningDFS().observing(.vertexExamined) { _ in calls += 1 })
                         .map(\.currentVertex)
                 case .policy:
-                    let strategy = IterativelyDeepeningDFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { step in
+                    let strategy = IterativelyDeepeningDepthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { step in
                         calls += 1
                         return step.from < step.to
                     }

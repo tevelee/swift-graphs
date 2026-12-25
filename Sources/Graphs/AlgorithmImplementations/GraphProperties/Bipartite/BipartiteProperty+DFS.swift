@@ -4,9 +4,16 @@ extension BipartitePropertyAlgorithm {
     /// - Returns: A new DFS-based bipartite property algorithm
     @inlinable
     public static func dfs<Graph: IncidenceGraph & VertexListGraph>() -> Self
-    where Self == DFSBipartiteProperty<Graph>, Graph.VertexDescriptor: Hashable {
+    where Self == DepthFirstBipartiteProperty<Graph>, Graph.VertexDescriptor: Hashable {
+        .init()
+    }
+
+    /// The same strategy as `dfs()`, spelled out.
+    @inlinable
+    public static func depthFirst<Graph: IncidenceGraph & VertexListGraph>() -> Self
+    where Self == DepthFirstBipartiteProperty<Graph>, Graph.VertexDescriptor: Hashable {
         .init()
     }
 }
 
-extension DFSBipartiteProperty: BipartitionAlgorithm {}
+extension DepthFirstBipartiteProperty: BipartitionAlgorithm {}

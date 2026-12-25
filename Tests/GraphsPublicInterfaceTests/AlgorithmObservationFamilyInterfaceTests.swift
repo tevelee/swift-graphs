@@ -56,7 +56,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             var finishedComponent: [AdjacencyList.VertexDescriptor] = []
             let result = graph.connectedComponents(
                 using: .dfs()
-                    .observing(DFSConnectedComponents<AdjacencyList>.EventCases.componentFinished) { component in
+                    .observing(DepthFirstConnectedComponents<AdjacencyList>.EventCases.componentFinished) { component in
                         finishedComponent = component
                     }
             )
@@ -76,7 +76,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
         var checkedEdgeCount = false
         let isTree = graph.isTree(
             using: .singlePass()
-                .observing(DFSTreeProperty<AdjacencyList>.EventCases.edgeCountChecked) { check in
+                .observing(SinglePassTreeProperty<AdjacencyList>.EventCases.edgeCountChecked) { check in
                     checkedEdgeCount = check.actual == 1 && check.expected == 1
                 }
         )
@@ -142,7 +142,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             var foundClique: [AdjacencyList.VertexDescriptor] = []
             let result = graph.findCliques(
                 using: .bronKerbosch()
-                    .observing(BronKerboschCliqueDetection<AdjacencyList>.EventCases.cliqueFound) { clique in
+                    .observing(BronKerbosch<AdjacencyList>.EventCases.cliqueFound) { clique in
                         foundClique = clique
                     }
             )

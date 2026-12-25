@@ -117,8 +117,8 @@ struct AlgorithmInvariantTests {
                 graph.addEdge(from: a, to: d)  // depth 1 (also reachable via b→... but shorter directly)
                 graph.addEdge(from: c, to: d)  // extra edge; d is still depth 1 from a
 
-                let bfsResult = BreadthFirstSearch(on: graph, from: a).reduce(into: nil) { $0 = $1 }
-                let dijkstraResult = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.uniform(Double(1)))).reduce(into: nil) { $0 = $1 }
+                let bfsResult = BreadthFirstSearchVisits(on: graph, from: a).reduce(into: nil) { $0 = $1 }
+                let dijkstraResult = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.uniform(Double(1)))).reduce(into: nil) { $0 = $1 }
 
                 for v in [a, b, c, d, isolated] {
                     let bfsDist = bfsResult?.depth(of: v) ?? .unreachable
@@ -171,9 +171,9 @@ struct AlgorithmInvariantTests {
                 graph.addEdge(from: a, to: c) { $0.weight = 10.0 }  // suboptimal direct edge
 
                 // Dijkstra from a: d(a,b) = 1, d(a,c) = 2 (via b), not 10 (direct)
-                let fromA = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
+                let fromA = DijkstraVisits(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
                 // Dijkstra from b: d(b,c) = 1
-                let fromB = Dijkstra(on: graph, from: b, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
+                let fromB = DijkstraVisits(on: graph, from: b, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
 
                 let dAB: Cost<Double> = fromA?.distance(to: b) ?? .infinite
                 let dBC: Cost<Double> = fromB?.distance(to: c) ?? .infinite

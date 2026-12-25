@@ -23,26 +23,85 @@ import Foundation
 struct SymbolGraph: Decodable {
     struct Symbol: Decodable {
         struct Kind: Decodable { let identifier: String }
+        struct Identifier: Decodable { let precise: String }
         struct Fragment: Decodable { let spelling: String }
+        struct Constraint: Decodable { let kind, lhs, rhs: String }
+        struct Generics: Decodable { let constraints: [Constraint]? }
         let kind: Kind
+        let identifier: Identifier
         let pathComponents: [String]
         let declarationFragments: [Fragment]?
+        let swiftGenerics: Generics?
     }
+    struct Relationship: Decodable { let kind, source, target: String }
     let symbols: [Symbol]
+    let relationships: [Relationship]
 }
 
 let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 let graph = try JSONDecoder().decode(SymbolGraph.self, from: data)
+
+// CONTRIBUTING.md explains the names. Each exception states why no name follows from the rules.
+var misnamed: [String] = []
+let types = graph.symbols.filter { ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier) && $0.pathComponents.count == 1 }
+
 // Only protocols end in Algorithm. ObservedAlgorithm wraps any strategy, and DisabledAlgorithm stands in for one whose trait is off.
 // DistanceAlgorithm is a value that measures a distance.
-let exceptions = ["ObservedAlgorithm", "DisabledAlgorithm", "DistanceAlgorithm"]
-let misnamed = graph.symbols.filter {
-    ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier) && $0.pathComponents.count == 1
-        && $0.pathComponents[0].hasSuffix("Algorithm") && !exceptions.contains($0.pathComponents[0])
+let suffixExceptions: Set = ["ObservedAlgorithm", "DisabledAlgorithm", "DistanceAlgorithm"]
+for name in types.map({ $0.pathComponents[0] }) where name.hasSuffix("Algorithm") && !suffixExceptions.contains(name) {
+    misnamed.append("\(name): only a protocol ends in Algorithm")
 }
+
+// BFS and DFS are short forms for factories. Types spell them out.
+for name in types.map({ $0.pathComponents[0] }) where name.contains("BFS") || name.contains("DFS") {
+    misnamed.append("\(name): spell out BreadthFirst or DepthFirst")
+}
+let spelledOut = ["bfs": "breadthfirst", "dfs": "depthfirst"]
+
+// A strategy contains the name of a factory that makes it.
+let factoryExceptions: Set = [
+    // One type behind several factories: closeness and harmonic, minimax and widest, or any traversal.
+    "DistanceCentrality", "BottleneckPath", "TraversalBasedConnectedProperty",
+    // The only way to check these properties, so its factory is just called standard.
+    "DiracProperty", "OreProperty",
+    // Wrappers that adapt any search, named after what they add.
+    "AllPredecessors", "RepeatedSingleSource", "SearchTraversal",
+    // The stand-in for a strategy whose trait is off.
+    "DisabledAlgorithm",
+]
+var factories: [String: Set<String>] = [:]
+var offered: [String: Set<String>] = [:]
+for symbol in graph.symbols where symbol.pathComponents.count == 2 && symbol.pathComponents[0].hasSuffix("Algorithm") {
+    offered[symbol.pathComponents[0], default: []].insert(String(symbol.pathComponents[1].prefix { $0 != "(" }))
+    guard ["swift.type.method", "swift.type.property"].contains(symbol.kind.identifier),
+        let made = symbol.swiftGenerics?.constraints?.first(where: { $0.kind == "sameType" && $0.lhs == "Self" })
+    else { continue }
+    let type = String(made.rhs.prefix { $0 != "<" })
+    factories[type, default: []].insert(String(symbol.pathComponents[1].prefix { $0 != "(" }))
+}
+guard !factories.isEmpty else { fatalError("No factories found") }
+for (type, names) in factories where !factoryExceptions.contains(type) {
+    let spelled = names.map { name in spelledOut.reduce(name.lowercased()) { $0.replacingOccurrences(of: $1.key, with: $1.value) } }
+    if !spelled.contains(where: type.lowercased().contains) {
+        misnamed.append("\(type): add the name of its factory, \(names.sorted().joined(separator: " or "))")
+    }
+}
+for (family, names) in offered {
+    for (short, long) in [("bfs", "breadthFirst"), ("dfs", "depthFirst")] where names.contains(short) != names.contains(long) {
+        misnamed.append("\(family): offer both .\(short)() and .\(long)()")
+    }
+}
+
+// A search that runs as the caller reads it is a sequence of visits. ObservedAlgorithm wraps one, and AlgorithmResults yields paths.
+let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults"]
+let observable = Set(graph.relationships.filter { $0.kind == "conformsTo" && $0.target == "s:6Graphs28AlgorithmObservationSequenceP" }.map(\.source))
+for symbol in types where observable.contains(symbol.identifier.precise) {
+    let name = symbol.pathComponents[0]
+    if !name.hasSuffix("Visits"), !sequenceExceptions.contains(name) { misnamed.append("\(name): end the name of a sequence of visits in Visits") }
+}
+
 guard misnamed.isEmpty else {
-    let names = misnamed.map { $0.pathComponents[0] }.sorted().joined(separator: ", ")
-    FileHandle.standardError.write(Data("Name these strategies after what they do, without the Algorithm suffix: \(names)\n".utf8))
+    FileHandle.standardError.write(Data(("Rename these types. CONTRIBUTING.md lists the rules.\n" + misnamed.sorted().joined(separator: "\n") + "\n").utf8))
     exit(1)
 }
 

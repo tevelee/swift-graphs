@@ -48,7 +48,7 @@ struct DepthLimitedSearchTests {
                     }
                     visit(0, at: 0)
 
-                    var strategy: DFSOrderedSearch<G> = .dfs().withinDepth(UInt(limit), revisiting: .whenShallower)
+                    var strategy: OrderedDepthFirstSearch<G> = .dfs().withinDepth(UInt(limit), revisiting: .whenShallower)
                     if let blocked { strategy = strategy.allowingTraversal { $0.via != blocked } }
                     let result = graph.traverse(from: vertices[0], using: strategy)
                     let context: Comment = "\(backend), limit \(limit), veto \(String(describing: blocked))"
@@ -78,7 +78,7 @@ struct DepthLimitedSearchTests {
         var second: [Int] = []
         var firstEdges: [SimpleEdge<Int>] = []
         var secondEdges: [SimpleEdge<Int>] = []
-        let observed = DFSOrderedSearch<Graph>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
+        let observed = OrderedDepthFirstSearch<Graph>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
             .observing(Cases.vertexDiscovered) { first.append($0) }
             .observing(Cases.treeEdgeTraversed) { firstEdges.append($0) }
             .observing(Cases.vertexDiscovered) { second.append($0) }

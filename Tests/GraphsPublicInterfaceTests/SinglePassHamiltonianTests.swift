@@ -85,27 +85,27 @@
                 #expect(added.sorted() == [0, 1, 2, 3, 3])
             }
             check(
-                BacktrackingHamiltonian<Input>()
+                BacktrackingHamiltonianPath<Input>()
                     .observing(.edgeExamined) { edges.append($0) }
-                    .observing(BacktrackingHamiltonian<Input>.EventCases.vertexAddedToPath) { added.append($0) }
+                    .observing(BacktrackingHamiltonianPath<Input>.EventCases.vertexAddedToPath) { added.append($0) }
             )
             #expect(edges == [0, 2, 3, 4, 1, 5])
-            func heuristic(_ strategy: HeuristicHamiltonian<Input>) {
+            func heuristic(_ strategy: HeuristicHamiltonianPath<Input>) {
                 check(
                     strategy.observing(.edgeExamined) { edges.append($0) }
-                        .observing(HeuristicHamiltonian<Input>.EventCases.vertexAddedToPath) { added.append($0) }
+                        .observing(HeuristicHamiltonianPath<Input>.EventCases.vertexAddedToPath) { added.append($0) }
                 )
             }
             heuristic(.init())
             heuristic(.init(heuristic: .random))
-            heuristic(BacktrackingHamiltonian<Input>().orderingCandidates(by: >))
+            heuristic(BacktrackingHamiltonianPath<Input>().orderingCandidates(by: >))
         }
 
         @Test func parallelEdgesDoNotRestartAnUnclosableCycle() {
             let input = Input([0, 1, 2], [(0, 1), (0, 1), (1, 2), (1, 2)])
             var added: [Int] = []
             let cycle = input.hamiltonianCycle(
-                using: BacktrackingHamiltonian<Input>().observing(BacktrackingHamiltonian<Input>.EventCases.vertexAddedToPath) { added.append($0) }
+                using: BacktrackingHamiltonianPath<Input>().observing(BacktrackingHamiltonianPath<Input>.EventCases.vertexAddedToPath) { added.append($0) }
             )
             #expect(cycle == nil)
             #expect(added == [0, 1, 2, 1, 2, 2])

@@ -80,7 +80,23 @@ Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/Alg
 
 A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
 
-End the name of a strategy protocol in `Algorithm`, and name the strategy itself after what it does, such as `Kruskal` or `GreedyColoring`. `Verification/check-strategy-families` rejects a concrete type with the suffix.
+Name the parts by their role:
+
+| Part | Name | Examples |
+| --- | --- | --- |
+| Strategy protocol | The task, then `Algorithm` | `ShortestPathAlgorithm`, `ColoringAlgorithm` |
+| Factory | The algorithm or technique, without the task | `.dijkstra(weight:)`, `.breadthFirst()` |
+| Strategy | The factory’s name | `Dijkstra`, `PageRank`, `Kruskal` |
+| Strategy whose factory’s name does not identify the algorithm | The factory’s name, then the task | `GreedyColoring`, `BreadthFirstSearch`, `DepthFirstTopologicalSort` |
+| Variant of a strategy | What differs, then the strategy | `OrderedDepthFirstSearch`, `BidirectionalDijkstra` |
+| Sequence that a search returns | The strategy, then `Visits`. Its element is `Visit`. | `DijkstraVisits`, `DijkstraVisits.Visit` |
+| Events and their selectors | `Event` and `EventCases` inside the strategy | `Dijkstra.Event` |
+
+A factory’s name does not identify the algorithm if it is a technique that also solves other tasks, such as greedy choice, depth-first search or union–find, or if several algorithms share it, as Tarjan’s do. Take the task from the protocol’s name.
+
+Spell out breadth-first and depth-first in type names. `.bfs()` and `.dfs()` are short forms of `.breadthFirst()` and `.depthFirst()`, so offer both wherever you add one. Examples use the short forms.
+
+`Verification/check-strategy-families` checks these names. If one strategy serves several factories and no single name fits, add it to the exceptions there with a reason.
 
 Declare each static factory on the operation’s protocol and constrain `Self` to the concrete strategy. Repeat the declaration on each independent protocol that accepts it. For example, `.dijkstra(weight:)` belongs on both `SearchAlgorithm` and `ShortestPathAlgorithm`. Check what a refinement already inherits before adding a declaration. Keep factories off `AlgorithmObserving` because every observable operation inherits its completions. A modifier chain such as `.bfs().allPairs()` needs its own starting factory on the adapter’s protocol.
 

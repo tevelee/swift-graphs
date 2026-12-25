@@ -14,18 +14,18 @@
         @usableFromInline
         typealias Edge = Graph.EdgeDescriptor
         @usableFromInline
-        typealias Event = BacktrackingHamiltonian<Graph>.Event
+        typealias Event = BacktrackingHamiltonianPath<Graph>.Event
 
         @usableFromInline let input: HamiltonianInput<Graph>
         @inlinable var cancellation: GraphCancellation { input.cancellation }
         @usableFromInline let goal: HamiltonianGoal<Vertex>
-        @usableFromInline let order: HeuristicHamiltonian<Graph>.CandidateOrder?
+        @usableFromInline let order: HeuristicHamiltonianPath<Graph>.CandidateOrder?
         @usableFromInline let receive: ((Event) -> Void)?
         @inlinable
         init(
             input: HamiltonianInput<Graph>,
             goal: HamiltonianGoal<Vertex>,
-            order: HeuristicHamiltonian<Graph>.CandidateOrder?,
+            order: HeuristicHamiltonianPath<Graph>.CandidateOrder?,
             receive: ((Event) -> Void)?
         ) {
             self.input = input

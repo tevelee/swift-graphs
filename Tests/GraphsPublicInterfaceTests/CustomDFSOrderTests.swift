@@ -3,7 +3,7 @@ import Testing
 
 @Test func customDFSOrderEmitsVerticesDuringTraversalAndSearch() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-    let order = DFSOrder<InlineGraph<Int, SimpleEdge<Int>>> { _, emit in
+    let order = DepthFirstOrder<InlineGraph<Int, SimpleEdge<Int>>> { _, emit in
         .init { event in
             if case .vertexFinished(let vertex) = event, vertex != 1 { emit(vertex) }
         }

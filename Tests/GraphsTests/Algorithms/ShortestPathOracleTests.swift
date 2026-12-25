@@ -84,7 +84,7 @@
                 for i in vertices.indices {
                     let source = vertices[i]
                     let routes = paths[i]
-                    let search = Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight)))
+                    let search = DijkstraVisits(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight)))
                     let last = search.reduce(into: nil) { $0 = $1 }
                     let result = try #require(last)
                     for j in vertices.indices {

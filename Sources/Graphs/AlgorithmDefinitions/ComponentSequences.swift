@@ -2,13 +2,13 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Yields one weak component at a time. DFS indexes incoming edges once on the first request.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DFSConnectedComponents<Self>.Event> {
-            AlgorithmResults { DFSConnectedComponentsRun(on: self).componentIterator(observation: $0) }
+        @inlinable public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DepthFirstConnectedComponents<Self>.Event> {
+            AlgorithmResults { DepthFirstConnectedComponentsRun(on: self).componentIterator(observation: $0) }
         }
 
         /// Yields each strongly connected component as Tarjan finishes it, in reverse topological order.
         /// Each new iterator starts a fresh traversal.
-        @inlinable public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Tarjan<Self>.Event> {
+        @inlinable public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], TarjanStronglyConnectedComponents<Self>.Event> {
             AlgorithmResults { observation in
                 guard var components = TarjanRun<Self>.Components(graph: self, observation: observation) else { return AnyIterator { nil } }
                 return AnyIterator { components.next() }
@@ -37,7 +37,7 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Indexes adjacency on the first request, then resumes Bron–Kerbosch at each maximal clique.
         /// The first clique need not be the largest. Edges connect their endpoints in either direction.
-        @inlinable public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], BronKerboschCliqueDetection<Self>.Event> {
+        @inlinable public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], BronKerbosch<Self>.Event> {
             maximalCliques(using: .bronKerbosch())
         }
 

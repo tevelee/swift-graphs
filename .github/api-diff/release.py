@@ -25,6 +25,12 @@ def reviews_for(directory, tag):
     return json.loads(path.read_text()) if path.exists() else []
 
 
+def renames_for(reviews):
+    """The types that each configuration compares under a new name."""
+    return {trait: {old: new for review in reviews if trait in review["traits"]
+                    for old, new in review.get("renames", {}).items()} for trait in CONFIGURATIONS}
+
+
 def completed_clients(directory, trait):
     """Apply the same checks to downloaded logs as to fresh compiler runs."""
     logs = [directory / f"{trait}-{side}.log" for side in ("release", "candidate")]
@@ -76,7 +82,7 @@ def check(trait, edits, warnings, reviews, clients):
     return problems
 
 
-def compare(published, baselines, key):
+def compare(published, baselines, key, renames=None):
     """Compare with saved snapshots of the release. Rebuild those that another key produced."""
     results = {}
     for trait, (name, flags) in CONFIGURATIONS.items():
@@ -87,7 +93,7 @@ def compare(published, baselines, key):
         with tempfile.TemporaryDirectory() as work:
             candidate = Path(work) / "candidate"
             api_diff.snapshot(Path.cwd(), candidate, flags)
-            results[name] = api_diff.compare_snapshots(base, candidate)
+            results[name] = api_diff.compare_snapshots(base, candidate, renames=(renames or {}).get(trait))
     return results
 
 
@@ -111,9 +117,10 @@ def main():
         completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
     if args.baselines:
         directory, key = args.baselines
-        results = compare(args.published.resolve(), Path(directory), key)
+        results = compare(args.published.resolve(), Path(directory), key, renames_for(reviews))
     else:
-        results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS)
+        results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS,
+                                   renames=renames_for(reviews))
     report = {}
     for trait, (name, _) in CONFIGURATIONS.items():
         edits, warnings, _ = results[name]

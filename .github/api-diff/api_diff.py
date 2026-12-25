@@ -62,12 +62,16 @@ def diagnose(flags, *options):
     return re.findall(r"API breakage: (.*?)(?: \[#.*?\])?$", result.stderr, re.MULTILINE)
 
 
-def compare_snapshots(base, pr, locations=None):
+def compare_snapshots(base, pr, locations=None, renames=None):
     breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
                       "-input-paths", pr / "baseline.json", "-compiler-style-diags")
     old, new = {}, {}
     before, previous = symbols(base, old)
     after, current = symbols(pr, new)
+    if renames:
+        published = {path(owner, name) for owner, _, name in before}
+        before = renamed(before, renames)
+        breaks = [message for message in breaks if not follows(message, renames, published)]
     edits = changes(before, after)
     if locations is not None:
         for edit in edits:
@@ -78,16 +82,81 @@ def compare_snapshots(base, pr, locations=None):
     return edits, breaks, additions(previous, current)
 
 
-def compare(base, pr, *, configurations=TRAITS):
+def path(owner, name):
+    return name if owner == "Graphs" else f"{owner}.{name}"
+
+
+def rename(text, renames):
+    """Spell types with their new names. `Old.Member` also matches after the generic arguments of `Old`."""
+    roots = sorted({name.partition(".")[0] for name in renames}, key=len, reverse=True)
+    pattern = re.compile(rf"(?:(?<![\w.])|(?<=Graphs\.))({'|'.join(roots)})\b")
+    result, position = "", 0
+    while match := pattern.search(text, position):
+        end = match.end()
+        if text.startswith("<", end):
+            depth = 0
+            for bracket in re.finditer(r"<|(?<!-)>", text[end:]):
+                depth += 1 if bracket[0] == "<" else -1
+                if depth == 0:
+                    end += bracket.end()
+                    break
+        arguments = rename(text[match.end():end], renames)
+        member = re.match(r"\.\w+", text[end:])
+        new = renames.get(match[1] + member[0]) if member else None
+        if new:
+            end += len(member[0])
+        owner, dot, last = (new or renames.get(match[1], match[1])).partition(".")
+        result += text[position:match.start()] + owner + arguments + dot + last
+        position = end
+    return result + text[position:]
+
+
+def renamed(declarations, renames):
+    """Move the declarations of a release to the types that replace their owners."""
+    result = defaultdict(set)
+    found = set()
+    for (owner, kind, name), texts in declarations.items():
+        old = path(owner, name)
+        texts = {rename(text, renames) for text in texts}
+        if old in renames:
+            found.add(old)
+            *parents, new = renames[old].split(".")
+            key = ".".join(parents) or "Graphs", kind, new
+            if owner != "Graphs":
+                # A nested type is declared by its own name alone.
+                texts = {re.sub(rf"\b{name}\b", new, text, count=1) for text in texts}
+        else:
+            key = rename(owner, renames), kind, rename(name, renames)
+        # An alias of the type that moved here is not a second declaration.
+        moved = f"{key[0]}.{key[2]}"
+        result[key] |= {text for text in texts if re.sub(r"<.*>", "", text) != f"typealias {key[2]} = {moved}"}
+    if missing := renames.keys() - found:
+        raise ValueError(f"The release does not declare {sorted(missing)}")
+    return result
+
+
+def follows(message, renames, published):
+    """Whether a diagnostic only follows from a rename. The declarations show every other change to the type."""
+    subject = message.split(" ")[1]
+    # Swift pairs a name that the release does not have with an unrelated type.
+    unpaired = {new for new in renames.values() if new not in published}
+    if rename(subject, renames) != subject or any(f"{subject}.".startswith(f"{new}.") for new in unpaired):
+        return True
+    _, _, change = message.partition(" change from ")
+    parts = change.split(" to ")
+    return any(rename(" to ".join(parts[:i]), renames) == " to ".join(parts[i:]) for i in range(1, len(parts)))
+
+
+def compare(base, pr, *, configurations=TRAITS, renames=None):
     results = {}
-    for name, traits in configurations.values():
+    for trait, (name, traits) in configurations.items():
         print(f"Comparing {name.lower()} traits", file=sys.stderr, flush=True)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             # SwiftPM 6.3 diagnose-api-breaking-changes builds only default baselines.
             snapshot(base, root / "base", traits)
             snapshot(pr, root / "pr", traits)
-            results[name] = compare_snapshots(root / "base", root / "pr")
+            results[name] = compare_snapshots(root / "base", root / "pr", renames=(renames or {}).get(trait))
     return results
 
 

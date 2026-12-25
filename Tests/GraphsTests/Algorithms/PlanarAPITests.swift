@@ -132,20 +132,20 @@
             #expect(fired == 1)
         }
 
-        // MARK: - Observation tests: ChrobakPayneDrawing
+        // MARK: - Observation tests: ChrobakPayne
 
         @Test func drawingObservationFiresOnPlanarGraph() {
             var started = 0
             var drawingFired = 0
             var nonPlanarFired = 0
-            let observation = AlgorithmObservation<ChrobakPayneDrawing<AdjacencyList>.Event> { event in
+            let observation = AlgorithmObservation<ChrobakPayne<AdjacencyList>.Event> { event in
                 switch event {
                     case .started: started += 1
                     case .drawingFound: drawingFired += 1
                     case .nonPlanarFound: nonPlanarFired += 1
                 }
             }
-            _ = ChrobakPayneDrawing<AdjacencyList>().planarDrawing(in: triangle(), observation: observation)
+            _ = ChrobakPayne<AdjacencyList>().planarDrawing(in: triangle(), observation: observation)
             #expect(started == 1)
             #expect(drawingFired == 1)
             #expect(nonPlanarFired == 0)
@@ -153,19 +153,19 @@
 
         @Test func drawingObservationFiresOnNonPlanarGraph() {
             var nonPlanarFired = 0
-            let observation = AlgorithmObservation<ChrobakPayneDrawing<AdjacencyList>.Event> { event in
+            let observation = AlgorithmObservation<ChrobakPayne<AdjacencyList>.Event> { event in
                 if case .nonPlanarFound = event { nonPlanarFired += 1 }
             }
-            _ = ChrobakPayneDrawing<AdjacencyList>().planarDrawing(in: petersen(), observation: observation)
+            _ = ChrobakPayne<AdjacencyList>().planarDrawing(in: petersen(), observation: observation)
             #expect(nonPlanarFired == 1)
         }
 
         @Test func drawingComposedObservationsReceiveAllEvents() {
             var count1 = 0
             var count2 = 0
-            let algorithm = ChrobakPayneDrawing<AdjacencyList>()
-                .observing(ChrobakPayneDrawing<AdjacencyList>.EventCases.started) { count1 += 1 }
-                .observing(ChrobakPayneDrawing<AdjacencyList>.EventCases.started) { count2 += 1 }
+            let algorithm = ChrobakPayne<AdjacencyList>()
+                .observing(ChrobakPayne<AdjacencyList>.EventCases.started) { count1 += 1 }
+                .observing(ChrobakPayne<AdjacencyList>.EventCases.started) { count2 += 1 }
             _ = triangle().planarDrawing(using: algorithm)
             #expect(count1 == 1)
             #expect(count2 == 1)
@@ -173,8 +173,8 @@
 
         @Test func drawingObservationChaining() {
             var fired = 0
-            let algorithm = ChrobakPayneDrawing<AdjacencyList>()
-                .observing(ChrobakPayneDrawing<AdjacencyList>.EventCases.started) { fired += 1 }
+            let algorithm = ChrobakPayne<AdjacencyList>()
+                .observing(ChrobakPayne<AdjacencyList>.EventCases.started) { fired += 1 }
             _ = triangle().planarDrawing(using: algorithm)
             #expect(fired == 1)
         }

@@ -204,11 +204,11 @@ To compare traffic and link counts between the same strongly connected component
 
 Results, ``ContractionHierarchy`` and ``LandmarkIndex`` are `Sendable` when the vertices, edges and costs they hold are. Prepare an index once, then query it from several tasks.
 
-A strategy without closures, such as `Tarjan` or `HopcroftKarp`, is `Sendable` too, so it can be a stored static property. A strategy with a cost, a rule or a comparison holds your closure and stays in the task that creates it. Such a strategy is a small value that does no work until you run a query. Offer it as a computed property and each task gets its own.
+A strategy without closures, such as `TarjanStronglyConnectedComponents` or `HopcroftKarp`, is `Sendable` too, so it can be a stored static property. A strategy with a cost, a rule or a comparison holds your closure and stays in the task that creates it. Such a strategy is a small value that does no work until you run a query. Offer it as a computed property and each task gets its own.
 
 ```swift
 enum Travel {
-    static var fastest: DijkstraSearch<Roads, Nonnegative<Int>> {
+    static var fastest: Dijkstra<Roads, Nonnegative<Int>> {
         .dijkstra(weight: .nonnegative(.value))
     }
 }

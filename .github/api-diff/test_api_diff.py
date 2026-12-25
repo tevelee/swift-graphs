@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from api_diff import TRAITS, changes, compare, constrained, diagnose, main, modules, render
+from api_diff import TRAITS, changes, compare, constrained, diagnose, follows, main, modules, rename, renamed, render
 from release import CONFIGURATIONS, check
 
 
@@ -197,6 +197,52 @@ class APIDiffTests(unittest.TestCase):
         self.assertIn("var Graph.x has been removed", report)
         self.assertIn("omitted", report)
         self.assertEqual(report.count("```") % 2, 0)
+
+    def test_renamed_types_leave_only_real_changes(self):
+        renames = {"Search": "BFS", "Run": "BFSVisits", "Run.Result": "BFSVisits.Visit", "Run.Event": "BFS.Event"}
+        release = {
+            ("Graphs", "swift.struct", "Search"): {"struct Search<Graph>"},
+            ("Graphs", "swift.struct", "Run"): {"struct Run<Graph>"},
+            ("Search", "swift.typealias", "Event"): {"typealias Event = Run<Graph>.Event"},
+            ("Search", "swift.method", "search(in:)"): {"func search(in graph: Graph) -> Run<Graph>"},
+            ("Run", "swift.struct", "Result"): {"struct Result"},
+            ("Run", "swift.enum", "Event"): {"enum Event"},
+            ("Run.Result", "swift.property", "depth"): {"var depth: Int"},
+            ("Run.Event", "swift.enum.case", "examined(_:)"): {"case examined(Run<Graph>.Result)"},
+        }
+        proposal = {
+            ("Graphs", "swift.struct", "BFS"): {"struct BFS<Graph>"},
+            ("Graphs", "swift.struct", "BFSVisits"): {"struct BFSVisits<Graph>"},
+            ("BFS", "swift.method", "search(in:)"): {"func search(in graph: Graph) -> BFSVisits<Graph>"},
+            ("BFSVisits", "swift.struct", "Visit"): {"struct Visit"},
+            ("BFS", "swift.enum", "Event"): {"enum Event"},
+            ("BFSVisits.Visit", "swift.property", "depth"): {"var depth: UInt"},
+            ("BFS.Event", "swift.enum.case", "examined(_:)"): {"case examined(BFSVisits<Graph>.Visit)"},
+        }
+        self.assertEqual(changes(renamed(release, renames), proposal), [("BFSVisits.Visit", "var depth: Int", "var depth: UInt")])
+        with self.assertRaisesRegex(ValueError, "Runs"):
+            renamed(release, {**renames, "Runs": "Visits"})
+
+    def test_rename_follows_generic_arguments_and_swapped_names(self):
+        renames = {"Cost": "CostVisits", "CostSearch": "Cost", "Cost.Event": "Cost.Event"}
+        for old, new in (
+            ("CostSearch<G, (Int) -> W>", "Cost<G, (Int) -> W>"),
+            ("Cost<Cost<G>.Event>.Iterator", "CostVisits<Cost<G>.Event>.Iterator"),
+            ("Graphs.Cost<G>", "Graphs.CostVisits<G>"),
+            ("Edge.Cost, Costs, lowCost", "Edge.Cost, Costs, lowCost"),
+        ):
+            with self.subTest(old=old):
+                self.assertEqual(rename(old, renames), new)
+
+    def test_diagnostics_that_only_follow_from_a_rename_are_covered(self):
+        renames, published = {"Search": "BFS", "Tour": "Path"}, {"Search", "Tour", "Path", "Graph"}
+        for covered in ("struct Search has been removed", "func Search.search(in:) has been removed",
+                        "enumelement BFS.Event.examined has been added as a new enum case",
+                        "func Graph.bfs() has return type change from Graphs.Search<Self> to Graphs.BFS<Self>"):
+            self.assertTrue(follows(covered, renames, published), covered)
+        for real in ("struct Path.Result has been removed", "func Graph.bfs() has been removed", "func BFSLike.run() has been removed",
+                     "func Graph.bfs() has return type change from Graphs.Search<Self> to Graphs.DFS<Self>"):
+            self.assertFalse(follows(real, renames, published), real)
 
 
 if __name__ == "__main__":

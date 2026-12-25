@@ -133,8 +133,8 @@
             var completed1 = 0
             var completed2 = 0
 
-            typealias Cases = Tarjan<AdjacencyList>.EventCases
-            let observed = Tarjan<AdjacencyList>()
+            typealias Cases = TarjanStronglyConnectedComponents<AdjacencyList>.EventCases
+            let observed = TarjanStronglyConnectedComponents<AdjacencyList>()
                 .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.backEdgeEncountered) { _ in back1 += 1 }

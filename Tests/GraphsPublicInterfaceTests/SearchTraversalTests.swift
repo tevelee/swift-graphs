@@ -11,7 +11,7 @@ import Testing
             from: 0,
             using: .bestFirst(heuristic: estimate).observing(.vertexExamined) { events.append($0) }
         )
-        let search = AStarSearch<G, UInt, UInt, UInt>.aStar(weight: .uniform(0), heuristic: estimate, calculateTotalCost: { $1 })
+        let search = AStar<G, UInt, UInt, UInt>.aStar(weight: .uniform(0), heuristic: estimate, calculateTotalCost: { $1 })
         let relaxed = graph.traverse(from: 0, using: search.traversal(edges: .relaxed))
         #expect(greedy.vertices == [0, 2, 1, 3])
         #expect(greedy.vertices == events)

@@ -62,7 +62,7 @@
 
     /// The candidate choices accepted by the Advanced Hamiltonian strategy.
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    public enum HeuristicHamiltonian<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+    public enum HeuristicHamiltonianPath<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         /// How to order unvisited successors.
         public enum Heuristic {
             /// Visit lower-degree vertices first.
@@ -76,7 +76,7 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
-        public func orderingCandidates(by heuristic: HeuristicHamiltonian<Graph>.Heuristic) -> Self { disabledTrait() }
+        public func orderingCandidates(by heuristic: HeuristicHamiltonianPath<Graph>.Heuristic) -> Self { disabledTrait() }
         public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
         public func orderingCandidates(
             by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
@@ -96,14 +96,14 @@
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension HamiltonianPathAlgorithm {
         public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self
+        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
         where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension HamiltonianCycleAlgorithm {
         public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self
+        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
         where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 

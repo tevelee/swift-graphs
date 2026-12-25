@@ -5,7 +5,7 @@ BEGIN {
     required = required " graphCapabilities"
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts hopMaps"
     required = required " storedCollections"
-    required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
+    required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents strategyNames openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
     if (trait != "core") required = required " factoryReferences"
     required = required " graphSequences"
     if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs"

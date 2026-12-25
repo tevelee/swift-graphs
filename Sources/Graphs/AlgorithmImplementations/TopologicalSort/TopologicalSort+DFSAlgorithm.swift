@@ -4,7 +4,15 @@
         ///
         /// - Returns: A DFS topological sort algorithm instance.
         @inlinable
-        public static func dfs<Graph: IncidenceGraph & VertexListGraph>() -> Self where Self == DFSTopologicalSort<Graph>, Graph.VertexDescriptor: Hashable {
+        public static func dfs<Graph: IncidenceGraph & VertexListGraph>() -> Self
+        where Self == DepthFirstTopologicalSort<Graph>, Graph.VertexDescriptor: Hashable {
+            .init()
+        }
+
+        /// The same strategy as `dfs()`, spelled out.
+        @inlinable
+        public static func depthFirst<Graph: IncidenceGraph & VertexListGraph>() -> Self
+        where Self == DepthFirstTopologicalSort<Graph>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }

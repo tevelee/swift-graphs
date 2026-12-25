@@ -24,9 +24,9 @@ extension WalkQueries {
             heuristicCycle: query("heuristic cycle decision") {
                 $0.hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: .heuristic())
             },
-            backtracking: walks("backtracking", using: BacktrackingHamiltonian<G>()),
-            heuristic: walks("heuristic", using: HeuristicHamiltonian<G>()),
-            ordered: walks("ordered", using: BacktrackingHamiltonian<G>().orderingCandidates(by: >)),
+            backtracking: walks("backtracking", using: BacktrackingHamiltonianPath<G>()),
+            heuristic: walks("heuristic", using: HeuristicHamiltonianPath<G>()),
+            ordered: walks("ordered", using: BacktrackingHamiltonianPath<G>().orderingCandidates(by: >)),
             rereads: rereads
         )
     }

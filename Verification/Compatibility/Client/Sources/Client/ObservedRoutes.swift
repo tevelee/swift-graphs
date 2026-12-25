@@ -8,12 +8,12 @@ func observedRoutes() {
         (3, 2, 1)
     }
     // Clients can name the concrete traversal or use the strategy's associated type.
-    let visits: MultiSourceVisits<BreadthFirstSearch<Network>, Int> = BFSSearch<Network>().search(
+    let visits: MultiSourceVisits<BreadthFirstSearchVisits<Network>, Int> = BreadthFirstSearch<Network>().search(
         fromAnyOf: [0, 3],
         in: graph,
         observation: nil
     )
-    let inferred: MultiSourceVisits<BFSSearch<Network>.SearchSequence, Int> = visits
+    let inferred: MultiSourceVisits<BreadthFirstSearch<Network>.SearchSequence, Int> = visits
     precondition(inferred.settledPaths().path(to: 2)?.vertices == [3, 2])
 
     var discoveries: [Int] = []

@@ -3,9 +3,9 @@ extension TreePropertyAlgorithm {
     ///
     /// - Returns: A new single-pass DFS-based tree property algorithm
     @inlinable
-    public static func singlePass<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == DFSTreeProperty<Graph> {
+    public static func singlePass<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>() -> Self where Self == SinglePassTreeProperty<Graph> {
         .init()
     }
 }
 
-extension DFSTreeProperty: TreePropertyAlgorithm {}
+extension SinglePassTreeProperty: TreePropertyAlgorithm {}
