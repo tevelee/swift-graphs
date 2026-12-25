@@ -1,6 +1,7 @@
 """Measure checked-out revisions and repeat advisory wall-clock regressions."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from dataclasses import dataclass
 import json
@@ -99,62 +100,30 @@ def validate_baseline(data, values, check_threshold):
         raise ValueError("CSV and saved baseline have different cases")
 
 
-def measurement_flags(cases, metric_option):
+def measurement_flags(cases):
     # Apply the same instrumentation even when a fixture changes its local defaults.
     flags = ["--no-progress", "--time-units", "nanoseconds"]
     for metric in METRICS:
-        flags.extend([metric_option, metric])
+        flags.extend(["--metrics", metric])
     if cases:
         flags.extend(["--filter", "|".join(map(re.escape, cases))])
     return flags
 
 
-def baseline_commands(package, name, cases, repeat):
-    products = package / ".build/release"
-    tool = [str(products / "BenchmarkTool"), "--command", "baseline", "--baseline", name,
-            "--grouping", "benchmark", "--baseline-storage-path", str(package),
-            "--targets", "GraphsBenchmarks"] + measurement_flags(cases, "--metrics")
-    if repeat:
-        # Run the same executable measured on the first pass, in a fresh process.
-        update = tool + ["--baseline-operation", "update", "--format", "text",
-                         "--benchmark-executable-paths", str(products / "GraphsBenchmarks")]
-    else:
-        update = ["swift", "package", "--package-path", str(package),
-                  "--disable-automatic-resolution", "--allow-writing-to-package-directory",
-                  "benchmark", "baseline", "update", name,
-                  "--benchmark-build-configuration", "release"] + measurement_flags(cases, "--metric")
-    export = tool + ["--baseline-operation", "read", "--format", "influx",
-                     "--path", str(package / ".benchmarkBaselines")]
-    return update, export
-
-
-def measure(root, output, side, cases=None, *, repeat=False):
+def build(root):
+    """Build the benchmarks and the tool that runs them. Listing them makes the plugin do both."""
     package = root.resolve() / "Benchmarks"
-    label = side + "-repeat" if repeat else side
-    name = f"ci-{uuid.uuid4().hex}"
-    update, export = baseline_commands(package, name, cases, repeat)
-    print(f"Measuring {label}", flush=True)
-    subprocess.run(update, check=True)
-    directory = package / ".benchmarkBaselines"
-    baseline = directory / "GraphsBenchmarks" / name / "results.json"
-    shutil.copyfile(baseline, output / f"{label}.json")
-    subprocess.run(export, check=True)
-    shutil.move(directory / f"{name}.influx.csv", output / f"{label}.csv")
-    baseline.unlink()
-    baseline.parent.rmdir()
-    with (output / f"{label}.csv").open(newline="") as stream:
-        values = read_samples(stream)
-    validate_baseline(json.loads((output / f"{label}.json").read_text()), values, side == "head")
-    return values
+    command = ["swift", "package", "--package-path", str(package), "--disable-automatic-resolution",
+               "benchmark", "list", "--benchmark-build-configuration", "release"]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if result.returncode:
+        print(result.stdout, flush=True)
+        raise subprocess.CalledProcessError(result.returncode, command)
 
 
 def list_cases(root):
-    """Build one revision and return the names of its benchmarks."""
     package = root.resolve() / "Benchmarks"
     products = package / ".build/release"
-    subprocess.run(["swift", "package", "--package-path", str(package), "--disable-automatic-resolution",
-                    "benchmark", "list", "--benchmark-build-configuration", "release"],
-                   check=True, stdout=subprocess.DEVNULL)
     listing = subprocess.run([str(products / "BenchmarkTool"), "--command", "list", "--format", "text",
                               "--grouping", "benchmark", "--baseline-storage-path", str(package),
                               "--benchmark-executable-paths", str(products / "GraphsBenchmarks")],
@@ -181,6 +150,39 @@ def shard_cases(sides, shard, count):
     if not all(cases.values()):
         raise ValueError(f"Shard {shard} of {count} has no cases on one side")
     return cases
+
+
+def baseline_commands(package, name, cases):
+    """Reuse the plugin's release products. The plugin would compile the benchmarks again on every call."""
+    products = package / ".build/release"
+    tool = [str(products / "BenchmarkTool"), "--command", "baseline", "--baseline", name,
+            "--grouping", "benchmark", "--baseline-storage-path", str(package),
+            "--targets", "GraphsBenchmarks"] + measurement_flags(cases)
+    update = tool + ["--baseline-operation", "update", "--format", "text",
+                     "--benchmark-executable-paths", str(products / "GraphsBenchmarks")]
+    export = tool + ["--baseline-operation", "read", "--format", "influx",
+                     "--path", str(package / ".benchmarkBaselines")]
+    return update, export
+
+
+def measure(root, output, side, cases=None, *, repeat=False):
+    package = root.resolve() / "Benchmarks"
+    label = side + "-repeat" if repeat else side
+    name = f"ci-{uuid.uuid4().hex}"
+    update, export = baseline_commands(package, name, cases)
+    print(f"Measuring {label}", flush=True)
+    subprocess.run(update, check=True)
+    directory = package / ".benchmarkBaselines"
+    baseline = directory / "GraphsBenchmarks" / name / "results.json"
+    shutil.copyfile(baseline, output / f"{label}.json")
+    subprocess.run(export, check=True)
+    shutil.move(directory / f"{name}.influx.csv", output / f"{label}.csv")
+    baseline.unlink()
+    baseline.parent.rmdir()
+    with (output / f"{label}.csv").open(newline="") as stream:
+        values = read_samples(stream)
+    validate_baseline(json.loads((output / f"{label}.json").read_text()), values, side == "head")
+    return values
 
 
 def above_threshold(before, after):
@@ -240,14 +242,13 @@ def compare(base, head, repeat, *, control=False):
 
 
 def measure_one(root, name):
-    """Reuse the plugin's release products, without a SwiftPM build between sides."""
     print(f"Measuring {name} in {root}", flush=True)
     products = root.resolve() / "Benchmarks/.build/release"
     with tempfile.TemporaryDirectory() as directory:
         command = [str(products / "BenchmarkTool"), "--benchmark-executable-paths",
                    str(products / "GraphsBenchmarks"), "--command", "run", "--format", "influx",
                    "--grouping", "benchmark", "--baseline-storage-path", directory,
-                   "--path", directory] + measurement_flags([name], "--metrics")
+                   "--path", directory] + measurement_flags([name])
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
         with (Path(directory) / "Current_run.influx.csv").open(newline="") as stream:
             samples = read_samples(stream)
@@ -376,11 +377,14 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     os.environ["SWIFT_DETERMINISTIC_HASHING"] = "1"
 
+    roots = {side: getattr(args, side) for side in ("base", "head") if getattr(args, side)}
+    # Finish both builds before measuring anything.
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(build, roots.values()))
     shard = {}
     # A single shard needs no filter.
     if args.shard and args.shard[1] > 1:
-        sides = {side: list_cases(getattr(args, side)) for side in ("base", "head") if getattr(args, side)}
-        shard = shard_cases(sides, *args.shard)
+        shard = shard_cases({side: list_cases(root) for side, root in roots.items()}, *args.shard)
 
     def run(side, cases=None):
         selected = cases or args.cases or shard.get(side)

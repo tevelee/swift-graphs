@@ -1214,10 +1214,10 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main. Manual runs default to a
 [release comparison](ReleaseComparison.md). Disable the comparison to record
-a standalone baseline. Pull requests split the cases across four Linux
+a standalone baseline. Pull requests split the cases across two Linux
 runners. Each runner builds the event's base and head commits and measures
 both revisions of its cases, so a comparison never crosses machines. A final
-job combines the four results into one report. Standalone baselines and
+job combines both results into one report. Standalone baselines and
 release comparisons use one Apple Silicon runner. Check the architecture in
 `revisions.txt` before comparing measurements across runs.
 
@@ -1235,9 +1235,9 @@ Each benchmark inherits a 10% relative threshold on median wall time.
 CI collects wall time, CPU time, allocation count, peak resident memory and
 throughput on both revisions. Only shared names with a median **more than
 10% slower** trigger a repeat. The repeat measures head first, then base.
-SwiftPM builds each revision on the first pass. Repeats launch the same
-Release executable in a fresh process. The reporter uses that revision’s
-BenchmarkTool to export each saved baseline without invoking SwiftPM again.
+SwiftPM builds both revisions at once before the first measurement. Every
+pass then launches the same Release executables in fresh processes through
+that revision’s BenchmarkTool, without invoking SwiftPM again.
 The summary counts both directions on the first pass. Each shared case has
 equal weight in the median change and median absolute change. Allocation
 counts are compared separately and missing counts are marked unavailable.
