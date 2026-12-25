@@ -48,7 +48,8 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         ///   - source: The vertex to start from.
         ///   - destination: The vertex to reach.
         ///   - weight: The weight of each edge.
-        /// - Returns: A longest path, or `nil` when the destination is unreachable or a route can go around a cycle.
+        /// - Returns: A longest path, or `nil` when the destination is unreachable, a route can go around a cycle or the total
+        ///   does not fit the weight type.
         /// - Complexity: O(V + E) over the part of the graph reachable from the source.
         @inlinable
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
@@ -73,7 +74,8 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         /// The sort reads each outgoing row once. The path search reuses those edges and their destinations.
         ///
         /// - Parameter weight: The weight of each edge.
-        /// - Returns: A longest path, or `nil` when the graph is empty or has a cycle. A path of one vertex means that no edge adds weight.
+        /// - Returns: A longest path, or `nil` when the graph is empty, has a cycle or the total does not fit the weight type.
+        ///   A path of one vertex means that no edge adds weight.
         /// - Complexity: O(V + E).
         @inlinable
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
@@ -121,7 +123,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         /// Computes the critical path in the original, unchanged graph without sorting again.
         /// This reads the outgoing edges in the saved order. For single-pass rows, call
         /// `graph.longestPath(weight:)` directly so the sort and path search share the input.
-        /// Returns nil for an empty or cyclic order.
+        /// Returns nil for an empty or cyclic order, or if the total does not fit the weight type.
         @inlinable
         public func longestPath<G: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             in graph: G,

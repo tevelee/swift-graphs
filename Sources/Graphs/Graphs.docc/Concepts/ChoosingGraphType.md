@@ -101,7 +101,7 @@ Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Ea
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
 
-To remove everything that matches a condition, call `removeEdges(where:)` or `removeVertices(where:)`. ``InlineGraph`` has both too:
+To remove everything that matches a condition, call `removeEdges(where:)` or `removeVertices(where:)`. ``InlineGraph`` and ``AdjacencyList`` have both too:
 
 ```swift
 modules.removeVertices { _, module in module.version < 2 }

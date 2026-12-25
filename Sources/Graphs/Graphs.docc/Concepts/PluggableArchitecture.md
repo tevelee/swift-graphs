@@ -47,77 +47,49 @@ Storage determines how vertices and edges are physically stored in memory.
 
 ### Vertex Storage
 
-The `VertexStorage` protocol defines how vertices are stored:
+A ``VertexStorage`` creates vertex descriptors and lists the live ones:
 
 ```swift
-protocol VertexStorage {
+public protocol VertexStorage {
     associatedtype Vertex: Hashable
-    
-    /// Add a new vertex
+    associatedtype Vertices: Sequence<Vertex>
+
     mutating func addVertex() -> Vertex
-    
-    /// Check if vertex exists
-    func contains(vertex: Vertex) -> Bool
-    
-    /// Iterate all vertices
-    func vertices() -> some Sequence<Vertex>
-    
-    /// Count of vertices
+    mutating func remove(vertex: Vertex)
+    func contains(_ vertex: Vertex) -> Bool
+    func vertices() -> Vertices
     var vertexCount: Int { get }
 }
 ```
 
-### Built-In Vertex Storage Implementations
-
-#### `OrderedVertexStorage`
-
-Sequential integer IDs (most common):
-
-```swift
-struct OrderedVertexStorage: VertexStorage {
-    typealias Vertex = Int
-    
-    private var nextID: Int = 0
-    
-    mutating func addVertex() -> Int {
-        defer { nextID += 1 }
-        return nextID
-    }
-}
-```
-
-**Characteristics:**
-- Vertices are `Int` (0, 1, 2, ...)
-- O(1) creation
-- Compact memory
-- **Default choice**
+``AdjacencyList`` uses ``OrderedVertexStorage``. It lists vertices in insertion order, and adding or looking up a vertex takes expected constant time. Its descriptors are opaque ``OrderedVertexStorage/Vertex`` values. A removed descriptor is never handed out again, so an old one cannot refer to a new vertex by mistake.
 
 ### Edge Storage
 
-The `EdgeStorage` protocol defines how edges are stored:
+An ``EdgeStorage`` keeps the endpoints of each edge and lists the edges on either side of a vertex:
 
 ```swift
-protocol EdgeStorage<Vertex> {
+public protocol EdgeStorage<Vertex> {
     associatedtype Vertex: Hashable
     associatedtype Edge: Hashable
     associatedtype Edges: Sequence<Edge>
     associatedtype OutgoingEdges: Sequence<Edge> = Edges
     associatedtype IncomingEdges: Sequence<Edge> = Edges
-    
-    /// Add an edge
+
     mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge
-    
-    /// Get outgoing edges from a vertex
+    mutating func remove(edge: Edge)
+    func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)?
+    func edges() -> Edges
+    var edgeCount: Int { get }
+
     func outgoingEdges(of vertex: Vertex) -> OutgoingEdges
+    func outDegree(of vertex: Vertex) -> Int
     func incomingEdges(of vertex: Vertex) -> IncomingEdges
-    
-    /// Get edge destination
-    func destination(of edge: Edge) -> Vertex?
-    
-    /// Get edge source
-    func source(of edge: Edge) -> Vertex?
+    func inDegree(of vertex: Vertex) -> Int
 }
 ```
+
+Three more requirements have default implementations. Provide your own ``EdgeStorage/addEdgeWithChanges(from:to:)`` when you know which edges an insertion replaces, because the default compares all edges before and after it.
 
 ### Built-In Edge Storage Implementations
 
@@ -145,32 +117,11 @@ precondition(indexed.incomingEdges(of: 2).first == road)
 
 ### Custom Storage Backends
 
-Create your own storage:
+Conform to a storage protocol and pass the value to ``AdjacencyListWithStores``. Algorithms work with the result as they do with an ``AdjacencyList``. Run `swift run CustomStorage` to try this one.
 
-```swift
-/// Store vertices in a database
-struct DatabaseVertexStorage: VertexStorage {
-    typealias Vertex = UUID
-    
-    let database: Database
-    
-    mutating func addVertex() -> UUID {
-        let id = UUID()
-        database.execute("INSERT INTO vertices (id) VALUES (?)", id)
-        return id
-    }
-    
-    func contains(vertex: UUID) -> Bool {
-        database.queryOne("SELECT 1 FROM vertices WHERE id = ?", vertex) != nil
-    }
-    
-    func vertices() -> AnySequence<UUID> {
-        AnySequence(database.query("SELECT id FROM vertices"))
-    }
-}
-```
+@Snippet(path: "Graphs/Snippets/CustomStorage")
 
-**Use case:** Graphs too large for memory, store in database.
+The graph removes the edges and properties of a vertex before the store can hand out its number again. A store can also keep its vertices outside the process. Its methods are synchronous and cannot throw, so load what they need first.
 
 ### Composing Storage
 
@@ -203,6 +154,8 @@ map with non-hashable vertices and an external edge-cost map.
 For computed properties, use `ComputedVertexPropertyGraph` and `ComputedEdgePropertyGraph`:
 
 ```swift
+enum Degree: VertexProperty { static let defaultValue = 0 }
+
 // Compute vertex properties on-demand
 let graphWithDegree = graph.withVertexProperty(for: Degree.self) { vertex, graph in
     graph.degree(of: vertex)
@@ -284,11 +237,10 @@ A comparison closure is enough when the only choice is which vertex goes first. 
 All implementations conform to the same protocol:
 
 ```swift
-protocol ShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving {
+public protocol ShortestPathAlgorithm<Graph>: AlgorithmObserving {
     associatedtype Graph: IncidenceGraph
-    associatedtype Weight: AdditiveArithmetic & Comparable
     associatedtype Event
-    
+
     func shortestPath(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
@@ -296,64 +248,17 @@ protocol ShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving {
         observation: AlgorithmObservation<Event>?
     ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
-
-// Different implementations
-struct Dijkstra: ShortestPathAlgorithm { ... }
-struct AStar: ShortestPathAlgorithm { ... }
-struct BellmanFord: ShortestPathAlgorithm { ... }
 ```
+
+The cost belongs to the strategy, so `.bfs()` needs none and `.dijkstra(weight:)` takes one.
 
 **Benefit:** Swap algorithms without changing calling code.
 
 ### Custom Algorithms
 
-Implement your own:
-
-```swift
-/// Custom bidirectional Dijkstra
-struct BidirectionalDijkstra<G: BidirectionalGraph, W: NonnegativeWeight>: ShortestPathAlgorithm {
-    typealias Graph = G
-    typealias Weight = W.Distance
-    enum Event {
-        case vertexExamined(G.VertexDescriptor)
-    }
-    
-    let weight: CostDefinition<G, W>
-    
-    func shortestPath(
-        from source: G.VertexDescriptor,
-        to destination: G.VertexDescriptor,
-        in graph: G,
-        observation: AlgorithmObservation<Event>?
-    ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
-        // Search from both ends simultaneously
-        var forwardFrontier = PriorityQueue<(G.VertexDescriptor, Weight)>()
-        var backwardFrontier = PriorityQueue<(G.VertexDescriptor, Weight)>()
-        
-        // ... implementation ...
-    }
-}
-
-// Use it
-let path = graph.shortestPath(from: a, to: b, using: BidirectionalDijkstra(weight: .nonnegative(.property(\.weight))))
-```
-
-**Works automatically** with all compatible graphs!
+Conform your own type to the same protocol and pass it to `using:`. It then works with every graph that has the capabilities it asks for. See <doc:AlgorithmInterfaces> for a complete example and <doc:AddingAnAlgorithm> for the steps to add one to the library.
 
 ## Composition Examples
-
-### Custom Graph with Custom Storage
-
-```swift
-typealias DatabaseGraph = AdjacencyListWithStores<DatabaseVertexStorage, OrderedEdgeStorage<UUID>>
-
-let graph = DatabaseGraph(
-    vertexStorage: DatabaseVertexStorage(database: myDB),
-    edgeStorage: .ordered()
-)
-
-let path = graph.shortestPath(from: uuid1, to: uuid2, using: .dijkstra(weight: .unit))
-```
 
 ### Graph with Computed Properties
 
@@ -374,25 +279,17 @@ let graphWithLabels = baseGraph.withVertexProperty(for: ComputedLabel.self) { ve
 print(graphWithLabels[vertex][ComputedLabel.self])  // "Vertex 0"
 ```
 
-### In-Memory vs. Persistent Graph
+### One function for every graph
 
-Same interface, different storage:
+Ask for capabilities instead of a concrete type. The same code then works with an ``AdjacencyList``, a grid, a view or a graph with your own storage:
 
 ```swift
-// Development: Fast in-memory graph
-typealias DevGraph = AdjacencyList
-
-// Production: Persistent database-backed graph
-typealias ProdGraph = StorageBackedAdjacencyList<
-    DatabaseVertexStorage,
-    DatabaseEdgeStorage,
-    DatabasePropertyMap<UUID, VertexPropertyValues>,
-    DatabasePropertyMap<UUID, EdgePropertyValues>
->
-
-// Same algorithm code works with both!
-func findPath<G: IncidenceGraph>(in graph: G, from: G.VertexDescriptor, to: G.VertexDescriptor) where G.VertexDescriptor: Hashable {
-    graph.shortestPath(from: from, to: to, using: .dijkstra(weight: .unit))
+func findPath<G: IncidenceGraph>(
+    in graph: G,
+    from start: G.VertexDescriptor,
+    to goal: G.VertexDescriptor
+) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? where G.VertexDescriptor: Hashable {
+    graph.shortestPath(from: start, to: goal, using: .bfs())
 }
 ```
 
@@ -403,16 +300,11 @@ func findPath<G: IncidenceGraph>(in graph: G, from: G.VertexDescriptor, to: G.Ve
 Choose components based on requirements:
 
 ```swift
-// Small graph - simple storage
-let small = AdjacencyList()  // Default storage
+// The default. Finds the edges on both sides of a vertex quickly.
+let indexed = AdjacencyList()
 
-// Large graph - database backend
-let large = StorageBackedAdjacencyList(
-    vertexStorage: DatabaseVertexStorage(db),
-    edgeStorage: DatabaseEdgeStorage(db),
-    vertexPropertyStorage: DatabaseVertexPropertyStorage(db),
-    edgePropertyStorage: DatabaseEdgePropertyStorage(db)
-)
+// Keeps no index. Listing the edges of a vertex scans all of them.
+let compact = AdjacencyListWithEdges(edgeStorage: OrderedEdgeStorage())
 ```
 
 ### 2. Performance Optimization
@@ -431,40 +323,16 @@ let dense = AdjacencyMatrix()
 
 ### 3. Testing
 
-Mock components for testing:
+A function that asks for capabilities needs no mock. Pass it a small ``InlineGraph`` with a known answer:
 
 ```swift
-struct MockVertexStorage: VertexStorage {
-    var addVertexCalls: Int = 0
-    
-    mutating func addVertex() -> Int {
-        addVertexCalls += 1
-        return 0
-    }
-}
-
-// Test with mock
-var mockStorage = MockVertexStorage()
-// ... test code ...
-XCTAssertEqual(mockStorage.addVertexCalls, 5)
+let line = InlineGraph(edges: [(1, 2), (2, 3)])
+precondition(findPath(in: line, from: 1, to: 3)?.vertices == [1, 2, 3])
 ```
 
 ### 4. Extensibility
 
-Add new components without modifying library:
-
-```swift
-// Your custom storage
-struct MyStorage: VertexStorage { ... }
-
-// Works with existing graph implementations!
-let graph = StorageBackedAdjacencyList(
-    vertexStorage: MyStorage(),
-    edgeStorage: MyEdgeStorage(),
-    vertexPropertyStorage: MyVertexPropertyStorage(),
-    edgePropertyStorage: MyEdgePropertyStorage()
-)
-```
+Add your own storage, property maps and algorithms without changing the library, as the sections above show.
 
 ## Common Patterns
 
