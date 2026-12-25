@@ -22,3 +22,14 @@ knowledge_base:
       - "AGENTS.md"
       - "CONTRIBUTING.md"
       - "GLOSSARY.md"
+      # A file outside the source folders needs applyTo to cover them. Reviews use a limited amount
+      # of guideline text, so list only the articles that set rules for library code.
+      - files: >-
+          Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md,
+          Sources/Graphs/Graphs.docc/Concepts/AlgorithmInterfaces.md,
+          Sources/Graphs/Graphs.docc/Concepts/Architecture.md,
+          Sources/Graphs/Graphs.docc/Concepts/ChoosingStorageBackend.md,
+          Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md,
+          Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md,
+          Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md
+        applyTo: "Sources/Graphs/**/*.swift"
