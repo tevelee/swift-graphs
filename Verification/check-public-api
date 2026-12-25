@@ -351,12 +351,34 @@ else
     check_client "$tourSetup" "$(printf '%s\n' "${tourCalls[@]}")"
 fi
 
+conditionSetup='
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges()
+'
+conditionCalls=(
+    '_ = graph.satisfiesDirac()'
+    '_ = graph.satisfiesDirac(using: .standard())'
+    '_ = graph.satisfiesOre()'
+    '_ = graph.satisfiesOre(using: .standard())'
+    '_ = graph.hasHamiltonianCycle()'
+    '_ = graph.hasHamiltonianPath(using: .standard(), oreAlgorithm: .standard(), pathAlgorithm: .backtracking())'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
+        check_client "$conditionSetup" '_ = graph.hasEulerianCycle()' "${conditionCalls[@]}"
+else
+    check_client "$conditionSetup" "$(printf '%s\n' "${conditionCalls[@]}")"
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
+    _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
+}
 func search<G: IncidenceGraph, Cost>(
     _ algorithm: DisabledAlgorithm<G, Cost>, from source: G.VertexDescriptor, in graph: G
 ) -> EmptyCollection<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
@@ -373,7 +395,47 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
-        '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))'
+        '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))' \
+        '_ = graph.shortestRoute(from: 0, visiting: [1])' \
+        '_ = graph.shortestRoute(from: 0, visiting: [1], using: .heldKarp(using: .bfs()))' \
+        '_ = graph.shortestRoute(from: 0, visiting: [1], using: .twoOpt(using: .bfs()))'
+
+    # A derived graph has one message, on the call that creates it.
+    expected_diagnostic='is unavailable: Enable the "DerivedGraphs" trait' check_client '
+import Graphs
+let line = InlineGraph(edges: [(0, 1), (1, 2)])
+' '
+_ = line.filterVertices { $0 != 1 }.memoized()
+_ = Pair(0, 1)
+' \
+        '_ = line.cartesianProduct(with: line).edges()' \
+        '_ = line.tensorProduct(with: line).shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
+        '_ = line.strongProduct(with: line).edgeCount' \
+        '_ = line.lexicographicProduct(with: line).vertices()' \
+        '_ = line.complement().complement()' \
+        '_ = ComplementGraphView(base: line)' \
+        '_ = line.expanded(initialState: 0) { steps, _ in steps + 1 }.memoized()'
+
+    # A custom strategy and a rotation system need no trait.
+    expected_diagnostic='is unavailable: Enable the "Planarity" trait' check_client '
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+let graph = Network(edges: [(0, 1), (1, 2), (2, 0)])
+let rotation = PlanarEmbedding(rotationSystem: [0: [1], 1: [0]])
+' '
+func check(_ algorithm: some PlanarPropertyAlgorithm<Network>) { _ = graph.isPlanar(using: algorithm) }
+func embed(_ algorithm: some PlanarEmbeddingAlgorithm<Network>) { _ = graph.planarEmbedding(using: algorithm).embedding }
+func draw(_ algorithm: some PlanarDrawingAlgorithm<Network>) { _ = graph.planarDrawing(using: algorithm) }
+_ = rotation.faces()
+' \
+        '_ = graph.isPlanar()' \
+        '_ = graph.isPlanar(using: .leftRight())' \
+        '_ = graph.isPlanar(using: .eulerFormula())' \
+        '_ = graph.satisfiesPlanarEdgeBound()' \
+        '_ = graph.planarEmbedding(using: .leftRight())' \
+        '_ = graph.planarDrawing()' \
+        '_ = graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))' \
+        '_ = rotation.straightLineDrawing()'
 fi
 
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then

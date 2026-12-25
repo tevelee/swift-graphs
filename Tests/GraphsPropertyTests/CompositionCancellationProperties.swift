@@ -3,7 +3,10 @@ import Testing
 
 struct CompositionCancellationProperties {
     private enum Input: CaseIterable, Sendable {
-        case vertices, transitions, memoizedTransitions
+        case vertices
+        #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+            case transitions, memoizedTransitions
+        #endif
     }
 
     /// The vertex listing and the outgoing row of 0 both enumerate 0 through 3.
@@ -40,12 +43,14 @@ struct CompositionCancellationProperties {
                 if calls.count == limit { withUnsafeCurrentTask { $0?.cancel() } }
                 return mask & (1 << vertex) != 0
             }
-            func expand<G: IncidenceGraph>(_ base: G) -> [Int] where G.VertexDescriptor == Int, G.EdgeDescriptor == SimpleEdge<Int> {
-                let view = base.expanded(initialState: 0) { _, edge in keep(edge.destination) ? edge.destination : nil }
-                let row = view.outgoingEdges(of: view.start(at: 0))
-                if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
-                return row.map(\.destination.state)
-            }
+            #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                func expand<G: IncidenceGraph>(_ base: G) -> [Int] where G.VertexDescriptor == Int, G.EdgeDescriptor == SimpleEdge<Int> {
+                    let view = base.expanded(initialState: 0) { _, edge in keep(edge.destination) ? edge.destination : nil }
+                    let row = view.outgoingEdges(of: view.start(at: 0))
+                    if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                    return row.map(\.destination.state)
+                }
+            #endif
             do {
                 try graph.withTaskCancellation { view in
                     switch input {
@@ -53,8 +58,10 @@ struct CompositionCancellationProperties {
                             let listing = view.filterVertices(where: keep).vertices()
                             if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
                             matches = Array(listing)
-                        case .transitions: matches = expand(view)
-                        case .memoizedTransitions: matches = expand(view.memoized())
+                        #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                            case .transitions: matches = expand(view)
+                            case .memoizedTransitions: matches = expand(view.memoized())
+                        #endif
                     }
                 }
                 return (calls, matches, false)
@@ -65,40 +72,42 @@ struct CompositionCancellationProperties {
     }
 }
 
-extension CompositionCancellationProperties {
-    // The left factor opts in. A predicate in the ordinary right factor
-    // can cancel the task while the product is reading its last degree.
-    @Test func strongDegreeDiscardsAnInterruptedFilterCount() async {
-        for mask in 0 ..< 16 {
-            for stop in 1 ... 5 {
-                let (degree, cancelled) = await Task {
-                    let left = InlineGraph(edges: [(0, 1), (0, 2)])
-                    let star = InlineGraph(edges: (0 ..< 4).map { (0, $0) })
-                    var calls = 0
-                    let right = star.filterEdges { edge in
-                        calls += 1
-                        if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
-                        return mask & (1 << edge.destination) != 0
-                    }
-                    var result = -1
-                    do {
-                        try left.withTaskCancellation { view in
-                            result = view.strongProduct(with: right).outDegree(of: .init(0, 0))
+#if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+    extension CompositionCancellationProperties {
+        // The left factor opts in. A predicate in the ordinary right factor
+        // can cancel the task while the product is reading its last degree.
+        @Test func strongDegreeDiscardsAnInterruptedFilterCount() async {
+            for mask in 0 ..< 16 {
+                for stop in 1 ... 5 {
+                    let (degree, cancelled) = await Task {
+                        let left = InlineGraph(edges: [(0, 1), (0, 2)])
+                        let star = InlineGraph(edges: (0 ..< 4).map { (0, $0) })
+                        var calls = 0
+                        let right = star.filterEdges { edge in
+                            calls += 1
+                            if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                            return mask & (1 << edge.destination) != 0
                         }
-                        return (result, false)
-                    } catch {
-                        return (result, error is CancellationError)
+                        var result = -1
+                        do {
+                            try left.withTaskCancellation { view in
+                                result = view.strongProduct(with: right).outDegree(of: .init(0, 0))
+                            }
+                            return (result, false)
+                        } catch {
+                            return (result, error is CancellationError)
+                        }
+                    }.value
+                    let expected = stop <= 4 ? 0 : 2 + 3 * mask.nonzeroBitCount
+                    if degree != expected || cancelled != (stop <= 4) {
+                        Issue.record("Mask \(mask), stop \(stop), degree \(degree), expected \(expected), cancelled \(cancelled)")
+                        return
                     }
-                }.value
-                let expected = stop <= 4 ? 0 : 2 + 3 * mask.nonzeroBitCount
-                if degree != expected || cancelled != (stop <= 4) {
-                    Issue.record("Mask \(mask), stop \(stop), degree \(degree), expected \(expected), cancelled \(cancelled)")
-                    return
                 }
             }
         }
     }
-}
+#endif
 
 extension CompositionCancellationProperties {
     @Test func undirectedDegreesKeepOnlyCompleteCounts() async {

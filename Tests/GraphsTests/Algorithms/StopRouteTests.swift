@@ -1,101 +1,101 @@
-import Graphs
-import Testing
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import Graphs
+    import Testing
 
-struct StopRouteTests {
-    /// The letters lie on a line, so any other order walks back and forth.
-    private let street = InlineGraph(edges: [("A", "B"), ("B", "C"), ("C", "D"), ("D", "E")].flatMap { [($0.0, $0.1), ($0.1, $0.0)] })
+    struct StopRouteTests {
+        /// The letters lie on a line, so any other order walks back and forth.
+        private let street = InlineGraph(edges: [("A", "B"), ("B", "C"), ("C", "D"), ("D", "E")].flatMap { [($0.0, $0.1), ($0.1, $0.0)] })
 
-    @Test func stopsAreVisitedInTheBestOrder() throws {
-        let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B", "C"]))
-        #expect(route.stops == ["A", "B", "C", "D", "E"])
-        #expect(route.path.vertices == ["A", "B", "C", "D", "E"])
-        #expect(route.cost == 4)
-        #expect(route.isOptimal)
-    }
-
-    @Test func theRouteCanReturnToItsStart() throws {
-        let route = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"]))
-        #expect(route.cost == 6)
-        #expect(route.stops.first == "C" && route.stops.last == "C")
-        #expect(route.path.source == "C" && route.path.destination == "C")
-        #expect(route.path.vertices.count == 7)
-    }
-
-    @Test func theRouteCanEndAtAnyStop() throws {
-        let route = try #require(street.shortestRoute(from: "B", visiting: ["E", "A"]))
-        #expect(route.stops == ["B", "A", "E"])
-        #expect(route.cost == 5)
-        #expect(route.path.destination == "E")
-    }
-
-    @Test func repeatedStopsAndEndpointsCountOnce() throws {
-        let route = try #require(street.shortestRoute(from: "A", to: "C", visiting: ["B", "A", "B", "C"]))
-        #expect(route.stops == ["A", "B", "C"])
-        #expect(route.cost == 2)
-    }
-
-    @Test func withoutStopsTheRouteIsAShortestPath() throws {
-        let route = try #require(street.shortestRoute(from: "A", to: "D", visiting: []))
-        #expect(route.path == street.shortestPath(from: "A", to: "D"))
-        #expect(route.stops == ["A", "D"])
-        let stay = try #require(street.shortestRoute(from: "A", visiting: ["A"]))
-        #expect(stay.stops == ["A"])
-        #expect(stay.path.edges.isEmpty)
-        #expect(stay.cost == 0)
-    }
-
-    @Test func thereMayBeNoRoute() {
-        let oneWay = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "D"), ("C", "D")])
-        #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"]) == nil)
-        #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"], using: .twoOpt(using: .bfs())) == nil)
-        #expect(oneWay.shortestRoute(from: "A", to: "A", visiting: ["B"]) == nil)
-        #expect(oneWay.shortestRoute(from: "D", visiting: ["A"]) == nil)
-    }
-
-    @Test func theSearchThatMeasuresTheLegsCanBeChosen() throws {
-        let best = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"], using: .heldKarp(using: .bfs())))
-        #expect(best.cost == 6)
-        #expect(best.isOptimal)
-        let good = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"], using: .twoOpt(using: .bfs())))
-        #expect(good.cost == 6)
-        #expect(!good.isOptimal)
-        // D is out of bounds, so E is out of reach.
-        #expect(street.shortestRoute(from: "C", visiting: ["E"], using: .heldKarp(using: .bfs().excluding(["D"]))) == nil)
-    }
-
-    @Test func observersSeeTheLegsAndTheChosenOrder() throws {
-        var legs: [StopLeg<String, Int>] = []
-        var orders: [[String]] = []
-        typealias Strategy = HeldKarp<BFSSearch<InlineGraph<String, SimpleEdge<String>>>>
-        let strategy = Strategy(using: .init())
-            .observing(Strategy.EventCases.legMeasured) { legs.append($0) }
-            .observing(Strategy.EventCases.orderSelected) { orders.append($0) }
-        let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B"], using: strategy))
-        #expect(orders == [["B", "D"]])
-        #expect(route.stops == ["A", "B", "D", "E"])
-        // Two stops and an endpoint on each side: every row skips the leg from a stop to itself.
-        #expect(legs.count == 7)
-        #expect(legs.contains(StopLeg(source: "D", destination: "B", distance: 2)))
-    }
-
-    @Test func twoOptReportsEveryImprovement() throws {
-        var starts = 0
-        var last: [String: Int] = [:]
-        let strategy = TwoOpt(using: BFSSearch<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
-            switch event {
-                case .orderStarted: starts += 1
-                case .sectionReversed(let order), .stopsRelocated(let order), .orderSelected(let order):
-                    last = Dictionary(uniqueKeysWithValues: zip(order, order.indices))
-                case .legMeasured: break
-            }
+        @Test func stopsAreVisitedInTheBestOrder() throws {
+            let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B", "C"]))
+            #expect(route.stops == ["A", "B", "C", "D", "E"])
+            #expect(route.path.vertices == ["A", "B", "C", "D", "E"])
+            #expect(route.cost == 4)
+            #expect(route.isOptimal)
         }
-        let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B", "C"], using: strategy))
-        #expect(starts == 2)
-        #expect(last == ["B": 0, "C": 1, "D": 2])
-        #expect(route.cost == 4)
-    }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func theRouteCanReturnToItsStart() throws {
+            let route = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"]))
+            #expect(route.cost == 6)
+            #expect(route.stops.first == "C" && route.stops.last == "C")
+            #expect(route.path.source == "C" && route.path.destination == "C")
+            #expect(route.path.vertices.count == 7)
+        }
+
+        @Test func theRouteCanEndAtAnyStop() throws {
+            let route = try #require(street.shortestRoute(from: "B", visiting: ["E", "A"]))
+            #expect(route.stops == ["B", "A", "E"])
+            #expect(route.cost == 5)
+            #expect(route.path.destination == "E")
+        }
+
+        @Test func repeatedStopsAndEndpointsCountOnce() throws {
+            let route = try #require(street.shortestRoute(from: "A", to: "C", visiting: ["B", "A", "B", "C"]))
+            #expect(route.stops == ["A", "B", "C"])
+            #expect(route.cost == 2)
+        }
+
+        @Test func withoutStopsTheRouteIsAShortestPath() throws {
+            let route = try #require(street.shortestRoute(from: "A", to: "D", visiting: []))
+            #expect(route.path == street.shortestPath(from: "A", to: "D"))
+            #expect(route.stops == ["A", "D"])
+            let stay = try #require(street.shortestRoute(from: "A", visiting: ["A"]))
+            #expect(stay.stops == ["A"])
+            #expect(stay.path.edges.isEmpty)
+            #expect(stay.cost == 0)
+        }
+
+        @Test func thereMayBeNoRoute() {
+            let oneWay = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "D"), ("C", "D")])
+            #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"]) == nil)
+            #expect(oneWay.shortestRoute(from: "A", to: "D", visiting: ["B", "C"], using: .twoOpt(using: .bfs())) == nil)
+            #expect(oneWay.shortestRoute(from: "A", to: "A", visiting: ["B"]) == nil)
+            #expect(oneWay.shortestRoute(from: "D", visiting: ["A"]) == nil)
+        }
+
+        @Test func theSearchThatMeasuresTheLegsCanBeChosen() throws {
+            let best = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"], using: .heldKarp(using: .bfs())))
+            #expect(best.cost == 6)
+            #expect(best.isOptimal)
+            let good = try #require(street.shortestRoute(from: "C", to: "C", visiting: ["E", "B"], using: .twoOpt(using: .bfs())))
+            #expect(good.cost == 6)
+            #expect(!good.isOptimal)
+            // D is out of bounds, so E is out of reach.
+            #expect(street.shortestRoute(from: "C", visiting: ["E"], using: .heldKarp(using: .bfs().excluding(["D"]))) == nil)
+        }
+
+        @Test func observersSeeTheLegsAndTheChosenOrder() throws {
+            var legs: [StopLeg<String, Int>] = []
+            var orders: [[String]] = []
+            typealias Strategy = HeldKarp<BFSSearch<InlineGraph<String, SimpleEdge<String>>>>
+            let strategy = Strategy(using: .init())
+                .observing(Strategy.EventCases.legMeasured) { legs.append($0) }
+                .observing(Strategy.EventCases.orderSelected) { orders.append($0) }
+            let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B"], using: strategy))
+            #expect(orders == [["B", "D"]])
+            #expect(route.stops == ["A", "B", "D", "E"])
+            // Two stops and an endpoint on each side: every row skips the leg from a stop to itself.
+            #expect(legs.count == 7)
+            #expect(legs.contains(StopLeg(source: "D", destination: "B", distance: 2)))
+        }
+
+        @Test func twoOptReportsEveryImprovement() throws {
+            var starts = 0
+            var last: [String: Int] = [:]
+            let strategy = TwoOpt(using: BFSSearch<InlineGraph<String, SimpleEdge<String>>>()).observing { event in
+                switch event {
+                    case .orderStarted: starts += 1
+                    case .sectionReversed(let order), .stopsRelocated(let order), .orderSelected(let order):
+                        last = Dictionary(uniqueKeysWithValues: zip(order, order.indices))
+                    case .legMeasured: break
+                }
+            }
+            let route = try #require(street.shortestRoute(from: "A", to: "E", visiting: ["D", "B", "C"], using: strategy))
+            #expect(starts == 2)
+            #expect(last == ["B": 0, "C": 1, "D": 2])
+            #expect(route.cost == 4)
+        }
+
         @Test func strategiesReadTheStoredWeight() throws {
             let roads = WeightedGraph<String, Int>(edges: [("A", "B", 9), ("A", "C", 1), ("C", "B", 2), ("B", "C", 1)])
             #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp())?.cost == 3)
@@ -293,14 +293,14 @@ struct StopRouteTests {
             let short = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops.prefix(12), weight: .value))
             #expect(short.isOptimal)
         }
-    #endif
 
-    @Test func aCancelledTaskGetsNoRoute() async {
-        let street = street
-        let result = await Task { () -> Bool in
-            withUnsafeCurrentTask { $0?.cancel() }
-            return (try? street.withTaskCancellation { $0.shortestRoute(from: "A", to: "E", visiting: ["C"])?.cost }) == nil
-        }.value
-        #expect(result)
+        @Test func aCancelledTaskGetsNoRoute() async {
+            let street = street
+            let result = await Task { () -> Bool in
+                withUnsafeCurrentTask { $0?.cancel() }
+                return (try? street.withTaskCancellation { $0.shortestRoute(from: "A", to: "E", visiting: ["C"])?.cost }) == nil
+            }.value
+            #expect(result)
+        }
     }
-}
+#endif

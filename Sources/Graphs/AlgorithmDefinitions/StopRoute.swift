@@ -143,35 +143,35 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 // MARK: - Default Implementations
 
-extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds a route with few edges that makes every stop, in any order.
-    ///
-    /// The order is the best one for up to 12 stops, found with ``HeldKarp``. Longer lists get a good order from ``TwoOpt``.
-    /// Pass the source as the destination for a round trip, or leave the destination out to end at whichever stop is best.
-    ///
-    /// ```swift
-    /// let tour = maze.shortestRoute(from: start, to: start, visiting: keys)
-    /// ```
-    ///
-    /// - Parameters:
-    ///   - source: The start of the route.
-    ///   - destination: The end of the route, or nil to end at any stop.
-    ///   - stops: The vertices to visit. Repeated stops and stops equal to an endpoint count once.
-    /// - Returns: The route, or nil if no order reaches every stop and the destination.
-    @inlinable
-    public func shortestRoute(
-        from source: VertexDescriptor,
-        to destination: VertexDescriptor? = nil,
-        visiting stops: some Sequence<VertexDescriptor>
-    ) -> StopRoute<VertexDescriptor, EdgeDescriptor, Int>? {
-        let places = distinctStops(stops, from: source, to: destination, cancellation: GraphCancellation(Self.self))
-        guard places.count > 12 else {
-            return shortestRoute(from: source, to: destination, visiting: places, using: .heldKarp(using: .bfs()))
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Finds a route with few edges that makes every stop, in any order.
+        ///
+        /// The order is the best one for up to 12 stops, found with ``HeldKarp``. Longer lists get a good order from ``TwoOpt``.
+        /// Pass the source as the destination for a round trip, or leave the destination out to end at whichever stop is best.
+        ///
+        /// ```swift
+        /// let tour = maze.shortestRoute(from: start, to: start, visiting: keys)
+        /// ```
+        ///
+        /// - Parameters:
+        ///   - source: The start of the route.
+        ///   - destination: The end of the route, or nil to end at any stop.
+        ///   - stops: The vertices to visit. Repeated stops and stops equal to an endpoint count once.
+        /// - Returns: The route, or nil if no order reaches every stop and the destination.
+        @inlinable
+        public func shortestRoute(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor? = nil,
+            visiting stops: some Sequence<VertexDescriptor>
+        ) -> StopRoute<VertexDescriptor, EdgeDescriptor, Int>? {
+            let places = distinctStops(stops, from: source, to: destination, cancellation: GraphCancellation(Self.self))
+            guard places.count > 12 else {
+                return shortestRoute(from: source, to: destination, visiting: places, using: .heldKarp(using: .bfs()))
+            }
+            return shortestRoute(from: source, to: destination, visiting: places, using: .twoOpt(using: .bfs()))
         }
-        return shortestRoute(from: source, to: destination, visiting: places, using: .twoOpt(using: .bfs()))
-    }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         /// Finds a cheap route that makes every stop, in any order.
         ///
         /// The order is the best one for up to 12 stops, found with ``HeldKarp``. Longer lists get a good order from ``TwoOpt``.
@@ -203,5 +203,5 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             }
             return shortestRoute(from: source, to: destination, visiting: places, using: .twoOpt(weight: weight))
         }
-    #endif
-}
+    }
+#endif
