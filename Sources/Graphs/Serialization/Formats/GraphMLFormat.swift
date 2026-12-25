@@ -337,7 +337,12 @@
             readsNodeProperties: Bool = false,
             readsEdgeProperties: Bool = false
         ) throws -> GraphMLParserDelegate {
-            let parser = XMLParser(data: data)
+            #if canImport(FoundationXML)
+                // FoundationXML passes data to libxml2 in one piece, and libxml2 refuses more than 10 MB. It reads a stream in small pieces.
+                let parser = XMLParser(stream: InputStream(data: data))
+            #else
+                let parser = XMLParser(data: data)
+            #endif
             let delegate = GraphMLParserDelegate(readsNodeProperties: readsNodeProperties, readsEdgeProperties: readsEdgeProperties)
             parser.shouldProcessNamespaces = true
             parser.delegate = delegate
