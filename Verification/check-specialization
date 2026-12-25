@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fail when a new public generic function lacks @inlinable. Without it, clients call an unspecialized version,
-# which can be many times slower. Unspecialized.txt lists the functions that predate this check.
+# which can be many times slower. Unspecialized.txt lists the functions that stay out of line on purpose.
 set -euo pipefail
 if [[ $# -gt 2 || ( $# -eq 2 && $2 != --record ) || ( $# -eq 1 && $1 == -* && $1 != --record ) ]]; then
     echo "Usage: $0 [modules directory] [--record]" >&2

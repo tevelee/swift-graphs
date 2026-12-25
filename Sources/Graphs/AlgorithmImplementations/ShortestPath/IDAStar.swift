@@ -4,12 +4,14 @@
         /// Supply a nonnegative admissible estimate, zero at every matching goal.
         /// The search can read a vertex's outgoing edges several times. For
         /// single-pass input, call `memoized()` on the graph before searching.
+        @inlinable
         public static func idaStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>) -> Self where Self == IDAStar<G, W> {
             .init(weight: weight, heuristic: heuristic)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func idaStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>) -> Self
         where Self == IDAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value), heuristic: heuristic)
@@ -25,6 +27,12 @@
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         @usableFromInline let weight: CostDefinition<G, W>
         @usableFromInline let heuristic: Heuristic<G, W.Distance>
+
+        @inlinable
+        init(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>) {
+            self.weight = weight
+            self.heuristic = heuristic
+        }
 
         /// Returns a cheapest representable path to a matching vertex.
         @inlinable

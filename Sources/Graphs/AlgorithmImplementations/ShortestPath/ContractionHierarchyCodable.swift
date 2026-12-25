@@ -2,7 +2,7 @@
 
     // Version 2 could exhaust an incidence row while scoring a vertex, leaving
     // no record of a required shortcut. Only reuse shortcuts built from captured rows.
-    private let hierarchySnapshotVersion = 3
+    @usableFromInline let hierarchySnapshotVersion = 3
 
     // MARK: - Snapshot Type
 
@@ -19,6 +19,12 @@
             public let vertex: Vertex
             /// The contraction level assigned during preprocessing.
             public let level: Int
+
+            @inlinable
+            init(vertex: Vertex, level: Int) {
+                self.vertex = vertex
+                self.level = level
+            }
         }
 
         /// A single shortcut entry (source, target, weight, via).
@@ -31,15 +37,30 @@
             public let weight: W
             /// The contracted vertex this shortcut bypasses.
             public let via: Vertex
+
+            @inlinable
+            init(source: Vertex, target: Vertex, weight: W, via: Vertex) {
+                self.source = source
+                self.target = target
+                self.weight = weight
+                self.via = via
+            }
         }
 
         // Earlier snapshots may omit required shortcuts or include a shortcut through its own endpoint.
-        fileprivate let version: Int?
+        @usableFromInline let version: Int?
 
         /// Contraction levels for all vertices.
         public let vertexLevels: [VertexLevel]
         /// All shortcut edges added during preprocessing.
         public let shortcuts: [EncodedShortcut]
+
+        @inlinable
+        init(version: Int?, vertexLevels: [VertexLevel], shortcuts: [EncodedShortcut]) {
+            self.version = version
+            self.vertexLevels = vertexLevels
+            self.shortcuts = shortcuts
+        }
     }
 
     // MARK: - ContractionHierarchy ↔ Snapshot
@@ -53,6 +74,7 @@
         /// function are not part of the snapshot — re-supply them at restore time.
         /// An interrupted hierarchy produces an empty, unversioned snapshot.
         /// Restoring it recomputes the hierarchy from the supplied graph.
+        @inlinable
         public func snapshot() -> ContractionHierarchySnapshot<Vertex, Weight> {
             let levels = vertexLevel.map {
                 ContractionHierarchySnapshot<Vertex, Weight>.VertexLevel(vertex: $0.key, level: $0.value)
@@ -72,7 +94,8 @@
 
         // A completed preparation assigns every vertex a distinct position
         // in the contraction order, even when the supplied ranks had ties.
-        private static func validOrder(_ levels: [Vertex: Int], input: Input) -> Bool {
+        @inlinable
+        static func validOrder(_ levels: [Vertex: Int], input: Input) -> Bool {
             guard levels.count == input.vertices.count else { return false }
             var used = Array(repeating: false, count: levels.count)
             for vertex in input.vertices {
@@ -102,6 +125,7 @@
         ///   - weight: The edge weight function used during preprocessing.
         /// - Returns: A hierarchy for repeated queries. If restoration was cancelled,
         ///   queries return `nil` even when issued later from another task.
+        @inlinable
         public static func restore(
             from snapshot: ContractionHierarchySnapshot<Vertex, Weight>,
             graph: G,

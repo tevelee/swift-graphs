@@ -101,10 +101,12 @@ final class MutablePlanarRotation {
 
 /// Chrobak-Payne (de Fraysseix-Pach-Pollack) straight-line grid drawing, ported from
 /// NetworkX's `combinatorial_embedding_to_pos`.
+@usableFromInline
 enum PlanarDrawingCore {
     /// Computes integer grid coordinates for a planar rotation system over indices `0..<n`.
     /// Returns one `(x, y)` per index. The edges of the embedding draw as straight,
     /// non-crossing segments.
+    @usableFromInline
     static func positions(rotation: [[Int]]) -> [(x: Int, y: Int)] {
         let n = rotation.count
         if n < 4 {

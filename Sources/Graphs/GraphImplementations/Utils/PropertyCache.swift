@@ -17,6 +17,7 @@ struct PropertyCache<Key: Hashable, Value> {
     @usableFromInline private(set) var heads: [Int?] = []
     private var order = RecencyOrder()
 
+    @inlinable
     init(capacity: Int?, version: UInt = 0) {
         if let capacity { precondition(capacity >= 0) }
         self.capacity = capacity

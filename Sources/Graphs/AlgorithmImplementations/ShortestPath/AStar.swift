@@ -399,6 +399,7 @@
     extension Heuristic {
         /// Takes the tighter of two lower bounds for the same goal and cost.
         /// Preserves admissibility and consistency when both inputs have those properties.
+        @inlinable
         public func maximum(with other: Self) -> Self where EstimatedCost: Comparable {
             Self { vertex, graph in max(estimatedCost(vertex, graph), other.estimatedCost(vertex, graph)) }
         }

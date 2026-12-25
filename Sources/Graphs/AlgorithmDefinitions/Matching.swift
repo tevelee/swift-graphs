@@ -56,6 +56,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
     /// This checks the matching's structure using the partitions and endpoints alone.
     /// Use `verify(in:)` with the Optimization trait to check edge membership and maximum cardinality.
+    @inlinable
     public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(Graph.self)
@@ -121,6 +122,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     ///
     /// - Parameter vertex: The vertex to get the partner for
     /// - Returns: The matching partner, or nil if the vertex is unmatched.
+    @inlinable
     public func partner(of vertex: Vertex) -> Vertex? { matching.partner(of: vertex) }
 }
 
@@ -147,7 +149,8 @@ extension MatchingResult {
         self.init(pairs: pairs, left: left, right: right)
     }
 
-    private init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
+    @inlinable
+    init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
         let matching = GeneralMatchingResult(vertices: left.union(right), pairs: pairs.map { ($0.left, $0.right, $0.edge) })
         let matched = matching.matchedVertices
         self.matching = matching

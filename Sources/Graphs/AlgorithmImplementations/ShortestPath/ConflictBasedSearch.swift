@@ -2,6 +2,7 @@
     extension MultiAgentPathAlgorithm {
         /// Minimizes the sum of final arrival times among schedules of at most
         /// maximumSteps moves per agent. A wait counts as one move.
+        @inlinable
         public static func conflictBasedSearch<G>(maximumSteps: Int) -> Self where Self == ConflictBasedSearch<G> {
             precondition(maximumSteps >= 0)
             return .init(limit: maximumSteps)
@@ -37,14 +38,16 @@
         }
 
         public typealias Vertex = G.VertexDescriptor
-        let limit: Int
-        private let cancellation = GraphCancellation(G.self)
-        private var rule: ((Int, Vertex, Vertex, Int) -> Bool)?
+        @usableFromInline let limit: Int
+        @usableFromInline let cancellation = GraphCancellation(G.self)
+        @usableFromInline var rule: ((Int, Vertex, Vertex, Int) -> Bool)?
+        @inlinable
         init(limit: Int) { self.limit = limit }
 
         /// Checks agent index, origin, destination and arrival tick for moves and waits.
         /// The start is checked as a wait at tick zero. Goal waits must be legal through maximumSteps.
         /// Supply a stable rule. Repeated rules all have to pass.
+        @inlinable
         public func allowingMove(_ permits: @escaping (Int, Vertex, Vertex, Int) -> Bool) -> Self {
             var copy = self
             if let rule {
@@ -56,21 +59,38 @@
             }
             return copy
         }
-        private struct State: Hashable {
-            let vertex: Vertex
-            let time: Int
+        @usableFromInline
+        struct State: Hashable {
+            @usableFromInline let vertex: Vertex
+            @usableFromInline let time: Int
+
+            @inlinable
+            init(vertex: Vertex, time: Int) {
+                self.vertex = vertex
+                self.time = time
+            }
         }
-        private enum Ban: Hashable {
+        @usableFromInline
+        enum Ban: Hashable {
             case occupy(State)
             case move(Vertex, State)
         }
-        private struct Plan {
-            var routes: [[Vertex]]
-            var bans: [Set<Ban>]
+        @usableFromInline
+        struct Plan {
+            @usableFromInline var routes: [[Vertex]]
+            @usableFromInline var bans: [Set<Ban>]
+
+            @inlinable
+            init(routes: [[Vertex]], bans: [Set<Ban>]) {
+                self.routes = routes
+                self.bans = bans
+            }
+            @inlinable
             var cost: Int { routes.reduce(0) { $0 + $1.count - 1 } }
         }
 
-        private func route(
+        @inlinable
+        func route(
             _ trip: (from: Vertex, to: Vertex),
             agent: Int,
             in graph: G,
@@ -130,7 +150,8 @@
             return network.shortestPath(from: start, until: { $0.vertex == trip.to && $0.time > lastBan }, using: .bfs())?.vertices.map(\.vertex)
         }
 
-        private func conflict(in routes: [[Vertex]]) -> [(agent: Int, ban: Ban)]? {
+        @inlinable
+        func conflict(in routes: [[Vertex]]) -> [(agent: Int, ban: Ban)]? {
             func position(_ agent: Int, _ time: Int) -> Vertex {
                 let path = routes[agent]
                 return path[min(time, path.count - 1)]
@@ -157,6 +178,7 @@
         }
 
         /// Splits each conflict into two restrictions, repairing only the affected agent via BFS.
+        @inlinable
         public func agentSchedules(for trips: [(from: Vertex, to: Vertex)], in graph: G, observation: AlgorithmObservation<Event>?) -> [[Vertex]]? {
             guard Set(trips.map(\.from)).count == trips.count, Set(trips.map(\.to)).count == trips.count else { return nil }
             // Ticks, agents and repaired plans share edges, but each checks its own moves.

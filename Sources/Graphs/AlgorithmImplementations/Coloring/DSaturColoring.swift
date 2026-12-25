@@ -63,6 +63,7 @@
         @usableFromInline var tieBreak: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
 
         /// Resolves equal saturation and degree with a strict weak ordering. Remaining ties retain vertex order.
+        @inlinable
         public func breakingTies(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             copy.tieBreak = precedes

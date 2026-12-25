@@ -46,6 +46,7 @@
         }
 
         /// Prunes an extension before yielding or descending. Repeated rules all have to pass.
+        @inlinable
         public func allowingTraversal(_ rule: @escaping (PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool) -> Self {
             var copy = self
             let cancellation = GraphCancellation(Graph.self)

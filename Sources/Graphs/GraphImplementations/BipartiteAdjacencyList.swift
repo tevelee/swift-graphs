@@ -324,6 +324,7 @@
     extension StorageBackedBipartiteAdjacencyList: MutableGraph {}
 
     extension StorageBackedBipartiteAdjacencyList: ScannedIncidences where EdgeStore: ScannedEdgeStorage {
+        @inlinable
         func groupedOutgoingEdges() -> [VertexDescriptor: [EdgeDescriptor]] { edgeStorage.groupedOutgoingEdges() }
     }
 

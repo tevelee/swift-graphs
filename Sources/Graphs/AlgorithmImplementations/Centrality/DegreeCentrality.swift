@@ -17,6 +17,7 @@
         public let normalized: Bool
 
         /// Counts outgoing edges without scaling the scores.
+        @inlinable
         public func unnormalized() -> Self { .init(normalized: false) }
 
         /// Creates a new degree centrality algorithm.

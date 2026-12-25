@@ -48,12 +48,14 @@ where Graph.VertexDescriptor: Hashable {
         }
     }
 
-    private var customDrawing: ((Graph) -> PlanarDrawing<Vertex>?)?
+    @usableFromInline
+    var customDrawing: ((Graph) -> PlanarDrawing<Vertex>?)?
 
     /// Obtains the rotation system from this strategy instead of embedding internally.
     /// A rotation that does not describe the graph's simple undirected projection is rejected.
     /// The built-in Left-Right strategy shares the drawing's single input pass.
     /// Custom strategies that read graph listings need repeatable listings for validation.
+    @inlinable
     public func embedding(using strategy: some PlanarEmbeddingAlgorithm<Graph>) -> Self {
         var copy = self
         if let source = strategy as? any LeftRightDrawingSource, let draw = source.drawing(for: Graph.self) {
@@ -78,6 +80,7 @@ where Graph.VertexDescriptor: Hashable {
     ///   - graph: The graph to draw.
     ///   - observation: An optional observation of algorithm progress.
     /// - Returns: The drawing, or `nil` if the graph is not planar.
+    @inlinable
     public func planarDrawing(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -117,22 +120,26 @@ extension PlanarDrawingAlgorithm {
 
 /// Only a built-in embedding can vouch for the graph that produced its rotation.
 /// Preserve attached handlers through any number of observation wrappers.
-private protocol LeftRightDrawingSource: AlgorithmObserving {
+@usableFromInline
+protocol LeftRightDrawingSource: AlgorithmObserving {
     var embeddingObservation: AlgorithmObservation<Event>? { get }
 }
 
 extension LeftRightPlanarEmbedding: LeftRightDrawingSource {
-    fileprivate var embeddingObservation: AlgorithmObservation<Event>? { nil }
+    @inlinable
+    var embeddingObservation: AlgorithmObservation<Event>? { nil }
 }
 
 extension ObservedAlgorithm: LeftRightDrawingSource where Base: LeftRightDrawingSource {
-    fileprivate var embeddingObservation: AlgorithmObservation<Event>? {
+    @inlinable
+    var embeddingObservation: AlgorithmObservation<Event>? {
         base.embeddingObservation?.followed(by: observation) ?? observation
     }
 }
 
 extension LeftRightDrawingSource {
-    fileprivate func drawing<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+    @inlinable
+    func drawing<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(
         for _: G.Type
     ) -> ((G) -> PlanarDrawing<G.VertexDescriptor>?)? where G.VertexDescriptor: Hashable {
         guard let embeddingObservation else { return { PlanarityCore.drawing($0) } }

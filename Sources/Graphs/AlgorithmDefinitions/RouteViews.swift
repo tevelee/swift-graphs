@@ -57,6 +57,7 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// available to this view. When an undirected view shares a single-pass
     /// input between directions, the result also preserves its incoming order.
     /// For manually constructed results the original graph must supply those inputs.
+    @inlinable
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
         let cancellation = GraphCancellation(G.self)
         guard isComplete, !cancellation.hasRunOut, case .finite = distances[destination], !cancellation.hasRunOut else { return nil }
@@ -74,6 +75,13 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         }
         guard cancellation.checkedRead(vertices.contains(source)) == true else { return nil }
         var view = FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
+        retainInputs(in: &view, cancellation: cancellation)
+        return view
+    }
+
+    // Choosing which saved rows the view reads happens once, so it stays out of line.
+    @usableFromInline
+    func retainInputs<G: IncidenceGraph<Vertex, Edge>>(in view: inout FilteredGraphView<G>, cancellation: GraphCancellation) {
         if let listing {
             let inputs = FilteredGraphView<G>.Inputs()
             inputs.vertices = listing
@@ -108,7 +116,6 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
             }
             view.inputs = inputs
         }
-        return view
     }
 
     private func reverseOrientation<G: PairedIncidenceSource>(_ type: G.Type) -> ((Edge) -> Edge)? {

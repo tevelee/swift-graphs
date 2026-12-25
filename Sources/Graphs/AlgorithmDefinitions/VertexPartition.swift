@@ -6,6 +6,7 @@ public struct VertexPartition<Vertex: Hashable> {
     public let vertexToGroup: [Vertex: Int]
 
     /// Builds the index once. Supply disjoint groups. For repeated vertices the last assignment wins.
+    @inlinable
     public init(groups: [[Vertex]]) {
         self.init(groups: groups, cancellation: GraphCancellation(enabled: false))
     }
@@ -60,14 +61,17 @@ public struct VertexPartition<Vertex: Hashable> {
     }
 
     /// Returns nil for an unassigned vertex.
+    @inlinable
     public func groupIndex(for vertex: Vertex) -> Int? { vertexToGroup[vertex] }
 
     /// Returns the members of the vertex's group, in their original order.
+    @inlinable
     public func group(containing vertex: Vertex) -> [Vertex]? {
         vertexToGroup[vertex].map { groups[$0] }
     }
 
     /// Returns true only if both vertices belong to the same group.
+    @inlinable
     public func areInSameGroup(_ first: Vertex, _ second: Vertex) -> Bool {
         guard let index = vertexToGroup[first] else { return false }
         return index == vertexToGroup[second]

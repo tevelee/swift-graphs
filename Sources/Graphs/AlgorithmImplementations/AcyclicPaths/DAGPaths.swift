@@ -10,6 +10,7 @@
         #endif
         public enum Event: EdgeExaminedEvent {
             case edgeExamined(G.EdgeDescriptor)
+            @inlinable
             public static func examinedEdge(from event: Self) -> G.EdgeDescriptor? {
                 switch event { case .edgeExamined(let edge): return edge
                 }

@@ -384,7 +384,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         self.cache = Cache()
     }
 
-    fileprivate init(_ base: Base, capacity: Int) {
+    @inlinable
+    init(_ base: Base, capacity: Int) {
         self.base = base
         self.cache = Cache(capacity: capacity)
     }
@@ -710,6 +711,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Retains rows for at most this many vertices. Zero disables caching.
     /// Evicts the least recently accessed vertex, including all its representations.
     /// Updating the recency of a vertex takes expected amortized constant time.
+    @inlinable
     public func memoized(capacity: Int) -> MemoizedGraph<Self> {
         MemoizedGraph(self, capacity: capacity)
     }

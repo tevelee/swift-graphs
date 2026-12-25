@@ -27,6 +27,7 @@
         public let isDirected: Bool
 
         /// Returns raw betweenness scores while preserving the directed pair convention.
+        @inlinable
         public func unnormalized() -> Self { .init(normalized: false, isDirected: isDirected) }
 
         /// Creates a new betweenness centrality algorithm.

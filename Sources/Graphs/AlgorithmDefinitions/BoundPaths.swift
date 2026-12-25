@@ -1,27 +1,39 @@
+import OrderedCollections
+
 /// Saved paths paired with the original graph so callers can reconstruct routes without resupplying it.
 public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comparable> where Base.VertexDescriptor: Hashable {
-    fileprivate let graph: Base
-    fileprivate let paths: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>
+    @usableFromInline let graph: Base
+    @usableFromInline let paths: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>
+
+    @inlinable
+    init(graph: Base, paths: SingleSourceShortestPaths<Base.VertexDescriptor, Base.EdgeDescriptor, Weight>) {
+        self.graph = graph
+        self.paths = paths
+    }
 
     /// Whether the underlying search finished without interruption.
     public var isComplete: Bool { paths.isComplete }
 
     /// Looks up a saved distance without running another search.
+    @inlinable
     public func distance(to vertex: Base.VertexDescriptor) -> Cost<Weight>? { paths.distance(to: vertex) }
 
     /// Reconstructs a path in the captured graph.
+    @inlinable
     public func path(to vertex: Base.VertexDescriptor) -> Path<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         paths.path(to: vertex, in: graph)
     }
 
-    private var predecessorRoot: Base.VertexDescriptor? {
+    @inlinable
+    var predecessorRoot: Base.VertexDescriptor? {
         guard isComplete, !paths.hasNegativeCycle, let root = paths.source, !graph.hasRunOut,
             paths.predecessors[root, default: nil] == nil, !graph.hasRunOut
         else { return nil }
         return root
     }
 
-    private func predecessor(
+    @inlinable
+    func predecessor(
         of vertex: Base.VertexDescriptor,
         cancellation: GraphCancellation
     ) -> (parent: Base.VertexDescriptor, edge: Base.EdgeDescriptor)? {
@@ -34,7 +46,8 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     // Each projection contains only distinct vertices with finite labels.
     // Comparing counts detects omitted leaves without a second vertex listing
     // or an extra set of descriptors. A sparse row can omit infinite labels.
-    private func coversReachableVertices(_ count: Int) -> Bool {
+    @inlinable
+    func coversReachableVertices(_ count: Int) -> Bool {
         guard !graph.hasRunOut else { return false }
         if count == paths.distances.count { return true }
         var finite = 0
@@ -48,6 +61,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     /// Builds the reachable predecessor tree. Each vertex stores its distance and each edge stores its original descriptor.
     /// Returns nil for an incomplete or unrooted result, a negative cycle, an invalid
     /// predecessor chain or a listing that omits or repeats a reachable vertex.
+    @inlinable
     public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
         guard let source = predecessorRoot else { return nil }
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
@@ -78,6 +92,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
 }
 extension SingleSourceShortestPaths {
     /// Binds the result to its original, unchanged graph. Shared storage must stay stable for the lifetime of the view.
+    @inlinable
     public func bound<G: IncidenceGraph<Vertex, Edge>>(to graph: G) -> BoundPaths<G, Weight> {
         .init(graph: graph, paths: self)
     }
@@ -85,6 +100,7 @@ extension SingleSourceShortestPaths {
 
 extension BoundPaths {
     /// Reconstructs a path to a closest finite match without repeating the search.
+    @inlinable
     public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> Path<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         paths.shortestPath(where: matches, in: graph)
     }
@@ -101,6 +117,7 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
     ///   an invalid predecessor relation or a missing or repeated reachable vertex.
     /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
     ///   assuming constant-time endpoint and distance lookups.
+    @inlinable
     public func tree() -> IndexedRootedTree<Base>? {
         guard let root = predecessorRoot else { return nil }
         var rows = TreeRows<Base.VertexDescriptor, Base.EdgeDescriptor>()

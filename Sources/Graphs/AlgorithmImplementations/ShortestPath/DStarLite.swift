@@ -26,6 +26,7 @@
         @usableFromInline let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
 
         /// Configures the original costs of traversable edges.
+        @inlinable
         public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
             self.weight = weight
             self.heuristic = heuristic

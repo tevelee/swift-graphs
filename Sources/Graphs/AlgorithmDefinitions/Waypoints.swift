@@ -26,6 +26,7 @@
     #endif
     extension ObservedAlgorithm: WaypointAlgorithm where Base: WaypointAlgorithm {
         /// Forwards expansion events to the attached observers.
+        @inlinable
         public func waypoints(
             from source: GridGraph.Vertex,
             to destination: GridGraph.Vertex,

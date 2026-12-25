@@ -25,6 +25,7 @@ extension IncidenceGraph {
 
 extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorithm {
     /// Forwards both observers to the selected strategy.
+    @inlinable
     public func longestPath(
         from source: Base.Graph.VertexDescriptor,
         to destination: Base.Graph.VertexDescriptor,

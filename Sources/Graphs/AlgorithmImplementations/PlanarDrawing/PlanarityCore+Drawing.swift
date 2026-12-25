@@ -1,5 +1,6 @@
 extension PlanarityCore {
     /// Computes a straight-line planar drawing of `graph`, or `nil` if the graph is non-planar.
+    @inlinable
     static func drawing<Graph>(
         _ graph: Graph,
         observation: AlgorithmObservation<LeftRightPlanarEmbedding<Graph>.Event>? = nil
@@ -12,6 +13,7 @@ extension PlanarityCore {
         return drawing(vertices: rotation.vertices, rotation: rotation.neighbors)
     }
 
+    @inlinable
     static func drawing<Vertex: Hashable>(vertices: [Vertex], rotation: [[Int]]) -> PlanarDrawing<Vertex> {
         let coordinates = PlanarDrawingCore.positions(rotation: rotation)
         var positions: [Vertex: PlanarPoint] = [:]
@@ -26,10 +28,12 @@ extension PlanarityCore {
 extension PlanarEmbedding {
     /// Draws this saved simple rotation system without running a planarity search again.
     /// Returns nil for malformed or positive-genus rotations.
+    @inlinable
     public func straightLineDrawing() -> PlanarDrawing<Vertex>? {
         drawing(vertices: Array(rotationSystem.keys), adjacency: nil)
     }
 
+    @inlinable
     func drawing(vertices: [Vertex], adjacency: [[Int]]?) -> PlanarDrawing<Vertex>? {
         guard vertices.count == vertexCount, isValid else { return nil }
         let indices = VertexOrdering(orderedVertices: vertices).vertexPositions

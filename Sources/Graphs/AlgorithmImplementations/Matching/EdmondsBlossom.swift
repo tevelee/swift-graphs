@@ -89,6 +89,7 @@
     }
 
     extension EdmondsBlossom.Event: VertexExaminedEvent {
+        @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }
             return vertex
