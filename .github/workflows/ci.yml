@@ -13,6 +13,8 @@ on:
       - "Verification/test-public-api"
       - "Verification/check-strategy-families"
       - "Package*.swift"
+      - "Verification/check-specialization"
+      - "Verification/Unspecialized.txt"
       - ".swiftlint.yml"
       - ".swift-format"
       - ".swiftformat"
@@ -299,6 +301,9 @@ jobs:
       - name: Check observed strategy substitution
         if: matrix.traits
         run: Verification/check-strategy-families
+      - name: Check that clients can specialize new functions
+        if: matrix.traits == 'full'
+        run: Verification/check-specialization
       - name: Public API snapshot
         if: >-
           !cancelled() && (matrix.traits == 'default' || matrix.traits == 'full') &&
