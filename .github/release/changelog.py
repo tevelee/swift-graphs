@@ -85,6 +85,9 @@ def name_version(text, version, title, date):
     heading = f"## [{version}]({REPOSITORY}/releases/tag/{version}) - {date}"
     if title.strip():
         heading += f" — {title.strip()}"
+    # The files that the entries link to can change after the release.
+    entries = unreleased.body.replace(f"{REPOSITORY}/blob/main/", f"{REPOSITORY}/blob/{version}/")
+    text = text.replace(unreleased.body, entries, 1)
     return re.sub(rf"^{UNRELEASED} *$", lambda _: f"{UNRELEASED}\n\n{heading}", text, count=1, flags=re.MULTILINE)
 
 

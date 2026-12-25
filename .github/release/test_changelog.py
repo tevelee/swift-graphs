@@ -75,6 +75,13 @@ class NameTests(unittest.TestCase):
         text = name_version(CHANGELOG, "0.13.0", "", "2026-12-25")
         self.assertEqual(name_version(text, "0.13.0", "", "2026-12-26"), text)
 
+    def test_links_lead_to_the_files_of_the_version(self):
+        guide = "https://github.com/tevelee/swift-graphs/blob/{}/README.md"
+        text = CHANGELOG.replace("Find a route faster.", guide.format("main")).replace("- A crash.", f"- {guide.format('main')}")
+        named = parse(name_version(text, "0.13.0", "", "2026-12-25"))
+        self.assertIn(guide.format("0.13.0"), named[1].body)
+        self.assertIn(guide.format("main"), named[2].body)
+
     def test_requires_entries(self):
         with self.assertRaises(ValueError):
             name_version(CHANGELOG.replace("- A search", "A search"), "0.13.0", "", "2026-12-25")
