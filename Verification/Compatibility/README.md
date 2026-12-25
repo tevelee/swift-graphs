@@ -31,6 +31,13 @@ the previous pair for its configuration. Both packages must be in separate
 directories and both clients must exit successfully with the expected marker
 before the runner saves either log. Failed runs still print their output.
 
+The release's half of each comparison never changes, so CI reuses it. Set
+`SAVED_RELEASE_LOG` to a file to save the release client's log after a successful
+comparison and to skip that client from then on. Pass `--baselines DIRECTORY KEY` to
+`release.py` to do the same for the release's API snapshots. The caller must use a new
+file or key when the release, compiler, traits, client sources or comparison tools
+change. The proposed version is always built and checked.
+
 The Core client requests an empty set of dependency traits. It exercises BFS,
 iterative deepening, graph properties and custom conformances without Pathfinding
 or Connectivity. It also checks the single-source search result type on

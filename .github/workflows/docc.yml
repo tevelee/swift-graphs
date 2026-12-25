@@ -41,21 +41,15 @@ jobs:
       artifact_name: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/swift-build-env
+      - uses: ./.github/actions/setup-xcode
         if: runner.os == 'macOS'
         with:
           xcode-version: "26.0"
-          configuration: docs
       - name: Install Python
         if: runner.os == 'Linux'
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends python3
-      - uses: ./.github/actions/spm-cache
-        if: runner.os == 'Linux'
-        with:
-          toolchain: swift-6.2
-          configuration: docs
 
       - name: Check snippet runner behavior
         run: Verification/test-snippets

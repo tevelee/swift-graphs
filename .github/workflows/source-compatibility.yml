@@ -57,10 +57,22 @@ jobs:
           ref: ${{ needs.published.outputs.revision }}
           path: .published
           persist-credentials: false
-      - run: swift --version
+      - name: Identify the compiler
+        id: swift
+        run: |
+          swift --version
+          echo "version=$(swift --version 2>&1 | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # The release's half of the comparison has the same result until one of these changes.
+      - uses: actions/cache@v6
+        with:
+          path: release-results
+          key: >-
+            release-client-${{ needs.published.outputs.revision }}-${{ steps.swift.outputs.version }}-${{
+            matrix.traits }}-${{ hashFiles('Verification/Compatibility/Client/**', 'Verification/Compatibility/*clients*') }}
       - run: Verification/Compatibility/check-clients .published . ${{ matrix.traits }}
         env:
           CLIENT_RESULTS: client-results
+          SAVED_RELEASE_LOG: release-results/client.log
       - uses: actions/upload-artifact@v7
         if: matrix.swift == '6.3'
         with:
@@ -101,13 +113,28 @@ jobs:
           pattern: compatibility-clients-${{ needs.published.outputs.revision }}-*
           merge-multiple: true
           path: client-results
+      - name: Identify the release snapshots
+        id: snapshots
+        shell: bash
+        env:
+          REVISION: ${{ needs.published.outputs.revision }}
+          TOOLS: ${{ hashFiles('.github/api-diff/api_diff.py', '.github/api-diff/snapshots.py') }}
+        run: |
+          toolchain=$(swift --version 2>&1 | shasum -a 256 | cut -c1-16)
+          echo "key=release-api-$RUNNER_OS-$RUNNER_ARCH-$toolchain-$REVISION-$TOOLS" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: release-snapshots
+          key: ${{ steps.snapshots.outputs.key }}
       - name: Compare Core, default and Full APIs
         shell: bash
         env:
           RELEASE: ${{ needs.published.outputs.tag }}
+          SNAPSHOTS: ${{ steps.snapshots.outputs.key }}
         run: |
           python3 -B .github/api-diff/release.py "$RELEASE" .published \
             --client-results client-results \
+            --baselines release-snapshots "$SNAPSHOTS" \
             --report changes.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
