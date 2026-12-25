@@ -88,6 +88,7 @@
 
     extension ShortestPathsForAllPairsAlgorithm {
         /// Configures Dijkstra for repeated single-source searches with `allPairs()`.
+        @inlinable
         public static func dijkstra<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
         ) -> Dijkstra<G, W>
@@ -97,6 +98,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Dijkstra<G, Nonnegative<G.Payload>>
         where
             Self == RepeatedSingleSource<Dijkstra<G, Nonnegative<G.Payload>>>,

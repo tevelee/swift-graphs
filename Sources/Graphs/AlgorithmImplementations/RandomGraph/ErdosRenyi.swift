@@ -78,6 +78,7 @@
         @usableFromInline
         let probability: (Vertex, Vertex) -> Double
 
+        @inlinable
         init(probability: @escaping (Vertex, Vertex) -> Double) {
             self.probability = { first, second in
                 let chance = probability(first, second)

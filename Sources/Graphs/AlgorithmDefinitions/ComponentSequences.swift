@@ -26,6 +26,7 @@
 
     extension ObservedAlgorithm: MaximalCliqueSequenceAlgorithm where Base: MaximalCliqueSequenceAlgorithm {
         /// Forwards strategy observers before sequence observers.
+        @inlinable
         public func maximalCliques(in graph: Base.Graph) -> AlgorithmResults<[Base.Graph.VertexDescriptor], Event> {
             AlgorithmResults { later in
                 base.maximalCliques(in: graph).makeIterator(observation: combinedObservation(later))
@@ -41,6 +42,7 @@
         }
 
         /// Streams maximal cliques that meet the configured size and membership requirements.
+        @inlinable
         public func maximalCliques<A: MaximalCliqueSequenceAlgorithm<Self>>(using strategy: A) -> AlgorithmResults<[VertexDescriptor], A.Event> {
             strategy.maximalCliques(in: self)
         }

@@ -332,6 +332,7 @@ public struct BFSVisits<Graph: IncidenceGraph> where Graph.VertexDescriptor: Has
 
         // A named destination has a shortest path on discovery. Expanding
         // the boundary layer would read moves beyond the schedule's horizon.
+        @inlinable
         mutating func path(to destination: Vertex, withinHops limit: UInt) -> Path<Vertex, Edge>? {
             while !graph.hasRunOut {
                 if discoveries.vertices[destination] != nil { return discoveredPath(to: destination) }

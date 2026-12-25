@@ -62,6 +62,7 @@ where Base: ConnectedPropertyAlgorithm {
         withObservation(observation) { base, combined in base.isConnected(in: graph, observation: combined) }
     }
     /// Forwards the rooted connectivity check and combines its observations.
+    @inlinable
     public func areIncidentVerticesConnected(
         in graph: Base.Graph,
         from start: Base.Graph.VertexDescriptor,
@@ -77,6 +78,7 @@ where Base: ConnectedPropertyAlgorithm {
 
 extension ConnectedPropertyAlgorithm {
     /// Whole-graph connectivity suffices. If that check fails, test the incident vertices from the specified start.
+    @inlinable
     public func areIncidentVerticesConnected(
         in graph: Graph,
         from start: Graph.VertexDescriptor,

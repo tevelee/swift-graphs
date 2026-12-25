@@ -172,6 +172,7 @@ extension SingleSourceShortestPathAlgorithm {
 
     // A row-based strategy must finish the search and compare every finite
     // candidate before it can claim a closest goal.
+    @inlinable
     func closestGoal(
         from source: Graph.VertexDescriptor,
         until matches: (Graph.VertexDescriptor) -> Bool,
@@ -194,13 +195,15 @@ extension SingleSourceShortestPaths {
     /// One closest finite match among the recorded labels. Equal-cost matches may be returned in any order.
     /// On an incomplete row, an unrecorded vertex may be closer.
     /// A reachable negative cycle invalidates all labels.
+    @inlinable
     public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
         closestMatch(where: matches)?.vertex
     }
 
     // Inline the scan so direct saved-row reads can drop cancellation checks.
     @inline(__always)
-    fileprivate func closestMatch(
+    @inlinable
+    func closestMatch(
         where matches: (Vertex) -> Bool,
         cancellation: GraphCancellation? = nil
     ) -> (vertex: Vertex, distance: Weight)? {
@@ -216,11 +219,13 @@ extension SingleSourceShortestPaths {
     }
 
     /// The least finite cost of reaching a matching vertex, if there is one.
+    @inlinable
     public func shortestDistance(where matches: (Vertex) -> Bool) -> Weight? {
         closestMatch(where: matches)?.distance
     }
 
     /// Reconstructs only the winning path from this saved source.
+    @inlinable
     public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
         let cancellation = GraphCancellation(type(of: graph))
         guard let match = closestMatch(where: matches, cancellation: cancellation) else { return nil }

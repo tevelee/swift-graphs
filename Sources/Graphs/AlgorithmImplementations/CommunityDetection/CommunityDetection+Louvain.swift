@@ -14,6 +14,7 @@
 
         /// Weights each incidence by its strength. Values must be finite and nonnegative.
         /// Zero-strength links contribute nothing. A later call replaces the definition.
+        @inlinable
         public func weighted(by strength: CostDefinition<Graph, Double>) -> Self {
             var copy = self
             copy.strength = strength
@@ -26,6 +27,7 @@
         ///
         /// Built-in strategies share the vertex listing and incidence rows with the move pass.
         /// Custom strategies receive the original graph and must support repeatable reads.
+        @inlinable
         public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: BidirectionalGraph {
             // Open the strategy before casting the bound method for older runtimes.
             func prepare<Order: IncidenceOrdering>(_ order: Order) -> LouvainCommunityDetectionRun<Graph>.Ordering? {
@@ -45,6 +47,7 @@
         }
 
         /// Sets the resolution used to optimize modularity.
+        @inlinable
         public func withResolution(_ resolution: Double) -> Self {
             var copy = Self(resolution: resolution)
             copy.strength = strength

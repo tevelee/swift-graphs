@@ -73,6 +73,7 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Numeric
 extension MinimumCutResult: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, Weight: Equatable {
+    @inlinable
     public static func == (lhs: MinimumCutResult, rhs: MinimumCutResult) -> Bool {
         lhs.cutWeight == rhs.cutWeight && lhs.partitionA == rhs.partitionA && lhs.partitionB == rhs.partitionB && lhs.cutEdgeSet == rhs.cutEdgeSet
     }

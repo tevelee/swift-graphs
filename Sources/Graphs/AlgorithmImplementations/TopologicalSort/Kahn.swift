@@ -106,6 +106,7 @@
         /// Chooses the next vertex among all currently ready vertices, including newly released successors.
         /// Supply a strict weak ordering. Ties follow the order in which vertices became ready.
         /// Sorting takes O(E + V log V). Generation queries still group by earliest possible generation.
+        @inlinable
         public func prioritizing(by precedes: @escaping (Vertex, Vertex) -> Bool) -> Self {
             var copy = self
             copy.priority = precedes
@@ -342,7 +343,7 @@
 
             /// Every blocked vertex has a predecessor among the remaining vertices.
             /// Following those edges backward must eventually revisit a vertex.
-            @usableFromInline
+            @inlinable
             func cycle(among unprocessed: [Vertex]) -> [Vertex] {
                 let remaining = Set(unprocessed)
                 var predecessors = SparsePropertyMap<Vertex, Vertex>()

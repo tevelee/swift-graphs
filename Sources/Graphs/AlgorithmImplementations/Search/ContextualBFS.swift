@@ -15,6 +15,7 @@ public struct ContextualBFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.
     }
 
     /// Requires another candidate rule after the rules already attached.
+    @inlinable
     public func allowingTraversal(_ predicate: @escaping (BFS<Graph>.TraversalCandidate) -> Bool) -> Self {
         base.allowingTraversal(predicate)
     }
@@ -32,21 +33,25 @@ public struct ContextualBFS<Graph: IncidenceGraph>: SearchAlgorithm where Graph.
 
 extension ContextualBFS: TraversalConfigurable, DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Checks the endpoints after the earlier rules accept a candidate.
+    @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         Self(base.allowingTraversal(predicate))
     }
 
     /// Limits the number of edges from the source.
+    @inlinable
     public func withinHops(_ maximum: UInt) -> Self {
         Self(base.withinHops(maximum))
     }
 
     /// Stops discovering vertices at the limit and drains the queue.
+    @inlinable
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
         Self(base.stoppingAfterDiscovering(limit))
     }
 
     /// Stops before examining the next queued vertex once the expansion budget is spent.
+    @inlinable
     public func stoppingAfterExpanding(_ limit: Int) -> Self {
         Self(base.stoppingAfterExpanding(limit))
     }
@@ -54,6 +59,7 @@ extension ContextualBFS: TraversalConfigurable, DiscoveryLimitConfigurable, Expa
 
 extension ContextualBFS: TraversalAlgorithm {
     /// Collects vertices and examined edges in breadth-first order.
+    @inlinable
     public func traverse(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -65,6 +71,7 @@ extension ContextualBFS: TraversalAlgorithm {
 
 extension ContextualBFS: ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm {
     /// Finds the first goal reached by the configured search.
+    @inlinable
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
@@ -75,6 +82,7 @@ extension ContextualBFS: ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm {
     }
 
     /// Returns the hop count to the first goal reached.
+    @inlinable
     public func shortestDistance(
         from source: Graph.VertexDescriptor,
         until isGoal: (Graph.VertexDescriptor) -> Bool,
@@ -101,6 +109,7 @@ extension ContextualBFS: MultiSourceSearchAlgorithm {
     }
 
     /// Records hop counts in the supplied empty map.
+    @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -112,6 +121,7 @@ extension ContextualBFS: MultiSourceSearchAlgorithm {
 
     /// Writes each reached vertex's hop count into the caller's map.
     @discardableResult
+    @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -124,6 +134,7 @@ extension ContextualBFS: MultiSourceSearchAlgorithm {
 
 extension ContextualBFS: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
     /// Saves the predecessor tree chosen by this search.
+    @inlinable
     public func shortestPaths(
         from source: Graph.VertexDescriptor,
         in graph: Graph,

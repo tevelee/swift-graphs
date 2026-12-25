@@ -271,6 +271,7 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
 extension SettledPaths {
     /// Settles the vertex on demand and returns its incoming tree edge without constructing a path.
     /// Roots and unreachable vertices have no incoming tree edge.
+    @inlinable
     public func predecessorEdge(of vertex: Key) -> Edge? {
         label(for: vertex)?.edge
     }

@@ -17,12 +17,14 @@
 
     extension ShortestDistancesAlgorithm {
         /// Uses a deque for costs restricted to zero and one.
+        @inlinable
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == Dial<G> {
             .init(binaryWeight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == Dial<G>, G.Payload == Int {
             .init(binaryWeight: .value)
         }
