@@ -1214,12 +1214,13 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main. Manual runs default to a
 [release comparison](ReleaseComparison.md). Disable the comparison to record
-a standalone baseline. Pull requests split the cases across two Linux
-runners. Each runner builds the event's base and head commits and measures
-both revisions of its cases, so a comparison never crosses machines. A final
-job combines both results into one report. Standalone baselines and
-release comparisons use one Apple Silicon runner. Check the architecture in
-`revisions.txt` before comparing measurements across runs.
+a standalone baseline. Pull requests measure their merge into the base branch
+and that branch without it, so an older branch isn't blamed for later work.
+The cases are split across two Linux runners. Each runner builds both
+revisions and measures them for its cases, so a comparison never crosses
+machines. A final job combines both results into one report. Standalone
+baselines and release comparisons use one Apple Silicon runner. Check the
+architecture in `revisions.txt` before comparing measurements across runs.
 
 Each checkout uses its own fixtures
 with the head benchmark manifest and pins. The base keeps pins for dependencies
