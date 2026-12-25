@@ -27,20 +27,22 @@ struct EdgeSemanticsTests {
         #expect(Set(symmetric.edges().map(\.base)).count == 2)
     }
 
-    @Test func retainingOnlyTheReverseIncidencesPreservesNonplanarity() {
-        var graph = AdjacencyList()
-        let vertices = (0 ..< 6).map { _ in graph.addVertex() }
-        for left in vertices.prefix(3) {
-            for right in vertices.suffix(3) {
-                graph.addEdge(from: left, to: right)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+        @Test func retainingOnlyTheReverseIncidencesPreservesNonplanarity() {
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 6).map { _ in graph.addVertex() }
+            for left in vertices.prefix(3) {
+                for right in vertices.suffix(3) {
+                    graph.addEdge(from: left, to: right)
+                }
             }
+            let reverse = graph.undirected().filterEdges { $0.flipped }
+            #expect(reverse.edgeCount == 9)
+            #expect(Array(reverse.edges()).count == 9)
+            #expect(!reverse.isPlanar())
+            #expect(!reverse.snapshot().isPlanar())
         }
-        let reverse = graph.undirected().filterEdges { $0.flipped }
-        #expect(reverse.edgeCount == 9)
-        #expect(Array(reverse.edges()).count == 9)
-        #expect(!reverse.isPlanar())
-        #expect(!reverse.snapshot().isPlanar())
-    }
+    #endif
 
     @Test func filteringWithoutAVertexListUsesTheOtherEndpoint() {
         struct Road: UndirectedIncidenceGraph, EdgeListGraph {

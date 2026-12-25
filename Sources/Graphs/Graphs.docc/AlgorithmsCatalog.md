@@ -4,7 +4,7 @@ A comprehensive guide to all graph algorithms available in Swift Graphs.
 
 ## Overview
 
-The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding, Connectivity and DerivedGraphs are enabled by default on Swift 6.2 and later. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
+The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding, Connectivity, Planarity and DerivedGraphs are enabled by default on Swift 6.2 and later. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
 
 The examples use the current checkout. Short excerpts share values from the surrounding text. Key paths such as `\.weight` refer to fields you define in your app. See <doc:PropertiesAndPropertyMaps> to read costs directly from a property key or add a named field.
 
@@ -2230,13 +2230,13 @@ Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, to
 
 ## Planarity
 
-Core algorithms. Generator examples use GraphFamilies.
+Uses the **Planarity** trait (enabled by default). Generator examples use GraphFamilies.
 
 Test whether a graph can be drawn in the plane without edge crossings, and compute embeddings and drawings when it can.
 
 ### Planarity Testing
 
-Can three utilities each reach three houses without crossings? Use the GraphFamilies trait to build K₃,₃. Run this example with `swift run --traits GraphFamilies UtilityGraph`.
+Can three utilities each reach three houses without crossings? Use the GraphFamilies trait to build K₃,₃. Run this example with `swift run --traits GraphFamilies,Planarity UtilityGraph`.
 
 @Snippet(path: "Graphs/Snippets/UtilityGraph")
 

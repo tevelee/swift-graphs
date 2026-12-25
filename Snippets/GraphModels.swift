@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || (GraphFamilies && Generation && Advanced && DerivedGraphs && Optimization && Serialization)
+#if compiler(<6.2) || (GraphFamilies && Generation && Advanced && DerivedGraphs && Optimization && Planarity && Serialization)
     // snippet.show
     import Graphs
 

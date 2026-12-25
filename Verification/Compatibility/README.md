@@ -122,6 +122,11 @@ a product by hand in every configuration. The default and Full clients compare
 that route with the built-in products and check a complement and a state
 expansion, which need the DerivedGraphs trait after 0.12.0.
 
+[Planar graphs](Client/Sources/Client/PlanarGraphs.swift) runs a client's own
+planarity strategy and reads a rotation system in every configuration. The
+default and Full clients also check the built-in decision, embedding and
+drawing, which need the Planarity trait after 0.12.0.
+
 [Scale-free graphs](Client/Sources/Client/ScaleFreeGraphs.swift) uses the default
 density, which is the same under the old and the new parameter name. Each
 vertex after the second must add two edges on both releases.

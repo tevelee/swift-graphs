@@ -132,7 +132,7 @@ the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
 
 ## Choose package traits
 
-On Swift 6.2 and later, keep the default Pathfinding, Connectivity and DerivedGraphs features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
+On Swift 6.2 and later, keep the default Pathfinding, Connectivity, Planarity and DerivedGraphs features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
 
 | Enable | When you use |
 | --- | --- |
@@ -144,6 +144,8 @@ On Swift 6.2 and later, keep the default Pathfinding, Connectivity and DerivedGr
 The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
 
 Graph products, `complement()` and `expanded(initialState:transition:)` used to be part of the core and are now in the default DerivedGraphs trait. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"` to keep them. Filtered, reversed, undirected and memoized views stay in core.
+
+Planarity used to be part of the core and is now a default trait. If your dependency lists its traits without `.defaults`, add `"Planarity"` to keep `isPlanar()`, `planarEmbedding()` and `planarDrawing()`. `PlanarEmbedding`, `PlanarDrawing` and the strategy protocols stay in core, so custom strategies work without the trait.
 
 Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
 
@@ -181,7 +183,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
 | `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
 | `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
-| `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` are available in core. |
+| `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` need the Planarity trait, which is enabled by default. |
 | Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |
 | `DFSOrder` with a `SharedBuffer` | Call the supplied closure as `emit(vertex)`. Keep any state for your custom order inside its observation factory. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
