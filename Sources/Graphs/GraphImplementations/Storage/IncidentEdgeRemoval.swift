@@ -7,7 +7,7 @@ extension EdgeStorage {
         // Preserve outgoing-then-incoming order and clear a loop's properties only once.
         let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
         // One removal shifts at most half of the table. Three never cost more than a rebuild.
-        let compacted = incident.count > 3 && compactIncidentEdges(at: vertex, incident)
+        let compacted = incident.count > 3 && prefersCompacting(without: incident) && compactIncidentEdges(at: vertex, incident)
         for edge in incident {
             if !compacted { remove(edge: edge) }
             properties.removeValue(forKey: edge, defaultValue: .init())
@@ -16,6 +16,16 @@ extension EdgeStorage {
 
     // Every removal from the ordered table shifts the edges on one side of it.
     // Rebuild the table once when that costs less than the separate shifts.
+    // Inlinable because most vertices have few edges: clients that know the
+    // storage type decide without the casts, which cost as much as the removals.
+    @inlinable
+    func prefersCompacting(without incident: OrderedSet<Edge>) -> Bool {
+        guard let edges = incident as? OrderedSet<OrderedEdgeStorage<Vertex>.Edge> else { return false }
+        if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<Vertex>> { return indexed._base.prefersRebuilding(without: edges) }
+        if let ordered = self as? OrderedEdgeStorage<Vertex> { return ordered.prefersRebuilding(without: edges) }
+        return false
+    }
+
     @usableFromInline
     mutating func compactIncidentEdges(at vertex: Vertex, _ incident: OrderedSet<Edge>) -> Bool {
         // Keep the default vertex type concrete through the rebuild.
@@ -23,21 +33,17 @@ extension EdgeStorage {
             let edges = incident as? OrderedSet<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge>
         {
             if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>> {
-                guard indexed._base.prefersRebuilding(without: edges) else { return false }
                 return edit(indexed, leaving: .init(base: .init())) { $0.removeHub(at: hub, edges) }
             }
             if let ordered = self as? OrderedEdgeStorage<OrderedVertexStorage.Vertex> {
-                guard ordered.prefersRebuilding(without: edges) else { return false }
                 return edit(ordered, leaving: .init()) { $0.removeEdges(at: hub) }
             }
         }
         guard let edges = incident as? OrderedSet<OrderedEdgeStorage<Vertex>.Edge> else { return false }
         if let indexed = self as? CacheInOutEdges<OrderedEdgeStorage<Vertex>> {
-            guard indexed._base.prefersRebuilding(without: edges) else { return false }
             return edit(indexed, leaving: .init(base: .init())) { $0.removeHub(at: vertex, edges) }
         }
         if let ordered = self as? OrderedEdgeStorage<Vertex> {
-            guard ordered.prefersRebuilding(without: edges) else { return false }
             return edit(ordered, leaving: .init()) { $0.removeEdges(at: vertex) }
         }
         return false
@@ -71,13 +77,15 @@ extension OrderedEdgeStorage {
 
     // The table keeps its order by reindexing the shorter side of each removed
     // edge, so edges near either end are cheap to remove one at a time.
-    fileprivate func prefersRebuilding(without edges: OrderedSet<Edge>) -> Bool {
-        // Reindexing one edge costs about as much as adding it to a new table.
-        // The margin covers the allocations and the estimate itself.
-        let rebuild = _edges.count - edges.count + _edges.count / 2
+    @inlinable
+    func prefersRebuilding(without edges: OrderedSet<Edge>) -> Bool {
+        // Adding an edge to a new table costs about as much as reindexing two. Allocating the table costs about 16.
+        let rebuild = 2 * (_edges.count - edges.count) + 16
+        // Until an edge is removed, a descriptor's number is its position.
+        let isContiguous = _edges.count == _nextId
         var separate = 0
         for (removed, edge) in edges.enumerated() {
-            guard let index = _edges.index(forKey: edge) else { continue }
+            guard let index = isContiguous ? edge._id : _edges.index(forKey: edge) else { continue }
             let following = _edges.count - index
             // Earlier removals have brought the edge closer to an end, by one position each at most.
             let reindexed = Swift.max(0, Swift.min(index, following) - removed)
