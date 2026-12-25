@@ -212,7 +212,10 @@ extension MatchingResult: CustomStringConvertible {
 
 extension MinimumSpanningForest: CustomStringConvertible {
     /// The total weight, then one line per selected link.
-    public var description: String { lines(["weight: \(totalWeight)"] + edges().map { "\($0)" }) }
+    public var description: String {
+        let weight = if case .finite(let weight) = total { "\(weight)" } else { "does not fit \(Weight.self)" }
+        return lines(["weight: \(weight)"] + edges().map { "\($0)" })
+    }
 }
 
 extension MinimumSpanningTree: CustomStringConvertible {

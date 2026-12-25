@@ -3,23 +3,38 @@
     /// edge costs stable. Use finite distances that preserve triangle inequalities
     /// under addition and subtraction. Prefer scaled integers when rounding could change route order.
     public struct LandmarkIndex<G: BidirectionalGraph, Distance: AdditiveArithmetic & Comparable> where G.VertexDescriptor: Hashable {
-        typealias Vertex = G.VertexDescriptor
+        @usableFromInline typealias Vertex = G.VertexDescriptor
+        @usableFromInline
         struct Table {
-            let landmark: Vertex
-            let forward: [Vertex: Distance]
-            let backward: [Vertex: Distance]
-            let ceiling: Distance
+            @usableFromInline let landmark: Vertex
+            @usableFromInline let forward: [Vertex: Distance]
+            @usableFromInline let backward: [Vertex: Distance]
+            @usableFromInline let ceiling: Distance
 
+            @inlinable
+            init(landmark: Vertex, forward: [Vertex: Distance], backward: [Vertex: Distance], ceiling: Distance) {
+                self.landmark = landmark
+                self.forward = forward
+                self.backward = backward
+                self.ceiling = ceiling
+            }
+
+            @inlinable
             func distance(to vertex: Vertex) -> Cost<Distance> {
                 min(forward[vertex].map(Cost.finite) ?? .infinite, backward[vertex].map(Cost.finite) ?? .infinite)
             }
         }
-        let tables: [Table]
+        @usableFromInline let tables: [Table]
+
+        @inlinable
+        init(tables: [Table]) { self.tables = tables }
+
         /// The selected vertices in preprocessing order.
         public var landmarks: [G.VertexDescriptor] { tables.map(\.landmark) }
 
         /// Combines the forward and reverse triangle inequalities in O(number of landmarks).
         /// With no usable bounds this is the zero heuristic. Use with the same graph and costs.
+        @inlinable
         public func heuristic(to goal: G.VertexDescriptor) -> Heuristic<G, Distance> {
             Heuristic { vertex, _ in
                 var estimate = Distance.zero
@@ -42,7 +57,8 @@
     extension BidirectionalGraph where VertexDescriptor: Hashable {
         // A build owns one input shared by every landmark and both directions.
         // Keep only the distance tables once preprocessing finishes.
-        private func landmarkReader<W: NonnegativeWeight>(
+        @inlinable
+        func landmarkReader<W: NonnegativeWeight>(
             weight: CostDefinition<Self, W>
         ) -> (VertexDescriptor) -> LandmarkIndex<Self, W.Distance>.Table? {
             func reader<Input: BidirectionalGraph>(
@@ -68,6 +84,7 @@
         /// Precomputes two Dijkstra distance maps per distinct landmark on a finite graph.
         /// The index uses O(landmarks × vertices) space. A build may temporarily retain
         /// O(V + E) input for single-pass rows. Cancellation discards partial bounds.
+        @inlinable
         public func landmarks<W: NonnegativeWeight>(
             _ landmarks: some Sequence<VertexDescriptor>,
             weight: CostDefinition<Self, W>
@@ -90,6 +107,7 @@
         /// Each selected landmark requires just one forward and one reverse search.
         /// Selection reads the vertex list once, stopping as soon as the choices are known.
         /// Preprocessing may retain O(V + E) input to share single-pass rows across searches.
+        @inlinable
         public func landmarks<W: NonnegativeWeight>(count: Int, weight: CostDefinition<Self, W>) -> LandmarkIndex<Self, W.Distance> {
             precondition(count >= 0)
             let cancellation = GraphCancellation(Self.self)

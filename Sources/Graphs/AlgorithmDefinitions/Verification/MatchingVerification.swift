@@ -8,6 +8,7 @@
         /// This checks cardinality only, even when the matching came from a weighted assignment.
         /// - Complexity: O(V + E) expected time and space.
         @discardableResult
+        @inlinable
         public func verify<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(in graph: G) throws -> Set<Vertex>
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)

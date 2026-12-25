@@ -52,7 +52,7 @@
             var components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
 
             var mstEdges: [Edge] = []
-            var totalWeight = Weight.zero
+            var total = RelaxationDistance<Weight>.zero
 
             let allEdges = components.weightedEdges(in: graph, weight: edgeWeight) { observation?.receive(.edgeExamined($0)) }
             var iteration = 0
@@ -91,7 +91,7 @@
                     }
                     components.forest.joinRoots(source, destination)
                     mstEdges.append(item.edge)
-                    totalWeight += item.weight
+                    total += RelaxationDistance(item.weight)
                     guard !cancellation.hasRunOut else { break rounds }
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))
                     guard !cancellation.hasRunOut else { break rounds }
@@ -103,7 +103,7 @@
                 if components.componentCount == previousCount { break }
             }
 
-            return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, totalWeight: totalWeight)
+            return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, total: total)
         }
     }
 

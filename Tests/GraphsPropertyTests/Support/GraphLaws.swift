@@ -164,39 +164,21 @@ enum GraphLaws {
         }
     }
 
-    /// Inline and family graphs return one adjacent vertex per outgoing edge.
+    /// `AdjacencyGraph`: one adjacent vertex per outgoing edge, in the same order.
     static func adjacency<G: AdjacencyGraph & IncidenceGraph & VertexListGraph>(
         _ graph: G,
         _ name: String,
         sourceLocation: SourceLocation = #_sourceLocation
     ) where G.VertexDescriptor: Hashable {
         for vertex in graph.vertices() {
-            let adjacent = multiset(graph.adjacentVertices(of: vertex))
-            let destinations = multiset(graph.outgoingEdges(of: vertex).compactMap { graph.destination(of: $0) })
+            let adjacent = Array(graph.adjacentVertices(of: vertex))
+            let destinations = graph.outgoingEdges(of: vertex).compactMap { graph.destination(of: $0) }
             let matches = adjacent == destinations
             check(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ successors \(destinations)", sourceLocation)
         }
     }
 
-    /// Adjacency lists and matrices include both successors and predecessors.
-    ///
-    /// This is the default for bidirectional graphs with hashable vertices.
-    static func neighborhood<G: AdjacencyGraph & BidirectionalGraph & VertexListGraph>(
-        _ graph: G,
-        _ name: String,
-        sourceLocation: SourceLocation = #_sourceLocation
-    ) where G.VertexDescriptor: Hashable {
-        for vertex in graph.vertices() {
-            let adjacent = Set(graph.adjacentVertices(of: vertex))
-            let successors = graph.outgoingEdges(of: vertex).compactMap { graph.destination(of: $0) }
-            let predecessors = graph.incomingEdges(of: vertex).compactMap { graph.source(of: $0) }
-            let neighbors = Set(successors + predecessors)
-            let matches = adjacent == neighbors
-            check(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ neighbors \(neighbors)", sourceLocation)
-        }
-    }
-
-    /// Every law except the neighborhood, for a graph that conforms to every read protocol.
+    /// Every law except adjacency, for a graph that conforms to every read protocol.
     static func all<G: BidirectionalGraph & VertexListGraph & EdgeListGraph & EdgeLookupGraph>(
         _ graph: G,
         vertices: [G.VertexDescriptor],

@@ -99,7 +99,8 @@ class ReleaseTests(unittest.TestCase):
                     with self.subTest(tag=register.stem, trait=trait, client=client):
                         edits, warnings = group["edits"], group["warnings"]
                         self.assertFalse(check(trait, edits, warnings, reviews, clients))
-                        if warnings:
+                        # Without its only change, a group no longer applies.
+                        if len(warnings) > 1 or warnings and any(old for _, old, _ in edits):
                             self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
                         if len(edits) > 1 and any(old for _, old, _ in edits[:-1]):
                             self.assertTrue(check(trait, edits[:-1], warnings, reviews, clients))

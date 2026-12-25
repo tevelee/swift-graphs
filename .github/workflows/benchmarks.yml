@@ -2,6 +2,7 @@ name: Benchmarks
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, closed]
     branches: [main]
     paths: &paths
       - "Sources/**"
@@ -24,22 +25,33 @@ on:
 permissions:
   contents: read
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   measure:
-    # Compare both revisions on one machine. PRs use Linux, where runners are plentiful.
-    # Keep standalone baselines and release comparisons on Apple Silicon.
+    # PRs split the cases across two Linux runners. Each runner measures both revisions of
+    # its cases, so every comparison stays on one machine. Every shard repeats five minutes
+    # of building, so more of them would lengthen the queue.
+    # Keep standalone baselines and release comparisons on one Apple Silicon runner.
+    name: Measure · ${{ matrix.shard }}/${{ strategy.job-total }}
+    if: github.event.action != 'closed'
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26' }}
     container: ${{ github.event_name == 'pull_request' && 'swift:6.3-noble' || '' }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2]' || '[1]') }}
     defaults:
       run:
         shell: bash
     outputs:
-      report: ${{ steps.summary.outputs.report }}
+      base-tag: ${{ steps.releases.outputs.base }}
+      head-tag: ${{ steps.releases.outputs.head }}
+      shards: ${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -94,11 +106,12 @@ jobs:
         env:
           BASE_TAG: ${{ steps.releases.outputs.base }}
           HEAD_TAG: ${{ steps.releases.outputs.head }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: |
           mkdir results
           candidate="head"
           if [[ -n "$HEAD_TAG" ]]; then candidate="candidate"; fi
-          args=(--head "$candidate" --output results)
+          args=(--head "$candidate" --output results --shard "$SHARD")
           if [[ "$GITHUB_EVENT_NAME" == pull_request || -n "$BASE_TAG" ]]; then
             # Keep each revision's fixtures so newly introduced APIs can build.
             python3 -B head/.github/benchmarks/prepare_base.py base/Benchmarks "$candidate/Benchmarks" "$BASE_TAG"
@@ -115,21 +128,54 @@ jobs:
 
       - name: Save baselines and percentile exports
         if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-shard-${{ matrix.shard }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 1
+
+  report:
+    name: Report
+    needs: measure
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      report: ${{ steps.summary.outputs.report }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          sparse-checkout: .github/benchmarks
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: benchmark-shard-*
+          path: results
+      - name: Combine shards
+        env:
+          SHARDS: ${{ needs.measure.outputs.shards }}
+        run: python3 -B .github/benchmarks/merge.py --count "$SHARDS" results
+      - name: Save combined results
+        if: ${{ !cancelled() }}
         id: artifact
         uses: actions/upload-artifact@v7
         with:
           name: benchmark-results
           path: results/
           if-no-files-found: warn
-
       - name: Summarize measurements
         if: ${{ !cancelled() }}
         id: summary
         env:
-          OUTCOME: ${{ job.status }}
+          OUTCOME: ${{ needs.measure.result == 'success' && job.status || 'failure' }}
           ARTIFACT: ${{ steps.artifact.outputs.artifact-url }}
-          BASE_TAG: ${{ steps.releases.outputs.base }}
-          HEAD_TAG: ${{ steps.releases.outputs.head }}
+          BASE_TAG: ${{ needs.measure.outputs.base-tag }}
+          HEAD_TAG: ${{ needs.measure.outputs.head-tag }}
         run: |
           report="$RUNNER_TEMP/summary.md"
           if [[ "$OUTCOME" == success && -s results/summary.md ]]; then
@@ -150,10 +196,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   comment:
-    needs: measure
+    needs: report
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
@@ -171,6 +218,6 @@ jobs:
         with:
           marker: '<!-- swift-graphs-benchmarks -->'
           body: |
-            ${{ needs.measure.outputs.report || '⚠️ Benchmark report unavailable.' }}
+            ${{ needs.report.outputs.report || '⚠️ Benchmark report unavailable.' }}
 
             [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) · `${{ github.event.pull_request.base.sha }}` → `${{ github.event.pull_request.head.sha }}`
