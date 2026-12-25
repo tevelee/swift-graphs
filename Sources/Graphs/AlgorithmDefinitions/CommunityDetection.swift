@@ -82,6 +82,7 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
     }
 
     /// Creates a new result with the given communities.
+    @inlinable
     public init(communities: [[Vertex]], modularity: Double = 0.0) {
         partition = VertexPartition(groups: communities)
         self.modularity = modularity
@@ -99,16 +100,19 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
     }
 
     /// Returns the community index for the given vertex.
+    @inlinable
     public func communityIndex(for vertex: Vertex) -> Int? {
         partition.groupIndex(for: vertex)
     }
 
     /// Returns the community containing the given vertex.
+    @inlinable
     public func community(containing vertex: Vertex) -> [Vertex]? {
         partition.group(containing: vertex)
     }
 
     /// Returns whether two vertices are in the same community.
+    @inlinable
     public func areInSameCommunity(_ vertex1: Vertex, _ vertex2: Vertex) -> Bool {
         partition.areInSameGroup(vertex1, vertex2)
     }
@@ -118,12 +122,14 @@ extension CommunityDetectionResult: Sendable where Vertex: Sendable {}
 
 extension CommunityDetectionResult: Equatable where Vertex: Equatable {
     /// Compares the community assignment and exact modularity, matching the fields used for hashing.
+    @inlinable
     public static func == (lhs: CommunityDetectionResult<Vertex>, rhs: CommunityDetectionResult<Vertex>) -> Bool {
         lhs.vertexToCommunity == rhs.vertexToCommunity && lhs.modularity == rhs.modularity
     }
 }
 
 extension CommunityDetectionResult: Hashable where Vertex: Hashable {
+    @inlinable
     public func hash(into hasher: inout Hasher) {
         hasher.combine(vertexToCommunity)
         hasher.combine(modularity)

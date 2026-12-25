@@ -4,6 +4,7 @@
     extension RandomGraphAlgorithm {
         /// Draws one directed edge per successful trial, from earlier to later inserted vertex.
         /// Return a finite probability in 0...1 for each pair.
+        @inlinable
         public static func independentEdges<G: RandomGraphConstructible>(
             _ probability: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Double
         ) -> Self where Self == ErdosRenyi<G>, G.VertexDescriptor: Hashable {

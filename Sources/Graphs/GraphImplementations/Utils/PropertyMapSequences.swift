@@ -1,18 +1,23 @@
 extension Sequence {
     /// Reads a value for each key in iteration order.
     @_disfavoredOverload  // Keep the standard map fast to resolve in chains of key-path projections.
+    @inlinable
     public func map<M: PropertyMap>(_ values: M) -> [M.Value] where M.Key == Element { map { values[$0] } }
     /// Retains elements marked true in the supplied map.
+    @inlinable
     public func filter(_ included: some PropertyMap<Element, Bool>) -> [Element] { filter { included[$0] } }
     /// Stably sorts elements by ascending property value. Use a stable map throughout the sort.
+    @inlinable
     public func sorted<V: Comparable>(by values: some PropertyMap<Element, V>) -> [Element] {
         sorted { values[$0] < values[$1] }
     }
     /// Returns the first element with the smallest property value.
+    @inlinable
     public func min<V: Comparable>(by values: some PropertyMap<Element, V>) -> Element? {
         self.min { values[$0] < values[$1] }
     }
     /// Adds property values in sequence order, starting at zero.
+    @inlinable
     public func sum<V: AdditiveArithmetic>(of values: some PropertyMap<Element, V>) -> V {
         reduce(.zero) { $0 + values[$1] }
     }
@@ -21,6 +26,7 @@ extension Sequence {
 extension Sequence {
     /// Indexes keys by property value, preserving order and repetitions within each group.
     /// Reads the map once per occurrence. Expected O(n) time and space for constant-time reads.
+    @inlinable
     public func grouped<Value: Hashable>(by values: some PropertyMap<Element, Value>) -> [Value: [Element]] {
         Dictionary(grouping: self) { values[$0] }
     }

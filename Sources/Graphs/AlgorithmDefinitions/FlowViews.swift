@@ -7,9 +7,17 @@ extension MaxFlowResult {
         public let isReverse: Bool
         /// Amount that may still be sent along this arc.
         public let capacity: Flow
+
+        @inlinable
+        init(original: Edge, isReverse: Bool, capacity: Flow) {
+            self.original = original
+            self.isReverse = isReverse
+            self.capacity = capacity
+        }
     }
     /// Materializes the residual network from the same graph used for the flow computation.
     /// Flows aggregate equal descriptors, so each descriptor contributes at most one arc per direction.
+    @inlinable
     public func residualGraph<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
         in graph: G
     )
@@ -36,6 +44,7 @@ extension MaxFlowResult {
     }
 
     /// Original edges with a recorded zero residual capacity, in graph order, including repeated occurrences.
+    @inlinable
     public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(G.self)
         var saturated: [Edge] = []
@@ -48,6 +57,7 @@ extension MaxFlowResult {
 }
 extension MaxFlowResult where Flow: Numeric {
     /// The saved source-to-sink minimum cut, with the source in partition A.
+    @inlinable
     public var minimumCut: MinimumCutResult<Vertex, Edge, Flow> {
         .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: minCutEdges)
     }

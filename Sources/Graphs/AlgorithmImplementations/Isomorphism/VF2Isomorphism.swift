@@ -71,6 +71,7 @@
         @usableFromInline var rules = IsomorphismRules<Graph>()
 
         /// Requires every mapped pair of vertices to satisfy this predicate.
+        @inlinable
         public func matchingVertices(_ match: @escaping (Vertex, Vertex) -> Bool) -> Self {
             var copy = self
             copy.rules.vertex = rules.combining(rules.vertex, with: match)
@@ -78,6 +79,7 @@
         }
 
         /// Requires a one-to-one pairing of compatible edges, including parallel edges and loops.
+        @inlinable
         public func matchingEdges(_ match: @escaping (Edge, Edge) -> Bool) -> Self {
             var copy = self
             copy.rules.edge = rules.combining(rules.edge, with: match)

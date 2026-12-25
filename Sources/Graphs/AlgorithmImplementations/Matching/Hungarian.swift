@@ -84,6 +84,7 @@
         ///   - graph: The bipartite graph to find the matching in. Its edges can point in either direction.
         ///   - observation: An optional algorithm observation.
         /// - Returns: The matching, whose edges identify the chosen one of several parallel edges.
+        @inlinable
         public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
             let costs = AssignmentCosts(graph: graph, cost: cost, maximizing: maximizing)
             // Machine words are much faster than sums that track overflow.
@@ -97,7 +98,8 @@
             return matching(of: AssignmentSearch(costs, amounts: costs.amounts), in: graph, observation: observation)
         }
 
-        private func matching<Sum>(
+        @inlinable
+        func matching<Sum>(
             of assignment: AssignmentSearch<Graph, Cost, Sum>,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -113,17 +115,21 @@
     }
 
     /// A signed sum. Reduced costs can cross zero, even when every input cost is unsigned.
-    private struct Amount<Magnitude: AdditiveArithmetic & Comparable>: AdditiveArithmetic, Comparable {
-        let magnitude: Magnitude
-        let negative: Bool
+    @usableFromInline
+    struct Amount<Magnitude: AdditiveArithmetic & Comparable>: AdditiveArithmetic, Comparable {
+        @usableFromInline let magnitude: Magnitude
+        @usableFromInline let negative: Bool
 
+        @inlinable
         init(_ magnitude: Magnitude, negative: Bool) {
             self.magnitude = magnitude
             self.negative = negative && magnitude != .zero
         }
 
+        @inlinable
         static var zero: Self { Self(.zero, negative: false) }
 
+        @inlinable
         static func + (lhs: Self, rhs: Self) -> Self {
             if lhs.negative == rhs.negative {
                 return Self(lhs.magnitude + rhs.magnitude, negative: lhs.negative)
@@ -134,10 +140,12 @@
             return Self(rhs.magnitude - lhs.magnitude, negative: rhs.negative)
         }
 
+        @inlinable
         static func - (lhs: Self, rhs: Self) -> Self {
             lhs + Self(rhs.magnitude, negative: !rhs.negative)
         }
 
+        @inlinable
         static func < (lhs: Self, rhs: Self) -> Bool {
             if lhs.negative != rhs.negative { return lhs.negative }
             return lhs.negative ? lhs.magnitude > rhs.magnitude : lhs.magnitude < rhs.magnitude
@@ -145,15 +153,17 @@
     }
 
     /// The edges between the two sides and their costs, each read once from the graph.
-    private struct AssignmentCosts<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>
+    @usableFromInline
+    struct AssignmentCosts<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>
     where Graph.VertexDescriptor: Hashable {
-        let left: [Graph.VertexDescriptor]
-        let right: [Graph.VertexDescriptor]
+        @usableFromInline let left: [Graph.VertexDescriptor]
+        @usableFromInline let right: [Graph.VertexDescriptor]
         /// The edges of each left vertex as positions in `edges`, oriented from left to right.
-        let candidates: [[Int]]
-        let edges: [(edge: Graph.EdgeDescriptor, right: Int)]
-        let amounts: [Amount<Cost.Magnitude>]
+        @usableFromInline let candidates: [[Int]]
+        @usableFromInline let edges: [(edge: Graph.EdgeDescriptor, right: Int)]
+        @usableFromInline let amounts: [Amount<Cost.Magnitude>]
 
+        @inlinable
         init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
             left = Array(graph.leftPartition())
             let leftIndex = VertexOrdering(orderedVertices: left).vertexPositions
@@ -184,6 +194,7 @@
         ///
         /// An alternating path has fewer than two edges for each left vertex. A potential is the difference of two path costs,
         /// and the search never adds up more than two paths and two potentials. No sum exceeds 16 · left vertices · widest cost.
+        @inlinable
         var words: [Amount<UInt>]? {
             guard Cost.Magnitude.self is any BinaryInteger.Type else { return nil }
             var words: [Amount<UInt>] = []
@@ -199,40 +210,70 @@
     }
 
     /// The cheapest matching of the left vertices considered so far.
-    private struct AssignmentSearch<
+    @usableFromInline
+    struct AssignmentSearch<
         Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
         Cost: Numeric & Comparable,
         Sum: AdditiveArithmetic & Comparable
     >
     where Graph.VertexDescriptor: Hashable {
+        @usableFromInline
         struct Candidate {
-            let edge: Graph.EdgeDescriptor
-            let right: Int
-            let cost: Amount<Sum>
+            @usableFromInline let edge: Graph.EdgeDescriptor
+            @usableFromInline let right: Int
+            @usableFromInline let cost: Amount<Sum>
+
+            @inlinable
+            init(edge: Graph.EdgeDescriptor, right: Int, cost: Amount<Sum>) {
+                self.edge = edge
+                self.right = right
+                self.cost = cost
+            }
         }
 
         /// A cost in which leaving a vertex without a partner outweighs every sum of edge costs.
+        @usableFromInline
         struct Price: AdditiveArithmetic, Comparable {
-            var unmatched = 0
-            var cost: Amount<Sum>
+            @usableFromInline var unmatched = 0
+            @usableFromInline var cost: Amount<Sum>
 
+            @inlinable
+            init(unmatched: Int = 0, cost: Amount<Sum>) {
+                self.unmatched = unmatched
+                self.cost = cost
+            }
+
+            @inlinable
             static var zero: Self { Self(cost: .zero) }
+            @inlinable
             static func + (lhs: Self, rhs: Self) -> Self { Self(unmatched: lhs.unmatched + rhs.unmatched, cost: lhs.cost + rhs.cost) }
+            @inlinable
             static func - (lhs: Self, rhs: Self) -> Self { Self(unmatched: lhs.unmatched - rhs.unmatched, cost: lhs.cost - rhs.cost) }
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool {
                 lhs.unmatched == rhs.unmatched ? lhs.cost < rhs.cost : lhs.unmatched < rhs.unmatched
             }
         }
 
+        @usableFromInline
         struct QueueItem: Comparable {
-            let distance: Price
-            let right: Int
+            @usableFromInline let distance: Price
+            @usableFromInline let right: Int
 
+            @inlinable
+            init(distance: Price, right: Int) {
+                self.distance = distance
+                self.right = right
+            }
+
+            @inlinable
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
+            @inlinable
             static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
         }
 
         /// Where an alternating path can end.
+        @usableFromInline
         enum Goal {
             /// At a right vertex without a partner, which adds a pair.
             case free(right: Int)
@@ -240,23 +281,24 @@
             case dropped(left: Int)
         }
 
-        let cancellation = GraphCancellation(Graph.self)
-        let left: [Graph.VertexDescriptor]
-        private let right: [Graph.VertexDescriptor]
+        @usableFromInline let cancellation = GraphCancellation(Graph.self)
+        @usableFromInline let left: [Graph.VertexDescriptor]
+        @usableFromInline let right: [Graph.VertexDescriptor]
         /// The edges of each left vertex, oriented from left to right.
-        private let candidates: [[Candidate]]
+        @usableFromInline let candidates: [[Candidate]]
         /// The chosen edge of each left vertex.
-        private var chosen: [Candidate?]
+        @usableFromInline var chosen: [Candidate?]
         /// The partner of each right vertex.
-        private var partner: [Int?]
+        @usableFromInline var partner: [Int?]
         /// The potential of each right vertex. Subtracting potentials keeps the costs along matched paths from being negative.
-        private var potential: [Price]
+        @usableFromInline var potential: [Price]
 
         /// The cheapest known way to each right vertex in the current search. Entries are cleared after each search.
-        private var reached: [(distance: Price, left: Int, candidate: Candidate)?]
-        private var isFinal: [Bool]
-        private var finished: [Int] = []
+        @usableFromInline var reached: [(distance: Price, left: Int, candidate: Candidate)?]
+        @usableFromInline var isFinal: [Bool]
+        @usableFromInline var finished: [Int] = []
 
+        @inlinable
         init(_ costs: AssignmentCosts<Graph, Cost>, amounts: some RandomAccessCollection<Amount<Sum>>) {
             left = costs.left
             right = costs.right
@@ -271,6 +313,7 @@
             isFinal = Array(repeating: false, count: right.count)
         }
 
+        @inlinable
         var pairs: [(left: Graph.VertexDescriptor, right: Graph.VertexDescriptor, edge: Graph.EdgeDescriptor)] {
             var result: [(Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor)] = []
             for person in chosen.indices {
@@ -284,6 +327,7 @@
         ///
         /// The path ends at a free right vertex. If there is none, the path ends at the left vertex that is cheapest to
         /// leave without a partner, which can be the added one.
+        @inlinable
         mutating func match(_ root: Int, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
             var queue = Heap<QueueItem>()
             var touched: [Int] = []
@@ -334,7 +378,8 @@
         }
 
         /// Exchanges the matched and unmatched edges of the path that was found.
-        private mutating func exchange(endingAt goal: Goal, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
+        @inlinable
+        mutating func exchange(endingAt goal: Goal, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
             var path: [Graph.EdgeDescriptor]? = observation == nil ? nil : []
             var next: Int?
             switch goal {
@@ -361,14 +406,17 @@
 
     extension MatchingAlgorithm {
         /// Selects the Hungarian assignment algorithm. Choose the objective with `minimizing` or `maximizing`.
+        @inlinable
         public static func hungarian<G, C>() -> Hungarian<G, C>.Type where Self == Hungarian<G, C> { Self.self }
     }
 
     extension Hungarian {
         /// Chooses the least total cost among maximum-cardinality matchings.
+        @inlinable
         public static func minimizing(_ cost: CostDefinition<Graph, Cost>) -> Self { .init(cost: cost) }
 
         /// Chooses the greatest total value among maximum-cardinality matchings.
+        @inlinable
         public static func maximizing(_ value: CostDefinition<Graph, Cost>) -> Self { .init(cost: value, maximizing: true) }
     }
 
