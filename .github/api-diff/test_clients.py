@@ -29,10 +29,12 @@ esac
 """)
         swift.chmod(0o755)
 
-    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0):
+    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0, saved=None):
         env = dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ["PATH"], CLIENT_RESULTS=str(self.root),
                    RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate,
                    RELEASE_EXIT=str(release_exit), CANDIDATE_EXIT=str(candidate_exit))
+        if saved is not None:
+            env["SAVED_RELEASE_LOG"] = str(saved)
         return subprocess.run([RUNNER, self.release, self.candidate, trait], env=env, text=True, capture_output=True)
 
     def test_requires_separate_checkouts_even_through_symlinks(self):
@@ -59,6 +61,21 @@ esac
                 for log in logs:
                     self.assertFalse(log.exists(), log)
                 self.assertEqual(other.read_text(), "Full client passed\n")
+
+    def test_saved_release_log_replaces_only_the_release_run(self):
+        passed = client_log("core")
+        saved = self.root / "saved" / "core.log"
+        self.assertNotEqual(self.run_clients("core", passed, passed, candidate_exit=1, saved=saved).returncode, 0)
+        self.assertFalse(saved.exists())
+        self.assertEqual(self.run_clients("core", passed, passed, saved=saved).returncode, 0)
+        self.assertEqual(saved.read_text(), passed + "\n")
+
+        # The release client would fail now, so a pass proves that it did not run.
+        result = self.run_clients("core", "", passed, release_exit=1, saved=saved)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "core-release.log").read_text(), passed + "\n")
+        self.assertNotEqual(self.run_clients("core", passed, passed, candidate_exit=1, saved=saved).returncode, 0)
+        self.assertNotEqual(self.run_clients("core", passed, "Core client passed", saved=saved).returncode, 0)
 
     def test_requires_requested_configuration_on_both_sides(self):
         for trait in ("core", "default", "full"):

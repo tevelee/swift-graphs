@@ -12,9 +12,11 @@
         public typealias Event = DepthFirstSearch<Graph>.Event
 
         /// Creates an iterative dominator strategy.
+        @inlinable
         public init() {}
 
         /// Builds the dominance hierarchy from one DFS and repeated parent intersections.
+        @inlinable
         public func dominatorForest(
             from entries: some Sequence<Graph.VertexDescriptor>,
             in graph: Graph,
@@ -99,7 +101,8 @@
     // Every non-entry vertex has a DFS parent earlier in reverse postorder.
     // Back edges can reveal additional paths after that first visit. Intersect
     // predecessor chains until no immediate dominator changes.
-    private func immediateDominators(_ incoming: [[Int]], cancellation: GraphCancellation) -> [Int]? {
+    @usableFromInline
+    func immediateDominators(_ incoming: [[Int]], cancellation: GraphCancellation) -> [Int]? {
         var parents = Array(repeating: -1, count: incoming.count)
         parents[0] = 0
         var changed = true
@@ -139,6 +142,7 @@
 
     extension DominatorsAlgorithm {
         /// Finds immediate dominators by intersecting predecessor chains in reverse postorder.
+        @inlinable
         public static func iterative<G: IncidenceGraph>() -> Self
         where Self == IterativeDominators<G>, G.VertexDescriptor: Hashable {
             .init()

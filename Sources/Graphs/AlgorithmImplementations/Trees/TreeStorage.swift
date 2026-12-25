@@ -1,22 +1,32 @@
 // Vertex positions in preorder are stable across subtree views. The edge at
 // position i - 1 is the incoming edge of the vertex at i for every i > 0.
+@usableFromInline
 struct TreeStorage<Vertex: Hashable, Edge> {
+    @usableFromInline
     struct Node {
-        let parent: Int
-        let depth: Int
-        var end: Int
-        var children: [Edge] = []
+        @usableFromInline let parent: Int
+        @usableFromInline let depth: Int
+        @usableFromInline var end: Int
+        @usableFromInline var children: [Edge] = []
+
+        @inlinable
+        init(parent: Int, depth: Int, end: Int) {
+            self.parent = parent
+            self.depth = depth
+            self.end = end
+        }
     }
 
-    var positions: [Vertex: Int]
-    var order: [Vertex]
-    var nodes: [Node]
-    var edges: [Edge] = []
+    @usableFromInline var positions: [Vertex: Int]
+    @usableFromInline var order: [Vertex]
+    @usableFromInline var nodes: [Node]
+    @usableFromInline var edges: [Edge] = []
 
     // A selected tree can omit a parallel edge with the same endpoints.
     // Whole-tree indexing needs no additional constraint on Edge.
-    var matches: (@Sendable (Edge, Edge) -> Bool)?
+    @usableFromInline var matches: (@Sendable (Edge, Edge) -> Bool)?
 
+    @inlinable
     mutating func append(_ vertex: Vertex, via edge: Edge, to parent: Int) {
         let position = order.count
         let depth = nodes[parent].depth + 1
@@ -27,6 +37,7 @@ struct TreeStorage<Vertex: Hashable, Edge> {
         nodes.append(.init(parent: parent, depth: depth, end: position + 1))
     }
 
+    @inlinable
     init(root: Vertex) {
         positions = [root: 0]
         order = [root]
@@ -38,6 +49,7 @@ extension TreeStorage.Node: Sendable where Edge: Sendable {}
 extension TreeStorage: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension IndexedRootedTree {
+    @inlinable
     init(indexing graph: Base, from root: VertexDescriptor, throughDepth limit: UInt?) {
         var forest = DepthFirstSearch<Base>.Forest(graph: graph, observation: nil)
         _ = forest.startTree(at: root)
@@ -49,6 +61,7 @@ extension IndexedRootedTree {
     }
 
     // Consume a single DFS tree. A forest can share its visit table across roots.
+    @inlinable
     init(
         base: Base,
         root: VertexDescriptor,

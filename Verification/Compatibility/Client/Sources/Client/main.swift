@@ -199,6 +199,7 @@ try savedGraphs()
 visitProperties()
 derivedProperties()
 strategyEvents()
+openEvents()
 neighborDirection()
 
 #if FULL

@@ -4,7 +4,7 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 ## Run locally
 
-From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison requires macOS and Xcode. The client runs on macOS and Linux.
+From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. Declarations that require Apple’s `simd` module are compared only on macOS, which CI uses for pushes to `main`.
 
 ```bash
 tag=$(gh api repos/tevelee/swift-graphs/releases/latest --jq .tag_name)
@@ -30,6 +30,16 @@ on both sides. A successful default build cannot stand in for Core. Set
 the previous pair for its configuration. Both packages must be in separate
 directories and both clients must exit successfully with the expected marker
 before the runner saves either log. Failed runs still print their output.
+
+The release's half of each comparison never changes, so CI reuses it. Set
+`SAVED_RELEASE_LOG` to a file to save the release client's log after a successful
+comparison and to skip that client from then on. Pass `--baselines DIRECTORY KEY` to
+`release.py` to do the same for the release's API snapshots. The caller must use a new
+file or key when the release, compiler, traits, client sources or comparison tools
+change. The proposed version is always built and checked.
+
+PRs can read only the results that `main` or an earlier run of the same PR saved. That
+is why `main` compares declarations on Linux as well as macOS.
 
 The Core client requests an empty set of dependency traits. It exercises BFS,
 iterative deepening, graph properties and custom conformances without Pathfinding
@@ -120,7 +130,7 @@ each augmentation.
 
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
-The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
+The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison-Linux` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
 The symbol graph omits `@_disfavoredOverload`. The comparison reads this
 attribute from the API digester by matching Swift declaration identifiers.
@@ -153,6 +163,9 @@ which encodes graphs directly and inside a codable owner.
 Each algorithm whose strategy and engine became one type has a group of its own.
 `strategyEvents()` observes all of them through the event names that both releases
 share. `Engine(on: graph)` calls have no equivalent and move to a graph query.
+
+Event enums are now nonexhaustive. `openEvents()` lists every current case of one
+event and ends with `@unknown default`, which compiles with both releases.
 
 `adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
 and keyed graphs. `neighborDirection()` reads the same answers from both releases

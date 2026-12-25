@@ -7,6 +7,7 @@
         /// edges across sources. Edge costs and observations run for each search.
         /// Predecessor distances must strictly increase. Use positive edge costs.
         /// An interrupted or invalid row discards the entire result.
+        @inlinable
         public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
             using search: Search,
             normalized: Bool = true,
@@ -21,17 +22,27 @@
     public struct PredecessorBetweenness<Search: SingleSourceAllShortestPathsAlgorithm>: CentralityAlgorithm {
         public typealias Graph = Search.Graph
         public typealias Event = Search.Event
-        private typealias Vertex = Graph.VertexDescriptor
-        let search: Search
-        let normalized: Bool
-        let isDirected: Bool
+        @usableFromInline
+        typealias Vertex = Graph.VertexDescriptor
+        @usableFromInline let search: Search
+        @usableFromInline let normalized: Bool
+        @usableFromInline let isDirected: Bool
+
+        @inlinable
+        init(search: Search, normalized: Bool, isDirected: Bool) {
+            self.search = search
+            self.normalized = normalized
+            self.isDirected = isDirected
+        }
 
         /// Returns raw scores, halving the sum when counting unordered pairs.
+        @inlinable
         public func unnormalized() -> Self {
             .init(search: search, normalized: false, isDirected: isDirected)
         }
 
         /// Returns scores for all vertices, or an empty result if any predecessor search fails.
+        @inlinable
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
@@ -52,7 +63,8 @@
             return betweennessScores(scores, vertices: vertices, normalized: normalized, isDirected: isDirected)
         }
 
-        private func accumulate(
+        @inlinable
+        func accumulate(
             _ row: ShortestPathsWithAllPredecessors<Vertex, Graph.EdgeDescriptor, Search.Weight>,
             in graph: Graph,
             into scores: inout [Vertex: Double]

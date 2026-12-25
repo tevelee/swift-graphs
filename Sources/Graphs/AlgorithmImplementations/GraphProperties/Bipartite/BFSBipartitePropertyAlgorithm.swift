@@ -25,6 +25,9 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         }
     }
 
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         case colorAssigned(ColorAssignment)
         case vertexExamined(Vertex)

@@ -49,6 +49,9 @@ jobs:
 
   analyze-swift:
     name: Analyze (swift)
+    # CodeQL extracts Swift only on macOS. Analyzing main and the weekly run keep
+    # this 20-minute job from holding a scarce macOS runner on every PR.
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 30
     permissions:

@@ -7,16 +7,21 @@
     }
 
     /// One search owns the vertex listing and the rows opened by all its attempted starts.
+    @usableFromInline
     final class HamiltonianSearch<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline
         typealias Vertex = Graph.VertexDescriptor
+        @usableFromInline
         typealias Edge = Graph.EdgeDescriptor
+        @usableFromInline
         typealias Event = BacktrackingHamiltonian<Graph>.Event
 
-        private let input: HamiltonianInput<Graph>
-        private var cancellation: GraphCancellation { input.cancellation }
-        private let goal: HamiltonianGoal<Vertex>
-        private let order: HeuristicHamiltonian<Graph>.CandidateOrder?
-        private let receive: ((Event) -> Void)?
+        @usableFromInline let input: HamiltonianInput<Graph>
+        @inlinable var cancellation: GraphCancellation { input.cancellation }
+        @usableFromInline let goal: HamiltonianGoal<Vertex>
+        @usableFromInline let order: HeuristicHamiltonian<Graph>.CandidateOrder?
+        @usableFromInline let receive: ((Event) -> Void)?
+        @inlinable
         init(
             input: HamiltonianInput<Graph>,
             goal: HamiltonianGoal<Vertex>,
@@ -29,6 +34,7 @@
             self.receive = receive
         }
 
+        @inlinable
         func run(from source: Vertex?) -> Path<Vertex, Edge>? {
             let listing = input.listing
             let vertices = input.vertices
@@ -54,11 +60,13 @@
             return nil
         }
 
-        private func lowerDegree(_ a: Vertex, _ b: Vertex) -> Bool {
+        @inlinable
+        func lowerDegree(_ a: Vertex, _ b: Vertex) -> Bool {
             input.row(a).neighbors.count < input.row(b).neighbors.count
         }
 
-        private func choices(_ vertex: Vertex, visited: Set<Vertex>) -> [Vertex] {
+        @inlinable
+        func choices(_ vertex: Vertex, visited: Set<Vertex>) -> [Vertex] {
             let neighbors = input.destinations(from: vertex)
             guard let order, !cancellation.hasRunOut else { return neighbors }
             let candidates = neighbors.filter { !visited.contains($0) }
@@ -77,14 +85,16 @@
             }
         }
 
-        private func canExtend(from vertex: Vertex) -> Bool {
+        @inlinable
+        func canExtend(from vertex: Vertex) -> Bool {
             // Reaching the required end early leaves no way to visit it last.
             if case .pathEnding(let target) = goal { return vertex != target }
             return true
         }
 
         /// Keep a cursor at each depth so a long path never consumes the call stack.
-        private func attempt(from source: Vertex) -> Path<Vertex, Edge>? {
+        @inlinable
+        func attempt(from source: Vertex) -> Path<Vertex, Edge>? {
             var path = [source]
             var visited: Set = [source]
             var edges: [Edge] = []

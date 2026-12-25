@@ -80,6 +80,9 @@
         }
 
         /// An event emitted while eigenvector centrality is computed.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// An iteration is about to start. The first start precedes incoming link and strength reads.
             case iterationStarted(Int)

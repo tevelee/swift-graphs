@@ -27,6 +27,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// - Returns: The selected tree, or nil when the source was omitted or
     ///   the search was cancelled.
     /// - Complexity: The search plus O(R) expected work and space for R discoveries or settlements.
+    @inlinable
     public func searchTree(
         from source: VertexDescriptor,
         using strategy: some SearchTreeAlgorithm<Self>
@@ -37,6 +38,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 extension ObservedAlgorithm: SearchTreeAlgorithm where Base: SearchTreeAlgorithm {
     /// Forwards the attached observers to the same search that builds the tree.
+    @inlinable
     public func searchTree(
         from source: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,

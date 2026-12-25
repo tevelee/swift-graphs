@@ -15,7 +15,8 @@ class SnapshotTests(unittest.TestCase):
         self.root = Path(temp.name)
 
     def test_existing_build_needs_no_swift_build(self):
-        with patch("api_diff.subprocess.run") as run, patch("api_diff.subprocess.check_output", return_value="/SDK"), \
+        with patch("api_diff.subprocess.run") as run, patch("api_diff.target_flags", return_value=[]), \
+                patch("api_diff.modules", return_value=Path("Modules")), \
                 patch("api_diff.diagnose") as diagnose:
             api_diff.snapshot(self.root, self.root / "out")
         self.assertEqual(run.call_count, 1)
