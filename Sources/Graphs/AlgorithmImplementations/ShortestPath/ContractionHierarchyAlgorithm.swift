@@ -25,6 +25,7 @@
         ///   - weight: Edge weight function. All weights must be non-negative.
         ///   - vertexRank: Optional contraction order override. When `nil`, the edge-difference
         ///     heuristic is used automatically.
+        @inlinable
         public init(
             weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((G.VertexDescriptor) -> Int)? = nil

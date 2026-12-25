@@ -14,6 +14,7 @@
     extension IncidenceGraph {
         /// Routes agents from time zero. Repeated vertices encode waiting. Each agent
         /// stays at its last vertex for the rest of the plan.
+        @inlinable
         public func agentSchedules(
             for trips: [(from: VertexDescriptor, to: VertexDescriptor)],
             using strategy: some MultiAgentPathAlgorithm<Self>
@@ -23,6 +24,7 @@
     }
     extension ObservedAlgorithm: MultiAgentPathAlgorithm where Base: MultiAgentPathAlgorithm {
         /// Forwards planning events to attached observers.
+        @inlinable
         public func agentSchedules(
             for trips: [(from: Base.Graph.VertexDescriptor, to: Base.Graph.VertexDescriptor)],
             in graph: Base.Graph,

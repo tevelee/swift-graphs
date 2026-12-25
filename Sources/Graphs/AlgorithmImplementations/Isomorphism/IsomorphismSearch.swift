@@ -6,6 +6,7 @@
         @usableFromInline init() {}
 
         /// A predicate can cancel even when it accepts the proposed pair.
+        @inlinable
         func combining<Value>(
             _ previous: ((Value, Value) -> Bool)?,
             with match: @escaping (Value, Value) -> Bool

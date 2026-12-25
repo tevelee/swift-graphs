@@ -9,6 +9,7 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
     // its slot. A nested read gets its own slot even for the same key.
     @usableFromInline var pending: [Base.Key?] = []
 
+    @inlinable
     init(_ base: Base, capacity: Int?) {
         cache = PropertyCache(capacity: capacity)
         self.base = base
@@ -74,6 +75,7 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
 
     /// Discards all cached values, including cached nils.
     /// Only reads started after this call can populate the cache again.
+    @inlinable
     public func invalidate() {
         for index in pending.indices { pending[index] = nil }
         let previous = cache
@@ -84,6 +86,7 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
 extension PropertyMap where Key: Hashable {
     /// Shares repeated reads. Omit capacity to retain all keys, or pass zero to disable caching.
     /// For repeated algorithm queries, cache only completed results over a stable graph and costs.
+    @inlinable
     public func memoized(capacity: Int? = nil) -> MemoizedPropertyMap<Self> {
         .init(self, capacity: capacity)
     }

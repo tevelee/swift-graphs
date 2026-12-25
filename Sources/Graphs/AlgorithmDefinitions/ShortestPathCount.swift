@@ -14,6 +14,7 @@ public protocol ShortestPathCountAlgorithm<Graph>: AlgorithmObserving {
 
 extension ObservedAlgorithm: ShortestPathCountAlgorithm where Base: ShortestPathCountAlgorithm {
     /// Forwards the count and both observations to the wrapped strategy.
+    @inlinable
     public func shortestPathCount<Count: Numeric>(
         from source: Base.Graph.VertexDescriptor,
         to destination: Base.Graph.VertexDescriptor,

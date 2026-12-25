@@ -1,5 +1,5 @@
 // Swift 5.10 cannot convert the identity key path to a lazy map transform.
-@usableFromInline
+@inlinable
 func unchangedIncidence<Edge>(_ edge: Edge) -> Edge { edge }
 
 // These views preserve row order and membership in both directions. Merely

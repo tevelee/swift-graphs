@@ -71,6 +71,7 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
     let bridgeSet: Set<Edge>
 
     /// Creates a new result with the given cut vertices and bridges.
+    @inlinable
     public init(cutVertices: Set<Vertex>, bridges: [Edge]) {
         self.init(cutVertices: cutVertices, bridges: bridges, members: bridges)
     }
@@ -98,6 +99,7 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
 extension ArticulationPointsResult: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension ArticulationPointsResult: Equatable where Vertex: Equatable, Edge: Equatable {
+    @inlinable
     public static func == (lhs: ArticulationPointsResult, rhs: ArticulationPointsResult) -> Bool {
         lhs.cutVertices == rhs.cutVertices && lhs.bridgeSet == rhs.bridgeSet
     }

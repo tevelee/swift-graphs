@@ -59,6 +59,7 @@
         ///   - graph: The graph to embed.
         ///   - observation: An optional observation of algorithm progress.
         /// - Returns: The planar embedding result.
+        @inlinable
         public func planarEmbedding(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -70,6 +71,7 @@
             return result ?? .planar(PlanarEmbedding(rotationSystem: [:]))
         }
 
+        @inlinable
         static func rotation(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?,

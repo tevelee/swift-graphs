@@ -9,7 +9,10 @@
         @usableFromInline var predecessors: [(Vertex, Edge)] = []
 
         @inlinable
-        init(total: Total) { self.total = total }
+        init(total: Total, predecessors: [(Vertex, Edge)] = []) {
+            self.total = total
+            self.predecessors = predecessors
+        }
 
         @inlinable
         mutating func extend(_ candidate: Total, from vertex: Vertex, via edge: Edge) {

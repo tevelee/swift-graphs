@@ -2,9 +2,11 @@
     extension ShortestPathAlgorithm where Self == JumpPointSearch {
         /// Searches a four- or eight-connected grid with unit edge costs.
         /// Diagonals, when enabled, may pass between blocked cells as in GridGraph.
+        @inlinable
         public static func jumpPointSearch(blocked: Set<GridGraph.Vertex> = []) -> Self { .init(blocked: blocked.contains) }
 
         /// Tests occupancy on demand. The predicate must remain stable throughout the query.
+        @inlinable
         public static func jumpPointSearch(blocked: @escaping (GridGraph.Vertex) -> Bool) -> Self { .init(blocked: blocked) }
     }
 
@@ -12,7 +14,12 @@
     public struct JumpPointSearch: ShortestPathAlgorithm {
         public typealias Graph = GridGraph
         public typealias Event = RouteSearchEvent<GridGraph.Vertex>
-        let blocked: (GridGraph.Vertex) -> Bool
+        @usableFromInline let blocked: (GridGraph.Vertex) -> Bool
+
+        @inlinable
+        init(blocked: @escaping (GridGraph.Vertex) -> Bool) {
+            self.blocked = blocked
+        }
 
         /// Returns a path containing all the original unit edges. Requires orthogonal or all directions.
         public func shortestPath(

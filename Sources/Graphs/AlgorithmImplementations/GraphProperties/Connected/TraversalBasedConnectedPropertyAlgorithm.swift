@@ -36,6 +36,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     }
 
     /// Requires every vertex to be reachable from this root along outgoing edges.
+    @inlinable
     public func startingAt(_ root: Graph.VertexDescriptor) -> Self {
         var copy = self
         copy.startingVertex = { _ in root }

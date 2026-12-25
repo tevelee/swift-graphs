@@ -111,6 +111,7 @@ extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGra
 
 extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Filters the two positions independently, preserving gaps in the row.
+    @inlinable
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return (nil, nil) }
@@ -121,6 +122,7 @@ extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGra
     }
 
     /// The left edge if both endpoints and the edge are visible.
+    @inlinable
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return nil }
@@ -128,6 +130,7 @@ extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGra
     }
 
     /// The right edge stays on the right when the left edge is hidden.
+    @inlinable
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return nil }
@@ -135,7 +138,8 @@ extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGra
     }
 
     // As in outgoingEdges(of:), the parent has already passed the vertex predicate.
-    private func visibleChild(_ edge: EdgeDescriptor?, cancellation: GraphCancellation) -> EdgeDescriptor? {
+    @inlinable
+    func visibleChild(_ edge: EdgeDescriptor?, cancellation: GraphCancellation) -> EdgeDescriptor? {
         guard let edge, !cancellation.hasRunOut, includeEdge(edge),
             !cancellation.hasRunOut, let child = base.destination(of: edge),
             !cancellation.hasRunOut, includeVertex(child), !cancellation.hasRunOut
