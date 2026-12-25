@@ -1035,5 +1035,33 @@
       "enum WeisfeilerLehmanIsomorphism.Event is now with @nonexhaustive",
       "enum WelshPowellColoringAlgorithm.Event is now with @nonexhaustive"
     ]
+  },
+  {
+    "client": "neighborDirection",
+    "traits": ["core", "default", "full"],
+    "reason": "adjacentVertices(of:) included predecessors on lists, matrices and keyed graphs but not on inline graphs, graph families or memoized incidences. It now lists the destination of each outgoing edge on every graph.",
+    "migration": "Use weakNeighbors(of:) for distinct neighbors in both directions, in the same order as before. Use predecessors(of:) for the sources of incoming edges. Wrap the result in OrderedSet where the exact type matters.",
+    "edits": [
+      ["AdjacencyGraph", "func adjacentVertices(of vertex: Self.VertexDescriptor) -> OrderedSet<Self.VertexDescriptor> where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable // default implementation", "func adjacentVertices(of vertex: Self.VertexDescriptor) -> [Self.VertexDescriptor] where Self : IncidenceGraph // default implementation"],
+      ["AdjacencyMatrix", "func adjacentVertices(of vertex: AdjacencyMatrix.Vertex) -> OrderedSet<AdjacencyMatrix.Vertex>", "func adjacentVertices(of vertex: AdjacencyMatrix.Vertex) -> [AdjacencyMatrix.Vertex]"]
+    ],
+    "warnings": [
+      "func AdjacencyGraph.adjacentVertices(of:) has generic signature change from <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.BidirectionalGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.AdjacencyGraph, Self : Graphs.IncidenceGraph>",
+      "func AdjacencyGraph.adjacentVertices(of:) has return type change from OrderedCollections.OrderedSet<Self.VertexDescriptor> to [Self.VertexDescriptor]",
+      "func AdjacencyMatrix.adjacentVertices(of:) has return type change from OrderedCollections.OrderedSet<Graphs.AdjacencyMatrix.Vertex> to [Graphs.AdjacencyMatrix.Vertex]",
+      "typealias AdjacencyMatrix.AdjacentVertices has underlying type change from OrderedCollections.OrderedSet<Graphs.AdjacencyMatrix.Vertex> to [Graphs.AdjacencyMatrix.Vertex]",
+      "typealias KeyedGraph.AdjacentVertices has underlying type change from OrderedCollections.OrderedSet<Graphs.KeyedGraph<Key, VertexValue, EdgeValue>.VertexDescriptor> to [Graphs.KeyedGraph<Key, VertexValue, EdgeValue>.VertexDescriptor]",
+      "typealias StorageBackedAdjacencyList.AdjacentVertices has underlying type change from OrderedCollections.OrderedSet<Graphs.StorageBackedAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor> to [Graphs.StorageBackedAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor]"
+    ]
+  },
+  {
+    "client": "neighborDirection",
+    "traits": ["full"],
+    "reason": "adjacentVertices(of:) included predecessors on lists, matrices and keyed graphs but not on inline graphs, graph families or memoized incidences. It now lists the destination of each outgoing edge on every graph.",
+    "migration": "Use weakNeighbors(of:) for distinct neighbors in both directions, in the same order as before. Use predecessors(of:) for the sources of incoming edges. Wrap the result in OrderedSet where the exact type matters.",
+    "edits": [],
+    "warnings": [
+      "typealias StorageBackedBipartiteAdjacencyList.AdjacentVertices has underlying type change from OrderedCollections.OrderedSet<Graphs.StorageBackedBipartiteAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor> to [Graphs.StorageBackedBipartiteAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor]"
+    ]
   }
 ]
