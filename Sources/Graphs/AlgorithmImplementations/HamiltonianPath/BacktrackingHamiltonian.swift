@@ -9,6 +9,9 @@
     where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while the backtracking Hamiltonian algorithm runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             case vertexExamined(Graph.VertexDescriptor)
             case edgeExamined(Graph.EdgeDescriptor)

@@ -10,6 +10,9 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         }
     }
 
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         case edgeCountChecked(EdgeCount)
         case edgeCountMismatchDetected(EdgeCount)

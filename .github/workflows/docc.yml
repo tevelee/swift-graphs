@@ -30,17 +30,26 @@ jobs:
   # Build and validate documentation on every PR — catches broken symbol links early.
   build:
     name: Build DocC
-    runs-on: macos-26-intel
+    # Publish from macOS to include the APIs that require Apple's simd module.
+    # PRs use Linux, where runners are plentiful.
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26-intel' }}
+    container: ${{ github.event_name == 'pull_request' && 'swift:6.2-noble' || '' }}
+    timeout-minutes: 60
     env:
       MINIMUM_VERSION: "0.9.0"
     outputs:
       artifact_name: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/swift-build-env
+      - uses: ./.github/actions/setup-xcode
+        if: runner.os == 'macOS'
         with:
           xcode-version: "26.0"
-          configuration: docs
+      - name: Install Python
+        if: runner.os == 'Linux'
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
 
       - name: Check snippet runner behavior
         run: Verification/test-snippets

@@ -46,7 +46,9 @@ public struct OrderedVertexStorage: VertexStorage {
     /// - Returns: `true` if the vertex exists, `false` otherwise
     @inlinable
     public func contains(_ vertex: Vertex) -> Bool {
-        _vertices.contains(vertex)
+        // Until a vertex is removed, the descriptors number every position.
+        if _vertices.count == _nextId { return vertex._id >= 0 && vertex._id < _nextId }
+        return _vertices.contains(vertex)
     }
 
     /// Adds a new vertex to storage.

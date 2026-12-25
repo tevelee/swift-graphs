@@ -93,6 +93,9 @@
 
     extension BetweennessCentrality {
         /// An event emitted while betweenness centrality is computed.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A source vertex is about to be examined.
             case vertexExamined(Graph.VertexDescriptor)

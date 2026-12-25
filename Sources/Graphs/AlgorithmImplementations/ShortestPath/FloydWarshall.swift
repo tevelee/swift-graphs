@@ -26,6 +26,9 @@
         }
 
         /// An event emitted while Floyd-Warshall runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was examined.
             case vertexExamined(Vertex)

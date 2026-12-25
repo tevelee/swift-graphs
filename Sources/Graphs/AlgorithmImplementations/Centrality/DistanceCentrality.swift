@@ -3,6 +3,7 @@
 
     extension ShortestDistancesAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Retain the capacity of one row while visiting sources in vertex order.
+        @inlinable
         func forEachDistanceRow(
             from sources: [Graph.VertexDescriptor],
             in graph: Graph,
@@ -28,13 +29,21 @@
     where Base.Graph: VertexListGraph, Base.Graph.VertexDescriptor: Hashable {
         public typealias Graph = Base.Graph
         public typealias Event = Base.Event
-        enum Measure { case closeness, harmonic }
-        let base: Base
-        let measure: Measure
-        let convert: (Base.Distance) -> Double
+        @usableFromInline enum Measure { case closeness, harmonic }
+        @usableFromInline let base: Base
+        @usableFromInline let measure: Measure
+        @usableFromInline let convert: (Base.Distance) -> Double
+
+        @inlinable
+        init(base: Base, measure: Measure, convert: @escaping (Base.Distance) -> Double) {
+            self.base = base
+            self.measure = measure
+            self.convert = convert
+        }
 
         /// Computes outgoing distances once per vertex. A negative or nonfinite distance invalidates its score.
         /// If a search stops early, the result contains no scores.
+        @inlinable
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             var scores: [Graph.VertexDescriptor: Double] = [:]
             let vertices = graph.centralityIndex().descriptors.elements
@@ -74,37 +83,42 @@
         }
     }
 
-    @usableFromInline
+    @inlinable
     func closenessScore(count: Int, total: Double) -> Double {
         total > 0 ? Double(count - 1) / total : 0
     }
 
     extension CentralityAlgorithm {
         /// Sums reciprocal hop counts to the other reachable vertices.
+        @inlinable
         public static func harmonic<G: IncidenceGraph & VertexListGraph>() -> Self
         where Self == DistanceCentrality<BFSSearch<G>>, G.VertexDescriptor: Hashable {
             .harmonic(using: BFSSearch<G>())
         }
 
         /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.
+        @inlinable
         public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
         where Self == DistanceCentrality<A>, A.Distance: BinaryInteger, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
             .init(base: strategy, measure: .closeness, convert: { Double($0) })
         }
 
         /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.
+        @inlinable
         public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
         where Self == DistanceCentrality<A>, A.Distance: BinaryFloatingPoint, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
             .init(base: strategy, measure: .closeness, convert: { Double($0) })
         }
 
         /// Uses the supplied distances for harmonic centrality. Sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero.
+        @inlinable
         public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
         where Self == DistanceCentrality<A>, A.Distance: BinaryInteger, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
             .init(base: strategy, measure: .harmonic, convert: { Double($0) })
         }
 
         /// Uses the supplied distances for harmonic centrality. Sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero.
+        @inlinable
         public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
         where Self == DistanceCentrality<A>, A.Distance: BinaryFloatingPoint, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
             .init(base: strategy, measure: .harmonic, convert: { Double($0) })

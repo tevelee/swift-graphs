@@ -40,6 +40,11 @@ let algorithm = BFSSearch<AdjacencyList>()
     }
 ```
 
+A later release can add events, so always end the switch with `default`. Use
+`@unknown default` instead when you handle every current case and want the compiler
+to tell you about new ones. In the Swift 6 language mode, recent compilers require one
+of the two.
+
 ## Choose the operation before configuring it
 
 - Use `traverse(from:)` to collect the visited vertices and edges. Use `search(from:)` for a lazy sequence of visits. Both default to depth-first order.

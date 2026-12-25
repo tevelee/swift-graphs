@@ -17,6 +17,7 @@
         }
 
         /// Spans just the component containing the start vertex.
+        @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph, Weight>(
             weight: CostDefinition<Graph, Weight>,
             startVertex: Graph.VertexDescriptor
@@ -26,6 +27,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
+        @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(startVertex: Graph.VertexDescriptor) -> Self
         where Self == Prim<Graph, Graph.Payload>.Component, Graph.VertexDescriptor: Hashable {
             Prim(edgeWeight: .value).startingAt(startVertex)

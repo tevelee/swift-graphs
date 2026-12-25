@@ -7,13 +7,14 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --emit-client ) ]]; then
 fi
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
+modules=$("$(dirname "$0")/modules-path")
 target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
 extract=(swift-symbolgraph-extract)
 if [[ $(uname -s) == Darwin ]]; then
     # A standalone extractor in PATH can belong to another Xcode.
     extract=(xcrun swift-symbolgraph-extract -sdk "$(xcrun --show-sdk-path)")
 fi
-"${extract[@]}" -module-name Graphs -target "$target" -I .build/debug/Modules \
+"${extract[@]}" -module-name Graphs -target "$target" -I "$modules" \
     -minimum-access-level public -skip-synthesized-members -output-dir "$work"
 
 swift - "$work/Graphs.symbols.json" > "$work/Client.swift" <<'SWIFT'
@@ -72,7 +73,7 @@ for symbol in protocols.sorted(by: { $0.pathComponents.lexicographicallyPrecedes
 }
 SWIFT
 count=$(grep -c '^func preserve' "$work/Client.swift") || { echo "No public strategy protocols found" >&2; exit 1; }
-swiftc -c -g -warnings-as-errors -I .build/debug/Modules "$work/Client.swift" -o "$work/Client.o"
+swiftc -c -g -warnings-as-errors -I "$modules" "$work/Client.swift" -o "$work/Client.o"
 if [[ $# -eq 1 ]]; then
     cat "$work/Client.swift"
 else

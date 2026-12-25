@@ -17,6 +17,9 @@
     > where Graph.VertexDescriptor: Hashable {
 
         /// An event emitted while Reverse Cuthill-McKee ordering advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// Ordering of a connected component started from a vertex.
             case componentStarted(Graph.VertexDescriptor)

@@ -19,6 +19,36 @@
             }
         }
 
+        /// The edges around C weigh 300, which UInt8 cannot hold. The minimum cut separates D and weighs 1.
+        @Test func heavyCutsCanWeighMoreThanTheTypeHolds() throws {
+            let roads = WeightedGraph<String, UInt8>(edges: [("A", "B", 200), ("A", "C", 100), ("B", "C", 200), ("A", "D", 1)]).undirected()
+            var weights: [UInt8] = []
+            typealias Algorithm = StoerWagner<UndirectedGraphView<WeightedGraph<String, UInt8>>, UInt8>
+            let cut = try #require(
+                roads.minimumCut(using: Algorithm(edgeWeight: .value).observing(Algorithm.EventCases.vertexAdded) { weights.append($0.weight) })
+            )
+            #expect(cut.cutWeight == 1)
+            #expect(cut.partitionA == ["D"] || cut.partitionB == ["D"])
+            #expect(weights.contains(255))
+        }
+
+        @Test func smallWeightTypesFindTheSameCut() {
+            var compared = 0
+            for round in 0 ..< 200 {
+                let count = 2 + round % 6
+                let wide = WeightedGraph<Int, UInt>(
+                    vertices: Array(0 ..< count),
+                    edges: (0 ..< 2 * count).map { _ in (Int.random(in: 0 ..< count), Int.random(in: 0 ..< count), UInt.random(in: 0 ... 255)) }
+                )
+                guard let expected = wide.undirected().minimumCut(weight: .value), expected.cutWeight <= 255 else { continue }
+                let cut = wide.mapEdgeValues { UInt8($0) }.undirected().minimumCut(weight: .value)
+                #expect(cut.map { UInt($0.cutWeight) } == expected.cutWeight)
+                #expect(cut?.partitionB == expected.partitionB)
+                compared += 1
+            }
+            #expect(compared > 20)
+        }
+
         /// Each phase started from an arbitrary set member and broke connectivity ties in dictionary order,
         /// so among equally light cuts the one returned changed from call to call. On the separate edges
         /// 0–1 and 2–3, partitionA was {0, 1} on some calls and {2, 3} on others.

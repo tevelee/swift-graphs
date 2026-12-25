@@ -9,6 +9,7 @@
         /// - Returns: The complete counts, or nil if the source is missing, any count
         ///   would overflow, or a cancellable view stopped.
         /// - Complexity: O(V + E) expected time and O(V) space.
+        @inlinable
         public func pathCounts<Count: FixedWidthInteger>(
             from source: VertexDescriptor,
             as type: Count.Type = Int.self
@@ -52,6 +53,7 @@
         ///   missing source, cancellation, an out-of-range final integer distance or
         ///   a nonfinite floating-point sum.
         /// - Complexity: O(V + E) expected time and O(V) space.
+        @inlinable
         public func shortestDistances<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
@@ -70,6 +72,7 @@
         ///   missing source, cancellation, an out-of-range final integer distance or
         ///   a nonfinite floating-point sum.
         /// - Complexity: O(V + E) expected time and O(V) space.
+        @inlinable
         public func longestDistances<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>

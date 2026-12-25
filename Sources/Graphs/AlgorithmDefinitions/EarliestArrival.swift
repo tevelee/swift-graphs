@@ -14,6 +14,7 @@
 
     extension EarliestArrivalAlgorithm {
         /// Returns only the journey to the first matching stop.
+        @inlinable
         public func shortestPath(
             from source: Graph.VertexDescriptor,
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
@@ -26,6 +27,7 @@
 
     extension IncidenceGraph where VertexDescriptor: Equatable {
         /// Finds the earliest reachable arrival and its path, including any waiting in the timetable.
+        @inlinable
         public func earliestArrival<A: EarliestArrivalAlgorithm<Self, Time>, Time>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
@@ -37,6 +39,7 @@
 
     extension ObservedAlgorithm: EarliestArrivalAlgorithm where Base: EarliestArrivalAlgorithm {
         /// Preserves the order of strategy observers.
+        @inlinable
         public func earliestArrival(
             from source: Base.Graph.VertexDescriptor,
             until goal: (Base.Graph.VertexDescriptor) -> Bool,

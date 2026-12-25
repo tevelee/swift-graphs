@@ -29,7 +29,8 @@ extension CacheInOutEdges {
 public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// An edge in the ordered edge storage.
     public struct Edge: Identifiable, Hashable {
-        private let _id: Int
+        @usableFromInline
+        let _id: Int
         public var id: some Hashable { _id }
         @usableFromInline
         init(_id: Int) { self._id = _id }
@@ -58,7 +59,11 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: A tuple containing the source and destination vertices, or `nil` if the edge doesn't exist
     @inlinable
     public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
-        _edges[edge]
+        // Until an edge is removed, a descriptor's number is its position.
+        if _edges.count == _nextId {
+            return edge._id >= 0 && edge._id < _nextId ? _edges.values[edge._id] : nil
+        }
+        return _edges[edge]
     }
 
     /// Returns all outgoing edges from a vertex.

@@ -28,6 +28,8 @@ On Swift 6.2 and newer, `GRAPHS_PROPERTY_TESTS=1` adds `GraphChecks`, `GraphsPro
 
 CI treats Swift compiler warnings as errors and requires all [code style checks](#code-style) to pass.
 
+GitHub runs at most five macOS jobs at a time for the whole account. PRs use them only to test each supported Swift version from 6.0, on Apple Silicon. Their other jobs run on Linux. Pushes to `main` also run CodeQL’s Swift analysis and compare the declarations that need Apple’s `simd` module. Keep new PR jobs on Linux unless they need an Apple platform.
+
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
 ### Swift 6.2 debug builds
@@ -98,18 +100,18 @@ Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
 
-After a Swift 6.3 debug build, run `Verification/check-strategy-families` from the repository root.
+After a Swift 6.4 debug build, run `Verification/check-strategy-families` from the repository root.
 It compiles a generic client for each public strategy protocol in the built module.
 An observed strategy must still satisfy the same operation with the same primary associated types and event type.
 See the [family review](Verification/AlgorithmFamilies.md) for the corresponding call sites and defaults.
 
-To check unavailable factories on Swift 6.3, build the core module first.
+To check unavailable factories on Swift 6.4, build the core module first.
 The client check compiles a BFS control and verifies each weighted search's
 Pathfinding diagnostic separately.
 
 ```bash
 GRAPHS_PROPERTY_TESTS=1 swift test --disable-default-traits -Xswiftc -warnings-as-errors
-CHECK_CORE_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+CHECK_CORE_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-path)"
 ```
 
 The [source compatibility check](Verification/Compatibility/README.md) compares the candidate with the latest published release. CI fails on unreviewed declaration changes and on external client failures. See the guide for running the check and documenting intentional migrations.
@@ -120,11 +122,11 @@ The advisory report appears in the workflow summary. On same-repository PRs, the
 
 CI verifies the checked-out merge commit and its second parent against the workflow SHA and PR head. The [first parent](.github/api-diff/merge-parent) determines which paths changed, which cached baseline to read and which commit to rebuild if the cache misses. This keeps all three decisions consistent when the event records an older base.
 
-The two Swift 6.3 macOS test jobs extract symbol graphs and Swift API digester snapshots from their compiled modules. On `main`, Actions caches each baseline by commit, toolchain, SDK, platform and traits. A missing or damaged baseline is rebuilt from the exact base SHA. Each PR job compares the snapshots locally and uploads only the changes. The Linux reporting job requires both results. PRs that leave library sources and manifests untouched skip comparison and clear stale comments.
+The default and full Swift 6.4 Linux test jobs extract symbol graphs and Swift API digester snapshots from their compiled modules. They cannot see the few declarations that require Apple’s `simd` module. On `main`, Actions caches each baseline by commit, toolchain, platform and traits. A missing or damaged baseline is rebuilt from the exact base SHA. Each PR job compares the snapshots locally and uploads only the changes. The reporting job requires both results. PRs that leave library sources and manifests untouched skip comparison and clear stale comments.
 
-For changes to the reporter or its workflows, run `python3 -B -m unittest discover -s .github/api-diff` on macOS. This includes a real Swift package with a non-default trait. Bump the cache schema in [.github/api-diff/action.yml](.github/api-diff/action.yml) if the snapshot format changes.
+For changes to the reporter or its workflows, run `python3 -B -m unittest discover -s .github/api-diff` on macOS or Linux. This includes a real Swift package with a non-default trait. Bump the cache schema in [.github/api-diff/action.yml](.github/api-diff/action.yml) if the snapshot format changes.
 
-To reproduce the comparison on macOS with Xcode 26.4, pass two separate package checkouts in before/after order. The script builds the `Graphs` target in each checkout.
+To reproduce the comparison with Swift 6.3, pass two separate package checkouts in before/after order. The script builds the `Graphs` target in each checkout.
 
 ```bash
 python3 .github/api-diff/api_diff.py /path/to/base-checkout .
@@ -145,7 +147,7 @@ swift test --filter findsShortestPathAndFinalCosts
 
 ## Code style
 
-Install the same tools as CI with `brew bundle install --file .github/Brewfile`. Run the [verification commands](#development-workflow) from the repository root. The lint job checks `Sources` and `Tests` without changing files.
+Install the tools with `brew bundle install --file .github/Brewfile`. CI pins their versions in the [lint tools action](.github/actions/lint-tools/action.yml). Run the [verification commands](#development-workflow) from the repository root. The lint job checks `Sources` and `Tests` without changing files.
 
 - [SwiftLint](.swiftlint.yml) checks Swift idioms and complexity. [Test overrides](Tests/.swiftlint.yml) allow longer test suites.
 - Nick Lockwood’s [SwiftFormat](.swiftformat) checks modifier order, duplicate imports, comment markers and punctuation. The explicit rule list keeps new upstream rules opt-in.
@@ -172,7 +174,7 @@ Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an al
 
 Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)).
 
-After [building the DocC archive](.github/workflows/docc.yml), run `Verification/check-rendered-examples docs .build/debug/Modules`. Each standalone listing starts with `import Graphs`. The checker compiles up to four distinct listings at a time and reports errors at every location where the example appears. Listings that import GraphFields receive a syntax check. Run `Verification/test-rendered-examples` to test the checker without building DocC.
+After [building the DocC archive](.github/workflows/docc.yml), run `Verification/check-rendered-examples docs "$(Verification/modules-path)"`. Each standalone listing starts with `import Graphs`. The checker compiles up to four distinct listings at a time and reports errors at every location where the example appears. Listings that import GraphFields receive a syntax check. Run `Verification/test-rendered-examples` to test the checker without building DocC.
 
 The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.9.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
 

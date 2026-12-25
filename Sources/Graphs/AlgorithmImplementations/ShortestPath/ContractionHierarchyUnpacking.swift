@@ -5,6 +5,7 @@
         // MARK: - Path Building
 
         /// Builds the final unpacked path through the meeting vertex using forward and backward predecessor maps.
+        @inlinable
         func buildPath(
             from source: Vertex,
             to destination: Vertex,
@@ -60,7 +61,8 @@
         // MARK: - Forward Half
 
         /// Walks forward predecessor map from `current` back to `source`, collecting unpacked original edges.
-        private func buildForwardEdges(
+        @inlinable
+        func buildForwardEdges(
             to current: Vertex,
             from source: Vertex,
             pred: [Vertex: CHEdge],
@@ -94,7 +96,8 @@
         // MARK: - Backward Half
 
         /// Walks backward predecessor map forward from `current` to `destination`, collecting unpacked edges.
-        private func buildBackwardEdges(
+        @inlinable
+        func buildBackwardEdges(
             from current: Vertex,
             to destination: Vertex,
             pred: [Vertex: CHEdge],
@@ -119,7 +122,8 @@
 
         /// Expands shortcut halves in travel order. Each nested shortcut was created
         /// before either endpoint was contracted, so its intermediate vertex has lower rank.
-        private func unpackShortcutEdge(from u: Vertex, to w: Vertex, via: Vertex, into result: inout [Int]) {
+        @inlinable
+        func unpackShortcutEdge(from u: Vertex, to w: Vertex, via: Vertex, into result: inout [Int]) {
             var segments = [(via, w), (u, via)]
             while !input.cancellation.hasRunOut, let (source, target) = segments.popLast() {
                 if let shortcut = shortcutLookup[Pair(source, target)] {

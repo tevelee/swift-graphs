@@ -1,6 +1,7 @@
 extension BFSSearch: TraversalConfigurable {
     /// Allows discovery through at most this many edges from the source.
     /// Boundary vertices are still examined and their outgoing candidates rejected.
+    @inlinable
     public func withinHops(_ maximum: UInt) -> Self {
         addingCandidateRule { $0.context.depth() < maximum }
     }
@@ -16,11 +17,13 @@ public enum DFSRevisitPolicy: Sendable {
 
 extension DFSSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
+    @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowingTraversal { predicate($0.from, $0.to) }
     }
 
     /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
+    @inlinable
     public func withinDepth(_ maximum: UInt) -> Self {
         allowingTraversal { $0.context.depth() < maximum }
     }
@@ -28,6 +31,7 @@ extension DFSSearch: TraversalConfigurable {
     /// Bounds the tree depth and selects when to reopen finished vertices.
     /// Each reopening yields another visit with its own path and spends another unit of the search budget.
     /// Repeated limits use the smallest depth and the last explicit revisit policy.
+    @inlinable
     public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
         let limit = min(reopeningDepth ?? maximum, maximum)
         var copy = self
@@ -44,11 +48,13 @@ extension DFSSearch: TraversalConfigurable {
 
 extension DFSOrderedSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
+    @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowingTraversal { predicate($0.from, $0.to) }
     }
 
     /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
+    @inlinable
     public func withinDepth(_ maximum: UInt) -> Self {
         var copy = self
         copy.base = base.withinDepth(maximum)
@@ -57,6 +63,7 @@ extension DFSOrderedSearch: TraversalConfigurable {
 
     /// Bounds the tree depth and selects when to reopen finished vertices.
     /// Each vertex appears once in the specified order, even when it reopens.
+    @inlinable
     public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
         var copy = self
         copy.base = base.withinDepth(maximum, revisiting: policy)
@@ -66,6 +73,7 @@ extension DFSOrderedSearch: TraversalConfigurable {
 
 extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
+    @inlinable
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowingTraversal { predicate($0.from, $0.to) }
     }
@@ -73,6 +81,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension WeightedSearchConfiguration {
+        @inlinable
         func allowingTraversal(_ predicate: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             if let allows {
@@ -86,6 +95,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
 
     extension DijkstraSearch: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
+        @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             copy.configuration = configuration.allowingTraversal(predicate)
@@ -95,6 +105,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
 
     extension UniformCostSearchAlgorithm: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
+        @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             copy.configuration = configuration.allowingTraversal(predicate)
@@ -104,6 +115,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
 
     extension AStarSearch: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
+        @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
             copy.configuration = configuration.allowingTraversal(predicate)

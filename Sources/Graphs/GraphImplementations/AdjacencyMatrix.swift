@@ -220,15 +220,10 @@ extension AdjacencyMatrix: MutableGraph {
 
 extension AdjacencyMatrix: AdjacencyGraph {
     @inlinable
-    public func adjacentVertices(of vertex: Vertex) -> OrderedSet<Vertex> {
-        guard !edgesStore.isEmpty, let idx = index(of: vertex) else { return .init() }
-        if outDegree(of: vertex) == vertexCount { return verticesStore }
-        let row = matrix[idx]
-        var result: [Vertex] = []
-        for j in row.indices where row[j] { result.append(verticesStore[j]) }
-        // Keep outgoing neighbors first. Skip loops and reciprocal edges already included above.
-        for i in matrix.indices where matrix[i][idx] && !row[i] { result.append(verticesStore[i]) }
-        return OrderedSet(uncheckedUniqueElements: result)
+    public func adjacentVertices(of vertex: Vertex) -> [Vertex] {
+        // Read the row directly. Looking up each edge would hash its descriptor.
+        guard outDegree(of: vertex) > 0, let index = index(of: vertex) else { return [] }
+        return zip(verticesStore, matrix[index]).compactMap { $1 ? $0 : nil }
     }
 }
 

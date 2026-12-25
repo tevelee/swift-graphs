@@ -1,17 +1,21 @@
 // Certificate positions let us reject repeats without hashing each vertex a second time.
-private struct VertexListing {
-    private var seen: [Bool]
+@usableFromInline
+struct VertexListing {
+    @usableFromInline var seen: [Bool]
 
+    @inlinable
     init(count: Int) {
         seen = Array(repeating: false, count: count)
     }
 
+    @inlinable
     mutating func record(_ position: Int) -> Bool {
         guard !seen[position] else { return false }
         seen[position] = true
         return true
     }
 
+    @inlinable
     var isComplete: Bool { !seen.contains(false) }
 }
 
@@ -19,6 +23,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Checks that every vertex occurs exactly once and every edge joins opposite sides.
     /// Includes isolated vertices and accepts either orientation of each edge.
     /// - Complexity: O(V + E) expected time and O(V) space.
+    @inlinable
     public func verifyBipartition(left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>) throws {
         let cancellation = GraphCancellation(Self.self)
         var positions: [VertexDescriptor: Int] = [:]
@@ -51,12 +56,13 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Checks an odd cycle ignoring edge direction. List each vertex once, with implicit closure.
     /// A single vertex requires a self-loop. A valid witness proves that no bipartition exists.
     /// - Complexity: O(V + E) expected time and O(V) space.
+    @inlinable
     public func verifyOddCycle(_ vertices: [VertexDescriptor]) throws {
         guard !vertices.count.isMultiple(of: 2) else { throw VerificationError.invalidCycle }
         try verifyCycle(vertices, ignoringDirection: true)
     }
 
-    @usableFromInline
+    @inlinable
     func respectsTopologicalOrder(_ order: [VertexDescriptor], expectedIncidences: Int? = nil) -> Bool {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
@@ -79,7 +85,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         return !cancellation.hasRunOut && listing.isComplete
     }
 
-    fileprivate func verifyCycle(_ cycle: [VertexDescriptor], ignoringDirection: Bool) throws {
+    @inlinable
+    func verifyCycle(_ cycle: [VertexDescriptor], ignoringDirection: Bool) throws {
         let cancellation = GraphCancellation(Self.self)
         try cancellation.check()
         guard let first = cycle.first else { throw VerificationError.invalidCycle }
@@ -111,6 +118,7 @@ extension TopologicalSortResult {
     /// Checks the complete order on success or the directed cycle on failure.
     /// A cyclic result makes no claim about the order of its other vertices.
     /// - Complexity: O(V + E) expected time and O(V) space.
+    @inlinable
     public func verify<G: IncidenceGraph & VertexListGraph>(in graph: G) throws where G.VertexDescriptor == Vertex {
         if hasCycle { return try graph.verifyCycle(cycleVertices, ignoringDirection: false) }
         guard cycleVertices.isEmpty else { throw VerificationError.invalidCycle }

@@ -8,15 +8,16 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     /// The graph whose rows are sorted.
     public let base: Base
-    let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
+    @usableFromInline let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
 
-    @usableFromInline
+    @inlinable
     init(base: Base, sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {
         self.base = base
         self.sort = sort
     }
 
     /// Returns all outgoing incidences in the selected order.
+    @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
         let cancellation = GraphCancellation(Base.self)
         var edges = cancellation.collected(base.outgoingEdges(of: vertex))
@@ -24,6 +25,7 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
         return edges
     }
     /// The original degree.
+    @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
     /// Reads the original source.
     @inlinable public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
@@ -32,14 +34,18 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
 }
 extension OrderedIncidences: VertexListGraph where Base: VertexListGraph {
     /// Preserves vertex iteration order.
+    @inlinable
     public func vertices() -> Base.Vertices { base.vertices() }
     /// Number of listed vertices.
+    @inlinable
     public var vertexCount: Int { base.vertexCount }
 }
 extension OrderedIncidences: BidirectionalGraph where Base: BidirectionalGraph {
     /// Incoming order is unchanged.
+    @inlinable
     public func incomingEdges(of v: VertexDescriptor) -> Base.IncomingEdges { base.incomingEdges(of: v) }
     /// Incoming degree is unchanged.
+    @inlinable
     public func inDegree(of v: VertexDescriptor) -> Int { base.inDegree(of: v) }
 }
 extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
@@ -51,28 +57,35 @@ extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equata
 }
 extension OrderedIncidences: EdgeListGraph where Base: EdgeListGraph {
     /// Preserves the base edge enumeration.
+    @inlinable
     public func edges() -> Base.Edges { base.edges() }
     /// The original number of edges.
+    @inlinable
     public var edgeCount: Int { base.edgeCount }
 }
 extension OrderedIncidences: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the underlying vertex properties.
+    @inlinable
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
 extension OrderedIncidences: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the underlying edge properties.
+    @inlinable
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 extension OrderedIncidences: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension OrderedIncidences: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// Preserves the identity shared by both orientations.
+    @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
     /// Whether all orientations are present.
+    @inlinable
     public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 extension OrderedIncidences: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension OrderedIncidences {
     /// Reads a cost defined on the original graph.
+    @inlinable
     public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {
         cost.lifted { $0.base }
     }
@@ -91,12 +104,15 @@ extension IncidenceGraph {
 
 extension OrderedIncidences: BipartiteGraph where Base: BipartiteGraph {
     /// Returns the original left partition in vertex order.
+    @inlinable
     public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
 
     /// Returns the original right partition, including isolated vertices.
+    @inlinable
     public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
 
     /// Ordering outgoing edges leaves the vertex's partition unchanged.
+    @inlinable
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
 }
 

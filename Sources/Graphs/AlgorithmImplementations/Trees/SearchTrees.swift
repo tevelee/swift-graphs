@@ -9,6 +9,7 @@ where
     Graph.EdgeDescriptor: Equatable
 {
     /// Collects each accepted first discovery, including the unexpanded frontier.
+    @inlinable
     public func searchTree(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -30,6 +31,7 @@ where
 
 extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
     /// Indexes discoveries and finishes directly unless a shallower route may reopen a vertex.
+    @inlinable
     public func searchTree(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -50,6 +52,7 @@ extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
 extension DepthFirstSearch.Iterator where Graph.EdgeDescriptor: Equatable {
     // Reparenting invalidates earlier subtree boundaries. Keep the final edge
     // for each child, resolving sibling order by first discovery.
+    @inlinable
     mutating func reopenedTree(in graph: Graph) -> IndexedRootedTree<Graph>? {
         var parents = OrderedDictionary<Graph.VertexDescriptor, Graph.EdgeDescriptor>()
         while !graph.hasRunOut, let step = advance() {
