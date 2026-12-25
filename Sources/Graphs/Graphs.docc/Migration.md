@@ -44,6 +44,11 @@ With Swift 6.3 a switch that only lists today's cases is an error in the Swift 6
 language mode and a warning in the Swift 5 mode. Observers of a single event,
 such as `.observing(.edgeRelaxed)`, need no change.
 
+`VF2Isomorphism` no longer declares `edgeExamined`. It never sent the event,
+because the search compares whole neighborhoods. Observe `mappingTried` for each
+pair of vertices it compares. Weisfeiler–Lehman refinement still sends
+`edgeExamined`.
+
 ## Read neighbors in the direction of the edges
 
 `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph.

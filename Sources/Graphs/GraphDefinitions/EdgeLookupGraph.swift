@@ -2,7 +2,7 @@
 ///
 /// The graph determines the lookup cost. An incidence graph can use the
 /// default outgoing row scan or supply a faster index.
-public protocol EdgeLookupGraph: Graph {
+public protocol EdgeLookupGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// Returns the edge from source to destination, if it exists.
     ///
     /// - Parameters:

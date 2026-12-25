@@ -7,7 +7,7 @@
     /// backtracking to find unused edges.
     ///
     /// - Complexity: O(V + E) time and space for adjacency-list graphs
-    public struct Hierholzer<Graph: BidirectionalGraph & VertexListGraph>
+    public struct Hierholzer<Graph: BidirectionalGraph & VertexListGraph>: Sendable
     where Graph.VertexDescriptor: Hashable {
 
         /// Creates a new Hierholzer algorithm instance.
