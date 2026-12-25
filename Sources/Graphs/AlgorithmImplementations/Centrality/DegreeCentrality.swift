@@ -9,7 +9,7 @@
     /// total degree (in-degree + out-degree) with a `BidirectionalGraph`.
     ///
     /// - Complexity: O(V + E)
-    public struct DegreeCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct DegreeCentrality<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm, Sendable where Graph.VertexDescriptor: Hashable {
         /// Whether to normalize by maximum possible degree.
         ///
         /// When normalized, values are divided by the maximum degree in the graph,

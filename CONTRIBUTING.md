@@ -70,7 +70,7 @@ Keep the standard commands above for other toolchains and CI.
    swiftlint lint --strict
    ```
 
-5. **Open a PR** against `main`. Fill in the PR template — especially the checklist. Add a label so the automated release notes pick it up correctly.
+5. **Open a PR** against `main`. Fill in the PR template — especially the checklist. Add a [changelog entry](#changelog) if the change affects people who use the library.
 
 ---
 
@@ -113,6 +113,10 @@ Pathfinding diagnostic separately.
 GRAPHS_PROPERTY_TESTS=1 swift test --disable-default-traits -Xswiftc -warnings-as-errors
 CHECK_CORE_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-path)"
 ```
+
+Mark public generic functions `@inlinable`, so that clients can specialize them for their own types.
+After a build with all traits, `Verification/check-specialization` names new ones that are not.
+[Unspecialized.txt](Verification/Unspecialized.txt) lists those that predate the check.
 
 The [source compatibility check](Verification/Compatibility/README.md) compares the candidate with the latest published release. CI fails on unreviewed declaration changes and on external client failures. See the guide for running the check and documenting intentional migrations.
 
@@ -168,7 +172,7 @@ To run these tools before committing, enable the optional hook with `git config 
 
 ## Documentation
 
-Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints.
+Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints. After a debug build with all traits, `Verification/check-documentation` names new declarations without one. A member that satisfies a documented protocol requirement inherits its comment. [Undocumented.txt](Verification/Undocumented.txt) lists the declarations that predate the check.
 
 Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API. Run `Verification/check-snippets` with Python 3 and Swift 6.2 or newer to exercise all snippets with the default traits and with Full. The checker runs up to four executables at a time, so keep each example independent. Add any narrower trait combinations advertised in the README or DocC to that script. Run `Verification/test-snippets` to check the runner itself without compiling Swift.
 
@@ -176,7 +180,7 @@ Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift 
 
 After [building the DocC archive](.github/workflows/docc.yml), run `Verification/check-rendered-examples docs "$(Verification/modules-path)"`. Each standalone listing starts with `import Graphs`. The checker compiles up to four distinct listings at a time and reports errors at every location where the example appears. Listings that import GraphFields receive a syntax check. Run `Verification/test-rendered-examples` to test the checker without building DocC.
 
-The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.9.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
+The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.12.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
@@ -188,12 +192,63 @@ Include benchmark results for performance-sensitive changes. The [benchmark guid
 
 ---
 
+## Changelog
+
+Add an entry under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) when a change affects people who use the library. Leave out tests, CI and refactoring. The release notes list every merged PR anyway. Add the heading above the newest version if a release just renamed it.
+
+- Say what callers can do now, or what they have to change. Choose from **Changed**, **Added**, **Fixed** and **Performance**.
+- Put the entry next to related ones instead of at the end of the list. GitHub reports a conflict when two PRs add a line in the same place. To resolve it, merge `main` locally, where [.gitattributes](.gitattributes) keeps both lines.
+- Write full URLs, because the release notes repeat the text outside the repository. Use `###` or smaller headings.
+
+If a release comes out while your PR is open, your entry can merge into the released version without a conflict. The changelog check then fails, and you move the entry back under `## Unreleased`.
+
+---
+
+## Releases
+
+To release, change `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to the next version on `main`:
+
+```markdown
+## 0.13.0 — Faster routes
+```
+
+The headline is optional, and versions have no `v` prefix. When the commit lands, the [Release workflow](https://github.com/tevelee/swift-graphs/actions/workflows/release.yml)
+
+1. tags the commit,
+2. publishes a GitHub release with the entries and the merged PRs,
+3. compares benchmarks with the previous release.
+
+No other change to the changelog releases anything. Text above the first category, such as an example or upgrade notes, opens the release notes.
+
+If you can't make a commit, run the workflow on GitHub with the version. It makes the commit for you and goes on to release it. A dry run only shows the notes in the run's summary.
+
+If a run fails, rerun it. It continues where the first attempt stopped.
+
+---
+
 ## Reporting bugs and requesting features
 
 - **Bugs:** use the [Bug report](.github/ISSUE_TEMPLATE/bug_report.yml) template — include a minimal reproduction.
 - **Features / algorithms:** use the [Feature request](.github/ISSUE_TEMPLATE/feature_request.yml) template — checking against the [BGL feature list](https://www.boost.org/doc/libs/1_89_0/libs/graph/doc/table_of_contents.html) first is helpful.
 - **Questions:** use [GitHub Discussions](https://github.com/tevelee/swift-graphs/discussions) rather than issues.
 - **Security vulnerabilities:** see [SECURITY.md](SECURITY.md) — do not open a public issue.
+
+---
+
+## Changing public API
+
+The [stability policy](Sources/Graphs/Graphs.docc/Stability.md) describes what a minor release can change.
+
+Before 1.0, rename or remove a declaration outright, without a deprecated alias. Add an entry to the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) and review the change in the [compatibility register](Verification/Compatibility/README.md).
+
+From 1.0 on, replace a public declaration in steps:
+
+1. Add the new declaration.
+2. Keep the old one with `@available(*, deprecated, renamed: "newName")`, or `message:` when the call needs more than a new name. For a type, add a deprecated `typealias`.
+3. Add an entry to the [migration guide](Sources/Graphs/Graphs.docc/Migration.md).
+4. Leave the removal for the next major release.
+
+The [source compatibility check](Verification/Compatibility/README.md) shows whether a change needs a review. Dropping a Swift version is a minor release. Update the manifest, the CI matrix and [Getting Started](Sources/Graphs/Graphs.docc/GettingStarted.md) together.
 
 ---
 

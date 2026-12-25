@@ -60,29 +60,39 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
+        /// An event emitted while Kahn’s algorithm runs.
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
         public enum Event {
+            /// Every vertex that points to this one has been placed, so it is next in the order.
             case vertexDiscovered(Vertex)
+            /// An edge of the placed vertex was read, so its destination waits for one edge less.
             case edgeExamined(Edge)
+            /// A vertex was placed. Its outgoing edges are read next.
             case vertexFinished(Vertex)
+            /// The vertices of a cycle, which rules out an order. This is the last event.
             case cycleDetected([Vertex])
         }
 
+        /// Selects one kind of event, as in `.observing(.vertexDiscovered)`.
         public enum EventCases {
+            /// Selects vertices as they become next.
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
                 .vertexDiscovered
             }
+            /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
                 .edgeExamined
             }
+            /// Selects vertices as they are placed.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
                 .init {
                     guard case .vertexFinished(let value) = $0 else { return nil }
                     return value
                 }
             }
+            /// Selects the cycle that rules out an order.
             public static var cycleDetected: AlgorithmEventCase<Event, [Vertex]> {
                 .init {
                     guard case .cycleDetected(let value) = $0 else { return nil }

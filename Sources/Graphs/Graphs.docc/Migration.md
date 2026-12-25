@@ -44,6 +44,16 @@ With Swift 6.3 a switch that only lists today's cases is an error in the Swift 6
 language mode and a warning in the Swift 5 mode. Observers of a single event,
 such as `.observing(.edgeRelaxed)`, need no change.
 
+`VF2Isomorphism` no longer declares `edgeExamined`. It never sent the event,
+because the search compares whole neighborhoods. Observe `mappingTried` for each
+pair of vertices it compares. Weisfeiler–Lehman refinement still sends
+`edgeExamined`.
+
+`GreedyColoringAlgorithm`, `DSaturColoringAlgorithm` and
+`SequentialVertexColoringAlgorithm` no longer declare `vertexSkipped`. They color
+every vertex and never sent it. `WelshPowellColoringAlgorithm` still sends it for
+vertices that an earlier color class took.
+
 ## Read neighbors in the direction of the edges
 
 `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph.

@@ -1,6 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension BellmanFord {
+        /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
         /// Details about a successful edge relaxation.
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>

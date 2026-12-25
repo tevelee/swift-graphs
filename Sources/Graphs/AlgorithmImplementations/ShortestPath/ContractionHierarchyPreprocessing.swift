@@ -19,7 +19,9 @@
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
 
+        /// The vertices of the original graph.
         public typealias Vertex = G.VertexDescriptor
+        /// The edges of the original graph.
         public typealias Edge = G.EdgeDescriptor
 
         // MARK: - Nested Types
@@ -600,5 +602,13 @@
             )
         }
     }
+
+    extension ContractionHierarchy.Shortcut: Sendable where G.VertexDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+    extension ContractionHierarchy.IncomingShortcut: Sendable where G.VertexDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+    extension ContractionHierarchy.Input.Arc: Sendable where G.VertexDescriptor: Sendable, G.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+    extension ContractionHierarchy.Input: Sendable where G.VertexDescriptor: Sendable, G.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+
+    /// Tasks can share one hierarchy. It keeps the costs it read, not the closure that supplied them.
+    extension ContractionHierarchy: Sendable where G.VertexDescriptor: Sendable, G.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
 
 #endif

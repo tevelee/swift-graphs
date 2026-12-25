@@ -129,8 +129,11 @@ extension ObservedAlgorithm: MultiSourceSearchAlgorithm where Base: MultiSourceS
 /// A nearest-source search. Equal-cost routes retain the first label assigned at that cost.
 public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     public typealias Event = Base.Event
+    /// The graph that is searched.
     public typealias Graph = Base.SearchedGraph
+    /// The vertices of the searched graph.
     public typealias Vertex = Base.Element.Vertex
+    /// The edges of the searched graph.
     public typealias Edge = Base.Element.Edge
     /// The graph used for reconstruction.
     public let searchedGraph: Graph

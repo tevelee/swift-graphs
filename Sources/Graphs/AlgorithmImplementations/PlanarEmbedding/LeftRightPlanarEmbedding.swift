@@ -3,8 +3,9 @@
 ///
 /// On a planar graph it returns a combinatorial embedding (rotation system); on a non-planar
 /// graph it returns a Kuratowski subgraph certificate (a K5 or K3,3 subdivision).
-public struct LeftRightPlanarEmbedding<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: PlanarEmbeddingAlgorithm
+public struct LeftRightPlanarEmbedding<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: PlanarEmbeddingAlgorithm, Sendable
 where Graph.VertexDescriptor: Hashable {
+    /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
 
     /// An event emitted while computing a planar embedding.

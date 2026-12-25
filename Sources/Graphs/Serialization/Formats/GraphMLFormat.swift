@@ -32,6 +32,7 @@
         private let directed: Bool
         private let includeSchema: Bool
 
+        /// Creates a GraphML format.
         public init(
             directed: Bool = true,
             includeSchema: Bool = true

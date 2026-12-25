@@ -32,7 +32,7 @@ version, checkout = sys.argv[1:]
 readme = Path("README.md").read_text()
 guide = Path("Sources/Graphs/Graphs.docc/GettingStarted.md").read_text()
 manifest = swift_block(guide, "## Install the package")
-dependency = f'.package(url: "https://github.com/tevelee/swift-graphs.git", from: "{version}")'
+dependency = f'.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "{version}"))'
 if dependency not in manifest or dependency not in swift_block(readme, "## Installation"):
     sys.exit(f"Getting Started and README installation must agree with the tested version {version}")
 if swift_block(readme, "## Quick start") != example("QuickStart"):
