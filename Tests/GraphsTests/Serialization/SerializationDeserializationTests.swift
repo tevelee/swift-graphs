@@ -251,6 +251,7 @@
                 #"<?xml-tool x?><graphml><graph><node id="a"/></graph></graphml>"#,
                 #"<graphml><!--<?a?>--><graph><node id="a"><data key="d"><![CDATA[<?a?>]]></data></node></graph></graphml>"#,
                 ##"<!DOCTYPE graphml [<!ATTLIST node kind CDATA "&#60;">]><graphml><graph><node id="a"/></graph></graphml>"##,
+                #"<!-- <!DOCTYPE graphml [<!ATTLIST node kind CDATA #IMPLIED>]> --><graphml><graph><node id="a"/></graph></graphml>"#,
             ])
             func graphMLReadsFilesWithWarnings(text: String) throws {
                 var graph = AdjacencyList()
