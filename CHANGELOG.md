@@ -55,6 +55,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
 - Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
+- `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
+- The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
