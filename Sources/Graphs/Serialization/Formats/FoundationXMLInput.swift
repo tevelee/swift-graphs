@@ -38,9 +38,13 @@
             let declaration =
                 #"^<\?xml[ \t\r\n]+version[ \t\r\n]*=[ \t\r\n]*(["'])1\.[0-9]+\1[ \t\r\n]+"#
                 + #"encoding[ \t\r\n]*=[ \t\r\n]*(["'])(?![Uu][Tt][Ff])[A-Za-z][A-Za-z0-9._-]*\2"#
-            let start = String(bytes: data.prefix(256), encoding: .isoLatin1) ?? ""
-            let isUTF8 = start.range(of: declaration, options: .regularExpression) == nil
-            return String(data: data, encoding: isUTF8 ? .utf8 : .isoLatin1)
+            let isUTF8 = latin1(data.prefix(256)).range(of: declaration, options: .regularExpression) == nil
+            return isUTF8 ? String(data: data, encoding: .utf8) : latin1(data)
+        }
+
+        /// Each byte is one of the first 256 characters. In Swift 6.0, Foundation refuses Latin-1 text with a line break.
+        private static func latin1(_ data: Data) -> String {
+            String(decoding: data.lazy.map(UInt16.init), as: UTF16.self)
         }
 
         /// Whether the text has an instruction like `<?name?>`.

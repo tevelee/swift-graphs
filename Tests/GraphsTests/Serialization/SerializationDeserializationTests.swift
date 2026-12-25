@@ -234,8 +234,11 @@
                 <?xml version="1.0" encoding="\(name)"?>
                 <graphml><graph><node id="é"/><node id="b"/><edge source="é" target="b"/></graph></graphml>
                 """
+            // In Swift 6.0, Foundation cannot convert Latin-1 text with a line break.
+            let latin1 = Data(text.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
+            let data = try encoding == .isoLatin1 ? latin1 : #require(text.data(using: encoding))
             var graph = KeyedGraph<String, Void, Void>()
-            try GraphFormatter().read(try #require(text.data(using: encoding)), using: .graphML(), into: &graph)
+            try GraphFormatter().read(data, using: .graphML(), into: &graph)
             #expect(Array(graph.vertices()) == ["é", "b"])
             #expect(graph.edges().map { [$0.source, $0.destination] } == [["é", "b"]])
         }
