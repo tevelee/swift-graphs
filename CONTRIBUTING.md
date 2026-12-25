@@ -197,6 +197,23 @@ Include benchmark results for performance-sensitive changes. The [benchmark guid
 
 ---
 
+## Changing public API
+
+The [stability policy](Sources/Graphs/Graphs.docc/Stability.md) describes what a minor release can change.
+
+Before 1.0, rename or remove a declaration outright, without a deprecated alias. Add an entry to the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) and review the change in the [compatibility register](Verification/Compatibility/README.md).
+
+From 1.0 on, replace a public declaration in steps:
+
+1. Add the new declaration.
+2. Keep the old one with `@available(*, deprecated, renamed: "newName")`, or `message:` when the call needs more than a new name. For a type, add a deprecated `typealias`.
+3. Add an entry to the [migration guide](Sources/Graphs/Graphs.docc/Migration.md).
+4. Leave the removal for the next major release.
+
+The [source compatibility check](Verification/Compatibility/README.md) shows whether a change needs a review. Dropping a Swift version is a minor release. Update the manifest, the CI matrix and [Getting Started](Sources/Graphs/Graphs.docc/GettingStarted.md) together.
+
+---
+
 ## Code of Conduct
 
 This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating you agree to abide by its terms.
