@@ -15,6 +15,9 @@
         public init() {}
 
         /// An event emitted while finding an Eulerian path.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex is about to be examined.
             case vertexExamined(Graph.VertexDescriptor)

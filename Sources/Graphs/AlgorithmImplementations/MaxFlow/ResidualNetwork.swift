@@ -135,6 +135,17 @@
             return (arcs, bottleneck)
         }
 
+        /// Whether the path found so far from the source to `vertex` already visits `other`.
+        @inlinable
+        func path(to vertex: Int, visits other: Int, parents: [Int]) -> Bool {
+            var visited = vertex
+            while visited != source {
+                if visited == other { return true }
+                visited = destination[parents[visited] ^ 1]
+            }
+            return other == source
+        }
+
         @inlinable
         func forwardEdge(of arc: Int) -> Edge? {
             arc.isMultiple(of: 2) ? originals[arc / 2] : nil

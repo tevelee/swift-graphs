@@ -43,7 +43,7 @@ struct AdjacencyListInterfaceTests {
         }
     #endif
 
-    @Test func memoizationPreservesPredecessorsAndDeduplicatesLikeTheBase() {
+    @Test func memoizationFollowsDirectionAndKeepsParallelEdgesLikeTheBase() {
         var graph = AdjacencyList()
         let a = graph.addVertex()
         let b = graph.addVertex()
@@ -51,9 +51,12 @@ struct AdjacencyListInterfaceTests {
         _ = graph.addEdge(from: a, to: b)
 
         let memo = graph.memoized()
-        #expect(memo.adjacentVertices(of: b) == [a])
-        #expect(memo.adjacentVertices(of: a) == [b])
-        #expect(memo.memoized().adjacentVertices(of: b) == [a])
+        for vertex in graph.vertices() {
+            let neighbors = vertex == a ? [b, b] : []
+            #expect(graph.adjacentVertices(of: vertex) == neighbors)
+            #expect(memo.adjacentVertices(of: vertex) == neighbors)
+            #expect(memo.memoized().adjacentVertices(of: vertex) == neighbors)
+        }
     }
 
     @Test func storageBackedAdjacencyListAcceptsAStorageAdapter() {

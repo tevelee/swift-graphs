@@ -48,7 +48,7 @@
     {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
-        var rows: SearchRows<Graph>?
+        @usableFromInline var rows: SearchRows<Graph>?
 
         /// The cost definition for edge weights.
         /// Edge costs used for each relaxation.
@@ -105,6 +105,7 @@
 
     extension BacktrackingDijkstra: SingleSourceAllShortestPathsAlgorithm where Graph: VertexListGraph {
         /// Collects all final labels and tied predecessors, without emitting path-found events.
+        @inlinable
         public func shortestPaths(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
@@ -128,6 +129,7 @@
 
     extension AllShortestPathsAlgorithm {
         /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
+        @inlinable
         public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
         where Self == BacktrackingDijkstra<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
@@ -135,6 +137,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
         where
             Self == BacktrackingDijkstra<G, Nonnegative<G.Payload>>,

@@ -4,6 +4,7 @@ extension RootedTree where Self: BidirectionalGraph, VertexDescriptor: Equatable
     /// The path to the root contains just the root. A missing parent before
     /// reaching the root gives nil, including for vertices outside a rooted subtree.
     /// - Complexity: O(d + 1) time and space for depth d with constant-time parent lookups.
+    @inlinable
     public func path(to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
         Path(rootedAt: root, to: destination, in: self, following: parentEdge(of:))
     }
@@ -21,6 +22,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     ///
     /// - Complexity: O(V) expected time and space for constant-time extensions
     ///   and linear iteration over the forest.
+    @inlinable
     public func pathValues<Value>(
         initial: Value,
         extending extend: (Value, EdgeDescriptor) throws -> Value

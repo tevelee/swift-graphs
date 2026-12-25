@@ -87,6 +87,9 @@ extension ObservedAlgorithm: OrbitAlgorithm where Base: OrbitAlgorithm {
 }
 
 /// Events emitted by the built-in orbit strategies.
+#if hasAttribute(nonexhaustive)
+    @nonexhaustive
+#endif
 public enum OrbitEvent<Vertex>: VertexDiscoveredEvent {
     /// A distinct vertex was recorded in the result, in walk order.
     case vertexDiscovered(Vertex)

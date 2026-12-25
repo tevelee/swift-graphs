@@ -641,6 +641,7 @@ func needsIncidenceCapture<G: Graph>(_ type: G.Type) -> Bool {
 
 // A collection can restart its iterator, but the graph might supply it only
 // once. Skip retention only when the storage can reopen its incidence rows.
+@usableFromInline
 protocol RepeatableIncidenceRows {}
 extension InlineGraph: RepeatableIncidenceRows {}
 extension KeyedGraph: RepeatableIncidenceRows {}

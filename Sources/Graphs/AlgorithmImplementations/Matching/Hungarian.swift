@@ -26,6 +26,9 @@
         public typealias Edge = Graph.EdgeDescriptor
 
         /// An event emitted synchronously while the algorithm advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex of the left partition was examined while looking for a cheapest alternating path.
             case vertexExamined(Vertex)
