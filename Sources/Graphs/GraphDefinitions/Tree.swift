@@ -9,6 +9,7 @@ public protocol Forest<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {}
 extension Forest where Self: VertexListGraph & EdgeListGraph {
     /// The number of components, including isolated vertices.
     /// - Complexity: The cost of the vertex and logical edge counts.
+    @inlinable
     public var treeCount: Int {
         GraphCancellation(Self.self).combinedCount(vertexCount, edgeCount, -)
     }
@@ -30,6 +31,7 @@ public protocol RootedForest<VertexDescriptor, EdgeDescriptor>: Forest, Directed
 
 extension RootedForest where Self: BidirectionalGraph & VertexListGraph {
     /// Visits the roots in vertex-list order, including every isolate.
+    @inlinable
     public func roots() -> some Sequence<VertexDescriptor> {
         // An interrupted in-degree of zero does not establish a root.
         GraphCancellation(Self.self).elements(vertices().lazy.filter { inDegree(of: $0) == 0 })
@@ -66,11 +68,13 @@ extension RootedForest {
 
 extension RootedForest where Self: BidirectionalGraph {
     /// Returns the parent of a vertex, or nil at the root.
+    @inlinable
     public func parent(of vertex: VertexDescriptor) -> VertexDescriptor? {
         parentEdge(of: vertex).flatMap(source)
     }
 
     /// Returns the edge from the parent to this vertex, or nil at the root.
+    @inlinable
     public func parentEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
         var incoming = incomingEdges(of: vertex).makeIterator()
         return incoming.next()
@@ -78,6 +82,7 @@ extension RootedForest where Self: BidirectionalGraph {
 
     /// Visits the parent, grandparent and remaining ancestors up to the root.
     /// Each step reads one incoming row. The sequence is empty at the root.
+    @inlinable
     public func ancestors(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
         sequence(state: vertex) { current in
             guard !hasRunOut, let next = parent(of: current) else { return nil }

@@ -4,6 +4,7 @@ extension RootedTree where Self: BinaryIncidenceGraph {
     /// Each iterator uses O(height) space and reads each pair of positions
     /// once. An infinite left descent has no first vertex. Index through a
     /// finite depth before traversing such a tree.
+    @inlinable
     public func inorder() -> some Sequence<VertexDescriptor> {
         typealias Frame = (vertex: VertexDescriptor, right: EdgeDescriptor?)
         let stack: [Frame] = []
@@ -24,6 +25,7 @@ extension RootedTree where Self: BinaryIncidenceGraph {
 extension BinaryIncidenceGraph where EdgeDescriptor: Equatable {
     /// Returns the position occupied by this edge, or nil if neither position
     /// contains it. Compares descriptors to distinguish parallel edges.
+    @inlinable
     public func position(of edge: EdgeDescriptor) -> BinaryChildPosition? {
         guard !hasRunOut, let parent = source(of: edge), !hasRunOut else { return nil }
         let pair = binaryEdges(of: parent)
@@ -37,6 +39,7 @@ extension BinaryIncidenceGraph where EdgeDescriptor: Equatable {
 extension RootedTree where Self: BinaryIncidenceGraph {
     /// Follows positions from the root, returning nil at the first vacant position.
     /// An empty sequence selects the root. Uses O(1) additional space.
+    @inlinable
     public func descendant(at positions: some Sequence<BinaryChildPosition>) -> VertexDescriptor? {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return nil }
@@ -54,6 +57,7 @@ extension RootedTree where Self: BinaryIncidenceGraph & BidirectionalGraph, Vert
     /// Returns the left and right steps from this root to the destination.
     /// The root has an empty path. A vertex outside this tree returns nil.
     /// - Complexity: O(depth + 1) time and space with constant-time position and parent lookups.
+    @inlinable
     public func positions(to destination: VertexDescriptor) -> [BinaryChildPosition]? {
         guard !hasRunOut, let path = path(to: destination), !hasRunOut else { return nil }
         var result: [BinaryChildPosition] = []
@@ -72,6 +76,7 @@ extension RootedForest where Self: BinaryIncidenceGraph & TopologicallyOrderedGr
     /// Vacant positions contribute nil. The closure runs once per vertex in
     /// reverse topological order, independently of sibling iteration order.
     /// - Complexity: O(V) expected time and space with constant-time callbacks and position lookups.
+    @inlinable
     public func subtreeValues<Value>(
         _ combine: (VertexDescriptor, Value?, Value?) throws -> Value
     ) rethrows -> [VertexDescriptor: Value] {
