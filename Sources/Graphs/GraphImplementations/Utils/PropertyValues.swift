@@ -97,51 +97,91 @@ final class StoredProperty<Property: GraphProperty>: PropertyBox {
 }
 
 @usableFromInline
-struct PropertyValues {
-    // A vertex or an edge has few properties. Searching a short list is quicker than hashing.
-    @usableFromInline
-    var boxes: [PropertyBox] = []
+enum PropertyValues {
+    case empty
+    // Most vertices and edges have a single property. Keeping its box out of an array saves
+    // one allocation for each of them, so a graph takes less time to build and to free.
+    case single(PropertyBox)
+    // Searching a short list is quicker than hashing.
+    case list(ContiguousArray<PropertyBox>)
 
     @inlinable
-    init() {}
-
-    @inlinable
-    func storedValue<P: GraphProperty>(for property: P.Type) -> P.Value? {
-        for index in boxes.indices {
-            if let box = boxes[index] as? StoredProperty<P> { return box.value }
-        }
-        return nil
+    init() {
+        self = .empty
     }
 
     @inlinable
-    mutating func store<P: GraphProperty>(_ value: P.Value, for property: P.Type) {
-        guard let index = boxes.firstIndex(where: { $0 is StoredProperty<P> }) else {
-            boxes.append(StoredProperty<P>(value))
-            return
+    func storedValue<P: GraphProperty>(for property: P.Type) -> P.Value? {
+        switch self {
+            case .empty:
+                return nil
+            case .single(let box):
+                return (box as? StoredProperty<P>)?.value
+            case .list(let boxes):
+                for index in boxes.indices {
+                    if let box = boxes[index] as? StoredProperty<P> { return box.value }
+                }
+                return nil
         }
-        // Another copy of the graph may still read the old box.
-        boxes[index] = StoredProperty<P>(value)
+    }
+
+    /// Adds a box or replaces the one with the same property, which another graph may still read.
+    @inlinable
+    mutating func store<P: GraphProperty>(_ box: StoredProperty<P>) {
+        switch self {
+            case .empty:
+                self = .single(box)
+            case .single(let other):
+                self = other is StoredProperty<P> ? .single(box) : .list([other, box])
+            case .list(var boxes):
+                // Give up the reference in `self`, or changing the list copies it.
+                self = .empty
+                if let index = boxes.firstIndex(where: { $0 is StoredProperty<P> }) {
+                    boxes[index] = box
+                } else {
+                    boxes.append(box)
+                }
+                self = .list(boxes)
+        }
     }
 
     /// The only reference to the box of a property, which starts with the default value.
     @inlinable
     mutating func uniqueBox<P: GraphProperty>(for property: P.Type) -> StoredProperty<P> {
-        for index in boxes.indices {
-            guard let box = boxes[index] as? StoredProperty<P> else { continue }
-            if isKnownUniquelyReferenced(&boxes[index]) { return box }
-            let copy = StoredProperty<P>(box.value)
-            boxes[index] = copy
-            return copy
+        switch self {
+            case .single(var box) where box is StoredProperty<P>:
+                self = .empty
+                let unique = Self.uniqueBox(in: &box, for: property)
+                self = .single(unique)
+                return unique
+            case .list(var boxes):
+                guard let index = boxes.firstIndex(where: { $0 is StoredProperty<P> }) else { break }
+                self = .empty
+                let unique = Self.uniqueBox(in: &boxes[index], for: property)
+                self = .list(boxes)
+                return unique
+            default:
+                break
         }
         let box = StoredProperty<P>(P.defaultValue)
-        boxes.append(box)
+        store(box)
         return box
+    }
+
+    /// Replaces the box in `slot` with a copy if another graph also refers to it.
+    @inlinable
+    static func uniqueBox<P: GraphProperty>(in slot: inout PropertyBox, for property: P.Type) -> StoredProperty<P> {
+        // Check before a constant holds the box, because that is a second reference.
+        if !isKnownUniquelyReferenced(&slot) {
+            slot = StoredProperty<P>(unsafeDowncast(slot, to: StoredProperty<P>.self).value)
+        }
+        return unsafeDowncast(slot, to: StoredProperty<P>.self)
     }
 
     #if compiler(>=6.2)
         @inlinable
         subscript<P: GraphProperty>(property: P.Type) -> P.Value {
-            set { store(newValue, for: property) }
+            set { store(StoredProperty<P>(newValue)) }
             _read {
                 if let value = storedValue(for: property) {
                     yield value
@@ -156,7 +196,7 @@ struct PropertyValues {
         @inlinable
         subscript<P: GraphProperty>(property: P.Type) -> P.Value {
             get { storedValue(for: property) ?? P.defaultValue }
-            set { store(newValue, for: property) }
+            set { store(StoredProperty<P>(newValue)) }
         }
     #endif
 }

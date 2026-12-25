@@ -4,6 +4,7 @@ import Testing
 struct PropertyStorageTests {
     private enum Minutes: EdgeProperty, VertexProperty { static let defaultValue = 1 }
     private enum Lanes: EdgeProperty, VertexProperty { static let defaultValue = 1 }
+    private enum Seats: EdgeProperty, VertexProperty { static let defaultValue = 1 }
     private enum Closures: EdgeProperty, VertexProperty { static let defaultValue: [String] = ["none"] }
     private enum Toll: EdgeProperty, VertexProperty { static let defaultValue: Int? = 5 }
 
@@ -47,6 +48,28 @@ struct PropertyStorageTests {
         #expect(copy[road][Closures.self] == ["none", "Monday", "Tuesday"])
         #expect(copy[road][Toll.self] == 5)
         #expect(copy[stop][Closures.self].isEmpty)
+    }
+
+    // The storage of a record depends on how many properties it holds.
+    @Test(arguments: 0 ... 3) func copiesWithAnyNumberOfPropertiesAreIndependent(count: Int) {
+        func read(_ values: EdgePropertyValues) -> [Int] {
+            [values[Minutes.self], values[Lanes.self], values[Seats.self]]
+        }
+        let changes: [(inout EdgePropertyValues) -> Void] = [
+            { $0[Minutes.self] += 1 }, { $0[Lanes.self] += 1 }, { $0[Seats.self] += 1 },
+        ]
+        var original = EdgePropertyValues()
+        for change in changes.prefix(count) { change(&original) }
+        let expected = (0 ..< 3).map { $0 < count ? 2 : 1 }
+
+        var changed = original
+        for change in changes.reversed() { change(&changed) }
+        var replaced = original
+        replaced[Lanes.self] = 7
+
+        #expect(read(original) == expected)
+        #expect(read(changed) == expected.map { $0 + 1 })
+        #expect(read(replaced) == [expected[0], 7, expected[2]])
     }
 
     @Test func aFailedChangeKeepsTheValueItReached() {
