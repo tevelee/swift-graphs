@@ -57,6 +57,15 @@
             let allEdges = components.weightedEdges(in: graph, weight: edgeWeight) { observation?.receive(.edgeExamined($0)) }
             var iteration = 0
 
+            // Two components can choose the same edge, and a later round finds each rejected edge again.
+            // Observers hear about every edge once.
+            var isUndecided = observation == nil ? [] : [Bool](repeating: true, count: allEdges.count)
+            func skip(_ index: Int) {
+                guard let observation, isUndecided[index] else { return }
+                isUndecided[index] = false
+                observation.receive(.edgeSkipped(allEdges[index].edge, reason: "Vertices already in same component"))
+            }
+
             rounds: while components.componentCount > 1 && !allEdges.isEmpty && !cancellation.hasRunOut {
                 var cheapest = [Int?](repeating: nil, count: components.vertices.count)
                 func prefers(_ index: Int, over current: Int?) -> Bool {
@@ -69,7 +78,10 @@
                     guard !cancellation.hasRunOut else { break rounds }
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
-                    guard source != destination else { continue }
+                    guard source != destination else {
+                        skip(index)
+                        continue
+                    }
                     if prefers(index, over: cheapest[source]) {
                         cheapest[source] = index
                     }
@@ -86,9 +98,10 @@
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
                     guard source != destination else {
-                        observation?.receive(.edgeSkipped(item.edge, reason: "Vertices already in same component"))
+                        skip(index)
                         continue
                     }
+                    if observation != nil { isUndecided[index] = false }
                     components.forest.joinRoots(source, destination)
                     mstEdges.append(item.edge)
                     total += RelaxationDistance(item.weight)
@@ -101,6 +114,10 @@
                 observation?.receive(.componentMergeFinished(iteration))
                 iteration += 1
                 if components.componentCount == previousCount { break }
+            }
+            for index in isUndecided.indices {
+                guard !cancellation.hasRunOut else { break }
+                skip(index)
             }
 
             return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, total: total)
