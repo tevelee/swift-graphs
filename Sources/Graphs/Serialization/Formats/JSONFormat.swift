@@ -189,7 +189,7 @@
         init(_ data: Data) throws {
             let object: Any
             do {
-                object = try JSONSerialization.jsonObject(with: data)
+                object = try jsonObject(with: data)
             } catch {
                 throw SerializationError.invalidFormat("not valid JSON: \(error)")
             }
@@ -303,11 +303,35 @@
             }
             do {
                 let data = try JSONEncoder().encode(encodable)
-                return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)
+                return try jsonObject(with: data)
             } catch {
                 throw SerializationError.encodingFailed(error)
             }
         }
+    }
+
+    /// Parses JSON text without losing the byte order marks in its strings.
+    ///
+    /// On Linux, `JSONSerialization` drops a mark that starts a string or follows an escape. It keeps one that is itself escaped.
+    private func jsonObject(with data: Data) throws -> Any {
+        let mark = Data([0xEF, 0xBB, 0xBF])
+        // A mark at the start of the file is not text. UTF-16 and UTF-32 can hold these bytes as parts of other characters.
+        var start = data.starts(with: mark) ? data.startIndex + mark.count : data.startIndex
+        let isUTF8 = !data.prefix(2).contains { [0x00, 0xFE, 0xFF].contains($0) }
+        guard isUTF8, data.range(of: mark, in: start ..< data.endIndex) != nil else {
+            return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)
+        }
+        var escaped = Data(data[..<start])
+        while let next = data.range(of: mark, in: start ..< data.endIndex) {
+            let text = data[start ..< next.lowerBound]
+            escaped += text
+            // After an open escape the mark is an error, which the parser has to see.
+            let backslashes = text.reversed().prefix { $0 == UInt8(ascii: "\\") }.count
+            escaped += backslashes.isMultiple(of: 2) ? Data(#"\ufeff"#.utf8) : mark
+            start = next.upperBound
+        }
+        escaped += data[start...]
+        return try JSONSerialization.jsonObject(with: escaped, options: .fragmentsAllowed)
     }
 
     // Floating-point values still need JSONEncoder's non-finite value checks.

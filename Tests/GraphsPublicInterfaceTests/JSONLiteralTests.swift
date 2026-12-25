@@ -36,6 +36,42 @@
             try check(UInt64.self)
         }
 
+        // Text copied from a file can start with a byte order mark.
+        @Test(arguments: ["\u{FEFF}", "\u{FEFF}\u{FEFF}a", "a\u{FEFF}b", "a\n\u{FEFF}b", "\\\u{FEFF}", "\"\u{FEFF}"])
+        func byteOrderMarksInTextAreKept(text: String) throws {
+            struct Label: Codable { var text: String }
+            func scalars(_ text: String?) -> [UInt32]? { text?.unicodeScalars.map(\.value) }
+            var graph = KeyedGraph<String, String, Label>()
+            graph[""] = text
+            graph[text] = "marked"
+            graph.addEdge(from: text, to: "", value: Label(text: text))
+            let formatter = GraphFormatter()
+            var copy = KeyedGraph<String, String, Label>()
+            try formatter.read(formatter.string(from: graph, using: .json()), using: .json(), into: &copy)
+            #expect(copy.vertices().map(scalars) == [[], scalars(text)])
+            #expect(scalars(copy[""]) == scalars(text))
+            #expect(copy.edges().map { scalars(copy[$0].text) } == [scalars(text)])
+        }
+
+        // The bytes of a byte order mark also appear inside UTF-16 text, and a backslash cannot come before one.
+        @Test func onlyByteOrderMarksInTextAreEscaped() throws {
+            let formatter = GraphFormatter()
+            let name = "\u{BBEF}\u{BF}\u{EFBB}\u{BF00}"
+            let document = #"{"vertices":[{"id":"\#(name)"}],"edges":[]}"#
+            for encoding in [String.Encoding.utf8, .utf16LittleEndian, .utf16BigEndian] {
+                var graph = KeyedGraph<String, Void, Void>()
+                try formatter.read(#require(document.data(using: encoding)), using: .json(), into: &graph)
+                #expect(graph.vertices() == [name])
+            }
+            var graph = KeyedGraph<String, Void, Void>()
+            let marked = Data([0xEF, 0xBB, 0xBF]) + Data(document.utf8)
+            try formatter.read(marked, using: .json(), into: &graph)
+            #expect(graph.vertices() == [name])
+            #expect(throws: SerializationError.self) {
+                try formatter.read("{\"vertices\":[{\"id\":\"\\\u{FEFF}\"}]}", using: .json(), into: &graph)
+            }
+        }
+
         @Test func optionalEdgeValuesDistinguishBooleansNumbersAndNull() throws {
             enum Count: EdgeProperty { static let defaultValue: UInt64? = nil }
             enum Flag: EdgeProperty { static let defaultValue: Bool? = nil }
