@@ -29,6 +29,14 @@
     "warnings": []
   },
   {
+    "client": "factoryReferences",
+    "traits": ["full"],
+    "reason": "The API digester lists DijkstraSearch.Graph as a typealias only in some builds. Graph is a generic parameter of DijkstraSearch, and its name still works.",
+    "migration": "No change needed.",
+    "edits": [],
+    "warnings": ["typealias DijkstraSearch.Graph has been removed"]
+  },
+  {
     "client": "scaleFreeGraphs",
     "traits": ["full"],
     "reason": "The parameter was documented as a target average degree, but it is the number of earlier vertices that each new vertex joins, which gives about twice that degree.",
