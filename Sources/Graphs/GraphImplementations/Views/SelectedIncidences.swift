@@ -79,6 +79,7 @@ extension CancellableGraphView where Base: SelectedRowListing {
 }
 
 extension EdgeListGraph {
+    @usableFromInline
     func selectedEdges(using inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges? {
         func supply<G: SelectedRowListing>(_ graph: G) -> Edges? {
             guard let rows = inputs as? FilteredGraphInputs<G.VertexDescriptor, G.EdgeDescriptor> else { return nil }

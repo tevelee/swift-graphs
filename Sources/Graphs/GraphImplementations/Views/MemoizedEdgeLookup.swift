@@ -44,6 +44,7 @@ extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDe
 
 // A filter over sorted rows still exposes two orders. The filter itself
 // can stream visible edges even though its source materializes a row.
+@usableFromInline
 func sortsOutgoingRows<G: Graph>(_ type: G.Type) -> Bool {
     (type as? any SelectedRowListing.Type)?.hasSeparateListing ?? materializesOrderedRows(type)
 }
