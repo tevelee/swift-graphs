@@ -445,7 +445,7 @@ An admissible heuristic can be inconsistent across an edge. In that case A* reop
 **Built-in heuristics:**
 - `.manhattanDistance(to: goal)` counts horizontal and vertical steps as a `UInt`. Pair it with `.unit` on a four-neighbor grid as in <doc:Recipes>.
 - `.euclideanDistance(to: goal)` gives the straight-line distance between grid cells as a `Double`. Use it when each move costs at least its geometric length.
-- `.euclideanDistance(to:of:)` and `.manhattanDistance(to:of:)` read floating-point SIMD coordinates from vertex properties on platforms with the `simd` module.
+- `.euclideanDistance(to:of:)` and `.manhattanDistance(to:of:)` read floating-point SIMD coordinates from vertex properties.
 - `.distance(to:using:)` - Any ``DistanceAlgorithm``
 - `.init { vertex, graph in ... }` - Your own estimate
 

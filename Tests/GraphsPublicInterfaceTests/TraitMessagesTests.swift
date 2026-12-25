@@ -8,11 +8,19 @@ private typealias Network = AdjacencyList
 private typealias Vertex = Network.VertexDescriptor
 
 private enum Distance: EdgeProperty { static let defaultValue = 1.0 }
+private enum Position: VertexProperty { static let defaultValue = SIMD2<Double>.zero }
 
 extension EdgePropertyValues {
     fileprivate var distance: Double {
         get { self[Distance.self] }
         set { self[Distance.self] = newValue }
+    }
+}
+
+extension VertexPropertyValues {
+    fileprivate var position: SIMD2<Double> {
+        get { self[Position.self] }
+        set { self[Position.self] = newValue }
     }
 }
 
@@ -40,6 +48,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPaths(from: a, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.distance))))
     _ = graph.shortestPath(from: a, to: b, using: .aStar(weight: .nonnegative(.property(\.distance)), heuristic: .uniform(0)))
+    let straight = Heuristic<Network, Double>.euclideanDistance(to: b, of: \.position)
+    _ = graph.shortestPath(from: a, to: b, using: .aStar(weight: .nonnegative(.property(\.distance)), heuristic: straight))
+    let blocks = Heuristic<Network, Double>.manhattanDistance(to: b, of: \.position)
+    _ = graph.shortestPath(from: a, to: b, using: .aStar(weight: .nonnegative(.property(\.distance)), heuristic: blocks))
     _ = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.distance)))
     _ = graph.shortestPath(from: a, to: b, using: .bidirectionalDijkstra(weight: .nonnegative(.property(\.distance))))
     _ = graph.shortestPaths(from: a, using: .bellmanFord(weight: .property(\.distance)))
