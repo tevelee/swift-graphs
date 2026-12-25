@@ -12,7 +12,7 @@ struct PropertyCache<Key: Hashable, Value> {
     }
 
     @usableFromInline let capacity: Int?
-    @usableFromInline private(set) var version: UInt
+    @usableFromInline var version: UInt
     @usableFromInline private(set) var entries: [Entry] = []
     @usableFromInline private(set) var heads: [Int?] = []
     private var order = RecencyOrder()
