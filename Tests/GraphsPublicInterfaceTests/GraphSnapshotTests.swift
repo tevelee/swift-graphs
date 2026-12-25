@@ -40,10 +40,14 @@ struct GraphSnapshotTests {
             let right = GridGraph.Vertex(x: 1, y: 0)
             let reversed = await Snapshot(grid.reversed()).breadthFirst(from: right)
             let undirected = await Snapshot(grid.undirected()).breadthFirst(from: right)
-            let complement = await Snapshot(grid.complement()).breadthFirst(from: right)
+            #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                let complement = await Snapshot(grid.complement()).breadthFirst(from: right)
+            #endif
             #expect(reversed.vertices == [right, left])
             #expect(undirected.edges.first?.flipped == true)
-            #expect(complement.edges.first?.destination == left)
+            #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                #expect(complement.edges.first?.destination == left)
+            #endif
         }
     #endif
 

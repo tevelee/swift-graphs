@@ -36,23 +36,25 @@ struct InlineLookupTests {
         #expect(!flights.contains(edge: Flight(source: "A", destination: "B", number: 9)))
     }
 
-    @Test func anInlineGraphHasAComplement() {
-        let missing = trains.complement()
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test func anInlineGraphHasAComplement() {
+            let missing = trains.complement()
 
-        #expect(missing.outgoingEdges(of: "London").compactMap { missing.destination(of: $0) } == ["Depot", "Rome"])
-    }
+            #expect(missing.outgoingEdges(of: "London").compactMap { missing.destination(of: $0) } == ["Depot", "Rome"])
+        }
 
-    @Test func aVertexOutsideTheGraphHasNoEdgesInItsComplement() {
-        let missing = trains.complement()
-        #expect(Array(missing.outgoingEdges(of: "Atlantis")).isEmpty)
-        #expect(missing.outDegree(of: "Atlantis") == 0)
-        #expect(missing.shortestPath(from: "Atlantis", to: "Rome", using: .bfs()) == nil)
+        @Test func aVertexOutsideTheGraphHasNoEdgesInItsComplement() {
+            let missing = trains.complement()
+            #expect(Array(missing.outgoingEdges(of: "Atlantis")).isEmpty)
+            #expect(missing.outDegree(of: "Atlantis") == 0)
+            #expect(missing.shortestPath(from: "Atlantis", to: "Rome", using: .bfs()) == nil)
 
-        // A filter can hide a vertex that the base graph still holds.
-        let open = trains.filterVertices { $0 != "London" }.complement()
-        #expect(Array(open.outgoingEdges(of: "London")).isEmpty)
-        #expect(!open.edges().contains { $0.source == "London" || $0.destination == "London" })
-    }
+            // A filter can hide a vertex that the base graph still holds.
+            let open = trains.filterVertices { $0 != "London" }.complement()
+            #expect(Array(open.outgoingEdges(of: "London")).isEmpty)
+            #expect(!open.edges().contains { $0.source == "London" || $0.destination == "London" })
+        }
+    #endif
 
     @Test func adjacencyListsFindEdgesByTheirEndpoints() {
         var graph = AdjacencyList()

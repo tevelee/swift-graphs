@@ -70,6 +70,15 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension StopRouteAlgorithm {
+        public static func heldKarp<Search: SearchAlgorithm>(using search: Search) -> Self
+        where
+            Self == DisabledAlgorithm<Search.Graph, Search.SearchSequence.Element.SettledDistance>,
+            Search.Graph.VertexDescriptor: Hashable,
+            Search.SearchSequence: SettledSearch,
+            Search.SearchSequence.Element.Vertex == Search.Graph.VertexDescriptor,
+            Search.SearchSequence.Element.Edge == Search.Graph.EdgeDescriptor,
+            Search.SearchSequence.Element.SettledDistance: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func heldKarp<Graph: IncidenceGraph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
@@ -78,6 +87,15 @@
             Self == DisabledAlgorithm<Graph, Graph.Payload>,
             Graph.VertexDescriptor: Hashable,
             Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
+        public static func twoOpt<Search: SearchAlgorithm>(using search: Search) -> Self
+        where
+            Self == DisabledAlgorithm<Search.Graph, Search.SearchSequence.Element.SettledDistance>,
+            Search.Graph.VertexDescriptor: Hashable,
+            Search.SearchSequence: SettledSearch,
+            Search.SearchSequence.Element.Vertex == Search.Graph.VertexDescriptor,
+            Search.SearchSequence.Element.Edge == Search.Graph.EdgeDescriptor,
+            Search.SearchSequence.Element.SettledDistance: AdditiveArithmetic & Comparable
         { disabledTrait() }
         public static func twoOpt<Graph: IncidenceGraph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
@@ -600,6 +618,12 @@
             visiting stops: some Sequence<VertexDescriptor>,
             weight: CostDefinition<Self, Weight>
         ) -> StopRoute<VertexDescriptor, EdgeDescriptor, Weight.Distance>? { disabledTrait() }
+
+        public func shortestRoute(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor? = nil,
+            visiting stops: some Sequence<VertexDescriptor>
+        ) -> StopRoute<VertexDescriptor, EdgeDescriptor, Int>? { disabledTrait() }
 
         public func shortestPath<Weight>(
             fromAnyOf sources: some Sequence<VertexDescriptor>,

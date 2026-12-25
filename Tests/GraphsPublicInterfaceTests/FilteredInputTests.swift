@@ -443,10 +443,14 @@ extension FilteredInputTests {
                     calls.append(vertex)
                     return true
                 }
-                let expanded = filtered.expanded(initialState: 0) { state, _ in state + 1 }
+                #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                    let expanded = filtered.expanded(initialState: 0) { state, _ in state + 1 }
+                #endif
                 withUnsafeCurrentTask { $0?.cancel() }
                 #expect(Array(filtered.incomingEdges(of: 1)).isEmpty)
-                #expect(Array(expanded.outgoingEdges(of: expanded.start(at: 0))).isEmpty)
+                #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+                    #expect(Array(expanded.outgoingEdges(of: expanded.start(at: 0))).isEmpty)
+                #endif
             }
             #expect(result == nil)
             #expect(calls.isEmpty)

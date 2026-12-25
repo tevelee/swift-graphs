@@ -17,13 +17,6 @@ func strategyEvents() {
         precondition(matches > 0)
     }
 
-    check { matched in
-        _ = roads.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
-    }
-    check { matched in
-        _ = roads.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
-    }
-
     #if !CORE
         check { matched in
             _ = roads.connectedComponents(using: .dfs().observing(DFSConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
@@ -73,6 +66,12 @@ func strategyEvents() {
 
     #if FULL
         check { matched in
+            _ = roads.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
+        }
+        check { matched in
+            _ = roads.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
+        }
+        check { matched in
             _ = roads.centrality(using: .degree().observing(DegreeCentrality<Roads>.EventCases.degreeComputed) { _ in matched() })
         }
         check { matched in
@@ -100,11 +99,11 @@ func strategyEvents() {
     // These strategies were renamed together with their events, so only the factories reach both.
     precondition(roads.isCyclic(using: .dfs()) && roads.isCyclic(using: .unionFind()))
     precondition(!roads.isTree(using: .dfs()) && !roads.isTree(using: .singlePass()))
-    precondition(roads.isPlanar(using: .eulerFormula()) && roads.isPlanar(using: .leftRight()))
     check { matched in _ = roads.isConnected(using: .bfs().observing { _ in matched() }) }
     check { matched in _ = roads.isBipartite(using: .bfs().observing { _ in matched() }) }
     check { matched in _ = roads.isBipartite(using: .dfs().observing { _ in matched() }) }
     #if !CORE
+        precondition(roads.isPlanar(using: .eulerFormula()) && roads.isPlanar(using: .leftRight()))
         precondition(roads.shortestDistance(from: 0, to: 2, using: .uniformCostSearch(weight: .value)) == 4)
         precondition(Array(roads.allPaths(from: 0, to: 2, using: .dfs(maxLength: 1))).count == 1)
     #endif

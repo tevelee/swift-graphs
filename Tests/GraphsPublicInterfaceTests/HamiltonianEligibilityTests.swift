@@ -1,53 +1,53 @@
-import Graphs
-import Testing
+#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    import Graphs
+    import Testing
 
-struct HamiltonianEligibilityTests {
-    final class Input: BidirectionalGraph, VertexListGraph {
-        typealias VertexDescriptor = Int
-        typealias EdgeDescriptor = Int
-        let arcs: [(Int, Int)]
-        let countIsStored: Bool
-        var listings = 0
-        var outgoing: [Int] = []
-        var incoming: [Int] = []
+    struct HamiltonianEligibilityTests {
+        final class Input: BidirectionalGraph, VertexListGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            let arcs: [(Int, Int)]
+            let countIsStored: Bool
+            var listings = 0
+            var outgoing: [Int] = []
+            var incoming: [Int] = []
 
-        init(_ arcs: [(Int, Int)], countIsStored: Bool = false) {
-            self.arcs = arcs
-            self.countIsStored = countIsStored
+            init(_ arcs: [(Int, Int)], countIsStored: Bool = false) {
+                self.arcs = arcs
+                self.countIsStored = countIsStored
+            }
+            var vertexCount: Int { countIsStored ? 3 : vertices().count }
+            func vertices() -> [Int] {
+                listings += 1
+                return listings == 1 ? [1, 0, 2] : []
+            }
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                defer { outgoing.append(vertex) }
+                return outgoing.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
+            }
+            func incomingEdges(of vertex: Int) -> [Int] {
+                defer { incoming.append(vertex) }
+                return incoming.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
+            }
+            func source(of edge: Int) -> Int? { arcs[edge].0 }
+            func destination(of edge: Int) -> Int? { arcs[edge].1 }
         }
-        var vertexCount: Int { countIsStored ? 3 : vertices().count }
-        func vertices() -> [Int] {
-            listings += 1
-            return listings == 1 ? [1, 0, 2] : []
-        }
-        func outgoingEdges(of vertex: Int) -> [Int] {
-            defer { outgoing.append(vertex) }
-            return outgoing.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
-        }
-        func incomingEdges(of vertex: Int) -> [Int] {
-            defer { incoming.append(vertex) }
-            return incoming.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
-        }
-        func source(of edge: Int) -> Int? { arcs[edge].0 }
-        func destination(of edge: Int) -> Int? { arcs[edge].1 }
-    }
 
-    static let ring = [(0, 1), (1, 2), (2, 0)]
-    static let chain = [(0, 1), (1, 2)]
+        static let ring = [(0, 1), (1, 2), (2, 0)]
+        static let chain = [(0, 1), (1, 2)]
 
-    @Test func conditionsRequireActualNeighbors() {
-        #expect(!Input([]).satisfiesDirac())
-        #expect(!Input([]).satisfiesOre())
-        #expect(!Input(Self.ring).satisfiesDirac())
-        #expect(!Input(Self.ring).satisfiesOre())
-        #expect(Input(Self.ring, countIsStored: true).undirected().satisfiesDirac())
-        #expect(Input(Self.ring, countIsStored: true).undirected().satisfiesOre())
-        let loops = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 1)]
-        #expect(!Input(loops).satisfiesDirac())
-        #expect(!Input(loops).satisfiesOre())
-    }
+        @Test func conditionsRequireActualNeighbors() {
+            #expect(!Input([]).satisfiesDirac())
+            #expect(!Input([]).satisfiesOre())
+            #expect(!Input(Self.ring).satisfiesDirac())
+            #expect(!Input(Self.ring).satisfiesOre())
+            #expect(Input(Self.ring, countIsStored: true).undirected().satisfiesDirac())
+            #expect(Input(Self.ring, countIsStored: true).undirected().satisfiesOre())
+            let loops = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 1)]
+            #expect(!Input(loops).satisfiesDirac())
+            #expect(!Input(loops).satisfiesOre())
+        }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test(arguments: [false, true])
         func decisionsAgreeWithTheWalks(countIsStored: Bool) {
             #expect(!Input([], countIsStored: countIsStored).hasHamiltonianCycle())
@@ -134,5 +134,5 @@ struct HamiltonianEligibilityTests {
             #expect(input.outgoing.sorted() == [0, 1, 2])
             #expect(input.incoming.count == Set(input.incoming).count)
         }
-    #endif
-}
+    }
+#endif

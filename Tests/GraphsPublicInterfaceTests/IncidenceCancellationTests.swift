@@ -216,132 +216,134 @@ extension IncidenceCancellationTests {
     }
 }
 
-extension IncidenceCancellationTests {
-    enum ExpansionStop: CaseIterable, Sendable {
-        case beforeIteration, destination, accepted, rejected
-    }
+#if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+    extension IncidenceCancellationTests {
+        enum ExpansionStop: CaseIterable, Sendable {
+            case beforeIteration, destination, accepted, rejected
+        }
 
-    @Test(arguments: ExpansionStop.allCases, [false, true])
-    func expansionStopsAtTheInterruptedStep(_ stop: ExpansionStop, buffered: Bool) async {
-        await Task {
-            let graph = Probe()
-            graph.cancelAt = stop == .destination ? 3 : .max
-            var calls: [Int] = []
-            var steps: [Int] = []
-            func consume<G: IncidenceGraph>(_ base: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == SimpleEdge<Int> {
-                let expanded = base.expanded(initialState: 0) { state, edge in
-                    calls.append(edge.destination)
-                    if edge.destination == 3 && (stop == .accepted || stop == .rejected) {
-                        withUnsafeCurrentTask { $0?.cancel() }
-                        if stop == .rejected { return nil }
+        @Test(arguments: ExpansionStop.allCases, [false, true])
+        func expansionStopsAtTheInterruptedStep(_ stop: ExpansionStop, buffered: Bool) async {
+            await Task {
+                let graph = Probe()
+                graph.cancelAt = stop == .destination ? 3 : .max
+                var calls: [Int] = []
+                var steps: [Int] = []
+                func consume<G: IncidenceGraph>(_ base: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == SimpleEdge<Int> {
+                    let expanded = base.expanded(initialState: 0) { state, edge in
+                        calls.append(edge.destination)
+                        if edge.destination == 3 && (stop == .accepted || stop == .rejected) {
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            if stop == .rejected { return nil }
+                        }
+                        return state + 1
                     }
-                    return state + 1
+                    let row = expanded.outgoingEdges(of: expanded.start(at: 0))
+                    #expect(graph.reads == 0)
+                    if stop == .beforeIteration { withUnsafeCurrentTask { $0?.cancel() } }
+                    steps = row.map(\.destination.vertex)
+                }
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    if buffered { consume(view.memoized()) } else { consume(view) }
+                }
+                #expect(result == nil)
+                #expect(graph.rows == [0])
+                #expect(graph.reads == (stop == .beforeIteration ? 0 : 3))
+                #expect(steps == (stop == .beforeIteration ? [] : [1, 2]))
+                switch stop {
+                    case .beforeIteration: #expect(calls.isEmpty)
+                    case .destination: #expect(calls == [1, 2])
+                    case .accepted, .rejected: #expect(calls == [1, 2, 3])
+                }
+            }.value
+        }
+
+        @Test func expansionDiscardsAnEdgeInterruptedByItsBaseIterator() async {
+            await Task {
+                let graph = Probe()
+                graph.cancelInIterator = true
+                var calls: [Int] = []
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    let expanded = view.expanded(initialState: 0) { state, edge in
+                        calls.append(edge.destination)
+                        return state + 1
+                    }
+                    let row = expanded.outgoingEdges(of: expanded.start(at: 0))
+                    #expect(row.map(\.destination.vertex) == [1, 2])
+                }
+                #expect(result == nil)
+                #expect(calls == [1, 2])
+                #expect(graph.reads == 2)
+            }.value
+        }
+
+        @Test func ordinaryExpansionKeepsIndependentCursorsInACancelledTask() async {
+            await Task {
+                let graph = Probe()
+                withUnsafeCurrentTask { $0?.cancel() }
+                let expanded = graph.memoized().expanded(initialState: 0) { state, edge in
+                    edge.destination.isMultiple(of: 2) ? state + 1 : nil
                 }
                 let row = expanded.outgoingEdges(of: expanded.start(at: 0))
-                #expect(graph.reads == 0)
-                if stop == .beforeIteration { withUnsafeCurrentTask { $0?.cancel() } }
-                steps = row.map(\.destination.vertex)
-            }
-            let result: Void? = try? graph.withTaskCancellation { view in
-                if buffered { consume(view.memoized()) } else { consume(view) }
-            }
-            #expect(result == nil)
-            #expect(graph.rows == [0])
-            #expect(graph.reads == (stop == .beforeIteration ? 0 : 3))
-            #expect(steps == (stop == .beforeIteration ? [] : [1, 2]))
-            switch stop {
-                case .beforeIteration: #expect(calls.isEmpty)
-                case .destination: #expect(calls == [1, 2])
-                case .accepted, .rejected: #expect(calls == [1, 2, 3])
-            }
-        }.value
+                var first = row.makeIterator()
+                var second = row.makeIterator()
+                #expect(first.next()?.destination.vertex == 2)
+                #expect(first.next()?.destination.vertex == 4)
+                #expect(second.next()?.destination.vertex == 2)
+                #expect(graph.reads == 6)
+            }.value
+        }
     }
 
-    @Test func expansionDiscardsAnEdgeInterruptedByItsBaseIterator() async {
-        await Task {
-            let graph = Probe()
-            graph.cancelInIterator = true
-            var calls: [Int] = []
-            let result: Void? = try? graph.withTaskCancellation { view in
-                let expanded = view.expanded(initialState: 0) { state, edge in
-                    calls.append(edge.destination)
-                    return state + 1
+    extension IncidenceCancellationTests {
+        enum ExpansionInput: CaseIterable, Sendable {
+            case filtered, expanded
+        }
+
+        @Test(arguments: ExpansionInput.allCases, [false, true])
+        func composedExpansionStopsAtEitherLayer(_ input: ExpansionInput, cancelInside: Bool) async {
+            await Task {
+                let graph = Probe()
+                graph.cancelAt = .max
+                var outerCalls: [Int] = []
+                var steps: [Int] = []
+                func interrupt(_ vertex: Int, inside: Bool) {
+                    if vertex == 3 && inside == cancelInside { withUnsafeCurrentTask { $0?.cancel() } }
                 }
-                let row = expanded.outgoingEdges(of: expanded.start(at: 0))
-                #expect(row.map(\.destination.vertex) == [1, 2])
-            }
-            #expect(result == nil)
-            #expect(calls == [1, 2])
-            #expect(graph.reads == 2)
-        }.value
-    }
-
-    @Test func ordinaryExpansionKeepsIndependentCursorsInACancelledTask() async {
-        await Task {
-            let graph = Probe()
-            withUnsafeCurrentTask { $0?.cancel() }
-            let expanded = graph.memoized().expanded(initialState: 0) { state, edge in
-                edge.destination.isMultiple(of: 2) ? state + 1 : nil
-            }
-            let row = expanded.outgoingEdges(of: expanded.start(at: 0))
-            var first = row.makeIterator()
-            var second = row.makeIterator()
-            #expect(first.next()?.destination.vertex == 2)
-            #expect(first.next()?.destination.vertex == 4)
-            #expect(second.next()?.destination.vertex == 2)
-            #expect(graph.reads == 6)
-        }.value
-    }
-}
-
-extension IncidenceCancellationTests {
-    enum ExpansionInput: CaseIterable, Sendable {
-        case filtered, expanded
-    }
-
-    @Test(arguments: ExpansionInput.allCases, [false, true])
-    func composedExpansionStopsAtEitherLayer(_ input: ExpansionInput, cancelInside: Bool) async {
-        await Task {
-            let graph = Probe()
-            graph.cancelAt = .max
-            var outerCalls: [Int] = []
-            var steps: [Int] = []
-            func interrupt(_ vertex: Int, inside: Bool) {
-                if vertex == 3 && inside == cancelInside { withUnsafeCurrentTask { $0?.cancel() } }
-            }
-            func consume<G: IncidenceGraph>(_ base: G, from vertex: G.VertexDescriptor, target: @escaping (G.EdgeDescriptor) -> Int) {
-                let expanded = base.expanded(initialState: 0) { _, edge in
-                    let next = target(edge)
-                    outerCalls.append(next)
-                    interrupt(next, inside: false)
-                    return next
+                func consume<G: IncidenceGraph>(_ base: G, from vertex: G.VertexDescriptor, target: @escaping (G.EdgeDescriptor) -> Int) {
+                    let expanded = base.expanded(initialState: 0) { _, edge in
+                        let next = target(edge)
+                        outerCalls.append(next)
+                        interrupt(next, inside: false)
+                        return next
+                    }
+                    steps = expanded.outgoingEdges(of: expanded.start(at: vertex)).map(\.destination.state)
                 }
-                steps = expanded.outgoingEdges(of: expanded.start(at: vertex)).map(\.destination.state)
-            }
 
-            let result: Void? = try? graph.withTaskCancellation { view in
-                switch input {
-                    case .filtered:
-                        let filtered = view.filterVertices { vertex in
-                            interrupt(vertex, inside: true)
-                            return true
-                        }
-                        consume(filtered, from: 0) { $0.destination }
-                    case .expanded:
-                        let inner = view.expanded(initialState: 0) { state, edge in
-                            interrupt(edge.destination, inside: true)
-                            return state + 1
-                        }
-                        consume(inner, from: inner.start(at: 0)) { $0.edge.destination }
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    switch input {
+                        case .filtered:
+                            let filtered = view.filterVertices { vertex in
+                                interrupt(vertex, inside: true)
+                                return true
+                            }
+                            consume(filtered, from: 0) { $0.destination }
+                        case .expanded:
+                            let inner = view.expanded(initialState: 0) { state, edge in
+                                interrupt(edge.destination, inside: true)
+                                return state + 1
+                            }
+                            consume(inner, from: inner.start(at: 0)) { $0.edge.destination }
+                    }
                 }
-            }
-            #expect(result == nil)
-            #expect(outerCalls == (cancelInside ? [1, 2] : [1, 2, 3]))
-            #expect(steps == [1, 2])
-            #expect(graph.rows == [0])
-        }.value
+                #expect(result == nil)
+                #expect(outerCalls == (cancelInside ? [1, 2] : [1, 2, 3]))
+                #expect(steps == [1, 2])
+                #expect(graph.rows == [0])
+            }.value
+        }
     }
-}
+#endif
 
 extension IncidenceCancellationTests {
     enum Direction: CaseIterable, Sendable {

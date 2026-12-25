@@ -75,17 +75,19 @@ import Testing
     #expect(result.vertices == [0, 1])
 }
 
-@Test func oreStillChecksTheMissingDirectionOfAOneWayPair() {
-    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)]).indexingIncomingEdges()
-    var adjacent: [Bool] = []
-    let satisfies = graph.satisfiesOre(
-        using: .standard().observing { event in
-            if case .vertexPairChecked(_, _, let bothDirections) = event { adjacent.append(bothDirections) }
-        }
-    )
-    #expect(!satisfies)
-    #expect(adjacent == [false])
-}
+#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    @Test func oreStillChecksTheMissingDirectionOfAOneWayPair() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)]).indexingIncomingEdges()
+        var adjacent: [Bool] = []
+        let satisfies = graph.satisfiesOre(
+            using: .standard().observing { event in
+                if case .vertexPairChecked(_, _, let bothDirections) = event { adjacent.append(bothDirections) }
+            }
+        )
+        #expect(!satisfies)
+        #expect(adjacent == [false])
+    }
+#endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func aCostlierContinuationOfTheGoalIsNotAnOptimalEdge() {

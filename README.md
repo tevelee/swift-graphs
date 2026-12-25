@@ -562,7 +562,7 @@ let staffed = shifts.maximumMatching(using: .hopcroftKarp())
 print(staffed.matchingSize)  // 3
 ```
 
-[Try just the planarity test](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies UtilityGraph`.
+[Try just the planarity test](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies,Planarity UtilityGraph`.
 
 ### Query trees and forests
 
@@ -900,7 +900,7 @@ Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accep
 
 ## Using optional features
 
-The default build includes `Pathfinding` and `Connectivity`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
+The default build includes `Pathfinding`, `Connectivity`, `Planarity` and `DerivedGraphs`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
 
 ```swift
 .package(name: "swift-graphs", path: "../swift-graphs", traits: ["Pathfinding"])
@@ -929,13 +929,15 @@ Swift Graphs needs Swift 5.9 or newer.
 
 | Trait | What it adds |
 | --- | --- |
-| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, views and cancellation |
-| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
+| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, views and cancellation |
+| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen, contraction hierarchies and routes through several stops |
 | Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
+| Planarity (default) | Planarity test, planar embedding and straight-line drawing |
+| DerivedGraphs (default) | Graph products, complements and state expansion |
 | Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |
 | Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
 | Analysis | Coloring, vertex ordering, communities and centrality |
-| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes |
+| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes, Dirac and Ore conditions |
 | Generation | Random graph models |
 | Serialization | DOT, GraphML and JSON readers and writers |
 
