@@ -3,7 +3,7 @@
 /// A bipartite graph is a graph whose vertices can be divided into two disjoint sets
 /// such that every edge connects a vertex in one set to a vertex in the other set.
 /// This property enables efficient matching algorithms and other specialized operations.
-public protocol BipartiteGraph: Graph where VertexDescriptor: Hashable {
+public protocol BipartiteGraph<VertexDescriptor, EdgeDescriptor>: Graph where VertexDescriptor: Hashable {
     /// The type of sequence returned when querying vertices in a partition.
     associatedtype PartitionVertices: Sequence<VertexDescriptor>
 
@@ -56,7 +56,7 @@ extension BipartiteGraph {
 }
 
 /// A protocol for mutable bipartite graphs that support adding vertices to specific partitions.
-public protocol MutableBipartiteGraph: BipartiteGraph, MutableGraph {
+public protocol MutableBipartiteGraph<VertexDescriptor, EdgeDescriptor>: BipartiteGraph, MutableGraph {
     /// Adds a new vertex to the specified partition.
     ///
     /// - Parameter partition: The partition to add the vertex to

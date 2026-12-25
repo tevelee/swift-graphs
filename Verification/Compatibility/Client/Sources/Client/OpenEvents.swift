@@ -18,5 +18,13 @@ func openEvents() {
     let route = Network(edges: [(0, 1)]).shortestPath(from: 0, to: 1, using: .bfs().observing { labels.append(label($0)) })
     precondition(route?.vertices == [0, 1])
     precondition(labels.contains("discovered") && !labels.contains("new"))
+
+    #if FULL
+        var tried = 0
+        let pairs = VF2Isomorphism<Network>.EventCases.mappingTried
+        let other = Network(edges: [(2, 3)])
+        let matched = Network(edges: [(0, 1)]).isIsomorphic(to: other, using: .vf2().observing(pairs) { _ in tried += 1 })
+        precondition(matched && tried > 0)
+    #endif
     print("Verified \(#function)")
 }

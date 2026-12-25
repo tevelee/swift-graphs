@@ -19,6 +19,7 @@ where
         /// The destination vertex of the edge.
         public let destination: VertexDescriptor
 
+        /// Creates a descriptor for the edge between two vertices.
         @inlinable
         public init(source: VertexDescriptor, destination: VertexDescriptor) {
             self.source = source

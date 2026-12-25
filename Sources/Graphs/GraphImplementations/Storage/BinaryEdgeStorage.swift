@@ -15,6 +15,7 @@
         public struct Edge: Identifiable, Hashable {
             public let id: Int
 
+            /// Creates a descriptor for the edge with this number. Use the descriptors that the storage returns instead.
             @inlinable
             public init(id: Int) {
                 self.id = id
@@ -32,17 +33,21 @@
     }
 
     extension BinaryEdgeStore: EdgeStorage {
+        /// Every live edge, in insertion order.
         @inlinable
         public func edges() -> OrderedSet<Edge> { edgesStore.keys }
 
+        /// The number of live edges.
         @inlinable
         public var edgeCount: Int { edgesStore.count }
 
+        /// The vertices that the edge joins, or `nil` if no live edge has this descriptor.
         @inlinable
         public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
             edgesStore[edge]
         }
 
+        /// The edges to the children of a vertex, the left one first.
         @inlinable
         public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
             var result: OrderedSet<Edge> = []
@@ -51,11 +56,13 @@
             return result
         }
 
+        /// The number of children of a vertex.
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
             (leftEdgeMap[vertex] != nil ? 1 : 0) + (rightEdgeMap[vertex] != nil ? 1 : 0)
         }
 
+        /// The edges from the parents of a vertex. This checks every edge.
         @inlinable
         public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
             var result: OrderedSet<Edge> = []
@@ -65,6 +72,7 @@
             return result
         }
 
+        /// The number of parents of a vertex. This checks every edge.
         @inlinable
         public func inDegree(of vertex: Vertex) -> Int {
             var count = 0
@@ -74,6 +82,7 @@
             return count
         }
 
+        /// Adds a child to the left position if it is empty, or else to the right one, replacing the edge there.
         @discardableResult
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
@@ -101,11 +110,13 @@
         }
 
         #if swift(>=6.2)
+            /// Removes an edge. Nothing changes if no live edge has this descriptor.
             @inlinable
             public mutating func remove(edge: consuming Edge) {
                 _ = removeEdgeWithEndpoints(edge)
             }
         #else
+            /// Removes an edge. Nothing changes if no live edge has this descriptor.
             @inlinable
             public mutating func remove(edge: Edge) {
                 _ = removeEdgeWithEndpoints(edge)
@@ -134,11 +145,13 @@
             insertChild(of: parent, at: position, to: child)
         }
 
+        /// The edge to the left child, or `nil` if that position is empty.
         @inlinable
         public func leftEdge(of v: Vertex) -> Edge? {
             leftEdgeMap[v]
         }
 
+        /// The edge to the right child, or `nil` if that position is empty.
         @inlinable
         public func rightEdge(of v: Vertex) -> Edge? {
             rightEdgeMap[v]

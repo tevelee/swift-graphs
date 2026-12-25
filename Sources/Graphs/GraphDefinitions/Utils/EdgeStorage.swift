@@ -21,7 +21,9 @@ extension EdgeInsertion: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 /// Stores edges between vertex descriptors and supplies both incidence directions.
 public protocol EdgeStorage<Vertex> {
+    /// The type of the endpoints.
     associatedtype Vertex: Hashable
+    /// The type that identifies an edge.
     associatedtype Edge: Hashable
     /// The sequence returned when enumerating all live edges.
     associatedtype Edges: Sequence<Edge>
@@ -30,6 +32,7 @@ public protocol EdgeStorage<Vertex> {
     /// The sequence of edges entering one vertex.
     associatedtype IncomingEdges: Sequence<Edge> = Edges
 
+    /// Inserts an edge and returns its descriptor.
     mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge
     /// Inserts an edge and reports any existing edges the insertion removes.
     ///
@@ -39,6 +42,7 @@ public protocol EdgeStorage<Vertex> {
     ///
     /// - Complexity: The default performs O(E) endpoint lookups and uses O(E) temporary storage.
     mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge>
+    /// Removes an edge. Nothing changes if no live edge has this descriptor.
     mutating func remove(edge: Edge)
     /// Removes an edge and returns its former endpoints, or `nil` if it was absent.
     ///
@@ -49,14 +53,21 @@ public protocol EdgeStorage<Vertex> {
     ///
     /// The default does nothing for stores without per-vertex cached state.
     mutating func removeIsolatedVertex(_ vertex: Vertex)
+    /// The vertices that the edge joins, or `nil` if no live edge has this descriptor.
     func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)?
+    /// Every live edge.
     func edges() -> Edges
+    /// The number of live edges.
     var edgeCount: Int { get }
 
     // Incidence operations
+    /// The edges leaving a vertex.
     func outgoingEdges(of vertex: Vertex) -> OutgoingEdges
+    /// The number of edges leaving a vertex.
     func outDegree(of vertex: Vertex) -> Int
+    /// The edges entering a vertex.
     func incomingEdges(of vertex: Vertex) -> IncomingEdges
+    /// The number of edges entering a vertex.
     func inDegree(of vertex: Vertex) -> Int
 }
 
@@ -99,7 +110,9 @@ public enum BinaryChildPosition: Sendable {
 
 /// Edge storage with separate left and right child positions.
 public protocol BinaryEdgeStorage: EdgeStorage {
+    /// The edge to the left child, or `nil` if that position is empty.
     func leftEdge(of v: Vertex) -> Edge?
+    /// The edge to the right child, or `nil` if that position is empty.
     func rightEdge(of v: Vertex) -> Edge?
 
     /// Installs a child in the requested position and reports any displaced edge.
