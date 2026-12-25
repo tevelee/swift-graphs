@@ -9,11 +9,13 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Changed
 
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
+- Graphs return `UniqueElements` or an array in place of `OrderedSet`. The order, `contains(_:)` and `firstIndex(of:)` stay the same. Wrap a result in `OrderedSet` or `Set` for set algebra.
 - Graph products, `complement()` and `expanded(initialState:transition:)` moved from the core to the DerivedGraphs trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"`.
 - `VF2Isomorphism` no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
 - Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
+- Only the library creates the sequences that a graph returns, their iterators and the values inside events. Call `graph.edges()` instead of creating `CycleGraph.Edges`, for example.
 - A type whose name ends in `Algorithm` is always a protocol. `GreedyColoringAlgorithm` is now `GreedyColoring`, for example. Factories such as `.greedy()` keep their names.
 - `satisfiesDirac()` and `satisfiesOre()` need the Advanced trait, which is off by default. Add `traits: [.defaults, "Advanced"]` to your dependency to keep them.
 - Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
@@ -29,6 +31,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
 - Leave out the weight to use the stored edge value, as in `.dijkstra()`.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
+- Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
 - Read, replace, add or remove the edge between two vertices with `roads[from: "SF", to: "LA"]`.
 - Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
@@ -51,17 +54,25 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Fixed
 
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
+- Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
+- Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
+- `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
+- The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
+- Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
+- The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
 - `complement()` gives no edges to vertices that are not in the graph.
 - A reversed induced subgraph no longer lists the edges of vertices that a filter hides.
 - Restoring a saved contraction hierarchy rebuilds it if its ranks or shortcuts are invalid.
 - The DOT reader follows Graphviz when a file uses a subgraph name more than once.
+- GraphML files over 10 MB load on Linux.
 - GraphML keeps the values of properties that share a name. JSON and DOT refuse to export them, because one would overwrite the other.
+- Reading a damaged GraphML file on Linux throws an error. It could load part of the graph or crash.
 - An import that fails removes the vertices it added.
 
 ### Performance

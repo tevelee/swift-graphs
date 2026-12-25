@@ -175,6 +175,8 @@ The hop-count searches that now consume their distance map require `hopMaps()`,
 which also reuses the map and saves references to the functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
+Only a graph creates its vertex and edge sequences, and only an algorithm its events.
+`graphSequences()` reads them through the graph, as clients of both releases can.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,
 which encodes graphs directly and inside a codable owner.
 Every graph protocol now names its vertex and edge types as primary associated
@@ -192,5 +194,8 @@ sent is gone.
 `adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
 and keyed graphs. `neighborDirection()` reads the same answers from both releases
 by naming the direction it needs.
+
+Vertices and edges no longer come in Swift Collections types. `storedCollections()`
+reads them through collection operations that both releases provide.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

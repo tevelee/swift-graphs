@@ -47,5 +47,65 @@
             #expect(backtracked == [1, 3, 0])
             #expect(vertices.compactMap { mapping?[$0] } == [vertices[2], vertices[1], vertices[0], vertices[3]])
         }
+
+        /// Undirected cycles of the given sizes. `stride` decides where each cycle's vertices appear in the vertex list.
+        private func cycles(_ sizes: [Int], stride: Int) -> InlineGraph<Int, SimpleEdge<Int>> {
+            let count = sizes.reduce(0, +)
+            var edges: [SimpleEdge<Int>] = []
+            var start = 0
+            for size in sizes {
+                for offset in 0 ..< size {
+                    let source = (start + offset) * stride % count
+                    let target = (start + (offset + 1) % size) * stride % count
+                    edges.append(SimpleEdge(source: source, destination: target))
+                    edges.append(SimpleEdge(source: target, destination: source))
+                }
+                start += size
+            }
+            var graph = InlineGraph<Int, SimpleEdge<Int>>()
+            for vertex in 0 ..< count { graph.addVertex(vertex) }
+            for edge in edges { graph.addEdge(edge) }
+            return graph
+        }
+
+        @Test func aShuffledCycleNeedsFewAttempts() {
+            let size = 17
+            var attempts = 0
+            let mapping = cycles([size], stride: 7).findIsomorphism(
+                to: cycles([size], stride: 5),
+                using: .vf2().matchingVertices { _, _ in
+                    attempts += 1
+                    return true
+                }
+            )
+            #expect(mapping != nil)
+            #expect(attempts <= 40 * size)
+        }
+
+        @Test func aDifferentShapeWithTheSameDegreesIsRejectedEarly() {
+            var attempts = 0
+            let strategy = VF2Isomorphism<InlineGraph<Int, SimpleEdge<Int>>>().matchingVertices { _, _ in
+                attempts += 1
+                return true
+            }
+            #expect(cycles([5, 12], stride: 5).findIsomorphism(to: cycles([8, 9], stride: 3), using: strategy) == nil)
+            #expect(attempts <= 40 * 17)
+        }
+
+        @Test(arguments: [[11], [3, 8], [3, 3, 5], [4, 7], [1, 1, 9]], [2, 3, 4, 5])
+        func observedAndUnobservedSearchesFindTheSameMapping(sizes: [Int], stride: Int) {
+            let first = cycles(sizes, stride: 7)
+            for other in [sizes, sizes.reversed(), [5, 6]] {
+                let second = cycles(other, stride: stride)
+                var attempts = 0
+                let observed = first.findIsomorphism(
+                    to: second,
+                    using: .vf2().observing { event in
+                        if case .mappingTried = event { attempts += 1 }
+                    }
+                )
+                #expect(first.findIsomorphism(to: second) == observed, "\(other) after \(attempts) attempts")
+            }
+        }
     }
 #endif

@@ -49,7 +49,7 @@
             @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
 
             @inlinable
-            public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+            init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
                 pairs = .factors(leftVertices, rightVertices)
             }
 
@@ -66,7 +66,7 @@
                 }
 
                 @inlinable
-                public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
+                init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
                     cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
                 }
 
@@ -105,7 +105,7 @@
             @usableFromInline let cancellation: GraphCancellation
 
             @inlinable
-            public init(
+            init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftOutgoing: G.OutgoingEdges,
                 rightOutgoing: H.OutgoingEdges,
@@ -163,7 +163,7 @@
                 }
 
                 @inlinable
-                public init(
+                init(
                     vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                     leftIter: G.OutgoingEdges.Iterator,
                     currentLeftDest: G.VertexDescriptor?,
@@ -261,7 +261,7 @@
             @usableFromInline let right: H
             @usableFromInline let cancellation: GraphCancellation
 
-            @inlinable public init(
+            @inlinable init(
                 vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                 leftIncoming: G.IncomingEdges,
                 rightIncoming: H.IncomingEdges,
@@ -318,7 +318,7 @@
                     inHPhase = false
                 }
 
-                @inlinable public init(
+                @inlinable init(
                     vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>,
                     leftIter: G.IncomingEdges.Iterator,
                     currentLeftSrc: G.VertexDescriptor?,
@@ -408,7 +408,7 @@
 
             /// Enumerates outgoing edges from the supplied vertex pairs, in order.
             @inlinable
-            public init(
+            init(
                 allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>],
                 hAllVertices: [H.VertexDescriptor],
                 left: G,
@@ -435,7 +435,7 @@
 
                 /// Iterates outgoing edges from the supplied vertex pairs, in order.
                 @inlinable
-                public init(
+                init(
                     allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>],
                     hAllVertices: [H.VertexDescriptor],
                     left: G,

@@ -40,7 +40,7 @@
 
             /// Creates path-search details.
             @inlinable
-            public init(source: Vertex, sink: Vertex) {
+            init(source: Vertex, sink: Vertex) {
                 self.source = source
                 self.sink = sink
             }
@@ -55,7 +55,7 @@
 
             /// Creates path-augmentation details.
             @inlinable
-            public init(edges: [Edge?], flow: Value) {
+            init(edges: [Edge?], flow: Value) {
                 self.edges = edges
                 self.flow = flow
             }
@@ -70,7 +70,7 @@
 
             /// Creates flow-update details.
             @inlinable
-            public init(edge: Edge, flow: Value) {
+            init(edge: Edge, flow: Value) {
                 self.edge = edge
                 self.flow = flow
             }
@@ -85,7 +85,7 @@
 
             /// Creates iteration-completion details.
             @inlinable
-            public init(totalFlow: Value, totalCost: Value) {
+            init(totalFlow: Value, totalCost: Value) {
                 self.totalFlow = totalFlow
                 self.totalCost = totalCost
             }

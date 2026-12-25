@@ -15,7 +15,7 @@
 
             /// Creates a found-path payload.
             @inlinable
-            public init(vertices: [Vertex], edges: [Edge]) {
+            init(vertices: [Vertex], edges: [Edge]) {
                 self.vertices = vertices
                 self.edges = edges
             }

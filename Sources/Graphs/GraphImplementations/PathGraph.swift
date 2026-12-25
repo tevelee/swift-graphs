@@ -42,7 +42,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(source: Int, n: Int) {
+            init(source: Int, n: Int) {
                 self.source = source
                 self.n = n
             }
@@ -57,7 +57,7 @@
                 @usableFromInline var done: Bool = false
 
                 @inlinable
-                public init(source: Int, n: Int) {
+                init(source: Int, n: Int) {
                     self.source = source
                     self.n = n
                 }
@@ -98,7 +98,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(destination: Int, n: Int) {
+            init(destination: Int, n: Int) {
                 self.destination = destination
                 self.n = n
             }
@@ -113,7 +113,7 @@
                 @usableFromInline var done: Bool = false
 
                 @inlinable
-                public init(destination: Int, n: Int) {
+                init(destination: Int, n: Int) {
                     self.destination = destination
                     self.n = n
                 }
@@ -147,7 +147,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(n: Int) { self.n = n }
+            init(n: Int) { self.n = n }
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator(n: n) }
@@ -158,7 +158,7 @@
                 @usableFromInline var current: Int = 0
 
                 @inlinable
-                public init(n: Int) { self.n = n }
+                init(n: Int) { self.n = n }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
@@ -186,7 +186,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(vertex: Int, n: Int) {
+            init(vertex: Int, n: Int) {
                 self.vertex = vertex
                 self.n = n
             }
@@ -201,7 +201,7 @@
                 @usableFromInline var done: Bool = false
 
                 @inlinable
-                public init(vertex: Int, n: Int) {
+                init(vertex: Int, n: Int) {
                     self.vertex = vertex
                     self.n = n
                 }

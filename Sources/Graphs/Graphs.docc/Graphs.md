@@ -21,6 +21,7 @@ Learn the foundational ideas behind Swift Graphs:
 - <doc:Architecture>
 - <doc:PluggableArchitecture>
 - <doc:PropertiesAndPropertyMaps>
+- <doc:NumbersAndOverflow>
 - <doc:AlgorithmInterfaces>
 - <doc:ObservingAlgorithms>
 

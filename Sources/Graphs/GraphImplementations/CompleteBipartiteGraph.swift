@@ -69,7 +69,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(source: Int, m: Int, n: Int) {
+            init(source: Int, m: Int, n: Int) {
                 self.source = source
                 self.m = m
                 self.n = n
@@ -86,7 +86,7 @@
                 @usableFromInline var rightIndex: Int = 0
 
                 @inlinable
-                public init(source: Int, m: Int, n: Int) {
+                init(source: Int, m: Int, n: Int) {
                     self.source = source
                     self.m = m
                     self.n = n
@@ -130,7 +130,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(destination: Int, m: Int, n: Int) {
+            init(destination: Int, m: Int, n: Int) {
                 self.destination = destination
                 self.m = m
                 self.n = n
@@ -147,7 +147,7 @@
                 @usableFromInline var leftIndex: Int = 0
 
                 @inlinable
-                public init(destination: Int, m: Int, n: Int) {
+                init(destination: Int, m: Int, n: Int) {
                     self.destination = destination
                     self.m = m
                     self.n = n
@@ -184,7 +184,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(m: Int, n: Int) {
+            init(m: Int, n: Int) {
                 self.m = m
                 self.n = n
             }
@@ -200,7 +200,7 @@
                 @usableFromInline var right: Int = 0
 
                 @inlinable
-                public init(m: Int, n: Int) {
+                init(m: Int, n: Int) {
                     self.m = m
                     self.n = n
                 }
@@ -238,7 +238,7 @@
             @usableFromInline let n: Int
 
             @inlinable
-            public init(vertex: Int, m: Int, n: Int) {
+            init(vertex: Int, m: Int, n: Int) {
                 self.vertex = vertex
                 self.m = m
                 self.n = n
@@ -255,7 +255,7 @@
                 @usableFromInline var rightIndex: Int = 0
 
                 @inlinable
-                public init(vertex: Int, m: Int, n: Int) {
+                init(vertex: Int, m: Int, n: Int) {
                     self.vertex = vertex
                     self.m = m
                     self.n = n

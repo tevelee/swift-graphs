@@ -257,6 +257,25 @@
             try check(Boruvka(edgeWeight: cost), .boruvka)
         }
 
+        /// Both ends of the lightest link choose it. That does not make it a skipped link.
+        @Test func boruvkaReportsEachLinkOnce() {
+            let graph = WeightedGraph(edges: [("A", "B", 1), ("B", "C", 2), ("A", "C", 3), ("C", "C", 0)]).undirected()
+            var added: [Int] = []
+            var skipped: [Int] = []
+            let forest = graph.minimumSpanningForest(
+                using: .boruvka(weight: .value).observing { event in
+                    switch event {
+                        case .edgeAdded(_, let weight): added.append(weight)
+                        case .edgeSkipped(let edge, _): skipped.append(graph[edge])
+                        default: break
+                    }
+                }
+            )
+            #expect(forest.totalWeight == 3)
+            #expect(added == [1, 2])
+            #expect(skipped.sorted() == [0, 3])
+        }
+
         private func forests(of links: [(Int, Int, Int8)]) -> [MinimumSpanningForest<UndirectedGraphView<WeightedGraph<Int, Int8>>, Int8>] {
             let graph = WeightedGraph(edges: links).undirected()
             return [

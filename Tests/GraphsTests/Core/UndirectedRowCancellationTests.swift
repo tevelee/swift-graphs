@@ -1,5 +1,6 @@
-import Graphs
 import Testing
+
+@testable import Graphs
 
 @MainActor
 struct UndirectedRowCancellationTests {

@@ -416,6 +416,30 @@
             #expect(cycleViaGraph.vertices.count >= 3)
         }
 
+        /// No path starts at the first vertex, so the search removes it again before it tries the next one.
+        @Test func startsWithoutAPathAreRemovedFromIt() {
+            var graph = AdjacencyList()
+            let first = graph.addVertex()
+            let start = graph.addVertex()
+            let last = graph.addVertex()
+            graph.addEdge(from: start, to: first)
+            graph.addEdge(from: first, to: last)
+            var added: [AdjacencyList.VertexDescriptor] = []
+            var removed: [AdjacencyList.VertexDescriptor] = []
+            let path = graph.hamiltonianPath(
+                using: .backtracking().observing { event in
+                    switch event {
+                        case .vertexAddedToPath(let vertex): added.append(vertex)
+                        case .vertexRemovedFromPath(let vertex): removed.append(vertex)
+                        default: break
+                    }
+                }
+            )
+            #expect(path?.vertices == [start, first, last])
+            #expect(added == [first, last, start, first, last])
+            #expect(removed == [last, first])
+        }
+
         /// Exercises all five `HeuristicHamiltonian.Event` cases through a composed observation pair.
         ///
         /// Graph: K4 complete graph (4 vertices, all pairs connected bidirectionally).

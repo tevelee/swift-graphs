@@ -57,7 +57,7 @@
             @usableFromInline let source: Int
 
             @inlinable
-            public init(source: Int) { self.source = source }
+            init(source: Int) { self.source = source }
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator(source: source) }
@@ -68,7 +68,7 @@
                 @usableFromInline var index: Int = 0
 
                 @inlinable
-                public init(source: Int) { self.source = source }
+                init(source: Int) { self.source = source }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
@@ -108,7 +108,7 @@
             @usableFromInline let destination: Int
 
             @inlinable
-            public init(destination: Int) { self.destination = destination }
+            init(destination: Int) { self.destination = destination }
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator(destination: destination) }
@@ -119,7 +119,7 @@
                 @usableFromInline var index: Int = 0
 
                 @inlinable
-                public init(destination: Int) { self.destination = destination }
+                init(destination: Int) { self.destination = destination }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
@@ -153,7 +153,7 @@
         /// A sequence of all 30 directed edges (15 undirected edges × 2 directions).
         public struct Edges: Sequence {
             @inlinable
-            public init() {}
+            init() {}
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator() }
@@ -164,7 +164,7 @@
                 @usableFromInline var neighborIndex: Int = 0
 
                 @inlinable
-                public init() {}
+                init() {}
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
@@ -198,7 +198,7 @@
             @usableFromInline let vertex: Int
 
             @inlinable
-            public init(vertex: Int) { self.vertex = vertex }
+            init(vertex: Int) { self.vertex = vertex }
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator(vertex: vertex) }
@@ -209,7 +209,7 @@
                 @usableFromInline var index: Int = 0
 
                 @inlinable
-                public init(vertex: Int) { self.vertex = vertex }
+                init(vertex: Int) { self.vertex = vertex }
 
                 @inlinable
                 public mutating func next() -> Int? {

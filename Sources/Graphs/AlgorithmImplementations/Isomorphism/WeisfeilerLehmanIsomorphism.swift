@@ -15,7 +15,7 @@
             public let label: Int
 
             @inlinable
-            public init(vertex: Vertex, label: Int) {
+            init(vertex: Vertex, label: Int) {
                 self.vertex = vertex
                 self.label = label
             }
@@ -29,7 +29,7 @@
             public let labels: [Vertex: Int]
 
             @inlinable
-            public init(number: Int, labels: [Vertex: Int]) {
+            init(number: Int, labels: [Vertex: Int]) {
                 self.number = number
                 self.labels = labels
             }
@@ -151,7 +151,7 @@
             public let label: Int
 
             @inlinable
-            public init(vertex: Vertex, label: Int) {
+            init(vertex: Vertex, label: Int) {
                 self.vertex = vertex
                 self.label = label
             }
@@ -165,7 +165,7 @@
             public let labels: [Vertex: Int]
 
             @inlinable
-            public init(number: Int, labels: [Vertex: Int]) {
+            init(number: Int, labels: [Vertex: Int]) {
                 self.number = number
                 self.labels = labels
             }
