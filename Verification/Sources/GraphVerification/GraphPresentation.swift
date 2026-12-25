@@ -89,7 +89,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     switch (op, issue.rule) {
         case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
             spec = (
-                "ShortestPath/AStar", "enqueue(neighbor, at: .finite(newCost))", "Inspect whether the improved estimate reopens a previously expanded vertex."
+                "ShortestPath/AStarVisits", "enqueue(neighbor, at: .finite(newCost))", "Inspect whether the improved estimate reopens a previously expanded vertex."
             )
         case ("topology/dfs", _):
             spec = ("TopologicalSort/DFSTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
@@ -98,14 +98,14 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
         case ("topology/kahn", _), ("topology/priority", _):
             spec = ("TopologicalSort/Kahn", "var state = Generations", "Follow the initial scan and the release of each ready vertex.")
         case ("color/dsatur", "improper coloring"):
-            spec = ("Coloring/DSaturColoring", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
+            spec = ("Coloring/DSatur", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
-            spec = ("Coloring/WelshPowellColoring", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
+            spec = ("Coloring/WelshPowell", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
         case ("color/greedy", "improper coloring"):
             spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
             spec = (
-                "CommunityDetection/LouvainCommunityDetection", "modularity = internalArcs / m", "Compare the internal edge count and community volumes."
+                "CommunityDetection/Louvain", "modularity = internalArcs / m", "Compare the internal edge count and community volumes."
             )
         case ("ordering/smallestLast", "did not remove a minimum-degree vertex"):
             spec = ("VertexOrdering/SmallestLastVertexOrdering", "func removeIncidence", "Inspect degree updates preceding the observed removal.")
@@ -145,7 +145,7 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
     if operation.family == "weightedCommunities" {
         let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
         let resolution = Double(input.parameter) / 2
-        let algorithm = "Sources/Graphs/AlgorithmImplementations/CommunityDetection/LouvainCommunityDetection.swift"
+        let algorithm = "Sources/Graphs/AlgorithmImplementations/CommunityDetection/Louvain.swift"
         let worker = "Verification/Sources/GraphProbe/WeightedCommunities.swift"
         return Presentation(
             summary: summary,

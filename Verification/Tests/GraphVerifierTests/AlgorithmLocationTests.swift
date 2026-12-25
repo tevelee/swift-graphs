@@ -7,8 +7,8 @@ import VerificationModel
 
 struct AlgorithmLocationTests {
     @Test(arguments: [
-        ("path/astarAdmissible", "path costs differ", "AStar"),
-        ("path/astarUntilAny", "path costs differ", "AStar"),
+        ("path/astarAdmissible", "path costs differ", "AStarVisits"),
+        ("path/astarUntilAny", "path costs differ", "AStarVisits"),
         ("path/bidirectional", "wrong vertex endpoints", "BidirectionalPath"),
         ("path/bidirectional", "path vertex/edge counts disagree", "BidirectionalPath"),
         ("path/bidirectional", "edge does not join consecutive vertices", "BidirectionalPath"),
