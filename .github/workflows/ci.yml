@@ -25,17 +25,20 @@ on:
       - "Verification/Compatibility/**"
   # Even documentation-only pushes to a PR can make a previous API report stale.
   pull_request:
+    types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Closing a PR starts a run without jobs, which cancels the runs that the PR left behind.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
 
 jobs:
   scope:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.paths.outputs.build }}
@@ -84,7 +87,8 @@ jobs:
     name: Source stability
     runs-on: ubuntu-latest
     needs: [scope, release-comparison]
-    if: always()
+    # Report failed and skipped comparisons, but do not wait for a runner after a cancellation.
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     steps:
       - name: Require all applicable comparisons
         env:
@@ -118,7 +122,7 @@ jobs:
 
   api-report:
     needs: [scope, test-linux]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.action != 'closed' }}
     permissions:
       contents: read
       pull-requests: write
