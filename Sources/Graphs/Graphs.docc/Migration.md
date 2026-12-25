@@ -149,6 +149,8 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 `satisfiesDirac()` and `satisfiesOre()` were core operations. They now need Advanced, like the Hamiltonian searches that they support.
 
+`shortestRoute(from:to:visiting:)` and the `.heldKarp` and `.twoOpt` strategies need Pathfinding even when they count hops. A custom `StopRouteAlgorithm` still works without that trait.
+
 Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
 
 ## Check what a search established

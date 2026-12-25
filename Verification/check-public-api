@@ -376,6 +376,9 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
+    _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
+}
 func search<G: IncidenceGraph, Cost>(
     _ algorithm: DisabledAlgorithm<G, Cost>, from source: G.VertexDescriptor, in graph: G
 ) -> EmptyCollection<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
@@ -392,7 +395,10 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
-        '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))'
+        '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))' \
+        '_ = graph.shortestRoute(from: 0, visiting: [1])' \
+        '_ = graph.shortestRoute(from: 0, visiting: [1], using: .heldKarp(using: .bfs()))' \
+        '_ = graph.shortestRoute(from: 0, visiting: [1], using: .twoOpt(using: .bfs()))'
 
     # A derived graph has one message, on the call that creates it.
     expected_diagnostic='is unavailable: Enable the "DerivedGraphs" trait' check_client '

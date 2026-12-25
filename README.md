@@ -930,7 +930,7 @@ Swift Graphs needs Swift 5.9 or newer.
 | Trait | What it adds |
 | --- | --- |
 | Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, views and cancellation |
-| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
+| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen, contraction hierarchies and routes through several stops |
 | Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
 | Planarity (default) | Planarity test, planar embedding and straight-line drawing |
 | DerivedGraphs (default) | Graph products, complements and state expansion |
