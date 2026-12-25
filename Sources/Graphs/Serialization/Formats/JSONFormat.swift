@@ -312,26 +312,62 @@
 
     /// Parses JSON text without losing the byte order marks in its strings.
     ///
-    /// On Linux, `JSONSerialization` drops a mark that starts a string or follows an escape. It keeps one that is itself escaped.
+    /// `JSONSerialization` drops a mark at the start of a string. On Linux it also drops one after an escape. The parser never
+    /// sees the marks here: a stand-in takes their place until it is done.
     private func jsonObject(with data: Data) throws -> Any {
-        let mark = Data([0xEF, 0xBB, 0xBF])
-        // A mark at the start of the file is not text. UTF-16 and UTF-32 can hold these bytes as parts of other characters.
-        var start = data.starts(with: mark) ? data.startIndex + mark.count : data.startIndex
-        let isUTF8 = !data.prefix(2).contains { [0x00, 0xFE, 0xFF].contains($0) }
-        guard isUTF8, data.range(of: mark, in: start ..< data.endIndex) != nil else {
-            return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)
+        let marks = byteOrderMarks(in: data)
+        guard !marks.isEmpty else { return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) }
+        // The bracket ends an escape that is cut off before a mark, so that the parser still finds the error.
+        let standIn = "<\(UUID().uuidString)>"
+        var text = Data()
+        var start = data.startIndex
+        for mark in marks {
+            text += data[start ..< mark.lowerBound]
+            text += Data(standIn.utf8)
+            start = mark.upperBound
         }
-        var escaped = Data(data[..<start])
-        while let next = data.range(of: mark, in: start ..< data.endIndex) {
-            let text = data[start ..< next.lowerBound]
-            escaped += text
-            // After an open escape the mark is an error, which the parser has to see.
-            let backslashes = text.reversed().prefix { $0 == UInt8(ascii: "\\") }.count
-            escaped += backslashes.isMultiple(of: 2) ? Data(#"\ufeff"#.utf8) : mark
-            start = next.upperBound
+        text += data[start...]
+
+        func restore(_ text: String) -> String {
+            text.replacingOccurrences(of: standIn, with: "\u{FEFF}", options: .literal)
         }
-        escaped += data[start...]
-        return try JSONSerialization.jsonObject(with: escaped, options: .fragmentsAllowed)
+        func restore(_ object: Any) -> Any {
+            switch object {
+                case let text as String: restore(text)
+                case let list as [Any]: list.map { restore($0) }
+                case let members as [String: Any]:
+                    Dictionary(members.map { (restore($0.key), restore($0.value)) }, uniquingKeysWith: { $1 })
+                default: object
+            }
+        }
+        return restore(try JSONSerialization.jsonObject(with: text, options: .fragmentsAllowed))
+    }
+
+    /// Where UTF-8 text holds a byte order mark, either as it is or as the escape `\ufeff`.
+    private func byteOrderMarks(in data: Data) -> [Range<Data.Index>] {
+        // UTF-16 and UTF-32 can hold the same bytes as parts of other characters.
+        guard !data.prefix(2).contains(where: { [0x00, 0xFE, 0xFF].contains($0) }) else { return [] }
+        return data.withUnsafeBytes { bytes in
+            let mark: [UInt8] = [0xEF, 0xBB, 0xBF]
+            var marks: [Range<Data.Index>] = []
+            // A mark at the start of the file is not text.
+            var index = bytes.starts(with: mark) ? mark.count : 0
+            while index < bytes.count {
+                var length = 1
+                var isMark = false
+                if bytes[index] == mark[0] {
+                    isMark = bytes[index...].starts(with: mark)
+                    length = isMark ? mark.count : 1
+                } else if bytes[index] == UInt8(ascii: "\\") {
+                    let escape = bytes[index...].prefix(6)
+                    isMark = escape.dropFirst().first == UInt8(ascii: "u") && escape.dropFirst(2).map { $0 | 0x20 } == Array("feff".utf8)
+                    length = isMark ? escape.count : 2
+                }
+                if isMark { marks.append(data.startIndex + index ..< data.startIndex + index + length) }
+                index += length
+            }
+            return marks
+        }
     }
 
     // Floating-point values still need JSONEncoder's non-finite value checks.

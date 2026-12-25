@@ -99,14 +99,20 @@
 
     /// Vertex names built from pieces that DOT, GraphML or JSON must quote or escape.
     enum NameGen {
-        static let pieces = [
-            "a", "b7", " ", "\"", "\\", ";", "-", ">", "->", "--", "{", "}", "[", "]", "=", ",", "<", "&", "'",
-            "\n", "\t", "é", "🙂", "node", "graph", "edge", "strict", "//", "#", "/*", ":",
-            // These scalars can join a neighboring quote, backslash or newline in a single Swift Character.
-            "\u{0301}", "\u{0600}", "\u{200D}", "\u{FE0F}", "\r\n",
-            // A reader can take this for a byte order mark and drop it.
-            "\u{FEFF}",
-        ]
+        static let pieces =
+            [
+                "a", "b7", " ", "\"", "\\", ";", "-", ">", "->", "--", "{", "}", "[", "]", "=", ",", "<", "&", "'",
+                "\n", "\t", "é", "🙂", "node", "graph", "edge", "strict", "//", "#", "/*", ":",
+                // These scalars can join a neighboring quote, backslash or newline in a single Swift Character.
+                "\u{0301}", "\u{0600}", "\u{200D}", "\u{FE0F}", "\r\n",
+            ] + byteOrderMarks
+
+        /// A reader can drop this at the start of a name. Apple's XML parser does, so GraphML cannot keep it there.
+        #if canImport(Darwin)
+            private static let byteOrderMarks: [String] = []
+        #else
+            private static let byteOrderMarks = ["\u{FEFF}"]
+        #endif
 
         /// Seven distinct names, one per possible vertex. A repeated name gets primes until it is new.
         static var names: Generator<[String], some SendableSequenceType> {
@@ -525,7 +531,7 @@
         }
 
         /// Labels and weights from JSON, as Foundation's decoder reads them.
-        /// `JSONSerialization` would drop a byte order mark at the start of a label on Linux.
+        /// `JSONSerialization` would drop a byte order mark at the start of a label.
         static func jsonValues(_ text: String) -> Result<Values, ReadProblem> {
             struct File: Decodable {
                 struct Element: Decodable { var properties: Properties }
