@@ -147,7 +147,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
             var examinedVertices: [AdjacencyList.VertexDescriptor] = []
-            let algorithm = UniformCostSearchAlgorithm<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
+            let algorithm = UCSSearch<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing(UniformCostSearch<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { vertex in
                     examinedVertices.append(vertex)
                 }

@@ -89,7 +89,7 @@ import Testing
                     colors[next] = (0...).first { !taken[next].contains($0) }
                 }
 
-                typealias Strategy = DSaturColoringAlgorithm<AdjacencyList, Int>
+                typealias Strategy = DSaturColoring<AdjacencyList, Int>
                 var actual: [Int] = []
                 let strategy = Strategy().observing(Strategy.EventCases.colorAssigned) { actual.append(built.id($0.vertex)) }
                 let result = built.graph.colorGraph(using: strategy)
@@ -110,15 +110,15 @@ import Testing
                 switch kind {
                     case 0:
                         name = ".smallestLastVertex()"
-                        order = SmallestLastVertexOrderingAlgorithm<AdjacencyList>().orderVertices(in: built.graph)
+                        order = SmallestLastVertexOrdering<AdjacencyList>().orderVertices(in: built.graph)
                         coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
                     case 1:
                         name = ".reverseCuthillMcKee()"
-                        order = ReverseCuthillMcKeeOrderingAlgorithm<AdjacencyList>().orderVertices(in: built.graph)
+                        order = ReverseCuthillMcKeeOrdering<AdjacencyList>().orderVertices(in: built.graph)
                         coloring = built.graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
                     case 2:
                         name = ".smallestLastVertex().observing { _ in }"
-                        order = SmallestLastVertexOrderingAlgorithm<AdjacencyList>().orderVertices(in: built.graph)
+                        order = SmallestLastVertexOrdering<AdjacencyList>().orderVertices(in: built.graph)
                         coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
                     default:
                         name = "ReversedOrdering()"

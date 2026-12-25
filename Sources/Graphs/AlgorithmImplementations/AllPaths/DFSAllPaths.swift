@@ -8,7 +8,7 @@
         ///   this are pruned during traversal. Pass `nil` (the default) for no limit.
         /// - Returns: A strategy that enumerates paths lazily in depth-first order.
         @inlinable
-        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DFSAllPathsAlgorithm<G>, Graph == G {
+        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DFSAllPathsSearch<G>, Graph == G {
             .init(maxLength: maxLength)
         }
     }
@@ -35,11 +35,12 @@
     }
 
     /// An algorithm factory that produces a DFS-based sequence of all paths.
-    public struct DFSAllPathsAlgorithm<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
+    public struct DFSAllPathsSearch<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline
         let maxLength: Int?
         @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
 
+        /// Creates a strategy that skips paths with more than `maxLength` edges, or finds all of them if it is `nil`.
         @inlinable
         public init(maxLength: Int? = nil) {
             self.maxLength = maxLength
@@ -72,7 +73,9 @@
     /// When outgoing edges may be single-pass, the iterator retains edges as it reads
     /// them so that distinct paths can share a suffix. This takes up to O(V + E) space.
     public struct DFSAllPaths<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
+        /// The vertices of the searched graph.
         public typealias Vertex = Graph.VertexDescriptor
+        /// The edges of the searched graph.
         public typealias Edge = Graph.EdgeDescriptor
 
         @usableFromInline
@@ -86,6 +89,7 @@
         let maxLength: Int?
         @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
 
+        /// Creates a sequence of the simple paths between two vertices.
         @inlinable
         public init(graph: Graph, source: Vertex, destination: Vertex, maxLength: Int? = nil) {
             self.graph = graph
@@ -140,7 +144,7 @@
             var pathEdges: [Edge] = []
 
             @inlinable
-            public init(graph: Graph, source: Vertex, destination: Vertex, maxLength: Int? = nil) {
+            init(graph: Graph, source: Vertex, destination: Vertex, maxLength: Int? = nil) {
                 self.graph = graph
                 self.destination = destination
                 self.maxLength = maxLength

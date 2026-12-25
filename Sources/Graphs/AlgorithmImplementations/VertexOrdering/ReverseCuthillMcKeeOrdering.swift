@@ -12,7 +12,7 @@
     /// vertex's degree is its number of neighbors. Parallel edges and loops do not change the ordering.
     ///
     /// - Complexity: O(V + E log D), where D is the largest number of neighbors of a vertex.
-    public struct ReverseCuthillMcKeeOrderingAlgorithm<
+    public struct ReverseCuthillMcKeeOrdering<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
     >: Sendable where Graph.VertexDescriptor: Hashable {
 
@@ -219,7 +219,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension ReverseCuthillMcKeeOrderingAlgorithm.Event: VertexExaminedEvent {
+    extension ReverseCuthillMcKeeOrdering.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

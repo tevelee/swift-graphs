@@ -5,10 +5,10 @@
         /// - Returns: A Welsh-Powell coloring algorithm instance.
         @inlinable
         public static func welshPowell<Graph: IncidenceGraph & VertexListGraph>() -> Self
-        where Self == WelshPowellColoringAlgorithm<Graph, Int>, Graph.VertexDescriptor: Hashable {
+        where Self == WelshPowellColoring<Graph, Int>, Graph.VertexDescriptor: Hashable {
             .init()
         }
     }
 
-    extension WelshPowellColoringAlgorithm: ColoringAlgorithm {}
+    extension WelshPowellColoring: ColoringAlgorithm {}
 #endif

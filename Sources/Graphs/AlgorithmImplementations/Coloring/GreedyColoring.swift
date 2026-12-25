@@ -8,7 +8,7 @@
     ///
     /// The vertex list and each outgoing row are consumed once.
     /// - Complexity: O(V + E) expected time and space with constant-time property access.
-    public struct GreedyColoringAlgorithm<
+    public struct GreedyColoring<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
     >: Sendable where Graph.VertexDescriptor: Hashable {
@@ -94,7 +94,7 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension GreedyColoringAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension GreedyColoring.Event: VertexExaminedEvent, EdgeExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

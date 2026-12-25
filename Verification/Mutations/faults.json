@@ -319,7 +319,7 @@
   {
     "id": "reopen-cycle-selection",
     "family": "Cycle detection",
-    "file": "AlgorithmImplementations/GraphProperties/Cyclic/UnionFindCyclicPropertyAlgorithm.swift",
+    "file": "AlgorithmImplementations/GraphProperties/Cyclic/UnionFindCyclicProperty.swift",
     "before": "let selection = graph.selectionForTraversal",
     "after": "let selection = FAULT ? nil : graph.selectionForTraversal",
     "tests": ["GraphsPublicInterfaceTests.SinglePassCycleTests/unionFindReusesTheListedPrefixForDirectedConfirmation"]

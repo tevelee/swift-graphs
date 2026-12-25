@@ -49,10 +49,9 @@ because the search compares whole neighborhoods. Observe `mappingTried` for each
 pair of vertices it compares. Weisfeiler–Lehman refinement still sends
 `edgeExamined`.
 
-`GreedyColoringAlgorithm`, `DSaturColoringAlgorithm` and
-`SequentialVertexColoringAlgorithm` no longer declare `vertexSkipped`. They color
-every vertex and never sent it. `WelshPowellColoringAlgorithm` still sends it for
-vertices that an earlier color class took.
+`GreedyColoring`, `DSaturColoring` and `SequentialVertexColoring` no longer
+declare `vertexSkipped`. They color every vertex and never sent it.
+`WelshPowellColoring` still sends it for vertices that an earlier color class took.
 
 ## Read neighbors in the direction of the edges
 
@@ -228,3 +227,12 @@ Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettle
 | `YenShortestPath`, `YenKShortestPath` | `Yen` |
 | `JohnsonShortestPath`, `FloydWarshallShortestPath` | `Johnson`, `FloydWarshall` |
 | `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |
+| `UniformCostSearchAlgorithm` | `UCSSearch` |
+| `ContractionHierarchyAlgorithm` | `ContractionHierarchySearch` |
+| `DFSAllPathsAlgorithm` | `DFSAllPathsSearch` |
+
+A name that ends in `Algorithm` is now always a protocol. Fifteen more strategies drop
+the suffix and are otherwise unchanged: the colorings such as `GreedyColoring`, the
+vertex orderings such as `SmallestLastVertexOrdering`, and the graph property checks
+such as `DFSCyclicProperty`. Factories such as `.greedy()` keep their names, so only code
+that spells out a type needs the new one.

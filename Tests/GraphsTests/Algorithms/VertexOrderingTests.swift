@@ -13,7 +13,7 @@
                 graph.addEdge(from: a, to: b)
                 graph.addEdge(from: c, to: b)
             }
-            typealias Strategy = SmallestLastVertexOrderingAlgorithm<AdjacencyList>
+            typealias Strategy = SmallestLastVertexOrdering<AdjacencyList>
             var degrees: [Int] = []
             let strategy = Strategy().observing(Strategy.EventCases.degreeUpdated) { degrees.append($0.newDegree) }
             let order = graph.orderVertices(using: strategy)
@@ -118,8 +118,8 @@
             }
 
             switch strategy {
-                case .smallestLast: check(SmallestLastVertexOrderingAlgorithm(), expected: fixture.smallestLast)
-                case .reverseCuthillMcKee: check(ReverseCuthillMcKeeOrderingAlgorithm(), expected: fixture.reverseCuthillMcKee)
+                case .smallestLast: check(SmallestLastVertexOrdering(), expected: fixture.smallestLast)
+                case .reverseCuthillMcKee: check(ReverseCuthillMcKeeOrdering(), expected: fixture.reverseCuthillMcKee)
             }
         }
 
@@ -257,7 +257,7 @@
                     remaining -= 1
                     return remaining >= 0
                 }
-                let ordering = ReverseCuthillMcKeeOrderingAlgorithm().orderVertices(in: cutShort)
+                let ordering = ReverseCuthillMcKeeOrdering().orderVertices(in: cutShort)
                 #expect(ordering.count == 6, "limit \(limit)")
                 #expect(Set(ordering) == Set(v), "limit \(limit)")
             }
@@ -282,8 +282,8 @@
                 graph.addEdge(from: c, to: d)
                 graph.addEdge(from: d, to: c)
 
-                let slOrder = graph.orderVertices(using: SmallestLastVertexOrderingAlgorithm())
-                let rcmOrder = graph.orderVertices(using: ReverseCuthillMcKeeOrderingAlgorithm())
+                let slOrder = graph.orderVertices(using: SmallestLastVertexOrdering())
+                let rcmOrder = graph.orderVertices(using: ReverseCuthillMcKeeOrdering())
 
                 #expect(slOrder.orderedVertices.count == 4, "[\(backend)] Smallest Last must order all 4 vertices")
                 #expect(rcmOrder.orderedVertices.count == 4, "[\(backend)] RCM must order all 4 vertices")
@@ -326,9 +326,9 @@
             var firstCount = 0
             var secondCount = 0
             var deliveryOrder: [Int] = []
-            typealias Cases = SmallestLastVertexOrderingAlgorithm<AdjacencyList>.EventCases
+            typealias Cases = SmallestLastVertexOrdering<AdjacencyList>.EventCases
 
-            let algorithm = SmallestLastVertexOrderingAlgorithm<AdjacencyList>()
+            let algorithm = SmallestLastVertexOrdering<AdjacencyList>()
                 .observing(Cases.vertexExamined) { _ in
                     firstCount += 1
                     deliveryOrder.append(1)
@@ -379,9 +379,9 @@
             var firstCount = 0
             var secondCount = 0
             var deliveryOrder: [Int] = []
-            typealias Cases = ReverseCuthillMcKeeOrderingAlgorithm<AdjacencyList>.EventCases
+            typealias Cases = ReverseCuthillMcKeeOrdering<AdjacencyList>.EventCases
 
-            let algorithm = ReverseCuthillMcKeeOrderingAlgorithm<AdjacencyList>()
+            let algorithm = ReverseCuthillMcKeeOrdering<AdjacencyList>()
                 .observing(Cases.componentStarted) { _ in
                     firstCount += 1
                     deliveryOrder.append(1)

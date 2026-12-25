@@ -117,9 +117,9 @@ struct AlgorithmCompletionTests {
             spfa() → SingleSourceShortestPathAlgorithm
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SingleSourceShortestPathAlgorithm
             uniformCostSearch() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
-            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>> // AllShortestPathsAlgorithm (Graphs)
+            uniformCostSearch() → UCSSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>> // AllShortestPathsAlgorithm (Graphs)
             uniformCostSearch(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
-            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph, NonnegativeWeight> // AllShortestPathsAlgorithm (Graphs)
+            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UCSSearch<IncidenceGraph, NonnegativeWeight> // AllShortestPathsAlgorithm (Graphs)
             zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
             zeroOneBFS() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             zeroOneBFS(weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
@@ -146,8 +146,8 @@ struct AlgorithmCompletionTests {
             johnson(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → Johnson<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             spfa() → SPFA<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SPFA<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
-            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph & VertexListGraph, Nonnegative<AdditiveArithmetic & Comparable>>
-            uniformCostSearch(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph & VertexListGraph, NonnegativeWeight>
+            uniformCostSearch() → UCSSearch<EdgeValuedGraph & IncidenceGraph & VertexListGraph, Nonnegative<AdditiveArithmetic & Comparable>>
+            uniformCostSearch(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → UCSSearch<IncidenceGraph & VertexListGraph, NonnegativeWeight>
             zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
             zeroOneBFS(weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → DialShortestDistances<IncidenceGraph & VertexListGraph>
             """
@@ -166,8 +166,8 @@ struct AlgorithmCompletionTests {
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → DialShortestDistances<IncidenceGraph>
             dijkstra() → DijkstraSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → DijkstraSearch<IncidenceGraph, NonnegativeWeight>
-            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
-            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph, NonnegativeWeight>
+            uniformCostSearch() → UCSSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
+            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UCSSearch<IncidenceGraph, NonnegativeWeight>
             zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph>
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → DialShortestDistances<IncidenceGraph>
             """
@@ -238,8 +238,8 @@ struct AlgorithmCompletionTests {
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → DijkstraSearch<IncidenceGraph, NonnegativeWeight>
             iterativelyDeepeningDFS() → TraversalAlgorithm
             iterativelyDeepeningDFS(maxDepth: UInt?) → TraversalAlgorithm
-            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
-            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph, NonnegativeWeight>
+            uniformCostSearch() → UCSSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
+            uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UCSSearch<IncidenceGraph, NonnegativeWeight>
             """
         }
     }

@@ -103,7 +103,7 @@ extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
         }
     }
 
-    extension UniformCostSearchAlgorithm: TraversalConfigurable {
+    extension UCSSearch: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
         @inlinable
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {

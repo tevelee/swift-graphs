@@ -1,12 +1,13 @@
 /// Checks for a tree using a rooted search or separate connectivity and cycle algorithms.
-public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+    /// The number of edges that a tree with these vertices has, and the number that the graph has.
     public struct EdgeCount {
         /// One edge less than there are vertices.
         public let expected: Int
         /// The number of edges in the graph.
         public let actual: Int
 
-        public init(expected: Int, actual: Int) {
+        @usableFromInline init(expected: Int, actual: Int) {
             self.expected = expected
             self.actual = actual
         }

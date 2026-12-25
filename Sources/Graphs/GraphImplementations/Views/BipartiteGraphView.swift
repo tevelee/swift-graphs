@@ -4,8 +4,8 @@ import OrderedCollections
 // same run does not require opening the vertex list or rows again.
 @usableFromInline
 protocol ValidatesBipartition {}
-extension BFSBipartitePropertyAlgorithm: ValidatesBipartition {}
-extension DFSBipartitePropertyAlgorithm: ValidatesBipartition {}
+extension BFSBipartiteProperty: ValidatesBipartition {}
+extension DFSBipartiteProperty: ValidatesBipartition {}
 extension ObservedAlgorithm: ValidatesBipartition where Base: ValidatesBipartition {}
 
 /// A read-only view of a graph whose vertices admit a bipartition.

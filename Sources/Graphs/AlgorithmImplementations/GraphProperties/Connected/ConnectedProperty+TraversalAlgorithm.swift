@@ -9,7 +9,7 @@ extension ConnectedPropertyAlgorithm {
     public static func traversing<Graph, Traversal>(
         using algorithm: Traversal,
         startingVertex: Graph.VertexDescriptor? = nil
-    ) -> Self where Self == TraversalBasedConnectedPropertyAlgorithm<Graph, Traversal> {
+    ) -> Self where Self == TraversalBasedConnectedProperty<Graph, Traversal> {
         .init(using: algorithm) { _ in startingVertex }
     }
 
@@ -17,7 +17,7 @@ extension ConnectedPropertyAlgorithm {
     ///
     /// - Returns: A new DFS-based connected property algorithm
     @inlinable
-    public static func dfs<Graph>() -> Self where Self == TraversalBasedConnectedPropertyAlgorithm<Graph, DFSOrderedSearch<Graph>> {
+    public static func dfs<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, DFSOrderedSearch<Graph>> {
         .init(unrestricted: .dfs())
     }
 
@@ -25,9 +25,9 @@ extension ConnectedPropertyAlgorithm {
     ///
     /// - Returns: A new BFS-based connected property algorithm
     @inlinable
-    public static func bfs<Graph>() -> Self where Self == TraversalBasedConnectedPropertyAlgorithm<Graph, BFSSearch<Graph>> {
+    public static func bfs<Graph>() -> Self where Self == TraversalBasedConnectedProperty<Graph, BFSSearch<Graph>> {
         .init(unrestricted: .bfs())
     }
 }
 
-extension TraversalBasedConnectedPropertyAlgorithm: ConnectedPropertyAlgorithm {}
+extension TraversalBasedConnectedProperty: ConnectedPropertyAlgorithm {}

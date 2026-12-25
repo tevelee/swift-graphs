@@ -67,17 +67,17 @@
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
-        ) -> UniformCostSearchAlgorithm<G, W>
-        where Self == SearchTraversal<UniformCostSearchAlgorithm<G, W>>, G.VertexDescriptor: Hashable {
+        ) -> UCSSearch<G, W>
+        where Self == SearchTraversal<UCSSearch<G, W>>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
         @inlinable
-        public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>
+        public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UCSSearch<G, Nonnegative<G.Payload>>
         where
-            Self == SearchTraversal<UniformCostSearchAlgorithm<G, Nonnegative<G.Payload>>>,
+            Self == SearchTraversal<UCSSearch<G, Nonnegative<G.Payload>>>,
             G.VertexDescriptor: Hashable,
             G.Payload: AdditiveArithmetic & Comparable
         {

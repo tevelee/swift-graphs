@@ -1,6 +1,8 @@
 /// Single-pass DFS-based algorithm for checking if a graph is a tree.
-public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+public struct DFSTreeProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    /// The vertices of the checked graph.
     public typealias Vertex = Graph.VertexDescriptor
+    /// The edges of the checked graph.
     public typealias Edge = Graph.EdgeDescriptor
 
     /// The number of edges that a tree needs and the number in the graph.
@@ -10,7 +12,7 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
         /// The number of edges in the graph.
         public let actual: Int
 
-        public init(expected: Int, actual: Int) {
+        @usableFromInline init(expected: Int, actual: Int) {
             self.expected = expected
             self.actual = actual
         }
@@ -151,7 +153,7 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
     }
 }
 
-extension DFSTreePropertyAlgorithm.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+extension DFSTreeProperty.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexDiscovered(let vertex) = event else { return nil }

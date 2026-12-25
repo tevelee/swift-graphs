@@ -1,7 +1,7 @@
 import OrderedCollections
 
 /// A connected property algorithm based on graph traversal.
-public struct TraversalBasedConnectedPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph, Traversal: TraversalAlgorithm>
+public struct TraversalBasedConnectedProperty<Graph: IncidenceGraph & VertexListGraph, Traversal: TraversalAlgorithm>
 where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     public typealias Event = Traversal.Event
 

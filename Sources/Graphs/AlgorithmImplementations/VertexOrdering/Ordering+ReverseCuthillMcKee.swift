@@ -5,10 +5,10 @@
         /// - Returns: A new Reverse Cuthill-McKee Ordering algorithm
         @inlinable
         public static func reverseCuthillMcKee<G: IncidenceGraph & VertexListGraph & BidirectionalGraph>() -> Self
-        where Self == ReverseCuthillMcKeeOrderingAlgorithm<G>, G.VertexDescriptor: Hashable {
+        where Self == ReverseCuthillMcKeeOrdering<G>, G.VertexDescriptor: Hashable {
             .init()
         }
     }
 
-    extension ReverseCuthillMcKeeOrderingAlgorithm: VertexOrderingAlgorithm {}
+    extension ReverseCuthillMcKeeOrdering: VertexOrderingAlgorithm {}
 #endif

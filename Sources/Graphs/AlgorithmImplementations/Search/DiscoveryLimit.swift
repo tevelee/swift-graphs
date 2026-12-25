@@ -81,7 +81,7 @@ extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurab
         }
     }
 
-    extension UniformCostSearchAlgorithm: ExpansionLimitConfigurable {
+    extension UCSSearch: ExpansionLimitConfigurable {
         /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
         @inlinable
         public func stoppingAfterExpanding(_ limit: Int) -> Self {

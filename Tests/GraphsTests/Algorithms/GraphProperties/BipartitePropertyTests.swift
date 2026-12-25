@@ -17,11 +17,11 @@ struct BipartitePropertyTests {
     @Test func depthFirstColoringPreservesIncomingEdgesAndStopsAtTheFirstConflict() {
         typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
         let graph = Roads(vertices: 0 ..< 5) { vertex in [[Int](), [0, 2], [0, 3], [], []][vertex] }
-        typealias Cases = DFSBipartitePropertyAlgorithm<Roads>.EventCases
+        typealias Cases = DFSBipartiteProperty<Roads>.EventCases
         var assigned: [[Int]] = []
         var examined: [[Int]] = []
         var conflicts: [[Int]] = []
-        let algorithm = DFSBipartitePropertyAlgorithm<Roads>()
+        let algorithm = DFSBipartiteProperty<Roads>()
             .observing(Cases.colorAssigned) { assigned.append([$0.vertex, $0.color]) }
             .observing(Cases.edgeExamined) { examined.append([$0.source, $0.destination]) }
             .observing(Cases.colorConflictDetected) { conflicts.append([$0.first, $0.second, $0.color]) }
@@ -229,8 +229,8 @@ struct BipartitePropertyTests {
         var colorAssignments: [(String, Int)] = []
         var colorConflicts: [(String, String, Int)] = []
 
-        typealias Cases = BFSBipartitePropertyAlgorithm<AdjacencyList>.EventCases
-        let algorithm = BFSBipartitePropertyAlgorithm<AdjacencyList>()
+        typealias Cases = BFSBipartiteProperty<AdjacencyList>.EventCases
+        let algorithm = BFSBipartiteProperty<AdjacencyList>()
             .observing(Cases.colorAssigned) { assignment in
                 // Get vertex label by finding the vertex in the graph
                 for vertex in graph.vertices() where vertex == assignment.vertex {
@@ -254,8 +254,8 @@ struct BipartitePropertyTests {
         var colorAssignments: [(String, Int)] = []
         var colorConflicts: [(String, String, Int)] = []
 
-        typealias Cases = DFSBipartitePropertyAlgorithm<AdjacencyList>.EventCases
-        let algorithm = DFSBipartitePropertyAlgorithm<AdjacencyList>()
+        typealias Cases = DFSBipartiteProperty<AdjacencyList>.EventCases
+        let algorithm = DFSBipartiteProperty<AdjacencyList>()
             .observing(Cases.colorAssigned) { assignment in
                 // Get vertex label by finding the vertex in the graph
                 for vertex in graph.vertices() where vertex == assignment.vertex {
@@ -319,8 +319,8 @@ struct BipartitePropertyTests {
         var conflict1 = 0
         var conflict2 = 0
 
-        typealias Cases = BFSBipartitePropertyAlgorithm<AdjacencyList>.EventCases
-        let observed = BFSBipartitePropertyAlgorithm<AdjacencyList>()
+        typealias Cases = BFSBipartiteProperty<AdjacencyList>.EventCases
+        let observed = BFSBipartiteProperty<AdjacencyList>()
             .observing(Cases.colorAssigned) { _ in assign1 += 1 }
             .observing(Cases.vertexExamined) { _ in examVtx1 += 1 }
             .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
@@ -359,8 +359,8 @@ struct BipartitePropertyTests {
         var conflict1 = 0
         var conflict2 = 0
 
-        typealias Cases = DFSBipartitePropertyAlgorithm<AdjacencyList>.EventCases
-        let observed = DFSBipartitePropertyAlgorithm<AdjacencyList>()
+        typealias Cases = DFSBipartiteProperty<AdjacencyList>.EventCases
+        let observed = DFSBipartiteProperty<AdjacencyList>()
             .observing(Cases.colorAssigned) { _ in assign1 += 1 }
             .observing(Cases.vertexExamined) { _ in examVtx1 += 1 }
             .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }

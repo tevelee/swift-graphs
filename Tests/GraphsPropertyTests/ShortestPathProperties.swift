@@ -359,7 +359,7 @@
             check("Dial", .dial(maximumEdgeWeight: bound, weight: built.capacity))
             check("Floyd–Warshall", FloydWarshall(weight: weight))
             check("Johnson", Johnson(weight: weight))
-            check("contraction hierarchy", ContractionHierarchyAlgorithm(weight: .nonnegative(weight)))
+            check("contraction hierarchy", ContractionHierarchySearch(weight: .nonnegative(weight)))
             check("Yen", Yen(weight: .nonnegative(weight)))
             #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
                 check(
