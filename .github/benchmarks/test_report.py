@@ -1,5 +1,7 @@
+import argparse
 import io
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -18,37 +20,108 @@ def samples(values):
 
 
 class BenchmarkReportTests(unittest.TestCase):
-    def test_only_first_pass_builds_and_exports_use_the_same_release_tool(self):
+    def test_every_pass_runs_and_exports_with_the_built_release_tool(self):
         for side in ("base", "head"):
             package = Path(side) / "Benchmarks"
             products = package / ".build/release"
-            cases = ["A+", "B(2)"]
-            initial, export = report.baseline_commands(package, "first", cases, repeat=False)
-            repeat, second_export = report.baseline_commands(package, "again", cases, repeat=True)
-            self.assertEqual(initial[:4], ["swift", "package", "--package-path", str(package)])
-            self.assertIn("--disable-automatic-resolution", initial)
-            self.assertEqual(initial[initial.index("--benchmark-build-configuration") + 1], "release")
-            self.assertEqual(repeat[repeat.index("--benchmark-executable-paths") + 1],
+            update, export = report.baseline_commands(package, "first", ["A+", "B(2)"])
+            self.assertEqual(update[update.index("--benchmark-executable-paths") + 1],
                              str(products / "GraphsBenchmarks"))
-            for command, operation, name in [(export, "read", "first"), (repeat, "update", "again"),
-                                              (second_export, "read", "again")]:
+            for command, operation in [(update, "update"), (export, "read")]:
                 self.assertEqual(command[0], str(products / "BenchmarkTool"))
                 self.assertEqual(command[command.index("--baseline-storage-path") + 1], str(package))
                 self.assertEqual(command[command.index("--baseline-operation") + 1], operation)
-                self.assertEqual(command[command.index("--baseline") + 1], name)
-            for command, option in [(initial, "--metric"), (repeat, "--metrics")]:
+                self.assertEqual(command[command.index("--baseline") + 1], "first")
                 self.assertEqual(command[command.index("--filter") + 1], r"A\+|B\(2\)")
                 self.assertEqual(command[command.index("--time-units") + 1], "nanoseconds")
-                self.assertEqual([command[i + 1] for i, flag in enumerate(command) if flag == option],
+                self.assertEqual([command[i + 1] for i, flag in enumerate(command) if flag == "--metrics"],
                                  list(report.METRICS))
+
+    def test_builds_both_revisions_in_release_before_measuring(self):
+        events = []
+        def measure(root, output, side, cases, *, repeat):
+            events.append(("measure", root))
+            return samples({"A": 100})
+        with tempfile.TemporaryDirectory() as output:
+            argv = ["report.py", "--base", "old", "--head", "new", "--output", output]
+            with (patch("sys.argv", argv), patch.object(report, "measure", measure), patch("builtins.print"),
+                  patch.object(report, "build", lambda root: events.append(("build", root))),
+                  patch.object(report, "same_inputs", return_value=False)):
+                report.main()
+        self.assertCountEqual(events[:2], [("build", Path("old")), ("build", Path("new"))])
+        self.assertEqual(events[2:], [("measure", Path("old")), ("measure", Path("new"))])
+
+    def test_failed_build_shows_its_output_and_stops(self):
+        for status in (0, 1):
+            completed = subprocess.CompletedProcess([], status, stdout="error: broken")
+            with patch.object(subprocess, "run", return_value=completed) as run, patch("builtins.print") as output:
+                if status:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        report.build(Path("head"))
+                    output.assert_called_once_with("error: broken", flush=True)
+                else:
+                    report.build(Path("head"))
+                    output.assert_not_called()
+            command = run.call_args.args[0]
+            self.assertIn("--disable-automatic-resolution", command)
+            self.assertEqual(command[command.index("--benchmark-build-configuration") + 1], "release")
 
     def test_focused_run_requires_every_requested_case(self):
         with tempfile.TemporaryDirectory() as output:
             argv = ["report.py", "--head", ".", "--output", output, "--case", "A+", "--case", "B"]
-            with patch("sys.argv", argv), patch.object(report, "measure", return_value=samples({"B": 100})) as run:
+            with (patch("sys.argv", argv), patch.object(report, "build"),
+                  patch.object(report, "measure", return_value=samples({"B": 100})) as run):
                 with self.assertRaisesRegex(ValueError, "missing head cases"):
                     report.main()
                 run.assert_called_once_with(Path("."), Path(output), "head", ["A+", "B"], repeat=False)
+
+    def test_shards_cover_every_case_once_on_both_sides(self):
+        sides = {"base": {"A/1", "A/2", "B/1", "removed"}, "head": {"A/1", "A/2", "B/1", "new"}}
+        shards = [report.shard_cases(sides, shard, 2) for shard in (1, 2)]
+        for side, names in sides.items():
+            measured = [name for cases in shards for name in cases[side]]
+            self.assertEqual(sorted(measured), sorted(names))
+        shared = sides["base"] & sides["head"]
+        for cases in shards:
+            self.assertEqual(shared & set(cases["base"]), shared & set(cases["head"]))
+        # Without a filter the tool would run every benchmark.
+        with self.assertRaisesRegex(ValueError, "no cases"):
+            report.shard_cases({"base": {"A"}, "head": {"A", "B"}}, 2, 2)
+
+    def test_shard_measures_only_its_cases(self):
+        names = {"A", "B", "C"}
+        with tempfile.TemporaryDirectory() as output:
+            argv = ["report.py", "--base", "old", "--head", "new", "--output", output, "--shard", "2/2"]
+            with (patch("sys.argv", argv), patch.object(report, "build"),
+                  patch.object(report, "list_cases", return_value=names),
+                  patch.object(report, "same_inputs", return_value=False),
+                  patch.object(report, "measure", return_value=samples({"B": 100})) as run,
+                  patch("builtins.print")):
+                report.main()
+            self.assertEqual([call.args[2:] for call in run.call_args_list], [("base", ["B"]), ("head", ["B"])])
+
+    def test_single_shard_runs_without_a_filter(self):
+        with tempfile.TemporaryDirectory() as output:
+            argv = ["report.py", "--head", ".", "--output", output, "--shard", "1/1"]
+            with (patch("sys.argv", argv), patch.object(report, "build"), patch.object(report, "list_cases") as listing,
+                  patch.object(report, "measure", return_value=samples({"B": 100})) as run,
+                  patch("builtins.print")):
+                report.main()
+            listing.assert_not_called()
+            run.assert_called_once_with(Path("."), Path(output), "head", None, repeat=False)
+
+    def test_reads_benchmark_listing(self):
+        header = "Target 'GraphsBenchmarks' available benchmarks:"
+        self.assertEqual(report.parse_cases(f"\n{header}\nBFS/n=10, d=8\nDFS\n\n"), {"BFS/n=10, d=8", "DFS"})
+        for listing in ("", f"{header}\n", f"{header}\nBFS\nBFS\n", f"{header}\nBFS\n{header}\nDFS\n"):
+            with self.subTest(listing=listing), self.assertRaises(ValueError):
+                report.parse_cases(listing)
+
+    def test_rejects_invalid_shards(self):
+        self.assertEqual(report.shard_argument("4/4"), (4, 4))
+        for value in ("0/4", "5/4", "4", "1/0", "a/b"):
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                report.shard_argument(value)
 
     def test_control_uses_prepared_build_inputs_including_local_edits(self):
         with tempfile.TemporaryDirectory() as root:
