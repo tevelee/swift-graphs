@@ -136,6 +136,20 @@
 
         // MARK: - GraphML
 
+        /// A file can be larger than 10 MB. Text that spans two pieces of the input stays intact.
+        @Test func graphMLReadsLargeFiles() throws {
+            let label = String(repeating: "né日😀", count: 1_000)
+            let nodes = (0 ..< 1_000).map { #"<node id="\#($0)"><data key="value">\#(label)<![CDATA[\#(label)]]></data></node>"# }.joined()
+            let text = #"<graphml><graph>\#(nodes)<edge source="0" target="999"/></graph></graphml>"#
+            #expect(text.utf8.count > 20_000_000)
+
+            var graph = KeyedGraph<Int, String, Void>()
+            try GraphFormatter().read(text, using: .graphML(), into: &graph)
+            #expect(Array(graph.vertices()) == Array(0 ..< 1_000))
+            #expect(graph.vertices().allSatisfy { graph[$0] == label + label })
+            #expect(graph.edges().map { [$0.source, $0.destination] } == [[0, 999]])
+        }
+
         /// GraphML structural round-trip: serialize → read → re-serialize must reproduce the original.
         @Test func graphMLStructuralRoundTrip() throws {
             var original = AdjacencyList()

@@ -61,6 +61,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - A reversed induced subgraph no longer lists the edges of vertices that a filter hides.
 - Restoring a saved contraction hierarchy rebuilds it if its ranks or shortcuts are invalid.
 - The DOT reader follows Graphviz when a file uses a subgraph name more than once.
+- GraphML files over 10 MB load on Linux.
 - GraphML keeps the values of properties that share a name. JSON and DOT refuse to export them, because one would overwrite the other.
 - An import that fails removes the vertices it added.
 
