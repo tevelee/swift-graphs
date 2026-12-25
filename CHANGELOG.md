@@ -52,6 +52,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
+- `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
+- The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
