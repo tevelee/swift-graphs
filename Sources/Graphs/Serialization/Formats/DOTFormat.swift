@@ -241,6 +241,23 @@
         }
     }
 
+    extension ParsedTopology {
+        @usableFromInline
+        init(dot data: Data) throws {
+            let document = try DOTDocument(data)
+            self.init(vertexCount: document.vertices.count, edges: document.edges.map { ($0.source, $0.destination) })
+        }
+    }
+
+    extension DOTDocument {
+        fileprivate init(_ data: Data) throws {
+            guard let text = String(data: data, encoding: .utf8) else {
+                throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
+            }
+            try self.init(parsing: text)
+        }
+    }
+
     extension DOTFormat: DeserializationFormat where G: MutableGraph {
         /// Adds the vertices and edges that DOT text describes to `graph`.
         ///
@@ -252,8 +269,9 @@
         /// as properties, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         ///
         /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text is not a single DOT graph. `graph` is unchanged then.
+        @inlinable
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            try read(data, into: &graph, vertexAttributes: { _, _, _ in }, edgeAttributes: { _, _, _ in })
+            try ParsedTopology(dot: data).append(to: &graph)
         }
 
         /// Adds the vertices and edges in `data`, handing over the attributes of each.
@@ -263,10 +281,7 @@
             vertexAttributes: (inout G, G.VertexDescriptor, [String: SerializedValue]) throws -> Void,
             edgeAttributes: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
         ) throws {
-            guard let text = String(data: data, encoding: .utf8) else {
-                throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
-            }
-            let document = try DOTDocument(parsing: text)
+            let document = try DOTDocument(data)
             try appendVertices(document.vertices, to: &graph, addedVertex: vertexAttributes) { graph, vertices in
                 for edge in document.edges {
                     guard let added = graph.addEdge(from: vertices[edge.source], to: vertices[edge.destination]) else { continue }
@@ -285,10 +300,7 @@
             _ data: Data,
             into graph: inout KeyedGraph<Key, VertexValue, EdgeValue>
         ) throws {
-            guard let text = String(data: data, encoding: .utf8) else {
-                throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
-            }
-            let document = try DOTDocument(parsing: text)
+            let document = try DOTDocument(data)
             let names = document.vertexNames
             try graph.add(
                 vertices: zip(names, document.vertices).map { SerializedVertex(id: $0, value: $1[storedValueName]) },

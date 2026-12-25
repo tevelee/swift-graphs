@@ -79,6 +79,9 @@
         }
 
         /// An event emitted synchronously while Dinic's algorithm advances.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A residual arc was examined while building the level graph.
             case edgeExamined(EdgeExamination)

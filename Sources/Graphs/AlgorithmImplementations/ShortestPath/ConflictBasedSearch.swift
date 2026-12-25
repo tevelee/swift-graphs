@@ -16,6 +16,9 @@
     public struct ConflictBasedSearch<G: IncidenceGraph>: MultiAgentPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         /// Progress of the conflict-based search.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// The index of the agent whose route is being planned.
             case planning(agent: Int)

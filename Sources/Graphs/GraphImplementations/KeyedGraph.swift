@@ -118,7 +118,7 @@ extension KeyedGraph {
             precondition(edgeValues[edge] != nil, "The edge is not in the graph")
             edgeValues[edge] = newValue
         }
-        _modify {
+        @inlinable _modify {
             guard let index = edgeValues.index(forKey: edge) else { preconditionFailure("The edge is not in the graph") }
             yield &edgeValues.values[index]
         }

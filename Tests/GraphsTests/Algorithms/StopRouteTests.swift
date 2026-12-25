@@ -126,6 +126,17 @@ struct StopRouteTests {
             }
         }
 
+        @Test func relocationsCanBeUnlimited() throws {
+            let roads = WeightedGraph<Int, UInt>(edges: (0 ..< 6).flatMap { a in (0 ..< 6).map { b in (a, b, UInt(a.distance(to: b).magnitude)) } })
+            for stops in 0 ... 5 {
+                let strategy = TwoOpt(using: DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value))
+                let all = roads.shortestRoute(from: 0, visiting: (1 ... 5).suffix(stops), using: strategy.relocatingStops(upTo: stops))
+                let unlimited = roads.shortestRoute(from: 0, visiting: (1 ... 5).suffix(stops), using: strategy.relocatingStops(upTo: .max))
+                #expect(unlimited == all)
+                #expect(unlimited?.cost == (stops == 0 ? 0 : 5))
+            }
+        }
+
         @Test func aCheaperDetourBeatsTheDirectRoad() throws {
             let roads = WeightedGraph<String, UInt>(edges: [
                 ("Depot", "North", 9), ("Depot", "East", 2), ("East", "North", 3), ("North", "Depot", 4), ("East", "Depot", 2), ("North", "East", 3),
@@ -142,9 +153,13 @@ struct StopRouteTests {
             var stops: [Int]
         }
 
-        private func randomExample(stops: Int, vertices: Int, edges: Int) -> Example {
-            let pairs = (0 ..< edges).map { _ in
+        /// Some stops may be out of reach, unless a cycle through all vertices joins the random edges.
+        private func randomExample(stops: Int, vertices: Int, edges: Int, addingCycle: Bool = false) -> Example {
+            var pairs = (0 ..< edges).map { _ in
                 (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices), UInt.random(in: 0 ... 20))
+            }
+            if addingCycle {
+                pairs += (0 ..< vertices).map { ($0, ($0 + 1) % vertices, UInt.random(in: 0 ... 20)) }
             }
             return Example(
                 graph: WeightedGraph(vertices: Array(0 ..< vertices), edges: pairs),
@@ -223,8 +238,56 @@ struct StopRouteTests {
             #expect(ratios.reduce(0, +) / Double(ratios.count) < 1.1)
         }
 
+        /// Only the cost of the result has to fit. Orders on the way to it can cost more than the weight type holds.
+        @Test func anOrderTooExpensiveToAddUpIsSkipped() throws {
+            let roads = WeightedGraph<String, UInt8>(edges: [
+                ("Depot", "North", 100), ("Depot", "East", 200), ("North", "East", 100), ("East", "North", 200),
+            ])
+            let exact = try #require(roads.shortestRoute(from: "Depot", visiting: ["East", "North"], using: .heldKarp(weight: .value)))
+            let quick = try #require(roads.shortestRoute(from: "Depot", visiting: ["East", "North"], using: .twoOpt(weight: .value)))
+            for route in [exact, quick] {
+                #expect(route.stops == ["Depot", "North", "East"])
+                #expect(route.cost == 200)
+            }
+        }
+
+        @Test func aRouteTooExpensiveToAddUpIsNil() {
+            let roads = WeightedGraph<String, UInt8>(edges: [("Depot", "North", 200), ("North", "East", 100)])
+            #expect(roads.shortestRoute(from: "Depot", visiting: ["North", "East"], using: .heldKarp(weight: .value)) == nil)
+            #expect(roads.shortestRoute(from: "Depot", visiting: ["North", "East"], using: .twoOpt(weight: .value)) == nil)
+            #expect(roads.shortestRoute(from: "Depot", to: "East", visiting: ["North"], using: .heldKarp(weight: .value)) == nil)
+        }
+
+        /// Compares costs that are often too large for the weight type with the same costs in a wider one.
+        @Test func smallWeightTypesFindTheSameRoutes() {
+            var (solved, tooExpensive) = (0, 0)
+            for round in 0 ..< 200 {
+                let wide = WeightedGraph<Int, UInt>(
+                    vertices: Array(0 ..< 7),
+                    edges: (0 ..< 30).map { _ in (Int.random(in: 0 ..< 7), Int.random(in: 0 ..< 7), UInt.random(in: 20 ... 130)) }
+                )
+                let narrow = wide.mapEdgeValues { UInt8($0) }
+                let stops = Array(1 ... 1 + round % 5)
+                let exact = wide.shortestRoute(from: 0, visiting: stops, using: .heldKarp(weight: .value))
+                let route = narrow.shortestRoute(from: 0, visiting: stops, using: .heldKarp(weight: .value))
+                if let exact, exact.cost <= 255 {
+                    #expect(route.map { UInt($0.cost) } == exact.cost)
+                    solved += 1
+                } else {
+                    #expect(route == nil)
+                    tooExpensive += 1
+                }
+                if let quick = narrow.shortestRoute(from: 0, visiting: stops, using: .twoOpt(weight: .value)) {
+                    #expect(quick.path.edges.reduce(0) { $0 + wide[$1] } == UInt(quick.cost))
+                    #expect(exact.map { $0.cost <= UInt(quick.cost) } == true)
+                }
+            }
+            #expect(solved > 20)
+            #expect(tooExpensive > 20)
+        }
+
         @Test func longListsUseTwoOptByDefault() throws {
-            let example = randomExample(stops: 40, vertices: 60, edges: 600)
+            let example = randomExample(stops: 40, vertices: 60, edges: 600, addingCycle: true)
             let route = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops, weight: .value))
             #expect(!route.isOptimal)
             let short = try #require(example.graph.shortestRoute(from: 0, to: 0, visiting: example.stops.prefix(12), weight: .value))

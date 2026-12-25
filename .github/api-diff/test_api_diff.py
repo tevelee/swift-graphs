@@ -1,4 +1,5 @@
 import io
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -6,12 +7,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from api_diff import TRAITS, changes, compare, diagnose, main, render
+from api_diff import TRAITS, changes, compare, constrained, diagnose, main, modules, render
 from release import CONFIGURATIONS, check
 
 
 class APIDiffTests(unittest.TestCase):
-    @unittest.skipUnless(sys.platform == "darwin", "requires Xcode")
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
     def test_real_modules(self):
         # A non-default trait must be enabled on BOTH sides of the comparison.
         with tempfile.TemporaryDirectory() as root:
@@ -67,7 +68,7 @@ class APIDiffTests(unittest.TestCase):
             """)
             results = compare(base, pr, configurations=CONFIGURATIONS)
             for package in (base, pr):
-                self.assertFalse((package / ".build/debug/index/store").exists())
+                self.assertEqual(list((package / ".build").rglob("v5/units")), [], "built an index store")
             for trait, (name, _) in CONFIGURATIONS.items():
                 edits, warnings, _ = results[name]
                 problems = check(trait, edits, warnings, [], set())
@@ -94,7 +95,7 @@ class APIDiffTests(unittest.TestCase):
             self.assertNotIn("changed()", report)
             self.assertEqual(report.count("+ func cost()"), 1)
 
-    @unittest.skipUnless(sys.platform == "darwin", "requires Xcode")
+    @unittest.skipUnless(shutil.which("swift-api-digester") or sys.platform == "darwin", "requires a Swift toolchain")
     def test_overload_preference_changes_a_saved_factory(self):
         with tempfile.TemporaryDirectory() as root:
             base, pr = Path(root) / "base", Path(root) / "pr"
@@ -118,7 +119,7 @@ class APIDiffTests(unittest.TestCase):
 
             edits, warnings, additions = compare(base, pr, configurations={"default": TRAITS["default"]})["Default"]
             for package in (base, pr):
-                result = subprocess.run(["swiftc", "-typecheck", "-I", package / ".build/debug/Modules", client],
+                result = subprocess.run(["swiftc", "-typecheck", "-I", modules(package), client],
                                         capture_output=True, text=True)
                 if package == base:
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -133,6 +134,20 @@ class APIDiffTests(unittest.TestCase):
             ])
             self.assertTrue(check("default", edits, warnings, [], set()))
             self.assertFalse(any(additions.values()))
+
+    def test_implied_conformances_are_shown_only_without_another_constraint(self):
+        def conformances(*protocols):
+            return [dict(kind="conformance", lhs="T", rhs=name) for name in protocols]
+
+        for protocols, expected in [
+            (("Copyable", "Escapable", "Hashable"), "extension Grid where T : Hashable"),
+            (("Copyable", "Escapable"), "extension Grid where T : Copyable, T : Escapable"),
+            ((), "extension Grid"),
+        ]:
+            self.assertEqual(constrained("extension Grid", conformances(*protocols)), expected)
+        other = [dict(kind="conformance", lhs="Key", rhs="Hashable")]
+        self.assertEqual(constrained("extension Grid", conformances("Copyable") + other),
+                         "extension Grid where Key : Hashable, T : Copyable")
 
     def test_ambiguous_overloads_are_not_arbitrarily_paired(self):
         def overloads(*types):

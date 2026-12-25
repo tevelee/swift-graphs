@@ -14,6 +14,7 @@ struct OptimalPredecessors<G: IncidenceGraph, Weight: AdditiveArithmetic & Compa
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Only a completed search can certify every tie, especially across zero-cost edges.
+    @inlinable
     func savedPaths<W>(
         from source: VertexDescriptor,
         sharing shared: SearchRows<Self>?,
@@ -149,8 +150,15 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
 public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUntilAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Weight = Int
     @usableFromInline typealias Vertex = Graph.VertexDescriptor
-    var rows: SearchRows<Graph>?
+    @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline let collect: (Graph, SearchRows<Graph>?, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
+
+    @inlinable
+    init(
+        collect: @escaping (Graph, SearchRows<Graph>?, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
+    ) {
+        self.collect = collect
+    }
 
     /// Enumerates vertex-simple paths to every matching goal on the closest level.
     @inlinable public func allShortestPaths(
@@ -173,6 +181,7 @@ extension AllPredecessors: ReplayingRowStrategy {}
 
 extension AllPredecessors: SingleSourceAllShortestPathsAlgorithm where Graph: VertexListGraph {
     /// Retains every optimal edge without walking the predecessor branches.
+    @inlinable
     public func shortestPaths(
         from source: Graph.VertexDescriptor,
         in graph: Graph,

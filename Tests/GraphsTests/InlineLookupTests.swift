@@ -42,6 +42,18 @@ struct InlineLookupTests {
         #expect(missing.outgoingEdges(of: "London").compactMap { missing.destination(of: $0) } == ["Depot", "Rome"])
     }
 
+    @Test func aVertexOutsideTheGraphHasNoEdgesInItsComplement() {
+        let missing = trains.complement()
+        #expect(Array(missing.outgoingEdges(of: "Atlantis")).isEmpty)
+        #expect(missing.outDegree(of: "Atlantis") == 0)
+        #expect(missing.shortestPath(from: "Atlantis", to: "Rome", using: .bfs()) == nil)
+
+        // A filter can hide a vertex that the base graph still holds.
+        let open = trains.filterVertices { $0 != "London" }.complement()
+        #expect(Array(open.outgoingEdges(of: "London")).isEmpty)
+        #expect(!open.edges().contains { $0.source == "London" || $0.destination == "London" })
+    }
+
     @Test func adjacencyListsFindEdgesByTheirEndpoints() {
         var graph = AdjacencyList()
         let home = graph.addVertex()

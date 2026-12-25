@@ -24,6 +24,9 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while A* runs.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event {
             /// A vertex was removed from the priority queue for examination.
             case vertexExamined(Vertex)

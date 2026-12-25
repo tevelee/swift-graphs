@@ -2,6 +2,7 @@
     extension IncrementalPathAlgorithm {
         /// Lifelong Planning A* keeps a fixed start. The optional consistent lower bound
         /// estimates cost from each vertex to the goal, including after cost changes.
+        @inlinable
         public static func lpaStar<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
         where Self == LifelongPlanningAStar<G, W> {
             .init(weight: weight, heuristic: heuristic)
@@ -9,6 +10,7 @@
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
         @_disfavoredOverload
+        @inlinable
         public static func lpaStar<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload)? = nil) -> Self
         where Self == LifelongPlanningAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
             .init(weight: .nonnegative(.value), heuristic: heuristic)
@@ -21,10 +23,17 @@
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        let weight: CostDefinition<G, W>
-        let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
+        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
+
+        @inlinable
+        init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?) {
+            self.weight = weight
+            self.heuristic = heuristic
+        }
 
         /// Builds a session that reuses distances from the original start.
+        @inlinable
         public func planner(
             from start: G.VertexDescriptor,
             to goal: G.VertexDescriptor,
@@ -47,17 +56,23 @@
 
     /// A mutable LPA* session. Keep topology stable and apply cost updates through this session.
     public final class LifelongPlanningPlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
-        private let reverse: DStarLitePlanner<ReversedGraphView<G>, W>
+        @usableFromInline let reverse: DStarLitePlanner<ReversedGraphView<G>, W>
+        @inlinable
         init(_ reverse: DStarLitePlanner<ReversedGraphView<G>, W>) { self.reverse = reverse }
         /// Retargets the search without losing previously repaired prefixes.
+        @inlinable
         public func moveGoal(to vertex: G.VertexDescriptor) { reverse.moveStart(to: vertex) }
         /// Changes the cost of a directed edge, or blocks it with nil.
+        @inlinable
         public func setCost(_ cost: W?, for edge: G.EdgeDescriptor) { reverse.setCost(cost, for: edge) }
         /// Removes a cost override.
+        @inlinable
         public func restoreCost(for edge: G.EdgeDescriptor) { reverse.restoreCost(for: edge) }
         /// Repairs affected distances as far as the current goal.
+        @inlinable
         public func distance() -> W.Distance? { reverse.distance() }
         /// Returns a route in the original direction, preserving original edge identities.
+        @inlinable
         public func path() -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
             guard let path = reverse.path() else { return nil }
             return Path(source: path.destination, destination: path.source, vertices: Array(path.vertices.reversed()), edges: Array(path.edges.reversed()))

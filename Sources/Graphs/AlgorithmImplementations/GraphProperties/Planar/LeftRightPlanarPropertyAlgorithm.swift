@@ -5,6 +5,9 @@ public struct LeftRightPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
     public typealias Edge = Graph.EdgeDescriptor
 
     /// An event emitted by the Left-Right planarity check.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         /// Embedding computation started.
         case embeddingStarted

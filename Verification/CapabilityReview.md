@@ -73,7 +73,7 @@ and check any client extensions with overlapping names.
    check both slots with removed and live replacement candidates. Only
    conformers that implement the positional setters can replace an edge.
    See the [migration guide](../Sources/Graphs/Graphs.docc/Migration.md#replacing-a-binary-child).
-2. **Trait diagnostics.** The Swift 6.3 Linux [core job](../.github/workflows/ci.yml)
+2. **Trait diagnostics.** The Swift 6.4 Linux [core job](../.github/workflows/ci.yml)
    runs the [client checks](check-public-api) with default traits disabled.
    Multi-source BFS must compile. Dijkstra, uniform-cost, Dial and 0–1 BFS
    must each report that the Pathfinding trait is required.

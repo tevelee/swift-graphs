@@ -11,6 +11,7 @@
 
     extension IncidenceGraph {
         /// Starts a planning session. Make changes through the returned planner.
+        @inlinable
         public func planner<A: IncrementalPathAlgorithm<Self>>(from start: VertexDescriptor, to goal: VertexDescriptor, using strategy: A) -> A.Planner {
             strategy.planner(from: start, to: goal, in: self, observation: nil)
         }
@@ -18,6 +19,7 @@
 
     extension ObservedAlgorithm: IncrementalPathAlgorithm where Base: IncrementalPathAlgorithm {
         /// Forwards observations for the lifetime of the planner.
+        @inlinable
         public func planner(
             from start: Base.Graph.VertexDescriptor,
             to goal: Base.Graph.VertexDescriptor,

@@ -4,7 +4,7 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
-Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on macOS. The command sets `GRAPHS_COMPLETION_TESTS=only` to build Graphs with the Full trait and run [the completion snapshots](Tests/GraphCompletionTests/) without compiling the standalone verifier. To run both suites together, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
+Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on Linux. The command sets `GRAPHS_COMPLETION_TESTS=only` to build Graphs with the Full trait and run [the completion snapshots](Tests/GraphCompletionTests/) without compiling the standalone verifier. To run both suites together, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
 
 The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift) place `1️⃣` after the dot in a client’s `using:` argument. Each snapshot lists the full signatures of the static methods SourceKit suggests, including overloads. Comments identify the declaring protocols when different scopes offer the same name and argument labels. For example, `dijkstra` belongs in the shortest path list and must stay out of the minimum spanning tree list.
 
@@ -336,7 +336,7 @@ Run the verifier’s tests with `swift test --package-path Verification` from th
 After building Graphs, run [check-public-api](check-public-api) from the repository root. The script forwards its arguments to `swiftc -typecheck` so you can select the built module and its dependencies.
 
 ```sh
-Verification/check-public-api -I .build/debug/Modules
+Verification/check-public-api -I "$(Verification/modules-path)"
 ```
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Once the control compiles, the checker runs up to four independent compilers at a time and reports errors in declaration order. A rejected call needs exit status 1 and an error diagnostic. If the check names a required diagnostic, that text must also appear. Run `Verification/test-public-api` to exercise mixed compiler outcomes without building the package.
@@ -349,7 +349,7 @@ name the missing trait even when a caller supplies a predicate or observes cells
 
 ```sh
 swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
-CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+CHECK_GRID_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-path)"
 ```
 
 For a default build, prefix the command with `CHECK_DEFAULT_TRAITS=1` to check that custom strategies can still use their protocols directly and that unavailable graph operations name their required traits.

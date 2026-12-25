@@ -133,6 +133,7 @@
         }
 
         /// Stops as soon as a matching vertex settles.
+        @inlinable
         public func shortestDistance(
             from source: Graph.VertexDescriptor,
             until isGoal: (Graph.VertexDescriptor) -> Bool,
@@ -144,6 +145,7 @@
         }
 
         /// Reconstructs a path to the nearest matching vertex.
+        @inlinable
         public func shortestPath(
             from source: Graph.VertexDescriptor,
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
@@ -170,6 +172,7 @@
 
     extension DialShortestDistances: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Computes a complete tree, retaining infinite labels for unreachable listed vertices.
+        @inlinable
         public func shortestPaths(
             from source: Graph.VertexDescriptor,
             in graph: Graph,

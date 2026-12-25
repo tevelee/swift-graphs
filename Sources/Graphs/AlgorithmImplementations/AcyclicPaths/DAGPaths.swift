@@ -5,6 +5,9 @@
     public struct DAGPaths<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm, LongestPathAlgorithm
     where G.VertexDescriptor: Hashable {
         /// Each edge considered in topological order.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
         public enum Event: EdgeExaminedEvent {
             case edgeExamined(G.EdgeDescriptor)
             public static func examinedEdge(from event: Self) -> G.EdgeDescriptor? {

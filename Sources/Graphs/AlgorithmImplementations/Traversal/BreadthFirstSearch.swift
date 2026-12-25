@@ -22,6 +22,9 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     }
 
     /// An event emitted synchronously while breadth-first search advances.
+    #if hasAttribute(nonexhaustive)
+        @nonexhaustive
+    #endif
     public enum Event {
         case vertexDiscovered(Vertex)
         case vertexExamined(Vertex)

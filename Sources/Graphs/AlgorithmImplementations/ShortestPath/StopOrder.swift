@@ -40,7 +40,8 @@ where
     @usableFromInline let places: [Vertex]
     /// One search per stop, followed by the one from the source.
     @usableFromInline let searches: [SettledPaths<Search.SearchSequence>]
-    @usableFromInline var costs: StopOrder<Distance>
+    /// Orders that lose can cost more than the distance type holds, so their sums need more room than the result.
+    @usableFromInline var costs: StopOrder<RelaxationDistance<Distance>>
 
     /// Measures every leg with one search per stop, each of which ends once it has settled the others.
     /// Returns nil if the task is cancelled.
@@ -68,21 +69,21 @@ where
                     continue
                 }
                 let distance = searches[row].distance(to: place)
-                costs[row, column] = distance
+                costs[row, column] = distance.map { RelaxationDistance($0) }
                 measured?(StopLeg(source: row < count ? places[row] : source, destination: place, distance: distance))
             }
         }
         guard !cancellation.hasRunOut else { return nil }
     }
 
-    /// Joins the shortest paths between the stops. Returns nil if the task is cancelled.
+    /// Joins the shortest paths between the stops. Returns nil if the cost does not fit the distance type or the task is cancelled.
     @inlinable
     func route(through order: [Int], isOptimal: Bool) -> StopRoute<Vertex, Search.Graph.EdgeDescriptor, Distance>? {
         let count = places.count
         var visited = [source]
         var vertices = [source]
         var edges: [Search.Graph.EdgeDescriptor] = []
-        var cost = Distance.zero
+        var total = RelaxationDistance<Distance>.zero
         var row = count
         for column in order + [count] {
             guard let place = column < count ? places[column] : destination else { break }
@@ -90,9 +91,10 @@ where
             visited.append(place)
             vertices += leg.vertices.dropFirst()
             edges += leg.edges
-            cost += distance
+            total += distance
             row = column
         }
+        guard case .finite(let cost) = total.cost else { return nil }
         let path = Path(source: source, destination: visited[visited.count - 1], vertices: vertices, edges: edges)
         return StopRoute(stops: visited, path: path, cost: cost, isOptimal: isOptimal)
     }
