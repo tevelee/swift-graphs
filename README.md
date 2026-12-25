@@ -912,6 +912,16 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
+## Supported platforms
+
+Swift Graphs needs Swift 5.9 or newer.
+
+| Platform | Support |
+| --- | --- |
+| macOS 10.15 and Linux | Supported. CI runs every test. |
+| iOS 13, Mac Catalyst 13, tvOS 13, watchOS 6, visionOS 1 | Supported. CI builds the library for devices and tests the same code on macOS. |
+| Windows, Android, WebAssembly | Not supported yet. CI builds the library, but no tests run there. |
+
 ## Algorithms by trait
 
 | Trait | What it adds |
