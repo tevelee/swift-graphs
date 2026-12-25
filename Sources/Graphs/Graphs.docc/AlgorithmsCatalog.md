@@ -14,7 +14,7 @@ For an introduction to choosing a strategy, passing a comparison closure and com
 
 ## Shortest Path Algorithms
 
-Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra. Grid examples also use GridGraph.
+Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra, and for routes through several stops. Grid examples also use GridGraph.
 
 For one destination, start with `shortestPath(from:to:)` or add `weight:` for Dijkstra. Use `using:` to choose or observe a strategy. For many queries, see <doc:ReusingResults> before choosing an all-pairs algorithm.
 

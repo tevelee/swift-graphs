@@ -110,7 +110,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 
 | Trait | Contents | Default |
 |-------|----------|---------|
-| **Pathfinding** | Dijkstra, A\*, Bellman-Ford, SPFA, Floyd-Warshall, Johnson, Yen | Yes |
+| **Pathfinding** | Dijkstra, A\*, Bellman-Ford, SPFA, Floyd-Warshall, Johnson, Yen, routes through several stops | Yes |
 | **Connectivity** | Connected Components, SCCs, Articulation Points, Topological Sort | Yes |
 | **Planarity** | Planarity test, planar embedding, straight-line drawing | Yes |
 | **DerivedGraphs** | Cartesian, tensor, strong and lexicographic products, complements, state expansion | Yes |
