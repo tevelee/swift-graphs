@@ -22,6 +22,8 @@ import Graphs
         let stored = make(.nonnegative(.value))
         precondition(graph.shortestDistance(from: 0, to: 2, using: unit) == 1)
         precondition(graph.shortestDistance(from: 0, to: 2, using: stored) == 5)
+        let searched: DijkstraSearch<Network, Weight>.Graph = graph
+        precondition(searched.vertexCount == 3)
 
         // A custom heuristic score keeps the additive A* overload out of consideration.
         typealias AStar = AStarSearch<Network, Weight, Float, Double>
