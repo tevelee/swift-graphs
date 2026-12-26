@@ -20,7 +20,8 @@ struct VertexListing {
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Checks that every vertex occurs exactly once and every edge joins opposite sides.
+    /// Checks that the two sides together contain each vertex exactly once and every edge joins opposite sides.
+    /// Repeating a vertex in the graph listing does not require another assignment.
     /// Includes isolated vertices and accepts either orientation of each edge.
     /// - Complexity: O(V + E) expected time and O(V) space.
     @inlinable
@@ -41,7 +42,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var listing = VertexListing(count: positions.count)
         for vertex in vertices() {
             try cancellation.check()
-            guard let start = positions[vertex], listing.record(start) else { throw VerificationError.invalidPartition }
+            guard let start = positions[vertex] else { throw VerificationError.invalidPartition }
+            guard listing.record(start) else { continue }
             let onLeft = start < leftCount
             for edge in outgoingEdges(of: vertex) {
                 let next = destination(of: edge)

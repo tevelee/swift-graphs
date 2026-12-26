@@ -35,7 +35,7 @@ extension OrderedIncidences: IncomingFilter where Base: IncomingFilter {
     var incomingFilter: FilteredGraphView<Base.Input> { base.incomingFilter }
 }
 
-extension ReversedGraphView: FilterInput where Base: IncomingFilter {
+extension ReversedGraphView: FilteredRowLookup, FilterInput where Base: IncomingFilter {
     var lookupView: FilteredGraphView<Base.Input> { base.incomingFilter }
 }
 
@@ -118,10 +118,10 @@ extension ComputedVertexPropertyGraph: ForwardingFilterInputs {}
 extension BipartiteGraphView: ForwardingFilterInputs {}
 extension DAGView: ForwardingFilterInputs {}
 
-extension ComputedEdgePropertyGraph: FilterInput where Base: FilterInput {}
-extension ComputedVertexPropertyGraph: FilterInput where Base: FilterInput {}
-extension BipartiteGraphView: FilterInput where Base: FilterInput {}
-extension DAGView: FilterInput where Base: FilterInput {}
+extension ComputedEdgePropertyGraph: FilteredRowLookup, FilterInput where Base: FilterInput {}
+extension ComputedVertexPropertyGraph: FilteredRowLookup, FilterInput where Base: FilterInput {}
+extension BipartiteGraphView: FilteredRowLookup, FilterInput where Base: FilterInput {}
+extension DAGView: FilteredRowLookup, FilterInput where Base: FilterInput {}
 
 extension ComputedEdgePropertyGraph: IncomingFilter where Base: IncomingFilter {}
 extension ComputedVertexPropertyGraph: IncomingFilter where Base: IncomingFilter {}

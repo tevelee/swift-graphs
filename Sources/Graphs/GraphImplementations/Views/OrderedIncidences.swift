@@ -124,11 +124,7 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
 
     func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         let read = base.reader(at: vertex, needsLookup: false)
-        return .init { incoming, cancellation in
-            var edges = read(incoming, cancellation)
-            if !incoming { sort(&edges, cancellation) }
-            return edges
-        }
+        return .init(read: sortedProjection(read.read))
     }
 }
 

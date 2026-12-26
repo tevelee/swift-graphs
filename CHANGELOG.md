@@ -34,16 +34,22 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- Graph copies and `weakNeighborIndex()` read each distinct vertex once. Repeating a vertex in the listing no longer duplicates its edges in a copy.
 - With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
+- On a filtered undirected view, `weakNeighbors(of:)`, `isIsolated(vertex:)` and `coloring(storingIn:)` keep one-way connections even when the underlying rows can only be read once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
+- `.largestDegreeFirst()` uses the same degree for every occurrence of a vertex, even when its rows are single-pass.
 - JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
+- Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
 - `GraphDiagram` displays a repeated vertex once instead of crashing. Parallel edges still appear separately.
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
+- Bipartite views call the partition closure once per distinct vertex. `verifyBipartition(left:right:)` accepts repeated vertices in the graph listing while still rejecting duplicate assignments.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
 - Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.
 - Louvain joins whole communities when that improves modularity. Coloring respects assignment order and leaves vertices uncolored when a palette runs out.
+- Coloring assigns each hashable vertex once, even when it appears several times in a listing or ordering.
 - Local edits to computed properties persist, including assignments of `nil`. Removing a key through a dictionary property map no longer evaluates its fallback.
 - `@VertexField` and `@EdgeField` offer fix-its at the declaration. Compiler messages suggest missing search goals and explain when a lazy graph needs a vertex list.
 
