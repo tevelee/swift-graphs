@@ -25,8 +25,8 @@
         init<G: VertexListGraph & EdgeListGraph & IncidenceGraph>(_ graph: G)
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             isDirected = (graph as? any UndirectedIncidenceGraph)?.exposesBothIncidences != true
-            vertices = Array(graph.vertices())
-            let indices = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            let indices = graph.vertexIndex()
+            vertices = indices.descriptors.elements
             var degrees = Array(repeating: 0, count: vertices.count)
             var counts: [ClosedRange<Int>: Int] = [:]
             let listed = graph.edges().compactMap { edge -> (Edge, Int, Int, Int)? in
