@@ -87,6 +87,17 @@ let plan = conflicts.coloring(
 )
 ```
 
+Breadth-first and depth-first bipartition checks also support `.colorAssigned`.
+Color 1 marks the left partition and color 2 marks the right. A conflict can
+still invalidate the partition after the algorithm has assigned colors.
+
+```swift
+let shifts = InlineGraph(edges: [("Ada", "early"), ("Ben", "early"), ("Ben", "late")])
+let sides = shifts.bipartition(
+    using: .bfs().observing(.colorAssigned) { print($0.vertex, $0.color) }
+)
+```
+
 For a custom strategy, conform its event type to ``ColorAssignedEvent`` and return
 the vertex and color from `colorAssignment(from:)`. Return `nil` for other events.
 
