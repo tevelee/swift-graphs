@@ -649,6 +649,12 @@
             weight: CostDefinition<Self, Weight>
         ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
+        public func shortestPathSequence<Weight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, Never> { disabledTrait() }
+
         public func allShortestPaths<Weight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
