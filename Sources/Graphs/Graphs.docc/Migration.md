@@ -55,6 +55,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)` and the same call for a path | Use `hasHamiltonianCycle(using: search)`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace a test. |
 | `visit.predecessorEdge()` and `visit.predecessor(in:)` stopped the program on the first visit | They return an optional, which is `nil` for the vertex where the search started. |
 | `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``GraphPath``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |
+| `visit.shortestPath(to:in:)` | Use `visit.recordedPath(to:in:)` for the recorded route, `visit.path(in:)` for the current vertex or `search.settledPaths().path(to:)` for a settled route. |
 | `NamedColor(integerValue:)` and the same initializer on your own `RawRepresentable` palette | The result is `nil` for a number without a color. A palette that implements the initializer itself needs no change. |
 
 ### Read neighbors in the direction of the edges
@@ -288,7 +289,7 @@ Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(
 - A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
 - With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
 - A BFS visit's settled distance is now `Int` for one or many sources, like its depth and the hop limits.
-- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
+- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.recordedPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
 - Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
 
 See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.

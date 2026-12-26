@@ -2168,6 +2168,26 @@
   },
   {
     "client": "searchRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A route from an intermediate weighted visit can improve before settlement.",
+    "migration": "Read the visit snapshot with recordedPath(to:in:) or query settledPaths() for the final route.",
+    "edits": [
+      [
+        "ShortestPathResult",
+        "func shortestPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestPathResult.shortestPath(to:in:) has been removed"
+    ]
+  },
+  {
+    "client": "searchRoutes",
     "traits": ["core", "default", "full"],
     "reason": "SwiftUI has a Path too. A file that imports both could not use either name without its module.",
     "migration": "Replace Path with GraphPath where code spells out the type.",

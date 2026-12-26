@@ -14,14 +14,14 @@ public protocol ShortestPathResult<Vertex, Edge, Weight> {
     /// The source vertex from which shortest paths were computed.
     var source: Vertex { get }
 
-    /// The distance from ``source`` to `vertex`, or ``Cost/infinite`` if unreached.
+    /// The recorded distance from ``source`` to `vertex`, or ``Cost/infinite`` if unreached. A later visit may improve it.
     func distance(to vertex: Vertex) -> Cost<Weight>
 
-    /// The edge by which `vertex` was reached on its shortest path, or `nil` if it has no
+    /// The edge by which `vertex` was reached on the recorded path, or `nil` if it has no
     /// predecessor (either it is the source or it has not been reached).
     func predecessorEdge(of vertex: Vertex) -> Edge?
 
-    /// Whether a finite-distance path from ``source`` to `vertex` has been found.
+    /// Whether a finite-distance path to `vertex` has been recorded, even if its distance can still improve.
     func hasPath(to vertex: Vertex) -> Bool
 }
 
@@ -33,7 +33,7 @@ extension ShortestPathResult {
         return false
     }
 
-    /// The predecessor vertex of `vertex` along its shortest path, or `nil` if none.
+    /// The recorded predecessor vertex of `vertex`, or `nil` if none.
     @inlinable
     public func predecessor<G: IncidenceGraph>(
         of vertex: Vertex,
@@ -94,9 +94,13 @@ extension GraphPath {
 
 extension ShortestPathResult where Vertex: Hashable {
     /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
-    /// Distances to vertices the search has yet to settle can still improve.
+    /// This follows the predecessor edges visible at this step. When A* reopens a vertex,
+    /// its new predecessor can already shorten the route to a descendant whose distance
+    /// label still reflects the old route. The two can differ until relaxation reaches it.
+    /// Reading this snapshot does not advance the search. Use `settledPaths()` on a settling search
+    /// to wait for the final distance and route to a destination.
     @inlinable
-    public func shortestPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
+    public func recordedPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return nil }
         return GraphPath(from: source, to: destination, in: graph, predecessor: predecessorEdge(of:))
     }

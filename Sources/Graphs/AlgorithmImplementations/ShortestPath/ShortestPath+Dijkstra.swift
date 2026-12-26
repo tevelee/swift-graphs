@@ -56,7 +56,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
-            return result.shortestPath(to: result.currentVertex, in: graph)
+            return result.recordedPath(to: result.currentVertex, in: graph)
         }
 
         @inlinable

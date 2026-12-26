@@ -91,7 +91,7 @@ struct GraphViewCostTests {
         let inbound = trains.reversed().memoized()
         let visits = inbound.search(from: "Airport", using: .dijkstra(weight: .value).withinCost(25))
         let center = try #require(visits.first { $0.currentVertex == "Center" })
-        let route = try #require(center.shortestPath(to: "Center", in: inbound))
+        let route = try #require(center.recordedPath(to: "Center", in: inbound))
         #expect(center.currentDistance() == 25)
         #expect(route.vertices == ["Airport", "Junction", "Center"])
         #expect(route.edges.last == trains.edges(from: "Center", to: "Junction").last)

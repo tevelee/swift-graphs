@@ -109,7 +109,7 @@
                         )
                         #expect(matches(direct), context)
                         #expect(matches(bidirectional), context)
-                        #expect(matches(result.shortestPath(to: target, in: graph)), context)
+                        #expect(matches(result.recordedPath(to: target, in: graph)), context)
 
                         func aStar(_ heuristic: Heuristic<G, Double>) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
                             graph.shortestPath(from: source, to: target, using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: heuristic))

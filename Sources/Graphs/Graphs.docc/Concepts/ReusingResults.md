@@ -43,7 +43,9 @@ their endpoint lookups.
 
 ## Continue a search as requests arrive
 
-A passenger first asks about Junction, then the airport. Dijkstra has already seen a direct 45-minute train to the airport when it reaches Junction. The airport distance is still tentative. Continuing the same search finds the 25-minute connection.
+A passenger first asks about Junction, then the airport. Dijkstra has already seen a direct 45-minute train to the airport when it reaches Junction. The airport distance is still tentative. A visit’s `recordedPath(to:in:)` reads that snapshot without advancing the search. Continuing the same search finds the 25-minute connection.
+
+A visit records one predecessor per vertex. If A* reopens Junction with a cheaper route, following those predecessors can already give a cheaper route to the airport while its distance label still reflects the earlier route. Use a completed shortest-path query when the route and cost must agree.
 
 Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. For unit costs the same pattern works with `using: .bfs()` in core.
 
