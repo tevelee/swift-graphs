@@ -500,6 +500,17 @@
             #expect(result.totalCost == 2.5)
         }
 
+        /// Infinite costs keep the search that allows negative costs. The second path has to undo the first assignment.
+        @Test func reroutesThroughABackwardArcDespiteAnInfiniteCost() {
+            let graph = WeightedGraph<String, Double>(edges: [
+                ("s", "alice", 0), ("s", "bob", 0), ("alice", "first", 1), ("alice", "second", 2), ("bob", "first", 2), ("bob", "second", .infinity),
+                ("first", "t", 0), ("second", "t", 0),
+            ])
+            let result = graph.minimumCostFlow(from: "s", to: "t", capacity: .uniform(1), unitCost: .value)
+            #expect(result.flowValue == 2)
+            #expect(result.totalCost == 4)
+        }
+
         // MARK: - Narrow integers
 
         /// The detour costs 200, which Int8 cannot hold. The direct edge costs 5.
