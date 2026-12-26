@@ -221,14 +221,6 @@ extension CancellableGraphView: EdgePropertyGraph where Base: EdgePropertyGraph 
 
 extension CancellableGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 
-extension CancellableGraphView {
-    /// Adapts a cost of the underlying graph for use on this view.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-}
-
 extension CancellableGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
 
 extension CancellableGraphView: Tree where Base: Tree {}
