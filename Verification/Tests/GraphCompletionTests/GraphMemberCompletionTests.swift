@@ -48,6 +48,7 @@ struct GraphMemberCompletionTests {
             allShortestPaths(from: IncidenceGraph.VertexDescriptor, using: AllShortestPathsUntilAlgorithm & HasSearchGoal) → [GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>]
             allShortestPaths(from: Int, to: Int) → [GraphPath<Int, KeyedEdge<Int>>]
             allShortestPaths(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [GraphPath<Int, KeyedEdge<Int>>]
+            allShortestPaths(from: Int, until: (Int) -> Bool) → [GraphPath<Int, KeyedEdge<Int>>]
             allShortestPaths(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [GraphPath<Int, KeyedEdge<Int>>]
             articulationPoints() → ArticulationPointsResult<Int, KeyedEdge<Int>>
             articulationPoints(using: ArticulationPointsAlgorithm) → ArticulationPointsResult<Hashable, Hashable>

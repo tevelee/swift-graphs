@@ -261,6 +261,12 @@ A school can be reached from two stations. Which station offers the fastest trip
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
+To reach either Park or Bridge from East in the fewest hops, pass a predicate. Both stops are one hop away, so the result includes both direct routes. Pass `weight: .value` to minimize travel time instead.
+
+```swift
+let trips = roads.allShortestPaths(from: "East", until: { $0 == "Park" || $0 == "Bridge" })
+```
+
 A BFS rule can inspect `candidate.context.origin`. For example, only trips from the second station may use a shuttle. Even when both stations reach the same junction, the trip from the second station can still take the shuttle. BFS keeps one discovery per station and vertex for snapshot rules. Each discovery and expansion counts towards the budget and can emit events. The search yields each vertex once. Use `settledPaths()` to follow the winning route through junctions reached by several stations. Endpoint rules and `withinHops` alone use a shared discovery table.
 
 For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.

@@ -119,6 +119,18 @@ extension IncidenceGraph {
 // MARK: - Default Implementations
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns every minimum-hop path to every matching vertex on the nearest BFS level.
+    ///
+    /// Each edge counts as one hop, even if it carries a weight. Parallel edges
+    /// count as distinct choices. The number of paths can be exponential.
+    @inlinable
+    public func allShortestPaths(
+        from source: VertexDescriptor,
+        until condition: @escaping (VertexDescriptor) -> Bool
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
+        allShortestPaths(from: source, until: condition, using: .bfs().recordingAllPredecessors())
+    }
+
     /// Returns every minimum-hop path. Parallel edges count as distinct choices.
     ///
     /// The output can be exponential. Use `shortestPathCount` to count ties
