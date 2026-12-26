@@ -54,14 +54,6 @@
             var result: [String: Any] = [:]
             let stored = StoredValues(of: graph)
 
-            if includeMetadata {
-                if let directed {
-                    result["directed"] = directed
-                }
-                result["vertexCount"] = graph.vertexCount
-                result["edgeCount"] = graph.edgeCount
-            }
-
             // Vertices
             var vertices: [[String: Any]] = []
             for vertex in graph.vertices() {
@@ -104,6 +96,15 @@
                 edges.append(edgeDict)
             }
             result["edges"] = edges
+
+            // Counting a filtered view separately can consume its only listing.
+            if includeMetadata {
+                if let directed {
+                    result["directed"] = directed
+                }
+                result["vertexCount"] = vertices.count
+                result["edgeCount"] = edges.count
+            }
 
             return try JSONSerialization.data(
                 withJSONObject: result,
