@@ -6,6 +6,15 @@ public enum Cost<Weight> {
     case finite(Weight)
 }
 
+extension Cost {
+    /// The total weight of the route, or nil if no route is known.
+    @inlinable
+    public var finiteValue: Weight? {
+        guard case .finite(let weight) = self else { return nil }
+        return weight
+    }
+}
+
 extension Cost: Equatable where Weight: Equatable {}
 
 extension Cost: Comparable where Weight: Comparable {
@@ -32,6 +41,8 @@ extension Cost where Weight: AdditiveArithmetic {
     }
 
     /// Adds a weight to a cost. An infinite cost stays infinite.
+    // Disfavored so that `weights.reduce(0, +)` adds weights: a literal can also be a cost.
+    @_disfavoredOverload
     @inlinable
     public static func + (lhs: Self, rhs: Weight) -> Self {
         switch lhs {
@@ -43,17 +54,17 @@ extension Cost where Weight: AdditiveArithmetic {
     }
 }
 
-extension Cost: ExpressibleByIntegerLiteral where Weight == UInt {
+extension Cost: ExpressibleByIntegerLiteral where Weight: ExpressibleByIntegerLiteral {
     @inlinable
-    public init(integerLiteral value: Weight) {
-        self = .finite(value)
+    public init(integerLiteral value: Weight.IntegerLiteralType) {
+        self = .finite(Weight(integerLiteral: value))
     }
 }
 
-extension Cost: ExpressibleByFloatLiteral where Weight == Double {
+extension Cost: ExpressibleByFloatLiteral where Weight: ExpressibleByFloatLiteral {
     @inlinable
-    public init(floatLiteral value: Weight) {
-        self = .finite(value)
+    public init(floatLiteral value: Weight.FloatLiteralType) {
+        self = .finite(Weight(floatLiteral: value))
     }
 }
 

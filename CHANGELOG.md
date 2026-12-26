@@ -50,6 +50,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`. In an `AdjacencyList`, one call is much faster than a loop.
 - Make those calls fast in your own storage by implementing `remove(edges:)` in an `EdgeStorage` and `remove(vertices:)` in a `VertexStorage`.
 - Look up edges by their endpoints in an `InlineGraph` or `AdjacencyList` with `edge(from:to:)`. Every graph with that lookup and outgoing edges also has `edges(from:to:)` for parallel edges.
+- Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
 - Connect the vertices of a `KeyedGraph` without passing an empty edge value.
 - Use the vertices that `addEdges(providing:edges:)` creates. The call now returns them.
 - Compare graphs with `==`. Compare paths, store them in a `Set` or use them as dictionary keys.
