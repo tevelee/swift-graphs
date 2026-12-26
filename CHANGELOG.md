@@ -108,6 +108,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Calling `removeValue(forKey:defaultValue:)` on a dictionary’s `propertyMap` now removes the key without evaluating or storing the fallback.
 - When you mistype a member in a `map`, `filter`, `min` or `max` closure, Swift now points to the missing member. You can still pass a property map directly, as in `keys.min(by: costs)`.
 - On graphs that check task cancellation, `vertexIndex()` and `edgeIndex()` discard an interrupted listing instead of returning positions for only part of the graph.
+- Reading JSON, DOT or GraphML throws `SerializationError` and removes the imported vertices if the destination merges or replaces edges as it adds them. Use an adjacency list for parallel edges.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - On graphs that check task cancellation, `vertexOrder(using:)` stops if the task is cancelled while indexing the sorted vertices. It discards the order and its positions together.
 - JSON output includes all vertices and edges of a single-pass graph even when metadata is enabled. Counting them in advance could leave both arrays empty.

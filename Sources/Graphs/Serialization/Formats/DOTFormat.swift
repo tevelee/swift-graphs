@@ -272,7 +272,8 @@
         /// Subgraphs, ports, graph attributes and comments leave nothing in the graph. To restore vertex and edge attributes
         /// as properties, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         ///
-        /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text is not a single DOT graph. `graph` is unchanged then.
+        /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text is not a single DOT graph
+        ///   or the destination cannot retain all accepted edges.
         @inlinable
         public func deserialize(_ data: Data, into graph: inout G) throws {
             try ParsedTopology(dot: data).append(to: &graph)
@@ -286,12 +287,14 @@
             edgeAttributes: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
         ) throws {
             let document = try DOTDocument(data)
-            try appendVertices(document.vertices, to: &graph, addedVertex: vertexAttributes) { graph, vertices in
-                for edge in document.edges {
-                    guard let added = graph.addEdge(from: vertices[edge.source], to: vertices[edge.destination]) else { continue }
-                    try edgeAttributes(&graph, added, edge.attributes)
-                }
-            }
+            try appendBatch(
+                vertices: document.vertices,
+                edges: document.edges,
+                to: &graph,
+                endpoints: { ($0.source, $0.destination) },
+                addedVertex: vertexAttributes,
+                addedEdge: { graph, descriptor, edge in try edgeAttributes(&graph, descriptor, edge.attributes) }
+            )
         }
     }
 
