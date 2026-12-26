@@ -84,7 +84,7 @@ struct FieldExpansionTests {
             extension VertexPropertyValues {
                 @VertexField var city: String { "Paris" }
                 ┬───────────
-                ╰─ 🛑 Declare one property with an explicit type and default, such as var minutes: UInt = 1
+                ╰─ 🛑 'city' already has accessors. Remove the field macro or replace the accessor block with a default value.
             }
             """
         }
@@ -101,8 +101,86 @@ struct FieldExpansionTests {
             """
             extension EdgePropertyValues {
                 @EdgeField var minutes: UInt
-                ┬─────────
-                ╰─ 🛑 Declare one property with an explicit type and default, such as var minutes: UInt = 1
+                               ┬──────
+                               ╰─ 🛑 Provide a default value for field 'minutes' of type 'UInt'.
+            }
+            """
+        }
+    }
+
+    @Test func missingType() {
+        assertMacro {
+            """
+            extension VertexPropertyValues {
+                @VertexField var city = "Paris"
+            }
+            """
+        } diagnostics: {
+            """
+            extension VertexPropertyValues {
+                @VertexField var city = "Paris"
+                                 ┬───
+                                 ╰─ 🛑 Declare an explicit type for field 'city'.
+            }
+            """
+        }
+    }
+
+    @Test func missingTypeAndDefault() {
+        assertMacro {
+            """
+            extension VertexPropertyValues {
+                @VertexField var city
+            }
+            """
+        } diagnostics: {
+            """
+            extension VertexPropertyValues {
+                @VertexField var city
+                                 ┬───
+                                 ╰─ 🛑 Declare an explicit type and a default value for field 'city'.
+            }
+            """
+        }
+    }
+
+    @Test func immutableField() {
+        assertMacro {
+            """
+            extension EdgePropertyValues {
+                @EdgeField public let minutes: UInt = 1
+            }
+            """
+        } diagnostics: {
+            """
+            extension EdgePropertyValues {
+                @EdgeField public let minutes: UInt = 1
+                                  ┬──
+                                  ╰─ 🛑 Field 'minutes' needs a setter. Declare it with 'var'.
+                                     ✏️ Replace 'let' with 'var'
+            }
+            """
+        } fixes: {
+            """
+            extension EdgePropertyValues {
+                @EdgeField public var minutes: UInt = 1
+            }
+            """
+        } expansion: {
+            """
+            extension EdgePropertyValues {
+                public var minutes: UInt {
+                    get {
+                        self[GraphKey_minutes.self]
+                    }
+                    set {
+                        self[GraphKey_minutes.self] = newValue
+                    }
+                }
+
+                private enum GraphKey_minutes: Graphs.EdgeProperty {
+                    static let defaultValue: UInt  = 1
+                }
             }
             """
         }
