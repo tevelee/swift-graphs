@@ -107,6 +107,8 @@ To remove everything that matches a condition, call `removeEdges(where:)` or `re
 modules.removeVertices { _, module in module.version < 2 }
 ```
 
+When a keyed graph uses `NoValue` for its edges, the condition can take just the descriptor. For example, `modules.removeEdges { $0.source == $0.destination }` removes self-loops. The same rule applies to keys in `removeVertices(where:)` when the vertices carry no value.
+
 Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. `GraphFormatter` saves and restores the keys and records, as described in <doc:PropertiesAndPropertyMaps#Saving-Keys-and-Stored-Values>. Incoming edges are indexed. Use `.value(\.minutes)` to read a field of an edge record. For signed data, see <doc:PropertiesAndPropertyMaps>.
 
 ## When the graph owns the identifiers

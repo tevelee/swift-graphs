@@ -15,6 +15,11 @@ extension KeyedGraph {
     @inlinable
     public mutating func removeEdges(where shouldRemove: (KeyedEdge<Key>, EdgeValue) throws -> Bool) rethrows {
         let removed = try edges().filter { try shouldRemove($0, self[$0]) }
+        removeEdges(removed)
+    }
+
+    @inlinable
+    mutating func removeEdges(_ removed: [KeyedEdge<Key>]) {
         for edge in removed { edgeValues[edge] = nil }
         for source in Set(removed.lazy.map(\.source)) {
             storage[source]?.outgoing.removeAll { edgeValues[$0] == nil }
@@ -46,6 +51,23 @@ extension KeyedGraph {
         guard !removed.isEmpty else { return }
         removeEdges { edge, _ in removed.contains(edge.source) || removed.contains(edge.destination) }
         storage.removeAll { removed.contains($0.key) }
+    }
+}
+
+extension KeyedGraph where EdgeValue == NoValue {
+    /// Removes every edge whose descriptor matches the condition.
+    ///
+    /// ```swift
+    /// modules.removeEdges { $0.source == $0.destination }
+    /// ```
+    ///
+    /// The vertices stay, and retained edges keep their descriptors and order.
+    /// If the condition throws, the graph does not change.
+    /// - Complexity: O(V + E).
+    @inlinable
+    public mutating func removeEdges(where shouldRemove: (KeyedEdge<Key>) throws -> Bool) rethrows {
+        let removed = try edges().filter(shouldRemove)
+        removeEdges(removed)
     }
 }
 
