@@ -128,34 +128,38 @@ extension KeyedGraph {
         }
     }
 
-    /// The value of the edge from one vertex to another, or `nil` when none connects them.
-    ///
-    /// ```swift
-    /// roads[from: "SF", to: "LA"]        // 380
-    /// roads[from: "SF", to: "LA"] = 400  // replaces the value, or adds the edge
-    /// roads[from: "SF", to: "LA"] = nil  // removes the edge
-    /// ```
-    ///
-    /// A new edge in a ``WeightedGraph`` also adds the endpoints the graph does not have yet.
-    ///
-    /// Among parallel edges, this reads and replaces the value of the earliest one, and assigning `nil` removes them all.
-    /// Use ``edges(from:to:)`` to address each one, and `addEdge(from:to:value:)` to add another.
-    ///
-    /// - Precondition: A graph with vertex values has both vertices before you add an edge between them.
+    /// The value of the earliest edge from source to destination, or nil if there is none.
+    /// Use `updateFirstEdge(from:to:value:)` to replace it and `removeEdges(from:to:)` to remove every match.
     @inlinable
     public subscript(from source: Key, to destination: Key) -> EdgeValue? {
-        get { edge(from: source, to: destination).map { self[$0] } }
-        set {
-            guard let newValue else {
-                for edge in edges(from: source, to: destination) { remove(edge: edge) }
-                return
-            }
-            if let edge = edge(from: source, to: destination) {
-                self[edge] = newValue
-            } else {
-                insertEdge(from: source, to: destination, value: newValue)
-            }
+        edge(from: source, to: destination).map { self[$0] }
+    }
+
+    /// Replaces the earliest matching value, preserving its descriptor, or adds an edge.
+    /// A weighted graph also adds any missing endpoints. A graph with vertex values
+    /// returns nil if an endpoint is missing.
+    @discardableResult
+    @inlinable
+    public mutating func updateFirstEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key>? {
+        guard let edge = edge(from: source, to: destination) else {
+            return addEdge(from: source, to: destination, value: value)
         }
+        self[edge] = value
+        return edge
+    }
+
+    /// Removes every edge from source to destination and keeps both vertices.
+    /// Use `remove(edge:)` to remove just one parallel edge.
+    /// - Complexity: With unique storage, expected time linear in the two incidence rows.
+    @inlinable
+    public mutating func removeEdges(from source: Key, to destination: Key) {
+        guard let start = storage.index(forKey: source), let end = storage.index(forKey: destination) else { return }
+        storage.values[start].outgoing.removeAll { edge in
+            guard edge.destination == destination else { return false }
+            edgeValues[edge] = nil
+            return true
+        }
+        storage.values[end].incoming.removeAll { $0.source == source }
     }
 
     /// The value of the edge from one vertex to another, or a default when none connects them.

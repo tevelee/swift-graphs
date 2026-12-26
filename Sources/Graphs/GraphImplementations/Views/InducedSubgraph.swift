@@ -71,12 +71,6 @@ where Base.VertexDescriptor: Hashable {
         view.edge(from: source, to: destination)
     }
 
-    /// Lifts a cost that needs the original graph, including its excluded edges.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-
     /// The outgoing cut, in selection order and then base row order.
     ///
     /// Each returned incidence starts inside the selection and ends outside it.

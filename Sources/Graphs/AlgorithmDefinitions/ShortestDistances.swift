@@ -6,19 +6,9 @@ public protocol ShortestDistancesAlgorithm<Graph, Distance>: AlgorithmObserving 
     /// The cost of reaching a vertex.
     associatedtype Distance
 
-    /// Records a zero distance for the source and a minimum cost for each reachable vertex.
-    /// The supplied map must initially contain nil at every vertex.
-    func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        storingIn emptyMap: Map,
-        observation: AlgorithmObservation<Event>?
-    ) -> Map
-
     /// Writes minimum costs into the caller's map, which must initially read nil for every vertex.
     /// Returns true if the row is complete and valid for analysis. Strategies with work limits
     /// must implement this overload and return false if the search stopped early.
-    /// The default assumes the map-returning method completes unless the graph was cancelled.
     @discardableResult
     func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
@@ -39,16 +29,17 @@ extension ShortestDistancesAlgorithm {
         shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: nil)
     }
 
+    /// Returns the supplied map with settled distances. Pass the map by reference to also read completion.
     @inlinable
-    @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
-        storingIn distances: inout Map,
+        storingIn emptyMap: Map,
         observation: AlgorithmObservation<Event>?
-    ) -> Bool {
-        distances = shortestDistances(from: source, in: graph, storingIn: distances, observation: observation)
-        return !graph.hasRunOut
+    ) -> Map {
+        var result = emptyMap
+        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
+        return result
     }
 
     /// Writes minimum costs into a map initially containing nil at every vertex.
@@ -134,6 +125,7 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
     public typealias Graph = Base.Graph
     public typealias Distance = Base.Distance
 
+    /// Returns the supplied map with distances from the wrapped strategy, forwarding events to both observers.
     @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Distance?>>(
         from source: Base.Graph.VertexDescriptor,

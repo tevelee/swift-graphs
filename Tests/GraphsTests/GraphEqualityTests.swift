@@ -35,7 +35,7 @@ struct GraphEqualityTests {
 
     @Test func descriptorsDoNotMatter() throws {
         var edited = WeightedGraph(edges: [("A", "B", 1), ("A", "C", 2)])
-        edited[from: "A", to: "B"] = nil
+        edited.removeEdges(from: "A", to: "B")
         edited.addEdge(from: "A", to: "B", value: 1)
 
         #expect(edited == WeightedGraph(edges: [("A", "B", 1), ("A", "C", 2)]))

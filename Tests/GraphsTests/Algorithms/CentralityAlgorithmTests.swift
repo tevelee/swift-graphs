@@ -426,6 +426,35 @@
             }
         }
 
+        @Test func closenessChecksWhetherTheOnlySourceCanReachEveryone() {
+            typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
+            let path = Roads(edges: [(1, 0), (2, 1), (3, 2)])
+            #expect(path.centrality(using: .closeness()).values == [0: 0, 1: 0, 2: 0, 3: 0.5])
+
+            let separateCycle = Roads(edges: [(1, 0), (2, 3), (3, 2)])
+            let twoSources = Roads(edges: [(0, 1), (2, 1), (1, 3)])
+            for graph in [separateCycle, twoSources] {
+                #expect(graph.centrality(using: .closeness()).values == [0: 0, 1: 0, 2: 0, 3: 0])
+            }
+        }
+
+        @Test func closenessKeepsLaterSourcesThatCanReachEveryone() {
+            typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
+            let graph = Roads(edges: [(0, 1), (1, 0), (2, 0), (2, 3), (3, 2)])
+            // The first two vertices cannot leave their cycle. The last two can reach all four.
+            let expected = [0: 0.0, 1: 0.0, 2: 0.75, 3: 0.5]
+            #expect(graph.centrality(using: .closeness()).values == expected)
+
+            var examined: [Int] = []
+            var destinations: [Int: [Int]] = [:]
+            let observed = ClosenessCentrality<Roads>()
+                .observing(ClosenessCentrality<Roads>.EventCases.vertexExamined) { examined.append($0) }
+                .observing(ClosenessCentrality<Roads>.EventCases.distanceComputed) { destinations[$0.source, default: []].append($0.destination) }
+            #expect(graph.centrality(using: observed).values == expected)
+            #expect(examined == [0, 1, 2, 3])
+            #expect(destinations == [0: [1], 1: [0], 2: [0, 3, 1], 3: [2, 0, 1]])
+        }
+
         @Test func closenessIsolatedVertex() {
             var graph = AdjacencyList()
             let connected = graph.addVertex()

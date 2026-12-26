@@ -420,13 +420,18 @@
         @inlinable
         public func edges() -> Edges { .init(width: width, height: height, directions: allowedDirections) }
 
+        /// The number of directed edges across all allowed directions.
+        /// - Complexity: O(1). There are at most eight directions.
         @inlinable
         public var edgeCount: Int {
-            var totalEdges = 0
-            for vertex in vertices() {
-                totalEdges += outDegree(of: vertex)
+            guard width > 0, height > 0 else { return 0 }
+            var count = 0
+            for direction in allowedDirections {
+                // A step excludes one boundary column, one boundary row, or both.
+                let (dx, dy) = Self.delta(for: direction)
+                count += (width - abs(dx)) * (height - abs(dy))
             }
-            return totalEdges
+            return count
         }
     }
 

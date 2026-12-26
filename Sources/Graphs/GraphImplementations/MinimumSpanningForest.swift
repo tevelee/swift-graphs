@@ -28,13 +28,9 @@ where Base.VertexDescriptor: Hashable {
 
     /// The graph supplying vertex and edge properties.
     public let base: Base
-    /// Sum of the selected edge weights across all covered components.
-    /// The sum must fit the weight type. Partial sums and the rest of the forest have no such limit.
-    @inlinable
-    public var totalWeight: Weight {
-        guard case .finite(let weight) = total else { preconditionFailure("The total weight does not fit the weight type") }
-        return weight
-    }
+    /// The sum of the selected weights, or nil if the final sum cannot be represented.
+    /// The forest remains usable even when its total does not fit.
+    @inlinable public var totalWeight: Weight? { total.finiteValue }
     // Infinite when the sum does not fit. A disconnected graph has no tree, whatever its forest weighs.
     @usableFromInline let total: Cost<Weight>
     @usableFromInline let selected: [EdgeDescriptor]
@@ -204,12 +200,6 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-
     /// Whether this incidence belongs to the forest. Either direction of a symmetric link matches.
     @inlinable public func contains(edge: EdgeDescriptor) -> Bool where EdgeDescriptor: Equatable {
         endpoints(of: edge) != nil
@@ -245,8 +235,8 @@ where Base.VertexDescriptor: Hashable {
     /// The graph supplying vertex and edge properties.
     @inlinable public var base: Base { forest.base }
 
-    /// Sum of the selected edge weights.
-    @inlinable public var totalWeight: Weight { forest.totalWeight }
+    /// The sum of the selected weights, or nil if the final sum cannot be represented.
+    @inlinable public var totalWeight: Weight? { forest.totalWeight }
 
     /// Covered vertices in strategy order.
     @inlinable
@@ -296,11 +286,6 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { forest.inDegree(of: vertex) }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension MinimumSpanningForest: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {

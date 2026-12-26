@@ -56,6 +56,23 @@
         }
     }
 
+    extension CentralityRows {
+        // A vertex without incoming edges is reachable only from itself. With
+        // two such vertices no source can reach the entire graph.
+        @usableFromInline
+        func zeroCloseness(count: Int, cancellation: GraphCancellation) -> [Bool] {
+            var hasIncoming = Array(repeating: false, count: count)
+            for target in neighbors {
+                if cancellation.hasRunOut { break }
+                hasIncoming[target] = true
+            }
+            guard let root = hasIncoming.firstIndex(of: false) else { return Array(repeating: false, count: count) }
+            var excluded = Array(repeating: true, count: count)
+            if root == hasIncoming.lastIndex(of: false) { excluded[root] = false }
+            return excluded
+        }
+    }
+
     /// One run of ``ClosenessCentrality`` over a graph.
     @usableFromInline
     struct ClosenessCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
@@ -85,8 +102,14 @@
                 return CentralityResult(values: closeness, vertices: vertices)
             }
             var search = CentralitySearch(graph, index: index)
+            // Observers still receive each source's complete sequence of distances.
+            var knownZero = observation == nil ? search.rows.zeroCloseness(count: count, cancellation: cancellation) : nil
             for (i, source) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                if knownZero?[i] == true {
+                    closeness[source] = 0
+                    continue
+                }
                 observation?.receive(.vertexExamined(source))
                 var total = 0.0
                 search.run(from: i) { vertex, distance in
@@ -94,7 +117,15 @@
                     observation?.receive(.distanceComputed(source: source, destination: vertices[vertex], distance: distance))
                 }
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-                closeness[source] = search.order.count == count - 1 ? closenessScore(count: count, total: total) : 0
+                if search.order.count == count - 1 {
+                    closeness[source] = closenessScore(count: count, total: total)
+                } else {
+                    closeness[source] = 0
+                    // Every vertex reached from this source misses at least the same destinations.
+                    if knownZero != nil {
+                        for vertex in search.order { knownZero?[vertex] = true }
+                    }
+                }
             }
             return CentralityResult(values: closeness, vertices: vertices)
         }
