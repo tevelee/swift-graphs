@@ -416,7 +416,7 @@ extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSour
     }
 }
 
-extension InducedSubgraph: FilterInput, FilterLookup, RowLookup {
+extension InducedSubgraph: FilteredRowLookup, FilterInput, FilterLookup, RowLookup {
     var lookupView: FilteredGraphView<Base> { view }
 }
 

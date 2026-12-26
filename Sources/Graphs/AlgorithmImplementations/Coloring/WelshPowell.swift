@@ -84,7 +84,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
             let cancellation = GraphCancellation(Graph.self)
-            let listing = cancellation.collected(graph.vertices())
+            let listing = graph.vertexIndex().descriptors.elements
             let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
             let ranked = listing.lazy.map { (vertex: $0, degree: adjacency[$0, default: []].count) }
             let order = cancellation.sorted(ranked) { first, second in
