@@ -99,6 +99,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
 - `minimumCut` finds the lightest cut of a directed graph, such as a `WeightedGraph`, without `undirected()`. It used to follow each edge in one direction only and could return a heavier cut.
+- Eulerian path and cycle queries count each vertex once. Repeating a vertex in the listing could rule out a valid trail.
 - Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
 - Prim's algorithm finds the minimum spanning tree of a directed graph, such as a `WeightedGraph`, like Kruskal and Borůvka. It used to follow each edge in one direction only and could return a heavier tree or `nil`.
 - `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
