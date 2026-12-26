@@ -29,6 +29,18 @@
             for row in graph.rows { #expect(row.consumedOnce) }
         }
 
+        @Test func checkingANegativeCycleReusesTheExaminedCost() {
+            let graph = InlineGraph(edges: [(0, 0), (0, 0)])
+            var reads = 0
+            let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, Double>.edge { _ in
+                reads += 1
+                return -1
+            }
+            let result = graph.shortestPaths(from: 0, using: .bellmanFord(weight: weight))
+            #expect(result.hasNegativeCycle)
+            #expect(reads == 2)
+        }
+
         // The line is listed backwards, so each pass settles one more vertex.
         @Test func bellmanFordReadsEachCostOnceForAllPasses() {
             let graph = InlineGraph(edges: (0 ..< 9).reversed().map { ($0, $0 + 1) })

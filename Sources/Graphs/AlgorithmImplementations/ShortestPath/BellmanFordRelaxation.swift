@@ -91,7 +91,7 @@
             relaxed: (Edge, Cost<Weight>) -> Void = { _, _ in },
             unchanged: (Edge) -> Void = { _ in },
             passCompleted: (Int) -> Void = { _ in }
-        ) -> RelaxationOutcome {
+        ) -> RelaxationOutcome<Weight> {
             let canRound = Self.canRound
             var needsCycleChecks = false
             var weights: [Weight] = []
@@ -139,15 +139,15 @@
                 if !improved { break }
                 // Rounding can keep improving a cycle until the last pass. Look for one after
                 // 8, 16, 32… passes, so that short searches need only the final check.
-                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasArrivalCycle(along: arcs, cancellation) { return .tangled }
+                if needsCycleChecks, pass >= 7, pass & (pass + 1) == 0, hasArrivalCycle(along: arcs, cancellation) { return .tangled(weights: weights) }
             }
 
             for index in arcs.indices {
                 guard examine(index) else { return .settled }
-                if improvement(along: index, at: step) != nil { return canRound ? .tangled : .negativeCycle(arc: index) }
+                if improvement(along: index, at: step) != nil { return canRound ? .tangled(weights: weights) : .negativeCycle(arc: index) }
                 step += 1
             }
-            return needsCycleChecks && hasArrivalCycle(along: arcs, cancellation) ? .tangled : .settled
+            return needsCycleChecks && hasArrivalCycle(along: arcs, cancellation) ? .tangled(weights: weights) : .settled
         }
 
         /// The last edge on the route to each vertex that has one.
@@ -173,12 +173,12 @@
 
     /// How a round of relaxations ended.
     @usableFromInline
-    enum RelaxationOutcome {
+    enum RelaxationOutcome<Weight> {
         /// No edge improves a label, or the task was cancelled.
         case settled
         /// This arc improves its destination however often it is relaxed.
         case negativeCycle(arc: Int)
         /// Predecessors lead back to themselves, either around a negative cycle or because of rounding.
-        case tangled
+        case tangled(weights: [Weight])
     }
 #endif

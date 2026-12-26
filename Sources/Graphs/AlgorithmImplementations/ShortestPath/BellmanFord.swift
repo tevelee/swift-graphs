@@ -184,9 +184,14 @@
             switch outcome {
                 case .settled: break
                 case .negativeCycle(let arc): cycle = arcs[arc].edge
-                case .tangled:
+                case .tangled(let weights):
                     var weighed: [(source: Int, weight: Weight, destination: Int)] = []
-                    cancellation.forEach(arcs) { from, edge, to in weighed.append((from, edgeWeight.costToExplore(edge, graph), to)) }
+                    cancellation.forEach(arcs.indices) { index in
+                        let arc = arcs[index]
+                        // With a single vertex the cycle check can stop before the last edge.
+                        let weight = index < weights.count ? weights[index] : edgeWeight.costToExplore(arc.edge, graph)
+                        weighed.append((arc.source, weight, arc.destination))
+                    }
                     switch labels.untangle(from: start, along: weighed, cancellation: cancellation) {
                         case .negativeCycle(let arc): cycle = arcs[arc].edge
                         case .arrivals(let arrivals):
