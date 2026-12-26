@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import OrderedCollections
+
     /// Each original edge owns two consecutive arcs. The backward capacity is
     /// exactly its current flow, even when the graph has parallel or opposite edges.
     /// An undirected edge counts as two original edges, one for each direction.
@@ -25,30 +27,25 @@
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)
             self.cancellation = cancellation
-            var vertices = cancellation.collected(graph.vertices())
-            let listedCount = vertices.count
-            var indices: [Vertex: Int]
+            // One residual row per distinct vertex keeps the two sides of the cut disjoint.
+            var vertices: OrderedSet<Vertex>
             if cancellation.enabled {
-                // Growing the dictionary can rehash a whole prefix after one key cancels.
-                // Reserve room for the listing and up to two unlisted terminals.
-                indices = Dictionary(minimumCapacity: listedCount + 2)
-                for (index, vertex) in vertices.enumerated() {
+                let listing = cancellation.collected(graph.vertices())
+                // Reserve both terminals too. Growing the table could rehash earlier vertices after cancellation.
+                vertices = OrderedSet(minimumCapacity: listing.count + 2)
+                for vertex in listing {
                     guard !cancellation.hasRunOut else { break }
-                    indices[vertex] = index
+                    vertices.append(vertex)
                 }
             } else {
-                indices = VertexOrdering(orderedVertices: vertices).vertexPositions
+                vertices = UniqueElements(graph.vertices()).orderedSet
             }
+            let listedCount = vertices.count
 
             // Include isolated terminals supplied by the caller without adding them to the listing.
             func position(of terminal: Vertex) -> Int? {
                 guard !cancellation.hasRunOut else { return nil }
-                if let index = indices[terminal] { return index }
-                guard !cancellation.hasRunOut else { return nil }
-                let index = vertices.count
-                indices[terminal] = index
-                vertices.append(terminal)
-                return index
+                return vertices.append(terminal).index
             }
             guard let start = position(of: source), let end = position(of: sink), !cancellation.hasRunOut else {
                 // Keep both terminals addressable without any further hashing or comparisons.
@@ -63,7 +60,7 @@
                 capacity = []
                 return
             }
-            self.vertices = vertices
+            self.vertices = vertices.elements
             listedVertexCount = listedCount
             self.source = start
             self.sink = end
@@ -78,8 +75,8 @@
             var edges = cancellation.hasRunOut || undirected != nil ? nil : graph.edges().makeIterator()
             while !cancellation.hasRunOut, let edge = edges?.next() ?? both?.next() {
                 guard !cancellation.hasRunOut else { break }
-                guard let start = graph.source(of: edge), !cancellation.hasRunOut, let from = indices[start],
-                    !cancellation.hasRunOut, let end = graph.destination(of: edge), !cancellation.hasRunOut, let to = indices[end]
+                guard let start = graph.source(of: edge), !cancellation.hasRunOut, let from = vertices.firstIndex(of: start),
+                    !cancellation.hasRunOut, let end = graph.destination(of: edge), !cancellation.hasRunOut, let to = vertices.firstIndex(of: end)
                 else { continue }
                 guard !cancellation.hasRunOut else { break }
                 offsets[from] += 1
