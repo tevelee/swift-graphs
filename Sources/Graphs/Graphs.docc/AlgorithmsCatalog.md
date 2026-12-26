@@ -1220,9 +1220,9 @@ let flow = graph.minimumCostFlow(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V × E × log V) per augmentation
+- **Time Complexity:** O((V + E) log(E + 2)) per Dijkstra search. SPFA takes O(V × E) with exact sums and can spend O(V) more per improvement checking for rounding cycles.
 - **Space Complexity:** O(V + E)
-- **Strategy:** Finds minimum-cost augmenting paths via SPFA
+- **Strategy:** Finds minimum-cost augmenting paths via Dijkstra with vertex potentials. SPFA finds the first path for negative costs and every path when shifting costs could lose precision.
 - **Handles:** Flow rerouting via backward edges in the residual graph
 - **Demand mode:** Push exactly a specified amount, or `nil` for max flow
 

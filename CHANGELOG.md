@@ -96,6 +96,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCut(weight:)` scales to larger sparse graphs. With 1,600 vertices and 6,400 edges it takes 0.6 s instead of 1.5 s.
 - Algorithms that add up integer weights skip a type lookup for each sum. Floyd–Warshall and Johnson take about a quarter less time with `Int` weights.
 - Bellman–Ford takes less than half the time, and a tenth in some large graphs. SPFA and Floyd–Warshall take less time too, and so does Johnson with negative decimal costs.
+- `minimumCostFlow` uses Dijkstra with vertex potentials for integer costs and other costs that can be shifted exactly.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
 - Removing a vertex or an edge from an `AdjacencyList` takes a small fraction of the time. With 20,000 vertices and 100,000 edges, removing a vertex takes 0.1 ms instead of 9 ms. Building the graph takes about a third less time.
 - Every query and edit of an `AdjacencyMatrix` takes less time. Following the outgoing edges of 2,000 vertices with 16,000 edges takes a fortieth of the time.
