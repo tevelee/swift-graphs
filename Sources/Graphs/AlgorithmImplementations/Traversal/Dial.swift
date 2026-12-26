@@ -68,6 +68,7 @@
             self.weight = weight
         }
 
+        /// Returns the supplied map with distances computed using bounded integer edge costs.
         @inlinable
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
             from source: Graph.VertexDescriptor,

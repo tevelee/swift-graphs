@@ -125,6 +125,7 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
     public typealias Graph = Base.Graph
     public typealias Distance = Base.Distance
 
+    /// Returns the supplied map with distances from the wrapped strategy, forwarding events to both observers.
     @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Distance?>>(
         from source: Base.Graph.VertexDescriptor,
