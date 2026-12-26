@@ -183,16 +183,17 @@ struct VisitProjectionTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-        @Test func cancellingTheSpurWalkStopsAtTheFirstParent() async {
+        @Test func cancellingTheSpurSearchDiscardsItsRoute() async {
             await Task {
                 let input = Chain()
                 input.shortcut = true
                 let completed = try? input.withTaskCancellation { graph in
                     var alternative = false
                     let cost = CostDefinition<CancellableGraphView<Chain>, UInt> { edge, _ in
+                        // The last edge of the alternative is the last one that the search prices.
                         if alternative && edge == 3 {
                             input.sources = []
-                            input.stop = 3
+                            withUnsafeCurrentTask { $0?.cancel() }
                         }
                         return 1
                     }
@@ -202,7 +203,8 @@ struct VisitProjectionTests {
                     #expect(iterator.next()?.edges == [4])
                     alternative = true
                     #expect(iterator.next() == nil)
-                    #expect(input.sources == [3])
+                    // The search already knows the vertices of its route.
+                    #expect(input.sources.isEmpty)
                     return true
                 }
                 #expect(completed == nil)
