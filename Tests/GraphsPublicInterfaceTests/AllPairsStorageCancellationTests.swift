@@ -146,7 +146,25 @@ struct AllPairsStorageCancellationTests {
         func destination(of edge: Int) -> Vertex? { nil }
     }
 
-    @Test func cancellationWhileFillingUnreachableDistances() async {
+    @Test func completeCustomRowsDistinguishIsolatesFromUnknownVertices() {
+        let a = Vertex()
+        let b = Vertex()
+        var listings = 0
+        let graph = Isolates(listed: [a, b]) { listings += 1 }
+        var searches = 0
+        let table = graph.shortestPathsForAllPairs(using: Isolate<Isolates> { searches += 1 }.allPairs())
+
+        #expect(table.status == .complete)
+        #expect(table.distance(from: a, to: a) == .finite(0))
+        #expect(table.distance(from: a, to: b) == .infinite)
+        #expect(table.shortestPaths(from: b)?.distance(to: a) == .infinite)
+        #expect(table.distance(from: a, to: Vertex()) == nil)
+        #expect(table.distance(from: Vertex(), to: b) == nil)
+        #expect(listings == 1 && searches == 2)
+    }
+
+    @Test(arguments: [false, true])
+    func cancellationWhileFillingUnreachableDistances(custom: Bool) async {
         await Task {
             let vertices = [Vertex(), Vertex(), Vertex()]
             var first: Int?
@@ -162,7 +180,7 @@ struct AllPairsStorageCancellationTests {
                 }
             }
             _ = try? graph.withTaskCancellation { view in
-                let table = view.shortestPathsForAllPairs(using: .bfs().allPairs())
+                let table = custom ? Self.run(.repeated, in: view, ready: {}) : view.shortestPathsForAllPairs(using: .bfs().allPairs())
                 #expect(table.status == .incomplete)
                 #expect(table.distances.isEmpty && table.predecessors.isEmpty)
             }

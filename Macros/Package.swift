@@ -8,6 +8,7 @@ let package = Package(
     products: [.library(name: "GraphFields", targets: ["GraphFields"])],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0"),
+        .package(url: "https://github.com/pointfreeco/swift-macro-testing", from: "0.7.0"),
         .package(name: "Graphs", path: ".."),
     ],
     targets: [
@@ -15,11 +16,19 @@ let package = Package(
             name: "FieldMacros",
             dependencies: [
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+                .product(name: "SwiftDiagnostics", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ]
         ),
         .target(name: "GraphFields", dependencies: ["FieldMacros"]),
+        .testTarget(
+            name: "FieldExpansionTests",
+            dependencies: [
+                "FieldMacros",
+                .product(name: "MacroTesting", package: "swift-macro-testing"),
+            ]
+        ),
         .testTarget(name: "GraphFieldsTests", dependencies: ["GraphFields", .product(name: "Graphs", package: "Graphs")]),
     ]
 )
