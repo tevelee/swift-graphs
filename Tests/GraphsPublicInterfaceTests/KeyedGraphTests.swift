@@ -64,9 +64,9 @@ struct KeyedGraphTests {
     @Test func removingParallelEdgesDoesNotCompareEveryEndpoint() {
         let source = ProbeKey()
         let destination = ProbeKey()
-        var graph = KeyedGraph<ProbeKey, Void, Int>()
-        graph[source] = ()
-        graph[destination] = ()
+        var graph = KeyedGraph<ProbeKey, NoValue, Int>()
+        graph.addVertex(source)
+        graph.addVertex(destination)
         for value in 0 ..< 512 {
             graph.addEdge(from: source, to: destination, value: value)
         }
@@ -87,9 +87,9 @@ struct KeyedGraphTests {
     }
 
     @Test func removingAnEdgeFromAnotherGraphChecksEndpointsBeforeItsID() {
-        var graph = KeyedGraph<Int, Void, Int>()
-        graph[0] = ()
-        graph[1] = ()
+        var graph = KeyedGraph<Int, NoValue, Int>()
+        graph.addVertex(0)
+        graph.addVertex(1)
         var other = graph
         let loop = graph.addEdge(from: 0, to: 0, value: 1)
         let edge = other.addEdge(from: 0, to: 1, value: 2)
@@ -160,8 +160,8 @@ struct KeyedGraphTests {
             }
         }
 
-        var graph = KeyedGraph<Int, Void, Payload>()
-        graph[0] = ()
+        var graph = KeyedGraph<Int, NoValue, Payload>()
+        graph.addVertex(0)
         let edge = graph.addEdge(from: 0, to: 0, value: Payload())
         for _ in 0 ..< 64 { graph[edge].update() }
         #expect(graph[edge].copies == 0)
@@ -179,8 +179,8 @@ struct KeyedGraphTests {
             throw Stop.requested
         }
 
-        var graph = KeyedGraph<Int, Void, [Int]?>()
-        graph[0] = ()
+        var graph = KeyedGraph<Int, NoValue, [Int]?>()
+        graph.addVertex(0)
         let edge = graph.addEdge(from: 0, to: 0, value: nil)
         let parallel = graph.addEdge(from: 0, to: 0, value: [3])
         #expect(throws: Stop.requested) { try update(&graph[edge]) }
@@ -280,8 +280,8 @@ struct KeyedGraphTests {
         let keys = (0 ... 1_024).map { CountedKey(id: $0, counter: counter) }
         let source = keys[0]
         let destination = keys[1]
-        var graph = KeyedGraph<CountedKey, Void, Int>()
-        for key in keys { graph[key] = () }
+        var graph = KeyedGraph<CountedKey, NoValue, Int>()
+        for key in keys { graph.addVertex(key) }
         for key in keys.dropFirst(2) { graph.addEdge(from: source, to: key, value: 0) }
         let first = graph.addEdge(from: source, to: destination, value: 1)
         graph.addEdge(from: destination, to: destination, value: 2)
@@ -306,8 +306,8 @@ struct KeyedGraphTests {
         let keys = (0 ... 3).map { CountedKey(id: $0, counter: counter) }
         let source = keys[0]
         let destination = keys[1]
-        var graph = KeyedGraph<CountedKey, Void, Int>()
-        for key in keys { graph[key] = () }
+        var graph = KeyedGraph<CountedKey, NoValue, Int>()
+        for key in keys { graph.addVertex(key) }
         for i in 0 ..< 1_024 { graph.addEdge(from: keys[2], to: destination, value: i) }
         for i in 0 ..< 8 { graph.addEdge(from: source, to: keys[3], value: i) }
         let first = graph.addEdge(from: source, to: destination, value: 1)
@@ -325,8 +325,8 @@ struct KeyedGraphTests {
     }
 
     @Test func pairLookupKeepsTheEarliestEdgeWhenBothRowsAreLong() {
-        var graph = KeyedGraph<Int, Void, Int>()
-        for key in 0 ... 256 { graph[key] = () }
+        var graph = KeyedGraph<Int, NoValue, Int>()
+        for key in 0 ... 256 { graph.addVertex(key) }
         for key in 1 ... 256 {
             graph.addEdge(from: key, to: 0, value: key)
             if key <= 128 { graph.addEdge(from: 0, to: key, value: key) }
@@ -345,9 +345,9 @@ struct KeyedGraphTests {
         let source = CountedKey(id: 1, counter: counter)
         let destination = CountedKey(id: 2, counter: counter)
         let count = 512
-        var graph = KeyedGraph<CountedKey, Void, Int>()
-        graph[source] = ()
-        graph[destination] = ()
+        var graph = KeyedGraph<CountedKey, NoValue, Int>()
+        graph.addVertex(source)
+        graph.addVertex(destination)
         for value in 0 ..< count {
             graph.addEdge(from: source, to: destination, value: value)
         }
@@ -363,8 +363,8 @@ struct KeyedGraphTests {
     }
 
     @Test func removingParallelEdgesPreservesInterleavedNeighborsAndCopies() {
-        var graph = KeyedGraph<Int, Void, Int?>()
-        for vertex in 0 ... 3 { graph[vertex] = () }
+        var graph = KeyedGraph<Int, NoValue, Int?>()
+        for vertex in 0 ... 3 { graph.addVertex(vertex) }
         for neighbor in [1, 2, 1, 2] {
             graph.addEdge(from: 0, to: neighbor, value: nil)
             graph.addEdge(from: 3, to: neighbor, value: graph.edgeCount)

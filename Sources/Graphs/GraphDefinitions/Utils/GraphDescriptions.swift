@@ -35,7 +35,7 @@ extension KeyedGraph: CustomStringConvertible {
     /// One line per vertex, such as `A → B (4), C (9)`. Edge values are in parentheses unless they are `Void`.
     /// Read a vertex value with ``subscript(_:)-(Key)``.
     public var description: String {
-        adjacencyText { EdgeValue.self == Void.self ? nil : "\(self[$0])" }
+        adjacencyText { EdgeValue.self == Void.self || EdgeValue.self == NoValue.self ? nil : "\(self[$0])" }
     }
 }
 

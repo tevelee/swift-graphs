@@ -13,6 +13,12 @@ func savedGraphs() throws {
         try JSONDecoder().decode(KeyedGraph<Key, Vertex, Edge>.self, from: JSONEncoder().encode(graph))
     }
 
+    let weighted = WeightedGraph<String, Int>(vertices: ["Island"]) {
+        ("Center", "Airport", 18)
+    }
+    precondition(weighted.contains(vertex: "Island"))
+    precondition(weighted.edges().map { weighted[$0] } == [18])
+
     var tracks = KeyedGraph<String, [Int], Int>()
     tracks["Center"] = [1, 2]
     tracks["Airport"] = [3]

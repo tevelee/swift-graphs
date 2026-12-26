@@ -37,6 +37,7 @@ struct GraphMemberCompletionTests {
             acyclicView(using: TopologicalSortAlgorithm) → DAGView<WeightedGraph<Int, UInt>>?
             addEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>
             addEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
+            addVertex(key: Int) → Void
             adjacentVertices(of: Int) → [Int]
             agentSchedules(for: [(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor)], using: MultiAgentPathAlgorithm) → [[IncidenceGraph.VertexDescriptor]]?
             allPaths(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: AllPathsAlgorithm) → Sequence
@@ -84,7 +85,7 @@ struct GraphMemberCompletionTests {
             destination(of: KeyedEdge<Int>) → Int?
             diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
             diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
-            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<(source: KeyedGraph<Int, Void, UInt>.VertexDescriptor, distances: Dictionary<KeyedGraph<Int, Void, UInt>.VertexDescriptor, D>)>
+            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<(source: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, distances: Dictionary<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>)>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?
             dominatorTree(from: Hashable, using: DominatorsAlgorithm) → DominatorTree<Hashable>?
@@ -168,8 +169,8 @@ struct GraphMemberCompletionTests {
             makeEdgePropertyMap() → DictionaryPropertyMap<KeyedEdge<Int>, EdgePropertyValues>
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
             makeVertexPropertyMap() → DictionaryPropertyMap<Int, VertexPropertyValues>
-            mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, Void, NewValue>
-            mapVertexValues(transform: (Void) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
+            mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, NoValue, NewValue>
+            mapVertexValues(transform: (NoValue) throws -> NewValue) rethrows → KeyedGraph<Int, NewValue, UInt>
             maximalCliques() → AlgorithmResults<[Int], BronKerbosch<WeightedGraph<Int, UInt>>.Event>
             maximalCliques(using: MaximalCliqueSequenceAlgorithm) → AlgorithmResults<[Hashable], MaximalCliqueSequenceAlgorithm.Event>
             maximumFlow(from: Hashable, to: Hashable, storingEdgeFlowsIn: &MutablePropertyMap, using: MaximumFlowAlgorithm) → AdditiveArithmetic & Comparable
@@ -203,7 +204,7 @@ struct GraphMemberCompletionTests {
             planarEmbedding() → PlanarEmbeddingResult<Int>
             planarEmbedding(using: PlanarEmbeddingAlgorithm) → PlanarEmbeddingResult<Hashable>
             planner(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: IncrementalPathAlgorithm) → IncrementalPathAlgorithm.Planner
-            predecessors(of: Int) → Sequence<KeyedGraph<Int, Void, UInt>.VertexDescriptor>
+            predecessors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
             quotient(by: VertexPartition<Int>) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             quotient(by: VertexPartition<Int>, initialEdgeValue: Value, accumulate: (inout Value, KeyedEdge<Int>) -> Void) → KeyedGraph<Int, [Int], Value>
             radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
@@ -218,7 +219,7 @@ struct GraphMemberCompletionTests {
             removeEdges(from: Int, to: Int) → Void
             removeEdges(where: (KeyedEdge<Int>, UInt) throws -> Bool) rethrows → Void
             removeVertices(where: (Int) throws -> Bool) rethrows → Void
-            removeVertices(where: (Int, Void) throws -> Bool) rethrows → Void
+            removeVertices(where: (Int, NoValue) throws -> Bool) rethrows → Void
             retainingEdges(edges: Sequence) → SelectedEdges<WeightedGraph<Int, UInt>>
             reversed() → ReversedGraphView<WeightedGraph<Int, UInt>>
             rooted(at: Int) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
@@ -285,7 +286,7 @@ struct GraphMemberCompletionTests {
             strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
             stronglyConnectedComponents(using: StronglyConnectedComponentsAlgorithm) → StronglyConnectedComponentsResult<Hashable>
-            successors(of: Int) → Sequence<KeyedGraph<Int, Void, UInt>.VertexDescriptor>
+            successors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
             tensorProduct(with: IncidenceGraph) → TensorProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             topologicalGenerations() → [[Int]]?
             topologicalGenerations(using: TopologicalSortAlgorithm) → [[Int]]?
@@ -475,23 +476,23 @@ struct GraphMemberCompletionTests {
             client("graph.search(from: 0, using: .dijkstra(weight: .value)).1️⃣")
         } matches: {
             """
-            configuring(update: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>) -> DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>
-            filter(included: PropertyMap) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit]
-            grouped(by: PropertyMap) → [Hashable : [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit]]
-            makeIterator() → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Iterator
-            makeIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Event>?) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Iterator
+            configuring(update: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>) -> DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>
+            filter(included: PropertyMap) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]
+            grouped(by: PropertyMap) → [Hashable : [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]]
+            makeIterator() → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Iterator
+            makeIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>?) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Iterator
             map(values: PropertyMap) → [Value]
-            max(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit?
-            min(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit?
-            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>
-            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>
-            observing(observation: AlgorithmObservation<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event>) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>
-            observing(receiveEvent: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>
-            searchedGraph → KeyedGraph<Int, Void, UInt>
-            settledPaths() → SettledPaths<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>
-            sorted(by: PropertyMap) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit]
+            max(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
+            min(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
+            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            observing(observation: AlgorithmObservation<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event>) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            observing(receiveEvent: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            searchedGraph → KeyedGraph<Int, NoValue, UInt>
+            settledPaths() → SettledPaths<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
+            sorted(by: PropertyMap) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]
             sum(of: PropertyMap) → AdditiveArithmetic
-            withObservation(later: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Event>?, run: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>, AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Event>) throws -> Result) rethrows → Result
+            withObservation(later: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>?, run: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>, AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>) throws -> Result) rethrows → Result
             """
         }
     }
@@ -502,14 +503,14 @@ struct GraphMemberCompletionTests {
         } matches: {
             """
             description → String
-            destination → KeyedGraph<Int, Void, UInt>.VertexDescriptor
-            edges → [KeyedGraph<Int, Void, UInt>.EdgeDescriptor]
+            destination → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor
+            edges → [KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor]
             hash(into: &Hasher) → Void
             hashValue → Int
-            source → KeyedGraph<Int, Void, UInt>.VertexDescriptor
-            steps → Sequence<(source: KeyedGraph<Int, Void, UInt>.VertexDescriptor, edge: KeyedGraph<Int, Void, UInt>.EdgeDescriptor, destination: KeyedGraph<Int, Void, UInt>.VertexDescriptor)>
+            source → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor
+            steps → Sequence<(source: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, edge: KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor, destination: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor)>
             total(using: PropertyMap) → AdditiveArithmetic
-            vertices → [KeyedGraph<Int, Void, UInt>.VertexDescriptor]
+            vertices → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor]
             """
         }
     }
@@ -519,21 +520,21 @@ struct GraphMemberCompletionTests {
             client("graph.shortestPaths(from: 0, using: .dijkstra(weight: .value)).1️⃣")
         } matches: {
             """
-            bound(to: IncidenceGraph) → BoundPaths<IncidenceGraph, Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>
-            closestVertex(where: (KeyedGraph<Int, Void, UInt>.VertexDescriptor) -> Bool) → KeyedGraph<Int, Void, UInt>.VertexDescriptor?
+            bound(to: IncidenceGraph) → BoundPaths<IncidenceGraph, Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>
+            closestVertex(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor?
             description → String
-            distance(to: KeyedGraph<Int, Void, UInt>.VertexDescriptor) → Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>?
-            distanceMap → PropertyMap<KeyedGraph<Int, Void, UInt>.VertexDescriptor, Optional<Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>>>
-            distances → [KeyedGraph<Int, Void, UInt>.VertexDescriptor : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight>]
+            distance(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>?
+            distanceMap → PropertyMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Optional<Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>>
+            distances → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>]
             hasNegativeCycle → Bool
             isComplete → Bool
-            path(from: KeyedGraph<Int, Void, UInt>.VertexDescriptor, to: KeyedGraph<Int, Void, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, Void, UInt>.VertexDescriptor, KeyedGraph<Int, Void, UInt>.EdgeDescriptor>?
-            path(to: KeyedGraph<Int, Void, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, Void, UInt>.VertexDescriptor, KeyedGraph<Int, Void, UInt>.EdgeDescriptor>?
-            predecessorMap → PropertyMap<KeyedGraph<Int, Void, UInt>.VertexDescriptor, Optional<KeyedGraph<Int, Void, UInt>.EdgeDescriptor>>
-            predecessors → [KeyedGraph<Int, Void, UInt>.VertexDescriptor : KeyedGraph<Int, Void, UInt>.EdgeDescriptor?]
-            shortestDistance(where: (KeyedGraph<Int, Void, UInt>.VertexDescriptor) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight?
-            shortestPath(where: (KeyedGraph<Int, Void, UInt>.VertexDescriptor) -> Bool, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, Void, UInt>.VertexDescriptor, KeyedGraph<Int, Void, UInt>.EdgeDescriptor>?
-            source → KeyedGraph<Int, Void, UInt>.VertexDescriptor?
+            path(from: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
+            path(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
+            predecessorMap → PropertyMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Optional<KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>>
+            predecessors → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor?]
+            shortestDistance(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight?
+            shortestPath(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
+            source → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor?
             """
         }
     }

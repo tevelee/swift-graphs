@@ -43,7 +43,7 @@ private struct PrecisionRoute<Weight: AdditiveArithmetic> {
     init(shape: RouteShape, weight: Weight) {
         let end = shape.length
         var input = WeightedGraph<Int, Weight>()
-        for vertex in 0 ... end { input[vertex] = () }
+        for vertex in 0 ... end { input.addVertex(vertex) }
 
         var route: [KeyedEdge<Int>] = []
         for vertex in 0 ..< end {
