@@ -8,6 +8,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Changed
 
+- Filtered views use standard array iterators to replay retained vertices and projected edges. A cancelled iterator stays exhausted, and a new iterator can still read the retained values.
 - Swift 6.3 and newer emit small search, traversal and route forwarding methods in the client. Their call sites and results stay the same.
 - Custom edge stores now implement `addEdgeWithChanges(from:to:)` and inherit `addEdge(from:to:)`. Inserting an edge no longer defaults to scanning the entire store.
 - Write `.infinite` for an infinite `Cost`. In a distance lookup, `nil` means the entry is missing.
