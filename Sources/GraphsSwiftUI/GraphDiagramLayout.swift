@@ -50,7 +50,7 @@
                 for (index, edge) in edges.enumerated() where abs(ranks[edge.source] - ranks[edge.destination]) > 1 {
                     routes[index].bypass = axis
                 }
-                return DiagramPlacement(routes: routes) { sizes in
+                return DiagramPlacement(routes: routes, axis: axis) { sizes in
                     func along(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.width : size.height }
                     func across(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.height : size.width }
                     var centers = Array(repeating: CGPoint.zero, count: sizes.count)

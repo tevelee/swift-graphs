@@ -27,6 +27,23 @@
             #expect(frames[0].maxY < frames[3].minY)
         }
 
+        @Test func routesFollowTheChosenShapeAndAxis() {
+            let from = CGRect(x: 0, y: 0, width: 40, height: 40)
+            let to = from.offsetBy(dx: 120, dy: 90)
+            let diagonal = EdgeRoute(source: from, destination: to, lane: 0, isLoop: false, outline: Circle())
+            #expect(abs(hypot(diagonal.start.x - 20, diagonal.start.y - 20) - 20) < 0.1)
+            #expect(abs(hypot(diagonal.end.x - 140, diagonal.end.y - 110) - 20) < 0.1)
+            for routing in [GraphEdgeRouting.orthogonal, .curved] {
+                let route = EdgeRoute(source: from, destination: to, lane: 0, isLoop: false, axis: .vertical, routing: routing)
+                #expect(route.start == CGPoint(x: 20, y: 40))
+                #expect(route.end == CGPoint(x: 140, y: 90))
+                #expect(route.midpoint == CGPoint(x: 80, y: 65))
+                let back = EdgeRoute(source: to, destination: from, lane: 0, isLoop: false, axis: .horizontal, routing: routing)
+                #expect(back.start.x == to.minX)
+                #expect(back.end.x == from.maxX)
+            }
+        }
+
         @Test func longEdgesBypassInterveningLayers() {
             let graph = InlineGraph(edges: [(1, 2), (2, 3), (1, 3)])
             for axis in [Axis.horizontal, .vertical] {

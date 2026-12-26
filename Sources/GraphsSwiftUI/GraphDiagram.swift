@@ -22,6 +22,7 @@
         private let placement: DiagramPlacement
         private let selection: Binding<Vertex?>?
         private let vertex: (Vertex) -> AnyView
+        private let hasEdgeLabel: Bool
         private let edge: (Edge) -> AnyView
         private var vertexColor: ((Vertex) -> Color?)?
         private var edgeColor: ((Edge) -> Color?)?
@@ -75,6 +76,7 @@
             self.placement = data.placement(layout)
             self.selection = selection
             self.vertex = { AnyView(vertex($0)) }
+            self.hasEdgeLabel = EdgeLabel.self != EmptyView.self
             self.edge = { AnyView(edge($0)) }
         }
 
@@ -104,6 +106,7 @@
         private struct Contents<Style: GraphDiagramStyle>: View {
             let diagram: GraphDiagram
             var style: Style
+            @Environment(\.graphEdgeRouting) private var routing
 
             var body: some View {
                 let vertices = diagram.data.vertices
@@ -149,12 +152,22 @@
             }
 
             private func edgeView(_ edge: DiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect) -> some View {
-                let route = edge.route(from: source, to: destination)
+                let route = EdgeRoute(
+                    source: source,
+                    destination: destination,
+                    lane: edge.lane,
+                    isLoop: edge.source == edge.destination,
+                    bypass: edge.bypass,
+                    axis: diagram.placement.axis,
+                    routing: routing ?? style.edgeRouting,
+                    outline: style.vertexShape
+                )
                 let selected = diagram.selection?.wrappedValue
                 let vertices = diagram.data.vertices
                 return style.makeEdge(
                     configuration: .init(
                         label: diagram.edge(descriptor),
+                        hasLabel: diagram.hasEdgeLabel,
                         source: source,
                         destination: destination,
                         path: route.path,
@@ -162,6 +175,7 @@
                         midpoint: route.midpoint,
                         isIncidentToSelection: selected == vertices[edge.source] || selected == vertices[edge.destination],
                         tint: diagram.edgeColor?(descriptor),
+                        routing: routing ?? style.edgeRouting,
                         isLoop: edge.source == edge.destination,
                         parallelIndex: edge.parallelIndex,
                         parallelCount: edge.parallelCount

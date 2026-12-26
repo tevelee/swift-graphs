@@ -8,6 +8,7 @@
     @MainActor
     struct DiagramSnapshots {
         enum Scenario: String, CaseIterable {
+            case styleComparison, services, network, dispatch, tournament
             case airport, transfers
             case pipeline, releases, organization, trainFares, tramStops, incidentResponse, retries, powerGrid, approval, delivery, sync, dependencies
         }
@@ -31,6 +32,11 @@
         @available(macOS 13, *)
         @ViewBuilder private func example(_ scenario: Scenario) -> some View {
             switch scenario {
+                case .styleComparison: styleComparison
+                case .services: services
+                case .network: network
+                case .dispatch: dispatch
+                case .tournament: tournament
                 case .airport: airport
                 case .transfers: transfers
                 case .pipeline:

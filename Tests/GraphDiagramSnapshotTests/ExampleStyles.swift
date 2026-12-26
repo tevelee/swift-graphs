@@ -16,11 +16,7 @@
 
         func makeEdge(configuration: EdgeConfiguration) -> some View {
             let color = configuration.isIncidentToSelection ? (scheme == .dark ? Color.cyan : .indigo) : Color.secondary
-            ZStack {
-                configuration.path.stroke(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                configuration.arrowhead?.fill(color)
-                configuration.label.position(configuration.midpoint)
-            }
+            configuration.stroke(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
         }
     }
 

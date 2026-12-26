@@ -1,6 +1,21 @@
 #if canImport(SwiftUI)
     import SwiftUI
 
+    /// How to join two vertices. Loops, long layered edges, and parallel connections
+    /// retain separate curved paths in every mode.
+    public enum GraphEdgeRouting: Sendable {
+        /// Draw a straight line between vertex outlines.
+        case direct
+        /// Bend smoothly into and out of each layer.
+        case curved
+        /// Turn at right angles halfway between layers.
+        case orthogonal
+    }
+
+    private enum RoutingKey: EnvironmentKey {
+        static let defaultValue: GraphEdgeRouting? = nil
+    }
+
     /// The label and selection state of a single vertex.
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     public struct GraphDiagramVertexConfiguration {
@@ -19,6 +34,8 @@
     public struct GraphDiagramEdgeConfiguration {
         /// The view supplied by the diagram's edge builder.
         public let label: AnyView
+        /// Whether the edge builder supplies a label type other than `EmptyView`.
+        public let hasLabel: Bool
         /// The measured frame of the source vertex.
         public let source: CGRect
         /// The measured frame of the destination vertex.
@@ -33,6 +50,8 @@
         public let isIncidentToSelection: Bool
         /// A color supplied by `edgeTint(_:)`, or nil for the style's usual color.
         public let tint: Color?
+        /// The routing preference of the enclosing diagram.
+        public let routing: GraphEdgeRouting
         /// Whether the edge returns to its source.
         public let isLoop: Bool
         /// Whether the graph exposes a directed connection.
@@ -56,6 +75,13 @@
         /// The input to the edge builder.
         typealias EdgeConfiguration = GraphDiagramEdgeConfiguration
 
+        /// A convex outline centered on the label. Connections end at its boundary.
+        associatedtype VertexShape: Shape = Rectangle
+        /// The outline used for routing. The default is the vertex frame.
+        var vertexShape: VertexShape { get }
+        /// The preferred route for single edges. A view can override it with `graphEdgeRouting(_:)`.
+        var edgeRouting: GraphEdgeRouting { get }
+
         /// The view displayed for one vertex.
         associatedtype VertexBody: View
         /// The view displayed for one edge.
@@ -68,10 +94,19 @@
     }
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension GraphDiagramStyle where VertexShape == Rectangle {
+        /// Uses the entire frame as the outline.
+        public var vertexShape: Rectangle { Rectangle() }
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     extension GraphDiagramStyle {
+        /// Connects vertices directly.
+        public var edgeRouting: GraphEdgeRouting { .direct }
+
         /// Uses the default rounded vertex treatment.
         public func makeVertex(configuration: VertexConfiguration) -> some View {
-            let color = configuration.tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint)
+            let color = configuration.resolvedTint
             let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
             return configuration.label
                 .font(.body.weight(.medium))
@@ -86,19 +121,43 @@
 
         /// Draws the proposed route and centers the label on it.
         public func makeEdge(configuration: EdgeConfiguration) -> some View {
-            let fallback = configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
+            let secondary = configuration.routing == .orthogonal ? AnyShapeStyle(Color.gray) : AnyShapeStyle(.secondary)
+            let fallback = configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : secondary
             let color = configuration.tint.map { AnyShapeStyle($0) } ?? fallback
-            return ZStack(alignment: .topLeading) {
-                configuration.path.stroke(color, lineWidth: configuration.isIncidentToSelection || configuration.tint != nil ? 2 : 1.5)
-                configuration.arrowhead?.fill(color)
-                configuration.label
-                    .font(.caption)
-                    .fixedSize()
-                    // Cut the stroke out behind the label, even on a gradient.
-                    .background { Rectangle().padding(-2).blendMode(.destinationOut) }
-                    .position(configuration.midpoint)
+            let width: CGFloat = configuration.isIncidentToSelection || configuration.tint != nil ? 2 : 1.5
+            return configuration.stroke(color, style: StrokeStyle(lineWidth: width))
+        }
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension GraphDiagramEdgeConfiguration {
+        /// Draws the route with a custom stroke while keeping the label legible.
+        /// Undirected edges never display an arrowhead.
+        @MainActor
+        @ViewBuilder
+        public func stroke(
+            _ content: some ShapeStyle,
+            style: StrokeStyle = StrokeStyle(lineWidth: 1.5),
+            showsArrowhead: Bool = true
+        ) -> some View {
+            let line = ZStack(alignment: .topLeading) {
+                path.stroke(content, style: style)
+                if showsArrowhead { arrowhead?.fill(content) }
             }
-            .compositingGroup()
+            if hasLabel {
+                ZStack(alignment: .topLeading) {
+                    line
+                    label
+                        .font(.caption)
+                        .fixedSize()
+                        // Cut the stroke out behind the label, even on a gradient.
+                        .background { Rectangle().padding(-2).blendMode(.destinationOut) }
+                        .position(midpoint)
+                }
+                .compositingGroup()
+            } else {
+                line
+            }
         }
     }
 
@@ -124,6 +183,11 @@
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     extension EnvironmentValues {
+        var graphEdgeRouting: GraphEdgeRouting? {
+            get { self[RoutingKey.self] }
+            set { self[RoutingKey.self] = newValue }
+        }
+
         var graphDiagramStyle: any GraphDiagramStyle {
             get { self[DiagramStyleKey.self] }
             set { self[DiagramStyleKey.self] = newValue }
@@ -132,6 +196,11 @@
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     extension View {
+        /// Overrides the routing preferred by the current style for diagrams in this view.
+        public func graphEdgeRouting(_ routing: GraphEdgeRouting) -> some View {
+            environment(\.graphEdgeRouting, routing)
+        }
+
         /// Sets the appearance for every graph diagram in this view.
         public func graphDiagramStyle(_ style: some GraphDiagramStyle) -> some View {
             environment(\.graphDiagramStyle, style)

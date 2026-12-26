@@ -20,6 +20,40 @@ struct BuildPipeline: View {
 
 The diagram reads a finite graph that conforms to `VertexListGraph`, `EdgeListGraph` and `IncidenceGraph`. Vertex descriptors must be hashable. Isolated vertices still appear. The edge list supplies one view for each occurrence, including repeated equal values. On an `UndirectedIncidenceGraph` exposing both incidences, the default style omits arrowheads.
 
+## Choose an appearance
+
+Start with `GraphDiagram(graph)`. Change the appearance with one modifier on the diagram or its container. The same selection binding works with every style.
+
+| `.graphDiagramStyle(…)` | Use it for |
+| --- | --- |
+| `.automatic` | Rounded, bordered labels. Restores the default inside a styled container. |
+| `.compact` | Small capsules for a pipeline or a dense status display. |
+| `.flowchart` | Workflow cards joined at right angles. |
+| `.network` | Circular vertices that grow to enclose a name, initials or an icon. |
+| `.plain` | Your own controls or labels. A selected vertex gains an underline. |
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.styleComparison.png" width="451" alt="The same import workflow in automatic, compact, flowchart and plain styles">
+
+```swift
+let fibers = InlineGraph(edges: [
+    ("AMS", "HAM"), ("HAM", "BER"), ("BER", "PRG"), ("PRG", "VIE"),
+    ("VIE", "FRA"), ("FRA", "AMS"), ("AMS", "BER"), ("BER", "FRA"),
+])
+let exchanges = GraphDiagram(fibers.indexingIncomingEdges().undirected(), layout: .circular(spacing: 32))
+    .graphDiagramStyle(.network)
+    .tint(.cyan)
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.network.png" width="270" alt="Six exchanges in a circle with Berlin selected">
+
+Choose the route separately with `.graphEdgeRouting(.direct)`, `.graphEdgeRouting(.curved)` or `.graphEdgeRouting(.orthogonal)`. Adjacent layers guide the direction of bends. Loops, parallel edges and connections that skip layers keep their separate routes.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.services.png" width="367" alt="A compact service diagram with smooth curves and a slow connection highlighted in orange">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dispatch.png" width="331" alt="A flowchart of three ways to dispatch a parcel">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.tournament.png" width="344" alt="A tournament bracket using plain labels with orthogonal connections">
+
+[See the complete examples](../Tests/GraphDiagramSnapshotTests/BuiltInStyles.swift).
+
 ## Choose a layout
 
 | Layout | When to use it |
@@ -125,6 +159,27 @@ struct BadgeStyle: GraphDiagramStyle {
 Apply `.graphDiagramStyle(BadgeStyle())` to a stack of diagrams. A child can restore `.graphDiagramStyle(.automatic)`. This example switches between a style with dashed edges and the automatic style.
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.delivery.png" width="424" alt="Two delivery diagrams showing inherited and overridden styles">
+
+A style can read the vertex’s `degree`, `isSelected` and `resolvedTint`. A loop counts twice toward the degree. If the style draws a centered, convex shape, specify `vertexShape` to have diagonal lines meet its outline. Use `configuration.stroke` to keep the label and arrow while changing the line.
+
+```swift
+struct StationStyle: GraphDiagramStyle {
+    var vertexShape: Capsule { Capsule() }
+
+    func makeVertex(configuration: VertexConfiguration) -> some View {
+        configuration.label
+            .padding(10)
+            .background(configuration.resolvedTint.opacity(configuration.isSelected ? 0.3 : 0.1), in: vertexShape)
+    }
+
+    func makeEdge(configuration: EdgeConfiguration) -> some View {
+        let color = configuration.tint ?? (configuration.isIncidentToSelection ? Color.blue : .gray)
+        configuration.stroke(color, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+    }
+}
+```
+
+The edge configuration also reports `isDirected`, `isLoop` and the zero-based `parallelIndex` among `parallelCount` connections in either direction. A bidirectional timetable can give the outbound service and the return service different labels.
 
 An edge body receives the whole diagram’s coordinate space. Stroke `configuration.path`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.midpoint`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
 
