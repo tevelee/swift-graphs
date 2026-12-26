@@ -35,9 +35,6 @@
         var cutEdges: [Edge] { minCutEdges }
         func isCutEdge(_ edge: Edge) -> Bool { isMinCutEdge(edge) }
     }
-    extension BidirectionalGraph {
-        func isPendant(vertex: VertexDescriptor) -> Bool { isLeaf(vertex: vertex) }
-    }
     extension IndexedRootedTree {
         func contains(vertex: VertexDescriptor) -> Bool { contains(vertex) }
     }

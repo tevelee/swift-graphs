@@ -39,7 +39,7 @@ struct GraphBasicTests {
     }
 
     /// Exercises the `BidirectionalGraph` protocol-extension convenience methods:
-    /// `predecessors(of:)`, `degree(of:)`, `isIsolated(vertex:)`, `isSource(vertex:)`, `isPendant(vertex:)`.
+    /// `predecessors(of:)`, `degree(of:)`, `isIsolated(vertex:)`, `isSource(vertex:)`, `isLeaf(vertex:)`.
     /// These default implementations live in `BidirectionalGraph.swift` and are only reachable
     /// when the concrete type does not override them.
     @Test func bidirectionalGraphExtensionMethods() {
@@ -74,7 +74,7 @@ struct GraphBasicTests {
         #expect(!graph.isSource(vertex: b), "b has one incoming edge from a")
         #expect(!graph.isSource(vertex: c), "c has incoming edges from a and b")
 
-        // isPendant — degree == 1 (exactly one edge total, in or out)
+        // isLeaf — degree == 1 (exactly one edge total, in or out)
         var leafGraph = AdjacencyList()  // prevent unused-var warning
         let root2 = leafGraph.addVertex()
         let leaf1 = leafGraph.addVertex()
@@ -82,12 +82,12 @@ struct GraphBasicTests {
         let isolated2 = leafGraph.addVertex()
         leafGraph.addEdge(from: root2, to: leaf1)
         leafGraph.addEdge(from: root2, to: leaf2)
-        // root2: outDegree=2, inDegree=0 → degree=2 → NOT pendant
-        // leaf1: outDegree=0, inDegree=1 → degree=1 → IS pendant
-        // isolated2: degree=0 → NOT pendant
-        #expect(leafGraph.isPendant(vertex: leaf1), "leaf with one incoming edge has degree 1")
-        #expect(!leafGraph.isPendant(vertex: root2), "root with two outgoing edges has degree 2")
-        #expect(!leafGraph.isPendant(vertex: isolated2), "isolated vertex has degree 0, not 1")
+        // root2: outDegree=2, inDegree=0 → degree=2 → NOT a leaf
+        // leaf1: outDegree=0, inDegree=1 → degree=1 → IS a leaf
+        // isolated2: degree=0 → NOT a leaf
+        #expect(leafGraph.isLeaf(vertex: leaf1), "leaf with one incoming edge has degree 1")
+        #expect(!leafGraph.isLeaf(vertex: root2), "root with two outgoing edges has degree 2")
+        #expect(!leafGraph.isLeaf(vertex: isolated2), "isolated vertex has degree 0, not 1")
     }
 
     /// `remove(vertex:)` removes the vertex and all its incident edges (through the graph interface).

@@ -1913,19 +1913,6 @@
   {
     "client": "vertexQueries",
     "traits": ["core", "default", "full"],
-    "reason": "isLeaf(vertex:) checks for exactly one edge and isLeaf(_:) for no children. They disagree at the root of a tree, and only a label told them apart.",
-    "migration": "Replace isLeaf(vertex:) with isPendant(vertex:). The answer is the same.",
-    "edits": [
-      ["BidirectionalGraph", "", "func isPendant(vertex: Self.VertexDescriptor) -> Bool"],
-      ["BidirectionalGraph", "func isLeaf(vertex: Self.VertexDescriptor) -> Bool", ""]
-    ],
-    "warnings": [
-      "func BidirectionalGraph.isLeaf(vertex:) has been removed"
-    ]
-  },
-  {
-    "client": "vertexQueries",
-    "traits": ["core", "default", "full"],
     "reason": "Every graph that lists its vertices has contains(vertex:). Indexed trees spelled it without a label.",
     "migration": "Replace contains(_:) with contains(vertex:) on an indexed tree.",
     "edits": [

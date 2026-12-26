@@ -129,7 +129,8 @@ enum GraphLaws {
                 arcs.lazy.filter { $0.source == vertex }.count
                 + (undirected ? 0 : arcs.lazy.filter { $0.destination == vertex }.count)
             check(graph.degree(of: vertex) == expected, "\(name): expected degree \(expected) at \(vertex)", sourceLocation)
-            check(graph.isPendant(vertex: vertex) == (expected == 1), "\(name): wrong pendant status at \(vertex)", sourceLocation)
+            let leaf = graph is any RootedForest ? !arcs.contains { $0.source == vertex } : expected == 1
+            check(graph.isLeaf(vertex: vertex) == leaf, "\(name): wrong leaf status at \(vertex)", sourceLocation)
             for edge in edges {
                 let destination = graph.destination(of: edge)
                 guard let source = graph.source(of: edge) else {

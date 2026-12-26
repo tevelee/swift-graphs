@@ -32,7 +32,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `StarGraph(n:)`, `WheelGraph(n:)` and `LadderGraph(n:)` | Use `leafCount:`, `spokeCount:` and `rungCount:`. The number stays the same. |
 | `CompleteBipartiteGraph(m:n:)` and `CompleteGraph(m:n:)` | Use `leftCount:` and `rightCount:`. |
 | `center` of a `StarGraph` | Renamed to `hub`, as on a `WheelGraph`. |
-| `isLeaf(vertex:)` | Renamed to `isPendant(vertex:)`. It still checks for exactly one edge. To find vertices without children in a rooted tree, use `isLeaf(_:)`. |
+| `isLeaf(vertex:)` at the root of a rooted tree | It checks for no children, like `isLeaf(_:)`. Use `degree(of:) == 1` if you need the number of edges. Other vertices and other graphs give the same answer as before. |
 | `contains(_:)` on an ``IndexedRootedTree`` or ``IndexedTree`` | Renamed to `contains(vertex:)`, which every graph that lists its vertices has. |
 | `makeVertexCollection(_:)` and `makeEdgeCollection(_:)` | Call the closure yourself. |
 | `minimumCut(on:observation:)` on a `StoerWagner` | Use `minimumCut(in:observation:)`, as on every other strategy, or `graph.minimumCut(using:)`. |

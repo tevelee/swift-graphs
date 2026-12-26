@@ -26,7 +26,6 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
 - Graph families say what they count. `CycleGraph(n: 5)` is now `CycleGraph(vertexCount: 5)`, `StarGraph` takes `leafCount:`, `WheelGraph` takes `spokeCount:`, `LadderGraph` takes `rungCount:`, and `CompleteBipartiteGraph` takes `leftCount:` and `rightCount:`. The `center` of a star is now its `hub`.
-- `isLeaf(vertex:)`, which checks for exactly one edge, is now `isPendant(vertex:)`. In a rooted tree, `isLeaf(_:)` still checks for no children, and the two disagreed at the root.
 - An indexed tree takes `contains(vertex:)`, like every other graph. It used to be `contains(_:)`.
 - `hasHamiltonianCycle(using:)` and `hasHamiltonianPath(using:)` take the search, as in `hasHamiltonianCycle(using: .backtracking())`. `using:` used to take Dirac's test, and all three strategies were required.
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
@@ -81,6 +80,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
+- `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.

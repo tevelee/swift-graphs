@@ -119,15 +119,9 @@ Every child's height is then available when its parent is visited. A leaf
 has no children and keeps the initial height of zero. To list just the
 leaves, use `tree.vertices().filter { tree.isLeaf($0) }`.
 
-On a bidirectional graph, `isPendant(vertex:)` checks for degree one. For a
-non-root vertex of a tree, the single parent edge makes both tests
-equivalent. At the root, they differ.
-
-| Root | `tree.isLeaf(root)` checks for no children | `tree.isPendant(vertex: root)` checks for degree one |
-| --- | --- | --- |
-| No children | true | false |
-| One child | false | true |
-| Multiple children | false | false |
+A root is a leaf only if it has no children. `isLeaf(vertex:)`, which every
+bidirectional graph has, gives the same answer on a rooted tree. A graph without a
+root cannot tell a parent from a child, so there it checks for exactly one edge.
 
 ```swift
 func height<T: RootedTree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.VertexDescriptor: Hashable {

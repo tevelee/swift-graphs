@@ -35,9 +35,6 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Degree**. The number of **incidences** at a **vertex**. For a directed graph, in-degree counts incoming incidences and out-degree counts outgoing ones, so parallel edges can give a vertex a higher degree than its number of neighbors.
 
-**Pendant vertex**. A **vertex** of **degree** one. A dead-end street gives a map one. The root of a **rooted tree** is pendant when it has one child, although it is not a leaf.
-_Avoid_ “leaf” outside a rooted tree or forest, where a leaf is a vertex without children.
-
 ### Graph views and snapshots
 
 **Graph view**. A graph whose vertices, edges, or properties are derived from one or more base graphs. A reversed view exchanges the source and destination of each **edge**.
@@ -201,6 +198,8 @@ _Avoid_ “leaf” outside a rooted tree or forest, where a leaf is a vertex wit
 **Rooted forest**. A **forest** oriented away from one root per component. Every non-root vertex has exactly one incoming edge. Removing edges from a rooted tree leaves a rooted forest.
 
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
+
+**Leaf**. In a **rooted forest**, a **vertex** without children. The root is a leaf only if it is alone in its tree. Any other graph has no root to tell parents from children, so a leaf is a vertex of **degree** one, as a dead-end street is on a map.
 
 **Binary incidence graph**. A graph with two independently optional outgoing **edge** positions per vertex, left and right. Position is independent of iteration order. Cycles and shared children are possible.
 

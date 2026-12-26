@@ -143,7 +143,7 @@ reached a vertex. An optional variable accepts the predecessor of both releases.
 Two overloads read the route, one for the pairs of 0.12.0 and one for a `Path`.
 
 [Vertex queries](Client/Sources/Client/VertexQueries.swift) asks an indexed tree
-whether it contains a vertex and whether one is pendant or a leaf. It also makes
+whether it contains a vertex and whether one is a leaf. It also makes
 a color from a number, with a built-in palette and with one of its own.
 
 [Minimum cuts](Client/Sources/Client/MinimumCuts.swift) runs a client's own
@@ -219,8 +219,7 @@ sent is gone.
 
 A visit without a predecessor and a palette without a color now answer `nil`
 instead of stopping the program. `searchRoutes()` and `vertexQueries()` read both
-through optionals. The renames of `isLeaf(vertex:)`, of `contains(_:)` on indexed
-trees and of the numbers that describe a graph family are listed in
+through optionals. The renames of `contains(_:)` on indexed trees and of the numbers that describe a graph family are listed in
 [ReleasedNames.swift](Client/Sources/Client/ReleasedNames.swift).
 
 `adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
