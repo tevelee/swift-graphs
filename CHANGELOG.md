@@ -62,6 +62,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
+- `minimumCut` finds the lightest cut of a directed graph, such as a `WeightedGraph`, without `undirected()`. It used to follow each edge in one direction only and could return a heavier cut.
 - Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
 - `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
 - The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.

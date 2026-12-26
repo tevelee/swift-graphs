@@ -1237,7 +1237,7 @@ Find the minimum total edge weight whose removal disconnects the graph, without 
 
 ### Stoer-Wagner Algorithm
 
-**Best for:** Global minimum cut on undirected weighted graphs
+**Best for:** Global minimum cut on weighted graphs
 
 ```swift
 let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
@@ -1272,7 +1272,7 @@ if let cut = result {
 - Partitioning graphs into balanced communities
 - VLSI circuit design and image segmentation
 
-> Note: Stoer-Wagner operates on undirected graphs. For directed graphs, apply the `.undirected()` view first. Store one edge per physical link. The view preserves parallel and reciprocal edges, each of which contributes its own cost.
+> Note: Edges count in both directions, so a directed graph and its `.undirected()` view have the same minimum cuts. Store one edge per physical link. Parallel and reciprocal edges each contribute their own cost.
 
 ## Graph Coloring
 

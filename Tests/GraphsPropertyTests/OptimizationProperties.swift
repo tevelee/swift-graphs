@@ -82,6 +82,9 @@
                 #expect(result.cutWeight == Double(spec.globalMinimumCut), "minimum weight")
                 #expect(result.cutWeight == Double(crossingWeight), "reported weight matches the reported sides")
                 #expect(result.cutEdges.map { built.id($0.base) }.sorted() == crossing, "reported crossing edges")
+                let oneWay = built.graph.minimumCut(using: .stoerWagner(weight: built.weight))
+                #expect(oneWay?.cutWeight == result.cutWeight, "one-way edges join both endpoints")
+                #expect(oneWay?.partitionA == result.partitionA && oneWay?.cutEdges == result.cutEdges.map(\.base), "the same cut without the view")
             }
         }
     }

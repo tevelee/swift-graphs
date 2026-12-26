@@ -674,11 +674,13 @@ struct ExhaustiveRepresentationChecks {
                 let other = Set(result.partitionB.map(built.id))
                 let crossing = spec.arcs.indices.filter { side.contains(spec.arcs[$0].source) != side.contains(spec.arcs[$0].target) }
                 let crossingWeight = crossing.reduce(0) { $0 + spec.arcs[$1].weight }
+                let oneWay = built.graph.minimumCut(using: .stoerWagner(weight: built.weight))
                 return violated([
                     "nontrivial bipartition": !side.isEmpty && !other.isEmpty && side.isDisjoint(with: other) && side.union(other) == Set(spec.vertices),
                     "minimum weight": result.cutWeight == Double(spec.globalMinimumCut),
                     "reported weight matches the sides": result.cutWeight == Double(crossingWeight),
                     "reported crossing edges": result.cutEdges.map { built.id($0.base) }.sorted() == crossing,
+                    "the same cut without the undirected view": oneWay?.cutWeight == result.cutWeight && oneWay?.partitionA == result.partitionA,
                 ])
             }
         }
