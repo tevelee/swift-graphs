@@ -329,7 +329,8 @@ Without a strategy, `shortestRoute` uses ``HeldKarp`` for up to 12 stops and ``T
 In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best order in 87 of 90 round trips. The worst one cost 1.6% more.
 
 - **Time:** One search per stop, which ends once it has reached the other stops, plus the choice of the order. Held–Karp is O(2ᵏ · k²) for k stops.
-- **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this.
+- **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this if the search has no limit.
+- **Limited legs:** To charge a car at every stop, pass a search such as `.dijkstra(weight: .value).withinCost(range)`. ``HeldKarp`` still finds a route whenever there is one. ``TwoOpt`` finds most of them.
 - **Narrow costs:** Orders whose cost does not fit the weight type are skipped. ``HeldKarp`` still finds the best one that fits. ``TwoOpt`` returns `nil` if the order it settles on does not fit, so choose a type wide enough for a whole route.
 - **Endless graphs:** A search for a stop that cannot be reached never ends. Limit the graph first.
 
@@ -471,7 +472,7 @@ let path = graph.shortestPath(
 
 **Characteristics:**
 - **Time Complexity:** O(V × E)
-- **Space Complexity:** O(V)
+- **Space Complexity:** O(V + E)
 - **Requirements:** None (handles negative weights)
 - **Detects:** Negative cycles
 - **Optimal:** Yes
@@ -1005,7 +1006,7 @@ Uses the **Optimization** trait.
 
 Both `minimumSpanningTree(weight:)` and `minimumSpanningForest(weight:)` use Kruskal. The tree query returns nil for empty or disconnected graphs. The forest query keeps all components. To process accepted edges as they become available, pass `.kruskal(weight:)` or `.prim(weight:)` to `spanningTreeEdges(using:)`. Kruskal sorts the edges on the first request. Prim yields each accepted edge before expanding its destination.
 
-The built-in strategies solve the undirected problem. When each stored edge represents a two-way link, call `undirected()` before solving. The forest spans every component, including isolated vertices. Both results preserve the original descriptors and total weight.
+The built-in strategies solve the undirected problem, so an edge joins its endpoints whichever way it points. To follow the links of the result in both directions, call `undirected()` before solving. The forest spans every component, including isolated vertices. Both results preserve the original descriptors and total weight.
 
 Choose among equally cheap links with `.kruskal(weight: cost).breakingTies { id[$0] < id[$1] }`. Prim and Borůvka accept the same `breakingTies(by:)` modifier. Supply a strict weak ordering of edge descriptors. The comparison only applies to equal weights, so it can change which tree you see while preserving the minimum cost. Prim applies it to the current frontier, including after `startingAt(_:)`.
 
@@ -1084,6 +1085,8 @@ let residual = flow.residualGraph(in: graph)
 ```
 
 `minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
+
+Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut.
 
@@ -1177,7 +1180,7 @@ keeps the original descriptor because it undoes flow on that edge.
 
 Uses the **Optimization** trait.
 
-Find the cheapest way to route flow through a network, given per-edge capacities and unit costs.
+Find the cheapest way to route flow through a network, given per-edge capacities and unit costs. In an undirected graph, flow can use an edge either way at the same cost.
 
 ### Successive Shortest Paths
 
@@ -1217,9 +1220,9 @@ let flow = graph.minimumCostFlow(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V × E × log V) per augmentation
+- **Time Complexity:** O((V + E) log(E + 2)) per Dijkstra search. SPFA takes O(V × E) with exact sums and can spend O(V) more per improvement checking for rounding cycles.
 - **Space Complexity:** O(V + E)
-- **Strategy:** Finds minimum-cost augmenting paths via SPFA
+- **Strategy:** Finds minimum-cost augmenting paths via Dijkstra with vertex potentials. SPFA finds the first path for negative costs and every path when shifting costs could lose precision.
 - **Handles:** Flow rerouting via backward edges in the residual graph
 - **Demand mode:** Push exactly a specified amount, or `nil` for max flow
 
@@ -1237,7 +1240,7 @@ Find the minimum total edge weight whose removal disconnects the graph, without 
 
 ### Stoer-Wagner Algorithm
 
-**Best for:** Global minimum cut on undirected weighted graphs
+**Best for:** Global minimum cut on weighted graphs
 
 ```swift
 let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
@@ -1272,7 +1275,7 @@ if let cut = result {
 - Partitioning graphs into balanced communities
 - VLSI circuit design and image segmentation
 
-> Note: Stoer-Wagner operates on undirected graphs. For directed graphs, apply the `.undirected()` view first. Store one edge per physical link. The view preserves parallel and reciprocal edges, each of which contributes its own cost.
+> Note: Edges count in both directions, so a directed graph and its `.undirected()` view have the same minimum cuts. Store one edge per physical link. Parallel and reciprocal edges each contribute their own cost.
 
 ## Graph Coloring
 
@@ -1952,6 +1955,7 @@ let sample = AdjacencyList.randomGraph(
 - **Each edge:** Independent probability
 - **Simple:** Easy to analyze
 - **Properties:** Predictable average degree
+- **Time:** O(V + E log V) for E attempted edge insertions, or O(V²) if you observe events or use `independentEdges`
 
 **Use when:**
 - Testing algorithms
@@ -2287,7 +2291,7 @@ switch result {
 case .planar(let embedding):
     // Clockwise neighbor order around each vertex
     let order = embedding.neighbors(of: vertex)
-    let faces = embedding.faces                    // boundary cycles, incl. outer face
+    let faces = embedding.faces()                  // boundary cycles, incl. outer face
 case .nonPlanar(let kuratowski):
     // A K5 or K3,3 subdivision proving non-planarity
     print(kuratowski)

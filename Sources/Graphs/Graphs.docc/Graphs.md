@@ -41,7 +41,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 - ``AdjacencyList`` - Mutable sparse graphs with library-generated descriptors
 - ``KeyedGraph`` - Your own identifiers as vertices, with a value on every vertex and edge
 - ``InlineGraph`` - Vertices and edges that are the data themselves
-- ``AdjacencyMatrix`` - Dense graphs with O(1) edge lookup
+- ``AdjacencyMatrix`` - Dense graphs with fast edge lookup
 - ``BipartiteAdjacencyList`` - Two-colored graphs for matching problems
 - ``GridGraph`` - 2D spatial graphs for pathfinding
 - ``LazyIncidenceGraph`` - On-demand computation for large graphs

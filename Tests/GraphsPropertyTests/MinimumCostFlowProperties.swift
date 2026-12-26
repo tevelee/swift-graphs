@@ -68,6 +68,48 @@
                 }
             }
         }
+
+        /// Flow can use an undirected edge either way, as if the graph stored it once in each direction.
+        @Test func undirectedFlowsCostAsMuchAsFlowsOverPairsOfEdges() async {
+            let costs = Gen.int(in: 0 ... 9).array(of: 14)
+            let demand = Gen.int(in: -1 ... 12)
+            let ends = zip(GraphGen.vertex, GraphGen.vertex)
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: 0 ... 6), ends, costs, demand) { spec, ends, prices, pick in
+                guard spec.vertexCount > 1 else { return }
+                let s = ends.0 % spec.vertexCount
+                let t = (s + 1 + ends.1 % (spec.vertexCount - 1)) % spec.vertexCount
+                let demand = pick < 0 ? nil : Double(pick)
+                var pairs = spec
+                pairs.arcs += spec.arcs.map { Arc(source: $0.target, target: $0.source, weight: $0.weight) }
+                let prices = Array(prices.prefix(spec.arcs.count))
+                guard let expected = FlowProblem(spec: pairs, costs: prices + prices, source: s, sink: t, demand: demand).check() else { return }
+
+                let built = Built(spec)
+                let ids = built.edgeIDs
+                let undirected = built.graph.undirected()
+                let result = undirected.minimumCostFlow(
+                    from: built.vertices[s],
+                    to: built.vertices[t],
+                    capacity: undirected.costFromBase(built.weight),
+                    unitCost: .init { edge, _ in Double(prices[ids[edge.base]!]) },
+                    demand: demand
+                )
+                #expect(result.flowValue == expected.flowValue && result.isFeasible == expected.isFeasible, "\(spec.listing), \(s)–\(t)")
+                #expect(result.totalCost == expected.totalCost, "\(spec.listing), \(s)–\(t)")
+                var net = Array(repeating: 0.0, count: spec.vertexCount)
+                var cost = 0.0
+                for (id, arc) in spec.arcs.enumerated() {
+                    let along = result.flow(through: .init(base: built.edges[id], flipped: false))
+                    let against = result.flow(through: .init(base: built.edges[id], flipped: true))
+                    #expect(min(along, against) == 0 && max(along, against) <= Double(arc.weight), "\(spec.listing), \(s)–\(t)")
+                    net[arc.source] += along - against
+                    net[arc.target] -= along - against
+                    cost += (along + against) * Double(prices[id])
+                }
+                #expect(cost == result.totalCost)
+                #expect(net == spec.vertices.map { $0 == s ? result.flowValue : ($0 == t ? -result.flowValue : 0) })
+            }
+        }
     }
 
     /// A flow network from a spec: arc `i` has capacity `spec.arcs[i].weight` and unit cost `costs[i]`.

@@ -3,7 +3,8 @@
         /// Proves optimality by checking a feasible flow and an equal-capacity separating cut.
         ///
         /// Supply distinct listed terminals and the original nonnegative capacities. Each occurrence
-        /// in the edge list contributes capacity. Equal descriptors share a flow and residual entry.
+        /// in the edge list contributes capacity, and an undirected edge contributes it in each direction.
+        /// Equal descriptors share a flow and residual entry.
         /// Any minimum cut is accepted. Intermediate sums must fit in the flow type.
         /// - Complexity: O(V + E) expected time and space.
         @inlinable
@@ -36,7 +37,7 @@
             var arcs: [Edge: Arc] = [:]
             var cutCapacity = Flow.zero
             var crossingCount = 0
-            for edge in graph.edges() {
+            func read(_ edge: Edge) throws {
                 var arc = try arcs[edge] ?? readEndpoints(edge)
                 try cancellation.check()
                 let limit = capacity.costToExplore(edge, graph)
@@ -49,6 +50,11 @@
                     crossingCount += 1
                 }
                 arcs[edge] = arc
+            }
+            if let both = graph.edgesInBothDirections() {
+                for edge in both { try read(edge) }
+            } else {
+                for edge in graph.edges() { try read(edge) }
             }
             try cancellation.check()
             try verifyBalances(vertices: vertices, from: source, to: sink, arcs: arcs, cancellation: cancellation)

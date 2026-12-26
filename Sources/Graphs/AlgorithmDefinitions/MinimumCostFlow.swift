@@ -5,6 +5,10 @@
 /// cost (per-unit-of-flow charge). The algorithm either pushes as much flow as possible
 /// at minimum cost (minimum cost maximum flow), or meets a specified demand at minimum cost.
 ///
+/// Flow follows the direction of a directed edge. In an undirected graph, it can use an edge either
+/// way, up to its capacity and at the same cost. The edge has a descriptor for each direction, and
+/// the one that points along the flow reports it.
+///
 /// Use this when you need to:
 /// - Route traffic or goods through a network as cheaply as possible
 /// - Solve assignment and transportation problems
