@@ -146,10 +146,10 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
-            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let index = graph.centralityIndex()
             let vertices = index.descriptors
-            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let count = vertices.count
             var scores = Array(repeating: 0.0, count: count)
             guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores)), vertices: vertices) }
@@ -159,7 +159,7 @@
             var predecessors = Array(repeating: [Int](), count: count)
             var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)
             for (i, source) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 observation?.receive(.vertexExamined(source))
                 pathCounts[i] = ShortestPathCount(1)
                 search.run(
@@ -173,7 +173,7 @@
                         predecessors[to].append(from)
                     }
                 )
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 accumulateDependencies(
                     cancellation: cancellation,
                     order: search.order,
@@ -182,7 +182,7 @@
                     dependencies: &dependencies,
                     addScore: { scores[$0] += $1 }
                 )
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 // Only clear reached vertices. The source receives dependencies but never contributes a score.
                 dependencies[i] = 0
                 pathCounts[i] = ShortestPathCount(0)

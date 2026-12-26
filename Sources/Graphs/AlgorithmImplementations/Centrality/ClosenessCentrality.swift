@@ -91,10 +91,10 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
-            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let index = graph.centralityIndex()
             let vertices = index.descriptors
-            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let count = vertices.count
             var closeness: [Graph.VertexDescriptor: Double] = [:]
             guard count > 1 else {
@@ -105,7 +105,7 @@
             // Observers still receive each source's complete sequence of distances.
             var knownZero = observation == nil ? search.rows.zeroCloseness(count: count, cancellation: cancellation) : nil
             for (i, source) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 if knownZero?[i] == true {
                     closeness[source] = 0
                     continue
@@ -116,7 +116,7 @@
                     total += Double(distance)
                     observation?.receive(.distanceComputed(source: source, destination: vertices[vertex], distance: distance))
                 }
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 if search.order.count == count - 1 {
                     closeness[source] = closenessScore(count: count, total: total)
                 } else {

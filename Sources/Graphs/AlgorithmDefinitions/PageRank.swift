@@ -98,6 +98,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     public func centrality(using algorithm: some PersonalizedPageRankAlgorithm<Self>) throws -> CentralityResult<VertexDescriptor> {
         var scores = KeyOrderRecorder(DictionaryPropertyMap<VertexDescriptor, Double>(defaultValue: 0))
         _ = try centrality(storingIn: &scores, using: algorithm)
+        guard !hasRunOut else { return .incomplete }
         return CentralityResult(values: scores.base.values, vertices: scores.keys)
     }
 

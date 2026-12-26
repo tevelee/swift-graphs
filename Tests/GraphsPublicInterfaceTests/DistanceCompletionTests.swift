@@ -53,6 +53,19 @@ struct DistanceCompletionTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func aBudgetCanLeaveAnEmptyRankingIncomplete() {
+            let empty = InlineGraph<Int, SimpleEdge<Int>>()
+            let chain = InlineGraph(edges: [(0, 1), (1, 2)])
+            let search = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
+            let complete = empty.centrality(using: .harmonic(using: search))
+            let interrupted = chain.centrality(using: .harmonic(using: search))
+            #expect(complete.isComplete && complete.values.isEmpty)
+            #expect(!interrupted.isComplete)
+            #expect(interrupted.values.isEmpty && interrupted.normalizedValues.isEmpty)
+            #expect(interrupted.mostCentralVertex() == nil)
+            #expect(interrupted.verticesByCentrality().isEmpty)
+        }
+
         @Test func cancellationDiscardsCompletedCentralityScores() async {
             await Task {
                 let graph = InlineGraph(edges: [(0, 0), (1, 2)])

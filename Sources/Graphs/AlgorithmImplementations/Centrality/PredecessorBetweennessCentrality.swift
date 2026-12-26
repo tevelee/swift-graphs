@@ -45,10 +45,10 @@
         @inlinable
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
-            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let index = graph.centralityIndex()
             let vertices = index.descriptors.elements
-            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let prepared = rowListingBinding(for: search, of: Vertex.self)?(vertices) ?? search
             // Allocate once for the whole run. Only the search result uses descriptor keys.
             let count = vertices.count
@@ -58,23 +58,23 @@
             var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)
             var order: [Int] = []
             for (i, source) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 let row = prepared.shortestPaths(from: source, in: graph, observation: observation)
                 guard !cancellation.hasRunOut, row.isComplete, row.source == source, row.distances[source] == .finite(.zero),
                     row.predecessors[source, default: []].isEmpty
-                else { return CentralityResult(values: [:]) }
+                else { return .incomplete }
 
                 pathCounts[i] = ShortestPathCount(1)
                 order.removeAll(keepingCapacity: true)
                 let reachable = row.distances.lazy.filter { $0.value != .infinite && $0.key != source }
                 for (vertex, distance) in reachable.sorted(by: { $0.value < $1.value }) {
-                    guard let position = index[vertex], let edges = row.predecessors[vertex], !edges.isEmpty else { return CentralityResult(values: [:]) }
+                    guard let position = index[vertex], let edges = row.predecessors[vertex], !edges.isEmpty else { return .incomplete }
                     order.append(position)
                     for edge in edges {
                         guard !cancellation.hasRunOut, graph.destination(of: edge) == vertex,
                             !cancellation.hasRunOut, let parent = graph.source(of: edge), !cancellation.hasRunOut,
                             let previous = row.distances[parent], previous < distance, let predecessor = index[parent]
-                        else { return CentralityResult(values: [:]) }
+                        else { return .incomplete }
                         let paths = pathCounts[predecessor]
                         pathCounts[position].add(paths)
                         predecessors[position].append(predecessor)
@@ -88,7 +88,7 @@
                     dependencies: &dependencies,
                     addScore: { scores[$0] += $1 }
                 )
-                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 // The source receives dependencies but is outside the distance order.
                 dependencies[i] = 0
                 pathCounts[i] = ShortestPathCount(0)
