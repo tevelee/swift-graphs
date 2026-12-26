@@ -7,6 +7,11 @@
     /// and their associated properties into standard serialization formats like
     /// DOT, JSON, and GraphML.
     ///
+    /// Choose a destination that can store every edge. For example, an ``AdjacencyList``
+    /// can preserve parallel edges. Reading those edges into an ``AdjacencyMatrix``
+    /// throws ``SerializationError`` and removes the vertices added by that read.
+    /// If `addEdge(from:to:)` returns `nil`, the reader skips that edge and its properties.
+    ///
     /// Example usage:
     /// ```swift
     /// var graph = AdjacencyList()
@@ -112,7 +117,7 @@
         ///   - data: The serialized representation to read.
         ///   - format: The deserialization format describing how to parse `data`.
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
-        /// - Throws: ``SerializationError`` if the data is malformed.
+        /// - Throws: ``SerializationError`` if the data is malformed or the destination cannot retain all accepted edges.
         @inlinable
         public func read<F: DeserializationFormat>(
             _ data: Data,
@@ -128,7 +133,8 @@
         ///   - string: The serialized representation to read.
         ///   - format: The deserialization format describing how to parse `string`.
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
-        /// - Throws: ``SerializationError`` if the string is not valid UTF-8 or the data is malformed.
+        /// - Throws: ``SerializationError`` if the string is not valid UTF-8, the data is malformed,
+        ///   or the destination cannot retain all accepted edges.
         @inlinable
         public func read<F: DeserializationFormat>(
             _ string: String,
@@ -191,7 +197,8 @@
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
         ///   - vertexProperties: Array of vertex property types to restore.
         ///   - edgeProperties: Array of edge property types to restore.
-        /// - Throws: ``SerializationError`` if the data is malformed, or a value does not fit its property.
+        /// - Throws: ``SerializationError`` if the data is malformed, a value does not fit its property,
+        ///   or the destination cannot retain all accepted edges.
         public func read<F: PropertyDeserializationFormat>(
             _ data: Data,
             using format: F,
@@ -219,7 +226,8 @@
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
         ///   - vertexProperties: Array of vertex property types to restore.
         ///   - edgeProperties: Array of edge property types to restore.
-        /// - Throws: ``SerializationError`` if the string is malformed, or a value does not fit its property.
+        /// - Throws: ``SerializationError`` if the string is malformed, a value does not fit its property,
+        ///   or the destination cannot retain all accepted edges.
         public func read<F: PropertyDeserializationFormat>(
             _ string: String,
             using format: F,

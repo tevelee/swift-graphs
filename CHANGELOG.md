@@ -94,6 +94,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
 - `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
+- Reading JSON, DOT or GraphML throws `SerializationError` and removes the imported vertices if the destination merges or replaces edges as it adds them. Use an adjacency list for parallel edges.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
