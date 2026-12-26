@@ -187,7 +187,7 @@
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     extension View {
         @ViewBuilder
-        fileprivate func observeDiagramValue<Value: Equatable>(_ value: Value, perform action: @escaping (Value) -> Void) -> some View {
+        func observeDiagramValue<Value: Equatable>(_ value: Value, perform action: @escaping (Value) -> Void) -> some View {
             if #available(macOS 14, iOS 17, tvOS 17, watchOS 10, *) {
                 onChange(of: value, initial: true) { _, value in action(value) }
             } else {
