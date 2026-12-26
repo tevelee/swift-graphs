@@ -144,14 +144,14 @@ extension IncidenceGraph {
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Indexes the distinct neighbors of every vertex, including isolated vertices with no neighbors.
     /// Each edge joins its two endpoints in both directions. A loop adds the vertex itself once.
-    /// Neighbor order follows first encounter while scanning each vertex's outgoing edges in vertex order.
+    /// Each distinct vertex is scanned once in listing order. Neighbors keep their first encounter order.
     /// For a single vertex of a bidirectional graph, use `weakNeighbors(of:)` to read only its incidences.
     ///
     /// - Complexity: O(V + E) expected time and space when enumerating outgoing edges is linear.
     @inlinable
     public func weakNeighborIndex() -> [VertexDescriptor: UniqueElements<VertexDescriptor>] {
         guard !hasRunOut else { return [:] }
-        return weakNeighborIndex(over: vertices()).mapValues { UniqueElements($0) }
+        return weakNeighborIndex(over: vertexIndex().descriptors.elements).mapValues { UniqueElements($0) }
     }
 
     @inlinable
