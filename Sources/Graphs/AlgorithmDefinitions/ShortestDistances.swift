@@ -20,7 +20,11 @@ public protocol ShortestDistancesAlgorithm<Graph, Distance>: AlgorithmObserving 
 
 extension ShortestDistancesAlgorithm {
     /// Computes distances in the supplied map without attaching an observation.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -43,7 +47,11 @@ extension ShortestDistancesAlgorithm {
     }
 
     /// Writes minimum costs into a map initially containing nil at every vertex.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
@@ -56,7 +64,11 @@ extension ShortestDistancesAlgorithm {
 
 extension IncidenceGraph {
     /// Computes minimum costs in a caller-supplied map initially containing nil at every vertex.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestDistances<Distance, Map: MutablePropertyMap<VertexDescriptor, Distance?>>(
         from source: VertexDescriptor,
         storingIn emptyMap: Map,
@@ -68,7 +80,11 @@ extension IncidenceGraph {
     /// Writes minimum costs into the supplied map. Initially every vertex must map to nil.
     /// Returns true for a complete row. If the search stops early, settled labels remain
     /// available and missing entries can still be reachable.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     @discardableResult
     public func shortestDistances<Distance, Map: MutablePropertyMap<VertexDescriptor, Distance?>>(
         from source: VertexDescriptor,
@@ -82,7 +98,11 @@ extension IncidenceGraph {
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns the minimum cost from the source to each vertex reached by the strategy.
     /// To distinguish a partial row from a complete one, pass an initially empty map by reference.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestDistances<Distance>(
         from source: VertexDescriptor,
         using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
@@ -95,7 +115,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         ///
         /// Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``. For negative weights, pass a strategy such as
         /// `.bellmanFord(weight:)` to `shortestDistances(from:using:)`.
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestDistances<W: NonnegativeWeight>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, W>
@@ -104,7 +128,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         }
 
         /// Returns the minimum cost from the nearest source to each reachable vertex using Dijkstra.
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestDistances<W: NonnegativeWeight>(
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             weight: CostDefinition<Self, W>

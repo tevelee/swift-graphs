@@ -29,7 +29,11 @@ extension IncidenceGraph {
     }
 
     /// Records distances from the nearest source, omitting vertices outside the search budget.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestDistances<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
@@ -91,7 +95,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
     /// The path starts at the source that it uses.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor
@@ -103,7 +111,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Returns the cheapest path from any of the sources using Dijkstra, or nil if none reaches the destination.
         ///
         /// The path starts at the source that it uses. Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``.
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestPath<Weight: NonnegativeWeight>(
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             to destination: VertexDescriptor,

@@ -9,7 +9,11 @@ extension IncidenceGraph {
     /// Returns the strategy unchanged, without starting a search. You can apply it
     /// to any graph of this type. To share progress across destinations, use
     /// `settledPaths()` on a search instead.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func searchStrategy<Strategy: SearchAlgorithm<Self>>(_ strategy: Strategy) -> Strategy {
         strategy
     }
@@ -23,7 +27,11 @@ extension IncidenceGraph {
     ///   - source: The starting vertex for the search
     ///   - algorithm: The search algorithm to use
     /// - Returns: A sequence of search results
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func search<Algorithm: SearchAlgorithm>(
         from source: VertexDescriptor,
         using algorithm: Algorithm
@@ -39,7 +47,11 @@ extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     ///
     /// - Parameter source: The starting vertex for the search
     /// - Returns: A depth-first search sequence
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func search(from source: VertexDescriptor) -> DepthFirstSearchVisits<Self> {
         search(from: source, using: .dfs())
     }
@@ -91,7 +103,11 @@ extension ObservedAlgorithm: SearchAlgorithm where Base: SearchAlgorithm {
 
 extension SearchAlgorithm {
     /// Creates a search sequence without observing algorithm events.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func search(
         from source: Graph.VertexDescriptor,
         in graph: Graph

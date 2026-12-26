@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fail when a new public generic function lacks @inlinable. Without it, clients call an unspecialized version,
+# Fail when a new public generic function hides its body from the client. Without it, clients call an unspecialized version,
 # which can be many times slower. Unspecialized.txt lists the functions that stay out of line on purpose.
 set -euo pipefail
 if [[ $# -gt 2 || ( $# -eq 2 && $2 != --record ) || ( $# -eq 1 && $1 == -* && $1 != --record ) ]]; then
@@ -10,6 +10,10 @@ root=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} == --record ]]; then set -- "$("$root/modules-path")" --record; fi
 modules=${1:-$("$root/modules-path")}
 known=$root/Unspecialized.txt
+if grep -rE --include='*.swift' '@export[[:space:]]*\([[:space:]]*interface' "$root/../Sources/Graphs"; then
+    echo "The specialization check cannot distinguish interface and implementation exports." >&2
+    exit 1
+fi
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
@@ -34,7 +38,11 @@ struct Node: Decodable {
     let children: [Node]?
     let accessors: [Node]?
 
-    var inlinable: Bool { declAttributes?.contains("Inlinable") ?? false }
+    // Graphs uses @export only for implementation exports. The digester
+    // reports both export modes with the same attribute name.
+    var inlinable: Bool {
+        declAttributes?.contains { $0 == "Inlinable" || $0 == "Export" } ?? false
+    }
 
     func visit(owner: String, generic: Bool) {
         let generic = generic || genericSig != nil
