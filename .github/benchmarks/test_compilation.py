@@ -158,10 +158,15 @@ class CompilationTests(unittest.TestCase):
 
     def test_import_only_fixture_cannot_accidentally_call_graph_algorithms(self):
         self.assertEqual(measure.fixture(False, import_only=True).splitlines(), ['import Graphs', 'print("Paris")'])
-        for flag in ["--generic", "--views", "--products", "--ranking"]:
+        for flag in ["--generic", "--views", "--memoized-views", "--products", "--ranking"]:
             result = subprocess.run([sys.executable, measure.__file__, "--import-only", flag], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertIn("--import-only cannot", result.stderr)
+
+    def test_memoized_views_need_an_isolated_release_fixture(self):
+        for flags in [["--memoized-views"], ["--memoized-views", "--views", "-c", "release"]]:
+            result = subprocess.run([sys.executable, measure.__file__, *flags], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
 
     def test_view_timings_preserve_each_sample_and_reject_incomplete_runs(self):
         rows = "Budapest\n" + "first 17\nlast 99\n" * 9

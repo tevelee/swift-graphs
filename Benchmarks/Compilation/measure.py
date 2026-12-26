@@ -187,7 +187,9 @@ def main():
     traits.add_argument("--pathfinding-only", dest="trait", action="store_const", const="Pathfinding")
     traits.add_argument("--full", dest="trait", action="store_const", const="Full")
     parser.add_argument("--import-only", action="store_true", help="Import Graphs without making any graph calls")
-    parser.add_argument("--views", action="store_true", help="Exercise and time graph views in a Release client")
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument("--memoized-views", action="store_true", help="Compare cache operations across six graph types")
+    views.add_argument("--views", action="store_true", help="Exercise and time graph views in a Release client")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
     parser.add_argument("--products", action="store_true", help="Also compile mixed tensor and strong product rows")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
@@ -195,10 +197,11 @@ def main():
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
-    if args.import_only and (args.generic or args.products or args.ranking or args.views):
+    time_views = args.views or args.memoized_views
+    if args.import_only and (args.generic or args.products or args.ranking or time_views):
         parser.error("--import-only cannot be combined with a query fixture")
-    if args.views and args.c != "release":
-        parser.error("--views requires -c release")
+    if time_views and args.c != "release":
+        parser.error("timing graph views requires -c release")
     if args.ranking and args.trait != "Full":
         parser.error("--ranking requires --full to enable Analysis alongside Pathfinding")
     if args.runs < 1:
@@ -210,10 +213,11 @@ def main():
     version = subprocess.check_output(["swift", "--version"], text=True).strip()
     print(version)
     client = fixture(args.generic, core=args.trait == "core", import_only=args.import_only)
-    if args.views:
-        client += "\n" + Path(__file__).with_name("Views.swift").read_text()
+    if time_views:
+        filename = "MemoizedViews.swift" if args.memoized_views else "Views.swift"
+        client += "\n" + Path(__file__).with_name(filename).read_text()
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
-                  configuration=args.c, import_only=args.import_only, views=args.views,
+                  configuration=args.c, import_only=args.import_only, views=args.views, memoized_views=args.memoized_views,
                   build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
     report["products"] = args.products
     if args.products:
@@ -236,7 +240,7 @@ def main():
         for run in range(args.runs):
             for directory in (reversed(clients) if run % 2 else clients):
                 checkout, samples = clients[directory]
-                timings = measure(directory, args.c, client, args.build_stats, views=args.views)
+                timings = measure(directory, args.c, client, args.build_stats, views=time_views)
                 samples.append(timings)
                 print(checkout, *(f"{value:.3f}" for value in timings["build_seconds"]), flush=True)
                 print({k: v for k, v in timings.items() if k != "build_seconds"}, flush=True)

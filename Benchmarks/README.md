@@ -172,6 +172,21 @@ samples per query in rotating order. Compare medians across alternating
 runs. Repeat apparent regressions on an idle machine before drawing
 conclusions. Use the complexity tests to check how many rows a query reads.
 
+To measure the cost of using several graph types with the same vertex and
+edge descriptors, run the [memoized views client](Compilation/MemoizedViews.swift)
+separately.
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --core --memoized-views --build-stats --output memoized.json /path/to/baseline .
+```
+
+A keyed graph and its reversed, filtered, induced, ordered and computed
+property views each have their own cache. Compare `frontend_instructions`
+for the client and the stripped executable size. The runtime samples cover
+constructing a fresh cache and reading its first outgoing row,
+eviction with room for 16 of 64 vertices, repeated reads of populated rows
+and a full refill after invalidation. Every query checks its degree sum.
+
 ### Reducing the size of a standalone executable
 
 Traits select which features Swift compiles. A standalone command-line
