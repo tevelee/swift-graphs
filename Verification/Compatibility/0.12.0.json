@@ -2192,6 +2192,32 @@
     ]
   },
   {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Checked topological distances must be selected independently of the expected dictionary type.",
+    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass. The deprecated unsigned shortcut warns callers to select Dijkstra explicitly for a partial row.",
+    "edits": [
+      [
+        "TopologicallyOrderedGraph",
+        "func longestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TopologicallyOrderedGraph",
+        "func shortestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        "func shortestDistances<W>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> [Self.VertexDescriptor : W.Distance] where W : NonnegativeWeight, W : AdditiveArithmetic, W : Comparable, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func TopologicallyOrderedGraph.longestDistances(from:weight:) has been renamed to func checkedLongestDistances(from:weight:)",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has generic signature change from <Self, Weight where Self : Graphs.TopologicallyOrderedGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable> to <Self, W where Self : Graphs.TopologicallyOrderedGraph, W : Graphs.NonnegativeWeight, W : Swift.AdditiveArithmetic, W : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable>",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has return type change from [Self.VertexDescriptor : Weight]? to [Self.VertexDescriptor : W.Distance]"
+    ]
+  },
+  {
     "client": "strategyNames",
     "traits": ["full"],
     "reason": "A planner is named after its strategy, as DStarLitePlanner is.",

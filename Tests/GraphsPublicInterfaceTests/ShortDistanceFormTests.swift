@@ -29,12 +29,30 @@
         }
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+            @Test func aReturnAnnotationCannotSelectTheCheckedPass() throws {
+                let graph = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)])
+                let dag = try #require(graph.acyclicView())
+                let inferred = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+                let annotated: [Int: UInt8] = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+                let optional: [Int: UInt8]? = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+                #expect(inferred == [0: 0, 1: 200])
+                #expect(annotated == inferred && optional == annotated)
+                #expect(dag.checkedShortestDistances(from: 0, weight: .value) == nil)
+                #expect(dag.checkedLongestDistances(from: 0, weight: .value) == nil)
+
+                func generic<G: IncidenceGraph & EdgeValuedGraph>(_ input: G) -> [Int: UInt8]
+                where G.VertexDescriptor == Int, G.Payload == UInt8 {
+                    input.shortestDistances(from: 0, weight: .value)
+                }
+                #expect(generic(dag) == inferred)
+            }
+
             @Test func anAcyclicViewKeepsItsOwnForm() throws {
                 // Its row is optional, because it also reports a missing source.
                 let view = try #require(roads.acyclicView())
-                let row = view.shortestDistances(from: "SF", weight: .value)
+                let row = view.checkedShortestDistances(from: "SF", weight: .value)
                 #expect(row?["Phoenix"] == 870)
-                let missing = view.shortestDistances(from: "Nowhere", weight: .value)
+                let missing = view.checkedShortestDistances(from: "Nowhere", weight: .value)
                 #expect(missing == nil)
             }
         #endif

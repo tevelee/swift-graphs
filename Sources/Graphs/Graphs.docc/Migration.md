@@ -40,6 +40,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
+| Topological `shortestDistances(from:weight:)` and `longestDistances(from:weight:)` | Call `checkedShortestDistances(from:weight:)` or `checkedLongestDistances(from:weight:)`. Update unsigned DAG calls too. The old unsigned spelling warns because Dijkstra can return a partial dictionary. To request that behavior explicitly, use `shortestDistances(from: source, using: .dijkstra(weight: weight))`. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
 | `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
 | `CycleGraph(n:)`, `PathGraph(n:)` and `CompleteGraph(count:)` | Use `vertexCount:`. |

@@ -14,8 +14,8 @@
     }
 
     if let dag = network.acyclicView(),
-        let shortest = dag.shortestDistances(from: "S", weight: .value),
-        let longest = dag.longestDistances(from: "S", weight: .value),
+        let shortest = dag.checkedShortestDistances(from: "S", weight: .value),
+        let longest = dag.checkedLongestDistances(from: "S", weight: .value),
         let counts = dag.pathCounts(from: "S"),
         let critical = dag.longestPathSubgraph(from: "S", to: "T", weight: .value),
         let prefixes = critical.pathCounts(from: "S"),
