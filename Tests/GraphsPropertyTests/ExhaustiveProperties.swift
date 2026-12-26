@@ -591,7 +591,11 @@ struct ExhaustiveRepresentationChecks {
                         return problem
                     }
                 }
-                return nil
+                let oneWay = built.graph.minimumSpanningForest(using: .prim(weight: built.weight))
+                return violated([
+                    "Prim spans every component of a directed graph": oneWay.treeCount == spec.weakComponents.count,
+                    "Prim weight is minimal on a directed graph": oneWay.totalWeight == Double(spec.minimumForestWeight),
+                ])
             }
         }
 

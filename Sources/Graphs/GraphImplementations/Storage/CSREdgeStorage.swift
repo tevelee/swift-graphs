@@ -16,6 +16,9 @@
             public init(id: Int) {
                 self.id = id
             }
+
+            @inlinable
+            public func _rawHashValue(seed: Int) -> Int { descriptorHash(id, seed: seed) }
         }
 
         /// The edges leaving one vertex, in insertion order.

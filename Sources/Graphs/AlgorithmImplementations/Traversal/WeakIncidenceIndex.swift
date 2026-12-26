@@ -41,6 +41,8 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
     }
 
     @usableFromInline let members: [Vertex]
+    /// Where each vertex sits in `members`.
+    @usableFromInline let positions: [Vertex: Int]
     @usableFromInline let edges: [Edge]
     @usableFromInline let successorPositions: [Int]
     @usableFromInline let successorStart: [Int]
@@ -51,9 +53,9 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
     @inlinable
     init?(_ graph: Graph, symmetric: @autoclosure () -> Bool, retainingEdges: Bool) {
         var members: [Vertex] = []
-        var position: [Vertex: Int] = [:]
-        for vertex in graph.vertices() where position[vertex] == nil {
-            position[vertex] = members.count
+        var positions: [Vertex: Int] = [:]
+        for vertex in graph.vertices() where positions[vertex] == nil {
+            positions[vertex] = members.count
             members.append(vertex)
         }
 
@@ -67,7 +69,7 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
             for edge in graph.outgoingEdges(of: vertex) {
                 guard let successor = graph.destination(of: edge) else { continue }
                 if retainingEdges { edges.append(edge) }
-                guard let target = position[successor] else { return nil }
+                guard let target = positions[successor] else { return nil }
                 successorPositions.append(target)
             }
             successorStart.append(successorPositions.count)
@@ -84,6 +86,7 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
         else { return nil }
 
         self.members = members
+        self.positions = positions
         self.edges = edges
         self.successorPositions = successorPositions
         self.successorStart = successorStart

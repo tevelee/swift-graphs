@@ -192,33 +192,30 @@
         }
         // MARK: - Witness Search
 
-        private func witnessCosts(
+        /// The targets that a route can reach within their limit.
+        private func witnessed(
             from source: G.VertexDescriptor,
-            to targets: [G.VertexDescriptor],
+            to targets: [(vertex: G.VertexDescriptor, limit: Double)],
             excluding excluded: G.VertexDescriptor,
-            maxCost: Double,
             hopLimit: Int,
             in graph: G,
             contracting contracted: [G.VertexDescriptor] = []
-        ) -> [G.VertexDescriptor: Double] {
+        ) -> Set<G.VertexDescriptor> {
             typealias Hierarchy = ContractionHierarchy<G, Nonnegative<Double>>
             var preparation = Hierarchy.Preparation(input: .init(graph: graph, weight: .nonnegative(.property(\.weight))))
             for vertex in contracted { preparation.contract(vertex) }
-            let costs = preparation.witnessSearch(
+            let isWitnessed = preparation.witnessSearch(
                 from: preparation.index(of: source),
-                to: targets.map { preparation.index(of: $0) },
+                to: targets.map { (preparation.index(of: $0.vertex), $0.limit) },
                 excluding: preparation.index(of: excluded),
-                maxCost: maxCost,
+                maxCost: targets.map(\.limit).max() ?? 0,
                 hopLimit: hopLimit
             )
-            return Dictionary(uniqueKeysWithValues: zip(targets, costs).compactMap { target, cost in cost.map { (target, $0) } })
+            return Set(zip(targets, isWitnessed).filter(\.1).map(\.0.vertex))
         }
 
-        @Test func witnessSearchFindsDirectPathWitness() {
+        @Test func witnessSearchIgnoresTheExcludedVertexAndCostlierRoutes() {
             // Graph: A→B (1), B→C (1), A→C (3)
-            // Witness search from A to C excluding B, maxCost=2
-            // Path A→B→C costs 2 but B is excluded.
-            // Direct A→C costs 3 > maxCost=2, so no witness within cost 2.
             var g = G()
             let a = g.addVertex()
             let b = g.addVertex()
@@ -230,90 +227,67 @@
             g.addEdge(from: a, to: c) { $0.weight = 3.0 }
             g.addEdge(from: c, to: a) { $0.weight = 3.0 }
 
-            let result = witnessCosts(
-                from: a,
-                to: [c],
-                excluding: b,
-                maxCost: 2.0,
-                hopLimit: 5,
-                in: g
-            )
-            #expect(result[c] == nil)  // no witness within cost 2
+            // A→B→C costs 2 but B is excluded. The direct edge costs 3.
+            #expect(witnessed(from: a, to: [(c, 2)], excluding: b, hopLimit: 5, in: g).isEmpty)
+            #expect(witnessed(from: a, to: [(c, 3)], excluding: b, hopLimit: 5, in: g) == [c])
         }
 
-        @Test func witnessSearchFindsWitnessAtExactCost() {
-            var g = G()
-            let a = g.addVertex()
-            let b = g.addVertex()
-            let c = g.addVertex()
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            g.addEdge(from: b, to: c) { $0.weight = 1.0 }
-            g.addEdge(from: a, to: c) { $0.weight = 3.0 }
-
-            // With maxCost=3.0: direct A→C (cost 3) is a witness
-            let result = witnessCosts(
-                from: a,
-                to: [c],
-                excluding: b,
-                maxCost: 3.0,
-                hopLimit: 5,
-                in: g
-            )
-            #expect(result[c] == 3.0)
-        }
-
-        @Test func witnessSearchRetainsCostlierPrefixesWithHopsLeft() {
+        @Test(arguments: [2, 3])
+        func witnessSearchRetainsCostlierPrefixesWithHopsLeft(hopLimit: Int) {
             var graph = G()
             let v = (0 ..< 5).map { _ in graph.addVertex() }
             for (a, b, cost) in [(0, 1, 0.0), (1, 2, 0), (0, 2, 2), (2, 3, 1)] {
                 graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
             }
-            // The free route to 2 uses both hops. Only the direct edge can continue to 3.
-            let costs = witnessCosts(
-                from: v[0],
-                to: [v[2], v[3]],
-                excluding: v[4],
-                maxCost: 3,
-                hopLimit: 2,
-                in: graph
-            )
-            #expect(costs[v[2]] == 0)
-            #expect(costs[v[3]] == 3)
+            // The free route to 2 takes two hops, so only a third one lets it continue to 3.
+            // With two hops, just the direct edge to 2 can continue, and it costs more.
+            func reaches(_ limit: Double) -> Bool {
+                witnessed(from: v[0], to: [(v[2], 0), (v[3], limit)], excluding: v[4], hopLimit: hopLimit, in: graph).contains(v[3])
+            }
+            #expect(witnessed(from: v[0], to: [(v[2], 0)], excluding: v[4], hopLimit: hopLimit, in: graph) == [v[2]])
+            #expect(reaches(3))
+            #expect(reaches(2.5) == (hopLimit == 3))
+            #expect(!reaches(0.5))
         }
 
         @Test func witnessSearchRespectsHopLimit() {
-            // A→B→C→D with weights 1,1,1 and hop limit 1
+            // A→B→C→D→E. Each route needs a hop for every edge.
             var g = G()
-            let a = g.addVertex()
-            let b = g.addVertex()
-            let c = g.addVertex()
-            let d = g.addVertex()
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            g.addEdge(from: b, to: c) { $0.weight = 1.0 }
-            g.addEdge(from: c, to: d) { $0.weight = 1.0 }
-
-            // With hop limit 1, cannot reach C from A in one hop (B is excluded, no direct A→C edge)
-            let result = witnessCosts(
-                from: a,
-                to: [c],
-                excluding: b,
-                maxCost: 100.0,
-                hopLimit: 1,
-                in: g
-            )
-            #expect(result[c] == nil)
+            let v = (0 ..< 6).map { _ in g.addVertex() }
+            for i in 0 ..< 4 { g.addEdge(from: v[i], to: v[i + 1]) { $0.weight = 1.0 } }
+            for hopLimit in 1 ... 5 {
+                let targets = (1 ... 4).map { (vertex: v[$0], limit: 100.0) }
+                let expected = Set(v[1 ... 4].prefix(hopLimit))
+                #expect(witnessed(from: v[0], to: targets, excluding: v[5], hopLimit: hopLimit, in: g) == expected)
+            }
         }
 
-        @Test func witnessSearchUsesShortcutsAndSkipsContractedVertices() {
+        @Test func witnessSearchKeepsTheLimitOfEachTarget() {
+            // Reaching the farthest target first must not cut off the nearer ones.
+            var g = G()
+            let v = (0 ..< 5).map { _ in g.addVertex() }
+            for (a, b, cost) in [(0, 1, 9.0), (0, 2, 1), (2, 3, 1), (3, 1, 1), (3, 4, 5)] {
+                g.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            func reached(_ limits: [Double]) -> Set<G.VertexDescriptor> {
+                let targets = [(v[1], limits[0]), (v[3], limits[1])]
+                return witnessed(from: v[0], to: targets, excluding: v[4], hopLimit: 5, in: g)
+            }
+            #expect(reached([9, 2]) == [v[1], v[3]])
+            #expect(reached([9, 1]) == [v[1]])
+            #expect(reached([3, 2]) == [v[1], v[3]])
+            #expect(reached([2, 2]) == [v[3]])
+        }
+
+        @Test func witnessSearchUsesShortcuts() {
             // A→B→C costs 2 and A→D→C costs 4. Contracting B leaves the shortcut A→C (2).
             var g = G()
             let v = (0 ..< 4).map { _ in g.addVertex() }
             for (a, b, cost) in [(0, 1, 1.0), (1, 2, 1), (0, 3, 2), (3, 2, 2)] {
                 g.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
             }
-            #expect(witnessCosts(from: v[0], to: [v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g).isEmpty)
-            let costs = witnessCosts(from: v[0], to: [v[1], v[2]], excluding: v[3], maxCost: 2.0, hopLimit: 1, in: g, contracting: [v[1]])
-            #expect(costs == [v[2]: 2.0])
+            #expect(witnessed(from: v[0], to: [(v[2], 2)], excluding: v[3], hopLimit: 1, in: g).isEmpty)
+            #expect(witnessed(from: v[0], to: [(v[2], 2)], excluding: v[3], hopLimit: 1, in: g, contracting: [v[1]]) == [v[2]])
         }
 
         // MARK: - Preprocessing Helpers

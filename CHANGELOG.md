@@ -29,7 +29,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Added
 
-- Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`.
+- Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.
 - Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
 - Leave out the weight to use the stored edge value, as in `.dijkstra()`.
@@ -64,6 +64,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
 - `minimumCut` finds the lightest cut of a directed graph, such as a `WeightedGraph`, without `undirected()`. It used to follow each edge in one direction only and could return a heavier cut.
 - Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
+- Prim's algorithm finds the minimum spanning tree of a directed graph, such as a `WeightedGraph`, like Kruskal and Borůvka. It used to follow each edge in one direction only and could return a heavier tree or `nil`.
 - `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
 - The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
@@ -85,14 +86,18 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
+- Looking up a vertex or edge in a set or dictionary takes about half the time, and algorithms do that at every step. Breadth-first and depth-first search, Dijkstra's algorithm and most others take a quarter to a half less time on adjacency lists, adjacency matrices, keyed graphs and grids.
 - Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
 - Removing a vertex with many edges is much faster in keyed graphs, adjacency matrices and adjacency lists.
 - `minimumCut(weight:)` takes less than a quarter of the time.
+- `contractionHierarchy(weight:)` takes less than half the time for grids and other graphs with many routes. With 1,600 vertices and 6,400 random edges it takes 0.6 s instead of 3.6 s.
+- `edgesBreakingCycles()` stays fast where thousands of vertices reach each other. With 32,000 vertices and 128,000 edges it takes 3 s instead of 40 s.
 - `minimumCut(weight:)` scales to larger sparse graphs. With 1,600 vertices and 6,400 edges it takes 0.6 s instead of 1.5 s.
 - Algorithms that add up integer weights skip a type lookup for each sum. Floyd–Warshall and Johnson take about a quarter less time with `Int` weights.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
+- Hamiltonian searches give up on a path as soon as it cuts off a vertex. Finding out that a 5×5 grid has no Hamiltonian cycle takes 0.15 s instead of 12 s.
 
 ## [0.12.0](https://github.com/tevelee/swift-graphs/releases/tag/0.12.0) - 2026-12-19 — Binary trees, reusable search goals and graph indexes
 
