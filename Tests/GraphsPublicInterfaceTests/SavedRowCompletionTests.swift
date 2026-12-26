@@ -94,6 +94,20 @@ struct SavedRowCompletionTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test(arguments: [-1, Int.min])
+        func denseNegativeCyclesStopBeforeWrapCountsOverflow(weight: Int) {
+            var edges: [(Int, Int, Int)] = []
+            for source in 0 ..< 81 {
+                for destination in 0 ..< 81 {
+                    edges.append((source, destination, weight))
+                }
+            }
+            let graph = WeightedGraph<Int, Int>(edges: edges)
+            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value))
+            #expect(result.status == .negativeCycle)
+            #expect(result.distances.isEmpty)
+        }
+
         @Test func staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete() {
             let graph = WeightedGraph<Int, UInt> {
                 (0, 2, 8)

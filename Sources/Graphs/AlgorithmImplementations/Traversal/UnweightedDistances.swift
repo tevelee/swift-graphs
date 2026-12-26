@@ -267,6 +267,7 @@ extension ShortestDistancesAlgorithm {
 extension BreadthFirstSearch: ShortestDistancesAlgorithm {
     public typealias Distance = Int
 
+    /// Returns the supplied map with the hop count to each reached vertex.
     @inlinable
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
         from source: Graph.VertexDescriptor,

@@ -122,11 +122,6 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.child }
 
-    /// Adapts a cost defined on the base graph to this tree.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension IndexedRootedTree: EdgeLookupGraph {

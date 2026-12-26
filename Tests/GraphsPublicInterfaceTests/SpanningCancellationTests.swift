@@ -117,7 +117,7 @@
             }
         }
 
-        private func select(_ strategy: Strategy, in graph: View, checks: Checks) -> Int {
+        private func select(_ strategy: Strategy, in graph: View, checks: Checks) -> Int? {
             let cost = CostDefinition<View, Weight> { edge, view in
                 Weight(value: view.base.links[edge / 2].2, checks: checks)
             }
@@ -132,15 +132,15 @@
                 case .kruskal:
                     var algorithm = Kruskal(weight: cost)
                     if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
-                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
+                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight?.value
                 case .boruvka:
                     var algorithm = Boruvka(weight: cost)
                     if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
-                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
+                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight?.value
                 case .prim:
                     var algorithm = Prim(weight: cost)
                     if checks.stop == .equality { algorithm = algorithm.breakingTies(by: precedes) }
-                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight.value
+                    return graph.minimumSpanningForest(using: algorithm.observing(observe)).totalWeight?.value
             }
         }
 

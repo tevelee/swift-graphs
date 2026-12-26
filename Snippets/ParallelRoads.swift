@@ -7,9 +7,9 @@ let keys = Set(roads.edges().map(roads.edgeIdentity))
 print(roads.edgeCount, keys.count)  // 2 1
 print(roads.isCyclic())  // true
 
-var tolls = KeyedGraph<Int, Void, Int>()
-tolls[0] = ()
-tolls[1] = ()
+var tolls = KeyedGraph<Int, NoValue, Int>()
+tolls.addVertex(0)
+tolls.addVertex(1)
 tolls.addEdge(from: 0, to: 1, value: 5)
 tolls.addEdge(from: 0, to: 1, value: 5)
 

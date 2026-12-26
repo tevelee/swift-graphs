@@ -541,7 +541,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 **Characteristics:**
 - **Time Complexity:** O(E + V³), plus O(VA) per corrected row for A distinct ordered endpoint pairs
 - **Space Complexity:** O(V²)
-- **Negative cycles:** A cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
+- **Negative cycles:** A negative cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
 - **Computes:** Shortest paths between all pairs
 - **Optimal:** Yes
 
@@ -568,7 +568,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 **Characteristics:**
 - **Time Complexity:** O(V² + VE log(E + 1))
 - **Space Complexity:** O(V² + E)
-- **Negative cycles:** A cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
+- **Negative cycles:** A negative cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
 - **Uses:** Bellman-Ford + Dijkstra internally
 - **Optimal:** Yes
 
@@ -1419,8 +1419,8 @@ let matching = bipartiteGraph.maximumMatching(using: .hopcroftKarp())
 **Best for:** Assigning people to jobs, drivers to rides, or any two sets where some pairs are better than others
 
 ```swift
-var shifts = KeyedGraph<String, Void, Int>()
-for name in ["Ada", "Ben", "early", "late"] { shifts[name] = () }
+var shifts = KeyedGraph<String, NoValue, Int>()
+for name in ["Ada", "Ben", "early", "late"] { shifts.addVertex(name) }
 shifts.addEdge(from: "Ada", to: "early", value: 1)
 shifts.addEdge(from: "Ada", to: "late", value: 2)
 shifts.addEdge(from: "Ben", to: "early", value: 1)

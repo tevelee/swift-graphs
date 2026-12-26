@@ -5,8 +5,16 @@ struct CostTests {
     @Test func aFiniteCostGivesItsWeight() {
         #expect(Cost.finite(3).finiteValue == 3)
         #expect(Cost<Int>.infinite.finiteValue == nil)
-        let minutes: [Cost<UInt>] = [2, nil, 5]
+        let minutes: [Cost<UInt>] = [2, .infinite, 5]
         #expect(minutes.compactMap(\.finiteValue) == [2, 5])
+    }
+
+    @Test func missingEntriesDifferFromInfiniteCosts() {
+        let row: [Int: Cost<Int>] = [0: 0, 1: .infinite]
+        #expect(row[0] == .finite(0))
+        #expect(row[1] == .infinite)
+        #expect(row[1] != nil)
+        #expect(row[2] == nil)
     }
 
     @Test func literalsMakeCostsOfEveryNumberType() {
@@ -16,12 +24,12 @@ struct CostTests {
         let ratio: Cost<Float> = 1.5
         #expect(hops == .finite(3) && small == .finite(3))
         #expect(meters == .finite(3.0) && ratio == .finite(1.5))
-        #expect(hops + 1 == 4 && meters + 0.5 == 3.5 && Cost<Int>.infinite + 1 == nil)
+        #expect(hops + 1 == 4 && meters + 0.5 == 3.5 && Cost<Int>.infinite + 1 == .infinite)
     }
 
     @Test func aLiteralExtendsAnUnsignedCost() {
         let hops: Cost<UInt> = 3
-        #expect(hops + 2 == 5 && Cost<UInt>.infinite + 2 == nil)
+        #expect(hops + 2 == 5 && Cost<UInt>.infinite + 2 == .infinite)
     }
 
     @Test func totalsOfWeightsStillInferTheirType() {

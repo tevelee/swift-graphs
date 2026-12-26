@@ -3,10 +3,10 @@ import Testing
 
 struct StructureVerificationTests {
     @Test func sidesIncludeIsolatesAndIgnoreDirection() throws {
-        var graph = KeyedGraph<Int, Void, Void>()
-        for v in 0 ... 3 { graph[v] = () }
-        graph.addEdge(from: 1, to: 0, value: ())
-        graph.addEdge(from: 2, to: 1, value: ())
+        var graph = KeyedGraph<Int, NoValue, NoValue>()
+        for v in 0 ... 3 { graph.addVertex(v) }
+        graph.addEdge(from: 1, to: 0, value: NoValue())
+        graph.addEdge(from: 2, to: 1, value: NoValue())
         try graph.verifyBipartition(left: [0, 2], right: [1, 3])
         #expect(throws: VerificationError.invalidPartition) { try graph.verifyBipartition(left: [0, 2], right: [1]) }
         #expect(throws: VerificationError.invalidPartition) { try graph.verifyBipartition(left: [0, 2, 2], right: [1, 3]) }

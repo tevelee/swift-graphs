@@ -347,6 +347,11 @@
                 guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.vertexExamined(intermediate))
                 guard !cancellation.hasRunOut, let destinations = columns(in: distances[k], diagonal: k) else { return .empty }
+                // Reusing a negative pivot can double the number of integer wraps
+                // on each pass. Rounded diagonals still need the row repair below.
+                if Weight.self is any FixedWidthInteger.Type, let pivot = distances[k][k], pivot < .zero {
+                    return .init(status: .negativeCycle)
+                }
                 var suffixes = (distances: distances[k], last: last[k])
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }

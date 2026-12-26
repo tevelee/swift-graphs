@@ -80,8 +80,8 @@ struct MatchingResultTests {
     }
 
     @Test func matchingEdgesDeterminePartnersInBothDirections() throws {
-        var graph = KeyedGraph<String, Void, Int>()
-        for key in ["A", "B", "C", "D", "E"] { graph[key] = () }
+        var graph = KeyedGraph<String, NoValue, Int>()
+        for key in ["A", "B", "C", "D", "E"] { graph.addVertex(key) }
         let forward = graph.addEdge(from: "A", to: "B", value: 1)
         let reverse = graph.addEdge(from: "D", to: "C", value: 1)
         let view = try #require(BipartiteGraphView(graph))
