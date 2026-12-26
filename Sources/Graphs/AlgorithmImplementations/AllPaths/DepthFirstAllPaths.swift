@@ -162,7 +162,7 @@
             }
 
             @inlinable
-            public mutating func next() -> Path<Vertex, Edge>? {
+            public mutating func next() -> GraphPath<Vertex, Edge>? {
                 while !pathVertices.isEmpty, !cancellation.hasRunOut {
                     let index = pathVertices.count - 1
                     guard let edge = rows == nil ? direct[index].next() : replay[index].next() else {
@@ -184,7 +184,7 @@
                     }
                     guard !cancellation.hasRunOut else { break }
                     if neighbor == destination {
-                        let path = Path(
+                        let path = GraphPath(
                             source: pathVertices.first!,
                             destination: destination,
                             vertices: pathVertices + [destination],

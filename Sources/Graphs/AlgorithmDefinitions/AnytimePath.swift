@@ -2,7 +2,7 @@
     /// One complete route and the current guarantee on its cost.
     public struct PathSolution<Vertex, Edge, Distance> {
         /// A feasible route to the goal.
-        public let path: Path<Vertex, Edge>
+        public let path: GraphPath<Vertex, Edge>
         /// Cost of this route.
         public let cost: Distance
         /// The route costs at most this factor times the optimum under the strategy's assumptions.
@@ -12,7 +12,7 @@
 
         /// Records a solution with an integer bound of at least one.
         @inlinable
-        public init(path: Path<Vertex, Edge>, cost: Distance, bound: Int) {
+        public init(path: GraphPath<Vertex, Edge>, cost: Distance, bound: Int) {
             precondition(bound >= 1)
             self.path = path
             self.cost = cost

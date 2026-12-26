@@ -40,7 +40,7 @@ struct SendableResultsTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
-        private let path = Path(source: 1, destination: 2, vertices: [1, 2], edges: ["1-2"])
+        private let path = GraphPath(source: 1, destination: 2, vertices: [1, 2], edges: ["1-2"])
 
         @Test func aParetoRouteCrossesTasks() async {
             let costs = await inAnotherTask(ParetoRoute(path: path, costs: [3, 4])) { $0.costs }

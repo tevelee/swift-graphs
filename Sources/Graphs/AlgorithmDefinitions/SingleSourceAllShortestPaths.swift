@@ -73,15 +73,15 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     public func distance(to vertex: Vertex) -> Cost<Weight>? { distances[vertex] }
 
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.
-    @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return nil }
-        return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
+        return GraphPath(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
     }
 
     /// Enumerates only the requested destination's vertex-simple routes in the original graph.
     /// Parallel edges can give multiple paths with the same vertex sequence.
     /// Cancelling enumeration through a cancellable graph discards the incomplete set.
-    @inlinable public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Path<Vertex, Edge>] {
+    @inlinable public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [GraphPath<Vertex, Edge>] {
         guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return [] }
         let paths = Array(graph.predecessorPaths(from: source, to: destination, predecessors: predecessors))
         return graph.hasRunOut ? [] : paths
@@ -89,7 +89,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
 
     /// Reconstructs one vertex-simple route at a time without repeating the search.
     /// An incomplete search or an unreachable destination yields no routes.
-    @inlinable public func paths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> AnySequence<Path<Vertex, Edge>> {
+    @inlinable public func paths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> AnySequence<GraphPath<Vertex, Edge>> {
         guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return AnySequence([]) }
         return AnySequence {
             var paths = graph.predecessorPaths(from: source, to: destination, predecessors: predecessors)

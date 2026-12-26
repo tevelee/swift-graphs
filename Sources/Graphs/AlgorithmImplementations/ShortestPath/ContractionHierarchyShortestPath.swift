@@ -41,7 +41,7 @@
             to destination: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             let hierarchy = ContractionHierarchy.prepare(graph: graph, weight: weight, vertexRank: vertexRank)
             if graph.hasRunOut { return nil }
             return hierarchy.shortestPath(from: source, to: destination)

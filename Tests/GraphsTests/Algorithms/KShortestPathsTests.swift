@@ -260,7 +260,7 @@
         }
 
         private func calculatePathCost<Graph: IncidenceGraph & EdgePropertyGraph>(
-            _ path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>,
+            _ path: GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>,
             in graph: Graph
         ) -> Double where Graph.VertexDescriptor: Hashable {
             var totalCost = 0.0

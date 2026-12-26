@@ -132,7 +132,7 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             shortestPaths(from: source, in: graph, observation: observation)
                 .path(to: destination, in: graph)
         }

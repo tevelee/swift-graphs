@@ -671,8 +671,8 @@ extension DepthFirstSearchVisits.Visit {
     ///   - graph: The graph.
     /// - Returns: The path to the destination, or nil if no valid route is available.
     @inlinable
-    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        Path { graph.predecessorPath(from: source, to: destination, including: source, same: ==, predecessor: predecessorEdge(of:), transform: $0) }
+    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
+        GraphPath { graph.predecessorPath(from: source, to: destination, including: source, same: ==, predecessor: predecessorEdge(of:), transform: $0) }
     }
 
     /// Gets the current depth.

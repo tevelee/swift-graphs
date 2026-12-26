@@ -76,7 +76,7 @@ extension IncidenceGraph {
     }
 }
 
-extension Path {
+extension GraphPath {
     /// Collects the edges of a route while `vertices` walks it from the destination and passes each arrival to its argument.
     /// A route without any vertex was broken or interrupted.
     @inline(__always) @inlinable
@@ -96,13 +96,13 @@ extension ShortestPathResult where Vertex: Hashable {
     /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
     /// Distances to vertices the search has yet to settle can still improve.
     @inlinable
-    public func shortestPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    public func shortestPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return nil }
-        return Path(from: source, to: destination, in: graph, predecessor: predecessorEdge(of:))
+        return GraphPath(from: source, to: destination, in: graph, predecessor: predecessorEdge(of:))
     }
 }
 
-extension Path where Vertex: Hashable {
+extension GraphPath where Vertex: Hashable {
     /// A finite row bounds the number of steps. For a visit supplied by a client, detect repeated vertices directly.
     @inline(__always) @inlinable
     init?(
@@ -160,7 +160,7 @@ extension IncidenceGraph where VertexDescriptor: Equatable {
     }
 }
 
-extension Path where Vertex: Equatable {
+extension GraphPath where Vertex: Equatable {
     /// Follows a finite predecessor chain. The caller guarantees termination.
     @inlinable
     init?(

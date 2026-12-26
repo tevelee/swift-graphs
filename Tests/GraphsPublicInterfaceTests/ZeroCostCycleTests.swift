@@ -4,7 +4,7 @@
 
     struct ZeroCostCycleTests {
         typealias Roads = WeightedGraph<Int, Double>
-        typealias Route = Path<Int, KeyedEdge<Int>>
+        typealias Route = GraphPath<Int, KeyedEdge<Int>>
 
         enum Method: CaseIterable, Sendable {
             case bellmanFord, spfa, johnson, floydWarshall

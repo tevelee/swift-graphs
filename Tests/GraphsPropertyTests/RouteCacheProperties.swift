@@ -58,7 +58,7 @@ struct RouteCacheProperties {
         var settled: Set<Int> = []
 
         mutating func validate(
-            _ path: Path<Built.Vertex, Built.Edge>?,
+            _ path: GraphPath<Built.Vertex, Built.Edge>?,
             in built: Built,
             from source: Int,
             to target: Int,

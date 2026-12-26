@@ -3,14 +3,14 @@ import Testing
 
 // Client extensions on a list spell paths the same way as extensions on any other graph.
 extension StorageBackedAdjacencyList where VertexDescriptor: Hashable {
-    fileprivate func fewestSteps(from start: VertexDescriptor, to end: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    fileprivate func fewestSteps(from start: VertexDescriptor, to end: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(from: start, to: end)
     }
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
     extension BipartiteAdjacencyList {
-        fileprivate func fewestSteps(from start: VertexDescriptor, to end: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        fileprivate func fewestSteps(from start: VertexDescriptor, to end: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             shortestPath(from: start, to: end)
         }
     }

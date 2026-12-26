@@ -3,7 +3,7 @@ public struct StopRoute<Vertex, Edge, Cost> {
     /// The source, the stops in visiting order, and the destination if there is one.
     public let stops: [Vertex]
     /// The whole route. It can pass through other vertices, and through a stop more than once.
-    public let path: Path<Vertex, Edge>
+    public let path: GraphPath<Vertex, Edge>
     /// The sum of the edge costs, or the number of edges if the route has no weight.
     public let cost: Cost
     /// Whether no order of the stops costs less. A heuristic such as ``TwoOpt`` does not know, so it reports false.
@@ -11,7 +11,7 @@ public struct StopRoute<Vertex, Edge, Cost> {
 
     /// Creates a route from its parts.
     @inlinable
-    public init(stops: [Vertex], path: Path<Vertex, Edge>, cost: Cost, isOptimal: Bool) {
+    public init(stops: [Vertex], path: GraphPath<Vertex, Edge>, cost: Cost, isOptimal: Bool) {
         self.stops = stops
         self.path = path
         self.cost = cost

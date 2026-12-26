@@ -27,7 +27,7 @@
             to destination: GridGraph.Vertex,
             in graph: GridGraph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<GridGraph.Vertex, GridGraph.Edge>? {
+        ) -> GraphPath<GridGraph.Vertex, GridGraph.Edge>? {
             let directions = Set(graph.allowedDirections)
             let diagonal = directions == Set(GridDirection.allCases)
             precondition(diagonal || directions == Set([.left, .right, .up, .down]))
@@ -87,7 +87,7 @@
                     v = next
                 }
             }
-            return Path(from: source, following: steps)
+            return GraphPath(from: source, following: steps)
         }
     }
 

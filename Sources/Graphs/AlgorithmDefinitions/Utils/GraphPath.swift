@@ -2,7 +2,7 @@
 ///
 /// A path connects a source vertex to a destination vertex through a sequence
 /// of intermediate vertices and the edges that connect them.
-public struct Path<Vertex, Edge> {
+public struct GraphPath<Vertex, Edge> {
     /// The starting vertex of the path.
     public let source: Vertex
 
@@ -45,11 +45,11 @@ public struct Path<Vertex, Edge> {
 ///     roads.shortestPath(from: "Home", to: "Office", weight: .value)
 /// }
 /// ```
-public typealias PathIn<G: Graph> = Path<G.VertexDescriptor, G.EdgeDescriptor>
+public typealias PathIn<G: Graph> = GraphPath<G.VertexDescriptor, G.EdgeDescriptor>
 
-extension Path: Sendable where Vertex: Sendable, Edge: Sendable {}
+extension GraphPath: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 /// Two paths are equal when they visit the same vertices along the same edges. Routes over different parallel edges differ,
 /// even though their vertices match. Compare ``vertices`` when the choice of edge does not matter.
-extension Path: Equatable where Vertex: Equatable, Edge: Equatable {}
-extension Path: Hashable where Vertex: Hashable, Edge: Hashable {}
+extension GraphPath: Equatable where Vertex: Equatable, Edge: Equatable {}
+extension GraphPath: Hashable where Vertex: Hashable, Edge: Hashable {}

@@ -9,7 +9,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable
     public func hamiltonianPath(
         using algorithm: some HamiltonianPathAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.hamiltonianPath(in: self, observation: nil)
     }
 
@@ -20,7 +20,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable
     public func hamiltonianCycle(
         using algorithm: some HamiltonianCycleAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.hamiltonianCycle(in: self, observation: nil)
     }
 
@@ -34,7 +34,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     public func hamiltonianPath(
         from source: VertexDescriptor,
         using algorithm: some HamiltonianPathAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.hamiltonianPath(from: source, in: self, observation: nil)
     }
 
@@ -50,7 +50,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using algorithm: some HamiltonianPathAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.hamiltonianPath(from: source, to: destination, in: self, observation: nil)
     }
 }
@@ -64,7 +64,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// - Returns: A Hamiltonian path if one exists, nil otherwise
         @inlinable
-        public func hamiltonianPath() -> Path<VertexDescriptor, EdgeDescriptor>? {
+        public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianPath(using: .backtracking())
         }
 
@@ -73,7 +73,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
         @inlinable
-        public func hamiltonianCycle() -> Path<VertexDescriptor, EdgeDescriptor>? {
+        public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianCycle(using: .backtracking())
         }
 
@@ -82,12 +82,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         /// - Parameter source: The starting vertex
         /// - Returns: A Hamiltonian path if one exists, nil otherwise
         @inlinable
-        public func hamiltonianPath(from source: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianPath(from: source, using: .backtracking())
         }
 
         /// Finds a Hamiltonian path between two specific vertices using backtracking algorithm as the default.
-        func hamiltonianPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        func hamiltonianPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             hamiltonianPath(from: source, to: destination, using: .backtracking())
         }
     }
@@ -107,7 +107,7 @@ public protocol HamiltonianPathAlgorithm<Graph>: AlgorithmObserving {
     ///   - observation: An optional algorithm observation.
     /// - Returns: A Hamiltonian path if one exists, nil otherwise
     @inlinable
-    func hamiltonianPath(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    func hamiltonianPath(in graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 
     /// Finds a Hamiltonian path starting from a specific vertex.
     ///
@@ -121,7 +121,7 @@ public protocol HamiltonianPathAlgorithm<Graph>: AlgorithmObserving {
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 
     /// Finds a Hamiltonian path between two specific vertices.
     ///
@@ -137,7 +137,7 @@ public protocol HamiltonianPathAlgorithm<Graph>: AlgorithmObserving {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 /// A protocol for Hamiltonian cycle algorithms.
@@ -154,7 +154,7 @@ public protocol HamiltonianCycleAlgorithm<Graph>: AlgorithmObserving {
     ///   - observation: An optional algorithm observation.
     /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
     @inlinable
-    func hamiltonianCycle(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    func hamiltonianCycle(in graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 extension ObservedAlgorithm: HamiltonianPathAlgorithm
@@ -165,7 +165,7 @@ where Base: HamiltonianPathAlgorithm {
     public func hamiltonianPath(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.hamiltonianPath(in: graph, observation: combined) }
     }
 
@@ -174,7 +174,7 @@ where Base: HamiltonianPathAlgorithm {
         from source: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.hamiltonianPath(from: source, in: graph, observation: combined) }
     }
 
@@ -184,7 +184,7 @@ where Base: HamiltonianPathAlgorithm {
         to destination: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.hamiltonianPath(from: source, to: destination, in: graph, observation: combined) }
     }
 }
@@ -197,7 +197,7 @@ where Base: HamiltonianCycleAlgorithm {
     public func hamiltonianCycle(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.hamiltonianCycle(in: graph, observation: combined) }
     }
 }
@@ -205,7 +205,7 @@ where Base: HamiltonianCycleAlgorithm {
 extension HamiltonianPathAlgorithm {
     /// Finds a Hamiltonian path without observing algorithm events.
     @inlinable
-    public func hamiltonianPath(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    public func hamiltonianPath(in graph: Graph) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         hamiltonianPath(in: graph, observation: nil)
     }
 
@@ -214,7 +214,7 @@ extension HamiltonianPathAlgorithm {
     public func hamiltonianPath(
         from source: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         hamiltonianPath(from: source, in: graph, observation: nil)
     }
 
@@ -224,7 +224,7 @@ extension HamiltonianPathAlgorithm {
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         hamiltonianPath(from: source, to: destination, in: graph, observation: nil)
     }
 }
@@ -232,7 +232,7 @@ extension HamiltonianPathAlgorithm {
 extension HamiltonianCycleAlgorithm {
     /// Finds a Hamiltonian cycle without observing algorithm events.
     @inlinable
-    public func hamiltonianCycle(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    public func hamiltonianCycle(in graph: Graph) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         hamiltonianCycle(in: graph, observation: nil)
     }
 }

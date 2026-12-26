@@ -35,7 +35,7 @@ struct NarrowWeightProperties {
             ]
             #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
                 let landmarks = graph.landmarks(graph.vertices().prefix(2), weight: weight).heuristic(to: target)
-                func planned(_ path: Path<Built.Vertex, Built.Edge>?) -> [Int] { path.map { [built.cost($0)] } ?? [] }
+                func planned(_ path: GraphPath<Built.Vertex, Built.Edge>?) -> [Int] { path.map { [built.cost($0)] } ?? [] }
                 func best(_ solutions: some Sequence<PathSolution<Built.Vertex, Built.Edge, W>>) -> [Int] { planned(Array(solutions).last?.path) }
                 costs["landmarks"] = path(.aStar(weight: weight, heuristic: landmarks))
                 costs["anytimeAStar"] = best(graph.pathSolutions(from: source, to: target, using: .anytimeAStar(weight: weight, heuristic: landmarks)))

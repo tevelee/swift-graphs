@@ -21,7 +21,7 @@ struct PathEqualityTests {
     @Test func parallelEdgesMakeDifferentRoutes() throws {
         let first = try #require(roads.edges(from: "SF", to: "LA").first)
         let second = try #require(roads.edges(from: "SF", to: "LA").last)
-        let routes = [first, second, first].map { Path(source: "SF", destination: "LA", vertices: ["SF", "LA"], edges: [$0]) }
+        let routes = [first, second, first].map { GraphPath(source: "SF", destination: "LA", vertices: ["SF", "LA"], edges: [$0]) }
         #expect(routes[0].vertices == routes[1].vertices)
         #expect(routes[0] != routes[1])
         #expect(Set(routes).count == 2)
@@ -37,8 +37,8 @@ struct PathEqualityTests {
 
     @Test func comparingNeedsOnlyEquatableParts() {
         struct Stop: Equatable { var name: String }
-        func waiting(at name: String) -> Path<Stop, Int> {
-            Path(source: Stop(name: name), destination: Stop(name: name), vertices: [Stop(name: name)], edges: [])
+        func waiting(at name: String) -> GraphPath<Stop, Int> {
+            GraphPath(source: Stop(name: name), destination: Stop(name: name), vertices: [Stop(name: name)], edges: [])
         }
         let paths = ["A", "A", "B"].map(waiting(at:))
         #expect(paths[0] == paths[1])

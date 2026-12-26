@@ -17,7 +17,7 @@
         /// - Returns: The first cycle found by depth-first search, or `nil` when the graph is acyclic.
         /// - Complexity: O(V + E).
         @inlinable
-        public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? {
+        public func findCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             guard !hasRunOut else { return nil }
             var active: [(vertex: VertexDescriptor, edge: EdgeDescriptor?)] = []
             let closing = firstCycleEdge { step in
@@ -40,7 +40,7 @@
             }
             vertices.append(closing.target)
             edges.append(closing.edge)
-            return Path(source: closing.target, destination: closing.target, vertices: vertices, edges: edges)
+            return GraphPath(source: closing.target, destination: closing.target, vertices: vertices, edges: edges)
         }
     }
 #endif

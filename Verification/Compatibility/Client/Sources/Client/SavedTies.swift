@@ -28,7 +28,7 @@ func savedTies() {
         precondition(saved.distance(to: 5) == nil)
 
         // Start a second reader while the first still has routes to enumerate.
-        let paths: AnySequence<Path<Int, Edge>> = saved.paths(to: 3, in: graph)
+        let paths: AnySequence<GraphPath<Int, Edge>> = saved.paths(to: 3, in: graph)
         let first = paths.makeIterator()
         guard let route = first.next() else { preconditionFailure("Missing route") }
         let replay = Array(paths)

@@ -77,7 +77,7 @@ extension ContextualBreadthFirstSearch: ShortestPathUntilAlgorithm, ShortestDist
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         base.shortestPath(from: source, until: condition, in: graph, observation: observation)
     }
 

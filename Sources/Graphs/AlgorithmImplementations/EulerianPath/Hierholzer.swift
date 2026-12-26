@@ -78,7 +78,7 @@
         public func eulerianPath(
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             trail(in: graph, closed: false, observation: observation)
         }
 
@@ -92,7 +92,7 @@
         public func eulerianCycle(
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             trail(in: graph, closed: true, observation: observation)
         }
 
@@ -101,7 +101,7 @@
             in graph: Graph,
             closed: Bool,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let pass = EulerianPass(graph, closed: closed, recordingVertices: observation != nil) else { return nil }
             if Graph.self is any StoredIncidences.Type {
                 return follow(pass, rows: graph, observation: observation)
@@ -114,13 +114,13 @@
             _ pass: EulerianPass<Graph>,
             rows: Rows,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             let graph = pass.base
             let cancellation = GraphCancellation(Graph.self)
             let endpoints = pass.endpoints
             let start = endpoints.start
             guard endpoints.edgeCount > 0 else {
-                return Path(source: start, destination: start, vertices: [start], edges: [])
+                return GraphPath(source: start, destination: start, vertices: [start], edges: [])
             }
 
             // Advance each incidence iterator in place to preserve the graph's edge order.
@@ -167,7 +167,7 @@
                 cancellation.forEach(edges) { observation.receive(.edgeAddedToPath($0)) }
                 guard !cancellation.hasRunOut else { return nil }
             }
-            return Path(source: start, destination: endpoints.end, vertices: vertices, edges: edges)
+            return GraphPath(source: start, destination: endpoints.end, vertices: vertices, edges: edges)
         }
     }
 

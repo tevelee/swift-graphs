@@ -94,7 +94,7 @@
                         let best = routes[j].filter { $0.cost == minimum }
                         #expect(result.distance(to: target) == (minimum.map { .finite($0) } ?? .infinite), context)
 
-                        func matches(_ path: Path<G.VertexDescriptor, G.EdgeDescriptor>?) -> Bool {
+                        func matches(_ path: GraphPath<G.VertexDescriptor, G.EdgeDescriptor>?) -> Bool {
                             guard let path else { return best.isEmpty }
                             guard path.source == source, path.destination == target else { return false }
                             return best.contains { route in
@@ -111,7 +111,7 @@
                         #expect(matches(bidirectional), context)
                         #expect(matches(result.shortestPath(to: target, in: graph)), context)
 
-                        func aStar(_ heuristic: Heuristic<G, Double>) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+                        func aStar(_ heuristic: Heuristic<G, Double>) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
                             graph.shortestPath(from: source, to: target, using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: heuristic))
                         }
                         #expect(matches(aStar(.uniform(0))), context)

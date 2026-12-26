@@ -489,5 +489,5 @@ struct HamiltonianQuery {
     var closed = false
     var from: Int?
     var to: Int?
-    var path: Path<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor>?
+    var path: GraphPath<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor>?
 }

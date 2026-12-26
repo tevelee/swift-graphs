@@ -148,7 +148,7 @@
         /// The result of a bidirectional Dijkstra search.
         @usableFromInline struct Result {
             /// The shortest path, if one exists.
-            @usableFromInline let path: Path<Vertex, Edge>?
+            @usableFromInline let path: GraphPath<Vertex, Edge>?
             /// The total distance of the shortest path.
             @usableFromInline let totalDistance: Cost<Weight>
             /// The vertex where the forward and backward searches met.
@@ -156,7 +156,7 @@
 
             /// Creates a new result.
             @inlinable
-            init(path: Path<Vertex, Edge>?, totalDistance: Cost<Weight>, meetingVertex: Vertex?) {
+            init(path: GraphPath<Vertex, Edge>?, totalDistance: Cost<Weight>, meetingVertex: Vertex?) {
                 self.path = path
                 self.totalDistance = totalDistance
                 self.meetingVertex = meetingVertex
@@ -306,7 +306,7 @@
             }
 
             guard !cancellation.hasRunOut, let meetingVertex,
-                let path = Path<Vertex, Edge>(
+                let path = GraphPath<Vertex, Edge>(
                     from: source,
                     to: destination,
                     meetingAt: meetingVertex,

@@ -14,7 +14,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `VF2`, which used to be `VF2Isomorphism`, no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
 - Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent. Welsh–Powell coloring still sends it.
 - On the first visit of a search, `predecessorEdge()` and `predecessor(in:)` return `nil`. They used to stop the program, and now return an optional on every visit.
-- `path(in:)` and `path(to:in:)` on a visit return a `Path`, like every other route, or `nil` if there is none. They used to return an array that left out the source.
+- `path(in:)` and `path(to:in:)` on a visit return a `GraphPath`, like every other route, or `nil` if there is none. They used to return an array that left out the source.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Strategies are named after their factories. `.bfs()` makes a `BreadthFirstSearch` and `.dijkstra()` a `Dijkstra`. The sequence that a search returns adds `Visits`, so `Dijkstra` is now `DijkstraVisits` where you iterate over one. The migration guide lists every name.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
@@ -25,6 +25,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
+- `Path` is now `GraphPath`, so that it no longer clashes with the `Path` of SwiftUI in a file that imports both.
 - Graph families say what they count. `CycleGraph(n: 5)` is now `CycleGraph(vertexCount: 5)`, `StarGraph` takes `leafCount:`, `WheelGraph` takes `spokeCount:`, `LadderGraph` takes `rungCount:`, and `CompleteBipartiteGraph` takes `leftCount:` and `rightCount:`. The `center` of a star is now its `hub`.
 - An indexed tree takes `contains(vertex:)`, like every other graph. It used to be `contains(_:)`.
 - `hasHamiltonianCycle(using:)` and `hasHamiltonianPath(using:)` take the search, as in `hasHamiltonianCycle(using: .backtracking())`. `using:` used to take Dirac's test, and all three strategies were required.

@@ -65,7 +65,7 @@ private func exercise(_ input: GraphInput) {
         }
     )
     let heuristic = Heuristic<AdjacencyList, Double> { v, _ in estimates[v]! }
-    func check(_ name: String, _ path: Path<Vertex, Edge>?) {
+    func check(_ name: String, _ path: GraphPath<Vertex, Edge>?) {
         let route = path.map { path in
             Route(
                 source: vertexIDs[path.source] ?? -1,

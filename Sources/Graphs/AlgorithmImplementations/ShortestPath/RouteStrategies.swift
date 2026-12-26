@@ -114,12 +114,12 @@
             to destination: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             let cancellation = GraphCancellation(G.self)
             guard !cancellation.hasRunOut else { return nil }
             let same = source == destination
             guard !cancellation.hasRunOut else { return nil }
-            if same { return Path(source: source, destination: destination, vertices: [source], edges: []) }
+            if same { return GraphPath(source: source, destination: destination, vertices: [source], edges: []) }
             var front = Layer(source)
             var back = Layer(destination)
             let reverse = ReversedGraphView(base: graph)
@@ -129,7 +129,7 @@
                     ? front.expand(in: graph, meeting: back, observation: observation)
                     : back.expand(in: reverse, meeting: front, observation: observation)
                 guard let join else { continue }
-                return Path(
+                return GraphPath(
                     from: source,
                     to: destination,
                     meetingAt: join,
@@ -180,7 +180,7 @@
             to destination: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             let cancellation = GraphCancellation(G.self)
             var labels = SparsePropertyMap<G.VertexDescriptor, Rank>()
             var parents = SparsePropertyMap<G.VertexDescriptor, G.EdgeDescriptor>()
@@ -191,7 +191,7 @@
                 observation?.receive(.vertexExamined(vertex))
                 guard !cancellation.hasRunOut else { return nil }
                 if vertex == destination {
-                    let path = Path(from: source, to: destination, in: graph, predecessor: { parents[$0] })
+                    let path = GraphPath(from: source, to: destination, in: graph, predecessor: { parents[$0] })
                     return cancellation.hasRunOut ? nil : path
                 }
                 let prefix = labels[vertex]

@@ -324,8 +324,8 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         }
 
         @inlinable
-        func discoveredPath(to vertex: Vertex) -> Path<Vertex, Edge>? {
-            Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
+        func discoveredPath(to vertex: Vertex) -> GraphPath<Vertex, Edge>? {
+            GraphPath(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
                 discoveries.vertices[$0]?.predecessor
             }
         }
@@ -333,7 +333,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         // A named destination has a shortest path on discovery. Expanding
         // the boundary layer would read moves beyond the schedule's horizon.
         @inlinable
-        mutating func path(to destination: Vertex, withinHops limit: UInt) -> Path<Vertex, Edge>? {
+        mutating func path(to destination: Vertex, withinHops limit: UInt) -> GraphPath<Vertex, Edge>? {
             while !graph.hasRunOut {
                 if discoveries.vertices[destination] != nil { return discoveredPath(to: destination) }
                 guard let vertex = queue.first, let visit = discoveries.vertices[vertex],
@@ -346,7 +346,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
         @inlinable
-        mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
+        mutating func firstPath(until isGoal: (Vertex) -> Bool) -> GraphPath<Vertex, Edge>? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
                 if observation != nil {
                     guard next() != nil, !graph.hasRunOut else { return nil }
@@ -622,9 +622,9 @@ extension BreadthFirstSearchVisits.Visit {
     ///   - graph: The graph.
     /// - Returns: The path to the destination, or nil if no valid route is available.
     @inlinable
-    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         withChain(to: destination, in: graph) { root, predecessor in
-            Path { graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor, transform: $0) }
+            GraphPath { graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor, transform: $0) }
         }
     }
 }

@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension Path {
+    extension GraphPath {
         /// Both searches save the adjacent vertex with the original edge.
         /// Walk toward each root without resolving either endpoint again.
         @inlinable

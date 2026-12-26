@@ -74,7 +74,7 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     /// Reconstructs a path from the saved source using the original graph and its edge descriptors.
     /// Returns nil for an unreachable destination, a negative cycle, or a result created without a source.
     @inlinable
-    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard let source else { return nil }
         return path(from: source, to: destination, in: graph)
     }
@@ -92,12 +92,12 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     ///   - graph: The graph to reconstruct the path in.
     /// - Returns: The shortest path, or `nil` if no path exists or a negative cycle was detected.
     @inlinable
-    public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !hasNegativeCycle, !graph.hasRunOut else { return nil }
         if let savedSource = self.source, savedSource != source { return nil }
         guard !graph.hasRunOut, case .finite = distances[destination] else { return nil }
 
-        return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0, default: nil] }
+        return GraphPath(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0, default: nil] }
     }
 }
 
@@ -226,7 +226,7 @@ extension SingleSourceShortestPaths {
 
     /// Reconstructs only the winning path from this saved source.
     @inlinable
-    public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         let cancellation = GraphCancellation(type(of: graph))
         guard let match = closestMatch(where: matches, cancellation: cancellation) else { return nil }
         return path(to: match.vertex, in: graph)

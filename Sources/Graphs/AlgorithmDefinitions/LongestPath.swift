@@ -9,7 +9,7 @@ public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 extension IncidenceGraph {
@@ -19,7 +19,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using algorithm: some LongestPathAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.longestPath(from: source, to: destination, in: self, observation: nil)
     }
 }
@@ -32,7 +32,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         to destination: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.longestPath(from: source, to: destination, in: graph, observation: combined) }
     }
 }
@@ -56,7 +56,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             longestPath(from: source, to: destination, using: .dag(weight: weight))
         }
     }
@@ -80,7 +80,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         @inlinable
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             // Finish the order before evaluating any weights. Even a disconnected cycle rules out a critical path.
             var schedule = Kahn<Self>.Generations(graph: self, observation: nil, retainingEdges: true)
             while schedule.advance() != nil {}
@@ -99,7 +99,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
             in order: [VertexDescriptor],
             weight: CostDefinition<Self, Weight>,
             forEachSuccessor: (VertexDescriptor, (EdgeDescriptor, VertexDescriptor) -> Void) -> Void
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             let cancellation = GraphCancellation(Self.self)
             guard var end = order.first else { return nil }
             var search = DAGPathLabels<VertexDescriptor, EdgeDescriptor, Weight>()
@@ -128,7 +128,7 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         public func longestPath<G: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             in graph: G,
             weight: CostDefinition<G, Weight>
-        ) -> Path<Vertex, G.EdgeDescriptor>? where G.VertexDescriptor == Vertex {
+        ) -> GraphPath<Vertex, G.EdgeDescriptor>? where G.VertexDescriptor == Vertex {
             guard isValid else { return nil }
             return graph.criticalPath(in: sortedVertices, weight: weight) { vertex, visit in
                 for edge in graph.outgoingEdges(of: vertex) {

@@ -119,7 +119,7 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
     }
 
     @inlinable
-    mutating func next() -> Path<Vertex, Edge>? {
+    mutating func next() -> GraphPath<Vertex, Edge>? {
         while !stack.isEmpty, !cancellation.hasRunOut {
             let index = stack.count - 1
             let vertex = stack[index].vertex
@@ -134,7 +134,7 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
                 stack.append((parent, incoming.makeIterator()))
                 continue
             }
-            let path = atRoot ? Path(from: source, following: arrivals.reversed()) : nil
+            let path = atRoot ? GraphPath(from: source, following: arrivals.reversed()) : nil
             if !atRoot { active.remove(vertex) }
             stack.removeLast()
             _ = arrivals.popLast()
@@ -166,9 +166,9 @@ public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUnt
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         guard let labels = collect(graph, nil, source, condition, observation) else { return [] }
-        var paths: [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] = []
+        var paths: [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] = []
         for goal in labels.goals {
             if graph.hasRunOut { break }
             paths.append(contentsOf: graph.predecessorPaths(from: source, to: goal, predecessors: labels.predecessors))
@@ -199,7 +199,7 @@ extension AllPredecessors: ShortestPathSequenceAlgorithm {
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
+    ) -> AlgorithmResults<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
         AlgorithmResults { observation in
             guard let labels = collect(graph, nil, source, { $0 == destination }, observation), !labels.goals.isEmpty else { return AnyIterator { nil } }
             var paths = graph.predecessorPaths(from: source, to: destination, predecessors: labels.predecessors)

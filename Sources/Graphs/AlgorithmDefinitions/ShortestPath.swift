@@ -11,7 +11,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using algorithm: some ShortestPathAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(from: source, to: destination, using: algorithm, observation: nil)
     }
 
@@ -22,7 +22,7 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         using algorithm: Algorithm,
         observation: AlgorithmObservation<Algorithm.Event>?
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.shortestPath(from: source, to: destination, in: self, observation: observation)
     }
 }
@@ -49,7 +49,7 @@ extension IncidenceGraph {
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             shortestPath(from: source, to: destination, using: .dijkstra(weight: weight))
         }
     }
@@ -79,7 +79,7 @@ public protocol ShortestPathAlgorithm<Graph>: AlgorithmObserving {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 extension ObservedAlgorithm: ShortestPathAlgorithm where Base: ShortestPathAlgorithm {
@@ -91,7 +91,7 @@ extension ObservedAlgorithm: ShortestPathAlgorithm where Base: ShortestPathAlgor
         to destination: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.shortestPath(from: source, to: destination, in: graph, observation: combined) }
     }
 }
@@ -103,7 +103,7 @@ extension ShortestPathAlgorithm {
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         shortestPath(from: source, to: destination, in: graph, observation: nil)
     }
 }
@@ -114,7 +114,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Both endpoints must belong to this graph. Each edge counts as one step, even
     /// if it carries a weight. Pass `weight:` to minimize a cost instead.
     @inlinable
-    public func shortestPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    public func shortestPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(from: source, to: destination, using: .bfs())
     }
 }
@@ -127,7 +127,7 @@ extension ShortestPathAlgorithm where Self: KShortestPathsAlgorithm {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         kShortestPaths(from: source, to: destination, k: 1, in: graph, observation: observation).first
     }
 }
@@ -140,7 +140,7 @@ extension ShortestPathAlgorithm where Self: ShortestPathsForAllPairsAlgorithm {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         shortestPathsForAllPairs(in: graph, observation: observation)
             .path(from: source, to: destination, in: graph)
     }
@@ -154,7 +154,7 @@ extension ShortestPathAlgorithm where Self: SingleSourceShortestPathAlgorithm {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         shortestPaths(from: source, in: graph, observation: observation)
             .path(from: source, to: destination, in: graph)
     }

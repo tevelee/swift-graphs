@@ -45,7 +45,7 @@
             until goal: (G.VertexDescriptor) -> Bool,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> (time: Time, path: Path<G.VertexDescriptor, G.EdgeDescriptor>)? {
+        ) -> (time: Time, path: GraphPath<G.VertexDescriptor, G.EdgeDescriptor>)? {
             let cancellation = GraphCancellation(G.self)
             var queue = HeapFrontier<G.VertexDescriptor, Time>()
             var times = SparsePropertyMap<G.VertexDescriptor, Time>()
@@ -56,7 +56,7 @@
                 observation?.receive(.settled(vertex: vertex, time: time))
                 guard !cancellation.hasRunOut else { return nil }
                 if goal(vertex) {
-                    guard !cancellation.hasRunOut, let path = Path(from: source, to: vertex, in: graph, predecessor: { parents[$0] }) else { return nil }
+                    guard !cancellation.hasRunOut, let path = GraphPath(from: source, to: vertex, in: graph, predecessor: { parents[$0] }) else { return nil }
                     return cancellation.hasRunOut ? nil : (time, path)
                 }
                 queue.relax(

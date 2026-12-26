@@ -141,7 +141,7 @@
             }
         }
 
-        private static func run(_ network: Network, to target: Int) throws -> Path<Int, Int>? {
+        private static func run(_ network: Network, to target: Int) throws -> GraphPath<Int, Int>? {
             try network.withTaskCancellation { graph in
                 let weight = CostDefinition<CancellableGraphView<Network>, Toll> { edge, _ in
                     network.record("weight \(edge)")

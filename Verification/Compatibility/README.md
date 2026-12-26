@@ -140,7 +140,7 @@ and `hasHamiltonianPath(using:)`.
 
 [Search routes](Client/Sources/Client/SearchRoutes.swift) reads how a search
 reached a vertex. An optional variable accepts the predecessor of both releases.
-Two overloads read the route, one for the pairs of 0.12.0 and one for a `Path`.
+Two overloads read the route, one for the pairs of 0.12.0 and one for a `GraphPath`.
 
 [Vertex queries](Client/Sources/Client/VertexQueries.swift) asks an indexed tree
 whether it contains a vertex and whether one is a leaf. It also makes
@@ -194,6 +194,8 @@ covers the primary associated type of `EdgeStorage` and the new spelling of
 `AdjacencyList`, and the renames of `cacheInOutEdges()` to `indexed()` and of
 `CacheInOutEdges` to `IndexedEdgeStorage`. These require `adjacencyStorage()` in all
 three configurations.
+`Path` is called `GraphPath`. Code that reads the route of a query needs no change.
+`searchRoutes()` writes the type down.
 The groups for `strategyNames()` list every strategy, sequence, result and event
 owner with a new name, and the initializers that now say `weight:` like the factories.
 The hop-count searches that now consume their distance map require `hopMaps()`,

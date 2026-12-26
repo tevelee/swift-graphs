@@ -55,7 +55,7 @@ extension MyShortestPath {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         observation?.receive(.vertexExamined(source))
         fatalError("Implement shortest-path search here")
     }

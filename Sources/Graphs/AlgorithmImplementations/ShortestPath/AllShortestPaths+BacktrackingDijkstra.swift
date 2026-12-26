@@ -76,7 +76,7 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
-        ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+        ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
             return algorithm(in: graph).findAllShortestPaths(from: source, to: destination, observation: observation).paths
         }
 
@@ -94,7 +94,7 @@
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+        ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
             let algorithm = algorithm(in: graph)
             let result = algorithm.findAllShortestPaths(from: source, until: condition, observation: observation)
             return result.paths
@@ -156,7 +156,7 @@
             from source: Graph.VertexDescriptor,
             to destination: Graph.VertexDescriptor,
             in graph: Graph
-        ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
+        ) -> AlgorithmResults<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
             AlgorithmResults { observation in
                 guard let labels = algorithm(in: graph).collect(from: source, matching: { $0 == destination }, observation: observation),
                     !labels.goals.isEmpty

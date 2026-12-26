@@ -14,7 +14,7 @@ extension IncidenceGraph where Self: VertexListGraph {
     }
 }
 
-extension Path: CustomStringConvertible {
+extension GraphPath: CustomStringConvertible {
     /// The vertices in order, such as `A → B → C`.
     public var description: String {
         vertices.map { "\($0)" }.joined(separator: " → ")

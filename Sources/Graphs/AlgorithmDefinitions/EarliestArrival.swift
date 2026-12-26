@@ -9,7 +9,7 @@
             until goal: (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> (time: Time, path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>)?
+        ) -> (time: Time, path: GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>)?
     }
 
     extension EarliestArrivalAlgorithm {
@@ -20,7 +20,7 @@
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             earliestArrival(from: source, until: condition, in: graph, observation: observation)?.path
         }
     }
@@ -32,7 +32,7 @@
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             using strategy: A
-        ) -> (time: Time, path: Path<VertexDescriptor, EdgeDescriptor>)? {
+        ) -> (time: Time, path: GraphPath<VertexDescriptor, EdgeDescriptor>)? {
             strategy.earliestArrival(from: source, until: { $0 == destination }, in: self, observation: nil)
         }
     }
@@ -45,7 +45,7 @@
             until goal: (Base.Graph.VertexDescriptor) -> Bool,
             in graph: Base.Graph,
             observation: AlgorithmObservation<Base.Event>?
-        ) -> (time: Base.Time, path: Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>)? {
+        ) -> (time: Base.Time, path: GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>)? {
             base.earliestArrival(from: source, until: goal, in: graph, observation: combinedObservation(observation))
         }
     }

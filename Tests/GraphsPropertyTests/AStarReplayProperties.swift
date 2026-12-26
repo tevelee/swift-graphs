@@ -23,7 +23,7 @@
                 let remaining = UInt(spec.distances(from: 2)[3]!)
                 let estimate = Heuristic<SinglePassGraph, UInt> { vertex, _ in vertex == 2 ? remaining : 0 }
                 let weight = CostDefinition<SinglePassGraph, UInt>.edge { UInt(spec.arcs[$0].weight) }
-                func cost(_ path: Path<Int, Int>) -> Double? {
+                func cost(_ path: GraphPath<Int, Int>) -> Double? {
                     let route = Route(source: path.source, destination: path.destination, vertices: path.vertices, edges: path.edges)
                     return try? spec.walkCost(route, from: 0, to: 3)
                 }

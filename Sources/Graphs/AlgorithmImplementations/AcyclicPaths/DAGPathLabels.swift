@@ -27,7 +27,7 @@
 
         /// Returns nil if the total does not fit the weight type, as other route queries do.
         @inlinable
-        func path(to destination: Vertex, cancellation: GraphCancellation) -> Path<Vertex, Edge>? {
+        func path(to destination: Vertex, cancellation: GraphCancellation) -> GraphPath<Vertex, Edge>? {
             guard !cancellation.hasRunOut, case .finite = total(at: destination).cost else { return nil }
             var vertices = [destination]
             var edges: [Edge] = []
@@ -43,7 +43,7 @@
             guard !cancellation.hasRunOut else { return nil }
             vertices.reverse()
             edges.reverse()
-            return Path(source: current, destination: destination, vertices: vertices, edges: edges)
+            return GraphPath(source: current, destination: destination, vertices: vertices, edges: edges)
         }
     }
 #endif

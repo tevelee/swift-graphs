@@ -22,7 +22,7 @@ public protocol KShortestPathsAlgorithm<Graph, Weight>: AlgorithmObserving {
         k: Int,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
 }
 
 extension IncidenceGraph {
@@ -33,7 +33,7 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         k: Int,
         using algorithm: some KShortestPathsAlgorithm<Self, Weight>
-    ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
         kShortestPaths(from: source, to: destination, k: k, using: algorithm, observation: nil)
     }
 
@@ -44,7 +44,7 @@ extension IncidenceGraph {
         k: Int,
         using algorithm: Algorithm,
         observation: AlgorithmObservation<Algorithm.Event>?
-    ) -> [Path<VertexDescriptor, EdgeDescriptor>] where Algorithm.Graph == Self {
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] where Algorithm.Graph == Self {
         algorithm.kShortestPaths(from: source, to: destination, k: k, in: self, observation: observation)
     }
 }
@@ -61,7 +61,7 @@ extension IncidenceGraph {
             to destination: VertexDescriptor,
             k: Int,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+        ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
             kShortestPaths(from: source, to: destination, k: k, using: .yen(weight: weight))
         }
     }
@@ -85,7 +85,7 @@ extension ObservedAlgorithm: KShortestPathsAlgorithm where Base: KShortestPathsA
         k: Int,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> [Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
         withObservation(observation) { base, combined in base.kShortestPaths(from: source, to: destination, k: k, in: graph, observation: combined) }
     }
 }
@@ -98,7 +98,7 @@ extension KShortestPathsAlgorithm {
         to destination: Graph.VertexDescriptor,
         k: Int,
         in graph: Graph
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         kShortestPaths(from: source, to: destination, k: k, in: graph, observation: nil)
     }
 }

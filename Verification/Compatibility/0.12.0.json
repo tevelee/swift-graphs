@@ -582,14 +582,14 @@
       ["BacktrackingDijkstra.PriorityItem", "init(vertex: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, cost: Cost<BacktrackingDijkstra<Graph, EdgeWeight>.Weight>)", ""],
       ["BacktrackingDijkstra.PriorityItem", "let cost: Cost<BacktrackingDijkstra<Graph, EdgeWeight>.Weight>", ""],
       ["BacktrackingDijkstra.PriorityItem", "let vertex: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex", ""],
-      ["BacktrackingDijkstra.Result", "init(source: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, destination: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, paths: [Path<BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, BacktrackingDijkstra<Graph, EdgeWeight>.Edge>], optimalCost: BacktrackingDijkstra<Graph, EdgeWeight>.Weight?)", ""],
+      ["BacktrackingDijkstra.Result", "init(source: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, destination: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, paths: [GraphPath<BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, BacktrackingDijkstra<Graph, EdgeWeight>.Edge>], optimalCost: BacktrackingDijkstra<Graph, EdgeWeight>.Weight?)", ""],
       ["BacktrackingDijkstra.Result", "let destination: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex", ""],
       ["BacktrackingDijkstra.Result", "let optimalCost: BacktrackingDijkstra<Graph, EdgeWeight>.Weight?", ""],
-      ["BacktrackingDijkstra.Result", "let paths: [Path<BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, BacktrackingDijkstra<Graph, EdgeWeight>.Edge>]", ""],
+      ["BacktrackingDijkstra.Result", "let paths: [GraphPath<BacktrackingDijkstra<Graph, EdgeWeight>.Vertex, BacktrackingDijkstra<Graph, EdgeWeight>.Edge>]", ""],
       ["BacktrackingDijkstra.Result", "let source: BacktrackingDijkstra<Graph, EdgeWeight>.Vertex", ""],
       ["BellmanFord", "init(on graph: Graph, edgeWeight: CostDefinition<Graph, Weight>)", ""],
-      ["BellmanFord", "func shortestPath(from source: BellmanFord<Graph, Weight>.Vertex, to destination: BellmanFord<Graph, Weight>.Vertex, in graph: Graph, observation: AlgorithmObservation<BellmanFord<Graph, Weight>.Event>?) -> Path<BellmanFord<Graph, Weight>.Vertex, BellmanFord<Graph, Weight>.Edge>?", ""],
-      ["BellmanFord", "func shortestPath(from source: BellmanFord<Graph, Weight>.Vertex, to destination: BellmanFord<Graph, Weight>.Vertex, observation: AlgorithmObservation<BellmanFord<Graph, Weight>.Event>? = nil) -> Path<BellmanFord<Graph, Weight>.Vertex, BellmanFord<Graph, Weight>.Edge>?", ""],
+      ["BellmanFord", "func shortestPath(from source: BellmanFord<Graph, Weight>.Vertex, to destination: BellmanFord<Graph, Weight>.Vertex, in graph: Graph, observation: AlgorithmObservation<BellmanFord<Graph, Weight>.Event>?) -> GraphPath<BellmanFord<Graph, Weight>.Vertex, BellmanFord<Graph, Weight>.Edge>?", ""],
+      ["BellmanFord", "func shortestPath(from source: BellmanFord<Graph, Weight>.Vertex, to destination: BellmanFord<Graph, Weight>.Vertex, observation: AlgorithmObservation<BellmanFord<Graph, Weight>.Event>? = nil) -> GraphPath<BellmanFord<Graph, Weight>.Vertex, BellmanFord<Graph, Weight>.Edge>?", ""],
       ["BellmanFord", "func shortestPathsFromSource(_ source: BellmanFord<Graph, Weight>.Vertex, observation: AlgorithmObservation<BellmanFord<Graph, Weight>.Event>? = nil) -> BellmanFord<Graph, Weight>.Result", ""],
       ["BellmanFord", "struct Result", ""],
       ["BellmanFord.Event", "static func examinedEdge(from event: BellmanFord<Graph, Weight>.Event) -> Graph.EdgeDescriptor?", "static func examinedEdge(from event: BellmanFord<Graph, Weight>.Event) -> Graph.EdgeDescriptor? where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"],
@@ -601,7 +601,7 @@
       ["BellmanFord.Result", "let predecessors: [BellmanFord<Graph, Weight>.Vertex : BellmanFord<Graph, Weight>.Edge?]", ""],
       ["BidirectionalDijkstra", "extension BidirectionalDijkstra : ShortestPathAlgorithm where EdgeWeight : NonnegativeWeight, Graph : BidirectionalGraph, Graph.VertexDescriptor : Hashable", ""],
       ["BidirectionalDijkstra", "init(on graph: Graph, edgeWeight: CostDefinition<Graph, EdgeWeight>)", ""],
-      ["BidirectionalDijkstra", "func shortestPath(from source: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, to destination: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, in graph: Graph, observation: AlgorithmObservation<BidirectionalDijkstra<Graph, EdgeWeight>.Event>?) -> Path<BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, BidirectionalDijkstra<Graph, EdgeWeight>.Edge>?", ""],
+      ["BidirectionalDijkstra", "func shortestPath(from source: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, to destination: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, in graph: Graph, observation: AlgorithmObservation<BidirectionalDijkstra<Graph, EdgeWeight>.Event>?) -> GraphPath<BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, BidirectionalDijkstra<Graph, EdgeWeight>.Edge>?", ""],
       ["BidirectionalDijkstra", "func shortestPath(from source: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, to destination: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, observation: AlgorithmObservation<BidirectionalDijkstra<Graph, EdgeWeight>.Event>? = nil) -> BidirectionalDijkstra<Graph, EdgeWeight>.Result", ""],
       ["BidirectionalDijkstra", "struct PriorityItem", ""],
       ["BidirectionalDijkstra", "struct Result", ""],
@@ -616,9 +616,9 @@
       ["BidirectionalDijkstra.PriorityItem", "let cost: Cost<BidirectionalDijkstra<Graph, EdgeWeight>.Weight>", ""],
       ["BidirectionalDijkstra.PriorityItem", "let direction: BidirectionalDijkstra<Graph, EdgeWeight>.Direction", ""],
       ["BidirectionalDijkstra.PriorityItem", "let vertex: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex", ""],
-      ["BidirectionalDijkstra.Result", "init(path: Path<BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, BidirectionalDijkstra<Graph, EdgeWeight>.Edge>?, totalDistance: Cost<BidirectionalDijkstra<Graph, EdgeWeight>.Weight>, meetingVertex: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex?)", ""],
+      ["BidirectionalDijkstra.Result", "init(path: GraphPath<BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, BidirectionalDijkstra<Graph, EdgeWeight>.Edge>?, totalDistance: Cost<BidirectionalDijkstra<Graph, EdgeWeight>.Weight>, meetingVertex: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex?)", ""],
       ["BidirectionalDijkstra.Result", "let meetingVertex: BidirectionalDijkstra<Graph, EdgeWeight>.Vertex?", ""],
-      ["BidirectionalDijkstra.Result", "let path: Path<BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, BidirectionalDijkstra<Graph, EdgeWeight>.Edge>?", ""],
+      ["BidirectionalDijkstra.Result", "let path: GraphPath<BidirectionalDijkstra<Graph, EdgeWeight>.Vertex, BidirectionalDijkstra<Graph, EdgeWeight>.Edge>?", ""],
       ["BidirectionalDijkstra.Result", "let totalDistance: Cost<BidirectionalDijkstra<Graph, EdgeWeight>.Weight>", ""],
       ["DepthFirstConnectedComponents", "extension DepthFirstConnectedComponents : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", ""],
       ["DepthFirstConnectedComponents", "extension DepthFirstConnectedComponents : ConnectedComponentsAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", ""],
@@ -690,10 +690,10 @@
       "func TarjanArticulationPoints.articulationPoints(observation:) has been renamed to func articulationPoints(in:observation:)",
       "func BacktrackingDijkstra.findAllShortestPaths(from:to:observation:) has parameter 2 type change from Graphs.AlgorithmObservation<Graphs.BacktrackingDijkstra<Graph, EdgeWeight>.Event>? to Graph",
       "func BacktrackingDijkstra.findAllShortestPaths(from:to:observation:) has removed default argument from parameter 2",
-      "func BacktrackingDijkstra.findAllShortestPaths(from:to:observation:) has return type change from Graphs.BacktrackingDijkstra<Graph, EdgeWeight>.Result to [Graphs.Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>]",
+      "func BacktrackingDijkstra.findAllShortestPaths(from:to:observation:) has return type change from Graphs.BacktrackingDijkstra<Graph, EdgeWeight>.Result to [Graphs.GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>]",
       "func BacktrackingDijkstra.findAllShortestPaths(from:until:observation:) has parameter 2 type change from Graphs.AlgorithmObservation<Graphs.BacktrackingDijkstra<Graph, EdgeWeight>.Event>? to Graph",
       "func BacktrackingDijkstra.findAllShortestPaths(from:until:observation:) has removed default argument from parameter 2",
-      "func BacktrackingDijkstra.findAllShortestPaths(from:until:observation:) has return type change from Graphs.BacktrackingDijkstra<Graph, EdgeWeight>.Result to [Graphs.Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>]",
+      "func BacktrackingDijkstra.findAllShortestPaths(from:until:observation:) has return type change from Graphs.BacktrackingDijkstra<Graph, EdgeWeight>.Result to [Graphs.GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>]",
       "func BellmanFord.shortestPathsFromSource(_:observation:) has parameter 1 type change from Graphs.AlgorithmObservation<Graphs.BellmanFord<Graph, Weight>.Event>? to Graph",
       "func BellmanFord.shortestPathsFromSource(_:observation:) has removed default argument from parameter 1",
       "func BellmanFord.shortestPathsFromSource(_:observation:) has return type change from Graphs.BellmanFord<Graph, Weight>.Result to Graphs.SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>",
@@ -1389,8 +1389,8 @@
       ["TensorProductGraph.OutgoingEdges.Iterator", "init(vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>, leftIter: G.OutgoingEdges.Iterator, currentLeftDest: G.VertexDescriptor?, rightOutgoing: H.OutgoingEdges, rightIter: H.OutgoingEdges.Iterator, left: G, right: H)", ""],
       ["TensorProductGraph.Vertices", "init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor])", ""],
       ["TensorProductGraph.Vertices.Iterator", "init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor])", ""],
-      ["Yen.Candidate", "init(path: Path<Yen<Graph, EdgeWeight>.Vertex, Yen<Graph, EdgeWeight>.Edge>, cost: Cost<Yen<Graph, EdgeWeight>.Weight>)", ""],
-      ["Yen.PriorityItem", "init(path: Path<Yen<Graph, EdgeWeight>.Vertex, Yen<Graph, EdgeWeight>.Edge>, cost: Cost<Yen<Graph, EdgeWeight>.Weight>)", ""]
+      ["Yen.Candidate", "init(path: GraphPath<Yen<Graph, EdgeWeight>.Vertex, Yen<Graph, EdgeWeight>.Edge>, cost: Cost<Yen<Graph, EdgeWeight>.Weight>)", ""],
+      ["Yen.PriorityItem", "init(path: GraphPath<Yen<Graph, EdgeWeight>.Vertex, Yen<Graph, EdgeWeight>.Edge>, cost: Cost<Yen<Graph, EdgeWeight>.Weight>)", ""]
     ],
     "warnings": [
       "constructor BacktrackingDijkstra.FoundPath.init(vertices:edges:) has been removed",
@@ -1788,6 +1788,17 @@
     ]
   },
   {
+    "client": "searchRoutes",
+    "traits": ["core", "default", "full"],
+    "reason": "SwiftUI has a Path too. A file that imports both could not use either name without its module.",
+    "migration": "Replace Path with GraphPath where code spells out the type.",
+    "renames": {
+      "Path": "GraphPath"
+    },
+    "edits": [],
+    "warnings": []
+  },
+  {
     "client": "adjacencyStorage",
     "traits": ["core", "default", "full"],
     "reason": "The storage that indexed() returns is named after it.",
@@ -1898,14 +1909,14 @@
     "reason": "The first visit of a search has no predecessor and no way to say so, so predecessorEdge() and predecessor(in:) stopped the program. A route was a list of pairs that left out its source.",
     "migration": "Unwrap the predecessor, which is nil for the vertex where the search started. Read vertices, edges or steps of the path. To compile with both releases, assign the predecessor to an optional and give each kind of route its own overload.",
     "edits": [
-      ["BreadthFirstSearchVisits.Visit", "func path(to destination: BreadthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> [(vertex: BreadthFirstSearchVisits<Graph>.Visit.Vertex, edge: BreadthFirstSearchVisits<Graph>.Visit.Edge)]", "func path(to destination: BreadthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Path<BreadthFirstSearchVisits<Graph>.Visit.Vertex, BreadthFirstSearchVisits<Graph>.Visit.Edge>?"],
-      ["DepthFirstSearchVisits.Visit", "func path(to destination: DepthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> [(vertex: DepthFirstSearchVisits<Graph>.Visit.Vertex, edge: DepthFirstSearchVisits<Graph>.Visit.Edge)]", "func path(to destination: DepthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Path<DepthFirstSearchVisits<Graph>.Visit.Vertex, DepthFirstSearchVisits<Graph>.Visit.Edge>?"],
-      ["SearchTreeVisit", "func path(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> [(vertex: Self.Vertex, edge: Self.Edge)]", "func path(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> Path<Self.Vertex, Self.Edge>?"],
+      ["BreadthFirstSearchVisits.Visit", "func path(to destination: BreadthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> [(vertex: BreadthFirstSearchVisits<Graph>.Visit.Vertex, edge: BreadthFirstSearchVisits<Graph>.Visit.Edge)]", "func path(to destination: BreadthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> GraphPath<BreadthFirstSearchVisits<Graph>.Visit.Vertex, BreadthFirstSearchVisits<Graph>.Visit.Edge>?"],
+      ["DepthFirstSearchVisits.Visit", "func path(to destination: DepthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> [(vertex: DepthFirstSearchVisits<Graph>.Visit.Vertex, edge: DepthFirstSearchVisits<Graph>.Visit.Edge)]", "func path(to destination: DepthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> GraphPath<DepthFirstSearchVisits<Graph>.Visit.Vertex, DepthFirstSearchVisits<Graph>.Visit.Edge>?"],
+      ["SearchTreeVisit", "func path(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> [(vertex: Self.Vertex, edge: Self.Edge)]", "func path(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>?"],
       ["SearchTreeVisit", "func predecessor(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> Self.Vertex", "func predecessor(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> Self.Vertex?"],
       ["SearchTreeVisit", "func predecessorEdge() -> Self.Edge", "func predecessorEdge() -> Self.Edge?"]
     ],
     "warnings": [
-      "func SearchTreeVisit.path(in:) has return type change from [(vertex: Self.Vertex, edge: Self.Edge)] to Graphs.Path<Self.Vertex, Self.Edge>?",
+      "func SearchTreeVisit.path(in:) has return type change from [(vertex: Self.Vertex, edge: Self.Edge)] to Graphs.GraphPath<Self.Vertex, Self.Edge>?",
       "func SearchTreeVisit.predecessor(in:) has return type change from Self.Vertex to Self.Vertex?",
       "func SearchTreeVisit.predecessorEdge() has return type change from Self.Edge to Self.Edge?"
     ]

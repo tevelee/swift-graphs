@@ -328,7 +328,7 @@ func route(in graph: AdjacencyList, from start: Vertex, to goal: Vertex, hasNega
 }
 
 typealias Vertex = AdjacencyList.VertexDescriptor
-typealias Route = Path<Vertex, AdjacencyList.EdgeDescriptor>
+typealias Route = GraphPath<Vertex, AdjacencyList.EdgeDescriptor>
 ```
 
 ### Based on Performance Requirements

@@ -22,7 +22,7 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph
         )
-            -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Never>
+            -> AlgorithmResults<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Never>
         { disabledTrait() }
     }
 
@@ -43,7 +43,7 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph
         )
-            -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Never>
+            -> AlgorithmResults<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Never>
         { disabledTrait() }
     }
 
@@ -54,7 +54,7 @@
             k: Int,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] { disabledTrait() }
+        ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] { disabledTrait() }
     }
 
     extension DisabledAlgorithm: StopRouteAlgorithm
@@ -430,7 +430,7 @@
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] { disabledTrait() }
+        ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -622,7 +622,7 @@
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
         public func shortestRoute<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
@@ -641,25 +641,25 @@
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
         public func shortestPath<Weight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
         public func allShortestPaths<Weight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] { disabledTrait() }
+        ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] { disabledTrait() }
 
         public func allPaths(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             maxLength: Int? = nil
-        ) -> EmptyCollection<Path<VertexDescriptor, EdgeDescriptor>> { disabledTrait() }
+        ) -> EmptyCollection<GraphPath<VertexDescriptor, EdgeDescriptor>> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -669,7 +669,7 @@
             to destination: VertexDescriptor,
             k: Int,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] { disabledTrait() }
+        ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")

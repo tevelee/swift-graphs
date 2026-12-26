@@ -16,7 +16,7 @@ where Graph.VertexDescriptor: Hashable {
         to destination: Vertex,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Vertex, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Vertex, Graph.EdgeDescriptor>? {
         var open = [source: EdgeWeight.Distance.zero]
         var finished: Set<Vertex> = []
         var arrivals: [Vertex: (edge: Graph.EdgeDescriptor, previous: Vertex)] = [:]
@@ -43,7 +43,7 @@ where Graph.VertexDescriptor: Hashable {
             vertices.append(arrival.previous)
             edges.append(arrival.edge)
         }
-        return Path(source: source, destination: destination, vertices: vertices.reversed(), edges: edges.reversed())
+        return GraphPath(source: source, destination: destination, vertices: vertices.reversed(), edges: edges.reversed())
     }
 }
 

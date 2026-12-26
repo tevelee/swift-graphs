@@ -473,7 +473,7 @@
             for (i, source) in vertices.enumerated() {
                 for (j, destination) in vertices.enumerated() {
                     let expected = distances[i][j]
-                    func verify(_ path: Path<G.VertexDescriptor, G.EdgeDescriptor>?, _ method: String) throws {
+                    func verify(_ path: GraphPath<G.VertexDescriptor, G.EdgeDescriptor>?, _ method: String) throws {
                         let context = "\(method), \(i) → \(j)"
                         guard let expected else {
                             #expect(path == nil, "\(context)")

@@ -52,7 +52,7 @@
             let change: (W?, Int) -> Void
             let restore: (Int) -> Void
             let distance: () -> W.Distance?
-            let path: () -> Path<Int, Int>?
+            let path: () -> GraphPath<Int, Int>?
             if forward {
                 let plan = graph.planner(from: fixed, to: fixed, using: .lpaStar(weight: weight, heuristic: heuristic))
                 move = plan.moveGoal

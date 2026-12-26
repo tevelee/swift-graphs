@@ -59,7 +59,7 @@ final class WalkQueries<G: BidirectionalGraph & VertexListGraph> where G.VertexD
         return result
     }
 
-    func route(_ path: Path<Int, G.EdgeDescriptor>) -> Route {
+    func route(_ path: GraphPath<Int, G.EdgeDescriptor>) -> Route {
         Route(source: path.source, destination: path.destination, vertices: path.vertices, edges: path.edges.map(id))
     }
 }

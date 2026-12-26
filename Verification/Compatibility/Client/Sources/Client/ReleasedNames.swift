@@ -11,6 +11,7 @@
     typealias IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearch<Graph> where Graph.VertexDescriptor: Hashable
     typealias IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearchIterator<Graph>
     where Graph.VertexDescriptor: Hashable
+    typealias GraphPath<Vertex, Edge> = Path<Vertex, Edge>
     typealias IndexedEdgeStorage<Base: EdgeStorage> = CacheInOutEdges<Base>
     typealias MaximumFlowAlgorithm = MaxFlowAlgorithm
     typealias MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> = MaxFlowResult<Vertex, Edge, Flow>
