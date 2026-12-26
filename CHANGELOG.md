@@ -52,7 +52,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
 - Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
-- Read, replace, add or remove the edge between two vertices with `roads[from: "SF", to: "LA"]`.
+- Read the earliest edge value with `roads[from: "SF", to: "LA"]`, replace or insert with `updateFirstEdge(from:to:value:)` and remove every parallel edge with `removeEdges(from:to:)`.
 - Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
 - Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
 - Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.

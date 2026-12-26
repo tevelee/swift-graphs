@@ -215,6 +215,7 @@ struct GraphMemberCompletionTests {
             readyGenerations() → AlgorithmResults<[Int], Kahn<WeightedGraph<Int, UInt>>.Event>
             remove(edge: KeyedEdge<Int>) → Void
             remove(vertex: Int) → Void
+            removeEdges(from: Int, to: Int) → Void
             removeEdges(where: (KeyedEdge<Int>, UInt) throws -> Bool) rethrows → Void
             removeVertices(where: (Int) throws -> Bool) rethrows → Void
             removeVertices(where: (Int, Void) throws -> Bool) rethrows → Void
@@ -304,6 +305,7 @@ struct GraphMemberCompletionTests {
             unweightedDistances(fromAnyOf: Sequence) → [Int : Int]
             unweightedDistances(fromAnyOf: Sequence, storingIn: &MutablePropertyMap) → Void
             unweightedDistances(fromAnyOf: Sequence, storingIn: MutablePropertyMap) → MutablePropertyMap
+            updateFirstEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
             verifyBipartition(left: Sequence, right: Sequence) throws → Void
             verifyOddCycle(vertices: [Int]) throws → Void
             vertexCount → Int
