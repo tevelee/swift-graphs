@@ -233,7 +233,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Source-to-sink minimum cut**. A division of the **vertices** into a source side and a sink side that minimizes the total **capacity** of original edges directed from the source side to the sink side. A maximum-flow result can identify the source side by reachability along positive-capacity arcs in the final **residual network**.
 
-**Global minimum cut**. A division of an undirected graph into two nonempty sets of **vertices** that minimizes the total weight of the **edges** between them. The two sides are chosen from the whole graph without fixing source or sink vertices.
+**Global minimum cut**. A division of a graph into two nonempty sets of **vertices** that minimizes the total weight of the **edges** between them, whichever way they point. The two sides are chosen from the whole graph without fixing source or sink vertices.
 
 **Bipartition**. A division of the **vertices** into left and right sets such that every **edge** joins vertices in opposite sets. Left and right name the sets independently of edge direction.
 

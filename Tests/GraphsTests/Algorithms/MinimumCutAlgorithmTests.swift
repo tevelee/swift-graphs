@@ -164,6 +164,49 @@
             try check(4, links)
         }
 
+        /// Vertices 1 and 2 have no edges, so splitting them off is free. The search followed outgoing edges only
+        /// and returned a cut of 5.
+        @Test func oneWayEdgesJoinBothEndpoints() throws {
+            let roads = WeightedGraph<Int, Int>(vertices: Array(0 ..< 6), edges: [(4, 3, 9), (5, 0, 5)])
+            let cut = try #require(roads.minimumCut(weight: .value))
+            #expect(cut.cutWeight == 0)
+            #expect(cut.cutEdges.isEmpty)
+        }
+
+        @Test(arguments: 0 ..< 729)
+        func oneWayCutsMatchTheUndirectedView(_ code: Int) throws {
+            // Six unordered pairs, each absent or joined by one edge in either direction. Weights are all different.
+            var digits = code
+            var edges: [(Int, Int, Int)] = []
+            for u in 0 ..< 4 {
+                for v in (u + 1) ..< 4 {
+                    let weight = 1 << edges.count
+                    if digits % 3 == 1 { edges.append((u, v, weight)) }
+                    if digits % 3 == 2 { edges.append((v, u, weight)) }
+                    digits /= 3
+                }
+            }
+            let graph = WeightedGraph<Int, Int>(vertices: Array(0 ..< 4), edges: edges)
+            let cut = try #require(graph.minimumCut(weight: .value))
+            let expected = try #require(graph.undirected().minimumCut(weight: .value))
+            #expect(cut.cutWeight == expected.cutWeight)
+            #expect(cut.partitionA == expected.partitionA)
+            #expect(cut.partitionB == expected.partitionB)
+            #expect(cut.cutEdges == expected.cutEdges.map(\.base))
+        }
+
+        /// An edge in each direction counts as two, both in the result and in the phase that found it.
+        @Test func phasesReportTheWeightOfTheirCut() throws {
+            typealias Algorithm = StoerWagner<WeightedGraph<Int, Int>, Int>
+            let graph = WeightedGraph<Int, Int>(edges: [(0, 1, 3), (1, 0, 4), (1, 2, 20), (2, 1, 20)])
+            var best: [Int] = []
+            let cut = try #require(
+                graph.minimumCut(using: Algorithm(weight: .value).observing(Algorithm.EventCases.minimumCutImproved) { best.append($0) })
+            )
+            #expect(cut.cutWeight == 7)
+            #expect(best.last == 7)
+        }
+
         @Test func convenienceAPI() throws {
             let graph = makeGraph(2, [(0, 1, 5)])
             let result = try #require(graph.minimumCut(weight: .property(\.weight)))

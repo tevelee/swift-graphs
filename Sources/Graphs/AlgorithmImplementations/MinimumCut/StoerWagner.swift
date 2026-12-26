@@ -1,11 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    /// Stoer-Wagner algorithm for finding the global minimum cut of an undirected weighted graph.
+    /// Stoer-Wagner algorithm for finding the global minimum cut of a weighted graph.
     ///
     /// The algorithm works by repeatedly performing a "minimum cut phase" using maximum adjacency ordering,
     /// then contracting the last two vertices. After V-1 phases, the lightest cut-of-the-phase is the global minimum cut.
     ///
     /// - Complexity: O(V³) — each of the V-1 phases performs a linear scan over V vertices to find the most tightly connected one.
-    /// - Note: This algorithm assumes an undirected graph. For directed graphs, apply the `.undirected()` view first.
+    /// - Note: An edge joins its endpoints in both directions, so a directed graph and its `.undirected()` view get the same cut.
+    ///   If a directed graph stores a link as one edge each way, both of them count.
     public struct StoerWagner<
         Graph: EdgeListGraph & IncidenceGraph & VertexListGraph,
         Weight: Numeric & Comparable
@@ -192,7 +193,7 @@
         /// Computes the global minimum cut using the Stoer-Wagner algorithm.
         ///
         /// - Parameters:
-        ///   - graph: The undirected weighted graph
+        ///   - graph: The weighted graph
         ///   - observation: An optional observation to observe algorithm progress
         /// - Returns: The minimum cut, or `nil` if the graph has fewer than two
         ///   vertices or the computation is interrupted by task cancellation.
@@ -208,7 +209,10 @@
             // Custom undirected graphs may supply single-pass rows and no way
             // to derive the opposite incidence from a stored edge descriptor.
             var incidences: [Edge]? = graph.needsReverseIncidenceScan ? [] : nil
-            guard var contracted = buildContractedGraph(from: graph, vertices: allVertices, incidences: &incidences) else { return nil }
+            // Outgoing edges of a directed graph reach only one endpoint of each link. Its edge list has them
+            // all, but might not be available twice.
+            let edges = graph.isUndirected ? nil : cancellation.collected(graph.edges())
+            guard var contracted = buildContractedGraph(from: graph, vertices: allVertices, edges: edges, incidences: &incidences) else { return nil }
 
             var bestCutWeight: Total?
             var bestPartition: [Int]?
@@ -263,7 +267,7 @@
             // additionally recognizes the reverse orientation of every crossing link.
             var cutEdges: [Edge] = []
             var actualCutWeight = Weight.zero
-            for edge in graph.edges() {
+            for edge in edges ?? cancellation.collected(graph.edges()) {
                 guard !cancellation.hasRunOut else { return nil }
                 guard crossesCut(edge) else { continue }
                 cutEdges.append(edge)
@@ -291,15 +295,36 @@
             )
         }
 
-        /// Builds the initial contracted graph from the input graph.
+        /// Builds the initial contracted graph from the edge list of a directed graph or the outgoing edges of an undirected one.
         @inlinable
-        func buildContractedGraph(from graph: Graph, vertices: [Vertex], incidences: inout [Edge]?) -> ContractedGraph? {
+        func buildContractedGraph(from graph: Graph, vertices: [Vertex], edges: [Edge]?, incidences: inout [Edge]?) -> ContractedGraph? {
             let cancellation = GraphCancellation(Graph.self)
             let rank = Dictionary(vertices.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
             var activeVertices: [Int] = []
             activeVertices.reserveCapacity(rank.count)
             for (index, vertex) in vertices.enumerated() where rank[vertex] == index { activeVertices.append(index) }
             var contracted = ContractedGraph(activeVertices: activeVertices, count: vertices.count)
+
+            if let edges {
+                var rows: [[ContractedGraph.Link]] = Array(repeating: [], count: vertices.count)
+                for edge in edges {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let source = graph.source(of: edge), !cancellation.hasRunOut,
+                        let destination = graph.destination(of: edge), !cancellation.hasRunOut,
+                        let first = rank[source], let second = rank[destination], first != second
+                    else { continue }
+                    let weight = Total(edgeWeight.costToExplore(edge, graph))
+                    rows[first].append((second, weight))
+                    rows[second].append((first, weight))
+                }
+                for vertex in activeVertices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    contracted.beginEditing(vertex)
+                    for (neighbor, weight) in rows[vertex] { contracted.add(weight, to: neighbor, from: vertex) }
+                    contracted.endEditing(vertex)
+                }
+                return contracted
+            }
 
             // Build symmetric adjacency from outgoing edges
             for vertex in vertices {
