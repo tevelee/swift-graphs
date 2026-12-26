@@ -43,10 +43,7 @@
 
             /// Selects assigned colors.
             public static var colorAssigned: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, color: Color)> {
-                .init {
-                    guard case .colorAssigned(let vertex, let color) = $0 else { return nil }
-                    return (vertex, color)
-                }
+                .colorAssigned
             }
         }
 
@@ -98,7 +95,6 @@
                 guard pending[vertex] == nil else { continue }
                 let degree = adjacency[vertex, default: []].count
                 pending[vertex] = (index, degree, [])
-                colors[vertex] = nil
                 guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
                 // The queue takes the minimum, so prefer larger degrees on equal saturation.
@@ -118,12 +114,16 @@
                 }
 
                 guard !cancellation.hasRunOut else { break }
-                guard let color = state.unavailable.firstAvailableColor() else {
+                // The pending state tracks saturation. Write the output once, in assignment
+                // order, including nil when the palette runs out.
+                let color = state.unavailable.firstAvailableColor()
+                guard !cancellation.hasRunOut else { break }
+                colors[vertex] = color
+                guard !cancellation.hasRunOut else { break }
+                guard let color else {
                     proper = false
                     continue
                 }
-                colors[vertex] = color
-                guard !cancellation.hasRunOut else { break }
                 count = max(count, color.integerValue + 1)
                 observation?.receive(.colorAssigned(vertex: vertex, color: color))
 
@@ -144,7 +144,13 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension DSatur.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension DSatur.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
+        @inlinable
+        public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Color)? {
+            guard case .colorAssigned(let vertex, let color) = event else { return nil }
+            return (vertex, color)
+        }
+
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }

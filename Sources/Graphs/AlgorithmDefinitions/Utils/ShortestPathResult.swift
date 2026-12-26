@@ -39,7 +39,7 @@ extension ShortestPathResult {
         of vertex: Vertex,
         in graph: G
     ) -> Vertex? where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        predecessorEdge(of: vertex).flatMap(graph.source)
+        graph.predecessorSource(of: predecessorEdge(of: vertex))
     }
 
 }
@@ -137,6 +137,13 @@ extension GraphPath where Vertex: Hashable {
 }
 
 extension IncidenceGraph {
+    /// Read one parent without walking the route. Looking up the incoming edge can itself cancel.
+    @inlinable
+    func predecessorSource(of incoming: @autoclosure () -> EdgeDescriptor?) -> VertexDescriptor? {
+        guard !hasRunOut, let edge = incoming() else { return nil }
+        return indexedValue(source(of: edge), or: nil)
+    }
+
     /// Either endpoint can invoke client code, including on the last edge.
     @inline(__always) @inlinable
     func predecessorSource(
