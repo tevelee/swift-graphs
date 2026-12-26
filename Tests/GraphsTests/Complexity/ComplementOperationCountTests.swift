@@ -195,6 +195,68 @@
             }
         }
 
+        private final class Repeated<Listing: Sequence>: EdgeLookupGraph, VertexListGraph where Listing.Element == Int {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = SimpleEdge<Int>
+
+            let listing: Listing
+            var lookups = 0
+            var vertexCount: Int { 3 }
+
+            init(_ listing: Listing) { self.listing = listing }
+            func vertices() -> Listing { listing }
+            func edge(from source: Int, to destination: Int) -> EdgeDescriptor? {
+                lookups += 1
+                return source == 2 && destination == 1 ? .init(source: source, destination: destination) : nil
+            }
+        }
+
+        @Test func eachMissingPairAppearsOnceEvenWhenTheListingRepeats() {
+            func check<S: Sequence<Int>>(_ listing: () -> S) {
+                let input = Repeated(listing())
+                let edges = Array(input.complement().edges())
+                #expect(edges.map(\.source) == [2, 0, 0, 1, 1])
+                #expect(edges.map(\.destination) == [0, 2, 1, 2, 0])
+                #expect(input.lookups == 6)
+                #expect(Repeated(listing()).complement().edgeCount == 5)
+
+                let row = Repeated(listing())
+                #expect(row.complement().outgoingEdges(of: 0).map(\.destination) == [2, 1])
+                #expect(row.lookups == 2)
+                #expect(Repeated(listing()).complement().outDegree(of: 0) == 2)
+                #expect(Repeated(listing()).complement().edges(from: 0, to: 2).count == 1)
+            }
+            let listing = [2, 2, 0, 1, 0, 2, 1]
+            check { listing }
+            check { AnyIterator(listing.makeIterator()) }
+        }
+
+        @Test func descriptionReadsOneListingForAllRows() {
+            let input = Stream(3)
+            #expect(input.complement().description == "0 → 2\n1 → 0\n2 → 0, 1")
+            #expect(input.listings == 1 && input.pulls == 3 && input.lookups == 6)
+
+            let repeated = Repeated(AnyIterator([2, 1, 2, 0, 1].makeIterator()))
+            #expect(repeated.complement().description == "2 → 0\n1 → 2, 0\n0 → 2, 1")
+            #expect(repeated.lookups == 6)
+            #expect(Stream(2).complement().description == "0\n1 → 0")
+            #expect(Stream(0).complement().description == "(empty)")
+        }
+
+        @Test func aRepeatedPrefixDoesNotForceTheRestOfTheListing() {
+            var pulled: [Int] = []
+            let listing = [2, 2, 0, 1, 1].lazy.map { vertex in
+                pulled.append(vertex)
+                return vertex
+            }
+            let input = Repeated(listing)
+            var cursor = input.complement().edges().makeIterator()
+            #expect(pulled.isEmpty)
+            #expect(cursor.next() == .init(source: 2, destination: 0))
+            #expect(pulled == [2, 2, 0])
+            #expect(input.lookups == 1)
+        }
+
         @Test func pointLookupReusesOneCollection() {
             let graph = Listed()
             #expect(graph.complement().edge(from: 3, to: 4) == .init(source: 3, destination: 4))

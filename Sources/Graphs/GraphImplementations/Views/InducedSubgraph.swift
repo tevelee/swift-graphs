@@ -109,9 +109,10 @@ where Base.VertexDescriptor: Hashable {
     }
 }
 
-// These listings can answer repeated membership queries without consuming a
-// cursor or scanning the vertices. A filtered view may instead hold a replay.
-private protocol IndexedVertexListing {}
+// These listings contain distinct vertices and can answer membership queries
+// without scanning the listing. A filtered view may instead hold a replay.
+@usableFromInline
+protocol IndexedVertexListing {}
 
 extension UniqueElements: IndexedVertexListing {}
 extension Range: IndexedVertexListing where Bound == Int {}
