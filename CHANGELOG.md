@@ -97,6 +97,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `@VertexField` and `@EdgeField` now identify the field missing a type or default, flag conflicting accessors and offer a fix-it to replace `let` with `var`. Each declaration gets one macro diagnostic.
 - Multi-source search now accepts `.dijkstra()`, `.uniformCostSearch()`, `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with the graph’s stored edge weights.
 - An interrupted `edges(from:to:)` lookup inside `withTaskCancellation` stops reading destinations and discards any partial matches.
+- `indexingIncomingEdges()` scans each distinct source once, so repeated vertex listings no longer multiply incoming edges.
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - Missing search goals and adapters now produce compiler hints for `.until`, `.allPairs()`, `.traversal()` and `.recordingAllPredecessors()`. Whole-graph checks on a lazy graph suggest `withVertices(_:)`.
 - With `withTaskCancellation`, a search visit returns `nil` if reading the predecessor is interrupted.
