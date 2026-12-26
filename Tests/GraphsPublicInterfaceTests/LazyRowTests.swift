@@ -151,6 +151,20 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func aNegativeCycleInvalidatesOnlyTheSourcesThatReachIt() {
+        let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
+        let paths = Array(roads.shortestPathRows(using: .bellmanFord(weight: .value)))
+        #expect(paths.map(\.status) == [.negativeCycle, .negativeCycle, .complete, .complete])
+        #expect(paths.allSatisfy(\.isComplete))
+        #expect(paths.prefix(2).allSatisfy { $0.distance(to: 1) == nil })
+        #expect(paths.filter { $0.status == .complete }.compactMap { $0.distance(to: 3) } == [.finite(2), .finite(0)])
+
+        let rows = Array(roads.distanceRows(using: .bellmanFord(weight: .value)))
+        #expect(rows.map(\.isComplete) == [false, false, true, true])
+        #expect(rows.map(\.distances) == [[:], [:], [2: 0, 3: 2], [3: 0]])
+        #expect(roads.shortestPathsForAllPairs(using: .bellmanFord(weight: .value).allPairs()).status == .negativeCycle)
+    }
+
     private final class SingleListingLine: IncidenceGraph, VertexListGraph, EdgeListGraph {
         let listing = AnyIterator([0, 1].makeIterator())
         let vertexCount = 2

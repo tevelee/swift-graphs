@@ -5,7 +5,9 @@ public struct DistanceRow<Vertex: Hashable, Distance> {
     /// Settled labels, including those available when a work budget stopped the search.
     public let distances: [Vertex: Distance]
     /// Whether the strategy finished with a valid row for analysis.
-    /// A missing entry in an incomplete row can still be reachable.
+    /// A missing entry in an incomplete row can still be reachable. For a strategy that
+    /// detects negative cycles, use `shortestPathRows(using:)` and inspect each row’s
+    /// `status` when you need to distinguish a negative cycle from an interruption.
     public let isComplete: Bool
 
     /// Records a source, its labels and the strategy’s completion report.
@@ -40,8 +42,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     /// Runs a single-source strategy on demand for each listed vertex, in order.
-    /// Check `isComplete` and `hasNegativeCycle` before interpreting missing routes. Use allPairs()
-    /// instead when you need one table validated across all sources.
+    /// Check `row.status` before interpreting missing routes. A search can finish with
+    /// `isComplete == true` and `status == .negativeCycle`. Later sources can still yield
+    /// valid paths. Use `allPairs()` when you need one table validated across all sources.
     /// BFS, Dijkstra, uniform-cost search, Dial and 0–1 BFS retain single-pass outgoing
     /// rows for later sources in the same iterator.
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.
