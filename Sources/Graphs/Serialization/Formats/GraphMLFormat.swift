@@ -176,6 +176,7 @@
         private var dataKey: String?
         private var openKey: (id: String, domain: String, key: Key)?
         private var text = ""
+        private var restore: ((String) -> String)?
         private let readsNodeProperties: Bool
         private let readsEdgeProperties: Bool
         private var readsProperties: Bool { readsNodeProperties || readsEdgeProperties }
@@ -208,6 +209,7 @@
             var element = Element.other
             defer { if readsProperties { openElements.append(element) } }
             guard Self.isGraphML(namespaceURI) else { return }
+            let attributeDict = restore.map { attributeDict.mapValues($0) } ?? attributeDict
             switch elementName {
                 case "node":
                     guard let id = attributeDict["id"] else {
@@ -273,9 +275,10 @@
                     if readsEdgeProperties, domain == "all" || domain == "edge" { edgeKeys[id] = key }
                     openKey = nil
                 case "default":
-                    openKey?.key.defaultValue = text
+                    openKey?.key.defaultValue = restore?(text) ?? text
                 case "data":
                     guard let dataKey else { return }
+                    let text = restore?(text) ?? text
                     switch openElements.last {
                         case .node(let index): nodes[index].values[dataKey] = text
                         case .edge(let index): edges[index].values[dataKey] = text
@@ -363,13 +366,15 @@
             readsNodeProperties: Bool = false,
             readsEdgeProperties: Bool = false
         ) throws -> GraphMLParserDelegate {
+            let delegate = GraphMLParserDelegate(readsNodeProperties: readsNodeProperties, readsEdgeProperties: readsEdgeProperties)
             #if canImport(FoundationXML)
                 // FoundationXML passes data to libxml2 in one piece, and libxml2 refuses more than 10 MB. It reads a stream in small pieces.
                 let parser = XMLParser(stream: InputStream(data: data))
             #else
-                let parser = XMLParser(data: data)
+                let protected = GraphMLByteOrderMarks(data)
+                delegate.restore = protected?.restore
+                let parser = XMLParser(data: protected?.data ?? data)
             #endif
-            let delegate = GraphMLParserDelegate(readsNodeProperties: readsNodeProperties, readsEdgeProperties: readsEdgeProperties)
             parser.shouldProcessNamespaces = true
             parser.delegate = delegate
             #if canImport(FoundationXML)
