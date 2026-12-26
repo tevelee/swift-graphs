@@ -205,6 +205,10 @@ storedCollections()
 derivedGraphs()
 planarGraphs()
 hamiltonianConditions()
+searchRoutes()
+vertexQueries()
+minimumCuts()
+costLiterals()
 
 #if FULL
     func tourFactories() {
@@ -225,6 +229,7 @@ hamiltonianConditions()
     tourFactories()
     observedFlows()
     scaleFreeGraphs()
+    graphFamilies()
     print("Full client passed")
 #elseif CORE
     print("Core client passed")

@@ -6,9 +6,10 @@ BEGIN {
     required = required " dagAndDeepeningFactories goalFactories graphProperties inducedCuts hopMaps"
     required = required " storedCollections"
     required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents strategyNames openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
+    required = required " searchRoutes vertexQueries minimumCuts costLiterals"
     if (trait != "core") required = required " factoryReferences"
     required = required " graphSequences"
-    if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs"
+    if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs graphFamilies"
     split(required, names)
     for (i in names) checks[names[i]] = 1
 }

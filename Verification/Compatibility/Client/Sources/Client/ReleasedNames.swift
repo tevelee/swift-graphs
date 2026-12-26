@@ -35,6 +35,12 @@
         var cutEdges: [Edge] { minCutEdges }
         func isCutEdge(_ edge: Edge) -> Bool { isMinCutEdge(edge) }
     }
+    extension BidirectionalGraph {
+        func isPendant(vertex: VertexDescriptor) -> Bool { isLeaf(vertex: vertex) }
+    }
+    extension IndexedRootedTree {
+        func contains(vertex: VertexDescriptor) -> Bool { contains(vertex) }
+    }
 
     #if !CORE
         extension Graphs.Dijkstra {
@@ -81,6 +87,34 @@
     #if FULL
         extension CycleGraph {
             init(vertexCount: Int) { self.init(n: vertexCount) }
+        }
+        extension PathGraph {
+            init(vertexCount: Int) { self.init(n: vertexCount) }
+        }
+        extension StarGraph {
+            init(leafCount: Int) { self.init(n: leafCount) }
+            var hub: Int { center }
+        }
+        extension WheelGraph {
+            init(spokeCount: Int) { self.init(n: spokeCount) }
+        }
+        extension LadderGraph {
+            init(rungCount: Int) { self.init(n: rungCount) }
+        }
+        extension CompleteGraph where Vertex == Int {
+            init(vertexCount: Int) { self.init(count: vertexCount) }
+            init(leftCount: Int, rightCount: Int) { self.init(m: leftCount, n: rightCount) }
+        }
+        extension CompleteBipartiteGraph {
+            init(leftCount: Int, rightCount: Int) { self.init(m: leftCount, n: rightCount) }
+        }
+        extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+            func hasHamiltonianCycle(using search: some HamiltonianCycleAlgorithm<Self>) -> Bool {
+                hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)
+            }
+            func hasHamiltonianPath(using search: some HamiltonianPathAlgorithm<Self>) -> Bool {
+                hasHamiltonianPath(using: .standard(), oreAlgorithm: .standard(), pathAlgorithm: search)
+            }
         }
         typealias LPAStar<Graph: BidirectionalGraph, EdgeWeight: NonnegativeWeight> = LifelongPlanningAStar<Graph, EdgeWeight>
         where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
