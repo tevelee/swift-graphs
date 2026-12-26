@@ -7,11 +7,15 @@ reports=$(mktemp -d)
 trap 'rm -f "$reports"/*.xml && rmdir "$reports"' EXIT
 for profile in core default full; do
     export GRAPHS_COMPLETION_PROFILE=$profile
-    echo "Checking $profile completions"
-    swift test --package-path Verification --filter GraphCompletionTests --xunit-output "$reports/$profile.xml" "$@"
+    echo "Checking $profile completions and client compilation"
+    targets=(GraphCompletionTests GraphCompilationTests)
+    if [[ $profile == full ]]; then targets+=(GraphSnapshotTests); fi
+    swift test --package-path Verification --xunit-output "$reports/$profile.xml" "$@"
     # SwiftPM can write a separate report for Swift Testing.
-    if ! grep -q '<testcase ' "$reports/$profile"*.xml; then
-        echo "No $profile graph completion tests ran." >&2
-        exit 1
-    fi
+    for target in "${targets[@]}"; do
+        if ! grep -q "<testcase .*classname=\"$target" "$reports/$profile"*.xml; then
+            echo "No $profile tests ran for $target." >&2
+            exit 1
+        fi
+    done
 done
