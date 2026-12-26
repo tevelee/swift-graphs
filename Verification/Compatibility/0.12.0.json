@@ -1,5 +1,228 @@
 [
   {
+    "client": "composedViews",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Views inherit costFromBase from EdgeProjectingGraph so identity and translated edges share one implementation.",
+    "migration": "Continue using view.costFromBase(cost) or constrain generic views to EdgeProjectingGraph.",
+    "edits": [
+      [
+        "BipartiteGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<BipartiteGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "CancellableGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<CancellableGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "DAGView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<DAGView<Base>, Cost>",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<FilteredGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "ForestIndex",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ForestIndex<Base, Component>, Cost>",
+        ""
+      ],
+      [
+        "IncomingEdgeIndex",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<IncomingEdgeIndex<Base>, C>",
+        ""
+      ],
+      [
+        "IndexedRootedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedRootedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "IndexedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<InducedSubgraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MemoizedGraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MemoizedGraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningForest",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningForest<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningTree<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<OrderedIncidences<Base>, C>",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ReversedGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<SelectedEdges<Base>, Cost>",
+        ""
+      ],
+      [
+        "StateExpandedGraphView",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<StateExpandedGraphView<Base, State>, C>",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<UndirectedGraphView<Base>, Cost>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BipartiteGraphView.costFromBase(_:) has been removed",
+      "func CancellableGraphView.costFromBase(_:) has been removed",
+      "func DAGView.costFromBase(_:) has been removed",
+      "func FilteredGraphView.costFromBase(_:) has been removed",
+      "func ForestIndex.costFromBase(_:) has been removed",
+      "func IncomingEdgeIndex.costFromBase(_:) has been removed",
+      "func IndexedRootedTree.costFromBase(_:) has been removed",
+      "func IndexedTree.costFromBase(_:) has been removed",
+      "func InducedSubgraph.costFromBase(_:) has been removed",
+      "func MemoizedGraph.costFromBase(_:) has been removed",
+      "func MinimumSpanningForest.costFromBase(_:) has been removed",
+      "func MinimumSpanningTree.costFromBase(_:) has been removed",
+      "func OrderedIncidences.costFromBase(_:) has been removed",
+      "func ReversedGraphView.costFromBase(_:) has been removed",
+      "func SelectedEdges.costFromBase(_:) has been removed",
+      "func StateExpandedGraphView.costFromBase(_:) has been removed",
+      "func UndirectedGraphView.costFromBase(_:) has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core"
+    ],
+    "reason": "Views inherit costFromBase from EdgeProjectingGraph so identity and translated edges share one implementation.",
+    "migration": "Continue using view.costFromBase(cost) or constrain generic views to EdgeProjectingGraph.",
+    "edits": [
+      [
+        "BipartiteGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<BipartiteGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "CancellableGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<CancellableGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "DAGView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<DAGView<Base>, Cost>",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<FilteredGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "ForestIndex",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ForestIndex<Base, Component>, Cost>",
+        ""
+      ],
+      [
+        "IncomingEdgeIndex",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<IncomingEdgeIndex<Base>, C>",
+        ""
+      ],
+      [
+        "IndexedRootedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedRootedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "IndexedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<InducedSubgraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MemoizedGraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MemoizedGraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningForest",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningForest<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningTree<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<OrderedIncidences<Base>, C>",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ReversedGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<SelectedEdges<Base>, Cost>",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<UndirectedGraphView<Base>, Cost>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BipartiteGraphView.costFromBase(_:) has been removed",
+      "func CancellableGraphView.costFromBase(_:) has been removed",
+      "func DAGView.costFromBase(_:) has been removed",
+      "func FilteredGraphView.costFromBase(_:) has been removed",
+      "func ForestIndex.costFromBase(_:) has been removed",
+      "func IncomingEdgeIndex.costFromBase(_:) has been removed",
+      "func IndexedRootedTree.costFromBase(_:) has been removed",
+      "func IndexedTree.costFromBase(_:) has been removed",
+      "func InducedSubgraph.costFromBase(_:) has been removed",
+      "func MemoizedGraph.costFromBase(_:) has been removed",
+      "func MinimumSpanningForest.costFromBase(_:) has been removed",
+      "func MinimumSpanningTree.costFromBase(_:) has been removed",
+      "func OrderedIncidences.costFromBase(_:) has been removed",
+      "func ReversedGraphView.costFromBase(_:) has been removed",
+      "func SelectedEdges.costFromBase(_:) has been removed",
+      "func UndirectedGraphView.costFromBase(_:) has been removed"
+    ]
+  },
+  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",

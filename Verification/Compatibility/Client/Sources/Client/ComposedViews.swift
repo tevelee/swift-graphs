@@ -9,6 +9,11 @@ func composedViews() {
         (0, 2, 1)
         (0, 3, 3)
     }
+    let undirected = roads.undirected()
+    let projected: CostDefinition<UndirectedGraphView<Roads>, Int> = undirected.costFromBase(.value)
+    let edge = undirected.edge(from: 1, to: 0)!
+    precondition(projected.costToExplore(edge, undirected) == roads[edge.base])
+
     let view = roads.undirected()
         .filterEdges { roads[$0.base] > 1 }
         .induced(by: [0, 1, 2])
