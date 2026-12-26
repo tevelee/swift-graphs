@@ -255,10 +255,10 @@ swift - "${CHECK_CORE_TRAITS:-0}" <<'SWIFT' | swiftc -typecheck "${flags[@]}" -
 print("import Graphs")
 print("typealias G = WeightedGraph<Int, UInt>")
 
-func operations(_ distance: String) -> [String] {
+func operations(_ distance: String, graph: String = "G") -> [String] {
     [
-        "SearchAlgorithm<G>", "ShortestPathAlgorithm<G>", "ShortestDistanceAlgorithm<G, \(distance)>",
-        "ShortestDistancesAlgorithm<G, \(distance)>", "SingleSourceShortestPathAlgorithm<G, \(distance)>",
+        "SearchAlgorithm<\(graph)>", "ShortestPathAlgorithm<\(graph)>", "ShortestDistanceAlgorithm<\(graph), \(distance)>",
+        "ShortestDistancesAlgorithm<\(graph), \(distance)>", "SingleSourceShortestPathAlgorithm<\(graph), \(distance)>",
     ]
 }
 
@@ -278,7 +278,15 @@ let integer = operations("Int")
 check("hops", integer + ["TraversalAlgorithm<G>", "ShortestPathCountAlgorithm<G>"], ["bfs()"])
 if CommandLine.arguments.last != "1" {
     let weighted = operations("UInt")
-    check("weighted", weighted, ["dijkstra(weight: .value)", "uniformCostSearch(weight: .value)"])
+    check("weighted", weighted, ["dijkstra()", "dijkstra(weight: .value)", "uniformCostSearch()", "uniformCostSearch(weight: .value)"])
+    print("typealias Binary = WeightedGraph<Int, Int>")
+    check("stored", operations("Int", graph: "Binary"), ["dial(maximumEdgeWeight: 1)", "zeroOneBFS()"])
+    // Unapplied references still select the factory taking an explicit weight.
+    print("let dijkstra = Dijkstra<G, UInt>.dijkstra")
+    print("let uniform = UniformCostSearch<G, UInt>.uniformCostSearch")
+    print("let dial = Dial<Binary>.dial")
+    print("let binary = Dial<Binary>.zeroOneBFS")
+    print("_ = (dijkstra(.value), uniform(.value), dial(1, .value), binary(.value))")
     check("integer", integer, ["dial(maximumEdgeWeight: 1, weight: .uniform(1))", "zeroOneBFS(weight: .uniform(1))"])
     check("informed", Array(weighted.prefix(3)), [
         "aStar(weight: .value, heuristic: .uniform(0))",
@@ -327,6 +335,15 @@ _ = ContractionHierarchySnapshot<Int, UInt>.EncodedShortcut.self
         '_ = UniformCostSearchVisits<Network, UInt>.PriorityItem.self' \
         '_ = Yen<Network, UInt>.PriorityItem.self' \
         '_ = ContractionHierarchy<Network, UInt>.Shortcut.self'
+
+    # SourceKit also suggests single-source strategies for a multi-source search.
+    expected_diagnostic='MultiSourceSearchAlgorithm' check_client '
+import Graphs
+let routes = WeightedGraph<Int, UInt> { (0, 1, 1) }
+' '
+_ = routes.search(from: 0, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))
+_ = routes.search(fromAnyOf: [0, 1], using: .dijkstra())
+' '_ = routes.search(fromAnyOf: [0, 1], using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
 
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '

@@ -103,7 +103,7 @@ Declare each static factory on the operation’s protocol and constrain `Self` t
 
 When two protocols offer the same factory, test a generic helper constrained to both. If Swift finds two equally good candidates, specialize one extension using a conformance the concrete strategy already has. For example, `extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm` gives Swift a more specific Dijkstra factory. Keep the condition on the extension so Swift can rank the declarations. Check the individual operations and their combinations with `Verification/check-public-api`.
 
-Run `Verification/check-algorithm-completions` to compare [SourceKit suggestions](Verification/README.md#algorithm-completions) with the inline snapshots. The command builds Graphs with the Full trait in the verification package. Check both the operations that should suggest the factory and those that should omit it.
+Run `Verification/check-algorithm-completions` to compare [SourceKit suggestions](Verification/README.md#algorithm-completions) with the inline snapshots. The command checks Core, default and Full clients. Check both the operations that should suggest the factory and those that should omit it. Pair a suggestion with a [compiling example](Verification/Tests/GraphCompilationTests/SearchFactoryTests.swift) for each supported spelling, including calls that omit the weight.
 
 Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
 

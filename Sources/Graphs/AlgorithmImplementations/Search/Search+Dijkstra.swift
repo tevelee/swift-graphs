@@ -10,7 +10,9 @@
         ) -> Self where Self == Dijkstra<Graph, EdgeWeight> {
             .init(weight: weight)
         }
+    }
 
+    extension SearchAlgorithm where Self: ShortestDistancesAlgorithm {
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
@@ -18,7 +20,6 @@
         where Self == Dijkstra<Graph, Graph.Payload>, Graph.Payload: NonnegativeWeight {
             .init(weight: .value)
         }
-
     }
 
     /// Dijkstra's algorithm, which finds the cheapest routes from a source when no edge has a negative weight.

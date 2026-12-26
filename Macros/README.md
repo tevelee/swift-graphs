@@ -14,4 +14,10 @@ extension VertexPropertyValues {
 }
 ```
 
-Each declaration generates a private property key and accessors backed by the standard property bag. The initializer supplies the shared default for missing values. Use explicit property types for keys that also need to be named in serialization. Run `swift test --package-path Macros` from the repository root.
+Each declaration generates a private property key and accessors backed by the standard property bag. The initializer supplies the shared default for missing values. Use explicit property types for keys that also need to be named in serialization.
+
+## Testing
+
+Run `swift test --package-path Macros` from the repository root to exercise the fields on a graph and check their expansions with [MacroTesting](https://github.com/pointfreeco/swift-macro-testing). The [inline snapshots](Tests/FieldExpansionTests/FieldExpansionTests.swift) show the generated keys, accessors and defaults, along with the diagnostics for invalid declarations. Recording is disabled. Review changes to the generated Swift before updating the expectations.
+
+Run `swift test --package-path Macros/Verification` with Swift 6.3 to check the diagnostics a client sees when a field lacks a type or default. The separate test package loads the compiler plugin through [CompilationTesting](https://github.com/pointfreeco/swift-compilation-testing). It keeps the macro package usable with Swift 6.0 and lets it use its own SwiftSyntax version.
