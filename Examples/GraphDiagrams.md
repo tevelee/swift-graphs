@@ -20,6 +20,8 @@ struct BuildPipeline: View {
 
 The diagram reads a finite graph that conforms to `VertexListGraph`, `EdgeListGraph` and `IncidenceGraph`. Vertex descriptors must be hashable. Isolated vertices still appear. The edge list supplies one view for each occurrence, including repeated equal values. On an `UndirectedIncidenceGraph` exposing both incidences, the default style omits arrowheads.
 
+Try the [interactive macOS app](README.md#explore-diagrams-on-macos) with `swift run --package-path Examples DiagramStudio`. Drag a vertex, switch layouts or browse the examples below as live SwiftUI views.
+
 ## Examples by task
 
 | To do this | Start here |

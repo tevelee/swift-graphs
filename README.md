@@ -932,6 +932,8 @@ struct Pipeline: View {
 }
 ```
 
+[Try the interactive macOS app](Examples/README.md#explore-diagrams-on-macos) with `swift run --package-path Examples DiagramStudio`.
+
 [Choose a layout, bind a selection, and style vertices and edges](Examples/GraphDiagrams.md). The diagram view requires iOS 16, Mac Catalyst 16, macOS 13, tvOS 16, watchOS 9 or visionOS 1.
 
 ## Supported platforms

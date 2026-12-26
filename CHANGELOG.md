@@ -49,7 +49,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Added
 
-- Display [graph diagrams](Examples/GraphDiagrams.md) with the optional `GraphsSwiftUI` product. Start with automatic placement or compose layouts for trees, networks, timelines and expandable clusters. Customize vertex and edge styles, minimize crossings, place labels around routes and annotations, highlight paths and animate routing changes. Add selection, pan and zoom, or [edit diagrams](Examples/GraphEditing.md) with snapping, alignment guides, edge reconnection and undo history.
+- Display [graph diagrams](Examples/GraphDiagrams.md) with the optional `GraphsSwiftUI` product. Start with automatic placement or compose layouts for trees, networks, timelines and expandable clusters. Customize vertex and edge styles, minimize crossings, place labels around routes and annotations, highlight paths and animate routing changes. Add selection, pan and zoom, or [edit diagrams](Examples/GraphEditing.md) with snapping, alignment guides, edge reconnection and undo history. Try the [DiagramStudio sample app](Examples/README.md#explore-diagrams-on-macos) on macOS.
 - Build a path from a starting vertex and an ordered sequence of edges with `GraphPath(from:edges:in:)`. A disconnected step returns `nil`.
 - Reuse a base cost through any `EdgeProjectingGraph`, including views made with `withVertexProperty` and `withEdgeProperty`.
 - Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.

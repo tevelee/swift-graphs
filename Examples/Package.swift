@@ -19,3 +19,12 @@ let package = Package(
         .testTarget(name: "ExampleTests", dependencies: ["TrailMap", "ShiftPlanner", "LANParty"]),
     ]
 )
+
+#if os(macOS)
+    let diagrams = Target.Dependency.product(name: "GraphsSwiftUI", package: "swift-graphs")
+    package.targets.append(contentsOf: [
+        .target(name: "DiagramGallery", dependencies: [graphs, diagrams]),
+        .executableTarget(name: "DiagramStudio", dependencies: [graphs, diagrams, "DiagramGallery"]),
+        .testTarget(name: "DiagramStudioTests", dependencies: [graphs, diagrams, "DiagramStudio"]),
+    ])
+#endif
