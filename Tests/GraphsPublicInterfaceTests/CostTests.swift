@@ -25,13 +25,19 @@ struct CostTests {
         #expect(whole == 3 && half == 0.75)
     }
 
-    @Test func resultsCompareWithLiterals() {
-        let roads = WeightedGraph<String, UInt>(edges: [("a", "b", 2), ("b", "c", 3)])
-        #expect(roads.undirected().diameter(using: .bfs()) == 2)
-        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func hopCountsCompareWithLiterals() {
+            let trails = InlineGraph(edges: [("a", "b"), ("b", "c")]).indexingIncomingEdges().undirected()
+            #expect(trails.diameter(using: .bfs()) == 2)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func distancesCompareWithLiterals() {
+            let roads = WeightedGraph<String, UInt>(edges: [("a", "b", 2), ("b", "c", 3)])
             let distances = roads.shortestPaths(from: "a", using: .dijkstra(weight: .value))
             #expect(distances.distance(to: "c") == 5)
             #expect(distances.distance(to: "c")?.finiteValue == 5)
-        #endif
-    }
+        }
+    #endif
 }
