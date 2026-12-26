@@ -10,7 +10,9 @@
         ) -> Self where Self == UniformCostSearch<Graph, EdgeWeight> {
             Dijkstra(weight: weight).skippingSettledDestinations()
         }
+    }
 
+    extension SearchAlgorithm where Self: ShortestDistancesAlgorithm {
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
@@ -18,7 +20,6 @@
         where Self == UniformCostSearch<Graph, Graph.Payload>, Graph.Payload: NonnegativeWeight {
             Dijkstra(weight: .value).skippingSettledDestinations()
         }
-
     }
 
     extension Dijkstra where Graph.VertexDescriptor: Hashable {
@@ -135,7 +136,9 @@
         where Self == UniformCostSearch<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+    }
 
+    extension ShortestPathAlgorithm where Self: ShortestDistancesAlgorithm & SearchAlgorithm & ShortestDistanceAlgorithm {
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
@@ -144,6 +147,7 @@
             .init(weight: .value)
         }
     }
+
     extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
         /// Uses uniform-cost search, skipping costs of edges into settled vertices.
         @_disfavoredOverload
@@ -152,7 +156,9 @@
         where Self == UniformCostSearch<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+    }
 
+    extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm & SearchAlgorithm {
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
