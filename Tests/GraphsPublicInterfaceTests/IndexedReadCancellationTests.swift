@@ -44,6 +44,49 @@ struct IndexedReadCancellationTests {
 
     @MainActor
     @Test(arguments: Stop.allCases)
+    func inducedMembership(stop: Stop) async throws {
+        let vertices = (0 ..< 40).map { _ in Vertex() }
+        let first = vertices[0]
+        let graph = LazyIncidenceGraph { (_: Vertex) in [first] }
+
+        func verify<G: IncidenceGraph>(_ base: G, checked: Bool) async where G.VertexDescriptor == Vertex {
+            let selected = base.induced(by: vertices)
+            func member(_ graph: some VertexListGraph<Vertex, G.EdgeDescriptor>) -> Int {
+                graph.contains(vertex: first) ? 1 : 0
+            }
+            var reads: [(String, () -> Int)] = [
+                ("indexed membership", { selected.contains(vertex: first) ? 1 : 0 })
+            ]
+            if stop != .hash {
+                reads.append(("generic membership", { member(selected) }))
+            }
+            if stop == .before {
+                reads.append(("count", { selected.vertexCount }))
+                reads.append(("listing", { selected.vertices().count }))
+            }
+            await check(reads, vertices: vertices, stop: stop, checked: checked)
+        }
+        let checked = try graph.withTaskCancellation { $0 }
+        await verify(checked, checked: true)
+        await verify(graph, checked: false)
+    }
+
+    @MainActor
+    @Test func interruptedMembershipDoesNotYieldACrossing() async throws {
+        let inside = Vertex()
+        let outside = Vertex()
+        let graph = LazyIncidenceGraph { (_: Vertex) in [outside] }
+        let selected = try graph.withTaskCancellation { $0.induced(by: [inside]) }
+        await check(
+            [("outgoing cut", { Array(selected.edgesLeaving()).count })],
+            vertices: [inside, outside],
+            stop: .comparison,
+            checked: true
+        )
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
     func incomingIndexAndReversal(stop: Stop) async throws {
         let a = Vertex()
         let b = Vertex()
