@@ -76,7 +76,7 @@ public protocol EdgeStorage<Vertex> {
     associatedtype OutgoingEdges: Sequence<Edge> = Edges
     associatedtype IncomingEdges: Sequence<Edge> = Edges
 
-    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge
+    mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge>
     mutating func remove(edge: Edge)
     func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)?
     func edges() -> Edges
@@ -89,7 +89,7 @@ public protocol EdgeStorage<Vertex> {
 }
 ```
 
-Three more requirements have default implementations. Provide your own ``EdgeStorage/addEdgeWithChanges(from:to:)`` when you know which edges an insertion replaces, because the default compares all edges before and after it.
+Implement ``EdgeStorage/addEdgeWithChanges(from:to:)`` to report any displaced edges and their old endpoints. An append-only insertion returns `EdgeInsertion(edge: edge)`. The store gains `addEdge(from:to:)` automatically, without scanning prior edges.
 
 ### Built-In Edge Storage Implementations
 

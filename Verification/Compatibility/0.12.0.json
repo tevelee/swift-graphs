@@ -1,5 +1,25 @@
 [
   {
+    "client": "adjacencyStorage",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "An insertion reports displaced edges directly so a client store never defaults to a scan.",
+    "migration": "Supply addEdgeWithChanges and inherit addEdge. Report the old endpoints of replaced descriptors.",
+    "edits": [
+      [
+        "EdgeStorage",
+        "mutating func addEdgeWithChanges(from source: Self.Vertex, to destination: Self.Vertex) -> EdgeInsertion<Self.Vertex, Self.Edge> // default implementation",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func EdgeStorage.addEdgeWithChanges(from:to:) has been removed"
+    ]
+  },
+  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
