@@ -1,23 +1,5 @@
 [
   {
-    "client": "observedDistances",
-    "traits": [
-      "core",
-      "default",
-      "full"
-    ],
-    "reason": "Distance rows preserve the completion report of each strategy without building predecessor paths.",
-    "migration": "Read source, distances and isComplete from each DistanceRow instead of destructuring a tuple.",
-    "edits": [
-      [
-        "IncidenceGraph",
-        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<(source: Self.VertexDescriptor, distances: Dictionary<Self.VertexDescriptor, D>)>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
-        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
-      ]
-    ],
-    "warnings": []
-  },
-  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
@@ -2178,6 +2160,24 @@
       "constructor WheelGraph.init(n:) has been removed",
       "var StarGraph.center has been removed"
     ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance rows preserve the completion report of each strategy without building predecessor paths.",
+    "migration": "Read source, distances and isComplete from each DistanceRow instead of destructuring a tuple.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<(source: Self.VertexDescriptor, distances: Dictionary<Self.VertexDescriptor, D>)>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
   },
   {
     "client": "searchRoutes",
