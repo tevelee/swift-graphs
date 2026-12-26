@@ -36,8 +36,17 @@
         var cutEdges: [Edge] { minCutEdges }
         func isCutEdge(_ edge: Edge) -> Bool { isMinCutEdge(edge) }
     }
+    func hops<Graph>(_ distance: Graphs.BreadthFirstSearch<Graph>.Distance) -> Int? {
+        if case .reachable(let depth) = distance { Int(depth) } else { nil }
+    }
     extension VertexOrderingAlgorithm {
         func vertexOrder(in graph: Graph) -> [Graph.VertexDescriptor] { orderVertices(in: graph) }
+    }
+    extension ColoringAlgorithm {
+        func coloring(in graph: Graph) -> GraphColoring<Graph.VertexDescriptor, Color> { color(graph: graph) }
+    }
+    extension CliqueDetectionAlgorithm {
+        func cliques(in graph: Graph) -> CliqueDetectionResult<Graph.VertexDescriptor> { findCliques(in: graph) }
     }
     extension IndexedRootedTree {
         func contains(vertex: VertexDescriptor) -> Bool { contains(vertex) }
@@ -127,9 +136,6 @@
             func cliques(using algorithm: some CliqueDetectionAlgorithm<Self>) -> CliqueDetectionResult<VertexDescriptor> {
                 findCliques(using: algorithm)
             }
-            func vertexOrder(using algorithm: some VertexOrderingAlgorithm<Self>) -> VertexOrdering<VertexDescriptor> {
-                orderVertices(using: algorithm)
-            }
         }
         extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
             func communities() -> CommunityDetectionResult<VertexDescriptor> { detectCommunities() }
@@ -139,12 +145,9 @@
         }
         extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
             func vertexOrder() -> VertexOrdering<VertexDescriptor> { orderVertices() }
-        }
-        extension ColoringAlgorithm {
-            func coloring(in graph: Graph) -> GraphColoring<Graph.VertexDescriptor, Color> { color(graph: graph) }
-        }
-        extension CliqueDetectionAlgorithm {
-            func cliques(in graph: Graph) -> CliqueDetectionResult<Graph.VertexDescriptor> { findCliques(in: graph) }
+            func vertexOrder(using algorithm: some VertexOrderingAlgorithm<Self>) -> VertexOrdering<VertexDescriptor> {
+                orderVertices(using: algorithm)
+            }
         }
         extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
             func hasHamiltonianCycle(using search: some HamiltonianCycleAlgorithm<Self>) -> Bool {

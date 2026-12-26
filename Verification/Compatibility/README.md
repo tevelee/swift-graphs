@@ -150,6 +150,9 @@ a color from a number, with a built-in palette and with one of its own.
 communities and a vertex order. Its own ordering strategy declares the requirement
 under both names, which is how a strategy can serve 0.12.0 and later releases.
 
+[Hop counts](Client/Sources/Client/HopCounts.swift) limits searches by hops and depth
+and reads the depths back. Both releases accept literal limits and `Int(visit.depth())`.
+
 [Minimum cuts](Client/Sources/Client/MinimumCuts.swift) runs a client's own
 strategy in every configuration. The Full client compares it with Stoer–Wagner.
 
