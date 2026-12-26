@@ -412,6 +412,9 @@
         /// Reads `<node id="…"/>` and `<edge source="…" target="…"/>` elements. Node ids serve only
         /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
         /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
+        ///
+        /// An undirected edge is added once, from its `source` to its `target`. Use `undirected()` on the graph to follow
+        /// it both ways.
         @inlinable
         public func deserialize(_ data: Data, into graph: inout G) throws {
             try ParsedTopology(graphML: data).append(to: &graph)

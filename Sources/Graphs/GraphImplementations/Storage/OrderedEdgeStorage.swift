@@ -34,6 +34,8 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
         public var id: some Hashable { _id }
         @usableFromInline
         init(_id: Int) { self._id = _id }
+        @inlinable
+        public func _rawHashValue(seed: Int) -> Int { descriptorHash(_id, seed: seed) }
     }
 
     @usableFromInline

@@ -153,18 +153,32 @@
             var stops: [Int]
         }
 
-        /// Some stops may be out of reach, unless a cycle through all vertices joins the random edges.
         private func randomExample(stops: Int, vertices: Int, edges: Int, addingCycle: Bool = false) -> Example {
+            var generator = SystemRandomNumberGenerator()
+            return randomExample(stops: stops, vertices: vertices, edges: edges, addingCycle: addingCycle, using: &generator)
+        }
+
+        /// Some stops may be out of reach, unless a cycle through all vertices joins the random edges.
+        private func randomExample(
+            stops: Int,
+            vertices: Int,
+            edges: Int,
+            addingCycle: Bool = false,
+            using generator: inout some RandomNumberGenerator
+        ) -> Example {
             var pairs = (0 ..< edges).map { _ in
-                (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices), UInt.random(in: 0 ... 20))
+                (
+                    Int.random(in: 0 ..< vertices, using: &generator), Int.random(in: 0 ..< vertices, using: &generator),
+                    UInt.random(in: 0 ... 20, using: &generator)
+                )
             }
             if addingCycle {
-                pairs += (0 ..< vertices).map { ($0, ($0 + 1) % vertices, UInt.random(in: 0 ... 20)) }
+                pairs += (0 ..< vertices).map { ($0, ($0 + 1) % vertices, UInt.random(in: 0 ... 20, using: &generator)) }
             }
             return Example(
                 graph: WeightedGraph(vertices: Array(0 ..< vertices), edges: pairs),
-                end: [nil, 0, 1].randomElement()!,
-                stops: Array((2 ..< vertices).shuffled().prefix(stops))
+                end: [nil, 0, 1].randomElement(using: &generator)!,
+                stops: Array((2 ..< vertices).shuffled(using: &generator).prefix(stops))
             )
         }
 
@@ -236,6 +250,51 @@
             }
             #expect(ratios.count > 20)
             #expect(ratios.reduce(0, +) / Double(ratios.count) < 1.1)
+        }
+
+        /// The car reaches the next town on one charge, but not the one after that. So a stop within reach does not lead to
+        /// everything beyond it.
+        @Test func stopsCanBeTooFarApartForOneLeg() throws {
+            let road = WeightedGraph<String, UInt>(
+                edges: [("Depot", "A"), ("A", "B"), ("B", "C")].flatMap { [($0.0, $0.1, 50), ($0.1, $0.0, 50)] }
+            )
+            let oneCharge = Dijkstra<WeightedGraph<String, UInt>, UInt>(weight: .value).withinCost(60)
+            for stops in [["A", "B", "C"], ["C", "B", "A"], ["B", "A", "C"]] {
+                let route = try #require(road.shortestRoute(from: "Depot", visiting: stops, using: .twoOpt(using: oneCharge)))
+                #expect(route.stops == ["Depot", "A", "B", "C"])
+                #expect(route.cost == 150)
+            }
+            #expect(road.shortestRoute(from: "Depot", visiting: ["A", "C"], using: .twoOpt(using: oneCharge)) == nil)
+        }
+
+        /// 2-opt can miss a route when each leg has a limit, but it finds nearly all of them and never exceeds the limit.
+        @Test func twoOptFindsMostRoutesWithLimitedLegs() {
+            struct Generator: RandomNumberGenerator {
+                var state: UInt64 = 884
+                mutating func next() -> UInt64 {
+                    state = state &* 6_364_136_223_846_793_005 &+ 1
+                    return state
+                }
+            }
+            var generator = Generator()
+            var (possible, found) = (0, 0)
+            for round in 0 ..< 400 {
+                let edges = Int.random(in: 30 ... 90, using: &generator)
+                let example = randomExample(stops: 2 + round % 7, vertices: 14, edges: edges, using: &generator)
+                let limited = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).withinCost(15)
+                let exact = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .heldKarp(using: limited))
+                let quick = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .twoOpt(using: limited))
+                if exact != nil { possible += 1 }
+                guard let quick else { continue }
+                found += 1
+                check(quick, for: example)
+                #expect(exact.map { $0.cost <= quick.cost } == true, "\(example)")
+                for (start, stop) in zip(quick.stops, quick.stops.dropFirst()) {
+                    #expect(example.graph.shortestDistance(from: start, to: stop, using: .dijkstra(weight: .value)).map { $0 <= 15 } == true)
+                }
+            }
+            #expect(possible > 50)
+            #expect(found * 10 > possible * 8, "\(found) of \(possible)")
         }
 
         /// Only the cost of the result has to fit. Orders on the way to it can cost more than the weight type holds.

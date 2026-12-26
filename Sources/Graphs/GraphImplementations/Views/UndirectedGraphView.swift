@@ -33,6 +33,10 @@ where
             self.base = base
             self.flipped = flipped
         }
+
+        // Both directions of an edge usually go into one table, so they need different hashes.
+        @inlinable
+        public func _rawHashValue(seed: Int) -> Int { base._rawHashValue(seed: flipped ? ~seed : seed) }
     }
 
     /// The graph whose edges are followed both ways.

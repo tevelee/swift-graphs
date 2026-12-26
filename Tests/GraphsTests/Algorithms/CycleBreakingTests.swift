@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import Graphs
+    @testable import Graphs
     import Testing
 
     struct CycleBreakingTests {
@@ -127,6 +127,35 @@
                 cuts += InlineGraph(edges: forward + mistakes).edgesBreakingCycles().count
             }
             #expect(cuts <= 50)
+        }
+
+        /// The searches meet on the first edge, before the rest of the row is examined.
+        @Test func aMeetingStopsTheScanAndTheNextSearchForgetsIt() {
+            typealias Reach = CycleCutter<Int>.Reach
+            let rows = [Array(1 ... 1000)] + Array(repeating: [], count: 1000)
+            var ahead = Reach(vertexCount: rows.count)
+            var behind = ahead
+            ahead.restart(at: 0)
+            behind.restart(at: 1)
+            var examined = 0
+            let met = ahead.advance(along: rows, meeting: behind) { _ in
+                examined += 1
+                return true
+            }
+            #expect(met && examined == 1)
+            ahead.restart(at: 0)
+            behind.restart(at: 1000)
+            let metAgain = ahead.advance(along: rows, meeting: behind) { _ in true }
+            #expect(metAgain && ahead.vertices == Array(0 ..< 1000))
+        }
+
+        @Test func aLargeTangleBecomesAcyclic() {
+            let count = 2000
+            let edges = (0 ..< count).flatMap { v in [1, 37, 97, 643].map { (v, (v + $0) % count) } }
+            let modules = InlineGraph(edges: edges)
+            let cut = Set(modules.edgesBreakingCycles())
+            #expect(!cut.isEmpty)
+            #expect(modules.filterEdges { !cut.contains($0) }.findCycle() == nil)
         }
 
         #if compiler(>=6.2) && (os(macOS) || os(Linux))

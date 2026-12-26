@@ -213,7 +213,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Transitive reduction**. The fewest **edges** of an acyclic graph that keep the same **vertices** reachable from each other. If App depends on UI and UI depends on Core, a direct edge from App to Core is left out.
 
-**Minimum spanning tree**. A set of **edges** of minimum total weight that connects every **vertex** of a connected undirected graph without a cycle. The single-tree query requires exactly one covered component. Giving Prim an explicit start vertex limits coverage to that component without designating a root.
+**Minimum spanning tree**. A set of **edges** of minimum total weight that connects every **vertex** of a connected graph without a cycle. An edge connects its **endpoints** whichever way it points. The single-tree query requires exactly one covered component. Giving Prim an explicit start vertex limits coverage to that component without designating a root.
 
 **Minimum spanning forest**. One **minimum spanning tree** per connected component of an undirected graph. An isolated **vertex** contributes a tree with no edges.
 
@@ -233,7 +233,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Source-to-sink minimum cut**. A division of the **vertices** into a source side and a sink side that minimizes the total **capacity** of original edges directed from the source side to the sink side. A maximum-flow result can identify the source side by reachability along positive-capacity arcs in the final **residual network**.
 
-**Global minimum cut**. A division of an undirected graph into two nonempty sets of **vertices** that minimizes the total weight of the **edges** between them. The two sides are chosen from the whole graph without fixing source or sink vertices.
+**Global minimum cut**. A division of a graph into two nonempty sets of **vertices** that minimizes the total weight of the **edges** between them, whichever way they point. The two sides are chosen from the whole graph without fixing source or sink vertices.
 
 **Bipartition**. A division of the **vertices** into left and right sets such that every **edge** joins vertices in opposite sets. Left and right name the sets independently of edge direction.
 
