@@ -169,6 +169,20 @@
             }
         }
 
+        enum Expansion: String, CaseIterable {
+            case freightHubs, apiRegions, campusNetwork
+        }
+
+        @Test(arguments: Expansion.allCases)
+        func expansion(_ scenario: Expansion) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .freightHubs: try compare(freightHubs, named: scenario.rawValue)
+                case .apiRegions: try compare(apiRegions, named: scenario.rawValue)
+                case .campusNetwork: try compare(campusNetwork, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
