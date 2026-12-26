@@ -122,6 +122,9 @@
         }
     }
 
+    extension EigenvectorCentrality.IterationSnapshot: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension EigenvectorCentrality.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// One run of ``EigenvectorCentrality`` over a graph.
     @usableFromInline
     struct EigenvectorCentralityRun<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
