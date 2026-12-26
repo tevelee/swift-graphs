@@ -20,6 +20,19 @@ struct BuildPipeline: View {
 
 The diagram reads a finite graph that conforms to `VertexListGraph`, `EdgeListGraph` and `IncidenceGraph`. Vertex descriptors must be hashable. Isolated vertices still appear. The edge list supplies one view for each occurrence, including repeated equal values. On an `UndirectedIncidenceGraph` exposing both incidences, the default style omits arrowheads.
 
+## Examples by task
+
+| To do this | Start here |
+| --- | --- |
+| Draw start and end symbols from a state property | [State machines](GraphStateMachines.md) |
+| Place a tree, radial network, timeline or swimlane | [Specialized layouts](GraphLayouts.md) |
+| Add markers, dividers and callouts outside the vertices | [Annotations](GraphAnnotations.md) |
+| Lay out nested groups or expand a subsystem | [Clusters](GraphClusters.md) |
+| Place captions along a route and avoid overlaps | [Edge labels](GraphEdgeLabels.md) |
+| Highlight a route or color connected components | [Highlights and property maps](GraphHighlights.md) |
+| Tap, drag, select, connect, pan and zoom | [Interaction and geometry](GraphInteraction.md) |
+| Animate insertions, removals and layout changes | [Transitions](GraphTransitions.md) |
+
 ## Choose an appearance
 
 Start with `GraphDiagram(graph)`. Change the appearance with one modifier on the diagram or its container. The same selection binding works with every style.
@@ -61,6 +74,73 @@ Choose the route separately with `.graphEdgeRouting(.direct)`, `.graphEdgeRoutin
 
 [See the complete examples](../Tests/GraphDiagramSnapshotTests/BuiltInStyles.swift).
 
+### Combine vertex and edge styles
+
+Use `.graphVertexStyle` and `.graphEdgeStyle` to replace one part of a diagram style. For example, show a proposed bus route with dashed lines and compact labels. The route runs from right to left while the text stays upright.
+
+```swift
+struct NightBus: View {
+    let route = InlineGraph(edges: [("Depot", "Museum"), ("Museum", "Quay"), ("Quay", "Station")])
+
+    var body: some View {
+        GraphDiagram(route, layout: .layered().reversed().spacing(horizontal: 56, vertical: 18))
+            .vertexTint { $0 == "Station" ? .orange : .mint }
+            .edgeTint { _ in .mint }
+            .graphVertexStyle(.capsule)
+            .graphEdgeStyle(.dashed)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.nightBus.png" width="448" alt="A proposed night shuttle with dashed links between stops">
+
+Use `.circle` with `.curvedArrow` to draw a branching circuit. Any `GraphDiagramStyle` can supply either part. Implement just `GraphVertexStyle` or `GraphEdgeStyle` to share a single treatment across diagrams. An explicit component style takes precedence over the corresponding part of the diagram style. See the [two combinations](../Tests/GraphDiagramSnapshotTests/ComponentExamples.swift).
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.accessTree.png" width="322" alt="Curved connections from two controllers to their respective doors">
+
+### Attach connections to ports
+
+Use `.connections(from: .trailing, to: .leading)` on a layout to attach all edges to fixed points. To name ports, define unit points that match your label. A mixing desk has two equally tall rows, so their centers are a quarter and three quarters of the way down its trailing side.
+
+```swift
+private extension UnitPoint {
+    static let cue = UnitPoint(x: 1, y: 0.25)
+    static let master = UnitPoint(x: 1, y: 0.75)
+}
+
+struct Mixer: View {
+    let feeds = InlineGraph(edges: [("Desk", "Headphones"), ("Desk", "Speakers")])
+
+    var body: some View {
+        GraphDiagram(feeds, layout: .layered(spacing: 112, siblingSpacing: 42)) { device in
+            if device == "Desk" {
+                VStack(spacing: 0) {
+                    Text("Cue").frame(height: 32)
+                    Text("Master").frame(height: 32)
+                }
+            } else {
+                Text(device)
+            }
+        }
+        .edgePorts { edge in
+            GraphEdgePorts(from: edge.destination == "Headphones" ? .cue : .master, to: .leading)
+        }
+        .graphBackground { _ in GraphGrid(.dots) }
+        .graphDiagramStyle(.plain)
+        .graphEdgeStyle(.curvedArrow)
+        .graphArrowhead(.open, size: 10, inset: 5)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.mixingConsole.png" width="404" alt="Two audio outputs connected independently to headphones and speakers">
+
+A port is relative to the measured vertex frame, starting at its top leading corner. Return `nil` for an edge to use the layout’s ports. Leave a point unspecified to route to the vertex outline. Use `GraphGrid(.lines)` for graph paper or `GraphGrid(.dots)` for a lighter guide.
+
+Choose `.filled`, `.open`, `.chevron`, `.diamond`, `.circle` or `.none` for directed connections. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](../Tests/GraphDiagramSnapshotTests/PortExamples.swift).
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Six endpoint treatments for data relationships">
+
 ## Choose a layout
 
 With `.automatic`, the default, a single cycle of three or more vertices follows its edges around a circle. An undirected path follows its connections in one row, starting with the first endpoint in the vertex list. A hub with at least five spokes sits at the center. A graph with no edges uses a grid. Other graphs use layers. Set the layout explicitly when editing a graph if you want to keep the same arrangement as connections change.
@@ -79,7 +159,7 @@ With `.automatic`, the default, a single cycle of three or more vertices follows
 | `.grid(columns: 3, spacing: 34)` | A floor plan. Rows follow vertex list order and the largest label determines each column width. |
 | `.positioned { stops[$0] }` | A schematic with known positions. Supply each center in points. The diagram translates all centers together to fit the result. |
 
-SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.horizontal, .vertical])` around a large diagram. Long edges that skip layers bend away from the row. These layouts do not prevent all crossings or reserve space for edge labels. Increase spacing for wide labels, add padding for overlays, or supply coordinates to control a dense arrangement.
+SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.horizontal, .vertical])` around a large diagram. Long edges that skip layers bend away from the row. Use `.minimizeCrossings()` to reorder siblings in a layered layout by the positions of their predecessors. An explicit sibling order takes priority. Dense diagrams can still have crossings. Use [`.edgeLabelPosition()`](GraphEdgeLabels.md) to reserve space for captions, add padding for overlays or supply coordinates to control a dense arrangement.
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dependencies.png" width="410" alt="The App imports Search and Core, while Search also imports Core">
 
@@ -125,6 +205,10 @@ Grids align each label within its cell and fill in sorted order. Rings sort arou
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.hebrew.png" width="265" alt="Hebrew pickup options with the first step aligned to the right">
 
 [See the composed layout examples](../Tests/GraphDiagramSnapshotTests/ComposedLayouts.swift).
+
+The circular layout accepts a starting angle, direction and radius. The trail below begins at the right and proceeds counterclockwise with `.circular().startAngle(.degrees(0)).clockwise(false).radius(122)`. Leave out the radius to size the circle from the measured labels.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.trailPlan.png" width="358" alt="Five trail stops around a center label showing total distance">
 
 ### Use measured label sizes
 
@@ -172,6 +256,8 @@ let recordingDay = GraphDiagramLayout<String>.schedule
 ```
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.agenda.png" width="231" alt="A custom schedule layout ordered by recording time with trailing edges aligned">
+
+For a layout that needs connectivity, initialize `GraphDiagramLayout` with a closure taking the vertices, indexed connections, direction flag and layout options. Return a `GraphDiagramPlacement` that maps measured sizes to centers in input order. The diagram can measure this placement repeatedly without rebuilding the topology. Use `prepare` to reuse another layout with its own options, or `build` to forward the current options. The [public layout examples](../Tests/GraphsSwiftUITests/PublicLayoutTests.swift) show both stages.
 
 ## Bind a selection
 
@@ -233,7 +319,7 @@ struct Departures: View {
 
 ## Highlight an algorithm result
 
-Use the descriptors from a path to tint its vertices and edges. A nil tint keeps the usual appearance. Apply these modifiers directly to the diagram, before general SwiftUI modifiers such as `padding()`.
+Pass a path to `highlight` to tint its vertices and edges. A missing path leaves the diagram unchanged. Apply these modifiers directly to the diagram, before general SwiftUI modifiers such as `padding()`.
 
 ```swift
 let routes = InlineGraph(edges: [
@@ -242,8 +328,8 @@ let routes = InlineGraph(edges: [
 ])
 let best = routes.shortestPath(from: "Central", to: "Stadium")
 let highlighted = GraphDiagram(routes)
-    .vertexTint { best?.vertices.contains($0) == true ? .mint : .gray }
-    .edgeTint { best?.edges.contains($0) == true ? .mint : nil }
+    .highlight(best, tint: .mint)
+    .dimUnhighlighted()
 ```
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.transfers.png" width="546" alt="The fewest transfers route through North highlighted in mint">
@@ -287,7 +373,7 @@ struct StationStyle: GraphDiagramStyle {
 
 The edge configuration also reports `isDirected`, `isLoop` and the zero-based `parallelIndex` among `parallelCount` connections in either direction. A bidirectional timetable can give the outbound service and the return service different labels.
 
-An edge body receives the whole diagram’s coordinate space. Stroke `configuration.shaft`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.midpoint`. The shaft meets the center of the arrowhead’s base. For a line without an arrow, use `configuration.path` or pass `showsArrowhead: false` to `configuration.stroke`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
+An edge body receives the whole diagram’s coordinate space. Stroke `configuration.shaft`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.labelPosition` after applying `.rotationEffect(configuration.labelAngle)`. The default shaft meets the center of the triangular arrowhead’s base. For a line without an arrow, use `configuration.path` or pass `showsArrowhead: false` to `configuration.stroke`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
 
 ## Gallery
 

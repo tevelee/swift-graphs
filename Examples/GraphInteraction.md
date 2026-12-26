@@ -96,17 +96,24 @@ Offsets are measured from each vertex's current layout position in unscaled poin
 Use `onVertexDrag` to observe a drag or implement a custom gesture response. For example, snap to a 10-point grid after the diagram commits the offset.
 
 ```swift
-GraphDiagram(graph)
-    .vertexOffsets($offsets)
-    .onVertexDrag { vertex, value in
-        // value.location is in the diagram's coordinate space.
-    } onEnded: { vertex, _ in
-        guard let offset = offsets[vertex] else { return }
-        offsets[vertex] = CGSize(
-            width: (offset.width / 10).rounded() * 10,
-            height: (offset.height / 10).rounded() * 10
-        )
+struct GridEditor: View {
+    @State private var offsets: [String: CGSize] = [:]
+    let graph = InlineGraph(edges: [("Mic", "Mixer"), ("Mixer", "Speaker")])
+
+    var body: some View {
+        GraphDiagram(graph)
+            .vertexOffsets($offsets)
+            .onVertexDrag { vertex, value in
+                // value.location is in the diagram's coordinate space.
+            } onEnded: { vertex, _ in
+                guard let offset = offsets[vertex] else { return }
+                offsets[vertex] = CGSize(
+                    width: (offset.width / 10).rounded() * 10,
+                    height: (offset.height / 10).rounded() * 10
+                )
+            }
     }
+}
 ```
 
 Without a `vertexOffsets` binding the callbacks alone determine what changes. Dragging, marquee selection and connection handles are unavailable on tvOS. Tap selection remains available.
@@ -118,12 +125,19 @@ Without a `vertexOffsets` binding the callbacks alone determine what changes. Dr
 On macOS, iOS and visionOS, `onVertexHover` and `onEdgeHover` pass the descriptor and a Boolean indicating whether the pointer entered or left the target. Clear the reading only when the exiting vertex still owns it.
 
 ```swift
-GraphDiagram(probes)
-    .onVertexHover { id, inside in
-        if inside { hovered = id }
-        else if hovered == id { hovered = nil }
+struct SensorReadings: View {
+    @State private var hovered: String?
+    let probes = InlineGraph(edges: [("Hub", "North"), ("Hub", "South")])
+
+    var body: some View {
+        GraphDiagram(probes)
+            .onVertexHover { id, inside in
+                if inside { hovered = id }
+                else if hovered == id { hovered = nil }
+            }
+            .vertexTint { $0 == hovered ? .orange : .mint }
     }
-    .vertexTint { $0 == hovered ? .orange : .mint }
+}
 ```
 
 [See the complete gallery examples](../Tests/GraphDiagramSnapshotTests/InteractionExamples.swift).
