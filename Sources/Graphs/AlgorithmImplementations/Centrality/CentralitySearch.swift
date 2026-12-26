@@ -1,18 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    import OrderedCollections
-
-    extension VertexListGraph where VertexDescriptor: Hashable {
-        // Scores, observations and row offsets all use the same first-encounter order.
-        @usableFromInline
-        func centralityIndex() -> DescriptorIndex<VertexDescriptor> {
-            let cancellation = GraphCancellation(Self.self)
-            guard cancellation.enabled else { return vertexIndex() }
-            var descriptors: OrderedSet<VertexDescriptor> = []
-            cancellation.forEach(vertices()) { descriptors.append($0) }
-            return DescriptorIndex(descriptors: UniqueElements(descriptors))
-        }
-    }
-
     /// One row per listed vertex. Parallel edges and self-loops retain
     /// their positions for repeated searches and power iterations.
     @usableFromInline

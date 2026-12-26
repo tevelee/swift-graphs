@@ -73,7 +73,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var listing = VertexListing(count: order.count)
         var scanned = 0
         for vertex in vertices() {
-            guard !cancellation.hasRunOut, let start = rank[vertex], listing.record(start) else { return false }
+            guard !cancellation.hasRunOut, let start = rank[vertex] else { return false }
+            // The order must be unique. A repeated listing refers to the same outgoing row.
+            guard listing.record(start) else { continue }
             for edge in outgoingEdges(of: vertex) {
                 guard !cancellation.hasRunOut, let next = destination(of: edge),
                     !cancellation.hasRunOut, let end = rank[next], start < end

@@ -80,16 +80,34 @@
             check(.welshPowell())
         }
 
+        @Test func dsaturListsEachColorInAssignmentOrder() {
+            // The edge takes priority over vertex 0 even though the isolate is listed first.
+            let graph = WeightedGraph<Int, UInt>(vertices: [0, 1, 2], edges: [(1, 2, 1)])
+            var assigned: [Int] = []
+            let observed = graph.coloring(
+                using: .dsatur().observing { event in
+                    if case .colorAssigned(let vertex, 0) = event { assigned.append(vertex) }
+                }
+            )
+            #expect(assigned == [1, 0])
+            #expect(observed.vertices(with: 0) == assigned)
+            #expect(graph.coloring(using: .dsatur()).vertices(with: 0) == assigned)
+        }
+
         @Test func dsaturWritesCallerStorageBeforeReportingEachAssignment() {
             final class Slots: MutablePropertyMap {
                 var values = [Int?](repeating: nil, count: 4)
                 var reads = 0
+                var writes: [Int] = []
                 subscript(key: Int) -> Int? {
                     get {
                         reads += 1
                         return values[key]
                     }
-                    set { values[key] = newValue }
+                    set {
+                        writes.append(key)
+                        values[key] = newValue
+                    }
                 }
             }
 
@@ -106,6 +124,7 @@
             )
             #expect(summary.colorCount == 2)
             #expect(slots.values == [1, 0, 1, nil])
+            #expect(slots.writes == [1, 0, 2])
             #expect(slots.reads == 0)
 
             // The triangle leaves stale priorities ahead of the loop. Reuse
