@@ -40,8 +40,8 @@ extension Cost where Weight: AdditiveArithmetic {
         }
     }
 
-    /// Adds a weight to a cost. An infinite cost stays infinite.
     // Disfavored so that `weights.reduce(0, +)` adds weights: a literal can also be a cost.
+    /// Adds a weight to a cost. An infinite cost stays infinite.
     @_disfavoredOverload
     @inlinable
     public static func + (lhs: Self, rhs: Weight) -> Self {
