@@ -68,6 +68,38 @@ struct AdjacencyMatrixTests {
         #expect(graph.adjacentVertices(of: vertices[4]).isEmpty)
     }
 
+    @Test func incomingEdgesStayInVertexOrderAcrossWordBoundaries() {
+        var graph = AdjacencyMatrix()
+        let width = UInt.bitWidth
+        var vertices = (0 ... 2 * width).map { _ in graph.addVertex() }
+        let target = vertices[1]
+        for (i, vertex) in vertices.enumerated().reversed() where i % 3 != 0 {
+            graph.addEdge(from: vertex, to: target)
+            graph.addEdge(from: target, to: vertex)
+        }
+        let snapshot = graph
+        let incoming = snapshot.incomingEdges(of: target)
+        for index in [width - 1, 0, width, width - 2] {
+            graph.remove(vertex: vertices.remove(at: index))
+            let expected = vertices.compactMap { snapshot.edge(from: $0, to: target) }
+            #expect(graph.incomingEdges(of: target) == expected)
+            #expect(graph.inDegree(of: target) == expected.count)
+            #expect(vertices.allSatisfy { graph.edge(from: $0, to: target) == snapshot.edge(from: $0, to: target) })
+        }
+
+        for _ in 0 ..< 4 {
+            let vertex = graph.addVertex()
+            #expect(graph.edge(from: vertex, to: target) == nil)
+            graph.addEdge(from: vertex, to: target)
+            vertices.append(vertex)
+        }
+        #expect(graph.incomingEdges(of: target).compactMap(graph.source(of:)) == vertices.filter { graph.edge(from: $0, to: target) != nil })
+        #expect(snapshot.incomingEdges(of: target) == incoming)
+        graph.remove(vertex: target)
+        #expect(graph.edgeCount == 0)
+        #expect(graph.vertices().allSatisfy { graph.inDegree(of: $0) == 0 })
+    }
+
     @Test(arguments: 0 ..< 8)
     func randomEditsMatchAListOfEdges(seed: Int) {
         var random = Generator(state: UInt64(seed))

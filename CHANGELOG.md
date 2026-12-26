@@ -41,6 +41,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Added
 
+- Build a path from a starting vertex and an ordered sequence of edges with `GraphPath(from:edges:in:)`. A disconnected step returns `nil`.
 - Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.
 - Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
@@ -75,6 +76,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
@@ -107,8 +109,10 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Performance
 
+- Betweenness centrality reuses storage for path counts and dependencies across sources when you supply a search with `recordingAllPredecessors()`.
 - Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
+- `GridGraph.edgeCount` takes constant time, even on grids too large to enumerate.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
 - Looking up a vertex or edge in a set or dictionary takes about half the time, and algorithms do that at every step. Breadth-first and depth-first search, Dijkstra's algorithm and most others take a quarter to a half less time on adjacency lists, adjacency matrices, keyed graphs and grids.
 - Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
@@ -123,6 +127,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Yen's algorithm reuses edge prices and bounds on the remaining cost when ranking alternative paths. Paths of equal cost can come in a different order.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
 - Removing a vertex or an edge from an `AdjacencyList` takes a small fraction of the time. With 20,000 vertices and 100,000 edges, removing a vertex takes 0.1 ms instead of 9 ms. Building the graph takes about a third less time.
+- `AdjacencyMatrix` uses one bit per cell. Reading a vertex’s in-degree takes the same time as reading its out-degree, and listing incoming edges skips empty groups of cells.
 - Every query and edit of an `AdjacencyMatrix` takes less time. Following the outgoing edges of 2,000 vertices with 16,000 edges takes a fortieth of the time.
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.

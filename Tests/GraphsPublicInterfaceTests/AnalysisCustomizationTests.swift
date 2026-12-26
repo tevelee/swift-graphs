@@ -63,6 +63,22 @@ struct AnalysisCustomizationTests {
             #expect(partial.values.isEmpty)
         }
 
+        @Test func predecessorScoresStayIndependentAcrossSourcesAndComponents() {
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 9).map { _ in graph.addVertex() }
+            graph.remove(vertex: vertices[2])
+            // Both starts reach the diamond. Only the first has two routes through its left branch.
+            for (start, end) in [(0, 1), (0, 1), (0, 3), (4, 1), (4, 3), (1, 5), (3, 5), (6, 7)] {
+                graph.addEdge(from: vertices[start], to: vertices[end])
+            }
+
+            let result = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors()).unnormalized())
+            #expect(result.values.count == graph.vertexCount)
+            #expect(result.values[vertices[1]] == 2.0 / 3.0 + 0.5)
+            #expect(result.values[vertices[3]] == 1.0 / 3.0 + 0.5)
+            for i in [0, 4, 5, 6, 7, 8] { #expect(result.values[vertices[i]] == 0) }
+        }
+
         @Test(arguments: [1, 2])
         func smallGraphsStillRequireCompletePredecessorSearches(_ count: Int) {
             let graph = LazyIncidenceGraph { (_: Int) -> [Int] in [] }.withVertices(0 ..< count)
