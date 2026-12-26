@@ -619,7 +619,7 @@
             #expect(message(text, City.self)?.contains("City") == true)
             #expect(message(text, Note.self)?.contains("Note") == true)
             #expect(message(text, Flag.self)?.contains("Flag") == true)
-            #expect(message(text, Opaque.self) == "Property type 'Opaque' is not Codable")
+            #expect(message(text, Opaque.self) == "Unsupported value type for 'Opaque'")
 
             var graph = AdjacencyList()
             graph.addVertex { $0[Place.self] = Position(x: 1, tags: []) }

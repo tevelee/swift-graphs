@@ -30,6 +30,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Dijkstra and related shortcuts require a `NonnegativeWeight` such as `UInt`. Use Bellman–Ford when weights can be negative.
 - Spanning trees and forests remain available when the sum of their weights overflows. Their `totalWeight` is now optional.
 - Graph queries return `UniqueElements` or arrays in place of `OrderedSet`. Wrap the result in a set for set algebra.
+- `SerializationError.localizedDescription` now explains the failure. DOT and GraphML report malformed text for a supported value type as `.invalidFormat`.
 - Handle future event cases with `@unknown default` when switching over algorithm events.
 - Custom edge stores must report displaced edges. Custom distance strategies must write into the supplied map and report whether the row is complete.
 - On Swift 6.2 and later, graph products, complements and state expansion use the default `DerivedGraphs` trait. Planarity also has its own default trait. Dirac’s and Ore’s tests require the opt-in `Advanced` trait.

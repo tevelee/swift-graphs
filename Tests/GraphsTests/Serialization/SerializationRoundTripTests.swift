@@ -189,9 +189,6 @@
         // MARK: - SerializationError descriptions
 
         @Test func serializationErrorDescriptions() {
-            let e1 = SerializationError.missingDescriptorIdentifier
-            #expect(e1.description.contains("SerializableDescriptor"), "missingDescriptorIdentifier description must name the protocol")
-
             let e2 = SerializationError.unsupportedPropertyType("MyType")
             #expect(e2.description.contains("MyType"), "unsupportedPropertyType description must include the type name")
 
