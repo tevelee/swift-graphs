@@ -395,10 +395,10 @@ struct EdgeMutationLifetimeTests {
         #expect(storage.incomingEdges(of: 6).isEmpty)
     }
 
-    @Test func legacyStorageAndPropertyMapConformersKeepWorking() {
+    @Test func replacementClearsLegacyPropertyMaps() {
         var graph = StorageBackedAdjacencyList(
             vertexStorage: OrderedVertexStorage(),
-            edgeStorage: ReplacingLegacyStorage<OrderedVertexStorage.Vertex>().indexed(),
+            edgeStorage: ReplacingStorage<OrderedVertexStorage.Vertex>().indexed(),
             vertexPropertyStorage: LegacyPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
             edgePropertyStorage: LegacyPropertyMap<Int, EdgePropertyValues>(defaultValue: .init())
         )
@@ -643,14 +643,15 @@ private struct LegacyPropertyMap<Key: Hashable, Value>: MutablePropertyMap {
     }
 }
 
-private struct ReplacingLegacyStorage<Vertex: Hashable>: EdgeStorage {
+private struct ReplacingStorage<Vertex: Hashable>: EdgeStorage {
     var endpoints: (source: Vertex, destination: Vertex)?
 
     var edgeCount: Int { endpoints == nil ? 0 : 1 }
 
-    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Int {
+    mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Int> {
+        let removed = endpoints.map { [(edge: 0, source: $0.source, destination: $0.destination)] } ?? []
         endpoints = (source, destination)
-        return 0
+        return EdgeInsertion(edge: 0, removedEdges: removed)
     }
 
     mutating func remove(edge: Int) {
@@ -670,18 +671,13 @@ private final class EdgeReadCounter {
 }
 
 private struct IncrementalReplacementStorage<Vertex: Hashable>: EdgeStorage {
-    var base = ReplacingLegacyStorage<Vertex>()
+    var base = ReplacingStorage<Vertex>()
     let counter: EdgeReadCounter
 
     var edgeCount: Int { base.edgeCount }
 
-    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Int {
-        base.addEdge(from: source, to: destination)
-    }
-
     mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Int> {
-        let removed = base.endpoints.map { [(edge: 0, source: $0.source, destination: $0.destination)] } ?? []
-        return EdgeInsertion(edge: addEdge(from: source, to: destination), removedEdges: removed)
+        base.addEdgeWithChanges(from: source, to: destination)
     }
 
     mutating func remove(edge: Int) { base.remove(edge: edge) }
