@@ -142,7 +142,7 @@ struct SensorReadings: View {
 }
 ```
 
-[See the complete gallery examples](../Tests/GraphDiagramSnapshotTests/InteractionExamples.swift).
+[See the complete gallery examples](Sources/DiagramGallery/InteractionExamples.swift).
 
 ## Navigate a large diagram
 

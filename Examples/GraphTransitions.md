@@ -102,4 +102,4 @@ struct TransferMap: View {
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.busDiversion.png" width="560" alt="A shuttle route changing from right-angle turns to smooth curves with the travel times still visible">
 
-A custom style receives the interpolated geometry in `path`, `shaft` and `arrowhead`. The discrete `routing` property describes the dominant route. Loops, bypasses and parallel lanes keep their dedicated geometry across routing changes. [See the rendered examples](../Tests/GraphDiagramSnapshotTests/MorphingExamples.swift).
+A custom style receives the interpolated geometry in `path`, `shaft` and `arrowhead`. The discrete `routing` property describes the dominant route. Loops, bypasses and parallel lanes keep their dedicated geometry across routing changes. [See the rendered examples](Sources/DiagramGallery/MorphingExamples.swift).

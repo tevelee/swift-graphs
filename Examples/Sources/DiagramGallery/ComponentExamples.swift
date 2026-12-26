@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var nightBus: some View {
             Panel("Night shuttle", subtitle: "Proposed route after midnight", dark: true) {
                 let route = InlineGraph(edges: [("Depot", "Museum"), ("Museum", "Quay"), ("Quay", "Station")])

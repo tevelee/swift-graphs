@@ -145,7 +145,7 @@ When two connections end at the same summary they remain separate. The campus ne
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.campusNetwork.png" width="382" alt="Two undirected links between Science and Library, then two links to individual library switches">
 
-For direct access to the visible graph, build `GraphClusterProjection(route, groupedBy: region, expanded: expanded)` with the current set of keys. It drops internal edges of closed groups and preserves every other occurrence in edge list order. Rebuild the projection when the set changes. See the [interactive examples](../Tests/GraphDiagramSnapshotTests/ExpansionExamples.swift) for complete views.
+For direct access to the visible graph, build `GraphClusterProjection(route, groupedBy: region, expanded: expanded)` with the current set of keys. It drops internal edges of closed groups and preserves every other occurrence in edge list order. Rebuild the projection when the set changes. See the [interactive examples](Sources/DiagramGallery/ExpansionExamples.swift) for complete views.
 
 ## Combine crossings into one edge
 
@@ -180,4 +180,4 @@ struct Order: View {
 }
 ```
 
-Tap Warehouse to see the three steps. Tap any warehouse step to return to the summary. The [complete examples](../Tests/GraphDiagramSnapshotTests/ClusterExamples.swift) include the group titles, backgrounds and both disclosure states.
+Tap Warehouse to see the three steps. Tap any warehouse step to return to the summary. The [complete examples](Sources/DiagramGallery/ClusterExamples.swift) include the group titles, backgrounds and both disclosure states.

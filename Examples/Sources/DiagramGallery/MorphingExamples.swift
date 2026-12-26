@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var handoffRoutes: some View {
             Panel("Shift handoff", subtitle: "Switching from the floor plan to the process view") {
                 let handoff = InlineGraph(edges: [("Intake", "Dispatch"), ("Intake", "Triage")])

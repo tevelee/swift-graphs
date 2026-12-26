@@ -73,7 +73,7 @@ Choose the route separately with `.graphEdgeRouting(.direct)`, `.graphEdgeRoutin
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dispatch.png" width="331" alt="A flowchart of three ways to dispatch a parcel">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.tournament.png" width="344" alt="A tournament bracket using plain labels with orthogonal connections">
 
-[See the complete examples](../Tests/GraphDiagramSnapshotTests/BuiltInStyles.swift).
+[See the complete examples](Sources/DiagramGallery/BuiltInStyles.swift).
 
 ### Combine vertex and edge styles
 
@@ -95,7 +95,7 @@ struct NightBus: View {
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.nightBus.png" width="448" alt="A proposed night shuttle with dashed links between stops">
 
-Use `.circle` with `.curvedArrow` to draw a branching circuit. Any `GraphDiagramStyle` can supply either part. Implement just `GraphVertexStyle` or `GraphEdgeStyle` to share a single treatment across diagrams. An explicit component style takes precedence over the corresponding part of the diagram style. See the [two combinations](../Tests/GraphDiagramSnapshotTests/ComponentExamples.swift).
+Use `.circle` with `.curvedArrow` to draw a branching circuit. Any `GraphDiagramStyle` can supply either part. Implement just `GraphVertexStyle` or `GraphEdgeStyle` to share a single treatment across diagrams. An explicit component style takes precedence over the corresponding part of the diagram style. See the [two combinations](Sources/DiagramGallery/ComponentExamples.swift).
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.accessTree.png" width="322" alt="Curved connections from two controllers to their respective doors">
 
@@ -138,7 +138,7 @@ struct Mixer: View {
 
 A port is relative to the measured vertex frame, starting at its top leading corner. Return `nil` for an edge to use the layout’s ports. Leave a point unspecified to route to the vertex outline. Use `GraphGrid(.lines)` for graph paper or `GraphGrid(.dots)` for a lighter guide.
 
-Choose `.filled`, `.open`, `.chevron`, `.diamond`, `.circle` or `.none` for directed connections. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](../Tests/GraphDiagramSnapshotTests/PortExamples.swift).
+Choose `.filled`, `.open`, `.chevron`, `.diamond`, `.circle` or `.none` for directed connections. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](Sources/DiagramGallery/PortExamples.swift).
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Six endpoint treatments for data relationships">
 
@@ -205,7 +205,7 @@ Grids align each label within its cell and fill in sorted order. Rings sort arou
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.radio.png" width="279" alt="Radio channels in numerical order around headquarters">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.hebrew.png" width="265" alt="Hebrew pickup options with the first step aligned to the right">
 
-[See the composed layout examples](../Tests/GraphDiagramSnapshotTests/ComposedLayouts.swift).
+[See the composed layout examples](Sources/DiagramGallery/ComposedLayouts.swift).
 
 The circular layout accepts a starting angle, direction and radius. The trail below begins at the right and proceeds counterclockwise with `.circular().startAngle(.degrees(0)).clockwise(false).radius(122)`. Leave out the radius to size the circle from the measured labels.
 
@@ -231,7 +231,7 @@ let steps = GraphDiagramLayout<String>.custom { vertices, _ in
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.customLayout.png" width="425" alt="Overnight jobs with a staircase layout">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.floorPlan.png" width="420" alt="A directed gallery walk through nine rooms on a grid">
 
-[See the complete layout examples](../Tests/GraphDiagramSnapshotTests/LayoutExamples.swift).
+[See the complete layout examples](Sources/DiagramGallery/LayoutExamples.swift).
 
 To make a reusable layout respond to modifiers, accept a third argument in `.custom`. The vertices arrive in the requested order, paired with their measured sizes. The edge list retains graph order. Choose defaults for any gaps the caller leaves unspecified.
 
@@ -374,11 +374,11 @@ struct StationStyle: GraphDiagramStyle {
 
 The edge configuration also reports `isDirected`, `isLoop` and the zero-based `parallelIndex` among `parallelCount` connections in either direction. A bidirectional timetable can give the outbound service and the return service different labels.
 
-An edge body receives the whole diagram’s coordinate space. Stroke `configuration.shaft`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.labelPosition` after applying `.rotationEffect(configuration.labelAngle)`. The default shaft meets the center of the triangular arrowhead’s base. For a line without an arrow, use `configuration.path` or pass `showsArrowhead: false` to `configuration.stroke`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
+An edge body receives the whole diagram’s coordinate space. Stroke `configuration.shaft`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.labelPosition` after applying `.rotationEffect(configuration.labelAngle)`. The default shaft meets the center of the triangular arrowhead’s base. For a line without an arrow, use `configuration.path` or pass `showsArrowhead: false` to `configuration.stroke`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](Sources/DiagramGallery/ExampleStyles.swift) use both approaches.
 
 ## Gallery
 
-The [SwiftUI examples](../Tests/GraphDiagramSnapshotTests/DiagramSnapshots.swift) render these images directly in the snapshot suite.
+The [SwiftUI examples](Sources/DiagramGallery/GalleryDiagram.swift) render these images directly in the snapshot suite.
 
 ### Right-to-left order tracking
 

@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var lightingGrid: some View { LightingPlan() }
         var mixingDesk: some View { Mixer() }
         var deliveryHistory: some View { RouteEditor() }

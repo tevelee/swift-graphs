@@ -4,42 +4,46 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var styleComparison: some View {
-            Panel("Import contacts", subtitle: "The same workflow in four styles") {
-                let jobs = InlineGraph(edges: [("Read", "Check"), ("Check", "Save"), ("Check", "Skip")])
-                let workflow = GraphDiagram(jobs, layout: .layered(spacing: 48, siblingSpacing: 14), selection: .constant("Check"))
-                    .vertexTint { $0 == "Skip" ? Color(red: 0.72, green: 0.24, blue: 0.04) : nil }
-                Grid(alignment: .leading, horizontalSpacing: 32, verticalSpacing: 28) {
-                    GridRow {
-                        Text("Automatic")
-                        workflow
-                    }
-                    GridRow {
-                        Text("Compact")
-                        workflow.graphDiagramStyle(.compact)
-                    }
-                    GridRow {
-                        Text("Flowchart")
-                        workflow.graphDiagramStyle(.flowchart)
-                    }
-                    GridRow {
-                        Text("Plain")
-                        workflow.graphDiagramStyle(.plain)
+            ExampleState(Optional("Check")) { selection in
+                Panel("Import contacts", subtitle: "The same workflow in four styles") {
+                    let jobs = InlineGraph(edges: [("Read", "Check"), ("Check", "Save"), ("Check", "Skip")])
+                    let workflow = GraphDiagram(jobs, layout: .layered(spacing: 48, siblingSpacing: 14), selection: selection)
+                        .vertexTint { $0 == "Skip" ? Color(red: 0.72, green: 0.24, blue: 0.04) : nil }
+                    Grid(alignment: .leading, horizontalSpacing: 32, verticalSpacing: 28) {
+                        GridRow {
+                            Text("Automatic")
+                            workflow
+                        }
+                        GridRow {
+                            Text("Compact")
+                            workflow.graphDiagramStyle(.compact)
+                        }
+                        GridRow {
+                            Text("Flowchart")
+                            workflow.graphDiagramStyle(.flowchart)
+                        }
+                        GridRow {
+                            Text("Plain")
+                            workflow.graphDiagramStyle(.plain)
+                        }
                     }
                 }
             }
         }
 
         var network: some View {
-            Panel("Regional backbone", subtitle: "Six exchanges · Berlin selected", dark: true) {
-                let fibers = InlineGraph(edges: [
-                    ("AMS", "HAM"), ("HAM", "BER"), ("BER", "PRG"), ("PRG", "VIE"),
-                    ("VIE", "FRA"), ("FRA", "AMS"), ("AMS", "BER"), ("BER", "FRA"),
-                ])
-                GraphDiagram(fibers.indexingIncomingEdges().undirected(), layout: .circular(spacing: 32), selection: .constant("BER"))
-                    .graphDiagramStyle(.network)
-                    .tint(.cyan)
+            ExampleState(Optional("BER")) { selection in
+                Panel("Regional backbone", subtitle: "Six exchanges · Berlin selected", dark: true) {
+                    let fibers = InlineGraph(edges: [
+                        ("AMS", "HAM"), ("HAM", "BER"), ("BER", "PRG"), ("PRG", "VIE"),
+                        ("VIE", "FRA"), ("FRA", "AMS"), ("AMS", "BER"), ("BER", "FRA"),
+                    ])
+                    GraphDiagram(fibers.indexingIncomingEdges().undirected(), layout: .circular(spacing: 32), selection: selection)
+                        .graphDiagramStyle(.network)
+                        .tint(.cyan)
+                }
             }
         }
 

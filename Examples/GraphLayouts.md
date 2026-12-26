@@ -1,6 +1,6 @@
 # Choosing a graph layout
 
-A [graph diagram](GraphDiagrams.md) can show the same connections in several ways. Choose the arrangement that answers the reader’s question. The [SwiftUI gallery](../Tests/GraphDiagramSnapshotTests/SpecializedExamples.swift) contains the complete examples below.
+A [graph diagram](GraphDiagrams.md) can show the same connections in several ways. Choose the arrangement that answers the reader’s question. The [SwiftUI gallery](Sources/DiagramGallery/SpecializedExamples.swift) contains the complete examples below.
 
 | Question | Layout |
 | --- | --- |
@@ -165,4 +165,4 @@ The default budget is four sweeps. Use `.minimizeCrossings(passes: 1)` to try ju
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.buildAgents.png" width="406" alt="Mobile and desktop builds grouped vertically by build host and signing key">
 
-[See both examples](../Tests/GraphDiagramSnapshotTests/CrossingExamples.swift).
+[See both examples](Sources/DiagramGallery/CrossingExamples.swift).

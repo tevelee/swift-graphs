@@ -135,7 +135,7 @@ struct Keypad: View {
 }
 ```
 
-A property map made from a value-type graph captures the graph at that point. Recreate the map after editing the properties. The [complete keypad example](../Tests/GraphDiagramSnapshotTests/StateMachineExamples.swift) also uses an edge property for each trigger.
+A property map made from a value-type graph captures the graph at that point. Recreate the map after editing the properties. The [complete keypad example](Sources/DiagramGallery/StateMachineExamples.swift) also uses an edge property for each trigger.
 
 ## More transition patterns
 

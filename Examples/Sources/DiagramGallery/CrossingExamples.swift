@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var baggageBelts: some View {
             Panel("Baggage reclaim", subtitle: "Four arrivals share two belts") {
                 let arrivals = InlineGraph(edges: [("Lisbon", "Belt 4"), ("Vienna", "Belt 8"), ("Porto", "Belt 4"), ("Prague", "Belt 8")])

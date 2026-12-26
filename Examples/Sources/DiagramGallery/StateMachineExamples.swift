@@ -94,10 +94,12 @@
     }
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var recordingSession: some View {
-            Panel("Voice memo", subtitle: "Pause the recording to save or resume") {
-                Recorder(current: .constant(.paused))
+            ExampleState(Recorder.Phase.paused) { current in
+                Panel("Voice memo", subtitle: "Pause the recording to save or resume") {
+                    Recorder(current: current)
+                }
             }
         }
 

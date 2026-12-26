@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var crossingRoutes: some View {
             Panel("Harbor crossings", subtitle: "Two direct ferries cross without a transfer") {
                 let routes = InlineGraph(edges: [("Dock", "Pier"), ("Island", "Marina")])

@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var alpineTrail: some View {
             Panel("Alpine footpaths", subtitle: "Walking distances on either side of the pass", dark: true) {
                 let paths = InlineGraph(edges: [("Cabin", "Pass"), ("Lake", "Pass")])

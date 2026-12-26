@@ -39,7 +39,7 @@ Both modifiers work with `vertexOffsets`. The binding receives a single edit whe
 
 Use `onReconnectEdge` for existing edges. With `edgeSelection`, only selected edges show handles. Without it, every edge gets two handles. Drag either ring onto a vertex to propose a change. The callback receives the original edge, the end being moved (`.source` or `.destination`) and the new vertex. Releasing in empty space cancels the edit.
 
-The app decides whether a proposed connection is valid. For example, a mixer can restrict sources to inputs and destinations to outputs. Use distinct descriptors for parallel connections you need to edit independently. The [mixer example](../Tests/GraphDiagramSnapshotTests/EditorExamples.swift) keeps the edited connection selected after replacing its descriptor.
+The app decides whether a proposed connection is valid. For example, a mixer can restrict sources to inputs and destinations to outputs. Use distinct descriptors for parallel connections you need to edit independently. The [mixer example](Sources/DiagramGallery/EditorExamples.swift) keeps the edited connection selected after replacing its descriptor.
 
 ## Undo moves and changes to a route
 

@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var tideTimes: some View {
             Panel("Morning crossing", subtitle: "South channel · High tide at 06:40", dark: true) {
                 let route = InlineGraph(edges: [("Marina", "Sandbar"), ("Sandbar", "Buoy 8"), ("Buoy 8", "Haven")])

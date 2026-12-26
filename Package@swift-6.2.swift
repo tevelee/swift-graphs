@@ -145,11 +145,17 @@ if ProcessInfo.processInfo.environment["GRAPHS_SNAPSHOT_TESTS"] == "1" {
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing.git", from: "1.18.0")
     )
     package.targets.append(
+        .target(
+            name: "DiagramGallery",
+            dependencies: ["Graphs", "GraphsSwiftUI"],
+            path: "Examples/Sources/DiagramGallery"
+        )
+    )
+    package.targets.append(
         .testTarget(
             name: "GraphDiagramSnapshotTests",
             dependencies: [
-                "Graphs",
-                "GraphsSwiftUI",
+                "DiagramGallery",
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ],
             exclude: ["__Snapshots__"]

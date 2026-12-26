@@ -156,4 +156,4 @@ struct Border: View {
 
 Annotations and cluster backgrounds let gestures pass through. Use a custom overlay for interactive controls. None of these decorations reserve layout space. Increase the layout spacing between vertices and add outer padding for content that extends beyond the bounds.
 
-[See all nine examples](../Tests/GraphDiagramSnapshotTests/AnnotatedExamples.swift), including the full-width layer bands and the route highlight drawn with `path(of:)`.
+[See all nine examples](Sources/DiagramGallery/AnnotatedExamples.swift), including the full-width layer bands and the route highlight drawn with `path(of:)`.

@@ -122,4 +122,4 @@ struct ColdStorage: View {
 
 Highlights take priority over explicit tints. A missing tint falls back to the component color and then the style. Component colors and tints alone leave the diagram at full opacity.
 
-[Explore the six examples](../Tests/GraphDiagramSnapshotTests/HighlightExamples.swift) or [add annotations and nested groups](GraphAnnotations.md).
+[Explore the six examples](Sources/DiagramGallery/HighlightExamples.swift) or [add annotations and nested groups](GraphAnnotations.md).

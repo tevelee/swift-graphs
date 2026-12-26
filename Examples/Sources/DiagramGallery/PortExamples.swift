@@ -9,7 +9,7 @@
     }
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var mixingConsole: some View {
             Panel("Monitor mix", subtitle: "Route the cue signal separately from the master", dark: true) {
                 let feeds = InlineGraph(edges: [("Desk", "Headphones"), ("Desk", "Speakers")])

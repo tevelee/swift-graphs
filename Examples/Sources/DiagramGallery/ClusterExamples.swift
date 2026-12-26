@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var systemMap: some View {
             Panel("Search indexing", subtitle: "Two clients submit updates to the indexing queue") {
                 let updates = InlineGraph(edges: [

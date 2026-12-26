@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var pastryTree: some View {
             Panel("Morning bake", subtitle: "Two doughs for five pastries") {
                 let menu = InlineGraph(edges: [

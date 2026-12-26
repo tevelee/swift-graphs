@@ -4,7 +4,7 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var expressRoute: some View {
             Panel("Airport express", subtitle: "Booked route · 21 minutes including the shuttle", dark: true) {
                 let trip = WeightedGraph<String, UInt> {

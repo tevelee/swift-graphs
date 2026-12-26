@@ -4,26 +4,28 @@
     import SwiftUI
 
     @available(macOS 13, *)
-    extension DiagramSnapshots {
+    extension GalleryDiagram {
         var rowAlignment: some View {
-            Panel("Photo review", subtitle: "One workflow with three row alignments") {
-                let jobs = InlineGraph(edges: [("Review", "Edit"), ("Review", "Publish")])
-                let base = GraphDiagramLayout<String>.layered(axis: .vertical)
-                    .spacing(46).siblingSpacing(14).edgeRouting(.curved)
-                let alignments: [(String, UnitPoint)] = [("Leading", .leading), ("Center", .center), ("Trailing", .trailing)]
-                HStack(spacing: 32) {
-                    ForEach(alignments, id: \.0) { name, anchor in
-                        VStack(spacing: 20) {
-                            Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                            GraphDiagram(
-                                jobs,
-                                layout: base.alignment(anchor),
-                                selection: .constant("Review")
-                            )
+            ExampleState(Optional("Review")) { selection in
+                Panel("Photo review", subtitle: "One workflow with three row alignments") {
+                    let jobs = InlineGraph(edges: [("Review", "Edit"), ("Review", "Publish")])
+                    let base = GraphDiagramLayout<String>.layered(axis: .vertical)
+                        .spacing(46).siblingSpacing(14).edgeRouting(.curved)
+                    let alignments: [(String, UnitPoint)] = [("Leading", .leading), ("Center", .center), ("Trailing", .trailing)]
+                    HStack(spacing: 32) {
+                        ForEach(alignments, id: \.0) { name, anchor in
+                            VStack(spacing: 20) {
+                                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                                GraphDiagram(
+                                    jobs,
+                                    layout: base.alignment(anchor),
+                                    selection: selection
+                                )
+                            }
                         }
                     }
+                    .graphDiagramStyle(.compact)
                 }
-                .graphDiagramStyle(.compact)
             }
         }
 
@@ -51,23 +53,25 @@
         }
 
         var triage: some View {
-            Panel("Support queue", subtitle: "Highest priority first", dark: true) {
-                let tickets = InlineGraph(edges: [
-                    ("New ticket", "Request"), ("New ticket", "Outage"), ("New ticket", "Bug"), ("Outage", "Page on-call"),
-                ])
-                let priority = ["Outage": 1, "Bug": 2, "Request": 3]
-                let layout = GraphDiagramLayout<String>.automatic.alignment(.top)
-                    .ordered { priority[$0, default: 4] < priority[$1, default: 4] }
-                    .spacing(54).siblingSpacing(16).edgeRouting(.curved)
-                GraphDiagram(tickets, layout: layout, selection: .constant("Outage")) { ticket in
-                    HStack {
-                        if let rank = priority[ticket] {
-                            Text("P\(rank)").font(.caption.monospaced().bold()).foregroundStyle(rank == 1 ? Color.orange : .secondary)
+            ExampleState(Optional("Outage")) { selection in
+                Panel("Support queue", subtitle: "Highest priority first", dark: true) {
+                    let tickets = InlineGraph(edges: [
+                        ("New ticket", "Request"), ("New ticket", "Outage"), ("New ticket", "Bug"), ("Outage", "Page on-call"),
+                    ])
+                    let priority = ["Outage": 1, "Bug": 2, "Request": 3]
+                    let layout = GraphDiagramLayout<String>.automatic.alignment(.top)
+                        .ordered { priority[$0, default: 4] < priority[$1, default: 4] }
+                        .spacing(54).siblingSpacing(16).edgeRouting(.curved)
+                    GraphDiagram(tickets, layout: layout, selection: selection) { ticket in
+                        HStack {
+                            if let rank = priority[ticket] {
+                                Text("P\(rank)").font(.caption.monospaced().bold()).foregroundStyle(rank == 1 ? Color.orange : .secondary)
+                            }
+                            Text(ticket)
                         }
-                        Text(ticket)
                     }
+                    .graphDiagramStyle(.flowchart).tint(.orange)
                 }
-                .graphDiagramStyle(.flowchart).tint(.orange)
             }
         }
 
@@ -83,16 +87,18 @@
         }
 
         var radio: some View {
-            Panel("Dispatch radio", subtitle: "Channels clockwise from 1", dark: true) {
-                let channels = InlineGraph(edges: [6, 3, 5, 1, 4, 2].map { (0, $0) })
-                GraphDiagram(
-                    channels.indexingIncomingEdges().undirected(),
-                    layout: .circular(center: 0).ordered(by: <).spacing(34),
-                    selection: .constant(3)
-                ) { channel in
-                    Text(channel == 0 ? "HQ" : "CH \(channel)")
+            ExampleState(Optional(3)) { selection in
+                Panel("Dispatch radio", subtitle: "Channels clockwise from 1", dark: true) {
+                    let channels = InlineGraph(edges: [6, 3, 5, 1, 4, 2].map { (0, $0) })
+                    GraphDiagram(
+                        channels.indexingIncomingEdges().undirected(),
+                        layout: .circular(center: 0).ordered(by: <).spacing(34),
+                        selection: selection
+                    ) { channel in
+                        Text(channel == 0 ? "HQ" : "CH \(channel)")
+                    }
+                    .graphDiagramStyle(.network).tint(.cyan)
                 }
-                .graphDiagramStyle(.network).tint(.cyan)
             }
         }
 

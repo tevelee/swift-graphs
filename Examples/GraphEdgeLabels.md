@@ -122,4 +122,4 @@ struct DispatchDeadline: View {
 
 Each call to `edgeLabelObstacles` adds rectangles in the proxy’s local coordinates. For a region that moves with a vertex, derive the rectangle from `proxy.frame(of:)`. SwiftUI can measure the diagram off the main actor, so this modifier requires sendable descriptors and a sendable closure. Capture values and read geometry without changing state. Add padding for artwork beyond the diagram bounds.
 
-[Explore the placement examples](../Tests/GraphDiagramSnapshotTests/EdgeLabelExamples.swift) and [the three collision examples](../Tests/GraphDiagramSnapshotTests/CollisionExamples.swift).
+[Explore the placement examples](Sources/DiagramGallery/EdgeLabelExamples.swift) and [the three collision examples](Sources/DiagramGallery/CollisionExamples.swift).
