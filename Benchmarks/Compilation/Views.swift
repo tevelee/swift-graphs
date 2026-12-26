@@ -5,8 +5,7 @@ import Dispatch
 func measureViews() {
     let width = 128
     let rowCount = 128
-    var graph = WeightedGraph<Int, UInt>()
-    for vertex in 0 ..< rowCount + width { graph.addVertex(vertex) }
+    var graph = WeightedGraph<Int, UInt>(vertices: Array(0 ..< rowCount + width)) {}
     for source in 0 ..< rowCount {
         for offset in 0 ..< width {
             graph.addEdge(from: source, to: rowCount + offset, value: UInt(offset))
