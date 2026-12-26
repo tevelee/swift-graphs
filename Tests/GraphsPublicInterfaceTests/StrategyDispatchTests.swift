@@ -82,7 +82,7 @@ struct StrategyDispatchTests {
         typealias Graph = G
         typealias Event = Never
         typealias Weight = Int
-        typealias Route = Path<Stop, G.EdgeDescriptor>
+        typealias Route = GraphPath<Stop, G.EdgeDescriptor>
 
         func allShortestPaths(from source: Stop, until condition: @escaping (Stop) -> Bool, in graph: G, observation: AlgorithmObservation<Never>?) -> [Route] {
             graph.outgoingEdges(of: source).compactMap { edge in

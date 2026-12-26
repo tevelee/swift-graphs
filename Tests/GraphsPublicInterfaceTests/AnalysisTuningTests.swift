@@ -15,7 +15,7 @@
         #expect(between.values == graph.centrality(using: .betweenness(normalized: false)).values)
         let eigen = graph.centrality(using: .eigenvector(maxIterations: 2).converging(to: 1e-10))
         #expect(eigen.values == graph.centrality(using: .eigenvector(maxIterations: 2, tolerance: 1e-10)).values)
-        let communities = graph.detectCommunities(using: .louvain().withResolution(1.5))
-        #expect(communities == graph.detectCommunities(using: .louvain(resolution: 1.5)))
+        let communities = graph.communities(using: .louvain().withResolution(1.5))
+        #expect(communities == graph.communities(using: .louvain(resolution: 1.5)))
     }
 #endif

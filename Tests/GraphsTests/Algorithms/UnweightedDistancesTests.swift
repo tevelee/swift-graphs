@@ -131,7 +131,7 @@ private struct UnweightedDistancesTests {
 
     @Test func mixedPoliciesKeepTheirOrderAndSearchContext() {
         let graph = LazyIncidenceGraph { (vertex: Int) in vertex < 3 ? [vertex + 1, 5] : [] }
-        var depths: [UInt] = []
+        var depths: [Int] = []
         var destinations: [Int] = []
         var finished: [Int] = []
         let distances = graph.shortestDistances(

@@ -122,7 +122,7 @@ extension Fixture {
         let map = grid.filtered(includeVertex: { ids[$0] != nil }, includeEdge: { passages[$0] != nil })
         let weight = CostDefinition<FilteredGraphView<GridGraph>, Double> { e, _ in Double(input.edges[passages[e]!].weight) }
         let goal = cells[target]
-        let path: Path<GridGraph.Vertex, GridGraph.Edge>?
+        let path: GraphPath<GridGraph.Vertex, GridGraph.Edge>?
         if usingAStar {
             path = map.shortestPath(
                 from: cells[source],

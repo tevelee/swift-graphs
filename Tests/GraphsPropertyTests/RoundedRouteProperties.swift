@@ -42,7 +42,7 @@
                         let routes = a == b ? [[]] : spec.looplessRoutes(from: a, to: b)
                         let expected = routes.map { route in route.reduce(0.0) { $0 + costs[$1] } }.min()
 
-                        func check(_ name: String, _ distance: Double?, _ path: Path<Built.Vertex, Built.Edge>?) {
+                        func check(_ name: String, _ distance: Double?, _ path: GraphPath<Built.Vertex, Built.Edge>?) {
                             let context = "\(name) \(a)→\(b), exponent \(exponent)"
                             #expect(distance == expected, "\(context)")
                             #expect((path != nil) == (expected != nil), "\(context)")

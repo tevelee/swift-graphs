@@ -94,13 +94,13 @@
             /// The first minimum-cost matching destination, or the requested destination for a point-to-point query.
             @usableFromInline let destination: Vertex
             /// All paths with the minimum cost.
-            @usableFromInline let paths: [Path<Vertex, Edge>]
+            @usableFromInline let paths: [GraphPath<Vertex, Edge>]
             /// The optimal cost (or nil if no path exists).
             @usableFromInline let optimalCost: Weight?
 
             /// Creates a new result.
             @inlinable
-            init(source: Vertex, destination: Vertex, paths: [Path<Vertex, Edge>], optimalCost: Weight?) {
+            init(source: Vertex, destination: Vertex, paths: [GraphPath<Vertex, Edge>], optimalCost: Weight?) {
                 self.source = source
                 self.destination = destination
                 self.paths = paths
@@ -182,7 +182,7 @@
         ) -> Result {
             let incomplete = Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
             guard let labels = collect(from: source, matching: condition, observation: observation) else { return incomplete }
-            var paths: [Path<Vertex, Edge>] = []
+            var paths: [GraphPath<Vertex, Edge>] = []
             for target in labels.goals {
                 if graph.hasRunOut { break }
                 for path in graph.predecessorPaths(from: source, to: target, predecessors: labels.predecessors) {

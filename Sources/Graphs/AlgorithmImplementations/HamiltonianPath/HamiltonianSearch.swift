@@ -39,7 +39,7 @@
         }
 
         @inlinable
-        func run(from source: Vertex?) -> Path<Vertex, Edge>? {
+        func run(from source: Vertex?) -> GraphPath<Vertex, Edge>? {
             let listing = input.listing
             let vertices = input.vertices
             guard !cancellation.hasRunOut, !listing.isEmpty else { return nil }
@@ -100,7 +100,7 @@
 
         /// Keep a cursor at each depth so a long path never consumes the call stack.
         @inlinable
-        func attempt(from source: Vertex) -> Path<Vertex, Edge>? {
+        func attempt(from source: Vertex) -> GraphPath<Vertex, Edge>? {
             var path = [source]
             var visited: Set = [source]
             var edges: [Edge] = []
@@ -120,10 +120,10 @@
                                     path.append(source)
                                     receive?(.vertexAddedToPath(source))
                                     guard !cancellation.hasRunOut else { return nil }
-                                    return Path(source: source, destination: source, vertices: path, edges: edges)
+                                    return GraphPath(source: source, destination: source, vertices: path, edges: edges)
                                 }
                             case .pathEnding(let target) where current != target: break
-                            default: return Path(source: source, destination: current, vertices: path, edges: edges)
+                            default: return GraphPath(source: source, destination: current, vertices: path, edges: edges)
                         }
                     } else if canExtend(from: current), remaining?.areOutOfReach != true {
                         cursors.append(choices(current, visited: visited).makeIterator())

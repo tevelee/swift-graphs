@@ -25,7 +25,7 @@
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 #endif
 

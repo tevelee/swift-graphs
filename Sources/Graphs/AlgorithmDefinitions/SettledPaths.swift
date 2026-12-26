@@ -153,15 +153,15 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// Either graph can opt into task cancellation. An interruption during reconstruction
     /// leaves the settled labels available to later queries.
     @inlinable
-    public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> Path<Key, Edge>? {
+    public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> GraphPath<Key, Edge>? {
         let explicit = GraphCancellation(type(of: graph))
         guard let source = label(for: destination, checkingCancellation: explicit.enabled)?.origin else { return nil }
 
-        func reconstruct<G: IncidenceGraph<Key, Edge>>(in graph: G) -> Path<Key, Edge>? {
+        func reconstruct<G: IncidenceGraph<Key, Edge>>(in graph: G) -> GraphPath<Key, Edge>? {
             if let tree = trees[source] {
-                return Path(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
+                return GraphPath(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
             }
-            return Path(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
+            return GraphPath(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
         }
 
         if checksCancellation && !explicit.enabled {
@@ -219,14 +219,14 @@ extension SettledPaths {
 extension SettledPaths where Search: SettledSearch {
     /// Settles the destination if necessary and reconstructs its path in the original graph.
     @inlinable
-    public func path(to destination: Key) -> Path<Key, Edge>? {
+    public func path(to destination: Key) -> GraphPath<Key, Edge>? {
         path(to: destination, in: search.searchedGraph)
     }
 
     /// Projects destinations to paths, sharing this search across all reads.
     /// Each read reconstructs the path. Apply `memoized()` to retain requested paths.
     @inlinable
-    public func paths() -> ComputedPropertyMap<Key, Path<Key, Edge>?> {
+    public func paths() -> ComputedPropertyMap<Key, GraphPath<Key, Edge>?> {
         .init { self.path(to: $0) }
     }
 }

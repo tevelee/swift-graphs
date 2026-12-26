@@ -76,7 +76,7 @@ struct GraphViewCompositionTests {
                 let components = [
                     roads.connectedComponents(using: .dfs()).components.count, roads.connectedComponents(using: .unionFind()).components.count,
                 ]
-                let colors = [roads.colorGraph(using: .dsatur()).colorCount, roads.colorGraph(using: .welshPowell()).colorCount]
+                let colors = [roads.coloring(using: .dsatur()).colorCount, roads.coloring(using: .welshPowell()).colorCount]
                 #expect(!roads.exposesBothIncidences, "\(name)")
                 #expect(components == [1, 1], "\(name)")
                 #expect(colors == [2, 2], "\(name)")

@@ -37,7 +37,7 @@
                 }
                 var score: Double?
                 let view = try graph.withTaskCancellation { $0 }
-                let result = view.detectCommunities(
+                let result = view.communities(
                     using: .louvain().observing { event in
                         if case .iterationCompleted(_, let modularity) = event {
                             score = modularity
@@ -72,7 +72,7 @@
                                 return 1
                             }
                         )
-                    let partial = graph.detectCommunities(
+                    let partial = graph.communities(
                         using: strategy.observing { event in
                             switch event {
                                 case .phaseStarted: record("phase")
@@ -93,7 +93,7 @@
                 if stop == "strength" { #expect(input.rows == [2]) }
 
                 // Opting out in the same cancelled task still computes the full partition.
-                let plain = Input(input.arcs).detectCommunities()
+                let plain = Input(input.arcs).communities()
                 #expect(plain.communities == [[2, 0], [3, 1]])
                 #expect(plain.modularity == 0.5)
             }.value

@@ -8,7 +8,7 @@
         @Test func orderingPreservesOppositeMemoizedRows() {
             let input = Input([(0, 1), (0, 1), (1, 1)])
             let graph = input.undirected().memoized()
-            _ = graph.orderVertices(using: .largestDegreeFirst())
+            _ = graph.vertexOrder(using: .largestDegreeFirst())
             let incoming = graph.incomingEdges(of: 1)
             #expect(incoming.map(\.base) == [2, 0, 1, 2])
             #expect(incoming.map(\.flipped) == [true, false, false, false])
@@ -24,7 +24,7 @@
                 graph.repeatListing = repeatListing
                 let weights = [1.0, 2, 1, 2, 2, 0]
                 var reads: [Int] = []
-                let result = graph.detectCommunities(
+                let result = graph.communities(
                     using: .louvain().ordered(using: order).weighted(
                         by: .init { edge, original in
                             #expect(original === graph)
@@ -54,7 +54,7 @@
                             mask & (1 << (2 * edge.base + (edge.flipped ? 1 : 0))) != 0
                         }
                         var weights: [Int] = []
-                        let result = graph.detectCommunities(
+                        let result = graph.communities(
                             using: .louvain().ordered(using: order).weighted(
                                 by: .init { edge, _ in
                                     weights.append(2 * edge.base + (edge.flipped ? 1 : 0))
@@ -87,7 +87,7 @@
         private struct Custom: VertexOrderingAlgorithm {
             let input: Input
 
-            func orderVertices(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Int] {
+            func vertexOrder(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Int] {
                 #expect(graph === input)
                 return Array(graph.vertices()).reversed()
             }
@@ -97,7 +97,7 @@
             let graph = Input([(2, 0), (0, 2), (3, 1), (1, 3)])
             graph.repeatable = true
             var moved: [Int] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain().ordered(using: Custom(input: graph)).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moved.append(vertex) }
                 }
@@ -110,7 +110,7 @@
             let graph = Input([(2, 0), (0, 2), (3, 1), (1, 3)])
             var ordered: [Int] = []
             var moved: [Int] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain().ordered(using: .sorted(by: <).observing { ordered.append($0) }).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moved.append(vertex) }
                 }
@@ -130,7 +130,7 @@
             let input = Input([(0, 1)])
             input.repeatable = true
             let graph = input.undirected().memoized(capacity: capacity)
-            _ = graph.orderVertices(using: .largestDegreeFirst())
+            _ = graph.vertexOrder(using: .largestDegreeFirst())
             let reads = input.rows.count
             #expect(graph.outgoingEdges(of: 0).count == 1)
             #expect(input.rows.count == reads + (capacity == 0 ? 1 : 0))
@@ -145,11 +145,11 @@
             let graph = input.undirected().memoized()
             let copy = graph
             for _ in 0 ..< 2 {
-                let coloring = graph.colorGraph(using: .greedy().ordered(using: .largestDegreeFirst()))
+                let coloring = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst()))
                 #expect(!coloring.isProper)
                 #expect(coloring.colorCount == 3)
                 var weights: [Int] = []
-                _ = copy.detectCommunities(
+                _ = copy.communities(
                     using: .louvain().ordered(using: .smallestLastVertex()).weighted(
                         by: .init { edge, _ in
                             weights.append(edge.base)

@@ -223,7 +223,7 @@ struct AlgorithmCompletionTests {
             dijkstra() → SearchAlgorithm
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → SearchAlgorithm
             iterativelyDeepeningDFS() → SearchAlgorithm
-            iterativelyDeepeningDFS(maxDepth: UInt?) → SearchAlgorithm
+            iterativelyDeepeningDFS(maxDepth: Int?) → SearchAlgorithm
             uniformCostSearch() → SearchAlgorithm
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → SearchAlgorithm
             zeroOneBFS() → SearchAlgorithm
@@ -251,7 +251,7 @@ struct AlgorithmCompletionTests {
             dijkstra() → Dijkstra<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → Dijkstra<IncidenceGraph, NonnegativeWeight>
             iterativelyDeepeningDFS() → TraversalAlgorithm
-            iterativelyDeepeningDFS(maxDepth: UInt?) → TraversalAlgorithm
+            iterativelyDeepeningDFS(maxDepth: Int?) → TraversalAlgorithm
             uniformCostSearch() → UniformCostSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearch<IncidenceGraph, NonnegativeWeight>
             """

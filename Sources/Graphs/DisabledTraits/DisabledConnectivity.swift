@@ -83,7 +83,7 @@
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? { disabledTrait() }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
-        public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func findCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func edgesBreakingCycles() -> [EdgeDescriptor] { disabledTrait() }
         public func edgesBreakingCycles<Weight: NonnegativeWeight>(weight: CostDefinition<Self, Weight>) -> [EdgeDescriptor] { disabledTrait() }
         public func condensation(
@@ -92,7 +92,7 @@
         public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
@@ -108,7 +108,7 @@
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
         public func pathCount<Count: Numeric>(
             from source: VertexDescriptor,
@@ -130,7 +130,7 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")

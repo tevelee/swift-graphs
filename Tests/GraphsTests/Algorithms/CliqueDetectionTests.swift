@@ -8,7 +8,7 @@
 
         @Test func emptyGraph() {
             let graph = AdjacencyList()
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 0)
             #expect(result.maximumCliqueSize == 0)
@@ -25,7 +25,7 @@
             let graph = InlineGraph(vertices: [1, 2, 3]) { vertex in
                 vertex == 3 ? [3] : [1, 2]
             }
-            let result = graph.findCliques()
+            let result = graph.cliques()
             #expect(Set(result.cliques.map { Set($0) }) == [Set([1, 2]), Set([3])])
         }
 
@@ -38,9 +38,9 @@
             graph.addEdge(from: v[0], to: v[1])
             let expected = Set([Set([v[0], v[1]]), Set([v[0], v[2]])])
 
-            #expect(Set(graph.findCliques().cliques.map { Set($0) }) == expected)
-            #expect(Set(graph.filterEdges { _ in true }.findCliques().cliques.map { Set($0) }) == expected)
-            #expect(Set(graph.memoized().findCliques().cliques.map { Set($0) }) == expected)
+            #expect(Set(graph.cliques().cliques.map { Set($0) }) == expected)
+            #expect(Set(graph.filterEdges { _ in true }.cliques().cliques.map { Set($0) }) == expected)
+            #expect(Set(graph.memoized().cliques().cliques.map { Set($0) }) == expected)
         }
 
         /// Candidates and pivots came from set iteration order, which follows storage addresses, so the same
@@ -52,13 +52,13 @@
                 graph.addEdge(from: v[a], to: v[b])
                 graph.addEdge(from: v[b], to: v[a])
             }
-            let first = graph.findCliques()
+            let first = graph.cliques()
             var orders = Set<[[AdjacencyList.VertexDescriptor]]>([first.cliques])
             for size in 1 ... 20 {
                 _ = [Int](repeating: size, count: size * 7)
-                orders.insert(graph.findCliques().cliques)
-                orders.insert(graph.filterEdges { _ in true }.findCliques().cliques)
-                orders.insert(graph.memoized().findCliques().cliques)
+                orders.insert(graph.cliques().cliques)
+                orders.insert(graph.filterEdges { _ in true }.cliques().cliques)
+                orders.insert(graph.memoized().cliques().cliques)
             }
 
             #expect(orders.count == 1)
@@ -69,7 +69,7 @@
             var graph = AdjacencyList()
             let vertex = graph.addVertex { $0.label = "A" }
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 1)
             #expect(result.maximumCliqueSize == 1)
@@ -81,7 +81,7 @@
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 2)
             #expect(result.maximumCliqueSize == 1)
@@ -96,7 +96,7 @@
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 1)
             #expect(result.maximumCliqueSize == 2)
@@ -119,7 +119,7 @@
             graph.addEdge(from: c, to: a)
             graph.addEdge(from: a, to: c)
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 1)
             #expect(result.maximumCliqueSize == 3)
@@ -143,7 +143,7 @@
                 }
             }
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 1)
             #expect(result.maximumCliqueSize == 4)
@@ -165,7 +165,7 @@
                 }
             }
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 1)
             #expect(result.maximumCliqueSize == 5)
@@ -199,7 +199,7 @@
             graph.addEdge(from: e, to: c)
             graph.addEdge(from: c, to: e)
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 2)
             #expect(result.maximumCliqueSize == 3)
@@ -227,7 +227,7 @@
             graph.addEdge(from: c, to: d)
             graph.addEdge(from: d, to: c)
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             let size3Cliques = result.cliques(ofSize: 3)
             #expect(size3Cliques.count == 1)
@@ -251,7 +251,7 @@
             graph.addEdge(from: c, to: a)
             graph.addEdge(from: a, to: c)
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.isClique(Set([a, b, c])))
             #expect(!result.isClique(Set([a, b])))
@@ -312,7 +312,7 @@
             graph.addEdge(from: c, to: d)
             graph.addEdge(from: d, to: c)
 
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             let cliquesWithC = result.cliques(containing: c)
             #expect(cliquesWithC.count == 2)
@@ -336,7 +336,7 @@
             graph.addEdge(from: a, to: c)
 
             // Test basic functionality without an observation.
-            let result = graph.findCliques()
+            let result = graph.cliques()
 
             #expect(result.cliqueCount == 1)
             #expect(result.maximumCliqueSize == 3)
@@ -361,8 +361,8 @@
             graph.addEdge(from: vertices[3], to: vertices[4])
             graph.addEdge(from: vertices[4], to: vertices[3])
 
-            let result1 = graph.findCliques()
-            let result2 = graph.findCliques(using: .bronKerbosch())
+            let result1 = graph.cliques()
+            let result2 = graph.cliques(using: .bronKerbosch())
 
             #expect(result1.cliqueCount == result2.cliqueCount)
             #expect(result1.maximumCliqueSize == result2.maximumCliqueSize)
@@ -410,7 +410,7 @@
                 .observing(Cases.cliqueFound) { _ in found2 += 1 }
                 .observing(Cases.pivotChosen) { _ in pivot2 += 1 }
                 .observing(Cases.cliqueBacktracked) { _ in back2 += 1 }
-            _ = algorithm.findCliques(in: graph, observation: nil)
+            _ = algorithm.cliques(in: graph, observation: nil)
 
             #expect(found1 == 1, "foundClique fires exactly once for the triangle {A,B,C}")
             #expect(found2 == 1)

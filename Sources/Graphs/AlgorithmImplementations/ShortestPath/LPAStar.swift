@@ -73,9 +73,9 @@
         public func distance() -> W.Distance? { reverse.distance() }
         /// Returns a route in the original direction, preserving original edge identities.
         @inlinable
-        public func path() -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        public func path() -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             guard let path = reverse.path() else { return nil }
-            return Path(source: path.destination, destination: path.source, vertices: Array(path.vertices.reversed()), edges: Array(path.edges.reversed()))
+            return GraphPath(source: path.destination, destination: path.source, vertices: Array(path.vertices.reversed()), edges: Array(path.edges.reversed()))
         }
     }
 #endif

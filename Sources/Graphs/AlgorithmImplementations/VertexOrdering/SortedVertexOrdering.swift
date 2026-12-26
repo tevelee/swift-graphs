@@ -9,7 +9,7 @@
 
         /// Returns the ordered vertices. Equivalent vertices retain vertex-list order.
         @inlinable
-        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
+        public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
             orderRows(in: graph, observation: observation)
         }
     }

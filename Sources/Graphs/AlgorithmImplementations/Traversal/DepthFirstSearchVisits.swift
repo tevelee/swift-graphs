@@ -41,10 +41,10 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
         struct Record {
             @usableFromInline let discovery: UInt
             @usableFromInline var finish: UInt?
-            @usableFromInline let depth: UInt
+            @usableFromInline let depth: Int
             @usableFromInline let predecessor: Edge?
 
-            @inlinable init(discovery: UInt, depth: UInt, predecessor: Edge?) {
+            @inlinable init(discovery: UInt, depth: Int, predecessor: Edge?) {
                 self.discovery = discovery
                 self.depth = depth
                 self.predecessor = predecessor
@@ -84,7 +84,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
         /// Property key for the incoming tree edge.
         public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
         /// Property key for the tree depth.
-        public let depthProperty: any VertexProperty<UInt?>.Type
+        public let depthProperty: any VertexProperty<Int?>.Type
         /// Vertex properties at the time of this visit.
         public var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> {
             switch storage {
@@ -116,7 +116,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
             discoveryTimeProperty: any VertexProperty<Time>.Type,
             finishTimeProperty: any VertexProperty<Time>.Type,
             predecessorEdgeProperty: any VertexProperty<Edge?>.Type,
-            depthProperty: any VertexProperty<UInt?>.Type,
+            depthProperty: any VertexProperty<Int?>.Type,
             propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
         ) {
             self.source = source
@@ -152,7 +152,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
 
     @usableFromInline
     enum DepthProperty: VertexProperty {
-        @usableFromInline static var defaultValue: UInt? { nil }
+        @usableFromInline static var defaultValue: Int? { nil }
     }
 
     /// A frame in the DFS stack.
@@ -165,7 +165,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
         var isFirstVisit: Bool
         /// The depth of the vertex in the DFS tree.
         @usableFromInline
-        let depth: UInt
+        let depth: Int
 
         @usableFromInline
         var discoveryTime: UInt = 0
@@ -175,7 +175,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
         var examinedEdges: IndexingIterator<[Edge]>?
 
         @inlinable
-        init(vertex: Vertex, isFirstVisit: Bool, depth: UInt) {
+        init(vertex: Vertex, isFirstVisit: Bool, depth: Int) {
             self.vertex = vertex
             self.isFirstVisit = isFirstVisit
             self.depth = depth
@@ -239,20 +239,20 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
 
         @usableFromInline
         enum Step {
-            case discovered(Vertex, via: Edge?, depth: UInt)
+            case discovered(Vertex, via: Edge?, depth: Int)
             case finished(Vertex)
         }
 
         /// Only candidates shallower than a depth already reached can reopen a vertex.
         @usableFromInline
         struct DepthBound {
-            @usableFromInline var limit: UInt
-            @usableFromInline var depths = SparsePropertyMap<Vertex, UInt>()
+            @usableFromInline var limit: Int
+            @usableFromInline var depths = SparsePropertyMap<Vertex, Int>()
             @usableFromInline var encounteredCutoff = false
-            @usableFromInline var deepestRecorded: UInt = 0
+            @usableFromInline var deepestRecorded = 0
 
             @inlinable
-            init(_ limit: UInt, rows: SearchRows<Graph>? = .forReopening()) {
+            init(_ limit: Int, rows: SearchRows<Graph>? = .forReopening()) {
                 self.limit = limit
                 self.rows = rows
             }
@@ -303,7 +303,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
             // A shorter route spends another visit even though the vertex is already in visits.
             _ = budget.take()
             time += 1
-            let depth = UInt(stack.count)
+            let depth = stack.count
             var frame = DepthFirstFrame(vertex: vertex, isFirstVisit: true, depth: depth)
             frame.discoveryTime = time
             stack.append(frame)
@@ -446,7 +446,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
                 guard !cancellation.hasRunOut else { return nil }
                 switch visit {
                     case nil:
-                        if let limit = depthBound?.limit, UInt(stack.count) > limit {
+                        if let limit = depthBound?.limit, stack.count > limit {
                             depthBound?.encounteredCutoff = true
                             continue
                         }
@@ -459,9 +459,9 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
-                        let previousDepth = UInt(stack.count) < (depthBound?.deepestRecorded ?? 0) ? depthBound?.depths[destination] : nil
+                        let previousDepth = stack.count < (depthBound?.deepestRecorded ?? 0) ? depthBound?.depths[destination] : nil
                         guard !cancellation.hasRunOut else { return nil }
-                        if let previousDepth, UInt(stack.count) < previousDepth {
+                        if let previousDepth, stack.count < previousDepth {
                             guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
                             observation?.receive(.treeEdgeTraversed(edge))
                             return discover(destination, via: edge)
@@ -671,15 +671,15 @@ extension DepthFirstSearchVisits.Visit {
     ///   - graph: The graph.
     /// - Returns: The path to the destination, or nil if no valid route is available.
     @inlinable
-    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        Path { graph.predecessorPath(from: source, to: destination, including: source, same: ==, predecessor: predecessorEdge(of:), transform: $0) }
+    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
+        GraphPath { graph.predecessorPath(from: source, to: destination, including: source, same: ==, predecessor: predecessorEdge(of:), transform: $0) }
     }
 
     /// Gets the current depth.
     ///
     /// - Returns: The current depth.
     @inlinable
-    public func depth() -> UInt {
+    public func depth() -> Int {
         depth(of: currentVertex) ?? 0
     }
 
@@ -688,7 +688,7 @@ extension DepthFirstSearchVisits.Visit {
     /// - Parameter vertex: The vertex.
     /// - Returns: The depth of the vertex, if it has been visited.
     @inlinable
-    public func depth(of vertex: Vertex) -> UInt? {
+    public func depth(of vertex: Vertex) -> Int? {
         switch storage {
             case .visits(let visits): visits.vertices[vertex]?.depth
             case .properties(let properties): properties[vertex][depthProperty]

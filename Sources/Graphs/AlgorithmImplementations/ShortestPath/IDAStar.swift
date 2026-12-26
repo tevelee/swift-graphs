@@ -41,7 +41,7 @@
             until condition: @escaping (G.VertexDescriptor) -> Bool,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             let cancellation = GraphCancellation(G.self)
             guard !cancellation.hasRunOut else { return nil }
 
@@ -63,7 +63,7 @@
             while !cancellation.hasRunOut {
                 var nextLimit: W.Distance?
                 guard let sourceMatches = visit(source) else { return nil }
-                if sourceMatches { return Path(from: source, following: steps) }
+                if sourceMatches { return GraphPath(from: source, following: steps) }
                 stack.append((edges: graph.outgoingEdges(of: source).makeIterator(), cost: .zero))
                 while !stack.isEmpty {
                     guard !cancellation.hasRunOut else { return nil }
@@ -88,7 +88,7 @@
                     }
                     steps.append((vertex, edge))
                     guard let matches = visit(vertex) else { return nil }
-                    if matches { return Path(from: source, following: steps) }
+                    if matches { return GraphPath(from: source, following: steps) }
                     branch.insert(vertex)
                     stack.append((edges: graph.outgoingEdges(of: vertex).makeIterator(), cost: cost))
                 }

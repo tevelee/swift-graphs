@@ -151,10 +151,10 @@
             until condition: @escaping (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             var iterator = search(from: source, in: graph, observation: observation).makeIterator()
             guard let visit = iterator.firstGoal(condition) else { return nil }
-            return Path(from: source, to: visit.currentVertex, in: graph, limit: iterator.predecessors.count + 1) { iterator.predecessors[$0] }
+            return GraphPath(from: source, to: visit.currentVertex, in: graph, limit: iterator.predecessors.count + 1) { iterator.predecessors[$0] }
         }
     }
 

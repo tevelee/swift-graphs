@@ -53,7 +53,7 @@ func registerIterativeDeepeningBenchmarks() {
                     benchmark.stopMeasurement()
                     precondition(results.count == workload.count)
                     for (index, result) in results.enumerated() {
-                        precondition(result.currentVertex == index && result.depth() == UInt(index))
+                        precondition(result.currentVertex == index && result.depth() == index)
                         precondition(result.depth(of: index + 1) == nil)
                     }
                     return

@@ -73,13 +73,13 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     ///   - graph: The graph to reconstruct the path in.
     /// - Returns: The shortest path, or `nil` if no path exists.
     @inlinable
-    public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, let costs = distances[source], !graph.hasRunOut,
             case .finite = costs[destination], !graph.hasRunOut
         else { return nil }
 
         let row = predecessors[source] ?? [:]
-        return Path(from: source, to: destination, in: graph, limit: row.count) { row[$0, default: nil] }
+        return GraphPath(from: source, to: destination, in: graph, limit: row.count) { row[$0, default: nil] }
     }
 }
 

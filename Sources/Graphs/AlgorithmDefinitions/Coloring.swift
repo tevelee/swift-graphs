@@ -14,11 +14,11 @@ public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     ///   - observation: An optional algorithm observation.
     /// - Returns: A coloring with one assignment for each graph vertex. A vertex stays uncolored if its color type
     ///   has no color left for it. Such a coloring is not proper.
-    func color(graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphColoring<Graph.VertexDescriptor, Color>
+    func coloring(in graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphColoring<Graph.VertexDescriptor, Color>
 
     /// Writes each vertex’s color to the supplied map.
-    func color(
-        graph: Graph,
+    func coloring(
+        in graph: Graph,
         storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
         observation: AlgorithmObservation<Event>?
     ) -> ColoringSummary
@@ -41,17 +41,17 @@ public struct ColoringSummary: Sendable {
 
 extension ObservedAlgorithm: ColoringAlgorithm where Base: ColoringAlgorithm {
     @inlinable
-    public func color(graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> GraphColoring<Base.Graph.VertexDescriptor, Base.Color> {
-        withObservation(observation) { base, combined in base.color(graph: graph, observation: combined) }
+    public func coloring(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> GraphColoring<Base.Graph.VertexDescriptor, Base.Color> {
+        withObservation(observation) { base, combined in base.coloring(in: graph, observation: combined) }
     }
 
     @inlinable
-    public func color(
-        graph: Base.Graph,
+    public func coloring(
+        in graph: Base.Graph,
         storingIn colors: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Color?>,
         observation: AlgorithmObservation<Base.Event>?
     ) -> ColoringSummary {
-        withObservation(observation) { base, combined in base.color(graph: graph, storingIn: &colors, observation: combined) }
+        withObservation(observation) { base, combined in base.coloring(in: graph, storingIn: &colors, observation: combined) }
     }
 }
 
@@ -122,19 +122,19 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Parameter algorithm: The coloring algorithm to use.
     /// - Returns: The graph coloring result.
     @inlinable
-    public func colorGraph<Color: Hashable & Equatable>(
+    public func coloring<Color: Hashable & Equatable>(
         using algorithm: some ColoringAlgorithm<Self, Color>
     ) -> GraphColoring<VertexDescriptor, Color> {
-        algorithm.color(graph: self, observation: nil)
+        algorithm.coloring(in: self, observation: nil)
     }
 
     /// Colors this graph with the selected algorithm and replaces colors for its vertices.
     @inlinable
-    public func colorGraph<Color>(
+    public func coloring<Color>(
         storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>,
         using algorithm: some ColoringAlgorithm<Self, Color>
     ) -> ColoringSummary {
-        algorithm.color(graph: self, storingIn: &colors, observation: nil)
+        algorithm.coloring(in: self, storingIn: &colors, observation: nil)
     }
 }
 
@@ -147,8 +147,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// - Returns: The graph coloring result using integer colors.
         @inlinable
-        public func colorGraph() -> GraphColoring<VertexDescriptor, Int> {
-            colorGraph(using: .greedy())
+        public func coloring() -> GraphColoring<VertexDescriptor, Int> {
+            coloring(using: .greedy())
         }
     }
 #endif
@@ -205,8 +205,8 @@ public enum NamedColor: Int, CaseIterable, IntegerBasedColor, Sendable {
 extension ColoringAlgorithm {
     /// Colors a graph without observing algorithm events.
     @inlinable
-    public func color(graph: Graph) -> GraphColoring<Graph.VertexDescriptor, Color> {
-        color(graph: graph, observation: nil)
+    public func coloring(in graph: Graph) -> GraphColoring<Graph.VertexDescriptor, Color> {
+        coloring(in: graph, observation: nil)
     }
 
     /// Copies the assignments of a result-producing algorithm to a caller-owned map.
@@ -215,14 +215,14 @@ extension ColoringAlgorithm {
     /// order without reopening the graph's vertex list. Override this method if
     /// the strategy needs a particular write order.
     @inlinable
-    public func color(
-        graph: Graph,
+    public func coloring(
+        in graph: Graph,
         storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
         observation: AlgorithmObservation<Event>?
     ) -> ColoringSummary {
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
-        let result = color(graph: graph, observation: observation)
+        let result = coloring(in: graph, observation: observation)
         cancellation.forEach(result.vertexColors) { vertex, color in colors[vertex] = color }
         return ColoringSummary(colorCount: result.colorCount, isProper: result.isProper && !cancellation.hasRunOut)
     }

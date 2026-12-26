@@ -8,7 +8,7 @@ import Testing
         // partition is identical, so only the move reveals the pass order.
         for first in [0, 1] {
             var moved: [Int] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain().ordered(using: .sorted { a, b in a == first && b != first }).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moved.append(vertex) }
                 }
@@ -22,7 +22,7 @@ import Testing
         let graph = WeightedGraph<Int, Int>(vertices: [0]) {}
         var examined: [Int] = []
         var assignments: [Int] = []
-        let result = graph.colorGraph(
+        let result = graph.coloring(
             using: .welshPowell().observing { event in
                 if case .vertexExamined(let vertex) = event { examined.append(vertex) }
                 if case .colorAssigned(let vertex, _) = event {

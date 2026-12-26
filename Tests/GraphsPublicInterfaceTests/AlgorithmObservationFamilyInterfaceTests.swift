@@ -140,7 +140,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             graph.addEdge(from: second, to: first)
 
             var foundClique: [AdjacencyList.VertexDescriptor] = []
-            let result = graph.findCliques(
+            let result = graph.cliques(
                 using: .bronKerbosch()
                     .observing(BronKerbosch<AdjacencyList>.EventCases.cliqueFound) { clique in
                         foundClique = clique

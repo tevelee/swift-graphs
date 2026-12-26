@@ -49,16 +49,16 @@ import Testing
         }
         func vertexLists(_ lists: [[Built.Vertex]]) -> String { "\(lists.map { $0.map(built.id) })" }
         return [
-            ("colorGraph(using: .greedy()).vertexColors", { perVertex(graph.colorGraph(using: .greedy()).vertexColors) }),
-            ("colorGraph(using: .dsatur()).vertexColors", { perVertex(graph.colorGraph(using: .dsatur()).vertexColors) }),
-            ("colorGraph(using: .welshPowell()).vertexColors", { perVertex(graph.colorGraph(using: .welshPowell()).vertexColors) }),
+            ("coloring(using: .greedy()).vertexColors", { perVertex(graph.coloring(using: .greedy()).vertexColors) }),
+            ("coloring(using: .dsatur()).vertexColors", { perVertex(graph.coloring(using: .dsatur()).vertexColors) }),
+            ("coloring(using: .welshPowell()).vertexColors", { perVertex(graph.coloring(using: .welshPowell()).vertexColors) }),
             (
-                "colorGraph(using: .sequential(orderUsing: .smallestLastVertex())).vertexColors",
-                { perVertex(graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())).vertexColors) }
+                "coloring(using: .sequential(orderUsing: .smallestLastVertex())).vertexColors",
+                { perVertex(graph.coloring(using: .sequential(orderUsing: .smallestLastVertex())).vertexColors) }
             ),
-            ("orderVertices(using: .smallestLastVertex())", { "\(graph.orderVertices(using: .smallestLastVertex()).orderedVertices.map(built.id))" }),
-            ("orderVertices(using: .reverseCuthillMcKee())", { "\(graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(built.id))" }),
-            ("findCliques().cliques", { vertexLists(graph.findCliques().cliques) }),
+            ("vertexOrder(using: .smallestLastVertex())", { "\(graph.vertexOrder(using: .smallestLastVertex()).orderedVertices.map(built.id))" }),
+            ("vertexOrder(using: .reverseCuthillMcKee())", { "\(graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices.map(built.id))" }),
+            ("cliques().cliques", { vertexLists(graph.cliques().cliques) }),
             ("topologicalSort(using: .kahn()).sortedVertices", { "\(graph.topologicalSort(using: .kahn()).sortedVertices.map(built.id))" }),
             ("topologicalSort(using: .dfs()).sortedVertices", { "\(graph.topologicalSort(using: .dfs()).sortedVertices.map(built.id))" }),
             ("stronglyConnectedComponents(using: .tarjan()).components", { vertexLists(graph.stronglyConnectedComponents(using: .tarjan()).components) }),
@@ -66,7 +66,7 @@ import Testing
             ("connectedComponents(using: .dfs()).components", { vertexLists(graph.connectedComponents(using: .dfs()).components) }),
             ("connectedComponents(using: .unionFind()).components", { vertexLists(graph.connectedComponents(using: .unionFind()).components) }),
             ("undirected().articulationPoints().bridges", { "\(undirected.articulationPoints().bridges.map { built.id($0.base) })" }),
-            ("undirected().detectCommunities().communities", { vertexLists(undirected.detectCommunities().communities) }),
+            ("undirected().communities().communities", { vertexLists(undirected.communities().communities) }),
             ("centrality(using: .closeness()).values", { perVertex(graph.centrality(using: .closeness()).values) }),
             ("centrality(using: .betweenness(normalized: false)).values", { perVertex(graph.centrality(using: .betweenness(normalized: false)).values) }),
             ("centrality(using: .pageRank()).values", { perVertex(graph.centrality(using: .pageRank()).values) }),

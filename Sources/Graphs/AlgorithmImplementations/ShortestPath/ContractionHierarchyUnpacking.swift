@@ -12,7 +12,7 @@
             meetingVertex: Vertex,
             fwdPred: [Vertex: CHEdge],
             bwdPred: [Vertex: CHEdge]?
-        ) -> Path<Vertex, Edge>? {
+        ) -> GraphPath<Vertex, Edge>? {
             var edges: [Int] = []
 
             // Forward half: source → meetingVertex
@@ -55,7 +55,7 @@
             }
             // Descriptor equality itself can cancel the current task.
             guard !input.cancellation.hasRunOut, vertices.last == destination, !input.cancellation.hasRunOut else { return nil }
-            return Path(source: source, destination: destination, vertices: vertices, edges: route)
+            return GraphPath(source: source, destination: destination, vertices: vertices, edges: route)
         }
 
         // MARK: - Forward Half

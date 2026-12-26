@@ -122,21 +122,21 @@ struct Built {
     func id(_ vertex: Vertex) -> Int { vertexIDs[vertex] ?? -1 }
     func id(_ edge: Edge) -> Int { edgeIDs[edge] ?? -1 }
 
-    func route(_ path: Path<Vertex, Edge>) -> Route {
+    func route(_ path: GraphPath<Vertex, Edge>) -> Route {
         Route(source: id(path.source), destination: id(path.destination), vertices: path.vertices.map(id), edges: path.edges.map(id))
     }
 
-    func walkProblem(_ path: Path<Vertex, Edge>, from source: Int, to destination: Int) -> String? {
+    func walkProblem(_ path: GraphPath<Vertex, Edge>, from source: Int, to destination: Int) -> String? {
         do {
             _ = try spec.walkCost(route(path), from: source, to: destination)
             return nil
         } catch { return error.description }
     }
 
-    func cost(_ path: Path<Vertex, Edge>) -> Int { path.edges.reduce(0) { $0 + spec.arcs[id($1)].weight } }
+    func cost(_ path: GraphPath<Vertex, Edge>) -> Int { path.edges.reduce(0) { $0 + spec.arcs[id($1)].weight } }
 
     /// A path in spec numbering, for failure reports: `0 → 3 → 5 via edges [2, 7], cost 7`.
-    func describe(_ path: Path<Vertex, Edge>?) -> String {
+    func describe(_ path: GraphPath<Vertex, Edge>?) -> String {
         guard let path else { return "no path" }
         let vertices = path.vertices.map { vertexIDs[$0].map(String.init) ?? "?" }.joined(separator: " → ")
         let edges = path.edges.map { edgeIDs[$0].map(String.init) ?? "?" }.joined(separator: ", ")

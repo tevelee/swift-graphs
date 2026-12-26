@@ -16,7 +16,7 @@
             typealias Strategy = SmallestLastVertexOrdering<AdjacencyList>
             var degrees: [Int] = []
             let strategy = Strategy().observing(Strategy.EventCases.degreeUpdated) { degrees.append($0.newDegree) }
-            let order = graph.orderVertices(using: strategy)
+            let order = graph.vertexOrder(using: strategy)
             #expect(order.orderedVertices == [c, b, a])
             #expect(degrees == [3, 2, 1, 0])
         }
@@ -27,7 +27,7 @@
             graph.addEdge(from: v[0], to: v[3])
             graph.addEdge(from: v[1], to: v[3])
             graph.addEdge(from: v[2], to: v[4])
-            let removed = Array(graph.undirected().orderVertices().orderedVertices.reversed())
+            let removed = Array(graph.undirected().vertexOrder().orderedVertices.reversed())
             // The documented vertex-order tie break removes 0 and 1 first, isolating 3.
             #expect(Array(removed.prefix(3)) == [v[0], v[1], v[3]])
         }
@@ -108,7 +108,7 @@
                 #expect(Set(order) == Set(vertices))
                 #expect(order.count == vertices.count)
                 for _ in 0 ..< 3 {
-                    let result = graph.orderVertices(using: algorithm)
+                    let result = graph.vertexOrder(using: algorithm)
                     #expect(result.orderedVertices == order)
                     for (index, vertex) in order.enumerated() {
                         #expect(result.position(of: vertex) == index)
@@ -133,7 +133,7 @@
                 graph.addEdge(from: v[b], to: v[a])
             }
 
-            let ordering = graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices
+            let ordering = graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices
 
             #expect(ordering == [v[2], v[0], v[1]])
         }
@@ -145,14 +145,14 @@
             let v = (0 ..< 7).map { _ in tree.addVertex() }
             for child in 1 ..< 7 { tree.addEdge(from: v[(child - 1) / 2], to: v[child]) }
 
-            let ordering = tree.orderVertices(using: .reverseCuthillMcKee())
+            let ordering = tree.vertexOrder(using: .reverseCuthillMcKee())
             let bandwidth = tree.edges().map { edge in
                 abs(ordering.vertexPositions[tree.source(of: edge)!]! - ordering.vertexPositions[tree.destination(of: edge)!]!)
             }.max()
 
             #expect(bandwidth == 2)
-            #expect(ordering.orderedVertices == tree.reversed().orderVertices(using: .reverseCuthillMcKee()).orderedVertices)
-            #expect(ordering.orderedVertices == tree.undirected().orderVertices(using: .reverseCuthillMcKee()).orderedVertices)
+            #expect(ordering.orderedVertices == tree.reversed().vertexOrder(using: .reverseCuthillMcKee()).orderedVertices)
+            #expect(ordering.orderedVertices == tree.undirected().vertexOrder(using: .reverseCuthillMcKee()).orderedVertices)
         }
 
         @Test func reverseCuthillMcKeeCountsNeighborsNotParallelEdgesOrLoops() {
@@ -160,12 +160,12 @@
             let v = (0 ..< 3).map { _ in path.addVertex() }
             path.addEdge(from: v[0], to: v[1])
             path.addEdge(from: v[1], to: v[2])
-            let simple = path.orderVertices(using: .reverseCuthillMcKee()).orderedVertices
+            let simple = path.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices
             for _ in 0 ..< 2 { path.addEdge(from: v[0], to: v[1]) }
             for _ in 0 ..< 2 { path.addEdge(from: v[0], to: v[0]) }
 
             #expect(simple == [v[2], v[1], v[0]])
-            #expect(path.orderVertices(using: .reverseCuthillMcKee()).orderedVertices == simple)
+            #expect(path.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices == simple)
         }
 
         @Test func reverseCuthillMcKeeStopsAtTheFirstMinimumAndClearsQueuedVisits() {
@@ -205,7 +205,7 @@
             }
             var starts: [Int] = []
             var examined: [Int] = []
-            let order = graph.orderVertices(
+            let order = graph.vertexOrder(
                 using: .reverseCuthillMcKee().observing { event in
                     switch event {
                         case .componentStarted(let vertex): starts.append(vertex)
@@ -235,7 +235,7 @@
                     count += 1
                     return true
                 }
-                _ = counted.orderVertices(using: .reverseCuthillMcKee())
+                _ = counted.vertexOrder(using: .reverseCuthillMcKee())
                 return count
             }
 
@@ -257,7 +257,7 @@
                     remaining -= 1
                     return remaining >= 0
                 }
-                let ordering = ReverseCuthillMcKee().orderVertices(in: cutShort)
+                let ordering = ReverseCuthillMcKee().vertexOrder(in: cutShort)
                 #expect(ordering.count == 6, "limit \(limit)")
                 #expect(Set(ordering) == Set(v), "limit \(limit)")
             }
@@ -282,8 +282,8 @@
                 graph.addEdge(from: c, to: d)
                 graph.addEdge(from: d, to: c)
 
-                let slOrder = graph.orderVertices(using: SmallestLastVertexOrdering())
-                let rcmOrder = graph.orderVertices(using: ReverseCuthillMcKee())
+                let slOrder = graph.vertexOrder(using: SmallestLastVertexOrdering())
+                let rcmOrder = graph.vertexOrder(using: ReverseCuthillMcKee())
 
                 #expect(slOrder.orderedVertices.count == 4, "[\(backend)] Smallest Last must order all 4 vertices")
                 #expect(rcmOrder.orderedVertices.count == 4, "[\(backend)] RCM must order all 4 vertices")
@@ -354,7 +354,7 @@
                     deliveryOrder.append(2)
                 }
 
-            _ = algorithm.orderVertices(in: graph, observation: nil)
+            _ = algorithm.vertexOrder(in: graph, observation: nil)
 
             #expect(firstCount >= 1)
             #expect(firstCount == secondCount, "both observations must receive every selected event")
@@ -415,7 +415,7 @@
                     deliveryOrder.append(2)
                 }
 
-            _ = algorithm.orderVertices(in: graph, observation: nil)
+            _ = algorithm.vertexOrder(in: graph, observation: nil)
 
             #expect(firstCount >= 1)
             #expect(firstCount == secondCount, "both observations must receive every selected event")

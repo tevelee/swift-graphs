@@ -10,7 +10,7 @@
             var vertices: [Int] = []
             var degrees: [Int] = []
             var updated: [Int] = []
-            let result = graph.orderVertices(
+            let result = graph.vertexOrder(
                 using: .smallestLastVertex().observing { event in
                     switch event {
                         case .vertexRemoved(let vertex, let degree):
@@ -35,7 +35,7 @@
             // The input lists vertices in path order. Each removal leaves
             // only the next vertex to update, even with parallel edges.
             let graph = Input([(2, 0), (2, 0), (0, 3), (0, 3), (3, 1), (3, 1)])
-            let order = graph.orderVertices(using: .smallestLastVertex())
+            let order = graph.vertexOrder(using: .smallestLastVertex())
             #expect(order.orderedVertices == [1, 3, 0, 2])
             #expect(graph.endpointReads.sorted() == Array(graph.arcs.indices))
         }
@@ -51,7 +51,7 @@
                 let labels = [2, 0, 3, 1]
                 var remaining = labels
                 var removed: [Int] = []
-                let result = graph.orderVertices(
+                let result = graph.vertexOrder(
                     using: .smallestLastVertex().observing { event in
                         guard case .vertexRemoved(let vertex, let degree) = event else { return }
                         // Recount the two endpoints independently. A loop contributes twice.
@@ -73,7 +73,7 @@
                 var stored = WeightedGraph<Int, Int>()
                 for vertex in labels { stored[vertex] = () }
                 for (u, v) in edges { stored.addEdge(from: u, to: v, value: 1) }
-                let direct = stored.orderVertices(using: .smallestLastVertex())
+                let direct = stored.vertexOrder(using: .smallestLastVertex())
                 #expect(direct.orderedVertices == result.orderedVertices, "mask \(mask)")
             }
         }

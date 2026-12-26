@@ -58,7 +58,7 @@ finished and cancellation interrupts a later query, the next active query
 can restart from the saved roots. The graph must be able to supply its rows
 again.
 
-BFS reports settled distances as `Int` hop counts for both one and several sources. A visit’s `depth()` and the limit passed to `withinHops` use `UInt`. Weighted searches keep their weight’s distance type.
+BFS counts hops as `Int` everywhere, in settled distances, in a visit’s `depth()` and in the limit that you pass to `withinHops`. Weighted searches keep their weight’s distance type.
 
 Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each reconstruction takes time proportional to the path length. `paths()` exposes that operation as a property map. **Memoization** saves the result of a lookup so that the next read for the same key can skip even the reconstruction.
 
@@ -146,7 +146,7 @@ let first = candidates.next()
 let second = candidates.next()
 ```
 
-Each call resumes the same search. Use `findCliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
+Each call resumes the same search. Use `cliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
 
 A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 

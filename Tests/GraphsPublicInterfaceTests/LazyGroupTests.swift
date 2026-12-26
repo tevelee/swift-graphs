@@ -84,7 +84,7 @@ import Testing
         let g = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (2, 3)])
         let cliques = g.maximalCliques()
         #expect(Set(cliques.map { Set($0) }) == [Set([0, 1, 2]), Set([2, 3])])
-        #expect(Array(cliques) == g.findCliques().cliques)
+        #expect(Array(cliques) == g.cliques().cliques)
     }
 
     @Test func cliqueBacktrackingResumesOnlyWhenAsked() {

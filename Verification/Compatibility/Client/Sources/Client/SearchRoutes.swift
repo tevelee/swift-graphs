@@ -2,7 +2,7 @@ import Graphs
 
 // A route from a visit is a list of pairs in 0.12.0 and a path later. Each overload reads one of them.
 func arrivals<Vertex, Edge>(_ pairs: [(vertex: Vertex, edge: Edge)]) -> [(vertex: Vertex, edge: Edge)] { pairs }
-func arrivals<Vertex, Edge>(_ path: Path<Vertex, Edge>?) -> [(vertex: Vertex, edge: Edge)] {
+func arrivals<Vertex, Edge>(_ path: GraphPath<Vertex, Edge>?) -> [(vertex: Vertex, edge: Edge)] {
     path?.steps.map { (vertex: $0.destination, edge: $0.edge) } ?? []
 }
 

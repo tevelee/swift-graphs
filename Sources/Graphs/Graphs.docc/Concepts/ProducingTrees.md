@@ -50,7 +50,7 @@ descriptors to distinguish a chosen edge from a rejected parallel edge.
 ## Follow one route or total them all
 
 For one destination, `spanning.path(to: "C")` follows incoming edges to the root
-and returns a ``Path`` in travel order. Its edges are exactly the ones selected,
+and returns a ``GraphPath`` in travel order. Its edges are exactly the ones selected,
 even if the original graph has parallel links. The path to the root has zero
 edges. On a subtree the route starts at the new root and destinations outside
 that branch return nil.

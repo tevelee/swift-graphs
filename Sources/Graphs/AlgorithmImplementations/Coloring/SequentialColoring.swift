@@ -80,18 +80,18 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: The graph coloring result
         @inlinable
-        public func color(
-            graph: Graph,
+        public func coloring(
+            in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> GraphColoring<Graph.VertexDescriptor, Color> {
             GraphColoring { colors in
-                color(graph: graph, storingIn: &colors, observation: observation)
+                coloring(in: graph, storingIn: &colors, observation: observation)
             }
         }
 
         @inlinable
-        public func color(
-            graph: Graph,
+        public func coloring(
+            in graph: Graph,
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {

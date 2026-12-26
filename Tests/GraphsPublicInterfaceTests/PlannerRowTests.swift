@@ -8,7 +8,7 @@
             let input = Input(edges: [(0, 1), (0, 1), (0, 1), (0, 0), (1, 1)])
             let weight = CostDefinition<Input, UInt>.edge { [1, 1, 5, 0, 0][$0] }
             let distance: () -> UInt?
-            let path: () -> Path<Int, Int>?
+            let path: () -> GraphPath<Int, Int>?
             let close: (Int) -> Void
             let restore: (Int) -> Void
             if forward {

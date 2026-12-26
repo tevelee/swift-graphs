@@ -4,13 +4,13 @@
     /// A route with caller-defined objective values.
     public struct ParetoRoute<Vertex, Edge, Costs> {
         /// A representative route for this cost vector.
-        public let path: Path<Vertex, Edge>
+        public let path: GraphPath<Vertex, Edge>
         /// Accumulated costs to minimize.
         public let costs: Costs
 
         /// Pairs a route with its nondominated costs.
         @inlinable
-        public init(path: Path<Vertex, Edge>, costs: Costs) {
+        public init(path: GraphPath<Vertex, Edge>, costs: Costs) {
             self.path = path
             self.costs = costs
         }

@@ -25,6 +25,11 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
 | `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
 | `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
+| `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`, and return an `Int` from `depth()` in a ``BreadthFirstVisit`` of your own. A negative limit stops the program. |
+| `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
+| `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
+| `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
+| `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
 | `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
@@ -39,7 +44,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | Generic code that multiplies the `Weight` of a ``MinimumCutAlgorithm`` or ``MinimumCutResult`` | Add `Weight: Numeric` to your function. A minimum cut only adds and compares weights. |
 | `hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)` and the same call for a path | Use `hasHamiltonianCycle(using: search)`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace a test. |
 | `visit.predecessorEdge()` and `visit.predecessor(in:)` stopped the program on the first visit | They return an optional, which is `nil` for the vertex where the search started. |
-| `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``Path``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |
+| `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``GraphPath``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |
 | `NamedColor(integerValue:)` and the same initializer on your own `RawRepresentable` palette | The result is `nil` for a number without a color. A palette that implements the initializer itself needs no change. |
 
 ### Read neighbors in the direction of the edges
@@ -273,7 +278,7 @@ Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(
 
 - A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
 - With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
-- A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
+- A BFS visit's settled distance is now `Int` for one or many sources, like its depth and the hop limits.
 - For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
 - Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
 
@@ -295,7 +300,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
 | `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
 | `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
-| `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |
+| `orderVerticesForBandwidthReduction()` | Use `vertexOrder(using: .reverseCuthillMcKee())`. |
 | `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
 | `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` need the Planarity trait, which is enabled by default. |
 | Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |

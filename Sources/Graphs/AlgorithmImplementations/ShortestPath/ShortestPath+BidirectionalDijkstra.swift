@@ -67,7 +67,7 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             let bidirectionalDijkstra = BidirectionalDijkstraRun(on: graph, edgeWeight: weight)
             let result = bidirectionalDijkstra.shortestPath(from: source, to: destination, observation: observation)
             return result.path

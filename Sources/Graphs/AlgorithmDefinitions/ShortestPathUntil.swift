@@ -11,7 +11,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         until condition: @escaping (VertexDescriptor) -> Bool,
         using algorithm: some ShortestPathUntilAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.shortestPath(from: source, until: condition, in: self, observation: nil)
     }
 }
@@ -33,7 +33,7 @@ extension IncidenceGraph {
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             shortestPath(from: source, until: condition, using: .dijkstra(weight: weight))
         }
     }
@@ -60,7 +60,7 @@ public protocol ShortestPathUntilAlgorithm<Graph>: ShortestPathAlgorithm {
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 // Default implementation: from:to: delegates to until:
@@ -79,7 +79,7 @@ extension ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Equatable {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>? = nil
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         shortestPath(from: source, until: { $0 == destination }, in: graph, observation: observation)
     }
 }
@@ -92,7 +92,7 @@ where Base: ShortestPathUntilAlgorithm {
         until condition: @escaping (Base.Graph.VertexDescriptor) -> Bool,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.shortestPath(from: source, until: condition, in: graph, observation: combined) }
     }
 }
@@ -104,7 +104,7 @@ extension ShortestPathUntilAlgorithm {
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         shortestPath(from: source, until: condition, in: graph, observation: nil)
     }
 }
@@ -112,7 +112,8 @@ extension ShortestPathUntilAlgorithm {
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns a path with the fewest edges to the first goal in breadth-first order, or nil if none is reachable.
     @inlinable
-    public func shortestPath(from source: VertexDescriptor, until isGoal: @escaping (VertexDescriptor) -> Bool) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    public func shortestPath(from source: VertexDescriptor, until isGoal: @escaping (VertexDescriptor) -> Bool) -> GraphPath<VertexDescriptor, EdgeDescriptor>?
+    {
         shortestPath(from: source, until: isGoal, using: .bfs())
     }
 }
@@ -125,7 +126,7 @@ extension ShortestPathUntilAlgorithm where Self: SingleSourceShortestPathAlgorit
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         guard let goal = closestGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
         return goal.row.path(from: source, to: goal.vertex, in: graph)
     }

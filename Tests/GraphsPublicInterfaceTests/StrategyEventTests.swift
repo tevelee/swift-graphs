@@ -84,7 +84,7 @@ struct StrategyEventTests {
             }
             let pageRank = count(PageRank<Roads>.EventCases.iterationFinished, of: PageRank()) { _ = roads.centrality(using: $0) }
             let louvain = count(Louvain<Roads>.EventCases.vertexMoved, of: Louvain()) {
-                _ = roads.detectCommunities(using: $0)
+                _ = roads.communities(using: $0)
             }
             #expect([degree, closeness, betweenness] == [3, 3, 3])
             #expect([eigenvector, pageRank, louvain].allSatisfy { $0 > 0 })
@@ -94,7 +94,7 @@ struct StrategyEventTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func cliques() {
             let found = count(BronKerbosch<Roads>.EventCases.cliqueFound, of: BronKerbosch()) {
-                _ = roads.findCliques(using: $0)
+                _ = roads.cliques(using: $0)
             }
             #expect(found == 1)
         }

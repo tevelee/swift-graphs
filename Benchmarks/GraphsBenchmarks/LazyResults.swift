@@ -63,7 +63,7 @@ func registerLazyResultsBenchmarks() {
             let graph = InlineGraph(vertices: vertices) { v in vertices.filter { $0 / 3 != v / 3 } }
             mode.measure(
                 b,
-                eager: graph.findCliques().cliques,
+                eager: graph.cliques().cliques,
                 stream: graph.maximalCliques()
             )
         }

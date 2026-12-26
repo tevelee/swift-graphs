@@ -16,7 +16,7 @@ extension Fixture {
                 let costs = graph.unweightedDistances(fromAnyOf: starts)
                 return vertices.map { costs[$0] }
             }
-            return graph.reachableVertices(fromAnyOf: starts, using: .dfs().withinDepth(UInt(input.parameter), revisiting: .whenShallower)).map(vertex).sorted()
+            return graph.reachableVertices(fromAnyOf: starts, using: .dfs().withinDepth(input.parameter, revisiting: .whenShallower)).map(vertex).sorted()
         }
         guard let s = input.source else { throw ProbeError.invalidInput }
         let source = vertices[s]
@@ -32,7 +32,7 @@ extension Fixture {
             case ("search", "dfs"):
                 return graph.search(from: source, using: .dfs()).map { vertex($0.currentVertex) }
             case ("search", "depthLimited"):
-                return graph.reachableVertices(from: source, using: .dfs().withinDepth(UInt(input.parameter), revisiting: .whenShallower)).map(vertex).sorted()
+                return graph.reachableVertices(from: source, using: .dfs().withinDepth(input.parameter, revisiting: .whenShallower)).map(vertex).sorted()
             case ("search", "dfsPreorder"):
                 return graph.search(from: source, using: .dfs(order: .preorder)).map(vertex)
             case ("search", "dfsPostorder"):
@@ -49,7 +49,7 @@ extension Fixture {
                 if strategy == "dfsFiltered" {
                     return graph.search(from: source, using: .dfs().allowingTraversal { input.edges[edge($0.via)].weight <= input.parameter }).map(snapshot)
                 }
-                return graph.search(from: source, using: .iterativelyDeepeningDFS(maxDepth: UInt(input.parameter))).map(snapshot)
+                return graph.search(from: source, using: .iterativelyDeepeningDFS(maxDepth: input.parameter)).map(snapshot)
             case ("search", "dijkstra"):
                 return Array(graph.search(from: source, using: .dijkstra(weight: .nonnegative(weight)))).map {
                     visit($0.source, $0.currentVertex, $0.currentDistance(), $0.vertices(in: graph), $0.edges(in: graph))

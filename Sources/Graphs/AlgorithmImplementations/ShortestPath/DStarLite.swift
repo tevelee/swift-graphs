@@ -102,7 +102,7 @@
         @usableFromInline var precision = ReverseSumPrecision()
         @usableFromInline let checksPrecision: Bool
         @usableFromInline
-        typealias ForwardRoute = (path: Path<Vertex, Edge>, cost: W.Distance)
+        typealias ForwardRoute = (path: GraphPath<Vertex, Edge>, cost: W.Distance)
         // A completed search can have no route. Cancellation leaves no entry.
         @usableFromInline var forwardResult: (source: Vertex, route: ForwardRoute?)?
         @usableFromInline
@@ -219,7 +219,7 @@
 
         /// Repairs affected costs and follows the best successor at each step.
         @inlinable
-        public func path() -> Path<Vertex, Edge>? {
+        public func path() -> GraphPath<Vertex, Edge>? {
             guard let rank = repairedRank() else { return nil }
             if precision.requiresForward { return forwardResult?.route?.path }
             var vertices = [start]
@@ -233,7 +233,7 @@
                 vertex = next
             }
             guard !cancellation.hasRunOut else { return nil }
-            return Path(source: start, destination: goal, vertices: vertices, edges: edges)
+            return GraphPath(source: start, destination: goal, vertices: vertices, edges: edges)
         }
 
         // Floating-point addition can round differently when edges are summed from

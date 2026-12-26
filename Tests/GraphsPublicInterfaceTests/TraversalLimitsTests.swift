@@ -181,3 +181,17 @@ import Testing
     let filtered = search.allowingTraversal { $0.to != 5 }
     #expect(filtered.map(\.currentVertex) == [2, 1, 3, 2, 0])
 }
+
+#if compiler(>=6.2) && (os(macOS) || os(Linux))
+    @Test func searchLimitsRefuseNegativeNumbers() async {
+        await #expect(processExitsWith: .failure) { _ = InlineGraph(edges: [(0, 1)]).search(from: 0, using: .bfs().withinHops(-1)) }
+        await #expect(processExitsWith: .failure) { _ = InlineGraph(edges: [(0, 1)]).search(from: 0, using: .dfs().withinDepth(-1)) }
+        await #expect(processExitsWith: .failure) {
+            _ = InlineGraph(edges: [(0, 1)]).search(from: 0, using: .dfs().withinDepth(-1, revisiting: .whenShallower))
+        }
+        await #expect(processExitsWith: .failure) { _ = InlineGraph(edges: [(0, 1)]).search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: -1)) }
+        await #expect(processExitsWith: .failure) {
+            _ = LazyTree(root: 1) { [2 * $0, 2 * $0 + 1] }.indexed(throughDepth: -1)
+        }
+    }
+#endif

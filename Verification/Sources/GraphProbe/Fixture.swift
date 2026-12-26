@@ -38,7 +38,7 @@ struct Fixture {
     var capacity: CostDefinition<AdjacencyList, Int> { .init { edge, _ in input.edges[edgeIDs[edge]!].capacity } }
     func vertex(_ descriptor: Vertex) -> Int { vertexIDs[descriptor] ?? -1 }
     func edge(_ descriptor: Edge) -> Int { edgeIDs[descriptor] ?? -1 }
-    func route(_ path: Path<Vertex, Edge>) -> Route {
+    func route(_ path: GraphPath<Vertex, Edge>) -> Route {
         Route(source: vertex(path.source), destination: vertex(path.destination), vertices: path.vertices.map(vertex), edges: path.edges.map(edge))
     }
 }

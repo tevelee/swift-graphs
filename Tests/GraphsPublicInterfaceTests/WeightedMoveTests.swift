@@ -14,7 +14,7 @@
             for (u, v, weight) in arcs { graph.addEdge(from: u, to: v, value: weight) }
 
             var moves: [[Int]] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain(resolution: 0).weighted(by: .value).observing { event in
                     if case .vertexMoved(let vertex, let community) = event { moves.append([vertex, community]) }
                 }
@@ -37,7 +37,7 @@
             }
 
             var moved: [Int] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain(resolution: resolution).weighted(by: .value).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moved.append(vertex) }
                 }
@@ -58,7 +58,7 @@
                 weights[edge] = weight * unit
             }
             var moved: [Int] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain().weighted(by: .edge { weights[$0]! }).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moved.append(vertices.firstIndex(of: vertex)!) }
                 }
@@ -76,7 +76,7 @@
                 graph.addEdge(from: a, to: b, value: weight)
             }
             var moved: [Int] = []
-            _ = graph.detectCommunities(
+            _ = graph.communities(
                 using: .louvain(resolution: 0).weighted(by: .value).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moved.append(vertex) }
                 }

@@ -21,7 +21,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
 
     /// Reconstructs a path in the captured graph.
     @inlinable
-    public func path(to vertex: Base.VertexDescriptor) -> Path<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+    public func path(to vertex: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         paths.path(to: vertex, in: graph)
     }
 
@@ -102,7 +102,7 @@ extension SingleSourceShortestPaths {
 extension BoundPaths {
     /// Reconstructs a path to a closest finite match without repeating the search.
     @inlinable
-    public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> Path<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+    public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         paths.shortestPath(where: matches, in: graph)
     }
 }

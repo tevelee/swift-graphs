@@ -50,7 +50,7 @@ extension TreeStorage: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension IndexedRootedTree {
     @inlinable
-    init(indexing graph: Base, from root: VertexDescriptor, throughDepth limit: UInt?) {
+    init(indexing graph: Base, from root: VertexDescriptor, throughDepth limit: Int?) {
         var forest = DepthFirstSearchVisits<Base>.Forest(graph: graph, observation: nil)
         _ = forest.startTree(at: root)
         self.init(base: graph, root: root) {

@@ -33,7 +33,7 @@ struct AnalysisCustomizationTests {
             )
             #expect(scores.values == [a: 0, b: 1, c: 0.75])
             var events = 0
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain()
                     .ordered(using: .largestDegreeFirst().observing { _ in events += 1 })
                     .weighted(by: .edge { _ in 0 }).withResolution(0.5)
@@ -44,13 +44,13 @@ struct AnalysisCustomizationTests {
 
         @Test func directedModularityUsesStrengths() {
             let graph = InlineGraph(edges: [(0, 0), (1, 1)])
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain()
                     .weighted(by: .edge { $0.source == 0 ? 1 : 3 }).withResolution(0.5)
             )
             #expect(abs(result.modularity - 0.6875) < 1e-12)
-            let unit = graph.detectCommunities(using: .louvain().weighted(by: .edge { _ in 1 }))
-            #expect(unit == graph.detectCommunities(using: .louvain()))
+            let unit = graph.communities(using: .louvain().weighted(by: .edge { _ in 1 }))
+            #expect(unit == graph.communities(using: .louvain()))
         }
 
         @Test func parallelRoutesAndIncompleteRows() {

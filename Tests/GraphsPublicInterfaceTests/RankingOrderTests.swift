@@ -49,9 +49,9 @@
 
         @Test func verticesWithOneColorKeepGraphOrder() {
             let islands = WeightedGraph<String, UInt>(vertices: Self.names, edges: [])
-            #expect(islands.colorGraph().vertices(with: 0) == Self.names)
-            #expect(islands.colorGraph(using: .welshPowell()).vertices(with: 0) == Self.names)
-            #expect(islands.colorGraph(using: .dsatur()).vertices(with: 0) == Self.names)
+            #expect(islands.coloring().vertices(with: 0) == Self.names)
+            #expect(islands.coloring(using: .welshPowell()).vertices(with: 0) == Self.names)
+            #expect(islands.coloring(using: .dsatur()).vertices(with: 0) == Self.names)
         }
     }
 #endif

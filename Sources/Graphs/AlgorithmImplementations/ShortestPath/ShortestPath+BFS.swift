@@ -22,7 +22,7 @@ extension BreadthFirstSearch: ShortestPathUntilAlgorithm {
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         return iterator.firstPath(until: condition)
     }

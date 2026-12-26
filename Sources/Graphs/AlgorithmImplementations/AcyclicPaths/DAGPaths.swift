@@ -34,7 +34,7 @@
             to destination: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             path(from: source, to: destination, in: graph, observation: observation, preferring: { $0 < $1 })
         }
 
@@ -45,7 +45,7 @@
             to destination: G.VertexDescriptor,
             in graph: G,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             path(from: source, to: destination, in: graph, observation: observation, preferring: { $0 > $1 })
         }
 
@@ -56,7 +56,7 @@
             in graph: G,
             observation: AlgorithmObservation<Event>?,
             preferring better: (RelaxationDistance<Weight>, RelaxationDistance<Weight>) -> Bool
-        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+        ) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
             guard let region = RouteRegion(in: graph, from: source, to: destination), !region.order.isEmpty else { return nil }
             let cancellation = GraphCancellation(G.self)
             var labels = DAGPathLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()

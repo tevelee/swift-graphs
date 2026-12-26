@@ -104,7 +104,7 @@ import Testing
         func groups(_ components: [[Built.Vertex]]) -> String {
             "\(components.map { $0.map(built.id).sorted() }.sorted { $0.lexicographicallyPrecedes($1) })"
         }
-        let ordering = graph.orderVertices(using: .smallestLastVertex()).orderedVertices.map(built.id)
+        let ordering = graph.vertexOrder(using: .smallestLastVertex()).orderedVertices.map(built.id)
         let cuts = graph.articulationPoints()
         return [
             GraphAnswer(call: "isCyclic()", value: "\(graph.isCyclic())", isBool: true),
@@ -119,10 +119,10 @@ import Testing
             GraphAnswer(call: "stronglyConnectedComponents().components", value: groups(graph.stronglyConnectedComponents().components)),
             GraphAnswer(call: "articulationPoints().cutVertices", value: "\(cuts.cutVertices.map(built.id).sorted())"),
             GraphAnswer(call: "articulationPoints().bridges.count", value: "\(cuts.bridges.count)"),
-            GraphAnswer(call: "findCliques().cliques", value: groups(graph.findCliques().cliques)),
-            GraphAnswer(call: "orderVertices(using: .smallestLastVertex()).orderedVertices", value: "\(ordering)"),
-            GraphAnswer(call: "colorGraph(using: .greedy()).colorCount", value: "\(graph.colorGraph(using: .greedy()).colorCount)"),
-            GraphAnswer(call: "colorGraph(using: .dsatur()).colorCount", value: "\(graph.colorGraph(using: .dsatur()).colorCount)"),
+            GraphAnswer(call: "cliques().cliques", value: groups(graph.cliques().cliques)),
+            GraphAnswer(call: "vertexOrder(using: .smallestLastVertex()).orderedVertices", value: "\(ordering)"),
+            GraphAnswer(call: "coloring(using: .greedy()).colorCount", value: "\(graph.coloring(using: .greedy()).colorCount)"),
+            GraphAnswer(call: "coloring(using: .dsatur()).colorCount", value: "\(graph.coloring(using: .dsatur()).colorCount)"),
         ]
     }
 

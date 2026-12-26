@@ -932,7 +932,7 @@ Once you know the strongly connected components, reuse their indices and members
 ```swift
 let components = imports.stronglyConnectedComponents(using: .tarjan())
 let condensed = components.condensation(in: imports)
-let communities = imports.detectCommunities()
+let communities = imports.communities()
 let network = imports.quotient(by: communities.partition)
 ```
 
@@ -1288,7 +1288,7 @@ Assign colors to vertices so adjacent vertices differ.
 **Best for:** Fast, simple coloring
 
 ```swift
-let coloring = graph.colorGraph(using: .greedy())
+let coloring = graph.coloring(using: .greedy())
 ```
 
 The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
@@ -1296,8 +1296,8 @@ The colors are numbers starting at zero. To use a palette, name its type, as in 
 Greedy coloring depends on which vertex goes first. On a bidirectional graph, choose an ordering strategy or supply a comparison. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 
 ```swift
-let busiest = graph.colorGraph(using: .greedy().ordered(using: .largestDegreeFirst()))
-let scheduled = graph.colorGraph(using: .greedy().ordered { priority[$0, default: 0] > priority[$1, default: 0] })
+let busiest = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst()))
+let scheduled = graph.coloring(using: .greedy().ordered { priority[$0, default: 0] > priority[$1, default: 0] })
 ```
 
 Use `.greedy().ordered(using: .smallestLastVertex())` to remove low-degree vertices first and color them in reverse removal order.
@@ -1322,7 +1322,7 @@ The `ordered(by:)` closure must define a strict weak ordering. Use `ordered(usin
 **Best for:** Better coloring quality
 
 ```swift
-let coloring = graph.colorGraph(using: .dsatur())
+let coloring = graph.coloring(using: .dsatur())
 ```
 
 Use `.dsatur().breakingTies { priority[$0] > priority[$1] }` for application priorities. DSatur compares the number of distinct neighboring colors first and degree second. The closure only decides ties that remain after both comparisons. Supply a strict weak ordering.
@@ -1344,7 +1344,7 @@ Use `.dsatur().breakingTies { priority[$0] > priority[$1] }` for application pri
 **Best for:** Degree-based ordering
 
 ```swift
-let coloring = graph.colorGraph(using: .welshPowell())
+let coloring = graph.coloring(using: .welshPowell())
 ```
 
 **Characteristics:**
@@ -2016,7 +2016,7 @@ Find complete subgraphs.
 **Best for:** Finding maximal cliques
 
 ```swift
-let cliques = graph.findCliques(using: .bronKerbosch())
+let cliques = graph.cliques(using: .bronKerbosch())
 ```
 
 For a group of at least four that includes a particular member, start with that member and search only among its neighbors. The search skips branches too small to qualify.
@@ -2028,7 +2028,7 @@ let examples = Array(groups.prefix(3))
 
 By default either edge direction connects two members. For a mutual-follow group, use `.bronKerbosch().requiringReciprocalEdges().minimumSize(4)`. Every pair must be linked in both directions. That same rule determines whether required members are compatible and whether the clique can grow. It applies to both the lazy and collected queries.
 
-Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `findCliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
+Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
 For a saved result, `cliques(containing:)` selects groups that include a member. The test `isClique(_:)` compares a set against the complete stored cliques. A proper subset of a stored clique can therefore return `false`.
 
@@ -2054,7 +2054,7 @@ Identify densely connected groups.
 **Best for:** Large networks
 
 ```swift
-let communities = graph.detectCommunities(using: .louvain())
+let communities = graph.communities(using: .louvain())
 ```
 
 The default resolution is 1. Use `.louvain(resolution: 1.5)` or `.louvain().withResolution(1.5)` to adjust it. Higher values tend to favor smaller communities. Compare the returned partitions to see which groups split.
@@ -2062,7 +2062,7 @@ The default resolution is 1. Use `.louvain(resolution: 1.5)` or `.louvain().with
 For a bidirectional graph, choose which vertices get the first chance to move. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.
 
 ```swift
-let groups = network.detectCommunities(
+let groups = network.communities(
     using: .louvain()
         .ordered(using: .largestDegreeFirst())
         .weighted(by: .edge { messages[$0] })
@@ -2361,19 +2361,19 @@ Compute a linear ordering of vertices to optimize downstream algorithms.
 
 ### Sort by an application priority
 
-`graph.orderVertices(using: .sorted { priority[$0] > priority[$1] })` sorts stably. Equivalent vertices keep their order in the graph. Use the same comparator in `.greedy().ordered(using: .sorted(by: precedes))` and `.louvain().ordered(using: .sorted(by: precedes))`. The ordering strategy emits each vertex in its final position.
+`graph.vertexOrder(using: .sorted { priority[$0] > priority[$1] })` sorts stably. Equivalent vertices keep their order in the graph. Use the same comparator in `.greedy().ordered(using: .sorted(by: precedes))` and `.louvain().ordered(using: .sorted(by: precedes))`. The ordering strategy emits each vertex in its final position.
 
 ### Largest degree first
 
-`graph.orderVertices(using: .largestDegreeFirst())` computes each degree once and sorts in descending order. Equal degrees retain vertex-list order. Pass the same strategy to `.greedy().ordered(using: .largestDegreeFirst())` to color high-degree vertices first. For priorities defined by your application, pass a comparison to `.greedy().ordered(by:)`.
+`graph.vertexOrder(using: .largestDegreeFirst())` computes each degree once and sorts in descending order. Equal degrees retain vertex-list order. Pass the same strategy to `.greedy().ordered(using: .largestDegreeFirst())` to color high-degree vertices first. For priorities defined by your application, pass a comparison to `.greedy().ordered(by:)`.
 
 ### Smallest-Last Ordering
 
 **Best for:** Improving greedy graph coloring
 
 ```swift
-let ordering = graph.orderVertices()                   // default: smallest-last
-let ordering2 = graph.orderVertices(using: .smallestLastVertex())
+let ordering = graph.vertexOrder()                   // default: smallest-last
+let ordering2 = graph.vertexOrder(using: .smallestLastVertex())
 
 let position = ordering.position(of: vertex)           // index in the ordering
 let first = ordering.vertex(at: 0)                     // vertex at a position
@@ -2395,7 +2395,7 @@ let first = ordering.vertex(at: 0)                     // vertex at a position
 **Best for:** Reducing matrix bandwidth
 
 ```swift
-let ordering = graph.orderVertices(using: .reverseCuthillMcKee())
+let ordering = graph.vertexOrder(using: .reverseCuthillMcKee())
 ```
 
 **Characteristics:**

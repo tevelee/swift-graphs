@@ -16,7 +16,7 @@ import Testing
         }
         var starts: [Int] = []
         var enqueued: [Int] = []
-        let order = graph.orderVertices(
+        let order = graph.vertexOrder(
             using: .reverseCuthillMcKee().observing { event in
                 switch event {
                     case .componentStarted(let vertex): starts.append(vertex)
@@ -43,7 +43,7 @@ import Testing
         var enqueued: [Int] = []
         var degrees: [Int] = []
         var examined: [Int] = []
-        let order = graph.orderVertices(
+        let order = graph.vertexOrder(
             using: .reverseCuthillMcKee().observing { event in
                 switch event {
                     case .componentStarted(let vertex): starts.append(vertex)
@@ -74,7 +74,7 @@ import Testing
             (20, 90, 1)
             (10, 90, 1)
         }
-        let order = graph.orderVertices(using: .reverseCuthillMcKee())
+        let order = graph.vertexOrder(using: .reverseCuthillMcKee())
         #expect(order.orderedVertices == [20, 10, 30, 70, 90, 40])
     }
 #endif
@@ -89,7 +89,7 @@ import Testing
             }
             var examined = 0
             _ = try? graph.withTaskCancellation { view in
-                view.orderVertices(
+                view.vertexOrder(
                     using: .reverseCuthillMcKee().observing(.vertexExamined) { _ in
                         examined += 1
                         withUnsafeCurrentTask { $0?.cancel() }

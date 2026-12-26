@@ -149,7 +149,7 @@ struct CancellationTests {
                 let graph = WeightedGraph<Int, Int> { for leaf in 1 ... 100 { (0, leaf, 1) } }
                 var enqueued = 0
                 _ = try? graph.withTaskCancellation { view in
-                    view.orderVertices(
+                    view.vertexOrder(
                         using: .reverseCuthillMcKee().observing { event in
                             if case .vertexEnqueued = event {
                                 enqueued += 1
@@ -459,13 +459,13 @@ struct CancellationTests {
             ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(weight: one).observing { _ in step() }) }),
             ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
             ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
-            ("dsatur", { graph, step in _ = graph.colorGraph(using: .dsatur().observing { _ in step() }) }),
-            ("smallestLastVertex", { graph, step in _ = graph.orderVertices(using: .smallestLastVertex().observing { _ in step() }) }),
+            ("dsatur", { graph, step in _ = graph.coloring(using: .dsatur().observing { _ in step() }) }),
+            ("smallestLastVertex", { graph, step in _ = graph.vertexOrder(using: .smallestLastVertex().observing { _ in step() }) }),
             ("betweenness", { graph, step in _ = graph.centrality(using: .betweenness().observing { _ in step() }) }),
             ("closeness", { graph, step in _ = graph.centrality(using: .closeness().observing { _ in step() }) }),
             ("pageRank", { graph, step in _ = graph.centrality(using: .pageRank(tolerance: 0).observing { _ in step() }) }),
             ("eigenvector", { graph, step in _ = graph.centrality(using: .eigenvector(tolerance: 0).observing { _ in step() }) }),
-            ("bronKerbosch", { graph, step in _ = graph.findCliques(using: .bronKerbosch().observing { _ in step() }) }),
+            ("bronKerbosch", { graph, step in _ = graph.cliques(using: .bronKerbosch().observing { _ in step() }) }),
             ("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }),
             ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacity: one).observing { _ in step() }) }),
             ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
@@ -566,12 +566,12 @@ struct CancellationTests {
             .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacity: one)) },
             .init(name: "minimumCostFlow") { _ = $0.minimumCostFlow(from: 0, to: 5, using: .successiveShortestPaths(capacity: one, unitCost: one)) },
             .init(name: "stoerWagner") { _ = $0.minimumCut(using: .stoerWagner(weight: one)) },
-            .init(name: "colorGraph greedy") { _ = $0.colorGraph(using: .greedy()) },
-            .init(name: "colorGraph dsatur") { _ = $0.colorGraph(using: .dsatur()) },
-            .init(name: "colorGraph welshPowell") { _ = $0.colorGraph(using: .welshPowell()) },
-            .init(name: "colorGraph sequential") { _ = $0.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())) },
-            .init(name: "smallestLastVertex") { _ = $0.orderVertices(using: .smallestLastVertex()) },
-            .init(name: "reverseCuthillMcKee") { _ = $0.orderVertices(using: .reverseCuthillMcKee()) },
+            .init(name: "coloring greedy") { _ = $0.coloring(using: .greedy()) },
+            .init(name: "coloring dsatur") { _ = $0.coloring(using: .dsatur()) },
+            .init(name: "coloring welshPowell") { _ = $0.coloring(using: .welshPowell()) },
+            .init(name: "coloring sequential") { _ = $0.coloring(using: .sequential(orderUsing: .smallestLastVertex())) },
+            .init(name: "smallestLastVertex") { _ = $0.vertexOrder(using: .smallestLastVertex()) },
+            .init(name: "reverseCuthillMcKee") { _ = $0.vertexOrder(using: .reverseCuthillMcKee()) },
             .init(name: "eulerianPath") { _ = $0.eulerianPath(using: .hierholzer()) },
             .init(name: "eulerianCycle") { _ = $0.eulerianCycle(using: .hierholzer()) },
             .init(name: "hamiltonianPath") { _ = $0.hamiltonianPath(using: .backtracking()) },
@@ -596,8 +596,8 @@ struct CancellationTests {
             .init(name: "centrality betweenness") { _ = $0.centrality(using: .betweenness()) },
             .init(name: "centrality eigenvector") { _ = $0.centrality(using: .eigenvector()) },
             .init(name: "centrality pageRank") { _ = $0.centrality(using: .pageRank()) },
-            .init(name: "louvain") { _ = $0.detectCommunities(using: .louvain()) },
-            .init(name: "bronKerbosch") { _ = $0.findCliques(using: .bronKerbosch()) },
+            .init(name: "louvain") { _ = $0.communities(using: .louvain()) },
+            .init(name: "bronKerbosch") { _ = $0.cliques(using: .bronKerbosch()) },
             .init(name: "vf2") { _ = $0.findIsomorphism(to: $0, using: .vf2()) },
             .init(name: "weisfeilerLehman") { _ = $0.isIsomorphic(to: $0, using: .weisfeilerLehman()) },
             .init(name: "snapshot") { _ = $0.snapshot() },

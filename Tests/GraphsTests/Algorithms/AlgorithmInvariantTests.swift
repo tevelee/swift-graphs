@@ -121,11 +121,11 @@ struct AlgorithmInvariantTests {
                 let dijkstraResult = DijkstraVisits(on: graph, from: a, weight: .nonnegative(.uniform(Double(1)))).reduce(into: nil) { $0 = $1 }
 
                 for v in [a, b, c, d, isolated] {
-                    let bfsDist = bfsResult?.depth(of: v) ?? .unreachable
+                    let bfsDist = bfsResult?.depth(of: v)
                     let dijkstraDist = dijkstraResult?.distance(to: v) ?? Cost<Double>.infinite
 
                     // Reachability must agree
-                    let bfsReachable = bfsDist != .unreachable
+                    let bfsReachable = bfsDist != nil
                     let dijkstraReachable = dijkstraDist != .infinite
                     #expect(
                         bfsReachable == dijkstraReachable,
@@ -133,7 +133,7 @@ struct AlgorithmInvariantTests {
                     )
 
                     // When both agree vertex is reachable, distances must match
-                    if case .reachable(let hops) = bfsDist, case .finite(let weight) = dijkstraDist {
+                    if let hops = bfsDist, case .finite(let weight) = dijkstraDist {
                         #expect(
                             Double(hops) == weight,
                             "[\(backend)] BFS depth \(hops) ≠ Dijkstra uniform-weight distance \(weight)"

@@ -47,7 +47,7 @@ struct RowExhaustionTests {
     func interruptedTiesStayFinished(saved: Bool) async throws {
         let input = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
         let graph = try input.withTaskCancellation { $0 }
-        let paths: AnySequence<Path<Int, SimpleEdge<Int>>>
+        let paths: AnySequence<GraphPath<Int, SimpleEdge<Int>>>
         if saved {
             let result = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
             paths = result.paths(to: 3, in: graph)

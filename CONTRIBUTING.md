@@ -84,6 +84,7 @@ Name the parts by their role:
 
 | Part | Name | Examples |
 | --- | --- | --- |
+| Query on a graph | The result it returns | `shortestPath(from:to:)`, `coloring()` |
 | Strategy protocol | The task, then `Algorithm` | `ShortestPathAlgorithm`, `ColoringAlgorithm` |
 | Factory | The algorithm or technique, without the task | `.dijkstra(weight:)`, `.breadthFirst()` |
 | Strategy | The factory’s name | `Dijkstra`, `PageRank`, `Kruskal` |

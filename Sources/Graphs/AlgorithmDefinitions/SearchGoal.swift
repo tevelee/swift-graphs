@@ -78,7 +78,7 @@ extension IncidenceGraph {
     public func shortestPath<A: ShortestPathUntilAlgorithm & HasSearchGoal>(
         from source: VertexDescriptor,
         using algorithm: A
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self, A.GoalVertex == VertexDescriptor {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self, A.GoalVertex == VertexDescriptor {
         shortestPath(from: source, until: algorithm.isGoal, using: algorithm)
     }
 
@@ -96,7 +96,7 @@ extension IncidenceGraph {
     public func allShortestPaths<A: AllShortestPathsUntilAlgorithm & HasSearchGoal>(
         from source: VertexDescriptor,
         using algorithm: A
-    ) -> [Path<VertexDescriptor, EdgeDescriptor>] where A.Graph == Self, A.GoalVertex == VertexDescriptor {
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] where A.Graph == Self, A.GoalVertex == VertexDescriptor {
         allShortestPaths(from: source, until: algorithm.isGoal, using: algorithm)
     }
 }
@@ -108,7 +108,7 @@ extension WithGoal: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Base
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         base.shortestPath(from: source, to: destination, in: graph, observation: observation)
     }
 
@@ -118,7 +118,7 @@ extension WithGoal: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Base
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         base.shortestPath(from: source, until: condition, in: graph, observation: observation)
     }
 }
@@ -144,7 +144,7 @@ extension WithGoal: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm wh
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         base.allShortestPaths(from: source, to: destination, in: graph, observation: observation)
     }
 
@@ -154,7 +154,7 @@ extension WithGoal: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm wh
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         base.allShortestPaths(from: source, until: condition, in: graph, observation: observation)
     }
 }

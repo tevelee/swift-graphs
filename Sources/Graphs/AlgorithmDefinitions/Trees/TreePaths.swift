@@ -5,8 +5,8 @@ extension RootedTree where Self: BidirectionalGraph, VertexDescriptor: Equatable
     /// reaching the root gives nil, including for vertices outside a rooted subtree.
     /// - Complexity: O(d + 1) time and space for depth d with constant-time parent lookups.
     @inlinable
-    public func path(to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
-        Path(rootedAt: root, to: destination, in: self, following: parentEdge(of:))
+    public func path(to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        GraphPath(rootedAt: root, to: destination, in: self, following: parentEdge(of:))
     }
 }
 

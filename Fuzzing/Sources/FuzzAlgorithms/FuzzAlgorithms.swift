@@ -65,7 +65,7 @@ private func exercise(_ input: GraphInput) {
         }
     )
     let heuristic = Heuristic<AdjacencyList, Double> { v, _ in estimates[v]! }
-    func check(_ name: String, _ path: Path<Vertex, Edge>?) {
+    func check(_ name: String, _ path: GraphPath<Vertex, Edge>?) {
         let route = path.map { path in
             Route(
                 source: vertexIDs[path.source] ?? -1,
@@ -138,12 +138,12 @@ private func exercise(_ input: GraphInput) {
             }
         }
     }
-    _ = graph.colorGraph(using: .dsatur())
-    _ = graph.colorGraph(using: .welshPowell())
-    _ = undirected.findCliques()
-    _ = undirected.detectCommunities()
-    _ = undirected.orderVertices()
-    _ = undirected.orderVertices(using: .reverseCuthillMcKee())
+    _ = graph.coloring(using: .dsatur())
+    _ = graph.coloring(using: .welshPowell())
+    _ = undirected.cliques()
+    _ = undirected.communities()
+    _ = undirected.vertexOrder()
+    _ = undirected.vertexOrder(using: .reverseCuthillMcKee())
     _ = graph.centrality(using: .betweenness(normalized: false))
     _ = graph.centrality(using: .closeness())
     _ = graph.centrality(using: .pageRank(maxIterations: 200, tolerance: 1e-9))

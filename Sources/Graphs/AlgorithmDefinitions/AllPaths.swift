@@ -4,7 +4,7 @@ public protocol AllPathsAlgorithm<Graph> {
     associatedtype Graph: IncidenceGraph
 
     /// The type of sequence returned by the algorithm.
-    associatedtype PathSequence: Sequence<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>>
+    associatedtype PathSequence: Sequence<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>>
 
     /// Finds all paths between two vertices.
     ///

@@ -87,13 +87,13 @@ func strategyEvents() {
             _ = roads.centrality(using: .pageRank().observing(PageRank<Roads>.EventCases.iterationFinished) { _ in matched() })
         }
         check { matched in
-            _ = roads.detectCommunities(using: .louvain().observing(Louvain<Roads>.EventCases.vertexMoved) { _ in matched() })
+            _ = roads.communities(using: .louvain().observing(Louvain<Roads>.EventCases.vertexMoved) { _ in matched() })
         }
         check { matched in
-            _ = roads.findCliques(using: .bronKerbosch().observing(BronKerbosch<Roads>.EventCases.cliqueFound) { _ in matched() })
+            _ = roads.cliques(using: .bronKerbosch().observing(BronKerbosch<Roads>.EventCases.cliqueFound) { _ in matched() })
         }
-        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
-        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.coloring(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.coloring(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
 
     // These strategies were renamed together with their events, so only the factories reach both.
@@ -108,13 +108,13 @@ func strategyEvents() {
         precondition(Array(roads.allPaths(from: 0, to: 2, using: .dfs(maxLength: 1))).count == 1)
     #endif
     #if FULL
-        precondition(roads.colorGraph(using: .greedy()).colorCount == 3)
-        precondition(roads.colorGraph(using: .dsatur()).colorCount == 3)
-        precondition(roads.colorGraph(using: .welshPowell()).colorCount == 3)
-        precondition(roads.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())).colorCount == 3)
-        precondition(roads.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())).colorCount == 3)
-        check { matched in _ = roads.colorGraph(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
-        check { matched in _ = roads.colorGraph(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
+        precondition(roads.coloring(using: .greedy()).colorCount == 3)
+        precondition(roads.coloring(using: .dsatur()).colorCount == 3)
+        precondition(roads.coloring(using: .welshPowell()).colorCount == 3)
+        precondition(roads.coloring(using: .sequential(orderUsing: .smallestLastVertex())).colorCount == 3)
+        precondition(roads.coloring(using: .sequential(orderUsing: .reverseCuthillMcKee())).colorCount == 3)
+        check { matched in _ = roads.coloring(using: .greedy().observing(.vertexExamined) { _ in matched() }) }
+        check { matched in _ = roads.coloring(using: .dsatur().observing(.vertexExamined) { _ in matched() }) }
     #endif
     print("Verified \(#function)")
 }

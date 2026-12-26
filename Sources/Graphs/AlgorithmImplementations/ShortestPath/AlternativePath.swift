@@ -1,4 +1,4 @@
-extension Path {
+extension GraphPath {
     /// Materializes a path from ordered arrivals. A prefix contributes the same number
     /// of edges and arrival vertices, so a spur always retains the root's edge identity.
     @inlinable
@@ -39,14 +39,14 @@ extension Path {
 
     extension RouteLabel {
         @inlinable
-        func path(from source: Vertex, in history: [Self]) -> Path<Vertex, Edge> {
+        func path(from source: Vertex, in history: [Self]) -> GraphPath<Vertex, Edge> {
             var steps: [(vertex: Vertex, edge: Edge)] = []
             var cursor = self
             while let step = cursor.arrival {
                 steps.append((cursor.vertex, step.edge))
                 cursor = history[step.parent]
             }
-            return Path(from: source, following: steps.reversed())
+            return GraphPath(from: source, following: steps.reversed())
         }
     }
 #endif

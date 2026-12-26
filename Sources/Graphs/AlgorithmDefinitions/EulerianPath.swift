@@ -9,7 +9,7 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
     @inlinable
     public func eulerianPath(
         using algorithm: some EulerianPathAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.eulerianPath(in: self, observation: nil)
     }
 
@@ -20,7 +20,7 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
     @inlinable
     public func eulerianCycle(
         using algorithm: some EulerianCycleAlgorithm<Self>
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         algorithm.eulerianCycle(in: self, observation: nil)
     }
 
@@ -35,7 +35,7 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         ///
         /// - Returns: An Eulerian path, if one exists.
         @inlinable
-        public func eulerianPath() -> Path<VertexDescriptor, EdgeDescriptor>? {
+        public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             eulerianPath(using: .hierholzer())
         }
 
@@ -44,7 +44,7 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         ///
         /// - Returns: An Eulerian cycle, if one exists.
         @inlinable
-        public func eulerianCycle() -> Path<VertexDescriptor, EdgeDescriptor>? {
+        public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             eulerianCycle(using: .hierholzer())
         }
     }
@@ -63,7 +63,7 @@ public protocol EulerianPathAlgorithm<Graph>: AlgorithmObserving {
     ///   - graph: The graph to find the path in.
     ///   - observation: An optional algorithm observation.
     /// - Returns: An Eulerian path, if one exists.
-    func eulerianPath(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    func eulerianPath(in graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 /// A protocol for algorithms that find Eulerian cycles.
@@ -79,7 +79,7 @@ public protocol EulerianCycleAlgorithm<Graph>: AlgorithmObserving {
     ///   - graph: The graph to find the cycle in.
     ///   - observation: An optional algorithm observation.
     /// - Returns: An Eulerian cycle, if one exists.
-    func eulerianCycle(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    func eulerianCycle(in graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 
 extension ObservedAlgorithm: EulerianPathAlgorithm where Base: EulerianPathAlgorithm {
@@ -89,7 +89,7 @@ extension ObservedAlgorithm: EulerianPathAlgorithm where Base: EulerianPathAlgor
     public func eulerianPath(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.eulerianPath(in: graph, observation: combined) }
     }
 }
@@ -101,7 +101,7 @@ extension ObservedAlgorithm: EulerianCycleAlgorithm where Base: EulerianCycleAlg
     public func eulerianCycle(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+    ) -> GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
         withObservation(observation) { base, combined in base.eulerianCycle(in: graph, observation: combined) }
     }
 }
@@ -109,7 +109,7 @@ extension ObservedAlgorithm: EulerianCycleAlgorithm where Base: EulerianCycleAlg
 extension EulerianPathAlgorithm {
     /// Finds an Eulerian path without observing algorithm events.
     @inlinable
-    public func eulerianPath(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    public func eulerianPath(in graph: Graph) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         eulerianPath(in: graph, observation: nil)
     }
 }
@@ -117,7 +117,7 @@ extension EulerianPathAlgorithm {
 extension EulerianCycleAlgorithm {
     /// Finds an Eulerian cycle without observing algorithm events.
     @inlinable
-    public func eulerianCycle(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+    public func eulerianCycle(in graph: Graph) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         eulerianCycle(in: graph, observation: nil)
     }
 }

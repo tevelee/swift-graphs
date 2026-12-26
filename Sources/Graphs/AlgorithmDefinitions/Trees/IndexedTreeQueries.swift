@@ -26,7 +26,7 @@ extension IndexedTree {
     /// Each edge points along the path, including when traversing a stored link in reverse.
     /// - Complexity: Expected O(k + 1) time and space for a path of k edges.
     @inlinable
-    public func path(from source: VertexDescriptor, to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    public func path(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         guard let common = index.lowestCommonAncestor(of: source, and: destination) else { return nil }
         var vertices = [source]
         var edges: [EdgeDescriptor] = []
@@ -38,7 +38,7 @@ extension IndexedTree {
             current = parent
         }
         guard
-            let tail = Path(
+            let tail = GraphPath(
                 from: common,
                 to: destination,
                 in: index,
@@ -50,7 +50,7 @@ extension IndexedTree {
         else { return nil }
         vertices.append(contentsOf: tail.vertices.dropFirst())
         edges.append(contentsOf: tail.edges)
-        return Path(source: source, destination: destination, vertices: vertices, edges: edges)
+        return GraphPath(source: source, destination: destination, vertices: vertices, edges: edges)
     }
 
     /// Sums the hop distances from each vertex to all the others.
@@ -66,7 +66,7 @@ extension Forest where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// missing vertices, different components or an unreachable destination.
     /// - Complexity: O(V) expected work and space on a finite forest.
     @inlinable
-    public func path(from source: VertexDescriptor, to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    public func path(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         guard vertices().contains(source) else { return nil }
         return shortestPath(from: source, to: destination)
     }

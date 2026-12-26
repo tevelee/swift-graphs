@@ -8,7 +8,7 @@ def client_log(trait):
         "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "hopMaps", "composedViews", "graphCapabilities",
         "memoizedRows", "boundRoutes", "savedGraphs", "visitProperties", "derivedProperties", "strategyEvents", "strategyNames",
         "openEvents", "neighborDirection", "storedCollections", "derivedGraphs", "planarGraphs", "hamiltonianConditions",
-        "searchRoutes", "vertexQueries", "minimumCuts", "costLiterals",
+        "searchRoutes", "vertexQueries", "minimumCuts", "costLiterals", "queryNames", "hopCounts",
     ]
     if trait != "core":
         names.append("factoryReferences")

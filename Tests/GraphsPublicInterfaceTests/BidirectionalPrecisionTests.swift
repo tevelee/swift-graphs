@@ -127,7 +127,7 @@
                 to: destination,
                 using: .dijkstra().observing(.vertexExamined) { _ in visits.dijkstra += 1 }
             )
-            func total(_ path: Path<Int, KeyedEdge<Int>>?) -> Double? { path?.edges.reduce(0.0) { $0 + graph[$1] } }
+            func total(_ path: GraphPath<Int, KeyedEdge<Int>>?) -> Double? { path?.edges.reduce(0.0) { $0 + graph[$1] } }
             #expect(total(path) == total(expected))
             #expect(visits.backward > 0)
             #expect(visits.forward + visits.backward < visits.dijkstra * 2 / 3, "\(visits)")

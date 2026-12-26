@@ -8,7 +8,7 @@ struct IterativelyDeepeningDFSTests {
         let description: String
         let edges: [(Int, Int)]
         /// Minimum hop count from vertex zero, or nil for an unreachable vertex.
-        let depths: [UInt?]
+        let depths: [Int?]
 
         static let examples: [Fixture] = [
             Fixture(description: "singleton", edges: [], depths: [0]),
@@ -30,8 +30,8 @@ struct IterativelyDeepeningDFSTests {
             let root = vertices[0]
             let bfs = graph.traverse(from: root, using: .bfs())
 
-            for limit: UInt? in [0, 1, 2, 3, nil] {
-                var expectedDepths: [G.VertexDescriptor: UInt] = [:]
+            for limit: Int? in [0, 1, 2, 3, nil] {
+                var expectedDepths: [G.VertexDescriptor: Int] = [:]
                 for (vertex, depth) in zip(vertices, fixture.depths) {
                     if let depth, depth <= (limit ?? .max) { expectedDepths[vertex] = depth }
                 }
@@ -44,7 +44,7 @@ struct IterativelyDeepeningDFSTests {
                 if limit == nil { #expect(Set(traversal.vertices) == Set(bfs.vertices), "\(context)") }
 
                 var yielded: [G.VertexDescriptor] = []
-                var depths: [UInt] = []
+                var depths: [Int] = []
                 for result in graph.search(from: root, using: .iterativelyDeepeningDFS(maxDepth: limit)) {
                     yielded.append(result.currentVertex)
                     depths.append(result.depth())
@@ -188,7 +188,7 @@ struct IterativelyDeepeningDFSTests {
             vertex < deepest ? [vertex + 1] : []
         })
         var last: Int?
-        for result in graph.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: UInt(deepest))) {
+        for result in graph.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: deepest)) {
             last = result.currentVertex
         }
         #expect(last == deepest)

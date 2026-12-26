@@ -246,7 +246,7 @@ public protocol ShortestPathAlgorithm<Graph>: AlgorithmObserving {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+    ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
 }
 ```
 
@@ -288,7 +288,7 @@ func findPath<G: IncidenceGraph>(
     in graph: G,
     from start: G.VertexDescriptor,
     to goal: G.VertexDescriptor
-) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? where G.VertexDescriptor: Hashable {
+) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? where G.VertexDescriptor: Hashable {
     graph.shortestPath(from: start, to: goal, using: .bfs())
 }
 ```

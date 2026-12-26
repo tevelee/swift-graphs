@@ -107,7 +107,7 @@ precondition(hops[2] == 1 && weights[2] == 5)
 Choose the strategy’s options before calling `observing`. An observer receives the events of the resulting strategy. For example, after selecting a vertex ordering, the coloring events describe the order in which the greedy rule actually runs.
 
 ```swift
-let colors = graph.colorGraph(
+let colors = graph.coloring(
     using: .greedy().ordered(using: .smallestLastVertex()).observing { event in
         if case .vertexExamined(let vertex) = event { print(vertex) }
     }

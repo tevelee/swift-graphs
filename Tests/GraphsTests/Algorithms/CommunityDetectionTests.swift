@@ -18,7 +18,7 @@
             var ballast: [Set<Int>] = []
             for size in 1 ... 10 {
                 ballast.append(Set(0 ..< size % 13 + 1))
-                let result = undirected.detectCommunities()
+                let result = undirected.communities()
                 #expect(result.communities == expected)
                 #expect(result.communityIndex(for: v[9]) == 3)
             }
@@ -44,8 +44,8 @@
             // Each singleton has one internal arc and a 1/count share of each volume.
             let resolution = Double.greatestFiniteMagnitude
             let expected = 1 - resolution / Double(count)
-            let directed = graph.detectCommunities(using: .louvain(resolution: resolution))
-            let undirected = graph.undirected().detectCommunities(using: .louvain(resolution: resolution))
+            let directed = graph.communities(using: .louvain(resolution: resolution))
+            let undirected = graph.undirected().communities(using: .louvain(resolution: resolution))
             for result in [directed, undirected] {
                 #expect(result.communities.count == count)
                 #expect(abs(result.modularity / expected - 1) < 1e-14)
@@ -57,11 +57,11 @@
             let a = graph.addVertex()
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
-            let result = graph.undirected().detectCommunities()
+            let result = graph.undirected().communities()
             #expect(result.areInSameCommunity(a, b))
             #expect(result.modularity == 0)
 
-            let lowerResolution = graph.undirected().detectCommunities(using: .louvain(resolution: 0.5))
+            let lowerResolution = graph.undirected().communities(using: .louvain(resolution: 0.5))
             #expect(lowerResolution.areInSameCommunity(a, b))
             #expect(lowerResolution.modularity == 0.5)
         }
@@ -89,7 +89,7 @@
             let arcs = links.flatMap { u, v in [(u, v), (v, u)] }
             for (u, v) in arcs { graph.addEdge(from: vertices[u], to: vertices[v]) }
 
-            let result = graph.detectCommunities()
+            let result = graph.communities()
             let expected = groups.map { group in group.map { vertices[$0] } }
             #expect(result.communityCount == expected.count)
             #expect(result.communities == expected)
@@ -160,7 +160,7 @@
                     case .modularityImproved(let score): #expect(score == finalScore)
                 }
             }
-            let result = graph.detectCommunities(using: strategy)
+            let result = graph.communities(using: strategy)
             var groups: [[Vertex]] = []
             for i in vertices.indices where membership.firstIndex(of: membership[i]) == i {
                 groups.append(vertices.indices.filter { membership[$0] == membership[i] }.map { vertices[$0] })
@@ -168,8 +168,8 @@
             #expect(result.communities == groups)
             #expect(started == completed && completed > 0)
             #expect(result.modularity == finalScore)
-            #expect(result == graph.detectCommunities(using: .louvain(resolution: resolution)))
-            if resolution == 1 { #expect(result == graph.detectCommunities()) }
+            #expect(result == graph.communities(using: .louvain(resolution: resolution)))
+            if resolution == 1 { #expect(result == graph.communities()) }
             return result.modularity
         }
 
@@ -216,7 +216,7 @@
                 .observing(Cases.vertexMoved) { second.append(.move($0.vertex, $0.community)) }
                 .observing(Cases.modularityImproved) { second.append(.improve($0)) }
                 .observing(Cases.iterationCompleted) { second.append(.finish($0.phase, $0.modularity)) }
-            let unit = algorithm.detectCommunities(in: graph, observation: nil)
+            let unit = algorithm.communities(in: graph, observation: nil)
             #expect(first == second)
             #expect(first.first == .start(0))
             #expect(
@@ -235,7 +235,7 @@
 
             // Both triangles have half the volume. The bridge contributes
             // two external arcs of weight one by default and 0.1 when weighted.
-            let weighted = graph.detectCommunities(using: .louvain().weighted(by: .property(\.weight)))
+            let weighted = graph.communities(using: .louvain().weighted(by: .property(\.weight)))
             #expect(unit.communities == [[v[0], v[1], v[2]], [v[3], v[4], v[5]]])
             #expect(weighted.communities == unit.communities)
             #expect(abs(unit.modularity - (12.0 / 14 - 0.5)) < 1e-14)

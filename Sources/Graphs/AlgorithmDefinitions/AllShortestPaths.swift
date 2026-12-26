@@ -30,7 +30,7 @@ public protocol AllShortestPathsAlgorithm<Graph, Weight>: AlgorithmObserving {
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
 }
 
 /// A protocol for algorithms that find all shortest paths until a condition is met.
@@ -58,7 +58,7 @@ public protocol AllShortestPathsUntilAlgorithm<Graph, Weight>: AllShortestPathsA
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
 }
 
 // Default implementation: from:to: delegates to until:
@@ -77,7 +77,7 @@ extension AllShortestPathsUntilAlgorithm where Graph.VertexDescriptor: Equatable
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>? = nil
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         allShortestPaths(from: source, until: { $0 == destination }, in: graph, observation: observation)
     }
 }
@@ -95,7 +95,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         until condition: @escaping (VertexDescriptor) -> Bool,
         using algorithm: some AllShortestPathsUntilAlgorithm<Self, Weight>
-    ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
         algorithm.allShortestPaths(from: source, until: condition, in: self, observation: nil)
     }
 
@@ -111,7 +111,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using algorithm: some AllShortestPathsAlgorithm<Self, Weight>
-    ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
         algorithm.allShortestPaths(from: source, to: destination, in: self, observation: nil)
     }
 }
@@ -127,7 +127,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func allShortestPaths(
         from source: VertexDescriptor,
         to destination: VertexDescriptor
-    ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
         allShortestPaths(from: source, to: destination, using: .bfs().recordingAllPredecessors())
     }
 }
@@ -147,7 +147,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+        ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
             allShortestPaths(from: source, until: condition, using: .backtrackingDijkstra(weight: weight))
         }
 
@@ -164,7 +164,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+        ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
             allShortestPaths(from: source, to: destination, using: .backtrackingDijkstra(weight: weight))
         }
     }
@@ -178,7 +178,7 @@ where Base: AllShortestPathsUntilAlgorithm {
         until condition: @escaping (Base.Graph.VertexDescriptor) -> Bool,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> [Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
         withObservation(observation) { base, combined in base.allShortestPaths(from: source, until: condition, in: graph, observation: combined) }
     }
 }
@@ -200,7 +200,7 @@ where Base: AllShortestPathsAlgorithm {
         to destination: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> [Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
         withObservation(observation) { base, combined in base.allShortestPaths(from: source, to: destination, in: graph, observation: combined) }
     }
 }
@@ -212,7 +212,7 @@ extension AllShortestPathsAlgorithm {
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         allShortestPaths(from: source, to: destination, in: graph, observation: nil)
     }
 }
@@ -224,7 +224,7 @@ extension AllShortestPathsUntilAlgorithm {
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph
-    ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+    ) -> [GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
         allShortestPaths(from: source, until: condition, in: graph, observation: nil)
     }
 }
@@ -236,7 +236,7 @@ public protocol ShortestPathSequenceAlgorithm<Graph, Weight>: AllShortestPathsAl
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph
-    ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event>
+    ) -> AlgorithmResults<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event>
 }
 
 extension IncidenceGraph {
@@ -246,7 +246,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using strategy: A
-    ) -> AlgorithmResults<Path<VertexDescriptor, EdgeDescriptor>, A.Event> {
+    ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, A.Event> {
         strategy.shortestPathSequence(from: source, to: destination, in: self)
     }
 }
@@ -257,7 +257,7 @@ extension ObservedAlgorithm: ShortestPathSequenceAlgorithm where Base: ShortestP
         from source: Base.Graph.VertexDescriptor,
         to destination: Base.Graph.VertexDescriptor,
         in graph: Base.Graph
-    ) -> AlgorithmResults<Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>, Base.Event> {
+    ) -> AlgorithmResults<GraphPath<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>, Base.Event> {
         AlgorithmResults { later in
             base.shortestPathSequence(from: source, to: destination, in: graph).makeIterator(observation: combinedObservation(later))
         }

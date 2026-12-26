@@ -658,7 +658,7 @@ let conflicts = InlineGraph(edges: [("Math", "Physics"), ("Physics", "Chemistry"
 var exams: [String: Exam] = [:]
 let makeExam: (String) -> Exam = { _ in Exam() }
 let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
-    conflicts.colorGraph(storingIn: &slots)
+    conflicts.coloring(storingIn: &slots)
 }
 let mathSlot = exams["Math"]?.slot
 ```
@@ -721,7 +721,7 @@ The same strength definition works with `.eigenvector().weighted(by:)` on bidire
 A quotient normally keeps every crossing edge. When a visualization only needs the total traffic between two groups, accumulate it as you build the quotient. Supply a fresh value type as the initial accumulator. Read the original edge’s data through its descriptor.
 
 ```swift
-let groups = network.detectCommunities()
+let groups = network.communities()
 let traffic = network.quotient(by: groups.partition, initialEdgeValue: 0.0) { total, edge in
     total += messages[edge]
 }

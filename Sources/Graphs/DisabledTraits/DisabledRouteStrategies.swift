@@ -36,7 +36,7 @@
                 to destination: GridGraph.Vertex,
                 in graph: GridGraph,
                 observation: AlgorithmObservation<Event>?
-            ) -> Path<GridGraph.Vertex, GridGraph.Edge>? { disabledTrait() }
+            ) -> GraphPath<GridGraph.Vertex, GridGraph.Edge>? { disabledTrait() }
 
             public func waypoints(
                 from source: GridGraph.Vertex,
@@ -109,7 +109,7 @@
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             using strategy: DisabledAlgorithm<Self, T>
-        ) -> (time: T, path: Path<VertexDescriptor, EdgeDescriptor>)? { disabledTrait() }
+        ) -> (time: T, path: GraphPath<VertexDescriptor, EdgeDescriptor>)? { disabledTrait() }
         public func paretoPaths<W>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,

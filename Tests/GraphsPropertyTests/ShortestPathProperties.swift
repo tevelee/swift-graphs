@@ -160,7 +160,7 @@
                     let distance = visit.currentDistance()
                     let route = visit.edges(in: built.graph)
                     visits.append("v[\(v)] at \(Int(distance))")
-                    let walk = Path(source: built.vertices[s], destination: visit.currentVertex, vertices: visit.vertices(in: built.graph), edges: route)
+                    let walk = GraphPath(source: built.vertices[s], destination: visit.currentVertex, vertices: visit.vertices(in: built.graph), edges: route)
                     if expected[v].map(Double.init) != distance {
                         problems.append("v[\(v)] at \(distance), not \(expected[v].map(String.init) ?? "unreachable")")
                     }

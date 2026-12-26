@@ -34,13 +34,13 @@
         /// A priority queue item for Yen's algorithm.
         public struct PriorityItem {
             /// The path.
-            public let path: Path<Vertex, Edge>
+            public let path: GraphPath<Vertex, Edge>
             /// The cost of the path.
             public let cost: Cost<Weight>
 
             /// Creates a new priority item.
             @inlinable
-            init(path: Path<Vertex, Edge>, cost: Cost<Weight>) {
+            init(path: GraphPath<Vertex, Edge>, cost: Cost<Weight>) {
                 self.path = path
                 self.cost = cost
             }
@@ -49,13 +49,13 @@
         /// A candidate path and its cost.
         public struct Candidate {
             /// The candidate path.
-            public let path: Path<Vertex, Edge>
+            public let path: GraphPath<Vertex, Edge>
             /// The candidate path's cost.
             public let cost: Cost<Weight>
 
             /// Creates a candidate payload.
             @inlinable
-            init(path: Path<Vertex, Edge>, cost: Cost<Weight>) {
+            init(path: GraphPath<Vertex, Edge>, cost: Cost<Weight>) {
                 self.path = path
                 self.cost = cost
             }
@@ -67,7 +67,7 @@
         #endif
         public enum Event {
             /// The initial shortest path was found.
-            case pathFound(Path<Vertex, Edge>)
+            case pathFound(GraphPath<Vertex, Edge>)
             /// A candidate path was added to the priority queue.
             case candidateAdded(Candidate)
             /// A candidate path was selected for the result.
@@ -77,7 +77,7 @@
         /// Selectors for Yen events.
         public enum EventCases {
             /// Selects the initially found path.
-            public static var pathFound: AlgorithmEventCase<Event, Path<Vertex, Edge>> {
+            public static var pathFound: AlgorithmEventCase<Event, GraphPath<Vertex, Edge>> {
                 .init {
                     guard case .pathFound(let value) = $0 else { return nil }
                     return value
@@ -125,7 +125,7 @@
             k: Int,
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
-        ) -> [Path<Vertex, Edge>] {
+        ) -> [GraphPath<Vertex, Edge>] {
             guard k > 0 else { return [] }
             var paths = Ranking()
             while paths.result.count < k {
@@ -156,7 +156,7 @@
     extension Yen: AllPathsAlgorithm {
         /// Finds the first route with Dijkstra. Each subsequent request considers
         /// deviations from the last route and keeps the remaining candidates queued.
-        @inlinable public func allPaths(from source: Vertex, to destination: Vertex, in graph: Graph) -> AlgorithmResults<Path<Vertex, Edge>, Event> {
+        @inlinable public func allPaths(from source: Vertex, to destination: Vertex, in graph: Graph) -> AlgorithmResults<GraphPath<Vertex, Edge>, Event> {
             AlgorithmResults { observation in
                 var paths = Ranking()
                 return AnyIterator {
@@ -188,7 +188,7 @@
 
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
             @usableFromInline let rows = SearchRows<Graph>.forReopening()
-            @usableFromInline var result: [Path<Vertex, Edge>] = []
+            @usableFromInline var result: [GraphPath<Vertex, Edge>] = []
             @usableFromInline var candidates = Heap<Entry>()
             /// Where the last route in `result` left the route it came from.
             @usableFromInline var deviation = 0
@@ -204,7 +204,7 @@
             in graph: Graph,
             ranking: inout Ranking,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Vertex, Edge>? {
+        ) -> GraphPath<Vertex, Edge>? {
             guard !ranking.cancellation.hasRunOut, source != destination else { return nil }
             guard let previous = ranking.result.last else {
                 guard let first = initialPath(from: source, to: destination, in: graph, rows: ranking.rows, observation: observation) else { return nil }
@@ -254,7 +254,7 @@
                     guard !ranking.cancellation.hasRunOut else { return nil }
                     let steps = graph.predecessorPath(from: spur, to: destination, same: ==, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
                     guard !steps.isEmpty, !ranking.cancellation.hasRunOut else { return nil }
-                    let path = Path(from: source, following: steps, after: (previous, index))
+                    let path = GraphPath(from: source, following: steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
                         let cost = match.distance(to: destination)
                         ranking.candidates.insert(.init(item: .init(path: path, cost: cost), deviation: index))
@@ -287,7 +287,7 @@
             to destination: Vertex,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Vertex, Edge>? {
+        ) -> GraphPath<Vertex, Edge>? {
             initialPath(from: source, to: destination, in: graph, rows: nil, observation: observation)
         }
 
@@ -298,7 +298,7 @@
             in graph: Graph,
             rows: SearchRows<Graph>?,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Vertex, Edge>? {
+        ) -> GraphPath<Vertex, Edge>? {
             var search = Dijkstra(weight: weight)
             search.rows = rows
             guard let first = graph.shortestPath(from: source, to: destination, using: search), !graph.hasRunOut else { return nil }

@@ -30,7 +30,7 @@ struct LANParty {
 
         // Clique detection treats each link as undirected, so store it just once.
         let network = InlineGraph(edges: links)
-        let groups = network.findCliques()
+        let groups = network.cliques()
 
         // A triangle can belong to several maximal cliques. Sort before taking triples
         // so the same three computers always have the same order in the set.

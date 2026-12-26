@@ -45,22 +45,22 @@
         public init() {}
 
         @inlinable
-        public func findCliques(
+        public func cliques(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
-            let results = Array(cliques(in: graph, observation: observation))
+            let results = Array(cliqueIterator(in: graph, observation: observation))
             return CliqueDetectionResult(cliques: graph.hasRunOut ? [] : results)
         }
 
         /// Resumes the configured search after each maximal clique.
         @inlinable
         public func maximalCliques(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event> {
-            AlgorithmResults { cliques(in: graph, observation: $0) }
+            AlgorithmResults { cliqueIterator(in: graph, observation: $0) }
         }
 
         @inlinable
-        func cliques(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AnyIterator<[Graph.VertexDescriptor]> {
+        func cliqueIterator(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AnyIterator<[Graph.VertexDescriptor]> {
             BronKerboschCliqueDetectionRun(on: graph).cliqueIterator(
                 minimumSize: lowerBound,
                 required: required,

@@ -2,7 +2,7 @@
     // MARK: - Cliques
 
     extension DisabledAlgorithm: CliqueDetectionAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
-        public func findCliques(
+        public func cliques(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
         ) -> CliqueDetectionResult<Graph.VertexDescriptor> { disabledTrait() }
@@ -20,12 +20,12 @@
         public func eulerianPath(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
 
         public func eulerianCycle(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
     extension DisabledAlgorithm: HamiltonianPathAlgorithm, HamiltonianCycleAlgorithm
@@ -33,25 +33,25 @@
         public func hamiltonianPath(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
 
         public func hamiltonianPath(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
 
         public func hamiltonianPath(
             from source: Graph.VertexDescriptor,
             to destination: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
 
         public func hamiltonianCycle(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
     extension DisabledAlgorithm: DiracPropertyAlgorithm, OrePropertyAlgorithm
@@ -143,10 +143,10 @@
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
-        public func findCliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
-        public func hamiltonianPath() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-        public func hamiltonianPath(from source: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-        public func hamiltonianCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func cliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
+        public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
@@ -177,7 +177,7 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        public func eulerianPath() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-        public func eulerianCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
     }
 #endif

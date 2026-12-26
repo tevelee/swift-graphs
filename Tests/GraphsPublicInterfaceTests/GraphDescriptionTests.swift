@@ -12,8 +12,8 @@ struct GraphDescriptionTests {
     @Test func pathListsItsVertices() throws {
         let path = try #require(roads.shortestPath(from: "A", to: "C", using: .bfs()))
         #expect("\(path)" == "A → C")
-        #expect("\(Path(source: 1, destination: 3, vertices: [1, 2, 3], edges: ["x", "y"]))" == "1 → 2 → 3")
-        #expect("\(Path(source: 1, destination: 1, vertices: [1], edges: [String]()))" == "1")
+        #expect("\(GraphPath(source: 1, destination: 3, vertices: [1, 2, 3], edges: ["x", "y"]))" == "1 → 2 → 3")
+        #expect("\(GraphPath(source: 1, destination: 1, vertices: [1], edges: [String]()))" == "1")
         // A container uses the same text.
         #expect("\([path])" == "[A → C]")
     }

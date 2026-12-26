@@ -4,7 +4,7 @@ import Graphs
 func registerBoundedDFSBenchmarks() {
     let configuration = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 15)
     let prefix = "Traversal/DFS/bounded"
-    for limit: UInt in [1, 2, 10] {
+    for limit in [1, 2, 10] {
         for observed in [false, true] {
             let mode = observed ? "observed" : "plain"
             Benchmark("\(prefix)/cross/\(limit)/\(mode)", configuration: configuration) { benchmark, input in

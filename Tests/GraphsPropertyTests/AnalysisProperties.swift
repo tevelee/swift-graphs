@@ -51,9 +51,9 @@ import Testing
             await propertyCheck(count: iterations, input: GraphGen.graph(loops: false)) { spec in
                 let built = Built(spec)
                 let colorings = [
-                    ("greedy", built.graph.colorGraph(using: .greedy())),
-                    ("DSatur", built.graph.colorGraph(using: .dsatur())),
-                    ("Welsh–Powell", built.graph.colorGraph(using: .welshPowell())),
+                    ("greedy", built.graph.coloring(using: .greedy())),
+                    ("DSatur", built.graph.coloring(using: .dsatur())),
+                    ("Welsh–Powell", built.graph.coloring(using: .welshPowell())),
                 ]
                 for (name, coloring) in colorings {
                     let colors = built.vertices.map(coloring.color(for:))
@@ -92,7 +92,7 @@ import Testing
                 typealias Strategy = DSatur<AdjacencyList, Int>
                 var actual: [Int] = []
                 let strategy = Strategy().observing(Strategy.EventCases.colorAssigned) { actual.append(built.id($0.vertex)) }
-                let result = built.graph.colorGraph(using: strategy)
+                let result = built.graph.coloring(using: strategy)
                 #expect(actual == expected)
                 #expect(built.vertices.map(result.color(for:)) == colors)
                 #expect(result.isProper == !spec.arcs.contains { $0.source == $0.target })
@@ -110,20 +110,20 @@ import Testing
                 switch kind {
                     case 0:
                         name = ".smallestLastVertex()"
-                        order = SmallestLastVertexOrdering<AdjacencyList>().orderVertices(in: built.graph)
-                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+                        order = SmallestLastVertexOrdering<AdjacencyList>().vertexOrder(in: built.graph)
+                        coloring = built.graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))
                     case 1:
                         name = ".reverseCuthillMcKee()"
-                        order = ReverseCuthillMcKee<AdjacencyList>().orderVertices(in: built.graph)
-                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
+                        order = ReverseCuthillMcKee<AdjacencyList>().vertexOrder(in: built.graph)
+                        coloring = built.graph.coloring(using: .sequential(orderUsing: .reverseCuthillMcKee()))
                     case 2:
                         name = ".smallestLastVertex().observing { _ in }"
-                        order = SmallestLastVertexOrdering<AdjacencyList>().orderVertices(in: built.graph)
-                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
+                        order = SmallestLastVertexOrdering<AdjacencyList>().vertexOrder(in: built.graph)
+                        coloring = built.graph.coloring(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
                     default:
                         name = "ReversedOrdering()"
                         order = built.graph.vertices().reversed()
-                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: ReversedOrdering()))
+                        coloring = built.graph.coloring(using: .sequential(orderUsing: ReversedOrdering()))
                 }
                 let list = { (colors: [Int?]) in "[" + colors.map { $0.map(String.init) ?? "nil" }.joined(separator: ", ") + "]" }
                 var expected = [Int?](repeating: nil, count: spec.vertexCount)
@@ -138,7 +138,7 @@ import Testing
                     else: Counterexample(
                         summary: "sequential coloring with \(name) is not first-fit along that ordering"
                             + (conflicts.isEmpty ? "" : "; same-colored ends on \(conflicts.map { "\($0.source)→\($0.target)" })"),
-                        call: "graph.colorGraph(using: .sequential(orderUsing: \(name)))",
+                        call: "graph.coloring(using: .sequential(orderUsing: \(name)))",
                         spec: spec,
                         expected: "colors by vertex \(list(expected)), along order \(order.map(built.id))",
                         actual: "colors by vertex \(list(actual)), isProper \(coloring.isProper)",
@@ -147,7 +147,7 @@ import Testing
                             ? [
                                 "struct ReversedOrdering: VertexOrderingAlgorithm {",
                                 "    enum Event {}",
-                                "    func orderVertices(",
+                                "    func vertexOrder(",
                                 "        in graph: AdjacencyList,",
                                 "        observation: AlgorithmObservation<Event>?",
                                 "    ) -> [AdjacencyList.VertexDescriptor] {",
@@ -319,7 +319,7 @@ import Testing
     /// An ordering no built-in strategy provides: the vertex list reversed.
     struct ReversedOrdering: VertexOrderingAlgorithm {
         enum Event {}
-        func orderVertices(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
+        func vertexOrder(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
             graph.vertices().reversed()
         }
     }
@@ -429,7 +429,7 @@ import Testing
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
                 let undirected = built.graph.undirected()
-                let cliques = undirected.findCliques().cliques.map { Set($0.map(built.id)) }
+                let cliques = undirected.cliques().cliques.map { Set($0.map(built.id)) }
                 #expect(cliques.count == Set(cliques).count, "no clique is listed twice")
                 #expect(Set(cliques) == spec.maximalCliques)
             }
@@ -489,5 +489,5 @@ struct HamiltonianQuery {
     var closed = false
     var from: Int?
     var to: Int?
-    var path: Path<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor>?
+    var path: GraphPath<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor>?
 }

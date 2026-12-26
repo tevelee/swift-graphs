@@ -96,7 +96,7 @@
                 row = column
             }
             guard case .finite(let cost) = total.cost else { return nil }
-            let path = Path(source: source, destination: visited[visited.count - 1], vertices: vertices, edges: edges)
+            let path = GraphPath(source: source, destination: visited[visited.count - 1], vertices: vertices, edges: edges)
             return StopRoute(stops: visited, path: path, cost: cost, isOptimal: isOptimal)
         }
     }

@@ -81,7 +81,7 @@ extension IncidenceGraph {
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor,
         using algorithm: A
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
         search(fromAnyOf: sources, using: algorithm).settledPaths().path(to: destination)
     }
 }
@@ -95,7 +95,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func shortestPath(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor
-    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(fromAnyOf: sources, to: destination, using: .bfs())
     }
 
@@ -108,7 +108,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             fromAnyOf sources: some Sequence<VertexDescriptor>,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             shortestPath(fromAnyOf: sources, to: destination, using: .dijkstra(weight: weight))
         }
     #endif

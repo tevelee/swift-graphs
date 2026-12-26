@@ -51,11 +51,11 @@
         ///   outgoing rows to choose the cheapest original edges for shortcut segments.
         /// - Returns: The shortest path in terms of original graph edges, or `nil` if unreachable or cancelled.
         @inlinable
-        public func shortestPath(from source: Vertex, to destination: Vertex) -> Path<Vertex, Edge>? {
+        public func shortestPath(from source: Vertex, to destination: Vertex) -> GraphPath<Vertex, Edge>? {
             guard isComplete, !input.cancellation.hasRunOut else { return nil }
             guard source != destination else {
                 guard !input.cancellation.hasRunOut else { return nil }
-                return Path(source: source, destination: destination, vertices: [source], edges: [])
+                return GraphPath(source: source, destination: destination, vertices: [source], edges: [])
             }
 
             var forward: [Vertex: CHEdge]? = [:]

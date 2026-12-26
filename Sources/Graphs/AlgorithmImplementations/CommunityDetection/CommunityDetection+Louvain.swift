@@ -64,14 +64,14 @@
         }
 
         @inlinable
-        public func detectCommunities(
+        public func communities(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CommunityDetectionResult<Graph.VertexDescriptor> {
             var louvain = LouvainCommunityDetectionRun(on: graph, resolution: resolution)
             louvain.strength = strength
             louvain.order = order
-            return louvain.detectCommunities(observation: observation)
+            return louvain.communities(observation: observation)
         }
     }
 

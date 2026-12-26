@@ -349,8 +349,8 @@ struct ExhaustiveRepresentationChecks {
                     return remaining.isEmpty
                 }
                 return violated([
-                    "undirected view": matches(built.graph.undirected().findCliques().cliques, weak),
-                    "either direction": matches(built.graph.findCliques().cliques, weak),
+                    "undirected view": matches(built.graph.undirected().cliques().cliques, weak),
+                    "either direction": matches(built.graph.cliques().cliques, weak),
                     "both directions": matches(reciprocal, mutual.maximalCliques),
                 ])
             }
@@ -391,9 +391,9 @@ struct ExhaustiveRepresentationChecks {
             everyGraph(SmallGraphs.loopless, "colorings") { spec in
                 let built = Built(spec)
                 let colorings = [
-                    ("greedy", built.graph.colorGraph(using: .greedy())),
-                    ("DSatur", built.graph.colorGraph(using: .dsatur())),
-                    ("Welsh–Powell", built.graph.colorGraph(using: .welshPowell())),
+                    ("greedy", built.graph.coloring(using: .greedy())),
+                    ("DSatur", built.graph.coloring(using: .dsatur())),
+                    ("Welsh–Powell", built.graph.coloring(using: .welshPowell())),
                 ]
                 for (name, coloring) in colorings {
                     let colors = built.vertices.map(coloring.color(for:))
