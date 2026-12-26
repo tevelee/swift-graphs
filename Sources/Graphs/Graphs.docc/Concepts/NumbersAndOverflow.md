@@ -9,7 +9,7 @@ Weights, capacities and costs can have any numeric type, from `UInt8` to `Double
 1. **A sum that is not the answer never matters.** A search compares many routes, cuts and pairings before it picks one. If one of the others does not fit the type, it still loses, and the answer stays the same.
 2. **A route whose cost does not fit is no route.** The query returns `nil`, or `.infinite` where distances are a ``Cost``.
 3. **A total that does not fit stops the program,** as `+` does in Swift. This applies to answers that always exist: the value of a maximum flow, the cost of a minimum-cost flow and the weight of a minimum cut.
-4. **An answer without a cost is always returned.** The Hungarian algorithm returns pairs, and `edgesBreakingCycles(weight:)` returns edges. A minimum spanning forest is found too. Only its `totalWeight`, which adds up when you read it, can stop the program.
+4. **An answer without a cost is always returned.** The Hungarian algorithm returns pairs, and `edgesBreakingCycles(weight:)` returns edges. A minimum spanning forest is found too. Its `totalWeight` is `nil` if the final sum does not fit.
 
 In this network the best route costs 300, which a `UInt8` cannot hold:
 

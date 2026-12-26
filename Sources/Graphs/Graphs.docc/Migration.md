@@ -98,8 +98,7 @@ declare `vertexSkipped`. They color every vertex and never sent it.
 
 ### Read the total of a spanning forest
 
-A spanning forest now exists even when its total does not fit the weight type. Reading `totalWeight`
-stops the program in that case, so use a wider weight type if the sum can overflow.
+A spanning forest now exists even when its total does not fit the weight type. The `totalWeight` of a tree or forest is optional. Unwrap it before doing arithmetic. Choose a wider weight type if you need a total that does not fit.
 
 ### Update explicit type references
 
@@ -233,7 +232,7 @@ It returns nil for empty or disconnected coverage.
 
 ```swift
 let forest = roads.minimumSpanningForest(weight: .value)
-print(forest.treeCount, forest.totalWeight)
+if let weight = forest.totalWeight { print(forest.treeCount, weight) }
 if let tree = roads.minimumSpanningTree(weight: .value) {
     let hierarchy = tree.rooted(at: depot)
 }
