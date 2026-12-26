@@ -102,6 +102,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
 - Calling `removeValue(forKey:defaultValue:)` on a dictionary’s `propertyMap` now removes the key without evaluating or storing the fallback.
 - When you mistype a member in a `map`, `filter`, `min` or `max` closure, Swift now points to the missing member. You can still pass a property map directly, as in `keys.min(by: costs)`.
+- On graphs that check task cancellation, `vertexIndex()` and `edgeIndex()` discard an interrupted listing instead of returning positions for only part of the graph.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
