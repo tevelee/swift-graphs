@@ -62,7 +62,7 @@ struct VertexMembershipTests {
         await Task {
             let graph = InlineGraph(edges: [(0, 1)])
             var predicateRuns = 0
-            let error = #expect(throws: CancellationError.self) {
+            #expect(throws: CancellationError.self) {
                 try graph.withTaskCancellation { graph in
                     let filtered = graph.filterVertices { _ in
                         predicateRuns += 1
@@ -74,7 +74,7 @@ struct VertexMembershipTests {
                     #expect(!filtered.contains(vertex: 0) && !graph.contains(vertex: 0))
                 }
             }
-            #expect(error != nil && predicateRuns == 1)
+            #expect(predicateRuns == 1)
         }.value
     }
 
