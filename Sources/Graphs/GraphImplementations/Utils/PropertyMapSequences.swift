@@ -15,9 +15,15 @@ extension Sequence {
         return select(included)
     }
     /// Stably sorts elements by ascending property value. Use a stable map throughout the sort.
+    ///
+    /// Reads the map once per occurrence in iteration order, including repeated keys.
+    /// Elements with equal values keep their relative order.
+    /// - Complexity: O(n log n) comparisons and O(n) space for the elements and their values.
     @inlinable
     public func sorted<V: Comparable>(by values: some PropertyMap<Element, V>) -> [Element] {
-        sorted { values[$0] < values[$1] }
+        var entries = map { ($0, values[$0]) }
+        entries.sort { $0.1 < $1.1 }
+        return entries.map(\.0)
     }
     /// Returns the first element with the smallest property value.
     @inlinable

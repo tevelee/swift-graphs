@@ -147,6 +147,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Inside `withTaskCancellation`, an interrupted vertex lookup now returns `false`. An induced subgraph also stops listing vertices and discards a crossing if checking its endpoint cancels the task.
 - Repeating a vertex in the listing no longer makes a connected graph report infinite eccentricity, radius or diameter. Each distinct source is searched once.
 - Calling a strategy’s `shortestPath` or `allShortestPaths` with a destination now uses its point-to-point implementation even when you omit `observation:`.
+- `sorted(by:)` reads a property map once per element in input order. It used to read both values again for every comparison.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
 - Bipartite views now discard interrupted partition lookups and stop calling vertex filters when a task is cancelled inside `withTaskCancellation`.
