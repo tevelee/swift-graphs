@@ -2370,6 +2370,32 @@
       "default",
       "full"
     ],
+    "reason": "Default arguments on the predicate strategies bypass a custom point-to-point implementation when the caller omits the observer.",
+    "migration": "Keep calling shortestPath(from:to:in:) and allShortestPaths(from:to:in:). Their existing overloads pass nil to the strategy's point-to-point requirement.",
+    "edits": [
+      [
+        "AllShortestPathsUntilAlgorithm",
+        "func allShortestPaths(from source: Self.Graph.VertexDescriptor, to destination: Self.Graph.VertexDescriptor, in graph: Self.Graph, observation: AlgorithmObservation<Self.Event>? = nil) -> [GraphPath<Self.Graph.VertexDescriptor, Self.Graph.EdgeDescriptor>] where Self.Graph.VertexDescriptor : Equatable // default implementation",
+        "func allShortestPaths(from source: Self.Graph.VertexDescriptor, to destination: Self.Graph.VertexDescriptor, in graph: Self.Graph, observation: AlgorithmObservation<Self.Event>?) -> [GraphPath<Self.Graph.VertexDescriptor, Self.Graph.EdgeDescriptor>] where Self.Graph.VertexDescriptor : Equatable // default implementation"
+      ],
+      [
+        "ShortestPathUntilAlgorithm",
+        "func shortestPath(from source: Self.Graph.VertexDescriptor, to destination: Self.Graph.VertexDescriptor, in graph: Self.Graph, observation: AlgorithmObservation<Self.Event>? = nil) -> GraphPath<Self.Graph.VertexDescriptor, Self.Graph.EdgeDescriptor>? where Self.Graph.VertexDescriptor : Equatable // default implementation",
+        "func shortestPath(from source: Self.Graph.VertexDescriptor, to destination: Self.Graph.VertexDescriptor, in graph: Self.Graph, observation: AlgorithmObservation<Self.Event>?) -> GraphPath<Self.Graph.VertexDescriptor, Self.Graph.EdgeDescriptor>? where Self.Graph.VertexDescriptor : Equatable // default implementation"
+      ]
+    ],
+    "warnings": [
+      "func AllShortestPathsUntilAlgorithm.allShortestPaths(from:to:in:observation:) has removed default argument from parameter 3",
+      "func ShortestPathUntilAlgorithm.shortestPath(from:to:in:observation:) has removed default argument from parameter 3"
+    ]
+  },
+  {
+    "client": "searchRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
     "reason": "A route from an intermediate weighted visit can improve before settlement.",
     "migration": "Read the visit snapshot with recordedPath(to:in:) or query settledPaths() for the final route.",
     "edits": [
