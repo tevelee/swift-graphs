@@ -3,8 +3,8 @@
 
     /// A view of a graph that represents its complement.
     ///
-    /// The complement graph contains all edges that are not present in the original graph.
-    /// This is useful for algorithms that need to work with the complement of a graph.
+    /// The complement has one edge for each ordered pair of distinct vertices with no edge in the base.
+    /// Repeating a vertex in the listing does not add parallel edges.
     public struct ComplementGraphView<
         Base: EdgeLookupGraph & VertexListGraph
     >: Graph
@@ -32,6 +32,8 @@
         public let base: Base
 
         @usableFromInline let cancellation = GraphCancellation(Base.self)
+
+        @usableFromInline let distinctListing = Base.Vertices.self is any IndexedVertexListing.Type || Base.Vertices.self == Set<VertexDescriptor>.self
 
         // A cancelled lookup can look like a missing edge. Never turn it into a step.
         @inlinable
@@ -87,17 +89,16 @@
             /// those same vertices without asking the base for a second sequence.
             @usableFromInline
             struct VertexReplay {
-                @usableFromInline var seen: [VertexDescriptor] = []
+                @usableFromInline var seen: OrderedSet<VertexDescriptor> = []
                 @usableFromInline var source = 0
                 @usableFromInline var destination = 0
 
                 @inlinable init() {}
 
                 @inlinable
-                mutating func next(from iterator: inout Base.Vertices.Iterator) -> (VertexDescriptor, VertexDescriptor)? {
-                    if source == 0, let vertex = iterator.next() {
-                        seen.append(vertex)
-                        return (seen[0], vertex)
+                mutating func next(from iterator: inout Base.Vertices.Iterator, cancellation: GraphCancellation) -> (VertexDescriptor, VertexDescriptor)? {
+                    while source == 0, !cancellation.hasRunOut, let vertex = iterator.next(), !cancellation.hasRunOut {
+                        if seen.append(vertex).inserted { return (seen[0], vertex) }
                     }
                     if source == 0 || destination == seen.count {
                         source += 1
@@ -123,7 +124,7 @@
                     self.graph = graph
                     let vertices = graph.base.vertices()
                     outer = vertices.makeIterator()
-                    if Base.Vertices.self is any Collection.Type {
+                    if graph.distinctListing, Base.Vertices.self is any Collection.Type {
                         self.vertices = vertices
                     } else {
                         self.vertices = nil
@@ -144,8 +145,9 @@
                 @inline(__always)
                 public mutating func next() -> EdgeDescriptor? {
                     guard !finished else { return nil }
-                    if !(Base.Vertices.self is any Collection.Type), replay != nil {
-                        while !graph.cancellation.hasRunOut, let (source, destination) = replay?.next(from: &outer) {
+                    if replay != nil {
+                        let cancellation = graph.cancellation
+                        while !cancellation.hasRunOut, let (source, destination) = replay?.next(from: &outer, cancellation: cancellation) {
                             if let edge = graph.missingEdge(from: source, to: destination) { return edge }
                         }
                         finished = true
@@ -167,8 +169,8 @@
         }
 
         /// Enumerates missing ordered pairs of distinct vertices in source order.
-        /// Each iterator requests one vertex sequence. Collections are reused directly.
-        /// Other sequences are buffered as they are read, using up to O(V) extra space.
+        /// Each iterator requests one vertex sequence. Indexed collections of distinct vertices
+        /// are reused directly. Other listings buffer distinct vertices as needed in O(V) space.
         @inlinable
         public func edges() -> Edges { .init(graph: self) }
 
@@ -195,18 +197,18 @@
                 self.source = source
             }
 
-            /// Only a listed vertex has missing edges. A collection can be checked and then read again.
-            /// Any other listing is read once, so the vertices ahead of the source wait in the iterator.
+            /// Check membership directly when possible. Otherwise keep the distinct prefix
+            /// so that a single-pass source can resume after the queried vertex.
             @inlinable
             public func makeIterator() -> Iterator {
                 let vertices = graph.base.vertices()
                 var destinations = vertices.makeIterator()
-                if Base.Vertices.self is any Collection.Type {
+                if graph.distinctListing, Base.Vertices.self is any Collection.Type {
                     return Iterator(graph: graph, source: source, it: vertices.contains(source) ? destinations : nil)
                 }
-                var earlier: [VertexDescriptor] = []
-                while let vertex = destinations.next() {
-                    if vertex == source { return Iterator(graph: graph, source: source, earlier: earlier[...], it: destinations) }
+                var earlier: OrderedSet<VertexDescriptor> = []
+                while !graph.cancellation.hasRunOut, let vertex = destinations.next(), !graph.cancellation.hasRunOut {
+                    if vertex == source { return Iterator(graph: graph, source: source, earlier: earlier, it: destinations) }
                     earlier.append(vertex)
                 }
                 return Iterator(graph: graph, source: source, it: nil)
@@ -215,7 +217,8 @@
             public struct Iterator: IteratorProtocol {
                 @usableFromInline let graph: ComplementGraphView
                 @usableFromInline let source: VertexDescriptor
-                @usableFromInline var earlier: ArraySlice<VertexDescriptor>
+                @usableFromInline var seen: OrderedSet<VertexDescriptor>
+                @usableFromInline var position = 0
                 @usableFromInline var it: Base.Vertices.Iterator?
 
                 @inlinable
@@ -227,32 +230,41 @@
                 init(
                     graph: ComplementGraphView,
                     source: VertexDescriptor,
-                    earlier: ArraySlice<VertexDescriptor> = [],
+                    earlier: OrderedSet<VertexDescriptor> = [],
                     it: Base.Vertices.Iterator?
                 ) {
                     self.graph = graph
                     self.source = source
-                    self.earlier = earlier
+                    self.seen = earlier
                     self.it = it
                 }
 
                 @inlinable
                 @inline(__always)
                 public mutating func next() -> EdgeDescriptor? {
-                    while !graph.cancellation.hasRunOut, let destination = earlier.popFirst() {
+                    while !graph.cancellation.hasRunOut {
+                        if position == seen.count {
+                            if graph.distinctListing { return graph.nextEdge(from: source, in: &it) }
+                            guard let vertex = it?.next(), !graph.cancellation.hasRunOut else { break }
+                            guard seen.append(vertex).inserted else { continue }
+                        }
+                        let destination = seen[position]
+                        position += 1
                         if let edge = graph.missingEdge(from: source, to: destination) { return edge }
                     }
                     // An interrupted row must not resume with the vertices it still holds.
-                    earlier = []
-                    return graph.nextEdge(from: source, in: &it)
+                    position = seen.count
+                    it = nil
+                    return nil
                 }
             }
         }
 
         /// Returns the missing edges from a vertex to the other vertices, in vertex order.
         ///
-        /// A vertex outside the graph has none. Each iterator requests one vertex sequence. If that is
-        /// not a collection, the iterator first reads it up to the vertex, using up to O(V) extra space.
+        /// A vertex outside the graph has none. Each iterator requests one vertex sequence.
+        /// Without indexed membership, it reads up to the source before yielding an edge
+        /// and remembers distinct destinations in O(V) space.
         @inlinable
         public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges { .init(graph: self, source: vertex) }
 
@@ -299,7 +311,16 @@
 
     extension ComplementGraphView: CustomStringConvertible {
         /// One line per vertex with the vertices it is not connected to, such as `A → D`.
-        public var description: String { viewText() }
+        public var description: String {
+            // Asking for outgoingEdges inside a traversal of vertices would consume
+            // the same cursor twice when the base supplies a single-pass listing.
+            let listed = OrderedSet(cancellation.elements(vertices()))
+            return adjacencyText(for: cancellation.elements(listed)) { source in
+                cancellation.elements(listed).compactMap { destination in
+                    missingEdge(from: source, to: destination).map { "\($0.destination)" }
+                }
+            }
+        }
     }
 
     // MARK: - Convenience Methods for Creating ComplementGraphView

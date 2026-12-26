@@ -25,8 +25,10 @@
     /// A serialization format for JSON.
     ///
     /// This format represents graphs as JSON objects with vertices and edges arrays.
+    /// The reader accepts UTF-8, UTF-16 and UTF-32. A byte order mark inside a string is part of its value.
     /// Values that the graph itself stores, such as the weights of a ``WeightedGraph``, are saved as `value`.
-    public struct JSONFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat where G.VertexDescriptor: SerializableDescriptor {
+    public struct JSONFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat, Sendable
+    where G.VertexDescriptor: SerializableDescriptor {
         private let prettyPrint: Bool
         private let includeMetadata: Bool
         private let directed: Bool?
@@ -56,8 +58,9 @@
 
             // Vertices
             var vertices: [[String: Any]] = []
+            var ids = SerializedVertexIDs()
             for vertex in graph.vertices() {
-                var vertexDict: [String: Any] = ["id": vertex.serializedIdentifier]
+                var vertexDict: [String: Any] = ["id": try ids.declare(vertex)]
 
                 let props = try vertexValues(vertex)
                 if !props.isEmpty {
@@ -74,15 +77,11 @@
             // Edges
             var edges: [[String: Any]] = []
             for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
+                let endpoints = try ids.endpoints(of: edge, in: graph)
 
                 var edgeDict: [String: Any] = [
-                    "source": source.serializedIdentifier,
-                    "target": destination.serializedIdentifier,
+                    "source": endpoints.source,
+                    "target": endpoints.target,
                 ]
 
                 let props = try edgeValues(edge)
@@ -189,9 +188,10 @@
         let edges: [[String: Any]]
 
         init(_ data: Data) throws {
+            let document = try utf8Document(data)
             let object: Any
             do {
-                object = try jsonObject(with: data)
+                object = try jsonObject(with: document)
             } catch {
                 throw SerializationError.invalidFormat("not valid JSON: \(error)")
             }
@@ -312,6 +312,33 @@
         }
     }
 
+    /// Normalize UTF-16 and UTF-32 before protecting marks inside strings.
+    /// Without a signature, the first ASCII character (including whitespace)
+    /// tells us the code unit width and byte order from the surrounding zeros.
+    private func utf8Document(_ data: Data) throws -> Data {
+        guard data.count >= 4 else { return data }
+        let start = data.startIndex
+        let encoding: String.Encoding
+        let width: Int
+        let skip: Int
+        switch (data[start], data[start + 1], data[start + 2], data[start + 3]) {
+            case (0xFF, 0xFE, 0, 0): (encoding, width, skip) = (.utf32LittleEndian, 4, 4)
+            case (0, 0, 0xFE, 0xFF): (encoding, width, skip) = (.utf32BigEndian, 4, 4)
+            case (0xFF, 0xFE, _, _): (encoding, width, skip) = (.utf16LittleEndian, 2, 2)
+            case (0xFE, 0xFF, _, _): (encoding, width, skip) = (.utf16BigEndian, 2, 2)
+            case (_, 0, 0, 0): (encoding, width, skip) = (.utf32LittleEndian, 4, 0)
+            case (0, 0, 0, _): (encoding, width, skip) = (.utf32BigEndian, 4, 0)
+            case (_, 0, _, 0): (encoding, width, skip) = (.utf16LittleEndian, 2, 0)
+            case (0, _, 0, _): (encoding, width, skip) = (.utf16BigEndian, 2, 0)
+            default: return data
+        }
+        // Foundation can silently drop an incomplete trailing code unit.
+        guard data.count.isMultiple(of: width), let text = String(data: data.dropFirst(skip), encoding: encoding) else {
+            throw SerializationError.invalidFormat("Invalid JSON text in \(encoding)")
+        }
+        return Data(text.utf8)
+    }
+
     /// Parses JSON text without losing the byte order marks in its strings.
     ///
     /// `JSONSerialization` drops a mark at the start of a string. On Linux it also drops one after an escape. The parser never
@@ -347,8 +374,6 @@
 
     /// Where UTF-8 text holds a byte order mark, either as it is or as the escape `\ufeff`.
     private func byteOrderMarks(in data: Data) -> [Range<Data.Index>] {
-        // UTF-16 and UTF-32 can hold the same bytes as parts of other characters.
-        guard !data.prefix(2).contains(where: { [0x00, 0xFE, 0xFF].contains($0) }) else { return [] }
         return data.withUnsafeBytes { bytes in
             let mark: [UInt8] = [0xEF, 0xBB, 0xBF]
             var marks: [Range<Data.Index>] = []

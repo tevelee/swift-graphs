@@ -105,14 +105,8 @@
                 "\n", "\t", "é", "🙂", "node", "graph", "edge", "strict", "//", "#", "/*", ":",
                 // These scalars can join a neighboring quote, backslash or newline in a single Swift Character.
                 "\u{0301}", "\u{0600}", "\u{200D}", "\u{FE0F}", "\r\n",
-            ] + byteOrderMarks
-
-        /// A reader can drop this at the start of a name. Apple's XML parser does, so GraphML cannot keep it there.
-        #if canImport(Darwin)
-            private static let byteOrderMarks: [String] = []
-        #else
-            private static let byteOrderMarks = ["\u{FEFF}"]
-        #endif
+                "\u{FEFF}",
+            ]
 
         /// Seven distinct names, one per possible vertex. A repeated name gets primes until it is new.
         static var names: Generator<[String], some SendableSequenceType> {
@@ -384,6 +378,11 @@
             let picks = Gen.int(in: 0 ... 39).array(of: GraphGen.maximumVertices)
             await propertyCheck(count: iterations, input: GraphGen.graph(), NameGen.names, picks) { spec, names, picks in
                 let numbers = picks.map { $0 < Self.numbers.count ? Self.numbers[$0] : Double($0) }
+                // This test uses XMLParser directly as its independent reader. Apple drops a
+                // leading U+FEFF there. The round trips through GraphFormatter above include it.
+                #if canImport(Darwin)
+                    let names = names.map { $0.replacingOccurrences(of: "\u{FEFF}", with: "x", options: .literal) }
+                #endif
                 let valued = ValuedGraph(spec: spec, labels: names, weights: numbers)
                 valued.check("JSON", write: ".json(prettyPrint: false)") {
                     try GraphFormatter().string(from: $0, using: .json(prettyPrint: false), vertexProperties: $1, edgeProperties: $2)

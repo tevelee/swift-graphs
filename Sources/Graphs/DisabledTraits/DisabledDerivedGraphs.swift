@@ -36,9 +36,13 @@
 
     @available(*, unavailable, message: "Enable the \"DerivedGraphs\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func cartesianProduct<H: IncidenceGraph>(with h: H) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func tensorProduct<H: IncidenceGraph>(with h: H) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func strongProduct<H: IncidenceGraph>(with h: H) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func lexicographicProduct<H: IncidenceGraph & VertexListGraph>(
             with h: H
         ) -> DisabledProduct<Self, H> where H.VertexDescriptor: Hashable { disabledTrait() }
@@ -72,6 +76,7 @@
 
     @available(*, unavailable, message: "Enable the \"DerivedGraphs\" trait of swift-graphs in Package.swift.")
     extension EdgeLookupGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func complement() -> DisabledComplement<Self> { disabledTrait() }
     }
 
@@ -109,6 +114,7 @@
 
     @available(*, unavailable, message: "Enable the \"DerivedGraphs\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph {
+        @_alwaysEmitIntoClient
         public func expanded<State>(
             initialState: State,
             transition: @escaping (State, EdgeDescriptor) -> State?

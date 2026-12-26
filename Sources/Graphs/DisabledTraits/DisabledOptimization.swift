@@ -10,12 +10,14 @@
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension GeneralMatchingAlgorithm {
+        @_alwaysEmitIntoClient
         public static func blossom<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         @_disfavoredOverload
+        @_alwaysEmitIntoClient
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
     }
 
@@ -28,10 +30,13 @@
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MatchingAlgorithm {
+        @_alwaysEmitIntoClient
         public static func hopcroftKarp<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func hungarian<Graph, Cost: Numeric & Comparable>(
             minimizing cost: CostDefinition<Graph, Cost>
         ) -> Self where Self == DisabledAlgorithm<Graph, Cost> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func hungarian<Graph, Value: Numeric & Comparable>(
             maximizing value: CostDefinition<Graph, Value>
         ) -> Self where Self == DisabledAlgorithm<Graph, Value> { disabledTrait() }
@@ -39,7 +44,9 @@
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+        @_alwaysEmitIntoClient
         public func maximumMatching() -> MatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func maximumMatching(
             storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>
         ) -> Int { disabledTrait() }
@@ -80,22 +87,29 @@
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MaximumFlowAlgorithm {
+        @_alwaysEmitIntoClient
         public static func dinic<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func dinic<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func edmondsKarp<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func edmondsKarp<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func fordFulkerson<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func fordFulkerson<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MinimumCostFlowAlgorithm {
+        @_alwaysEmitIntoClient
         public static func successiveShortestPaths<Graph, Value>(
             capacity: CostDefinition<Graph, Value>,
             unitCost: CostDefinition<Graph, Value>
@@ -104,12 +118,14 @@
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to sink: VertexDescriptor,
             capacity: CostDefinition<Self, Flow>
         ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> { disabledTrait() }
 
+        @_alwaysEmitIntoClient
         public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
             from source: VertexDescriptor,
             to sink: VertexDescriptor,
@@ -118,6 +134,7 @@
             demand: Value? = nil
         ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> { disabledTrait() }
 
+        @_alwaysEmitIntoClient
         public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumCutResult<VertexDescriptor, EdgeDescriptor, Weight>? { disabledTrait() }
@@ -153,44 +170,57 @@
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MinimumCutAlgorithm {
+        @_alwaysEmitIntoClient
         public static func stoerWagner<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func stoerWagner<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MinimumSpanningTreeAlgorithm {
+        @_alwaysEmitIntoClient
         public static func boruvka<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func boruvka<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func kruskal<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func kruskal<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func prim<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func prim<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func prim<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>,
             startVertex: Graph.VertexDescriptor
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func prim<Graph: EdgeValuedGraph>(startVertex: Graph.VertexDescriptor) -> Self
         where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        @_alwaysEmitIntoClient
         public func startingAt(_ vertex: Graph.VertexDescriptor) -> Self { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func minimumSpanningTree<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumSpanningTree<Self, Weight>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func minimumSpanningForest<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumSpanningForest<Self, Weight> { disabledTrait() }
