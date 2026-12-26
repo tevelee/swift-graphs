@@ -105,6 +105,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Performance
 
+- Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
 - Looking up a vertex or edge in a set or dictionary takes about half the time, and algorithms do that at every step. Breadth-first and depth-first search, Dijkstra's algorithm and most others take a quarter to a half less time on adjacency lists, adjacency matrices, keyed graphs and grids.
