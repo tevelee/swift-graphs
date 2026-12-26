@@ -233,14 +233,26 @@
             cancellation: GraphCancellation,
             improved: ((Int, Cost<Weight>) -> Void)?
         ) -> Bool {
-            for j in destinations {
-                if j & pollMask == pollMask, cancellation.hasRunOut { return false }
-                guard let suffix = suffixes.distances[j] else { continue }
-                let candidate = prefix + suffix
-                if let previous = row[j], previous <= candidate { continue }
-                row[j] = candidate
-                last[j] = suffixes.last[j]
-                if let improved, candidate.wraps == 0, !cancellation.hasRunOut { improved(j, candidate.cost) }
+            // Look for a cancellation between blocks of columns, so the loop over one block has no check.
+            let edges = suffixes.last
+            let block = cancellation.enabled ? pollMask + 1 : destinations.count
+            var start = destinations.lowerBound
+            while start < destinations.upperBound {
+                guard !cancellation.hasRunOut else { return false }
+                let end = min(start + block, destinations.upperBound)
+                row.withUnsafeMutableBufferPointer { row in
+                    suffixes.distances.withUnsafeBufferPointer { suffixes in
+                        for j in start ..< end {
+                            guard let suffix = suffixes[j] else { continue }
+                            let candidate = prefix + suffix
+                            if let previous = row[j], previous <= candidate { continue }
+                            row[j] = candidate
+                            last[j] = edges[j]
+                            if let improved, candidate.wraps == 0, !cancellation.hasRunOut { improved(j, candidate.cost) }
+                        }
+                    }
+                }
+                start = end
             }
             return true
         }
