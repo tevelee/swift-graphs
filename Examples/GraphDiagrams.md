@@ -56,16 +56,46 @@ Choose the route separately with `.graphEdgeRouting(.direct)`, `.graphEdgeRoutin
 
 ## Choose a layout
 
+With `.automatic`, the default, a single cycle of three or more vertices follows its edges around a circle. A hub with at least five spokes sits at the center. A graph with no edges uses a grid. Other graphs use layers. Set the layout explicitly when editing a graph if you want to keep the same arrangement as connections change.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.rotation.png" width="292" alt="Equipment checks arranged in cycle order">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.hub.png" width="332" alt="Router at the center of six devices">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.library.png" width="317" alt="Nine standalone courses in a grid">
+
 | Layout | When to use it |
 | --- | --- |
 | `.layered()` | A build pipeline or dependency graph. Each step in a directed acyclic graph advances at least one layer. |
 | `.layered(axis: .vertical, spacing: 40, siblingSpacing: 24)` | A hierarchy. Adjust the space between layers separately from the space between siblings. |
 | `.circular(spacing: 42)` | A rotation. The first listed vertex sits at the top and the rest follow clockwise. |
+| `.circular(center: "Router")` | One hub with a ring of neighbors. An absent center leaves all vertices on the ring. |
+| `.grid(columns: 3, spacing: 34)` | A floor plan. Rows follow vertex list order and the largest label determines each column width. |
 | `.positioned { stops[$0] }` | A schematic with known positions. Supply each center in points. The diagram translates all centers together to fit the result. |
 
 SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.horizontal, .vertical])` around a large diagram. Long edges that skip layers bend away from the row. These layouts do not prevent all crossings or reserve space for edge labels. Increase spacing for wide labels, add padding for overlays, or supply coordinates to control a dense arrangement.
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dependencies.png" width="410" alt="The App imports Search and Core, while Search also imports Core">
+
+### Use measured label sizes
+
+For a fixed map, `.positioned` needs only a vertex descriptor. For an arrangement that depends on the styled labels, use `.custom`. Its closure receives the vertices paired with their sizes and a list of source and destination pairs. It returns one center per vertex, in order. Vertex descriptors must be `Sendable` for this layout because SwiftUI can measure off the main thread.
+
+```swift
+let steps = GraphDiagramLayout<String>.custom { vertices, _ in
+    var cursor = CGPoint.zero
+    return vertices.map { item in
+        defer {
+            cursor.x += item.size.width + 20
+            cursor.y += item.size.height + 8
+        }
+        return CGPoint(x: cursor.x + item.size.width / 2, y: cursor.y)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.customLayout.png" width="425" alt="Overnight jobs with a staircase layout">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.floorPlan.png" width="420" alt="A directed gallery walk through nine rooms on a grid">
+
+[See the complete layout examples](../Tests/GraphDiagramSnapshotTests/LayoutExamples.swift).
 
 ## Bind a selection
 

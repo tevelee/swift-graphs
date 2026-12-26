@@ -7,8 +7,12 @@
 
     @MainActor
     struct DiagramSnapshots {
-        enum Scenario: String, CaseIterable {
+        enum Appearance: String, CaseIterable {
             case styleComparison, services, network, dispatch, tournament
+            case hub, rotation, library, customLayout, floorPlan
+        }
+
+        enum Scenario: String, CaseIterable {
             case airport, transfers
             case pipeline, releases, organization, trainFares, tramStops, incidentResponse, retries, powerGrid, approval, delivery, sync, dependencies
         }
@@ -16,7 +20,35 @@
         @Test(arguments: Scenario.allCases)
         func diagram(_ scenario: Scenario) throws {
             guard #available(macOS 13, *) else { return }
-            let content = example(scenario)
+            try compare(example(scenario), named: scenario.rawValue)
+        }
+
+        @Test(arguments: Appearance.allCases)
+        func appearance(_ appearance: Appearance) throws {
+            guard #available(macOS 13, *) else { return }
+            try compare(example(appearance), named: appearance.rawValue)
+        }
+
+        @available(macOS 13, *)
+        @ViewBuilder private func example(_ appearance: Appearance) -> some View {
+            switch appearance {
+                case .styleComparison: styleComparison
+                case .services: services
+                case .network: network
+                case .dispatch: dispatch
+                case .tournament: tournament
+                case .hub: hub
+                case .rotation: rotation
+                case .library: library
+                case .customLayout: customLayout
+                case .floorPlan: floorPlan
+            }
+        }
+
+        @available(macOS 13, *)
+        private func compare(_ example: some View, named name: String) throws {
+            let content =
+                example
                 .environment(\.locale, Locale(identifier: "en_US"))
                 .environment(\.colorScheme, .light)
                 .environment(\.displayScale, 2)
@@ -26,17 +58,12 @@
             let image = try #require(renderer.nsImage)
             // ImageRenderer can vary antialiased pixels by a color level between runs.
             // Compare every pixel, allowing a Delta E of 2.
-            assertSnapshot(of: image, as: .image(perceptualPrecision: 0.98), named: scenario.rawValue, testName: "diagram")
+            assertSnapshot(of: image, as: .image(perceptualPrecision: 0.98), named: name, testName: "diagram")
         }
 
         @available(macOS 13, *)
         @ViewBuilder private func example(_ scenario: Scenario) -> some View {
             switch scenario {
-                case .styleComparison: styleComparison
-                case .services: services
-                case .network: network
-                case .dispatch: dispatch
-                case .tournament: tournament
                 case .airport: airport
                 case .transfers: transfers
                 case .pipeline:

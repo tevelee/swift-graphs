@@ -35,7 +35,7 @@
         /// The diagram reads the graph once at initialization.
         public init(
             _ graph: G,
-            layout: GraphDiagramLayout<Vertex> = .layered(),
+            layout: GraphDiagramLayout<Vertex> = .automatic,
             selection: Binding<Vertex?>? = nil
         ) {
             self.init(graph, layout: layout, selection: selection, vertex: { Text(verbatim: String(describing: $0)) })
@@ -44,7 +44,7 @@
         /// Displays custom vertex labels without edge labels.
         public init<VertexLabel: View>(
             _ graph: G,
-            layout: GraphDiagramLayout<Vertex> = .layered(),
+            layout: GraphDiagramLayout<Vertex> = .automatic,
             selection: Binding<Vertex?>? = nil,
             @ViewBuilder vertex: @escaping (Vertex) -> VertexLabel
         ) {
@@ -56,7 +56,7 @@
         @_disfavoredOverload
         public init<EdgeLabel: View>(
             _ graph: G,
-            layout: GraphDiagramLayout<Vertex> = .layered(),
+            layout: GraphDiagramLayout<Vertex> = .automatic,
             selection: Binding<Vertex?>? = nil,
             @ViewBuilder edge: @escaping (Edge) -> EdgeLabel
         ) {
@@ -66,7 +66,7 @@
         /// Displays views built from the vertex and edge descriptors.
         public init<VertexLabel: View, EdgeLabel: View>(
             _ graph: G,
-            layout: GraphDiagramLayout<Vertex> = .layered(),
+            layout: GraphDiagramLayout<Vertex> = .automatic,
             selection: Binding<Vertex?>? = nil,
             @ViewBuilder vertex: @escaping (Vertex) -> VertexLabel,
             @ViewBuilder edge: @escaping (Edge) -> EdgeLabel

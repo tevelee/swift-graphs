@@ -39,7 +39,7 @@
         }
 
         func placement(_ layout: GraphDiagramLayout<Vertex>) -> DiagramPlacement {
-            layout.prepare(vertices, connections)
+            layout.prepare(vertices, connections, isDirected)
         }
     }
 

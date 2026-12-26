@@ -107,7 +107,7 @@
         /// Uses the default rounded vertex treatment.
         public func makeVertex(configuration: VertexConfiguration) -> some View {
             let color = configuration.resolvedTint
-            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            let shape = AutomaticGraphDiagramStyle().vertexShape
             return configuration.label
                 .font(.body.weight(.medium))
                 .padding(.horizontal, 14)
@@ -174,6 +174,9 @@
     public struct AutomaticGraphDiagramStyle: GraphDiagramStyle {
         /// Creates the default style.
         public nonisolated init() {}
+
+        /// Follow the rounded border when an edge arrives near a corner.
+        public var vertexShape: RoundedRectangle { RoundedRectangle(cornerRadius: 10, style: .continuous) }
     }
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)

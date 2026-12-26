@@ -6,12 +6,12 @@
     /// The diagram measures the styled views before positioning them. It sizes
     /// itself to fit the result, so large diagrams can scroll in a scroll view.
     public struct GraphDiagramLayout<Vertex> {
-        let prepare: ([Vertex], [DiagramConnection]) -> DiagramPlacement
+        let prepare: ([Vertex], [DiagramConnection], Bool) -> DiagramPlacement
 
         /// Places each vertex at the given center in points. The diagram translates
         /// the result to fit its contents, preserving relative positions.
         public static func positioned(_ center: @escaping (Vertex) -> CGPoint) -> Self {
-            Self { vertices, edges in
+            Self { vertices, edges, _ in
                 let centers = vertices.map(center)
                 return DiagramPlacement(routes: edges) { _ in centers }
             }
@@ -20,17 +20,8 @@
         /// Arranges vertices clockwise starting at the top, in vertex list order.
         /// Spacing is a lower bound on the gap between adjacent views.
         public static func circular(spacing: CGFloat = 24) -> Self {
-            Self { _, edges in
-                DiagramPlacement(routes: edges) { sizes in
-                    guard sizes.count > 1 else { return sizes.map { _ in .zero } }
-                    let diameter = sizes.map { hypot($0.width, $0.height) }.max() ?? 0
-                    let step = 2 * CGFloat.pi / CGFloat(sizes.count)
-                    let radius = (diameter + max(spacing, 0)) / (2 * sin(step / 2))
-                    return sizes.indices.map { index in
-                        let angle = CGFloat(index) * step
-                        return CGPoint(x: radius * sin(angle), y: -radius * cos(angle))
-                    }
-                }
+            Self { vertices, edges, _ in
+                .ring(Array(vertices.indices), around: nil, edges: edges, spacing: spacing)
             }
         }
 
@@ -40,7 +31,7 @@
         /// cycle blocks progress, the first remaining vertex starts a new layer.
         /// For an undirected graph the stored orientation determines the layers.
         public static func layered(axis: Axis = .horizontal, spacing: CGFloat = 64, siblingSpacing: CGFloat = 20) -> Self {
-            Self { vertices, edges in
+            Self { vertices, edges, _ in
                 let groups = layers(count: vertices.count, edges: edges)
                 var ranks = Array(repeating: 0, count: vertices.count)
                 for (rank, layer) in groups.enumerated() {
