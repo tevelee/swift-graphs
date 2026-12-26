@@ -13,7 +13,7 @@ import OrderedCollections
 /// For simple graphs with `SimpleEdge`, use the convenience initializer:
 ///
 /// ```swift
-/// let graph: InlineGraph<String, SimpleEdge<String>> = InlineGraph()
+/// var graph = InlineGraph<String, SimpleEdge<String>>()
 /// graph.addEdge(from: "A", to: "B")
 /// ```
 ///
@@ -146,14 +146,13 @@ extension InlineGraph where Edge: Equatable {
 }
 
 extension InlineGraph where Edge == SimpleEdge<Vertex> {
-    /// Creates an empty inline graph with SimpleEdge as the edge type.
+    /// Creates an empty inline graph with `SimpleEdge` as the edge type.
     ///
-    /// This convenience initializer allows you to create a graph by specifying only the vertex type:
+    /// Use `_` to infer the edge type from the vertex type.
     ///
     /// ```swift
-    /// var graph: InlineGraph<String> = InlineGraph()
-    /// // or with type inference:
-    /// let graph: InlineGraph<String> = .init()
+    /// var graph = InlineGraph<String, _>()
+    /// graph.addEdge(from: "A", to: "B")
     /// ```
     @inlinable
     public init() {
