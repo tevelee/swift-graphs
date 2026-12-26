@@ -136,6 +136,7 @@ extension IncidenceGraph {
 /// and can span several connected components. Examination, discovery and level-edge hooks
 /// return false to stop. Only installed hooks need to poll around their callbacks.
 @inlinable
+@inline(__always)
 @discardableResult
 func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Vertex, Int?>>(
     fromAnyOf sources: some Sequence<Vertex>,

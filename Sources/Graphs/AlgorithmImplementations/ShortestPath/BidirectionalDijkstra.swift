@@ -81,7 +81,9 @@
             case edgeRelaxed(Relaxation)
             /// An edge gave no shorter route on one side.
             case edgeNotRelaxed(DirectedEdge)
-            /// Both sides meet at a vertex with a shorter total than before. The last one is the shortest route.
+            /// Both sides meet at a vertex on the shortest route so far. The last one is the shortest route.
+            ///
+            /// If adding the two halves can round differently than adding costs in travel order, the last one is the destination.
             case meetingFound(Meeting)
         }
 
@@ -220,29 +222,41 @@
             var bestDistance: Cost<Weight> = .infinite
             var meetingVertex: Vertex?
             var precision = Weight.self is any FloatingPoint.Type ? ReverseSumPrecision() : nil
+            // The backward search has settled every vertex that is closer to the destination than this.
+            var backwardRadius: Weight?
 
             while !cancellation.hasRunOut, let item = queue.popMin() {
                 guard case .finite(let cost) = item.cost else { break }
                 // A route not seen yet runs beyond the vertices each search has settled, so each of its halves costs at
                 // least `cost`. Subtracting cannot overflow the way doubling a large cost can.
-                if precision?.requiresForward == true, item.direction == .backward { continue }
-                if precision?.requiresForward != true, case .finite(let best) = bestDistance, cost >= best || best - cost <= cost {
-                    break
+                if backwardRadius == nil, case .finite(let best) = bestDistance, cost >= best || best - cost <= cost {
+                    guard precision?.requiresForward == true else { break }
+                    backwardRadius = cost
                 }
+                let ahead = item.direction == .forward
+                guard ahead || backwardRadius == nil else { continue }
 
                 // Only strict improvements enter the queue. With nonnegative costs, the
                 // current label settles once and any older entries can be skipped.
                 let vertex = item.vertex
-                let ahead = item.direction == .forward
                 let known = ahead ? forward[vertex]?.distance : backward[vertex]?.distance
                 guard known == cost, !cancellation.hasRunOut else { continue }
+
+                // Adding the two halves rounds differently than adding costs in travel order, so continue forward to
+                // the destination. Only vertices on a route that can still cost as little as the best one matter.
+                if let backwardRadius, case .finite(let best) = bestDistance,
+                    let limit = ReverseSumPrecision.limit(for: best, additions: forward.count + backward.count)
+                {
+                    let rest = min(backward[vertex]?.distance ?? backwardRadius, backwardRadius)
+                    guard !cancellation.hasRunOut, item.cost.addingNonnegative(rest) <= .finite(limit) else { continue }
+                }
                 observation?.receive(.vertexExamined(.init(vertex: vertex, direction: item.direction)))
                 guard !cancellation.hasRunOut else { return empty }
 
                 // A settled forward destination is final even when partial sums
                 // from the two directions cannot safely be combined.
                 if vertex == destination, ahead || source == destination {
-                    if item.cost < bestDistance {
+                    if item.cost < bestDistance || precision?.requiresForward == true {
                         bestDistance = item.cost
                         meetingVertex = vertex
                         observation?.receive(.meetingFound(.init(vertex: vertex, distance: item.cost)))
@@ -252,11 +266,11 @@
 
                 // A tentative distance from the other direction already describes a route.
                 // Waiting for both directions to settle can miss a meeting across an edge.
-                if precision?.requiresForward != true, let other = ahead ? backward[vertex]?.distance : forward[vertex]?.distance {
+                if backwardRadius == nil, let other = ahead ? backward[vertex]?.distance : forward[vertex]?.distance {
                     let total = item.cost.addingNonnegative(other)
                     guard !cancellation.hasRunOut else { return empty }
                     precision?.record(other, total: total)
-                    if precision?.requiresForward != true, total < bestDistance {
+                    if total < bestDistance {
                         guard !cancellation.hasRunOut else { return empty }
                         bestDistance = total
                         meetingVertex = vertex
@@ -265,8 +279,6 @@
                     }
                 }
 
-                // A meeting can itself be the first sum that loses precision.
-                if precision?.requiresForward == true, !ahead { continue }
                 guard !cancellation.hasRunOut else { return empty }
                 if ahead {
                     explore(
@@ -348,7 +360,6 @@
                     guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeNotRelaxed(.init(edge: edge, direction: item.direction)))
                 }
-                if precision?.requiresForward == true, item.direction == .backward { return }
             }
         }
     }
