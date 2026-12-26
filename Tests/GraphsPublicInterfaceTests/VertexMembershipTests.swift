@@ -80,6 +80,41 @@ struct VertexMembershipTests {
         #expect(expanded == [4, 5])
     }
 
+    @Test func sparseSelectionOnlyChecksRequestedVerticesInAnIndexedListing() throws {
+        let graph = InlineGraph(vertices: 0 ..< 1024) { _ -> [Int] in [] }
+        var checked: [Int] = []
+        let filtered = graph.filterVertices { vertex in
+            checked.append(vertex)
+            return vertex != 512
+        }
+        let requested = [1023, 512, 2048, 1023, 0]
+        func select<G: IncidenceGraph>(_ input: G) -> [Int] where G.VertexDescriptor == Int {
+            input.induced(by: requested).vertices()
+        }
+        #expect(select(filtered) == [1023, 0])
+        #expect(checked.count == 3)
+        checked.removeAll()
+        try filtered.withTaskCancellation { view in
+            #expect(select(view) == [1023, 0])
+        }
+        #expect(checked.count == 3)
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+        @Test func sparseGridSelectionSkipsUnrelatedCells() {
+            let grid = GridGraph(width: 128, height: 128)
+            let last = GridGraph.Vertex(x: 127, y: 127)
+            var checks = 0
+            let filtered = grid.filterVertices { _ in
+                checks += 1
+                return true
+            }
+            let selection = filtered.induced(by: [last, .init(x: 128, y: 0), last])
+            #expect(selection.vertices() == [last])
+            #expect(checks == 1)
+        }
+    #endif
+
     @Test func aHashedGraphStaysFastBehindViews() throws {
         let counter = Stop.Counter()
         let stops = (0 ..< 1000).map { Stop(id: $0, counter: counter) }

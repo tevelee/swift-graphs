@@ -122,12 +122,29 @@ public struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
         self.values = values
     }
 
-    /// Reads, sets or removes the dictionary entry at this key.
+    /// Removes the entry, including a stored nil. Missing keys already read as nil,
+    /// so the map never evaluates the fallback.
     @inlinable
-    public subscript(key: Key) -> Element? {
-        get { values[key] }
-        set { values[key] = newValue }
+    public mutating func removeValue(forKey key: Key, defaultValue: @autoclosure () -> Element?) {
+        values.removeValue(forKey: key)
     }
+
+    #if compiler(>=6.2)
+        /// Reads, sets or removes the dictionary entry at this key.
+        @inlinable
+        public subscript(key: Key) -> Element? {
+            set { values[key] = newValue }
+            _read { yield values[key] }
+            _modify { yield &values[key] }
+        }
+    #else
+        /// Reads, sets or removes the dictionary entry at this key.
+        @inlinable
+        public subscript(key: Key) -> Element? {
+            get { values[key] }
+            set { values[key] = newValue }
+        }
+    #endif
 }
 
 extension SparsePropertyMap: Sendable where Key: Sendable, Element: Sendable {}

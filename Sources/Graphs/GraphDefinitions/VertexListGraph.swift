@@ -22,7 +22,9 @@ extension VertexListGraph where VertexDescriptor: Equatable {
     ///   A hash table gives expected O(1) lookup. An array or a view without a membership shortcut can scan all V vertices.
     @inlinable
     public func contains(vertex: VertexDescriptor) -> Bool {
-        vertices().contains(vertex)
+        guard GraphCancellation(Self.self).enabled else { return vertices().contains(vertex) }
+        // A buffered listing can outlive its base iterator. Equality can also cancel on a match.
+        return CancellableGraphView(base: self).vertices().contains(vertex) && !Task.isCancelled
     }
 }
 

@@ -261,6 +261,12 @@ A school can be reached from two stations. Which station offers the fastest trip
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
+To reach either Park or Bridge from East in the fewest hops, pass a predicate. Both stops are one hop away, so the result includes both direct routes. Pass `weight: .value` to minimize travel time instead.
+
+```swift
+let trips = roads.allShortestPaths(from: "East", until: { $0 == "Park" || $0 == "Bridge" })
+```
+
 A BFS rule can inspect `candidate.context.origin`. For example, only trips from the second station may use a shuttle. Even when both stations reach the same junction, the trip from the second station can still take the shuttle. BFS keeps one discovery per station and vertex for snapshot rules. Each discovery and expansion counts towards the budget and can emit events. The search yields each vertex once. Use `settledPaths()` to follow the winning route through junctions reached by several stations. Endpoint rules and `withinHops` alone use a shared discovery table.
 
 For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.
@@ -274,7 +280,15 @@ let trip = saved.path(to: "School", in: roads)
 let alternatives = saved.allPaths(to: "School", in: roads)
 ```
 
-For a single destination, passing `.backtrackingDijkstra(weight: cost)` to `allShortestPaths(from:to:using:)` uses the same predecessor recording as `.dijkstra(weight: cost).recordingAllPredecessors()`. Use `shortestPathSequence(from:to:using:)` to consume just a prefix of the alternatives.
+For a single destination, `allShortestPaths(from:to:)` collects every route with the fewest hops. Pass `weight:` to minimize cost. When you need only a few alternatives, use the same arguments with `shortestPathSequence`.
+
+```swift
+let fewestHops = roads.shortestPathSequence(from: "East", to: "School")
+let fastest = roads.shortestPathSequence(from: "East", to: "School", weight: .value)
+let firstThree = Array(fastest.prefix(3))
+```
+
+Each iterator starts a search on its first request. The search finishes the optimal level, then reconstructs only the requested routes. To apply traversal rules or a budget, pass the configured strategy to `shortestPathSequence(from:to:using:)` with `recordingAllPredecessors()`.
 
 To inspect the alternatives together, call `saved.predecessorSubgraph(to: "Park", in: roads)`.
 For hashable edge descriptors, built-in searches keep the vertex listing and any
@@ -553,7 +567,17 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs. Check each row’s `isComplete` before treating missing destinations as unreachable.
+For row-by-row processing, `shortestPathRows(using:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
+
+```swift
+let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
+for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
+    guard row.status == .complete else { continue }
+    if let cost = row.distance(to: 3) { print(cost) } // Sources 2 and 3 print 2 and 0.
+}
+```
+
+If you only need costs, `distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
 ### Johnson's Algorithm
 
@@ -2033,6 +2057,8 @@ let examples = Array(groups.prefix(3))
 By default either edge direction connects two members. For a mutual-follow group, use `.bronKerbosch().requiringReciprocalEdges().minimumSize(4)`. Every pair must be linked in both directions. That same rule determines whether required members are compatible and whether the clique can grow. It applies to both the lazy and collected queries.
 
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
+
+To write a strategy of your own, conform to ``MaximalCliqueSequenceAlgorithm`` and implement `maximalCliques(in:)`. The default `cliques(in:observation:)` collects the stream in order and forwards its events. Supply your own implementation if the search has a faster way to collect every clique.
 
 For a saved result, `cliques(containing:)` selects groups that include a member. Use `result.contains(clique: [a, b])` to look for an exact match. If the result contains only the triangle `[a, b, c]`, the pair forms a clique in the graph but the lookup returns `false`. A size or membership filter can also exclude a maximal clique.
 

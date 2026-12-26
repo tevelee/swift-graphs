@@ -29,6 +29,31 @@ struct ColoringAdapterTests {
         }
     }
 
+    private struct PartialPaint: ColoringAlgorithm {
+        typealias Graph = Input
+        typealias Color = String
+        typealias Event = Never
+
+        func coloring(in graph: Input, observation: AlgorithmObservation<Never>?) -> GraphColoring<Int, String> {
+            GraphColoring(vertexColors: [0: "red", 2: "red"], vertices: graph.vertices(), isProper: false)
+        }
+    }
+
+    @Test func clearsStaleColorsOnlyForListedUncoloredVertices() {
+        let input = Input()
+        var writes: [Int] = []
+        var output = IndexedPropertyMap<Int, String?>(count: 4, repeating: "old") { vertex in
+            writes.append(vertex)
+            return vertex
+        }
+        let summary = PartialPaint().coloring(in: input, storingIn: &output, observation: nil)
+
+        #expect(input.listings == 1)
+        #expect(writes == [0, 1, 2])
+        #expect(!summary.isProper && summary.colorCount == 1)
+        #expect((0 ..< 4).map { output[$0] } == ["red", nil, "red", "old"])
+    }
+
     @Test func copiesTheResultWithoutReopeningVertices() {
         let input = Input()
         var output = IndexedPropertyMap<Int, String?>(count: 4, repeating: "old")
