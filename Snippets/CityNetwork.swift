@@ -104,7 +104,7 @@
     let prim = roads.minimumSpanningTree(using: .prim(weight: miles))!
     let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))!
     let cut = roads.minimumCut(using: .stoerWagner(weight: .unit))
-    print(tree.edgeCount, tree.totalWeight)  // 5 1670
+    if let weight = tree.totalWeight { print(tree.edgeCount, weight) }  // 5 1670
     if let cut { print(cut.cutWeight) }  // 1
 
     // Flow and shipping costs

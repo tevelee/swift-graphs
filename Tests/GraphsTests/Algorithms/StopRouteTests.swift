@@ -97,10 +97,10 @@
         }
 
         @Test func strategiesReadTheStoredWeight() throws {
-            let roads = WeightedGraph<String, Int>(edges: [("A", "B", 9), ("A", "C", 1), ("C", "B", 2), ("B", "C", 1)])
-            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp())?.cost == 3)
-            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .twoOpt())?.cost == 3)
-            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp(using: .dijkstra()))?.cost == 3)
+            let roads = WeightedGraph<String, UInt>(edges: [("A", "B", 9), ("A", "C", 1), ("C", "B", 2), ("B", "C", 1)])
+            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp())?.cost == UInt(3))
+            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .twoOpt())?.cost == UInt(3))
+            #expect(roads.shortestRoute(from: "A", visiting: ["B", "C"], using: .heldKarp(using: .dijkstra()))?.cost == UInt(3))
         }
 
         /// Without relocations only reversals remain, which can end at a worse order but never at a wrong one.

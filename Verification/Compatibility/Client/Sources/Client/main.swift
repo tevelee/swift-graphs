@@ -114,6 +114,8 @@ func graphProperties() {
     let roads = WeightedGraph<Int, Int> { (0, 1, 2) }
     let forest = MinimumSpanningForest(in: roads, vertices: [0, 1], edges: Array(roads.edges()), totalWeight: 2)!
     precondition(forest.totalWeight == 2)
+    let tree = MinimumSpanningTree(in: roads, vertices: [0, 1], edges: Array(roads.edges()), totalWeight: 2)!
+    precondition(tree.totalWeight == 2)
     print("Verified \(#function)")
 }
 

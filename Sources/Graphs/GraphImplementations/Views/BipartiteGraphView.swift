@@ -174,11 +174,3 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable
     public func bipartiteView() -> BipartiteGraphView<Self>? { BipartiteGraphView(self) }
 }
-
-extension BipartiteGraphView {
-    /// Adapts a cost of the underlying graph for use on this view.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-}

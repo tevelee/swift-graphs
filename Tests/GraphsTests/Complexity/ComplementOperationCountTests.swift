@@ -53,6 +53,40 @@
             #expect(Stream(size).complement().edgeCount == expected.count)
         }
 
+        @Test func pointLookupReadsOnlyThroughBothEndpoints() {
+            let forward = Stream(1000)
+            #expect(forward.complement().edge(from: 2, to: 8) == .init(source: 2, destination: 8))
+            #expect(forward.listings == 1 && forward.pulls == 9 && forward.lookups == 1)
+
+            let backward = Stream(1000)
+            #expect(backward.complement().edge(from: 8, to: 2) == .init(source: 8, destination: 2))
+            #expect(backward.listings == 1 && backward.pulls == 9 && backward.lookups == 1)
+
+            let present = Stream(1000)
+            #expect(present.complement().edge(from: 7, to: 8) == nil)
+            #expect(present.listings == 1 && present.pulls == 9 && present.lookups == 1)
+        }
+
+        @Test func pointLookupRequiresDistinctListedEndpoints() {
+            for (source, destination) in [(0, 0), (0, 4), (4, 0)] {
+                let graph = Stream(4)
+                #expect(graph.complement().edge(from: source, to: destination) == nil)
+                #expect(graph.lookups == 0)
+            }
+        }
+
+        @Test func cancelledPointLookupDoesNotReturnAMissingEdge() async {
+            await Task {
+                let graph = Stream(6)
+                graph.cancelAt = 1
+                let result = try? graph.withTaskCancellation { view in
+                    #expect(view.complement().edge(from: 1, to: 4) == nil)
+                    return true
+                }
+                #expect(result == nil && graph.lookups == 1)
+            }.value
+        }
+
         @Test func firstMissingEdgeReadsOnlyTheRequiredPrefix() {
             let graph = Stream(1000)
             var edges = graph.complement().edges().makeIterator()
@@ -148,13 +182,25 @@
             typealias EdgeDescriptor = SimpleEdge<Int>
 
             var listings = 0
+            var lookups = 0
 
             func vertices() -> [Int] {
                 listings += 1
                 return [3, 1, 4]
             }
 
-            func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? { nil }
+            func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
+                lookups += 1
+                return nil
+            }
+        }
+
+        @Test func pointLookupReusesOneCollection() {
+            let graph = Listed()
+            #expect(graph.complement().edge(from: 3, to: 4) == .init(source: 3, destination: 4))
+            #expect(graph.listings == 1 && graph.lookups == 1)
+            #expect(graph.complement().edge(from: 3, to: 2) == nil)
+            #expect(graph.lookups == 1)
         }
 
         @Test func reusesACollectionForEverySource() {

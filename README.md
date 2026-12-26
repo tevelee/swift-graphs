@@ -477,7 +477,7 @@ let tree = roads.minimumSpanningTree(using: .kruskal(weight: miles))!
 let prim = roads.minimumSpanningTree(using: .prim(weight: miles))!
 let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))!
 let cut = roads.minimumCut(using: .stoerWagner(weight: .unit))
-print(tree.edgeCount, tree.totalWeight)  // 5 1670
+if let weight = tree.totalWeight { print(tree.edgeCount, weight) }  // 5 1670
 if let cut { print(cut.cutWeight) }  // 1
 ```
 
@@ -571,7 +571,7 @@ The tree query returns nil when the roads are disconnected. The forest keeps eve
 
 ```swift
 let forest = roads.minimumSpanningForest(weight: .value)
-print(forest.treeCount, forest.totalWeight)
+if let weight = forest.totalWeight { print(forest.treeCount, weight) }
 
 let tree = roads.minimumSpanningTree(weight: .value)
 let trip = tree?.path(from: "C", to: "A")

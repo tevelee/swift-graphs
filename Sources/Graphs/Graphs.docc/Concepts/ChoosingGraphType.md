@@ -85,7 +85,7 @@ Read or change a value by naming its two endpoints. With a default, this totals 
 
 @Snippet(path: "Graphs/Snippets/CountTrips")
 
-Among parallel edges, a pair of endpoints stands for the earliest one, and assigning `nil` removes them all. Use `edges(from:to:)` for each edge’s own descriptor.
+Among parallel edges, a pair of endpoints stands for the earliest one, and `updateFirstEdge(from:to:value:)` replaces its value or inserts an edge. Call `removeEdges(from:to:)` to remove them all. Use `edges(from:to:)` for each edge’s own descriptor.
 
 Convert every weight at once with `mapEdgeValues`. The edges keep their descriptors, so you can find a route by one measure and read it by another:
 

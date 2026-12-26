@@ -6,15 +6,16 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
     /// open.addEdge(from: "London", to: "Brussels")
     /// ```
     ///
-    /// Vertices, parallel edges and the edges of each vertex keep their order. An undirected edge becomes two directed ones.
+    /// The copy requests the vertex listing once. Vertices, parallel edges and the edges of each vertex keep their order. An undirected edge becomes two directed ones.
     /// Edges without a destination are skipped.
     /// - Complexity: Expected O(V + E).
     @inlinable
     public init<Original: IncidenceGraph & VertexListGraph>(_ graph: Original) where Original.VertexDescriptor == Vertex {
         self.init()
         let cancellation = GraphCancellation(Original.self)
-        cancellation.forEach(graph.vertices()) { addVertex($0) }
-        cancellation.forEach(graph.vertices()) { source in
+        let vertices = cancellation.collected(graph.vertices())
+        cancellation.forEach(vertices) { addVertex($0) }
+        cancellation.forEach(vertices) { source in
             graph.forEachDestination(from: source, cancellation: cancellation) { _, destination in
                 addEdge(from: source, to: destination)
             }
@@ -30,7 +31,7 @@ extension KeyedGraph where VertexValue == NoValue {
     /// open.addEdge(from: "SF", to: "Vegas", value: 570)
     /// ```
     ///
-    /// Vertices, parallel edges and the edges of each vertex keep their order. An undirected edge becomes two directed ones.
+    /// The copy requests the vertex listing once. Vertices, parallel edges and the edges of each vertex keep their order. An undirected edge becomes two directed ones.
     /// Edges without a destination are skipped. The copied edges have new descriptors.
     /// - Complexity: Expected O(V + E).
     @inlinable
@@ -46,7 +47,7 @@ extension KeyedGraph where VertexValue == NoValue {
     /// let hours = WeightedGraph(roads, weight: .value { Double($0) / 100 })
     /// ```
     ///
-    /// Vertices, parallel edges and the edges of each vertex keep their order. An undirected edge becomes two directed ones.
+    /// The copy requests the vertex listing once. Vertices, parallel edges and the edges of each vertex keep their order. An undirected edge becomes two directed ones.
     /// Edges without a destination are skipped. The copied edges have new descriptors.
     /// - Complexity: Expected O(V + E).
     @inlinable
@@ -54,8 +55,9 @@ extension KeyedGraph where VertexValue == NoValue {
     where Original.VertexDescriptor == Key {
         self.init()
         let cancellation = GraphCancellation(Original.self)
-        cancellation.forEach(graph.vertices()) { self.addVertex($0) }
-        cancellation.forEach(graph.vertices()) { source in
+        let vertices = cancellation.collected(graph.vertices())
+        cancellation.forEach(vertices) { self.addVertex($0) }
+        cancellation.forEach(vertices) { source in
             graph.forEachDestination(from: source, cancellation: cancellation) { edge, destination in
                 addEdge(from: source, to: destination, value: weight.costToExplore(edge, graph))
             }

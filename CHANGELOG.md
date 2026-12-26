@@ -8,6 +8,9 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Changed
 
+- Custom edge stores now implement `addEdgeWithChanges(from:to:)` and inherit `addEdge(from:to:)`. Inserting an edge no longer defaults to scanning the entire store.
+- Write `.infinite` for an infinite `Cost`. In a distance lookup, `nil` means the entry is missing.
+- A custom `ShortestDistancesAlgorithm` implements the in-place operation and reports whether it finished. Map-returning queries use that operation automatically.
 - Use `NoValue` for absent keyed values and `addVertex(_:)` for isolated keys. Keyed graphs conform to `Equatable` and support coding when their keys and values do.
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
 - Graphs return `UniqueElements` or an array in place of `OrderedSet`. The order, `contains(_:)` and `firstIndex(of:)` stay the same. Wrap a result in `OrderedSet` or `Set` for set algebra.
@@ -36,20 +39,22 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
 - `makeVertexCollection(_:)` and `makeEdgeCollection(_:)` are gone. They only called the closure that you passed.
-- A spanning forest exists even when its total weight does not fit the weight type. Reading `totalWeight` then stops the program.
+- A spanning forest exists even when its total weight does not fit the weight type. The `totalWeight` of a forest or tree is now optional and returns `nil` in that case.
 - `erdosRenyi(edgeProbability:)` with a seeded generator returns another graph than before. The same generator state still repeats the graph.
 
 ### Added
 
+- Build a path from a starting vertex and an ordered sequence of edges with `GraphPath(from:edges:in:)`. A disconnected step returns `nil`.
+- Reuse a base cost through any `EdgeProjectingGraph`, including views made with `withVertexProperty` and `withEdgeProperty`.
 - Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.
 - Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
-- Leave out the weight to use the stored edge value, as in `.dijkstra()`.
+- Leave out the weight to use the stored edge value. Dijkstra and related strategies require a `NonnegativeWeight` such as `UInt` or `Nonnegative<Int>`. Validate signed weights with `Nonnegative(exactly:)`.
 - Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
 - Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
-- Read, replace, add or remove the edge between two vertices with `roads[from: "SF", to: "LA"]`.
+- Read the earliest edge value with `roads[from: "SF", to: "LA"]`, replace or insert with `updateFirstEdge(from:to:value:)` and remove every parallel edge with `removeEdges(from:to:)`.
 - Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
 - Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
 - Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.
@@ -75,6 +80,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
@@ -107,8 +113,10 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Performance
 
+- Betweenness centrality reuses storage for path counts and dependencies across sources when you supply a search with `recordingAllPredecessors()`.
 - Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
+- `GridGraph.edgeCount` takes constant time, even on grids too large to enumerate.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
 - Looking up a vertex or edge in a set or dictionary takes about half the time, and algorithms do that at every step. Breadth-first and depth-first search, Dijkstra's algorithm and most others take a quarter to a half less time on adjacency lists, adjacency matrices, keyed graphs and grids.
 - Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
@@ -117,13 +125,16 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `contractionHierarchy(weight:)` takes less than half the time for grids and other graphs with many routes. With 1,600 vertices and 6,400 random edges it takes 0.6 s instead of 3.6 s.
 - `edgesBreakingCycles()` stays fast where thousands of vertices reach each other. With 32,000 vertices and 128,000 edges it takes 3 s instead of 40 s.
 - `minimumCut(weight:)` scales to larger sparse graphs. With 1,600 vertices and 6,400 edges it takes 0.6 s instead of 1.5 s.
+- Unobserved `.closeness()` searches skip vertices that cannot reach the whole graph when an incoming edge check or an earlier search proves their score is zero.
 - Algorithms that add up integer weights skip a type lookup for each sum. Floyd–Warshall and Johnson take about a quarter less time with `Int` weights.
 - Bellman–Ford takes less than half the time, and a tenth in some large graphs. SPFA and Floyd–Warshall take less time too, and so does Johnson with negative decimal costs.
 - `minimumCostFlow` uses Dijkstra with vertex potentials for integer costs and other costs that can be shifted exactly.
 - Yen's algorithm reuses edge prices and bounds on the remaining cost when ranking alternative paths. Paths of equal cost can come in a different order.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
 - Removing a vertex or an edge from an `AdjacencyList` takes a small fraction of the time. With 20,000 vertices and 100,000 edges, removing a vertex takes 0.1 ms instead of 9 ms. Building the graph takes about a third less time.
+- `AdjacencyMatrix` uses one bit per cell. Reading a vertex’s in-degree takes the same time as reading its out-degree, and listing incoming edges skips empty groups of cells.
 - Every query and edit of an `AdjacencyMatrix` takes less time. Following the outgoing edges of 2,000 vertices with 16,000 edges takes a fortieth of the time.
+- Looking up an edge in `complement()` checks at most one edge in the original graph.
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
 - Hamiltonian searches give up on a path as soon as it cuts off a vertex. Finding out that a 5×5 grid has no Hamiltonian cycle takes 0.15 s instead of 12 s.
