@@ -47,7 +47,9 @@ if completionTests == "1" || completionsOnly {
     package.dependencies.append(
         .package(url: "https://github.com/pointfreeco/swift-compilation-testing", from: "0.1.0")
     )
-    let settings: [SwiftSetting] = profile == "core" ? [.define("CORE_COMPLETIONS")] : []
+    var settings: [SwiftSetting] = []
+    if profile == "core" { settings.append(.define("CORE_COMPLETIONS")) }
+    if profile == "full" { settings.append(.define("FULL_COMPLETIONS")) }
     package.targets.append(
         .testTarget(
             name: "GraphCompletionTests",
