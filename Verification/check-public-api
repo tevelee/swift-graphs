@@ -439,6 +439,7 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+_ = graph.shortestPathSequence(from: 0, to: 1)
 func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
     _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
 }
@@ -451,6 +452,7 @@ func search<G: IncidenceGraph, Cost>(
 ' \
         '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
+        '_ = graph.shortestPathSequence(from: 0, to: 1, weight: .unit)' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \

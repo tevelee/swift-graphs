@@ -35,6 +35,7 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .zeroOneBFS(weight: .uniform(1)))
     _ = graph.allPaths(from: a, to: b, using: .yen(weight: .unit))
+    _ = graph.shortestPathSequence(from: a, to: b, weight: .unit)
     _ = graph.shortestPathSequence(from: a, to: b, using: .dijkstra(weight: .unit).recordingAllPredecessors())
     _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit).withinCost(2))
     _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0)).withinCost(2))
