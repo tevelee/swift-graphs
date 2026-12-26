@@ -9,7 +9,7 @@ private enum CommunityShape: String, CaseIterable {
     var groupSize: Int {
         switch self {
             case .isolates: 1
-            case .path, .parallelRing: 2
+            case .path, .parallelRing: 64
             case .hub, .complete: count
             case .cliques, .weightedCliques, .observedCliques: 8
         }
@@ -19,14 +19,15 @@ private enum CommunityShape: String, CaseIterable {
         let groups = Double(count / groupSize)
         switch self {
             case .isolates, .hub, .complete: return 0
-            case .parallelRing: return 0.5 - 1 / groups
+            case .parallelRing: return 1 - 1 / Double(groupSize) - 1 / groups
             case .cliques, .weightedCliques, .observedCliques: return 1 - 1 / groups
             case .path:
-                // One internal link per pair. Endpoint pairs have volume three,
-                // all others four, and each link contributes two to total volume.
+                // One link leaves each group for the next. The volume of a group counts two
+                // per vertex, except at the ends of the path, and each link contributes two.
                 let links = Double(count - 1)
-                let squares = 2 * 9 + (groups - 2) * 16
-                return groups / links - squares / (4 * links * links)
+                let volume = Double(2 * groupSize)
+                let squares = 2 * (volume - 1) * (volume - 1) + (groups - 2) * volume * volume
+                return (links - (groups - 1)) / links - squares / (4 * links * links)
         }
     }
 

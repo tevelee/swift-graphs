@@ -21,9 +21,10 @@
             )
             // At vertex 0 the parallel and reverse arcs to 1 tie the link to 2.
             // At vertex 3 that same community contributes only the unit link to 0.
-            #expect(moves == [[0, 1], [2, 1], [3, 5]])
-            #expect(result.communities == [[0, 1, 2], [3, 5], [4]])
-            #expect(result.modularity == 0.9)
+            // That link then joins the two groups, because nothing speaks against it at zero resolution.
+            #expect(moves == [[0, 1], [2, 1], [3, 5], [0, 5], [1, 5], [2, 5]])
+            #expect(result.communities == [[0, 1, 2, 3, 5], [4]])
+            #expect(result.modularity == 1)
         }
 
         @Test(arguments: [Double(1).nextDown, 1, Double(1).nextUp], [false, true])
@@ -82,7 +83,8 @@
                 }
             )
             // At zero resolution only internal strength matters. The two parallel links total five.
-            #expect(moved == (strength == 5 ? [0, 1, 3, 5] : [0, 1, 3, 4, 0]))
+            // The link from 1 to 4 then joins {0, 4, 5} to the other vertices as a whole.
+            #expect(moved == (strength == 5 ? [0, 1, 3, 5] : [0, 1, 3, 4, 0]) + [0, 4, 5])
         }
     }
 #endif

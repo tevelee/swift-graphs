@@ -89,7 +89,8 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     switch (op, issue.rule) {
         case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
             spec = (
-                "ShortestPath/AStarVisits", "enqueue(neighbor, at: .finite(newCost))", "Inspect whether the improved estimate reopens a previously expanded vertex."
+                "ShortestPath/AStarVisits", "enqueue(neighbor, at: .finite(newCost))",
+                "Inspect whether the improved estimate reopens a previously expanded vertex."
             )
         case ("topology/dfs", _):
             spec = ("TopologicalSort/DepthFirstTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
@@ -105,7 +106,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
             spec = (
-                "CommunityDetection/Louvain", "modularity = internalArcs / m", "Compare the internal edge count and community volumes."
+                "CommunityDetection/Louvain", "return internalArcs / total", "Compare the internal edge count and community volumes."
             )
         case ("ordering/smallestLast", "did not remove a minimum-degree vertex"):
             spec = ("VertexOrdering/SmallestLastVertexOrdering", "func removeIncidence", "Inspect degree updates preceding the observed removal.")
@@ -121,7 +122,8 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("components/dfsDirected", "incorrect component partition"):
             spec = (
-                "ConnectedComponents/DepthFirstConnectedComponents", "weak.outgoingEdges(of:", "Check that the traversal reaches both endpoints of a directed edge."
+                "ConnectedComponents/DepthFirstConnectedComponents", "weak.outgoingEdges(of:",
+                "Check that the traversal reaches both endpoints of a directed edge."
             )
         case ("properties/bipartiteBFSDirected", _):
             spec = (
