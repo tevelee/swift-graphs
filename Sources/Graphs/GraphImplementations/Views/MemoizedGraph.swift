@@ -100,7 +100,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // A lookup can come directly from this graph or through a new
         // snapshot. Both advance the same endpoint prefix and recency order.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func lookupEndpoints(at vertex: Base.VertexDescriptor, incoming isIncoming: Bool) -> RowEndpoints<Base.VertexDescriptor, Base.EdgeDescriptor>? {
             // Hashing or comparing a vertex can change the cache. Read a snapshot
             // and release it before installing endpoints in the live dictionary.
@@ -161,7 +166,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // A key can cancel the task during a hit or while storing a complete
         // row. Suppress the result for this caller without losing the row.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func readRow<Value>(or empty: Value, _ read: (UInt) -> Value) -> Value {
             guard !cancellation.hasRunOut else { return empty }
             let value = read(revision)
@@ -171,7 +181,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // A vertex hash or comparison can invalidate this cache or evict
         // a row. Finish the read from a snapshot. Only refresh a vertex
         // that is still in the recency order after the key callbacks.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func retained<Value>(_ rows: [Base.VertexDescriptor: Value], at vertex: Base.VertexDescriptor) -> Value? {
             guard let capacity, capacity > 1 else { return rows[vertex] }
             let version = rowVersion
@@ -198,7 +213,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // Move the dictionary out before a write so invalidate() has no
         // overlapping access. A clear gives the live dictionary to the next
         // revision, including any replacement installed by the callback.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func store<Value>(
             _ value: Value?,
             at vertex: Base.VertexDescriptor,
@@ -259,7 +279,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return expired
         }
 
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func remove<Value>(
             _ vertex: Base.VertexDescriptor,
             revision: UInt,
@@ -626,7 +651,12 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         return rowEdge(at: source, matching: destination, using: lookup, incoming: false)
     }
 
-    @inlinable @inline(__always)
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    @inline(__always)
     func rowEdge(at vertex: VertexDescriptor, matching target: VertexDescriptor, using lookup: MemoizedEdgeLookup, incoming: Bool) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
         guard !cancellation.hasRunOut else { return nil }

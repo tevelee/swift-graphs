@@ -330,7 +330,12 @@ extension FilteredGraphView: IncidenceGraph {
             Iterator(self)
         }
 
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         static func accepts(
             _ edge: EdgeDescriptor,
             in base: Base,
