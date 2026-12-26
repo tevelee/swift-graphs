@@ -148,7 +148,13 @@ let layers = lines.vertices().grouped(by: hops)
 
 `stops["B"]` returns an optional position and `stops.descriptors[0]` returns
 the first stop. Only use a dense map with keys in its index. Rebuild the
-index when the descriptors change. For edges, `edgeIndex()` assigns one
+index when the descriptors change.
+
+An index reuses a listing that already supports constant-time lookup. If
+removals left gaps in the descriptor numbers, building the index creates
+a hash table once. All maps made from the index share those positions.
+
+For edges, `edgeIndex()` assigns one
 slot per distinct descriptor in `edges()`. Repeated equal edge values
 share a slot. An undirected view can list only one orientation per link,
 so use `edgeIdentity(of:)` as the key in a dictionary when both directions

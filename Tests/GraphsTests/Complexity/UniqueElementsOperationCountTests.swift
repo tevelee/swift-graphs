@@ -63,6 +63,40 @@ struct UniqueElementsOperationCountTests {
         #expect(!tickets.contains(Ticket(serialNumber: 4)))
     }
 
+    @Test(arguments: [1, 2])
+    func indexedLookupsAvoidBinarySearch(step: Int) async {
+        struct Ticket: SerialDescriptor {
+            let number: Int
+            let onRead: @Sendable (Int) -> Void
+            let onHash: @Sendable () -> Void
+            var serialNumber: Int {
+                onRead(number)
+                return number
+            }
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.number == rhs.number }
+            func hash(into hasher: inout Hasher) {
+                onHash()
+                hasher.combine(number)
+            }
+        }
+
+        await confirmation(expectedCount: 0) { unexpected in
+            let numbers = (0 ..< 1_024).map { 10 + step * $0 }
+            let tickets = numbers.map { number in
+                Ticket(
+                    number: number,
+                    onRead: { if step == 2 && $0 != numbers.first && $0 != numbers.last { unexpected() } },
+                    onHash: { if step == 1 { unexpected() } }
+                )
+            }
+            // Consecutive numbers need no hash table. With gaps, lookups must not search the array.
+            let index = DescriptorIndex(descriptors: UniqueElements(serial: tickets))
+            let middle = tickets.count / 2
+            #expect(index[tickets[middle]] == middle)
+            #expect(index.map(repeating: 7)[tickets[middle]] == 7)
+        }
+    }
+
     @Test func genericLookupsUseTheHashTable() {
         func positions<Listed: BidirectionalCollection>(of element: Listed.Element, in listed: Listed) -> [Listed.Index?]
         where Listed.Element: Equatable {

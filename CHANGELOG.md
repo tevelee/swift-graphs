@@ -128,6 +128,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Betweenness centrality reuses storage for path counts and dependencies across sources when you supply a search with `recordingAllPredecessors()`.
 - Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
+- `vertexIndex()` and `edgeIndex()` keep expected constant-time lookups after removals leave gaps in descriptor numbers.
 - `GridGraph.edgeCount` takes constant time, even on grids too large to enumerate.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
 - Looking up a vertex or edge in a set or dictionary takes about half the time, and algorithms do that at every step. Breadth-first and depth-first search, Dijkstra's algorithm and most others take a quarter to a half less time on adjacency lists, adjacency matrices, keyed graphs and grids.
