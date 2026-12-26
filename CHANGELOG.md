@@ -84,6 +84,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
+- Looking up a vertex or edge in a set or dictionary takes about half the time, and algorithms do that at every step. Breadth-first and depth-first search, Dijkstra's algorithm and most others take a quarter to a half less time on adjacency lists, adjacency matrices, keyed graphs and grids.
 - Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
 - Removing a vertex with many edges is much faster in keyed graphs, adjacency matrices and adjacency lists.
 - `minimumCut(weight:)` takes less than a quarter of the time.
