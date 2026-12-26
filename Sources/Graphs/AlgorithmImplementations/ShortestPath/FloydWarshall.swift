@@ -304,22 +304,26 @@
                 }
             }
 
-            for (i, source) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return .empty }
-                distances[i][i] = Distance(.zero)
-                observation?.receive(.vertexExamined(source))
-                guard !cancellation.hasRunOut else { return .empty }
-                for edge in graph.outgoingEdges(of: source) {
-                    guard !cancellation.hasRunOut else { return .empty }
-                    guard let destination = graph.destination(of: edge), !cancellation.hasRunOut, let j = indices[destination] else { continue }
-                    guard !cancellation.hasRunOut else { return .empty }
-                    observation?.receive(.edgeExamined(edge))
-                    guard !cancellation.hasRunOut else { return .empty }
-                    let cost = edgeWeight.costToExplore(edge, graph)
-                    guard !cancellation.hasRunOut else { return .empty }
-                    improve(i, j, Distance(cost), via: store(i, j, edge, cost))
+            func initializeRows() -> Bool {
+                for (i, source) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return false }
+                    distances[i][i] = Distance(.zero)
+                    observation?.receive(.vertexExamined(source))
+                    guard !cancellation.hasRunOut else { return false }
+                    for edge in graph.outgoingEdges(of: source) {
+                        guard !cancellation.hasRunOut else { return false }
+                        guard let destination = graph.destination(of: edge), !cancellation.hasRunOut, let j = indices[destination] else { continue }
+                        guard !cancellation.hasRunOut else { return false }
+                        observation?.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return false }
+                        let cost = edgeWeight.costToExplore(edge, graph)
+                        guard !cancellation.hasRunOut else { return false }
+                        improve(i, j, Distance(cost), via: store(i, j, edge, cost))
+                    }
                 }
+                return !cancellation.hasRunOut
             }
+            guard initializeRows() else { return .empty }
 
             // Observers and custom arithmetic can cancel synchronously. With only
             // built-in arithmetic, bound external cancellation latency to 64 columns.
