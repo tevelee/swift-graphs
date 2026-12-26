@@ -119,6 +119,18 @@ extension IncidenceGraph {
 // MARK: - Default Implementations
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns every minimum-hop path to every matching vertex on the nearest BFS level.
+    ///
+    /// Each edge counts as one hop, even if it carries a weight. Parallel edges
+    /// count as distinct choices. The number of paths can be exponential.
+    @inlinable
+    public func allShortestPaths(
+        from source: VertexDescriptor,
+        until condition: @escaping (VertexDescriptor) -> Bool
+    ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] {
+        allShortestPaths(from: source, until: condition, using: .bfs().recordingAllPredecessors())
+    }
+
     /// Returns every minimum-hop path. Parallel edges count as distinct choices.
     ///
     /// The output can be exponential. Use `shortestPathCount` to count ties
@@ -250,6 +262,35 @@ extension IncidenceGraph {
         strategy.shortestPathSequence(from: source, to: destination, in: self)
     }
 }
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Yields minimum-hop paths one at a time, counting parallel edges separately.
+    /// Each iterator starts BFS on its first request and finishes the destination's
+    /// level before reconstructing paths. Stored edge values do not affect the search.
+    @inlinable
+    public func shortestPathSequence(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor
+    ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, BreadthFirstSearch<Self>.Event> {
+        shortestPathSequence(from: source, to: destination, using: .bfs().recordingAllPredecessors())
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Yields minimum-cost simple paths one at a time for nonnegative edge weights.
+        /// Each iterator starts Dijkstra on its first request and finishes the destination's
+        /// cost level, including zero-cost ties, before reconstructing paths.
+        @inlinable
+        public func shortestPathSequence<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, BacktrackingDijkstra<Self, Weight>.Event> {
+            shortestPathSequence(from: source, to: destination, using: .backtrackingDijkstra(weight: weight))
+        }
+    }
+#endif
 
 extension ObservedAlgorithm: ShortestPathSequenceAlgorithm where Base: ShortestPathSequenceAlgorithm {
     /// Forwards both strategy and sequence observers.
