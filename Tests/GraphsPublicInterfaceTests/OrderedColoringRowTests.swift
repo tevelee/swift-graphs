@@ -70,6 +70,20 @@
             #expect(input.incomingRows == [0, 1, 2, 3])
         }
 
+        @Test func repeatedVerticesKeepTheirDegreeAndEveryPosition() {
+            let input = Input([(0, 1), (0, 2)])
+            input.listing = [2, 0, 3, 1, 0, 2]
+            var emitted: [Int] = []
+            let order = input.vertexOrder(using: .largestDegreeFirst().observing { emitted.append($0) })
+            // Both occurrences of 0 have degree two. The degree-one tie stays stable.
+            #expect(order.orderedVertices == [0, 0, 2, 1, 2, 3])
+            #expect(emitted == order.orderedVertices)
+            #expect(order.vertexPositions == [0: 0, 2: 2, 1: 3, 3: 5])
+            #expect(input.listings == 1)
+            #expect(input.rows == [2, 0, 3, 1])
+            #expect(input.incomingRows == [2, 0, 3, 1])
+        }
+
         @Test func degreeOrderingChecksSymmetryBeforeConsumingTheVertexList() {
             let input = Input([(0, 1)])
             let view = input.undirected().filterEdges { !$0.flipped }

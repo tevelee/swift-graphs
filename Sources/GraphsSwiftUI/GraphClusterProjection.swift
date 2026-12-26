@@ -33,10 +33,10 @@
         private var mapped: [Base.VertexDescriptor: VertexDescriptor] = [:]
         private var groups: [Key: [Base.VertexDescriptor]] = [:]
 
-        /// Groups vertices once in vertex list order for this expansion state.
+        /// Groups each distinct vertex once in first encounter order for this expansion state.
         public init(_ graph: Base, groupedBy key: (Base.VertexDescriptor) -> Key, expanded: Set<Key>) {
             base = graph
-            for vertex in graph.vertices() {
+            for vertex in graph.vertices() where mapped[vertex] == nil {
                 let group = key(vertex)
                 let open = expanded.contains(group)
                 let item: VertexDescriptor = open ? .member(vertex, group: group) : .summary(group)
@@ -56,12 +56,16 @@
         public func edges() -> [EdgeDescriptor] { base.edges().filter { endpoints(of: $0) != nil } }
 
         /// Visible outgoing incidences of a member or all members of a summary.
+        /// A vertex hidden by the current expansion state has no outgoing incidences.
         public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
             let origins: [Base.VertexDescriptor]
             switch vertex {
                 case .summary(let key): origins = members(of: key)
                 case .member(let member, _): origins = [member]
             }
+            // All members of a collapsed group have the same representative.
+            // Reject stale descriptors before opening a single-pass row.
+            guard let first = origins.first, mapped[first] == vertex else { return [] }
             return origins.flatMap { origin in
                 base.outgoingEdges(of: origin).filter { source(of: $0) == vertex }
             }
