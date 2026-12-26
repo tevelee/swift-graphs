@@ -46,7 +46,8 @@ let package = Package(
         .library(
             name: "Graphs",
             targets: ["Graphs"]
-        )
+        ),
+        .library(name: "GraphsSwiftUI", targets: ["GraphsSwiftUI"])
     ],
     traits: [
         .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity", "Planarity", "DerivedGraphs"]),
@@ -85,6 +86,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.0"),
     ],
     targets: [
+        .target(name: "GraphsSwiftUI", dependencies: ["Graphs"]),
+        .testTarget(name: "GraphsSwiftUITests", dependencies: ["GraphsSwiftUI", "Graphs"]),
         .target(
             name: "Graphs",
             dependencies: [
@@ -135,3 +138,22 @@ if propertyTests == "1" || propertyTests == "only" {
         ),
     ])
 }
+
+#if os(macOS)
+if ProcessInfo.processInfo.environment["GRAPHS_SNAPSHOT_TESTS"] == "1" {
+    package.dependencies.append(
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing.git", from: "1.18.0")
+    )
+    package.targets.append(
+        .testTarget(
+            name: "GraphDiagramSnapshotTests",
+            dependencies: [
+                "Graphs",
+                "GraphsSwiftUI",
+                .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
+            ],
+            exclude: ["__Snapshots__"]
+        )
+    )
+}
+#endif

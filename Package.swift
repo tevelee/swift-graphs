@@ -17,12 +17,15 @@ let package = Package(
         .library(
             name: "Graphs",
             targets: ["Graphs"]
-        )
+        ),
+        .library(name: "GraphsSwiftUI", targets: ["GraphsSwiftUI"])
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.0"),
     ],
     targets: [
+        .target(name: "GraphsSwiftUI", dependencies: ["Graphs"]),
+        .testTarget(name: "GraphsSwiftUITests", dependencies: ["GraphsSwiftUI", "Graphs"]),
         .target(
             name: "Graphs",
             dependencies: [
