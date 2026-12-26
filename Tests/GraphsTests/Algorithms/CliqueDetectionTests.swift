@@ -238,7 +238,18 @@
             #expect(size2Cliques.contains { Set($0) == Set([c, d]) })
         }
 
-        @Test func isClique() {
+        @Test func membershipRespectsTheStrategyFilters() {
+            let graph = InlineGraph(edges: [(1, 2), (1, 3), (2, 3), (3, 4)])
+            let all = graph.cliques()
+            let large = graph.cliques(using: .bronKerbosch().minimumSize(3))
+
+            #expect(all.contains(clique: [3, 4]))
+            #expect(!large.contains(clique: [3, 4]))
+            #expect(large.contains(clique: [3, 2, 1]))
+            #expect(!large.contains(clique: [1, 2]))
+        }
+
+        @Test func membershipRequiresTheWholeClique() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
@@ -253,9 +264,9 @@
 
             let result = graph.cliques()
 
-            #expect(result.isClique(Set([a, b, c])))
-            #expect(!result.isClique(Set([a, b])))
-            #expect(!result.isClique(Set([a, c])))
+            #expect(result.contains(clique: Set([a, b, c])))
+            #expect(!result.contains(clique: Set([a, b])))
+            #expect(!result.contains(clique: Set([a, c])))
         }
 
         @Test func comparingAndLookingUpCliquesHashesFewVertices() {
@@ -285,13 +296,13 @@
             let last = Set(cliques[99])
             let mixed = Set([vertices[0], vertices[1], vertices[5]])
             let larger = Set(vertices[0 ..< 4])
-            let found = hashes { result.isClique(last) }
+            let found = hashes { result.contains(clique: last) }
             #expect(found.result && found.hashes <= 120)
-            let missing = hashes { result.isClique(mixed) }
+            let missing = hashes { result.contains(clique: mixed) }
             #expect(!missing.result && missing.hashes <= 120)
-            let tooLarge = hashes { result.isClique(larger) }
+            let tooLarge = hashes { result.contains(clique: larger) }
             #expect(!tooLarge.result && tooLarge.hashes == 0)
-            #expect(!CliqueDetectionResult(cliques: [[vertices[0], vertices[0]]]).isClique([vertices[0], vertices[1]]))
+            #expect(!CliqueDetectionResult(cliques: [[vertices[0], vertices[0]]]).contains(clique: [vertices[0], vertices[1]]))
         }
 
         @Test func cliquesContaining() {

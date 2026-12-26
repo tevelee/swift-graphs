@@ -32,6 +32,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Use `checkedShortestDistances(from:weight:)` and `checkedLongestDistances(from:weight:)` for complete topological rows. A result type annotation can no longer switch between the topological pass and Dijkstra.
 - The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
+- `result.isClique(vertices)` is now `result.contains(clique: vertices)`. It looks for a whole maximal clique in the saved result.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
 - A partition keeps only the last occurrence of each vertex. Components and communities count empty groups when comparing and hashing results.
 - Queries are named after their results. `colorGraph()` is now `coloring()`, `findCliques()` is `cliques()`, `detectCommunities()` is `communities()` and `orderVertices()` is `vertexOrder()`. The requirements of their strategy protocols have the same names.
@@ -143,7 +144,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `AdjacencyMatrix` uses one bit per cell. Reading a vertex’s in-degree takes the same time as reading its out-degree, and listing incoming edges skips empty groups of cells.
 - Every query and edit of an `AdjacencyMatrix` takes less time. Following the outgoing edges of 2,000 vertices with 16,000 edges takes a fortieth of the time.
 - Looking up an edge in `complement()` checks at most one edge in the original graph.
-- Comparing two clique results and calling `isClique(_:)` take much less time.
+- Comparing two clique results and calling `contains(clique:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
 - Hamiltonian searches give up on a path as soon as it cuts off a vertex. Finding out that a 5×5 grid has no Hamiltonian cycle takes 0.15 s instead of 12 s.
 - `erdosRenyi(edgeProbability:)` draws one random number per edge instead of one per pair of vertices. With the default generator on Linux, a graph of 4,000 vertices with 4 edges for each takes 18 ms instead of 3.6 s.
