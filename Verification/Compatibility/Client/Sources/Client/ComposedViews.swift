@@ -14,6 +14,16 @@ func composedViews() {
     let edge = undirected.outgoingEdges(of: 1).first { _ in true }!
     precondition(projected.costToExplore(edge, undirected) == roads[edge.base])
 
+    #if !RELEASED_0_12_0
+        func baseCost<View: EdgeProjectingGraph>(_ view: View, _ edge: View.EdgeDescriptor) -> Int
+        where View.BaseGraph == Roads {
+            view.base[view.baseEdge(for: edge)]
+        }
+        enum Toll: EdgeProperty { static let defaultValue = 0 }
+        let annotated = roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }
+        precondition(baseCost(annotated, edge.base) == roads[edge.base])
+    #endif
+
     let view = roads.undirected()
         .filterEdges { roads[$0.base] > 1 }
         .induced(by: [0, 1, 2])

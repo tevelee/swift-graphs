@@ -5,23 +5,23 @@
 /// an unambiguous base edge.
 public protocol EdgeProjectingGraph: Graph {
     /// The graph that supplies the original edges.
-    associatedtype Base: Graph
+    associatedtype BaseGraph: Graph
     /// The current base graph.
-    var base: Base { get }
+    var base: BaseGraph { get }
     /// The original descriptor for a live edge of this graph.
-    func baseEdge(for edge: EdgeDescriptor) -> Base.EdgeDescriptor
+    func baseEdge(for edge: EdgeDescriptor) -> BaseGraph.EdgeDescriptor
 }
 
-extension EdgeProjectingGraph where EdgeDescriptor == Base.EdgeDescriptor {
+extension EdgeProjectingGraph where EdgeDescriptor == BaseGraph.EdgeDescriptor {
     /// Reuses the descriptor when the view preserves edge identity.
-    @inlinable public func baseEdge(for edge: EdgeDescriptor) -> Base.EdgeDescriptor { edge }
+    @inlinable public func baseEdge(for edge: EdgeDescriptor) -> BaseGraph.EdgeDescriptor { edge }
 }
 
 extension EdgeProjectingGraph {
     /// Reads the cost of each original edge in the base of the graph being queried.
     /// The projection does not cache or eagerly evaluate any costs.
     @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+    public func costFromBase<Cost>(_ cost: CostDefinition<BaseGraph, Cost>) -> CostDefinition<Self, Cost> {
         .init { edge, graph in cost.costToExplore(graph.baseEdge(for: edge), graph.base) }
     }
 }
@@ -47,12 +47,12 @@ extension SelectedEdges: EdgeProjectingGraph {}
 
 extension UndirectedGraphView: EdgeProjectingGraph {
     /// Both orientations project to the same original edge.
-    @inlinable public func baseEdge(for edge: EdgeDescriptor) -> Base.EdgeDescriptor { edge.base }
+    @inlinable public func baseEdge(for edge: EdgeDescriptor) -> BaseGraph.EdgeDescriptor { edge.base }
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
     extension StateExpandedGraphView: EdgeProjectingGraph {
         /// Returns the edge that induced this transition, independent of the current state.
-        @inlinable public func baseEdge(for edge: EdgeDescriptor) -> Base.EdgeDescriptor { edge.edge }
+        @inlinable public func baseEdge(for edge: EdgeDescriptor) -> BaseGraph.EdgeDescriptor { edge.edge }
     }
 #endif
