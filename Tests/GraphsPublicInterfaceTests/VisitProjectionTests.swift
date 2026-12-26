@@ -161,6 +161,67 @@ struct VisitProjectionTests {
         }
     }
 
+    @Test func interruptedParentLookupReturnsNil() async throws {
+        func check(_ find: @escaping @Sendable (Chain) throws -> any SearchTreeVisit<Int, Int>) async throws {
+            try await Task {
+                let input = Chain()
+                let visit = try find(input)
+                input.sources = []
+                input.stop = 3
+                let graph = try input.withTaskCancellation { $0 }
+                #expect(visit.predecessor(of: 3, in: graph) == nil)
+                #expect(visit.predecessor(in: graph) == nil)
+                #expect(input.sources == [3])
+                #expect(visit.predecessor(in: input) == 2)
+            }.value
+        }
+
+        try await check { input in
+            let visit = try #require(input.search(from: 0, using: .bfs()).first { $0.currentVertex == 3 })
+            return visit
+        }
+        try await check { input in
+            let visit = try #require(input.search(from: 0, using: .dfs()).first { $0.currentVertex == 3 })
+            return visit
+        }
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            try await check { input in
+                let visit = try #require(input.search(from: 0, using: .dijkstra(weight: .uniform(UInt(1)))).first { $0.currentVertex == 3 })
+                return visit
+            }
+        #endif
+    }
+
+    @Test func interruptedIncomingEdgeSkipsTheEndpointLookup() async throws {
+        struct Visit: ShortestPathResult {
+            let source = 0
+            func distance(to vertex: Int) -> Cost<Int> { .finite(vertex) }
+            func predecessorEdge(of vertex: Int) -> Int? {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return vertex
+            }
+        }
+
+        try await Task {
+            let input = Chain()
+            let graph = try input.withTaskCancellation { $0 }
+            #expect(Visit().predecessor(of: 3, in: graph) == nil)
+            #expect(input.sources.isEmpty)
+        }.value
+    }
+
+    @Test func interruptedCurrentVertexSkipsTheParentLookup() async throws {
+        try await Task {
+            let input = Chain()
+            let graph = try input.withTaskCancellation { $0 }
+            let visit = Snapshot()
+            visit.incoming = [3: 3]
+            visit.onRead = { _ in withUnsafeCurrentTask { $0?.cancel() } }
+            #expect(visit.predecessor(in: graph) == nil)
+            #expect(visit.reads == 0 && input.sources.isEmpty)
+        }.value
+    }
+
     @Test(arguments: Projection.allCases, [0, 3, 1])
     func cancellingAParentLookupDiscardsTheWholeProjection(projection: Projection, stop: Int) async throws {
         try await Task {

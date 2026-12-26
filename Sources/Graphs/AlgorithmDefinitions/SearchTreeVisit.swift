@@ -36,9 +36,11 @@ extension SearchTreeVisit {
         return comparison(type)
     }
 
-    /// Parent of the current vertex, or nil at the start of the search.
+    /// Parent of the current vertex, or nil at the start of the search or on cancellation.
     @inlinable public func predecessor(in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex? {
-        predecessor(of: currentVertex, in: graph)
+        let cancellation = GraphCancellation(type(of: graph))
+        guard let vertex = cancellation.checkedRead(currentVertex) else { return nil }
+        return graph.indexedValue(predecessor(of: vertex, in: graph), or: nil)
     }
 
     /// Tree edge that leads to the current vertex, or nil at the start of the search.
