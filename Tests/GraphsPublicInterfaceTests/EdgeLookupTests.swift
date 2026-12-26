@@ -96,12 +96,14 @@ extension EdgeLookupTests {
     func cancellingAnIndexedLookupDiscardsItsAnswer(alreadyCancelled: Bool) async {
         await Task {
             let index = Index()
+            var answers: [Int?] = []
             let finished: Void? = try? index.withTaskCancellation { graph in
                 if alreadyCancelled { withUnsafeCurrentTask { $0?.cancel() } }
-                #expect(lookup(graph) == nil)
-                #expect(lookup(graph) == nil)
+                answers.append(lookup(graph))
+                answers.append(lookup(graph))
             }
             #expect(finished == nil)
+            #expect(answers == [nil, nil])
             #expect(index.reads == (alreadyCancelled ? 0 : 1))
             #expect(lookup(index) == 7)
         }.value
