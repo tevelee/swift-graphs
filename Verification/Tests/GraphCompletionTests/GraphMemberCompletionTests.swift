@@ -532,6 +532,7 @@ struct GraphMemberCompletionTests {
             shortestDistance(where: (KeyedGraph<Int, Void, UInt>.VertexDescriptor) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Weight?
             shortestPath(where: (KeyedGraph<Int, Void, UInt>.VertexDescriptor) -> Bool, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, Void, UInt>.VertexDescriptor, KeyedGraph<Int, Void, UInt>.EdgeDescriptor>?
             source → KeyedGraph<Int, Void, UInt>.VertexDescriptor?
+            status → ShortestPathStatus
             """
         }
     }
