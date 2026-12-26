@@ -1,0 +1,183 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    /// Flow can use an edge of an undirected graph either way, whichever way the base graph stores it.
+    struct UndirectedFlowTests {
+        typealias Roads = UndirectedGraphView<WeightedGraph<String, Int>>
+        typealias Road = Roads.EdgeDescriptor
+
+        /// Every route from A to D runs against the stored direction of at least one road.
+        static let roads: Roads = {
+            var graph = WeightedGraph<String, Int>()
+            graph.addEdge(from: "B", to: "A", value: 4)
+            graph.addEdge(from: "A", to: "C", value: 2)
+            graph.addEdge(from: "B", to: "C", value: 3)
+            graph.addEdge(from: "D", to: "B", value: 3)
+            graph.addEdge(from: "D", to: "C", value: 5)
+            return graph.undirected()
+        }()
+
+        private var capacity: CostDefinition<Roads, Int> { Self.roads.costFromBase(.value) }
+
+        private func road(_ start: String, _ end: String) throws -> Road {
+            try edge(from: start, to: end, in: Self.roads)
+        }
+
+        /// The first edge out of `start` that leads to `end`.
+        private func edge<G: IncidenceGraph>(from start: G.VertexDescriptor, to end: G.VertexDescriptor, in graph: G) throws -> G.EdgeDescriptor
+        where G.VertexDescriptor: Equatable {
+            try #require(graph.outgoingEdges(of: start).first { graph.destination(of: $0) == end })
+        }
+
+        private func strategies() -> [(String, any MaximumFlowAlgorithm<Roads, Int>)] {
+            [
+                ("Dinic", .dinic(capacity: capacity)),
+                ("Edmonds–Karp", .edmondsKarp(capacity: capacity)),
+                ("Ford–Fulkerson", .fordFulkerson(capacity: capacity)),
+                ("Ford–Fulkerson by depth", .fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())),
+            ]
+        }
+
+        @Test func oneRoadCarriesFlowBothWays() throws {
+            var graph = WeightedGraph<String, Int>()
+            graph.addEdge(from: "A", to: "B", value: 2)
+            let road = graph.undirected()
+            for (start, end) in [("A", "B"), ("B", "A")] {
+                let flow = road.maximumFlow(from: start, to: end, capacity: road.costFromBase(.value))
+                let along = try edge(from: start, to: end, in: road)
+                let against = try edge(from: end, to: start, in: road)
+                #expect(flow.flowValue == 2)
+                #expect(flow.flow(through: along) == 2 && flow.flow(through: against) == 0)
+                #expect(flow.residualCapacity(of: along) == 0 && flow.residualCapacity(of: against) == 2)
+                #expect(flow.cutEdges == [along])
+                #expect(flow.saturatedEdges(in: road) == [along])
+            }
+        }
+
+        @Test func everyStrategyFindsTheWholeFlow() throws {
+            for (name, strategy) in strategies() {
+                func check(_ strategy: some MaximumFlowAlgorithm<Roads, Int>) throws {
+                    for (start, end) in [("A", "D"), ("D", "A")] {
+                        let flow = Self.roads.maximumFlow(from: start, to: end, using: strategy)
+                        #expect(flow.flowValue == 6, "\(name) from \(start) to \(end)")
+                        try flow.verify(in: Self.roads, from: start, to: end, capacity: capacity)
+                        for edge in Self.roads.edges() {
+                            let from = try #require(Self.roads.source(of: edge))
+                            let to = try #require(Self.roads.destination(of: edge))
+                            let back = try road(to, from)
+                            #expect(flow.flow(through: edge) == 0 || flow.flow(through: back) == 0, "\(name), \(from)–\(to)")
+                        }
+                    }
+                }
+                try check(strategy)
+            }
+        }
+
+        @Test func storedFlowsNameTheDirectionOfEachRoad() throws {
+            for (name, strategy) in strategies() {
+                func check(_ strategy: some MaximumFlowAlgorithm<Roads, Int>) throws {
+                    var flows = DictionaryPropertyMap<Road, Int>(defaultValue: -1)
+                    let total = Self.roads.maximumFlow(from: "A", to: "D", storingEdgeFlowsIn: &flows, using: strategy)
+                    let result = Self.roads.maximumFlow(from: "A", to: "D", using: strategy)
+                    #expect(total == 6, "\(name)")
+                    let (along, against) = (try road("A", "B"), try road("B", "A"))
+                    #expect(flows[along] == 4 && flows[against] == 0, "\(name)")
+                    for (edge, flow) in result.edgeFlows { #expect(flows[edge] == flow, "\(name)") }
+                    #expect(result.edgeFlows.count == 10, "\(name)")
+                }
+                try check(strategy)
+            }
+        }
+
+        @Test func residualGraphKeepsBothDirections() throws {
+            var graph = WeightedGraph<String, Int>()
+            graph.addEdge(from: "B", to: "A", value: 5)
+            graph.addEdge(from: "B", to: "C", value: 3)
+            let roads = graph.undirected()
+            let flow = roads.maximumFlow(from: "A", to: "C", capacity: roads.costFromBase(.value))
+            let residual = flow.residualGraph(in: roads)
+            // Three of the five units are in use. All of them can turn back, and five more can follow.
+            #expect(residual.edges(from: "A", to: "B").map { residual[$0].capacity } == [2])
+            #expect(residual.edges(from: "B", to: "A").map { residual[$0].capacity }.sorted() == [3, 5])
+            #expect(residual.edges(from: "B", to: "C").isEmpty)
+        }
+
+        @Test func filteredRoadsKeepTheirDirections() throws {
+            typealias Open = FilteredGraphView<Roads>
+            let capacity = CostDefinition<Open, Int> { edge, open in open.base.base[edge.base] }
+            let open = Self.roads.filterVertices { $0 != "C" }
+            #expect(open.maximumFlow(from: "A", to: "D", capacity: capacity).flowValue == 3)
+            // Closing one direction of each road leaves a directed graph.
+            let oneWay = Self.roads.filterEdges { !$0.flipped }
+            #expect(oneWay.maximumFlow(from: "A", to: "D", capacity: capacity).flowValue == 0)
+            #expect(oneWay.maximumFlow(from: "D", to: "C", capacity: capacity).flowValue == 8)
+        }
+
+        @Test func repeatedRoadsAddTheirCapacities() throws {
+            let roads = InlineGraph(edges: [(1, 0), (1, 0), (1, 1), (1, 2)]).indexingIncomingEdges().undirected()
+            let capacity = CostDefinition<UndirectedGraphView<IncomingEdgeIndex<InlineGraph<Int, SimpleEdge<Int>>>>, Int> { edge, _ in
+                edge.base.destination == 0 ? 2 : 3
+            }
+            let flow = roads.maximumFlow(from: 0, to: 2, capacity: capacity)
+            #expect(flow.flowValue == 3)
+            try flow.verify(in: roads, from: 0, to: 2, capacity: capacity)
+            let pair = try edge(from: 0, to: 1, in: roads)
+            #expect(flow.flow(through: pair) == 3 && flow.residualCapacity(of: pair) == 1)
+        }
+
+        /// A client graph whose edges have no shortcut to their opposite direction.
+        private struct Tunnels: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+            struct Tunnel: Hashable {
+                let id: Int
+                let source: Int
+                let destination: Int
+            }
+
+            let ends: [(Int, Int)]
+            func vertices() -> Range<Int> { 0 ..< 4 }
+            func edges() -> [Tunnel] { ends.enumerated().map { Tunnel(id: $0, source: $1.0, destination: $1.1) } }
+            func edgeIdentity(of edge: Tunnel) -> Int { edge.id }
+            func source(of edge: Tunnel) -> Int? { edge.source }
+            func destination(of edge: Tunnel) -> Int? { edge.destination }
+            func outgoingEdges(of vertex: Int) -> [Tunnel] {
+                edges().flatMap { edge in
+                    let back = Tunnel(id: edge.id, source: edge.destination, destination: edge.source)
+                    return [edge, back].filter { $0.source == vertex }
+                }
+            }
+        }
+
+        @Test func clientGraphsNeedNoOppositeLookup() throws {
+            let tunnels = Tunnels(ends: [(1, 0), (2, 1), (2, 2), (0, 2), (3, 2), (3, 2)])
+            let capacity = CostDefinition<Tunnels, Int> { edge, _ in edge.id + 1 }
+            for (start, end) in [(0, 3), (3, 0)] {
+                let flow = tunnels.maximumFlow(from: start, to: end, using: .dinic(capacity: capacity))
+                #expect(flow.flowValue == 5)
+                try flow.verify(in: tunnels, from: start, to: end, capacity: capacity)
+                #expect(Set(flow.cutEdges.map(\.id)) == [0, 3])
+            }
+        }
+
+        @Test func cheapestFlowUsesRoadsEitherWay() throws {
+            typealias Tolls = KeyedGraph<String, Void, (capacity: Int, price: Int)>
+            var graph = Tolls()
+            for stop in ["A", "B", "C"] { graph[stop] = () }
+            graph.addEdge(from: "B", to: "A", value: (capacity: 2, price: 1))
+            graph.addEdge(from: "C", to: "B", value: (capacity: 3, price: 1))
+            graph.addEdge(from: "A", to: "C", value: (capacity: 4, price: 5))
+            let roads = graph.undirected()
+            let capacity = CostDefinition<UndirectedGraphView<Tolls>, Int> { edge, roads in roads.base[edge.base].capacity }
+            let price = CostDefinition<UndirectedGraphView<Tolls>, Int> { edge, roads in roads.base[edge.base].price }
+            for (start, end) in [("A", "C"), ("C", "A")] {
+                let all = roads.minimumCostFlow(from: start, to: end, capacity: capacity, unitCost: price)
+                #expect(all.flowValue == 6 && all.totalCost == 24 && all.isFeasible)
+                let some = roads.minimumCostFlow(from: start, to: end, capacity: capacity, unitCost: price, demand: 3)
+                #expect(some.flowValue == 3 && some.totalCost == 9 && some.isFeasible)
+                let detour = try edge(from: start, to: "B", in: roads)
+                let back = try edge(from: "B", to: start, in: roads)
+                #expect(some.flow(through: detour) == 2 && some.flow(through: back) == 0)
+            }
+        }
+    }
+#endif

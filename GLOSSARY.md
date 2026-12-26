@@ -219,7 +219,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 ### Flow networks and matching
 
-**Capacity**. The maximum amount of flow an original directed **edge** can carry. Its remaining forward capacity is its capacity minus its current flow.
+**Capacity**. The maximum amount of flow an original **edge** can carry. Its remaining forward capacity is its capacity minus its current flow. An edge of an undirected graph can carry that amount either way, so it counts as two original edges, one in each direction.
 
 **Unit cost**. In a flow network, the cost of sending one unit of flow along an **edge**. Sending three units along an edge with a unit cost of two contributes six to the total cost.
 

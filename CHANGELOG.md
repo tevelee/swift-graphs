@@ -65,6 +65,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
 - `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
 - The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
+- `maximumFlow` and `minimumCostFlow` use each edge of an undirected graph in either direction. They used to follow the direction in which the base graph stores the edge and could find too little flow.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.

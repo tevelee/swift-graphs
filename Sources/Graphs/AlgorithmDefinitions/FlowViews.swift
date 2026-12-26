@@ -17,6 +17,7 @@ extension MaximumFlowResult {
     }
     /// Materializes the residual network from the same graph used for the flow computation.
     /// Flows aggregate equal descriptors, so each descriptor contributes at most one arc per direction.
+    /// An undirected edge has a descriptor for each direction, and both contribute.
     @inlinable
     public func residualGraph<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
         in graph: G
@@ -27,7 +28,7 @@ extension MaximumFlowResult {
         var result = KeyedGraph<Vertex, Void, ResidualArc>()
         cancellation.forEach(graph.vertices()) { result[$0] = () }
         var seen = Set<Edge>()
-        cancellation.forEach(graph.edges()) { edge in
+        func add(_ edge: Edge) {
             guard seen.insert(edge).inserted, let a = graph.source(of: edge), !cancellation.hasRunOut,
                 let b = graph.destination(of: edge), !cancellation.hasRunOut
             else { return }
@@ -39,6 +40,11 @@ extension MaximumFlowResult {
             if sent > .zero {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
+        }
+        if let both = graph.edgesInBothDirections() {
+            cancellation.forEach(both, add)
+        } else {
+            cancellation.forEach(graph.edges(), add)
         }
         return cancellation.hasRunOut ? .init() : result
     }
@@ -54,6 +60,23 @@ extension MaximumFlowResult {
         return cancellation.hasRunOut ? [] : saturated
     }
 
+    /// Original edges with a recorded zero residual capacity, in graph order, including repeated occurrences.
+    ///
+    /// In an undirected graph, the descriptor gives the direction in which the edge is full.
+    @inlinable
+    public func saturatedEdges<G: IncidenceGraph<Vertex, Edge> & EdgeListGraph>(in graph: G) -> [Edge] {
+        let cancellation = GraphCancellation(G.self)
+        var saturated: [Edge] = []
+        func add(_ edge: Edge) {
+            if residualCapacities[edge] == Flow.zero { saturated.append(edge) }
+        }
+        if let both = graph.edgesInBothDirections() {
+            cancellation.forEach(both, add)
+        } else {
+            cancellation.forEach(graph.edges(), add)
+        }
+        return cancellation.hasRunOut ? [] : saturated
+    }
 }
 extension MaximumFlowResult where Flow: Numeric {
     /// The saved source-to-sink minimum cut, with the source in partition A.

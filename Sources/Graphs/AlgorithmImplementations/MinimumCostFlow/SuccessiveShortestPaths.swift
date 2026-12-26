@@ -17,7 +17,8 @@
     ///   Costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
     ///
     /// - Note: Assumes no negative-cost cycles in the original graph. Negative cost edges are
-    ///   supported, but negative cycles would cause SPFA to loop indefinitely.
+    ///   supported, but negative cycles would cause SPFA to loop indefinitely. In an undirected
+    ///   graph, an edge with a negative cost is such a cycle.
     public struct SuccessiveShortestPaths<
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Value: AdditiveArithmetic & Comparable & SignedNumeric
