@@ -489,11 +489,11 @@
         public static let all: Self = orthogonal + diagonal
 
         static func + (lhs: Self, rhs: Self) -> Self {
-            Self(lhs.storage.union(rhs.storage))
+            Self(lhs.orderedSet.union(rhs.orderedSet))
         }
 
         static func - (lhs: Self, rhs: Self) -> Self {
-            Self(lhs.storage.subtracting(rhs.storage))
+            Self(lhs.orderedSet.subtracting(rhs.orderedSet))
         }
     }
 

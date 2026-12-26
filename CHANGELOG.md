@@ -89,6 +89,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCut(weight:)` takes less than a quarter of the time.
 - Bellman–Ford takes less than half the time, and a tenth in some large graphs. SPFA and Floyd–Warshall take less time too, and so does Johnson with negative decimal costs.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
+- Removing a vertex or an edge from an `AdjacencyList` takes a small fraction of the time. With 20,000 vertices and 100,000 edges, removing a vertex takes 0.1 ms instead of 9 ms. Building the graph takes about a third less time.
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
 
