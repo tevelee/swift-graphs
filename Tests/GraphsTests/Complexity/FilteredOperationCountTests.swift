@@ -49,7 +49,7 @@ struct FilteredOperationCountTests {
     @Test(arguments: [2, 128])
     func oneSplitPairProvesAsymmetryButCountingStillVisitsEveryPair(size: Int) throws {
         var roads = WeightedGraph<Int, Int>()
-        for vertex in 0 ... size { roads[vertex] = () }
+        for vertex in 0 ... size { roads.addVertex(vertex) }
         for vertex in 1 ... size { roads.addEdge(from: 0, to: vertex, value: vertex) }
         let first = try #require(roads.edges().first)
         var reads = 0

@@ -34,16 +34,16 @@
             .init(using: Dijkstra(weight: weight))
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func twoOpt<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
         where
-            Self == TwoOpt<Dijkstra<Graph, Nonnegative<Graph.Payload>>>,
+            Self == TwoOpt<Dijkstra<Graph, Graph.Payload>>,
             Graph.VertexDescriptor: Hashable,
-            Graph.Payload: AdditiveArithmetic & Comparable
+            Graph.Payload: NonnegativeWeight
         {
-            .init(using: Dijkstra(weight: .nonnegative(.value)))
+            .init(using: Dijkstra(weight: .value))
         }
     }
 #endif

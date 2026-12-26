@@ -104,9 +104,9 @@ extension UndirectedMultiplicityTests {
     }
 
     @Test func separateDescriptorsKeepEqualTollsIndependent() {
-        var network = KeyedGraph<Int, Void, Int>()
-        network[0] = ()
-        network[1] = ()
+        var network = KeyedGraph<Int, NoValue, Int>()
+        network.addVertex(0)
+        network.addVertex(1)
         network.addEdge(from: 0, to: 1, value: 5)
         network.addEdge(from: 0, to: 1, value: 5)
         let roads = network.undirected()

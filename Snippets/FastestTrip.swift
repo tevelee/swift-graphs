@@ -3,13 +3,11 @@
     // snippet.show
     import Graphs
 
-    var trains = KeyedGraph<String, Void, UInt>()
-    for station in ["Center", "Junction", "Airport"] {
-        trains[station] = ()
+    let trains = WeightedGraph<String, UInt> {
+        ("Center", "Airport", 45)
+        ("Center", "Junction", 10)
+        ("Junction", "Airport", 15)
     }
-    trains.addEdge(from: "Center", to: "Airport", value: 45)
-    trains.addEdge(from: "Center", to: "Junction", value: 10)
-    trains.addEdge(from: "Junction", to: "Airport", value: 15)
 
     let direct = trains.shortestPath(from: "Center", to: "Airport")
 

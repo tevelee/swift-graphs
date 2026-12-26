@@ -541,7 +541,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 **Characteristics:**
 - **Time Complexity:** O(E + V³), plus O(VA) per corrected row for A distinct ordered endpoint pairs
 - **Space Complexity:** O(V²)
-- **Requirements:** No negative cycle
+- **Negative cycles:** A negative cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
 - **Computes:** Shortest paths between all pairs
 - **Optimal:** Yes
 
@@ -553,7 +553,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs.
+For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs. Check each row’s `isComplete` before treating missing destinations as unreachable.
 
 ### Johnson's Algorithm
 
@@ -568,7 +568,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 **Characteristics:**
 - **Time Complexity:** O(V² + VE log(E + 1))
 - **Space Complexity:** O(V² + E)
-- **Requirements:** No negative cycle
+- **Negative cycles:** A negative cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
 - **Uses:** Bellman-Ford + Dijkstra internally
 - **Optimal:** Yes
 
@@ -579,7 +579,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Johnson reads each outgoing row and each incidence weight once. It emits
 `vertexExamined` and `edgeExamined` as it reads them. A negative cycle
-produces `negativeCycleDetected` and an empty table. Otherwise, each
+produces `negativeCycleDetected` and an empty table with `status == .negativeCycle`. Otherwise, each
 reduced cost that fits in the weight type produces `edgeReweighted`.
 Wider integer costs remain available to the search. Each source row then
 has a `dijkstraStarted` and a `dijkstraCompleted` event.
@@ -1419,8 +1419,8 @@ let matching = bipartiteGraph.maximumMatching(using: .hopcroftKarp())
 **Best for:** Assigning people to jobs, drivers to rides, or any two sets where some pairs are better than others
 
 ```swift
-var shifts = KeyedGraph<String, Void, Int>()
-for name in ["Ada", "Ben", "early", "late"] { shifts[name] = () }
+var shifts = KeyedGraph<String, NoValue, Int>()
+for name in ["Ada", "Ben", "early", "late"] { shifts.addVertex(name) }
 shifts.addEdge(from: "Ada", to: "early", value: 1)
 shifts.addEdge(from: "Ada", to: "late", value: 2)
 shifts.addEdge(from: "Ben", to: "early", value: 1)

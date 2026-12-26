@@ -1,5 +1,397 @@
 [
   {
+    "client": "savedGraphs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "NoValue makes the absence of a stored value compatible with conditional equality and coding.",
+    "migration": "Keep WeightedGraph, replace Void in keyed graphs with NoValue and use addVertex(_:) for isolated vertices.",
+    "edits": [
+      [
+        "Graphs",
+        "typealias WeightedGraph<Key, Weight> = KeyedGraph<Key, Void, Weight> where Key : Hashable",
+        "typealias WeightedGraph<Key, Weight> = KeyedGraph<Key, NoValue, Weight> where Key : Hashable"
+      ],
+      [
+        "KeyedGraph",
+        "init(vertices: [Key] = [], @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) where VertexValue == ()",
+        ""
+      ],
+      [
+        "MaximumFlowResult",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, Void, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, NoValue, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph"
+      ]
+    ],
+    "warnings": [
+      "constructor KeyedGraph.init(vertices:edges:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Hashable, VertexValue == ()> to <Key, VertexValue, EdgeValue where Key : Swift.Hashable, VertexValue == Graphs.NoValue>",
+      "typealias WeightedGraph has underlying type change from Graphs.KeyedGraph<Key, Swift.Void, Weight> to Graphs.KeyedGraph<Key, Graphs.NoValue, Weight>"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Views inherit costFromBase from EdgeProjectingGraph so identity and translated edges share one implementation.",
+    "migration": "Continue using view.costFromBase(cost) or constrain generic views to EdgeProjectingGraph.",
+    "edits": [
+      [
+        "BipartiteGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<BipartiteGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "CancellableGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<CancellableGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "DAGView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<DAGView<Base>, Cost>",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<FilteredGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "ForestIndex",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ForestIndex<Base, Component>, Cost>",
+        ""
+      ],
+      [
+        "IncomingEdgeIndex",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<IncomingEdgeIndex<Base>, C>",
+        ""
+      ],
+      [
+        "IndexedRootedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedRootedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "IndexedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<InducedSubgraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MemoizedGraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MemoizedGraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningForest",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningForest<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningTree<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<OrderedIncidences<Base>, C>",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ReversedGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<SelectedEdges<Base>, Cost>",
+        ""
+      ],
+      [
+        "StateExpandedGraphView",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<StateExpandedGraphView<Base, State>, C>",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<UndirectedGraphView<Base>, Cost>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BipartiteGraphView.costFromBase(_:) has been removed",
+      "func CancellableGraphView.costFromBase(_:) has been removed",
+      "func DAGView.costFromBase(_:) has been removed",
+      "func FilteredGraphView.costFromBase(_:) has been removed",
+      "func ForestIndex.costFromBase(_:) has been removed",
+      "func IncomingEdgeIndex.costFromBase(_:) has been removed",
+      "func IndexedRootedTree.costFromBase(_:) has been removed",
+      "func IndexedTree.costFromBase(_:) has been removed",
+      "func InducedSubgraph.costFromBase(_:) has been removed",
+      "func MemoizedGraph.costFromBase(_:) has been removed",
+      "func MinimumSpanningForest.costFromBase(_:) has been removed",
+      "func MinimumSpanningTree.costFromBase(_:) has been removed",
+      "func OrderedIncidences.costFromBase(_:) has been removed",
+      "func ReversedGraphView.costFromBase(_:) has been removed",
+      "func SelectedEdges.costFromBase(_:) has been removed",
+      "func StateExpandedGraphView.costFromBase(_:) has been removed",
+      "func UndirectedGraphView.costFromBase(_:) has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core"
+    ],
+    "reason": "Views inherit costFromBase from EdgeProjectingGraph so identity and translated edges share one implementation.",
+    "migration": "Continue using view.costFromBase(cost) or constrain generic views to EdgeProjectingGraph.",
+    "edits": [
+      [
+        "BipartiteGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<BipartiteGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "CancellableGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<CancellableGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "DAGView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<DAGView<Base>, Cost>",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<FilteredGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "ForestIndex",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ForestIndex<Base, Component>, Cost>",
+        ""
+      ],
+      [
+        "IncomingEdgeIndex",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<IncomingEdgeIndex<Base>, C>",
+        ""
+      ],
+      [
+        "IndexedRootedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedRootedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "IndexedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<InducedSubgraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MemoizedGraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MemoizedGraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningForest",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningForest<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningTree<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<OrderedIncidences<Base>, C>",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ReversedGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<SelectedEdges<Base>, Cost>",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<UndirectedGraphView<Base>, Cost>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BipartiteGraphView.costFromBase(_:) has been removed",
+      "func CancellableGraphView.costFromBase(_:) has been removed",
+      "func DAGView.costFromBase(_:) has been removed",
+      "func FilteredGraphView.costFromBase(_:) has been removed",
+      "func ForestIndex.costFromBase(_:) has been removed",
+      "func IncomingEdgeIndex.costFromBase(_:) has been removed",
+      "func IndexedRootedTree.costFromBase(_:) has been removed",
+      "func IndexedTree.costFromBase(_:) has been removed",
+      "func InducedSubgraph.costFromBase(_:) has been removed",
+      "func MemoizedGraph.costFromBase(_:) has been removed",
+      "func MinimumSpanningForest.costFromBase(_:) has been removed",
+      "func MinimumSpanningTree.costFromBase(_:) has been removed",
+      "func OrderedIncidences.costFromBase(_:) has been removed",
+      "func ReversedGraphView.costFromBase(_:) has been removed",
+      "func SelectedEdges.costFromBase(_:) has been removed",
+      "func UndirectedGraphView.costFromBase(_:) has been removed"
+    ]
+  },
+  {
+    "client": "customGraph",
+    "traits": [
+      "core"
+    ],
+    "reason": "The in-place distance operation reports completion and is the sole required implementation.",
+    "migration": "Implement shortestDistances with an inout map and return true only for a complete and valid row.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Never>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Value?, Graph : IncidenceGraph",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn distances: inout Map, observation: AlgorithmObservation<Never>?) -> Bool where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Value?, Graph : IncidenceGraph"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@discardableResult func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn distances: inout Map, observation: AlgorithmObservation<Self.Event>?) -> Bool where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func DisabledAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to InOut",
+      "func DisabledAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Map to Swift.Bool",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to InOut",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from InOut to Default",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Map to Swift.Bool",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Swift.Bool to Map"
+    ]
+  },
+  {
+    "client": "customGraph",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The in-place distance operation reports completion and is the sole required implementation.",
+    "migration": "Implement shortestDistances with an inout map and return true only for a complete and valid row.",
+    "edits": [
+      [
+        "ShortestDistancesAlgorithm",
+        "@discardableResult func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn distances: inout Map, observation: AlgorithmObservation<Self.Event>?) -> Bool where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to InOut",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from InOut to Default",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Map to Swift.Bool",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Swift.Bool to Map"
+    ]
+  },
+  {
+    "client": "costLiterals",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Only a missing entry should be spelled nil.",
+    "migration": "Use .infinite to create an infinite cost or compare against one.",
+    "edits": [
+      [
+        "Cost",
+        "extension Cost : Swift.ExpressibleByNilLiteral where Weight : Copyable, Weight : Escapable",
+        ""
+      ],
+      [
+        "Cost",
+        "init(nilLiteral: ())",
+        ""
+      ]
+    ],
+    "warnings": [
+      "constructor Cost.init(nilLiteral:) has been removed",
+      "enum Cost has removed conformance to ExpressibleByNilLiteral"
+    ]
+  },
+  {
+    "client": "adjacencyStorage",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "An insertion reports displaced edges directly so a client store never defaults to a scan.",
+    "migration": "Supply addEdgeWithChanges and inherit addEdge. Report the old endpoints of replaced descriptors.",
+    "edits": [
+      [
+        "EdgeStorage",
+        "mutating func addEdgeWithChanges(from source: Self.Vertex, to destination: Self.Vertex) -> EdgeInsertion<Self.Vertex, Self.Edge> // default implementation",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func EdgeStorage.addEdgeWithChanges(from:to:) has been removed"
+    ]
+  },
+  {
+    "client": "graphProperties",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A valid forest or tree can have an unrepresentable total.",
+    "migration": "Unwrap totalWeight before arithmetic, or widen the input weight type.",
+    "edits": [
+      [
+        "MinimumSpanningForest",
+        "let totalWeight: Weight",
+        "var totalWeight: Weight? { get }"
+      ],
+      [
+        "MinimumSpanningTree",
+        "var totalWeight: Weight { get }",
+        "var totalWeight: Weight? { get }"
+      ]
+    ],
+    "warnings": [
+      "accessor MinimumSpanningForest.totalWeight.Get() has return type change from Weight to Weight?",
+      "accessor MinimumSpanningTree.totalWeight.Get() has return type change from Weight to Weight?",
+      "var MinimumSpanningForest.totalWeight has declared type change from Weight to Weight?",
+      "var MinimumSpanningTree.totalWeight has declared type change from Weight to Weight?"
+    ]
+  },
+  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
@@ -108,32 +500,6 @@
     ],
     "warnings": [
       "func MutablePropertyGraph.addEdges(providing:edges:) has return type change from () to [V : Self.VertexDescriptor]"
-      ]
-    },
-  {
-    "client": "graphProperties",
-    "traits": ["core", "default", "full"],
-    "reason": "A forest whose total does not fit the weight type is now a valid result, so totalWeight adds up on request instead of being stored.",
-    "migration": "Read totalWeight as before. It stops the program if the total does not fit, so pick a wider weight type for such graphs.",
-    "edits": [
-      ["MinimumSpanningForest", "let totalWeight: Weight", "var totalWeight: Weight { get }"]
-    ],
-    "warnings": []
-  },
-  {
-    "client": "savedGraphs",
-    "traits": ["core", "default", "full"],
-    "reason": "KeyedGraph is Codable when its keys and edge values are, so a graph without vertex values can be saved. Before, the vertex values had to be Codable too.",
-    "migration": "Keep existing calls. Vertex values that are not Codable now throw while coding instead of failing to compile. A client that declared its own Codable conformance for WeightedGraph should remove it.",
-    "edits": [
-      ["KeyedGraph", "extension KeyedGraph : Swift.Decodable where EdgeValue : Decodable, Key : Decodable, Key : Hashable, VertexValue : Decodable", "extension KeyedGraph : Swift.Decodable where EdgeValue : Decodable, Key : Decodable, Key : Hashable, VertexValue : Copyable, VertexValue : Escapable"],
-      ["KeyedGraph", "extension KeyedGraph : Swift.Encodable where EdgeValue : Encodable, Key : Encodable, Key : Hashable, VertexValue : Encodable", "extension KeyedGraph : Swift.Encodable where EdgeValue : Encodable, Key : Encodable, Key : Hashable, VertexValue : Copyable, VertexValue : Escapable"],
-      ["KeyedGraph", "init(from decoder: any Decoder) throws where EdgeValue : Decodable, Key : Decodable, VertexValue : Decodable", "init(from decoder: any Decoder) throws where EdgeValue : Decodable, Key : Decodable"],
-      ["KeyedGraph", "func encode(to encoder: any Encoder) throws where EdgeValue : Encodable, Key : Encodable, VertexValue : Encodable", "func encode(to encoder: any Encoder) throws where EdgeValue : Encodable, Key : Encodable"]
-    ],
-    "warnings": [
-      "constructor KeyedGraph.init(from:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, VertexValue : Swift.Decodable, EdgeValue : Swift.Decodable> to <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, EdgeValue : Swift.Decodable>",
-      "func KeyedGraph.encode(to:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, VertexValue : Swift.Encodable, EdgeValue : Swift.Encodable> to <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, EdgeValue : Swift.Encodable>"
       ]
     },
   {
@@ -1832,7 +2198,7 @@
       "full"
     ],
     "reason": "Checked topological distances must be selected independently of the expected dictionary type.",
-    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass.",
+    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass. The deprecated unsigned shortcut warns callers to select Dijkstra explicitly for a partial row.",
     "edits": [
       [
         "TopologicallyOrderedGraph",
@@ -1842,12 +2208,13 @@
       [
         "TopologicallyOrderedGraph",
         "func shortestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
-        ""
+        "func shortestDistances<W>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> [Self.VertexDescriptor : W.Distance] where W : NonnegativeWeight, W : AdditiveArithmetic, W : Comparable, Self.VertexDescriptor : Hashable"
       ]
     ],
     "warnings": [
       "func TopologicallyOrderedGraph.longestDistances(from:weight:) has been renamed to func checkedLongestDistances(from:weight:)",
-      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has been renamed to func checkedShortestDistances(from:weight:)"
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has generic signature change from <Self, Weight where Self : Graphs.TopologicallyOrderedGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable> to <Self, W where Self : Graphs.TopologicallyOrderedGraph, W : Graphs.NonnegativeWeight, W : Swift.AdditiveArithmetic, W : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable>",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has return type change from [Self.VertexDescriptor : Weight]? to [Self.VertexDescriptor : W.Distance]"
     ]
   },
   {
@@ -2185,6 +2552,24 @@
       "constructor WheelGraph.init(n:) has been removed",
       "var StarGraph.center has been removed"
     ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance rows preserve the completion report of each strategy without building predecessor paths.",
+    "migration": "Read source, distances and isComplete from each DistanceRow instead of destructuring a tuple.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<(source: Self.VertexDescriptor, distances: Dictionary<Self.VertexDescriptor, D>)>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
   },
   {
     "client": "searchRoutes",

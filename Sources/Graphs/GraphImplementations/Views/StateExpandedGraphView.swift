@@ -171,11 +171,6 @@
             GraphCancellation(Base.self).readCount(outgoingEdges(of: vertex).count) ?? 0
         }
 
-        /// Reuses a cost on the original edge. For state-dependent costs, use
-        /// `.edge` with the expanded edge's source and destination instead.
-        @inlinable public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {
-            .init { edge, view in cost.costToExplore(edge.edge, view.base) }
-        }
     }
 
     extension StateExpandedGraphView.VertexDescriptor: Equatable where Base.VertexDescriptor: Equatable, State: Equatable {}

@@ -23,10 +23,17 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
         let rows = RowSources(graph, using: base, sparse: true) { strategy, source in
             (source, strategy.shortestPaths(from: source, in: graph, observation: observation))
         }
-        return .collecting(rows, fillUnreachable: streamsRows(base), cancellation: GraphCancellation(Graph.self)) { source, row in
-            guard row.isComplete, !row.hasNegativeCycle else { return nil }
+        var negativeCycle = false
+        let result = AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>.collecting(
+            rows,
+            fillUnreachable: streamsRows(base),
+            cancellation: GraphCancellation(Graph.self)
+        ) { source, row in
+            negativeCycle = row.hasNegativeCycle
+            guard row.status == .complete else { return nil }
             return (source, (row.distances, row.predecessors))
         }
+        return negativeCycle ? .init(status: .negativeCycle) : result
     }
 }
 

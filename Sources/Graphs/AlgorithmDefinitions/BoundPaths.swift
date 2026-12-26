@@ -11,6 +11,10 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         self.paths = paths
     }
 
+    /// The outcome of the saved search, including any reachable negative cycle.
+    @inlinable
+    public var status: ShortestPathStatus { paths.status }
+
     /// Whether the underlying search finished without interruption.
     @inlinable
     public var isComplete: Bool { paths.isComplete }

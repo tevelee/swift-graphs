@@ -5,7 +5,7 @@
     /// Reads the values that a graph stores on its vertices and edges, such as the weights of a ``WeightedGraph``.
     ///
     /// These belong to the graph rather than to a named property, so every format saves them without being asked.
-    /// A graph that stores nothing, or only `Void`, has no reader and its output stays the same.
+    /// A graph that stores nothing, or only `NoValue` or `Void`, has no reader and its output stays the same.
     struct StoredValues<G: Graph> {
         let vertex: ((G.VertexDescriptor) -> Any)?
         let edge: ((G.EdgeDescriptor) -> Any)?
@@ -17,13 +17,13 @@
 
         // `Valued` is `G` whenever these run, which the compiler cannot see. The casts recover it.
         private static func vertexReader<Valued: VertexValuedGraph>(for graph: Valued) -> ((G.VertexDescriptor) -> Any)? {
-            guard Valued.VertexPayload.self != Void.self else { return nil }
+            guard Valued.VertexPayload.self != Void.self && Valued.VertexPayload.self != NoValue.self else { return nil }
             let read: (Valued.VertexDescriptor) -> Any = { graph.storedValue(of: $0) }
             return read as? (G.VertexDescriptor) -> Any
         }
 
         private static func edgeReader<Valued: EdgeValuedGraph>(for graph: Valued) -> ((G.EdgeDescriptor) -> Any)? {
-            guard Valued.Payload.self != Void.self else { return nil }
+            guard Valued.Payload.self != Void.self && Valued.Payload.self != NoValue.self else { return nil }
             let read: (Valued.EdgeDescriptor) -> Any = { graph[$0] }
             return read as? (G.EdgeDescriptor) -> Any
         }

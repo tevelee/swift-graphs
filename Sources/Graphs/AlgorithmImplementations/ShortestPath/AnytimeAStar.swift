@@ -12,13 +12,13 @@
             return .init(weight: weight, heuristic: heuristic, inflation: initialInflation)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
-        where Self == AnytimeAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+        public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>, initialInflation: Int = 3) -> Self
+        where Self == AnytimeAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
             precondition(initialInflation >= 1)
-            return .init(weight: .nonnegative(.value), heuristic: heuristic, inflation: initialInflation)
+            return .init(weight: .value, heuristic: heuristic, inflation: initialInflation)
         }
     }
 
@@ -32,13 +32,13 @@
             return .init(search: .init(weight: weight, heuristic: heuristic, inflation: initialInflation))
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
-        where Self == ARAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+        public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>, initialInflation: Int = 3) -> Self
+        where Self == ARAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
             precondition(initialInflation >= 1)
-            return .init(search: .init(weight: .nonnegative(.value), heuristic: heuristic, inflation: initialInflation))
+            return .init(search: .init(weight: .value, heuristic: heuristic, inflation: initialInflation))
         }
     }
 

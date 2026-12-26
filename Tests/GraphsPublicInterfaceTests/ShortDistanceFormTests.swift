@@ -32,9 +32,9 @@
             @Test func aReturnAnnotationCannotSelectTheCheckedPass() throws {
                 let graph = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)])
                 let dag = try #require(graph.acyclicView())
-                let inferred = dag.shortestDistances(from: 0, weight: .value)
-                let annotated: [Int: UInt8] = dag.shortestDistances(from: 0, weight: .value)
-                let optional: [Int: UInt8]? = dag.shortestDistances(from: 0, weight: .value)
+                let inferred = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+                let annotated: [Int: UInt8] = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+                let optional: [Int: UInt8]? = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
                 #expect(inferred == [0: 0, 1: 200])
                 #expect(annotated == inferred && optional == annotated)
                 #expect(dag.checkedShortestDistances(from: 0, weight: .value) == nil)
