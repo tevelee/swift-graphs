@@ -1,0 +1,136 @@
+# Graph diagrams in SwiftUI
+
+Add the `Graphs` and `GraphsSwiftUI` library products to the app target. `GraphDiagram` uses SwiftUI’s Layout API and runs on iOS 16, Mac Catalyst 16, macOS 13, tvOS 16, watchOS 9 and visionOS 1 or newer. No package trait is required.
+
+```swift
+import Graphs
+import GraphsSwiftUI
+import SwiftUI
+
+struct BuildPipeline: View {
+    let jobs = InlineGraph(edges: [("Build", "Test"), ("Test", "Deploy")])
+
+    var body: some View {
+        GraphDiagram(jobs)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.pipeline.png" width="346" alt="Build points to Test, which points to Deploy">
+
+The diagram reads a finite graph that conforms to `VertexListGraph`, `EdgeListGraph` and `IncidenceGraph`. Vertex descriptors must be hashable. Isolated vertices still appear. The edge list supplies one view for each occurrence, including repeated equal values. On an `UndirectedIncidenceGraph` exposing both incidences, the default style omits arrowheads.
+
+## Choose a layout
+
+| Layout | When to use it |
+| --- | --- |
+| `.layered()` | A build pipeline or dependency graph. Each step in a directed acyclic graph advances at least one layer. |
+| `.layered(axis: .vertical, spacing: 40, siblingSpacing: 24)` | A hierarchy. Adjust the space between layers separately from the space between siblings. |
+| `.circular(spacing: 42)` | A rotation. The first listed vertex sits at the top and the rest follow clockwise. |
+| `.positioned { stops[$0] }` | A schematic with known positions. Supply each center in points. The diagram translates all centers together to fit the result. |
+
+SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.horizontal, .vertical])` around a large diagram. Long edges that skip layers bend away from the row. These layouts do not prevent all crossings or reserve space for edge labels. Increase spacing for wide labels, add padding for overlays, or supply coordinates to control a dense arrangement.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dependencies.png" width="410" alt="The App imports Search and Core, while Search also imports Core">
+
+## Bind a selection
+
+A binding turns each vertex into a plain button. Pressing the selected vertex clears the binding. Omit the binding when supplying your own controls.
+
+```swift
+struct Rotation: View {
+    @State private var selected: String? = "Mira"
+    let shifts = InlineGraph(edges: [
+        ("Mira", "Luis"), ("Luis", "Ada"), ("Ada", "Jules"),
+        ("Jules", "Eli"), ("Eli", "Mia"), ("Mia", "Mira"),
+    ])
+
+    var body: some View {
+        GraphDiagram(shifts, layout: .circular(spacing: 42), selection: $selected) { name in
+            Text(name).bold()
+        }
+        .tint(.mint)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.incidentResponse.png" width="370" alt="Six engineers in a weekly on-call rotation with Mira selected">
+
+## Read properties in the builders
+
+Each builder receives the corresponding descriptor. Here the edge descriptor retrieves a fare, even when three trains share the same endpoints.
+
+```swift
+struct Departures: View {
+    let services: KeyedGraph<String, NoValue, String>
+
+    var body: some View {
+        GraphDiagram(services, layout: .layered(spacing: 190)) { station in
+            Text(station).bold()
+        } edge: { service in
+            Text(services[service])
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(.background, in: Capsule())
+        }
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.trainFares.png" width="405" alt="Three departures from Budapest to Vienna with independent prices">
+
+## Share a style
+
+Implement `GraphDiagramStyle` and pass the style to `.graphDiagramStyle(_:)` on a diagram or any ancestor. A nearer style takes precedence. Override either method independently. Here the default arrows and edge labels remain in place.
+
+```swift
+struct BadgeStyle: GraphDiagramStyle {
+    func makeVertex(configuration: VertexConfiguration) -> some View {
+        configuration.label
+            .padding(10)
+            .background(.tint.opacity(configuration.isSelected ? 0.3 : 0.1), in: Capsule())
+    }
+}
+```
+
+Apply `.graphDiagramStyle(BadgeStyle())` to a stack of diagrams. A child can restore `.graphDiagramStyle(.automatic)`. This example switches between a style with dashed edges and the automatic style.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.delivery.png" width="424" alt="Two delivery diagrams showing inherited and overridden styles">
+
+An edge body receives the whole diagram’s coordinate space. Stroke `configuration.path`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.midpoint`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
+
+## Gallery
+
+The [SwiftUI examples](../Tests/GraphDiagramSnapshotTests/DiagramSnapshots.swift) render these images directly in the snapshot suite.
+
+### Release checks
+
+The style reads the color scheme from the environment. The selected job highlights all incoming and outgoing edges.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.releases.png" width="650" alt="Parallel checks between compiling and packaging a release">
+
+### Reporting lines
+
+Orthogonal paths join the measured top and bottom edges of the employee views.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.organization.png" width="534" alt="Product team hierarchy with avatars, names and roles">
+
+### Tram stops
+
+Caller-supplied positions and circular markers show a branch at Market. The style draws each connection through the centers of its stops.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.tramStops.png" width="512" alt="Riverside line with a transfer from Market to the pier">
+
+### Payment retries and two-way sync
+
+A loop returns to the pending payment. Reciprocal edges carry different labels in each direction.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.retries.png" width="473" alt="Retry loop at Pending during payment processing">
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.sync.png" width="440" alt="Originals travel to the archive and thumbnails travel back">
+
+### An isolated station and a branching approval workflow
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.powerGrid.png" width="572" alt="Undirected power lines with station C offline">
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.approval.png" width="317" alt="Travel approvals with large custom text arranged vertically">

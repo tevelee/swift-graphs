@@ -138,3 +138,22 @@ if propertyTests == "1" || propertyTests == "only" {
         ),
     ])
 }
+
+#if os(macOS)
+if ProcessInfo.processInfo.environment["GRAPHS_SNAPSHOT_TESTS"] == "1" {
+    package.dependencies.append(
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing.git", from: "1.18.0")
+    )
+    package.targets.append(
+        .testTarget(
+            name: "GraphDiagramSnapshotTests",
+            dependencies: [
+                "Graphs",
+                "GraphsSwiftUI",
+                .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
+            ],
+            exclude: ["__Snapshots__"]
+        )
+    )
+}
+#endif

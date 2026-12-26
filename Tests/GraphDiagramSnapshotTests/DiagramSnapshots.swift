@@ -1,0 +1,206 @@
+#if os(macOS)
+    import Graphs
+    import GraphsSwiftUI
+    import SnapshotTesting
+    import SwiftUI
+    import Testing
+
+    @MainActor
+    struct DiagramSnapshots {
+        enum Scenario: String, CaseIterable {
+            case pipeline, releases, organization, trainFares, tramStops, incidentResponse, retries, powerGrid, approval, delivery, sync, dependencies
+        }
+
+        @Test(arguments: Scenario.allCases)
+        func diagram(_ scenario: Scenario) throws {
+            guard #available(macOS 13, *) else { return }
+            let content = example(scenario)
+                .environment(\.locale, Locale(identifier: "en_US"))
+                .environment(\.colorScheme, .light)
+                .environment(\.displayScale, 2)
+                .tint(Color.indigo)
+            let renderer = ImageRenderer(content: content)
+            renderer.scale = 2
+            let image = try #require(renderer.nsImage)
+            // ImageRenderer can vary antialiased pixels by a color level between runs.
+            // Compare every pixel, allowing a Delta E of 2.
+            assertSnapshot(of: image, as: .image(perceptualPrecision: 0.98), named: scenario.rawValue, testName: "diagram")
+        }
+
+        @available(macOS 13, *)
+        @ViewBuilder private func example(_ scenario: Scenario) -> some View {
+            switch scenario {
+                case .pipeline:
+                    GraphDiagram(InlineGraph(edges: [("Build", "Test"), ("Test", "Deploy")]))
+                        .padding().background(.white)
+                case .releases:
+                    Panel("Release 2.4", subtitle: "Four checks passed · Packaging in progress", dark: true) {
+                        let jobs = InlineGraph(edges: [
+                            ("Compile", "Unit tests"), ("Compile", "UI tests"), ("Compile", "Lint"),
+                            ("Unit tests", "Package"), ("UI tests", "Package"), ("Lint", "Package"), ("Package", "Publish"),
+                        ])
+                        GraphDiagram(jobs, layout: .layered(spacing: 44), selection: .constant("Package")) { job in
+                            let waiting = job == "Publish"
+                            let running = job == "Package"
+                            HStack {
+                                Image(systemName: running ? "circle.dotted" : waiting ? "circle" : "checkmark.circle.fill")
+                                    .foregroundStyle(running ? Color.cyan : waiting ? .gray : .mint)
+                                Text(job).font(.system(size: 13, weight: .medium, design: .monospaced))
+                            }
+                        }
+                        .graphDiagramStyle(BuildStyle())
+                    }
+                case .organization:
+                    Panel("Product team", subtitle: "Reporting lines · 6 people") {
+                        let reports = InlineGraph(edges: [("Imani", "Tom"), ("Imani", "Ada"), ("Tom", "Sofia"), ("Tom", "Lee"), ("Ada", "Sam")])
+                        let roles = ["Imani": "Director", "Tom": "Design lead", "Ada": "Tech lead", "Sofia": "Research", "Lee": "Design", "Sam": "iOS"]
+                        GraphDiagram(reports, layout: .layered(axis: .vertical, spacing: 38, siblingSpacing: 28)) { name in
+                            HStack {
+                                Text(String(name.prefix(1))).fontWeight(.bold).foregroundStyle(.indigo)
+                                    .frame(width: 30, height: 30).background(Color.indigo.opacity(0.1), in: Circle())
+                                VStack(alignment: .leading) {
+                                    Text(name).fontWeight(.semibold)
+                                    Text(roles[name, default: ""]).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .frame(width: 110, alignment: .leading)
+                        }
+                        .graphDiagramStyle(ReportingStyle())
+                    }
+                case .trainFares:
+                    Panel("Budapest to Vienna", subtitle: "Direct services · One adult") {
+                        let services = railServices()
+                        GraphDiagram(services, layout: .layered(spacing: 190)) { station in
+                            Text(station).bold()
+                        } edge: { service in
+                            Text(services[service]).font(.system(size: 12, weight: .medium, design: .rounded))
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(Color.white, in: Capsule())
+                                .overlay { Capsule().strokeBorder(Color.indigo.opacity(0.35)) }
+                        }
+                    }
+                case .tramStops:
+                    Panel("Riverside line", subtitle: "Northbound · Change at Market for the pier") {
+                        let tracks = InlineGraph(edges: [(0, 1), (1, 2), (2, 3), (3, 4), (2, 5)])
+                        let names = ["Park", "Museum", "Market", "Civic Hall", "Canal", "Pier"]
+                        let stops = [
+                            CGPoint(x: 0, y: 80), CGPoint(x: 100, y: 80), CGPoint(x: 200, y: 80),
+                            CGPoint(x: 280, y: 0), CGPoint(x: 380, y: 0), CGPoint(x: 300, y: 180),
+                        ]
+                        GraphDiagram(tracks.indexingIncomingEdges().undirected(), layout: .positioned { stops[$0] }, selection: .constant(2)) { id in
+                            Text(names[id]).font(.system(size: 13, weight: .semibold))
+                                .offset(x: id == 2 ? -17 : 0, y: id == 3 || id == 4 ? -24 : 24)
+                        }
+                        .graphDiagramStyle(TramStyle())
+                        .padding(.horizontal, 26).padding(.vertical, 25)
+                    }
+                case .incidentResponse:
+                    Panel("Primary on-call", subtitle: "Weekly rotation · Next handoff on Monday", dark: true) {
+                        let engineers = ["Mira", "Luis", "Ada", "Jules", "Eli", "Mia"]
+                        let rota = InlineGraph(edges: engineers.indices.map { ($0, ($0 + 1) % engineers.count) })
+                        GraphDiagram(rota, layout: .circular(spacing: 42), selection: .constant(0)) { index in
+                            VStack(spacing: 3) {
+                                Text(engineers[index]).bold()
+                                Text(index == 0 ? "NOW" : "WK \(index + 1)").font(.caption.monospaced())
+                            }
+                            .frame(width: 48)
+                        }
+                        .tint(.mint)
+                    }
+                case .retries:
+                    Panel("Payment processing", subtitle: "Retry failed authorizations before capture") {
+                        let states = InlineGraph(edges: [("Cart", "Pending"), ("Pending", "Pending"), ("Pending", "Paid"), ("Paid", "Refunded")])
+                        GraphDiagram(states, layout: .layered(spacing: 44), selection: .constant("Pending"))
+                            .tint(.orange)
+                    }
+                case .powerGrid:
+                    Panel("West feeder", subtitle: "Station C is offline · 2 live connections", dark: true) {
+                        let lines = InlineGraph(vertices: ["A", "B", "C", "D"], edges: [("A", "B"), ("B", "D")])
+                        GraphDiagram(lines.indexingIncomingEdges().undirected(), layout: .layered(spacing: 72)) { station in
+                            let offline = station == "C"
+                            HStack {
+                                Image(systemName: offline ? "bolt.slash" : "bolt.fill").foregroundStyle(offline ? Color.orange : .mint)
+                                Text("Station \(station)").font(.body.monospaced())
+                            }
+                        }
+                        .tint(.mint)
+                    }
+                case .approval:
+                    Panel("Travel authorization", subtitle: "Review required for international requests") {
+                        let steps = InlineGraph(edges: [
+                            ("Application", "Finance"), ("Application", "Manager"), ("Finance", "Approved"), ("Manager", "Approved"),
+                        ])
+                        GraphDiagram(steps, layout: .layered(axis: .vertical, spacing: 52)) { step in
+                            Text(step).font(.system(size: 21, weight: .medium, design: .serif))
+                        }
+                    }
+                case .sync:
+                    Panel("Photo backup", subtitle: "Two-way sync over Wi-Fi") {
+                        let sync = InlineGraph(edges: [("Phone", "Archive"), ("Archive", "Phone")])
+                        GraphDiagram(sync, layout: .layered(spacing: 172)) { device in
+                            HStack {
+                                Image(systemName: device == "Phone" ? "iphone" : "externaldrive")
+                                Text(device)
+                            }
+                        } edge: { edge in
+                            Text(edge.source == "Phone" ? "Originals" : "Thumbnails")
+                                .padding(.horizontal, 5).padding(.vertical, 2).background(.background, in: Capsule())
+                        }
+                    }
+                case .dependencies:
+                    Panel("Module dependencies", subtitle: "The app imports Core directly and through Search") {
+                        let modules = InlineGraph(edges: [("App", "Search"), ("Search", "Core"), ("App", "Core")])
+                        GraphDiagram(modules)
+                    }
+                case .delivery:
+                    Panel("Delivery preferences", subtitle: "Choose an option after dispatch") {
+                        let choices = InlineGraph(edges: [("Shipped", "Home"), ("Shipped", "Parcel locker")])
+                        VStack(spacing: 24) {
+                            GraphDiagram(choices, selection: .constant("Home"))
+                            Divider().frame(width: 360)
+                            GraphDiagram(choices, selection: .constant("Parcel locker")).graphDiagramStyle(.automatic)
+                        }
+                        .graphDiagramStyle(BuildStyle())
+                    }
+            }
+        }
+
+        private func railServices() -> KeyedGraph<String, NoValue, String> {
+            var trains = KeyedGraph<String, NoValue, String>()
+            for fare in ["07:40   €29", "09:40   €36", "11:40   €32"] {
+                trains.addEdge(from: "Keleti", to: "Wien Hbf", value: fare)
+            }
+            return trains
+        }
+    }
+
+    @available(macOS 13, *)
+    private struct Panel<Content: View>: View {
+        let title: String
+        let subtitle: String
+        let dark: Bool
+        let content: Content
+
+        init(_ title: String, subtitle: String, dark: Bool = false, @ViewBuilder content: () -> Content) {
+            self.title = title
+            self.subtitle = subtitle
+            self.dark = dark
+            self.content = content()
+        }
+
+        var body: some View {
+            VStack(spacing: 32) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.system(size: 22, weight: .bold, design: .rounded))
+                    Text(subtitle).font(.system(size: 13)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                content
+            }
+            .fixedSize()
+            .padding(32)
+            .background(dark ? Color(red: 0.06, green: 0.09, blue: 0.15) : Color(red: 0.965, green: 0.97, blue: 0.985))
+            .environment(\.colorScheme, dark ? .dark : .light)
+        }
+    }
+#endif

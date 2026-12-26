@@ -914,6 +914,26 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
+## Graph diagrams in SwiftUI
+
+Add the **GraphsSwiftUI** library product alongside **Graphs** to display a finite graph. Diagrams work with any trait selection, including an empty one.
+
+```swift
+import Graphs
+import GraphsSwiftUI
+import SwiftUI
+
+struct Pipeline: View {
+    let jobs = InlineGraph(edges: [("Build", "Test"), ("Test", "Deploy")])
+
+    var body: some View {
+        GraphDiagram(jobs)
+    }
+}
+```
+
+[Choose a layout, bind a selection, and style vertices and edges](Examples/GraphDiagrams.md). The diagram view requires iOS 16, Mac Catalyst 16, macOS 13, tvOS 16, watchOS 9 or visionOS 1.
+
 ## Supported platforms
 
 Swift Graphs needs Swift 5.9 or newer.
