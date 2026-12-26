@@ -53,6 +53,10 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     /// The total residual capacity for each distinct descriptor, summed across occurrences.
     public let residualCapacities: [Edge: Flow]
 
+    // A generic EdgeListGraph caller can only see the stored orientation. Retain the
+    // oriented descriptors from the residual network for undirected inputs.
+    @usableFromInline var orientedEdges: [Edge]?
+
     /// The minimum cut edges (edges that are saturated in the maximum flow).
     public let cutEdges: [Edge]
 
@@ -239,17 +243,8 @@ extension MaximumFlowAlgorithm {
         let result = maximumFlow(from: source, to: sink, in: graph, observation: observation)
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return .zero }
-        func store(_ edge: Graph.EdgeDescriptor) {
-            guard !cancellation.hasRunOut else { return }
+        result.forEachFlowEdge(in: graph) { edge in
             flows[edge] = result.flow(through: edge)
-        }
-        if let both = graph.edgesInBothDirections() {
-            for edge in both { store(edge) }
-        } else {
-            for edge in graph.edges() {
-                guard !cancellation.hasRunOut else { return .zero }
-                store(edge)
-            }
         }
         return cancellation.hasRunOut ? .zero : result.flowValue
     }

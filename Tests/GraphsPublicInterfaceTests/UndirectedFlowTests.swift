@@ -43,6 +43,10 @@
                 #expect(flow.residualCapacity(of: along) == 0 && flow.residualCapacity(of: against) == 2)
                 #expect(flow.cutEdges == [along])
                 #expect(flow.saturatedEdges(in: road) == [along])
+                func saturated<G: EdgeListGraph<String, Road>>(_ graph: G) -> [Road] {
+                    flow.saturatedEdges(in: graph)
+                }
+                #expect(saturated(road) == [along])
             }
         }
 

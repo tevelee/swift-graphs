@@ -41,7 +41,7 @@ extension MaximumFlowResult {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
         }
-        if let both = graph.edgesInBothDirections() {
+        if let both = orientedEdges ?? graph.edgesInBothDirections() {
             cancellation.forEach(both, add)
         } else {
             cancellation.forEach(graph.edges(), add)
@@ -49,33 +49,27 @@ extension MaximumFlowResult {
         return cancellation.hasRunOut ? .init() : result
     }
 
-    /// Original edges with a recorded zero residual capacity, in graph order, including repeated occurrences.
+    /// Original edges with zero residual capacity, in graph order, including repeated occurrences.
+    ///
+    /// For built-in strategies on undirected graphs the descriptor points along the saturated direction.
     @inlinable
     public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(G.self)
         var saturated: [Edge] = []
-        cancellation.forEach(graph.edges()) { edge in
+        forEachFlowEdge(in: graph) { edge in
             if residualCapacities[edge] == Flow.zero { saturated.append(edge) }
         }
         return cancellation.hasRunOut ? [] : saturated
     }
 
-    /// Original edges with a recorded zero residual capacity, in graph order, including repeated occurrences.
-    ///
-    /// In an undirected graph, the descriptor gives the direction in which the edge is full.
     @inlinable
-    public func saturatedEdges<G: IncidenceGraph<Vertex, Edge> & EdgeListGraph>(in graph: G) -> [Edge] {
+    func forEachFlowEdge<G: EdgeListGraph<Vertex, Edge>>(in graph: G, _ visit: (Edge) -> Void) {
         let cancellation = GraphCancellation(G.self)
-        var saturated: [Edge] = []
-        func add(_ edge: Edge) {
-            if residualCapacities[edge] == Flow.zero { saturated.append(edge) }
-        }
-        if let both = graph.edgesInBothDirections() {
-            cancellation.forEach(both, add)
+        if let orientedEdges {
+            cancellation.forEach(orientedEdges, visit)
         } else {
-            cancellation.forEach(graph.edges(), add)
+            cancellation.forEach(graph.edges(), visit)
         }
-        return cancellation.hasRunOut ? [] : saturated
     }
 }
 extension MaximumFlowResult where Flow: Numeric {

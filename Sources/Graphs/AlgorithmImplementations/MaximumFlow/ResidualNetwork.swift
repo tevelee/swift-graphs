@@ -12,6 +12,7 @@
         @usableFromInline let offsets: [Int]
         @usableFromInline let arcs: [Int]
         @usableFromInline let destination: [Int]
+        @usableFromInline var isUndirected = false
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
 
@@ -72,6 +73,7 @@
             var capacity: [Flow] = []
             // Enumerate edges once. Some stores scan their full edge list for each incidence query.
             let undirected = cancellation.hasRunOut ? nil : graph.edgesInBothDirections()
+            isUndirected = undirected != nil
             var both = undirected?.makeIterator()
             var edges = cancellation.hasRunOut || undirected != nil ? nil : graph.edges().makeIterator()
             while !cancellation.hasRunOut, let edge = edges?.next() ?? both?.next() {
@@ -351,7 +353,7 @@
                 }
             }
             guard !cancellation.hasRunOut else { return interrupted() }
-            return .init(
+            var result = MaximumFlowResult(
                 flowValue: total,
                 edgeFlows: flows,
                 residualCapacities: residuals,
@@ -359,6 +361,8 @@
                 sourceSideVertices: sourceSide,
                 sinkSideVertices: sinkSide
             )
+            if isUndirected { result.orientedEdges = originals }
+            return result
         }
     }
 #endif
