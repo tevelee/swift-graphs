@@ -125,22 +125,13 @@
             observation: AlgorithmObservation<Event>?
         ) -> [RelaxationDistance<Weight>]? {
             // A zero-cost edge from an implicit super-source makes every vertex reachable.
-            var potentials = RelaxationLabels<Int, Weight>()
-            for i in 0 ..< vertexCount {
-                guard !cancellation.hasRunOut else { return nil }
-                potentials.costs[i] = .finite(.zero)
-            }
-            guard potentials.settle(from: 0 ..< vertexCount, vertexCount: vertexCount, along: arcs, cancellation: cancellation) != nil else {
+            var potentials = RelaxationLabels<Weight>(vertexCount: vertexCount, sources: 0 ..< vertexCount)
+            guard potentials.settle(from: 0 ..< vertexCount, along: arcs, cancellation: cancellation) else {
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.negativeCycleDetected)
                 return nil
             }
-            var offsets: [RelaxationDistance<Weight>] = []
-            offsets.reserveCapacity(vertexCount)
-            for i in 0 ..< vertexCount {
-                guard !cancellation.hasRunOut else { return nil }
-                offsets.append(potentials.distance(to: i) ?? .zero)
-            }
+            let offsets = potentials.distances.map { $0 ?? .zero }
             guard let observation else { return offsets }
             for arc in arcs {
                 if cancellation.hasRunOut { return nil }

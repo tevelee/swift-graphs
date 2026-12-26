@@ -49,6 +49,54 @@
             #expect(compared > 20)
         }
 
+        /// Sparse graphs find the next vertex with a heap and dense graphs with a scan. Both take the most tightly connected vertex,
+        /// and the one listed first on a tie.
+        @Test(arguments: [(150, 170), (150, 400), (40, 300), (12, 0)])
+        func everyPhaseAddsTheMostTightlyConnectedVertex(count: Int, edges: Int) throws {
+            for negative in [false, true] {
+                let arcs = (0 ..< edges).map { _ in
+                    (Int.random(in: 0 ..< count), Int.random(in: 0 ..< count), Int.random(in: negative ? -2 ... 5 : 0 ... 5))
+                }
+                var weights = Array(repeating: Array(repeating: 0, count: count), count: count)
+                for (source, destination, weight) in arcs where source != destination {
+                    weights[source][destination] += weight
+                    weights[destination][source] += weight
+                }
+                var active = Array(0 ..< count)
+                var waiting: [Int: Int] = [:]
+                var cuts: [Int] = []
+                let graph = WeightedGraph(vertices: Array(0 ..< count), edges: arcs).undirected()
+                let algorithm = StoerWagner<UndirectedGraphView<WeightedGraph<Int, Int>>, Int>(weight: .value)
+                let cut = try #require(
+                    graph.minimumCut(
+                        using: algorithm.observing { event in
+                            switch event {
+                                case .phaseStarted:
+                                    waiting = Dictionary(uniqueKeysWithValues: active.map { ($0, 0) })
+                                case .vertexAdded(let addition):
+                                    let next = waiting.min { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+                                    #expect(addition.vertex == next?.key)
+                                    #expect(addition.weight == next?.value)
+                                    waiting[addition.vertex] = nil
+                                    for vertex in waiting.keys { waiting[vertex]! += weights[addition.vertex][vertex] }
+                                case .phaseCompleted(let phase):
+                                    cuts.append(phase.cutWeight)
+                                case .verticesMerged(let merge):
+                                    active.removeAll { $0 == merge.removed }
+                                    for vertex in active where vertex != merge.retained {
+                                        weights[merge.retained][vertex] += weights[merge.removed][vertex]
+                                        weights[vertex][merge.retained] += weights[merge.removed][vertex]
+                                    }
+                                default: break
+                            }
+                        }
+                    )
+                )
+                #expect(cuts.count == count - 1)
+                #expect(cut.cutWeight == cuts.min())
+            }
+        }
+
         /// Each phase started from an arbitrary set member and broke connectivity ties in dictionary order,
         /// so among equally light cuts the one returned changed from call to call. On the separate edges
         /// 0–1 and 2–3, partitionA was {0, 1} on some calls and {2, 3} on others.
@@ -162,6 +210,49 @@
                 }
             }
             try check(4, links)
+        }
+
+        /// Vertices 1 and 2 have no edges, so splitting them off is free. The search followed outgoing edges only
+        /// and returned a cut of 5.
+        @Test func oneWayEdgesJoinBothEndpoints() throws {
+            let roads = WeightedGraph<Int, Int>(vertices: Array(0 ..< 6), edges: [(4, 3, 9), (5, 0, 5)])
+            let cut = try #require(roads.minimumCut(weight: .value))
+            #expect(cut.cutWeight == 0)
+            #expect(cut.cutEdges.isEmpty)
+        }
+
+        @Test(arguments: 0 ..< 729)
+        func oneWayCutsMatchTheUndirectedView(_ code: Int) throws {
+            // Six unordered pairs, each absent or joined by one edge in either direction. Weights are all different.
+            var digits = code
+            var edges: [(Int, Int, Int)] = []
+            for u in 0 ..< 4 {
+                for v in (u + 1) ..< 4 {
+                    let weight = 1 << edges.count
+                    if digits % 3 == 1 { edges.append((u, v, weight)) }
+                    if digits % 3 == 2 { edges.append((v, u, weight)) }
+                    digits /= 3
+                }
+            }
+            let graph = WeightedGraph<Int, Int>(vertices: Array(0 ..< 4), edges: edges)
+            let cut = try #require(graph.minimumCut(weight: .value))
+            let expected = try #require(graph.undirected().minimumCut(weight: .value))
+            #expect(cut.cutWeight == expected.cutWeight)
+            #expect(cut.partitionA == expected.partitionA)
+            #expect(cut.partitionB == expected.partitionB)
+            #expect(cut.cutEdges == expected.cutEdges.map(\.base))
+        }
+
+        /// An edge in each direction counts as two, both in the result and in the phase that found it.
+        @Test func phasesReportTheWeightOfTheirCut() throws {
+            typealias Algorithm = StoerWagner<WeightedGraph<Int, Int>, Int>
+            let graph = WeightedGraph<Int, Int>(edges: [(0, 1, 3), (1, 0, 4), (1, 2, 20), (2, 1, 20)])
+            var best: [Int] = []
+            let cut = try #require(
+                graph.minimumCut(using: Algorithm(weight: .value).observing(Algorithm.EventCases.minimumCutImproved) { best.append($0) })
+            )
+            #expect(cut.cutWeight == 7)
+            #expect(best.last == 7)
         }
 
         @Test func convenienceAPI() throws {

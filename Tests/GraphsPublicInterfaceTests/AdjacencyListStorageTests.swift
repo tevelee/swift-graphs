@@ -71,6 +71,66 @@ struct AdjacencyListStorageTests {
         check()
     }
 
+    @Test func listingsFindTheRemainingDescriptorsAfterRemovals() {
+        var roads = AdjacencyList()
+        let stops = (0 ..< 40).map { _ in roads.addVertex() }
+        let all = stops.indices.compactMap { roads.addEdge(from: stops[$0], to: stops[($0 * 7) % 40]) }
+        let before = (vertices: roads.vertices(), edges: roads.edges())
+
+        func check<Element>(_ listed: UniqueElements<Element>, holds expected: [Element], outOf all: [Element]) {
+            #expect(listed.elements == expected)
+            #expect(all.map(listed.firstIndex(of:)) == all.map(expected.firstIndex(of:)))
+            #expect(all.map(listed.contains) == all.map(expected.contains))
+            // A list that was built from other elements is equal, whatever finds its elements.
+            let rebuilt = UniqueElements(expected)
+            #expect(listed == rebuilt && listed.hashValue == rebuilt.hashValue)
+        }
+
+        // Leave gaps at the start, at the end, next to each other and alone.
+        for removed in [0, 1, 39, 20, 21, 22, 30, 5, 38] {
+            roads.remove(edge: all[removed])
+            check(roads.edges(), holds: all.filter { roads.source(of: $0) != nil }, outOf: all)
+        }
+        var remaining = stops
+        for removed in [3, 39, 0, 1, 17, 18] {
+            roads.remove(vertex: stops[removed])
+            remaining.removeAll { $0 == stops[removed] }
+            check(roads.vertices(), holds: remaining, outOf: stops)
+            check(roads.edges(), holds: all.filter { roads.source(of: $0) != nil }, outOf: all)
+        }
+        check(before.vertices, holds: stops, outOf: stops)
+        check(before.edges, holds: all, outOf: all)
+    }
+
+    @Test(arguments: [[], [4], [0, 1, 2], [9, 8, 7], [3, 3, 6, 3], Array(0 ..< 10)])
+    func removingSeveralDescriptorsMatchesRemovingEachOne(positions: [Int]) {
+        var stops = OrderedVertexStorage()
+        var roads = OrderedEdgeStorage<Int>()
+        // Remove some first, so that numbers and positions differ and the list contains absent descriptors.
+        let early = (stops.addVertex(), roads.addEdge(from: 0, to: 0))
+        let vertices = (0 ..< 10).map { _ in stops.addVertex() }
+        let edges = (0 ..< 10).map { roads.addEdge(from: $0, to: -$0) }
+        stops.remove(vertex: early.0)
+        roads.remove(edge: early.1)
+
+        var separate = (stops: stops, roads: roads)
+        for position in positions {
+            separate.stops.remove(vertex: vertices[position])
+            separate.roads.remove(edge: edges[position])
+        }
+        stops.remove(vertices: positions.map { vertices[$0] } + [early.0])
+        roads.remove(edges: positions.map { edges[$0] } + [early.1])
+        #expect(stops.vertices() == separate.stops.vertices())
+        #expect(roads.edges() == separate.roads.edges())
+        for (index, edge) in edges.enumerated() {
+            let expected = positions.contains(index) ? nil : [index, -index]
+            #expect(roads.endpoints(of: edge).map { [$0.source, $0.destination] } == expected)
+        }
+        // New descriptors still follow all earlier ones.
+        #expect(stops.addVertex() == stops.vertices().last)
+        #expect(roads.addEdge(from: 1, to: 2) == roads.edges().last)
+    }
+
     @Test func descriptorsFromALongerListAreUnknown() {
         var short = AdjacencyList()
         let a = short.addVertex()

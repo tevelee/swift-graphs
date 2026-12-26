@@ -36,7 +36,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = UniqueElements(graph.vertices()).storage
+            let vertices = UniqueElements(graph.vertices())
             var rows = Array(repeating: OrderedDictionary<Int, Graph.EdgeDescriptor>(), count: vertices.count)
             for (u, vertex) in vertices.enumerated() {
                 if cancellation.hasRunOut { break }

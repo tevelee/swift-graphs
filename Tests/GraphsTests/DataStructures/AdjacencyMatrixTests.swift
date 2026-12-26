@@ -3,6 +3,18 @@ import Testing
 @testable import Graphs
 
 struct AdjacencyMatrixTests {
+    private struct Generator: RandomNumberGenerator {
+        var state: UInt64
+
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var value = state
+            value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+            return value ^ (value >> 31)
+        }
+    }
+
     @Test func addsVerticesAndEdges_countsAndAdjacency() {
         var g = AdjacencyMatrix()
 
@@ -54,6 +66,53 @@ struct AdjacencyMatrixTests {
         #expect(graph.incomingEdges(of: vertices[4]).isEmpty)
         #expect(graph.outgoingEdges(of: vertices[4]).isEmpty)
         #expect(graph.adjacentVertices(of: vertices[4]).isEmpty)
+    }
+
+    @Test(arguments: 0 ..< 8)
+    func randomEditsMatchAListOfEdges(seed: Int) {
+        var random = Generator(state: UInt64(seed))
+        var graph = AdjacencyMatrix()
+        var vertices: [AdjacencyMatrix.Vertex] = []
+        var removed: [AdjacencyMatrix.Vertex] = []
+        var expected: [(edge: AdjacencyMatrix.Edge, source: AdjacencyMatrix.Vertex, destination: AdjacencyMatrix.Vertex)] = []
+
+        for _ in 0 ..< 200 {
+            switch Int.random(in: 0 ..< 20, using: &random) {
+                case 0 ... 2:
+                    vertices.append(graph.addVertex())
+                case 3 where !vertices.isEmpty:
+                    let vertex = vertices.remove(at: Int.random(in: vertices.indices, using: &random))
+                    graph.remove(vertex: vertex)
+                    removed.append(vertex)
+                    expected.removeAll { $0.source == vertex || $0.destination == vertex }
+                case 4 ... 6 where !expected.isEmpty:
+                    let entry = expected.remove(at: Int.random(in: expected.indices, using: &random))
+                    graph.remove(edge: entry.edge)
+                    #expect(graph.source(of: entry.edge) == nil && graph.destination(of: entry.edge) == nil)
+                default:
+                    guard let source = vertices.randomElement(using: &random), let destination = vertices.randomElement(using: &random) else { continue }
+                    let edge = graph.addEdge(from: source, to: destination)
+                    if let existing = expected.first(where: { $0.source == source && $0.destination == destination }) {
+                        #expect(edge == existing.edge)
+                    } else if let edge {
+                        expected.append((edge, source, destination))
+                    }
+            }
+
+            #expect(graph.vertices().elements == vertices)
+            #expect(graph.edges().elements == expected.map(\.edge))
+            #expect(expected.allSatisfy { graph.source(of: $0.edge) == $0.source && graph.destination(of: $0.edge) == $0.destination })
+            for vertex in vertices + removed {
+                // Rows and columns list their edges in the order of the vertices.
+                let outgoing = vertices.compactMap { end in expected.first { $0.source == vertex && $0.destination == end } }
+                let incoming = vertices.compactMap { start in expected.first { $0.source == start && $0.destination == vertex } }
+                #expect(graph.outgoingEdges(of: vertex) == outgoing.map(\.edge))
+                #expect(graph.incomingEdges(of: vertex) == incoming.map(\.edge))
+                #expect(graph.adjacentVertices(of: vertex) == outgoing.map(\.destination))
+                #expect(graph.outDegree(of: vertex) == outgoing.count && graph.inDegree(of: vertex) == incoming.count)
+                #expect(vertices.allSatisfy { end in graph.edge(from: vertex, to: end) == outgoing.first { $0.destination == end }?.edge })
+            }
+        }
     }
 
     @Test func incidenceAndDegrees() {
@@ -127,8 +186,9 @@ struct AdjacencyMatrixTests {
         #expect(graph[removed].label.isEmpty)
         #expect(graph[vertices[2]].label == "kept")
         #expect(original[removed].label == "removed")
-        #expect(graph.edgeLookup[removed] == nil)
-        #expect(graph.edgeLookup.values.allSatisfy { !$0.isEmpty && $0[removed] == nil })
+        #expect(graph.rows.count == graph.vertexCount)
+        #expect(!graph.rows.contains { $0.destinations.contains(removed) || $0.edges.contains(where: deleted.contains) })
+        #expect(graph.rows.reduce(0) { $0 + $1.edges.count } == graph.edgeCount)
         for edge in deleted {
             #expect(graph.source(of: edge) == nil)
             #expect(graph.destination(of: edge) == nil)

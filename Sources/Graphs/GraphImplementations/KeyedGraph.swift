@@ -85,6 +85,9 @@ public struct KeyedEdge<Key: Hashable>: EdgeProtocol, Hashable {
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
     }
+
+    @inlinable
+    public func _rawHashValue(seed: Int) -> Int { descriptorHash(id, seed: seed) }
 }
 
 extension KeyedEdge: Sendable where Key: Sendable {}
