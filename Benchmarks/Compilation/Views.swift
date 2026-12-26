@@ -1,5 +1,25 @@
 import Dispatch
 
+// A filter over a repeatable keyed graph can delegate lookup directly.
+// Give the cache a row provider whose reads are externally observable.
+final class ViewRows: IncidenceGraph {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = KeyedEdge<Int>
+
+    let graph: WeightedGraph<Int, UInt>
+    var reads = 0
+
+    init(_ graph: WeightedGraph<Int, UInt>) { self.graph = graph }
+
+    func outgoingEdges(of vertex: Int) -> [KeyedEdge<Int>] {
+        reads += 1
+        return graph.outgoingEdges(of: vertex)
+    }
+
+    func source(of edge: KeyedEdge<Int>) -> Int? { graph.source(of: edge) }
+    func destination(of edge: KeyedEdge<Int>) -> Int? { graph.destination(of: edge) }
+}
+
 // Keep construction and answer checks outside the timed interval. Each sample
 // starts with a new cache for cold rows and a populated cache for warm rows.
 func measureViews() {
@@ -15,7 +35,9 @@ func measureViews() {
     let visible = graph.filterVertices { $0.isMultiple(of: 2) || $0 < rowCount }
     let selected = visible.induced(by: 0 ..< rowCount + width)
     let reversed = visible.reversed()
-    let memoized = visible.memoized()
+    let rows = ViewRows(graph)
+    let lookup = rows.filterVertices { $0.isMultiple(of: 2) || $0 < rowCount }
+    let memoized = lookup.memoized()
     let paired = graph.undirected().filterVertices { $0.isMultiple(of: 2) }
     let sources = 0 ..< rowCount
     let destinations = rowCount ..< rowCount + width
@@ -24,6 +46,8 @@ func measureViews() {
     for source in sources {
         precondition(memoized.edge(from: source, to: last) != nil)
     }
+
+    precondition(rows.reads == rowCount)
 
     let queries: [(String, Int, () -> Int)] = [
         ("outgoing", count, { sources.reduce(0) { $0 + visible.outDegree(of: $1) } }),
@@ -48,21 +72,21 @@ func measureViews() {
         (
             "first", 0,
             {
-                let cold = visible.memoized()
+                let cold = lookup.memoized()
                 return sources.reduce(0) { $0 + Int(graph[cold.edge(from: $1, to: rowCount)!]) }
             }
         ),
         (
             "last", rowCount * (width - 2),
             {
-                let cold = visible.memoized()
+                let cold = lookup.memoized()
                 return sources.reduce(0) { $0 + Int(graph[cold.edge(from: $1, to: last)!]) }
             }
         ),
         (
             "missing", rowCount,
             {
-                let cold = visible.memoized()
+                let cold = lookup.memoized()
                 return sources.reduce(0) { $0 + (cold.edge(from: $1, to: 0) == nil ? 1 : 0) }
             }
         ),
@@ -76,10 +100,13 @@ func measureViews() {
     for round in 0 ... 9 {
         for index in queries.indices {
             let (name, expected, query) = queries[(round + index) % queries.count]
+            let reads = rows.reads
             let start = DispatchTime.now().uptimeNanoseconds
             let result = query()
             let elapsed = DispatchTime.now().uptimeNanoseconds - start
             precondition(result == expected, name)
+            if name == "warm" { precondition(rows.reads == reads) }
+            if ["first", "last", "missing"].contains(name) { precondition(rows.reads == reads + rowCount) }
             if round > 0 { print(name, elapsed) }
         }
     }

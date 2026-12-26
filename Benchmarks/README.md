@@ -165,8 +165,9 @@ shipping app can already link some of the dependencies.
 `--import-only` still prints the edited station. `--views` runs the final
 executable again with deterministic hashing. It builds 128 rows of 129
 edges, including a parallel link, and checks each result outside the
-timed interval. The cold queries include cache creation. The warm lookup
-reuses populated rows. After one warm-up, `view_nanoseconds` retains nine
+timed interval. Cold queries include cache creation. A counted row
+provider checks that cold lookups read one row per source and warm lookups
+never reopen a row. After one warm-up, `view_nanoseconds` retains nine
 samples per query in rotating order. Compare medians across alternating
 runs. Repeat apparent regressions on an idle machine before drawing
 conclusions. Use the complexity tests to check how many rows a query reads.
