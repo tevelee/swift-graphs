@@ -64,7 +64,7 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
-        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
+        public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
             if Graph.self is any StoredIncidences.Type {
                 // Both directions are already stored. Calling the removal loop
                 // directly lets a client specialize it for the concrete graph.

@@ -145,7 +145,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
         @Test func louvainReportsTheModularityOfItsPartition() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
-                let result = built.graph.undirected().detectCommunities()
+                let result = built.graph.undirected().communities()
                 let groups = result.communities.map { Set($0.map(built.id)) }
                 let coveredVertices = groups.reduce(into: Set<Int>()) { $0.formUnion($1) }
                 #expect(groups.map(\.count).reduce(0, +) == spec.vertexCount)
@@ -167,7 +167,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
         @Test func smallestLastOrderingRemovesMinimumDegreeVertices() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
-                let order = built.graph.undirected().orderVertices().orderedVertices.map(built.id)
+                let order = built.graph.undirected().vertexOrder().orderedVertices.map(built.id)
                 #expect(order.sorted() == Array(spec.vertices), "ordering is a permutation")
                 var remaining = Set(spec.vertices)
                 for (step, v) in order.reversed().enumerated() where remaining.contains(v) {

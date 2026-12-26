@@ -146,6 +146,10 @@ Two overloads read the route, one for the pairs of 0.12.0 and one for a `GraphPa
 whether it contains a vertex and whether one is a leaf. It also makes
 a color from a number, with a built-in palette and with one of its own.
 
+[Query names](Client/Sources/Client/QueryNames.swift) asks for a coloring, cliques,
+communities and a vertex order. Its own ordering strategy declares the requirement
+under both names, which is how a strategy can serve 0.12.0 and later releases.
+
 [Minimum cuts](Client/Sources/Client/MinimumCuts.swift) runs a client's own
 strategy in every configuration. The Full client compares it with Stoer–Wagner.
 

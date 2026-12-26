@@ -451,7 +451,7 @@ typealias Network = InlineGraph<Int, SimpleEdge<Int>>"
             "$signature { _ = graph.$operation(using: algorithm) }"
     }
     check_trait Analysis CentralityAlgorithm centrality
-    check_trait Advanced CliqueDetectionAlgorithm findCliques
+    check_trait Advanced CliqueDetectionAlgorithm cliques
     check_trait Optimization GeneralMatchingAlgorithm maximumMatching
 
     expected_diagnostic='is unavailable: Enable the "Analysis" trait' check_client '
@@ -470,8 +470,8 @@ _ = graph.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
         '_ = graph.centrality(storingIn: &scores, using: .pageRank().converging(to: 0))' \
         '_ = try graph.centrality(using: .pageRank(personalization: weights))' \
         '_ = try graph.centrality(storingIn: &scores, using: .pageRank().weighted(by: .uniform(1)).personalized(by: weights).observing { _ in })' \
-        '_ = graph.detectCommunities(using: .louvain().withResolution(0.5).ordered(using: .largestDegreeFirst()))' \
-        '_ = graph.orderVertices(using: .sorted { _, _ in false })'
+        '_ = graph.communities(using: .louvain().withResolution(0.5).ordered(using: .largestDegreeFirst()))' \
+        '_ = graph.vertexOrder(using: .sorted { _, _ in false })'
 fi
 
 exit "$failed"

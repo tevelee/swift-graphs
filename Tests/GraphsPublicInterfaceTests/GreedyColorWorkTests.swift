@@ -12,7 +12,7 @@
                     accesses += 1
                     return vertex
                 }
-                let summary = graph.colorGraph(storingIn: &slots, using: algorithm)
+                let summary = graph.coloring(storingIn: &slots, using: algorithm)
                 #expect(summary.isProper && summary.colorCount == 3)
                 // One clear and one assignment per vertex, plus one lookup per neighbor.
                 #expect(accesses <= 2 * graph.vertexCount + neighbors)
@@ -37,7 +37,7 @@
         @Test(arguments: [0, 1])
         func detectsLoopsWithoutDescriptorEquality(target: Int) {
             var slots = IndexedPropertyMap(count: 2, repeating: Int?.none, index: \Port.slot)
-            let summary = Link(target: target).colorGraph(storingIn: &slots)
+            let summary = Link(target: target).coloring(storingIn: &slots)
             #expect(summary.isProper == (target == 1))
             #expect(summary.colorCount == target + 1)
         }

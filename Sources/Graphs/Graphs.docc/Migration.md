@@ -27,6 +27,8 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
 | `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`. A negative limit stops the program. |
 | `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
+| `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
+| `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
@@ -298,7 +300,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
 | `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
 | `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
-| `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |
+| `orderVerticesForBandwidthReduction()` | Use `vertexOrder(using: .reverseCuthillMcKee())`. |
 | `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
 | `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` need the Planarity trait, which is enabled by default. |
 | Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |

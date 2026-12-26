@@ -41,11 +41,11 @@ extension Fixture {
     func orderedColoring(_ strategy: String) throws -> OrderedColoring {
         func run(_ ordering: some VertexOrderingAlgorithm<OrderingInput>) -> OrderedColoring {
             let standalone = OrderingInput(input)
-            let order = standalone.orderVertices(using: ordering).orderedVertices
+            let order = standalone.vertexOrder(using: ordering).orderedVertices
             let client = OrderingInput(input)
             var assigned: [Int] = []
             var examined: [Int] = []
-            let result = client.colorGraph(
+            let result = client.coloring(
                 using: .greedy().ordered(using: ordering).observing { event in
                     switch event {
                         case .colorAssigned(let vertex, _): assigned.append(vertex)

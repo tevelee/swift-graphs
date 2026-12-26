@@ -17,16 +17,16 @@
                 let symmetric = Built(undirected)
                 let bandwidthOrders = [
                     (
-                        "graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices", generated,
-                        directed.graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(directed.id)
+                        "graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices", generated,
+                        directed.graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices.map(directed.id)
                     ),
                     (
-                        "graph.undirected().orderVertices(using: .reverseCuthillMcKee()).orderedVertices", generated,
-                        directed.graph.undirected().orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(directed.id)
+                        "graph.undirected().vertexOrder(using: .reverseCuthillMcKee()).orderedVertices", generated,
+                        directed.graph.undirected().vertexOrder(using: .reverseCuthillMcKee()).orderedVertices.map(directed.id)
                     ),
                     (
-                        "graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices", undirected,
-                        symmetric.graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(symmetric.id)
+                        "graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices", undirected,
+                        symmetric.graph.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices.map(symmetric.id)
                     ),
                 ]
                 for (call, spec, result) in bandwidthOrders {
@@ -53,7 +53,7 @@
         @Test func smallestLastOnDirectedGraphsRemovesAMinimumDegreeVertex() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
-                let order = built.graph.orderVertices(using: .smallestLastVertex()).orderedVertices.map(built.id)
+                let order = built.graph.vertexOrder(using: .smallestLastVertex()).orderedVertices.map(built.id)
                 var remaining = Set(spec.vertices)
                 var problem: String?
                 if order.sorted() != Array(spec.vertices) {
@@ -76,7 +76,7 @@
                     problem == nil,
                     else: Counterexample(
                         summary: "smallest-last ordering does not remove a minimum-degree vertex at each step",
-                        call: "graph.orderVertices(using: .smallestLastVertex()).orderedVertices",
+                        call: "graph.vertexOrder(using: .smallestLastVertex()).orderedVertices",
                         spec: spec,
                         expected: "each vertex, read from the end, of minimum degree among those before it",
                         actual: "order \(order); \(problem ?? "")"

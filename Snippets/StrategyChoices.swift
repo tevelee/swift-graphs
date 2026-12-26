@@ -13,18 +13,18 @@
     network.addEdge(from: c, to: d)
 
     let priority = [a: 4, b: 2, c: 1, d: 3]
-    let byPriority = network.colorGraph(
+    let byPriority = network.coloring(
         using: .greedy().ordered { priority[$0, default: 0] > priority[$1, default: 0] }
     )
-    let byDegree = network.colorGraph(
+    let byDegree = network.coloring(
         using: .greedy().ordered(using: .largestDegreeFirst())
     )
     print(byPriority.colorCount, byDegree.colorCount)  // 3 2
 
-    let visitOrder = network.orderVertices(
+    let visitOrder = network.vertexOrder(
         using: .sorted { priority[$0, default: 0] > priority[$1, default: 0] }
     )
-    let groups = network.detectCommunities(
+    let groups = network.communities(
         using: .louvain().ordered(using: .largestDegreeFirst()).weighted(by: .edge { _ in 1.0 })
     )
     let sides = network.bipartiteView { $0 == a || $0 == c ? .left : .right }

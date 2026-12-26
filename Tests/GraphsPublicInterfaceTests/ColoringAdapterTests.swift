@@ -19,7 +19,7 @@ struct ColoringAdapterTests {
         typealias Color = String
         typealias Event = Int
 
-        func color(graph: G, observation: AlgorithmObservation<Int>?) -> GraphColoring<Int, String> {
+        func coloring(in graph: G, observation: AlgorithmObservation<Int>?) -> GraphColoring<Int, String> {
             var colors: [Int: String] = [:]
             for vertex in graph.vertices() {
                 colors[vertex] = vertex == 1 ? "blue" : "red"
@@ -34,7 +34,7 @@ struct ColoringAdapterTests {
         var output = IndexedPropertyMap<Int, String?>(count: 4, repeating: "old")
         var events: [Int] = []
         let strategy = Paint<Input>().observing { events.append($0) }
-        let summary = strategy.color(graph: input, storingIn: &output, observation: nil)
+        let summary = strategy.coloring(in: input, storingIn: &output, observation: nil)
         #expect(input.listings == 1)
         #expect(events == [3])
         #expect(summary.isProper && summary.colorCount == 2)
@@ -55,8 +55,8 @@ struct ColoringAdapterTests {
             let result = try? input.withTaskCancellation { graph in
                 if stop == -1 { withUnsafeCurrentTask { $0?.cancel() } }
                 let strategy = Paint<CancellableGraphView<Input>>()
-                let summary = strategy.color(
-                    graph: graph,
+                let summary = strategy.coloring(
+                    in: graph,
                     storingIn: &output,
                     observation: .init { _ in
                         events += 1

@@ -7,10 +7,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Parameter algorithm: The community detection algorithm to use
     /// - Returns: The community detection result
     @inlinable
-    public func detectCommunities(
+    public func communities(
         using algorithm: some CommunityDetectionAlgorithm<Self>
     ) -> CommunityDetectionResult<VertexDescriptor> {
-        algorithm.detectCommunities(in: self, observation: nil)
+        algorithm.communities(in: self, observation: nil)
     }
 }
 
@@ -23,8 +23,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// - Returns: The community detection result
         @inlinable
-        public func detectCommunities() -> CommunityDetectionResult<VertexDescriptor> {
-            detectCommunities(using: .louvain())
+        public func communities() -> CommunityDetectionResult<VertexDescriptor> {
+            communities(using: .louvain())
         }
     }
 #endif
@@ -42,7 +42,7 @@ public protocol CommunityDetectionAlgorithm<Graph>: AlgorithmObserving {
     ///   - graph: The graph to detect communities in
     ///   - observation: An optional algorithm observation.
     /// - Returns: The community detection result
-    func detectCommunities(
+    func communities(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> CommunityDetectionResult<Graph.VertexDescriptor>
@@ -52,11 +52,11 @@ extension ObservedAlgorithm: CommunityDetectionAlgorithm where Base: CommunityDe
     public typealias Graph = Base.Graph
 
     @inlinable
-    public func detectCommunities(
+    public func communities(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> CommunityDetectionResult<Base.Graph.VertexDescriptor> {
-        withObservation(observation) { base, combined in base.detectCommunities(in: graph, observation: combined) }
+        withObservation(observation) { base, combined in base.communities(in: graph, observation: combined) }
     }
 }
 
@@ -139,7 +139,7 @@ extension CommunityDetectionResult: Hashable where Vertex: Hashable {
 extension CommunityDetectionAlgorithm {
     /// Detects communities without observing algorithm events.
     @inlinable
-    public func detectCommunities(in graph: Graph) -> CommunityDetectionResult<Graph.VertexDescriptor> {
-        detectCommunities(in: graph, observation: nil)
+    public func communities(in graph: Graph) -> CommunityDetectionResult<Graph.VertexDescriptor> {
+        communities(in: graph, observation: nil)
     }
 }

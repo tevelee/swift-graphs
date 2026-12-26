@@ -11,15 +11,15 @@ public protocol VertexOrderingAlgorithm<Graph>: AlgorithmObserving {
     ///   - graph: The graph to order vertices for
     ///   - observation: An optional algorithm observation
     /// - Returns: An array of vertex descriptors in the computed order
-    func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor]
+    func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor]
 }
 
 extension ObservedAlgorithm: VertexOrderingAlgorithm where Base: VertexOrderingAlgorithm {
     public typealias Graph = Base.Graph
 
     @inlinable
-    public func orderVertices(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> [Base.Graph.VertexDescriptor] {
-        withObservation(observation) { base, combined in base.orderVertices(in: graph, observation: combined) }
+    public func vertexOrder(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> [Base.Graph.VertexDescriptor] {
+        withObservation(observation) { base, combined in base.vertexOrder(in: graph, observation: combined) }
     }
 }
 
@@ -73,7 +73,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     /// - Parameter algorithm: The ordering algorithm to use
     /// - Returns: A vertex ordering containing the ordered vertices
     @inlinable
-    public func orderVertices<Algorithm: VertexOrderingAlgorithm>(
+    public func vertexOrder<Algorithm: VertexOrderingAlgorithm>(
         using algorithm: Algorithm
     ) -> VertexOrdering<VertexDescriptor> where Algorithm.Graph == Self {
         VertexOrdering(orderedVertices: orderedVertices(using: algorithm))
@@ -82,7 +82,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     /// Skip the position index when only the sequence of vertices is needed.
     @inlinable
     func orderedVertices(using algorithm: some VertexOrderingAlgorithm<Self>) -> [VertexDescriptor] {
-        algorithm.orderVertices(in: self, observation: nil)
+        algorithm.vertexOrder(in: self, observation: nil)
     }
 }
 
@@ -95,8 +95,8 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         ///
         /// - Returns: A vertex ordering containing the ordered vertices
         @inlinable
-        public func orderVertices() -> VertexOrdering<VertexDescriptor> {
-            orderVertices(using: .smallestLastVertex())
+        public func vertexOrder() -> VertexOrdering<VertexDescriptor> {
+            vertexOrder(using: .smallestLastVertex())
         }
     }
 #endif
@@ -104,7 +104,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
 extension VertexOrderingAlgorithm {
     /// Orders graph vertices without observing algorithm events.
     @inlinable
-    public func orderVertices(in graph: Graph) -> [Graph.VertexDescriptor] {
-        orderVertices(in: graph, observation: nil)
+    public func vertexOrder(in graph: Graph) -> [Graph.VertexDescriptor] {
+        vertexOrder(in: graph, observation: nil)
     }
 }

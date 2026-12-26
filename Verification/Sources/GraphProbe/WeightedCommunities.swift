@@ -60,7 +60,7 @@ extension Fixture {
                     return Double(input.edges[id].weight)
                 }
             )
-        let result = client.detectCommunities(
+        let result = client.communities(
             using: algorithm.observing { event in
                 switch event {
                     case .phaseStarted(let phase): events.append(.start(phase))

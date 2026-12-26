@@ -207,6 +207,7 @@ planarGraphs()
 hamiltonianConditions()
 searchRoutes()
 vertexQueries()
+queryNames()
 minimumCuts()
 costLiterals()
 

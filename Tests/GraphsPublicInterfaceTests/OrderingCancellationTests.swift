@@ -45,7 +45,7 @@ struct OrderingCancellationTests {
             await Task {
                 let probe = Probe()
                 _ = try? Self.graph().withTaskCancellation { graph in
-                    let order = graph.orderVertices(
+                    let order = graph.vertexOrder(
                         using: .sorted { _, _ in
                             probe.cancel()
                             return false
@@ -61,7 +61,7 @@ struct OrderingCancellationTests {
             await Task {
                 let probe = Probe()
                 _ = try? Self.graph().withTaskCancellation { graph in
-                    let order = graph.orderVertices(using: .largestDegreeFirst().observing { _ in probe.cancel() })
+                    let order = graph.vertexOrder(using: .largestDegreeFirst().observing { _ in probe.cancel() })
                     #expect(order.orderedVertices.isEmpty)
                 }
                 #expect(probe.calls == 1)
@@ -75,7 +75,7 @@ struct OrderingCancellationTests {
                 var colors = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
                 let graph = InlineGraph(edges: [(0, 1), (2, 3)])
                 _ = try? graph.withTaskCancellation { view in
-                    view.colorGraph(
+                    view.coloring(
                         storingIn: &colors,
                         using: .welshPowell().observing(.edgeExamined) { _ in probe.cancel() }
                     )
@@ -92,25 +92,25 @@ struct OrderingCancellationTests {
                 let result = try? Self.graph().withTaskCancellation { graph in
                     switch stage {
                         case "ties":
-                            return graph.colorGraph(
+                            return graph.coloring(
                                 using: .dsatur().breakingTies { _, _ in
                                     probe.cancel()
                                     return false
                                 }.observing { _ in probe.cancel() }
                             )
                         case "saturation":
-                            return graph.colorGraph(using: .dsatur().observing { _ in probe.cancel() })
+                            return graph.coloring(using: .dsatur().observing { _ in probe.cancel() })
                         case "classes":
-                            return graph.colorGraph(using: .welshPowell().observing { _ in probe.cancel() })
+                            return graph.coloring(using: .welshPowell().observing { _ in probe.cancel() })
                         case "ordered":
-                            return graph.colorGraph(using: .greedy().ordered(by: { _, _ in false }).observing { _ in probe.cancel() })
+                            return graph.coloring(using: .greedy().ordered(by: { _, _ in false }).observing { _ in probe.cancel() })
                         default:
-                            return graph.colorGraph(using: .greedy().observing(.edgeExamined) { _ in probe.cancel() })
+                            return graph.coloring(using: .greedy().observing(.edgeExamined) { _ in probe.cancel() })
                     }
                 }
                 #expect(result == nil)
                 #expect(probe.calls == 1)
-                #expect(Self.graph().colorGraph().colorCount == 2)
+                #expect(Self.graph().coloring().colorCount == 2)
             }.value
         }
     #endif

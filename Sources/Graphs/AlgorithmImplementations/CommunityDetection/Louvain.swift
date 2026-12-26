@@ -92,7 +92,7 @@
         /// - Returns: The community detection result. Each community lists its vertices in the graph's vertex
         ///   order, and communities are listed by their first vertex.
         @inlinable
-        func detectCommunities(
+        func communities(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CommunityDetectionResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)

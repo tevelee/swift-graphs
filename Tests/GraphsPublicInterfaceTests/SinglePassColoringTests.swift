@@ -46,7 +46,7 @@
         @Test func directedTriangleWithLoopAndIsolate() {
             func check(_ algorithm: some ColoringAlgorithm<Input, Int>) {
                 let graph = Input([(0, 1), (1, 2), (2, 0), (2, 2)])
-                let result = graph.colorGraph(using: algorithm)
+                let result = graph.coloring(using: algorithm)
                 #expect(!result.isProper)
                 #expect(result.colorCount == 3)
                 #expect(result.color(for: 3) == 0)
@@ -64,7 +64,7 @@
                 func check(_ algorithm: some ColoringAlgorithm<Input, Int>) {
                     let graph = Input(edges)
                     var colors = IndexedPropertyMap(count: 5, repeating: Int?.some(9))
-                    let summary = graph.colorGraph(storingIn: &colors, using: algorithm)
+                    let summary = graph.coloring(storingIn: &colors, using: algorithm)
                     let assigned = (0 ..< 4).compactMap { colors[$0] }
                     let conflicts = edges.filter { $0.0 != $0.1 && colors[$0.0] == colors[$0.1] }
                     #expect(conflicts.isEmpty, "mask \(mask)")
@@ -84,7 +84,7 @@
             var examined: [Int] = []
             func check(_ algorithm: some ColoringAlgorithm<Input, Int>, _ expected: [Int]) {
                 let graph = Input([(0, 1), (0, 1), (1, 2), (2, 0), (2, 2)])
-                _ = graph.colorGraph(using: algorithm)
+                _ = graph.coloring(using: algorithm)
                 #expect(examined == expected)
                 #expect(graph.rows == [2, 0, 3, 1])
                 examined.removeAll()

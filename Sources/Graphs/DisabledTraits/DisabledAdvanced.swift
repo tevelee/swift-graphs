@@ -2,7 +2,7 @@
     // MARK: - Cliques
 
     extension DisabledAlgorithm: CliqueDetectionAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
-        public func findCliques(
+        public func cliques(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
         ) -> CliqueDetectionResult<Graph.VertexDescriptor> { disabledTrait() }
@@ -143,7 +143,7 @@
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
-        public func findCliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
+        public func cliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
         public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }

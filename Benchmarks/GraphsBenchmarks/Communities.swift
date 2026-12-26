@@ -64,15 +64,15 @@ func registerCommunityBenchmarks() {
             benchmark.startMeasurement()
             switch shape {
                 case .weightedCliques:
-                    result = graph.detectCommunities(using: .louvain().weighted(by: .uniform(1)))
+                    result = graph.communities(using: .louvain().weighted(by: .uniform(1)))
                 case .observedCliques:
-                    result = graph.detectCommunities(
+                    result = graph.communities(
                         using: .louvain().observing { event in
                             if case .vertexMoved = event { moves += 1 }
                         }
                     )
                 default:
-                    result = graph.detectCommunities()
+                    result = graph.communities()
             }
             benchmark.stopMeasurement()
 

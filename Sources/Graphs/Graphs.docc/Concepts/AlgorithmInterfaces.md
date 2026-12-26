@@ -30,7 +30,7 @@ A greedy coloring gives each vertex the first color its neighbors have left free
 
 The priority closure puts A and D first. They share a color. B needs a second color, and C now sees both colors on its neighbors. The degree ordering starts with B and C, so the two endpoints can reuse those two colors.
 
-Use `ordered(by:)` when you already have a rule for comparing two vertices. Use `ordered(using:)` when the graph determines the order. The latter accepts the same strategies as `orderVertices(using:)`.
+Use `ordered(by:)` when you already have a rule for comparing two vertices. Use `ordered(using:)` when the graph determines the order. The latter accepts the same strategies as `vertexOrder(using:)`.
 
 The tree check combines two independent choices. The graph supplies the vertex and edge types, and each argument to `.composite` selects its own algorithm family. Try changing just `cyclicAlgorithm:` to `.dfs()`. The check still uses BFS for connectivity. The tree check alone is available in core.
 
@@ -186,14 +186,14 @@ A DFS tree can reach a vertex by a longer route first. Its depth measures the pa
 
 ### Coloring Algorithms
 
-Use ``ColoringAlgorithm`` with the Analysis trait. Start with `colorGraph()` for greedy coloring. Choose `.greedy().ordered(by:)` or `.greedy().ordered(using:)` to change the vertex order. The `.sequential(orderUsing:)` factory accepts the same ordering strategies. For a saturation-based choice use `.dsatur()`, and for Welsh–Powell use `.welshPowell()`.
+Use ``ColoringAlgorithm`` with the Analysis trait. Start with `coloring()` for greedy coloring. Choose `.greedy().ordered(by:)` or `.greedy().ordered(using:)` to change the vertex order. The `.sequential(orderUsing:)` factory accepts the same ordering strategies. For a saturation-based choice use `.dsatur()`, and for Welsh–Powell use `.welshPowell()`.
 
 ```swift
-let coloring = graph.colorGraph(using: .dsatur())
+let coloring = graph.coloring(using: .dsatur())
 print("Colors used", coloring.colorCount)
 ```
 
-Use `colorGraph(storingIn:using:)` to write the assigned colors into a vertex map and receive a ``ColoringSummary`` with the color count and validity.
+Use `coloring(storingIn:using:)` to write the assigned colors into a vertex map and receive a ``ColoringSummary`` with the color count and validity.
 
 ### Connected Components Algorithms
 

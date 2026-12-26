@@ -41,7 +41,7 @@
                 let input = Input()
                 input.stop = "incoming"
                 let result = try? input.withTaskCancellation { graph in
-                    graph.orderVertices(using: .largestDegreeFirst())
+                    graph.vertexOrder(using: .largestDegreeFirst())
                 }
                 #expect(result == nil)
                 #expect(input.calls == ["vertices", "incoming"])
@@ -56,7 +56,7 @@
                 var graph = AdjacencyList()
                 _ = graph.addVertex()
                 _ = try? graph.withTaskCancellation { view in
-                    let order = view.orderVertices(
+                    let order = view.vertexOrder(
                         using: .reverseCuthillMcKee().observing { event in
                             if case .vertexDequeued = event { withUnsafeCurrentTask { $0?.cancel() } }
                         }
@@ -71,8 +71,8 @@
                 let input = Input()
                 _ = try? input.withTaskCancellation { graph in
                     withUnsafeCurrentTask { $0?.cancel() }
-                    _ = graph.orderVertices(using: .reverseCuthillMcKee())
-                    _ = graph.orderVertices(using: .smallestLastVertex())
+                    _ = graph.vertexOrder(using: .reverseCuthillMcKee())
+                    _ = graph.vertexOrder(using: .smallestLastVertex())
                 }
                 #expect(input.calls.isEmpty)
             }.value
@@ -84,7 +84,7 @@
                 let input = Input()
                 input.stop = stop
                 let result = try? input.withTaskCancellation { graph in
-                    let order = graph.orderVertices(
+                    let order = graph.vertexOrder(
                         using: .reverseCuthillMcKee().observing { event in
                             switch event {
                                 case .vertexExamined: input.record("examine")
@@ -98,7 +98,7 @@
                 }
                 #expect(result == nil)
                 #expect(input.calls.last == stop && input.calls.filter { $0 == stop }.count == 1)
-                #expect(input.orderVertices(using: .reverseCuthillMcKee()).orderedVertices == [2, 0, 1])
+                #expect(input.vertexOrder(using: .reverseCuthillMcKee()).orderedVertices == [2, 0, 1])
             }.value
         }
 
@@ -108,7 +108,7 @@
                 let input = Input()
                 input.stop = stop
                 let result = try? input.withTaskCancellation { graph in
-                    let order = graph.orderVertices(
+                    let order = graph.vertexOrder(
                         using: .smallestLastVertex().observing { event in
                             switch event {
                                 case .vertexExamined: input.record("examine")
@@ -122,7 +122,7 @@
                 }
                 #expect(result == nil)
                 #expect(input.calls.last == stop && input.calls.filter { $0 == stop }.count == 1)
-                #expect(input.orderVertices(using: .smallestLastVertex()).orderedVertices == [2, 0, 1])
+                #expect(input.vertexOrder(using: .smallestLastVertex()).orderedVertices == [2, 0, 1])
             }.value
         }
     }

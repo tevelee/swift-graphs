@@ -7,7 +7,7 @@ func registerColoringBenchmarks() {
         let algorithm: GreedyColoring<BenchGraph, Int> = .greedy()
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.colorGraph(using: algorithm)
+            let result = graph.coloring(using: algorithm)
             blackHole(result)
         }
     }
@@ -17,7 +17,7 @@ func registerColoringBenchmarks() {
         let algorithm: DSatur<BenchGraph, Int> = .dsatur()
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.colorGraph(using: algorithm)
+            let result = graph.coloring(using: algorithm)
             blackHole(result)
         }
     }
@@ -35,9 +35,9 @@ func registerColoringBenchmarks() {
             benchmark.startMeasurement()
             for _ in benchmark.scaledIterations {
                 if indexed {
-                    blackHole(graph.colorGraph(storingIn: &colors, using: .dsatur()))
+                    blackHole(graph.coloring(storingIn: &colors, using: .dsatur()))
                 } else {
-                    blackHole(graph.colorGraph(using: .dsatur()))
+                    blackHole(graph.coloring(using: .dsatur()))
                 }
             }
             benchmark.stopMeasurement()
@@ -49,7 +49,7 @@ func registerColoringBenchmarks() {
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.colorGraph(using: .welshPowell()))
+            blackHole(graph.coloring(using: .welshPowell()))
         }
     }
 
@@ -64,7 +64,7 @@ func registerColoringBenchmarks() {
         }
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.colorGraph(using: .welshPowell()))
+            blackHole(graph.coloring(using: .welshPowell()))
         }
     }
 
@@ -77,7 +77,7 @@ func registerColoringBenchmarks() {
                 graph.addEdge(from: vertices[index - 1], to: vertices[index])
             }
             benchmark.startMeasurement()
-            let order = graph.orderVertices(using: .smallestLastVertex())
+            let order = graph.vertexOrder(using: .smallestLastVertex())
             benchmark.stopMeasurement()
             precondition(order.orderedVertices.elementsEqual(vertices.reversed()))
             blackHole(order)
@@ -88,7 +88,7 @@ func registerColoringBenchmarks() {
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.orderVertices(using: .smallestLastVertex()))
+            blackHole(graph.vertexOrder(using: .smallestLastVertex()))
         }
     }
 
@@ -98,7 +98,7 @@ func registerColoringBenchmarks() {
         Benchmark("Ordering/ReverseCuthillMcKee/hubs=\(hubs)") { benchmark, fixture in
             let (graph, expected) = fixture
             benchmark.startMeasurement()
-            let order = graph.orderVertices(using: .reverseCuthillMcKee())
+            let order = graph.vertexOrder(using: .reverseCuthillMcKee())
             benchmark.stopMeasurement()
             precondition(order.orderedVertices.elementsEqual(expected.reversed()))
             blackHole(order)
@@ -130,7 +130,7 @@ func registerColoringBenchmarks() {
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())))
+            blackHole(graph.coloring(using: .sequential(orderUsing: .smallestLastVertex())))
         }
     }
 
@@ -143,7 +143,7 @@ func registerColoringBenchmarks() {
                 graph.addEdge(from: vertices[index - 1], to: vertices[index])
             }
             benchmark.startMeasurement()
-            let order = graph.orderVertices(using: .reverseCuthillMcKee())
+            let order = graph.vertexOrder(using: .reverseCuthillMcKee())
             benchmark.stopMeasurement()
             precondition(order.orderedVertices.elementsEqual(vertices.reversed()))
             blackHole(order)
@@ -154,7 +154,7 @@ func registerColoringBenchmarks() {
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            blackHole(graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())))
+            blackHole(graph.coloring(using: .sequential(orderUsing: .reverseCuthillMcKee())))
         }
     }
 }

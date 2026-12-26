@@ -6,7 +6,7 @@ Open `Examples/Package.swift` in Xcode and choose an executable scheme, or use S
 | --- | --- | --- |
 | [TrailMap](#find-a-walk-around-blocked-cells) | Walk around walls | `GridGraph.cells`, `shortestPath` |
 | [ShiftPlanner](#assign-shifts-at-the-lowest-total-cost) | Match workers to shifts | `bipartiteView`, `.hungarian(minimizing:)` |
-| [LANParty](#solve-lan-party) | Solve Advent of Code 2024, Day 23 | `InlineGraph`, `findCliques`, `maximumCliques` |
+| [LANParty](#solve-lan-party) | Solve Advent of Code 2024, Day 23 | `InlineGraph`, `cliques`, `maximumCliques` |
 
 The package enables the GridGraph, Optimization and Advanced traits. LANParty also uses [Swift Algorithms](https://github.com/apple/swift-algorithms) to enumerate combinations.
 
@@ -69,11 +69,11 @@ Part 1: 4
 Part 2: ax,by,cz,ta
 ```
 
-One clique search supplies both answers. `findCliques()` uses Bron–Kerbosch and treats each connection as undirected.
+One clique search supplies both answers. `cliques()` uses Bron–Kerbosch and treats each connection as undirected.
 
 ```swift
 let network = InlineGraph(edges: links)
-let groups = network.findCliques()
+let groups = network.cliques()
 ```
 
 **Part 1** counts triangles with at least one computer whose name starts with `t`. A *maximal* clique is a group you can’t extend. The four highlighted computers form one maximal clique, but they contain three qualifying triangles. The fourth triangle is `ta,ax,dw`. The app takes triples from each maximal clique and deduplicates them because cliques can overlap.

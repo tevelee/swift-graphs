@@ -131,11 +131,11 @@
     print(shipment.flowValue, shipment.totalCost)  // 4 5820
 
     // Coloring, cliques and communities
-    let colors = roads.colorGraph(using: .dsatur())
-    let greedy = roads.colorGraph(using: .greedy())
-    let welshPowell = roads.colorGraph(using: .welshPowell())
-    let groups = twoWay.findCliques(using: .bronKerbosch())
-    let communities = twoWay.detectCommunities(using: .louvain())
+    let colors = roads.coloring(using: .dsatur())
+    let greedy = roads.coloring(using: .greedy())
+    let welshPowell = roads.coloring(using: .welshPowell())
+    let groups = twoWay.cliques(using: .bronKerbosch())
+    let communities = twoWay.communities(using: .louvain())
     print(colors.colorCount, colors.isProper)  // 3 true
     print(groups.maximumCliqueSize)  // 3
 

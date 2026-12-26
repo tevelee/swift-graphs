@@ -61,10 +61,14 @@ struct GraphMemberCompletionTests {
             centrality(storingIn: &MutablePropertyMap, using: PersonalizedPageRankAlgorithm) throws → PageRankConvergence
             centrality(using: CentralityAlgorithm) → CentralityResult<Hashable>
             centrality(using: PersonalizedPageRankAlgorithm) throws → CentralityResult<Hashable>
-            colorGraph() → GraphColoring<Int, Int>
-            colorGraph(storingIn: &MutablePropertyMap) → ColoringSummary // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
-            colorGraph(storingIn: &MutablePropertyMap, using: ColoringAlgorithm) → ColoringSummary
-            colorGraph(using: ColoringAlgorithm) → GraphColoring<Hashable, Hashable>
+            cliques() → CliqueDetectionResult<Int>
+            cliques(using: CliqueDetectionAlgorithm) → CliqueDetectionResult<Hashable>
+            coloring() → GraphColoring<Int, Int>
+            coloring(storingIn: &MutablePropertyMap) → ColoringSummary // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
+            coloring(storingIn: &MutablePropertyMap, using: ColoringAlgorithm) → ColoringSummary
+            coloring(using: ColoringAlgorithm) → GraphColoring<Hashable, Hashable>
+            communities() → CommunityDetectionResult<Int>
+            communities(using: CommunityDetectionAlgorithm) → CommunityDetectionResult<Hashable>
             complement() → ComplementGraphView<WeightedGraph<Int, UInt>>
             condensation() → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             condensation(using: StronglyConnectedComponentsAlgorithm) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
@@ -78,8 +82,6 @@ struct GraphMemberCompletionTests {
             degree(of: Int) → Int
             description → String
             destination(of: KeyedEdge<Int>) → Int?
-            detectCommunities() → CommunityDetectionResult<Int>
-            detectCommunities(using: CommunityDetectionAlgorithm) → CommunityDetectionResult<Hashable>
             diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
             diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             distanceRows(using: ShortestDistancesAlgorithm) → Sequence<(source: KeyedGraph<Int, Void, UInt>.VertexDescriptor, distances: Dictionary<KeyedGraph<Int, Void, UInt>.VertexDescriptor, D>)>
@@ -110,8 +112,6 @@ struct GraphMemberCompletionTests {
             filterVertices(where: (Int) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
             filtered() → FilteredGraphView<WeightedGraph<Int, UInt>>
             filtered(includeVertex: (Int) -> Bool, includeEdge: (KeyedEdge<Int>) -> Bool) → FilteredGraphView<WeightedGraph<Int, UInt>>
-            findCliques() → CliqueDetectionResult<Int>
-            findCliques(using: CliqueDetectionAlgorithm) → CliqueDetectionResult<Hashable>
             findCycle() → GraphPath<Int, KeyedEdge<Int>>?
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
@@ -191,8 +191,6 @@ struct GraphMemberCompletionTests {
             minimumSpanningForest(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MinimumSpanningForest<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             minimumSpanningTree(using: MinimumSpanningTreeAlgorithm) → MinimumSpanningTree<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>?
             minimumSpanningTree(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MinimumSpanningTree<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>?
-            orderVertices() → VertexOrdering<Int>
-            orderVertices(using: VertexOrderingAlgorithm) → VertexOrdering<Hashable>
             orderingOutgoingEdges(by: (KeyedEdge<Int>, KeyedEdge<Int>) -> Bool) → OrderedIncidences<WeightedGraph<Int, UInt>>
             outDegree(of: Int) → Int
             outgoingEdges(of: Int) → [KeyedEdge<Int>]
@@ -311,6 +309,8 @@ struct GraphMemberCompletionTests {
             vertexCount → Int
             vertexIndex() → DescriptorIndex<Int>
             vertexMap(read: (Int) -> Value) → ComputedPropertyMap<Int, Value>
+            vertexOrder() → VertexOrdering<Int>
+            vertexOrder(using: VertexOrderingAlgorithm) → VertexOrdering<Hashable>
             vertices() → UniqueElements<Int>
             weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : UniqueElements<Int>]

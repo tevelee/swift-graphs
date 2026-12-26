@@ -11,8 +11,8 @@ struct ResultNameTests {
                 ("b", "c", 1)
                 ("c", "d", 1)
             }
-            #expect(path.colorGraph(using: .greedy()).colorCount == 3)
-            #expect(path.colorGraph(using: .dsatur()).colorCount == 2)
+            #expect(path.coloring(using: .greedy()).colorCount == 3)
+            #expect(path.coloring(using: .dsatur()).colorCount == 2)
         }
     #endif
 
@@ -25,7 +25,7 @@ struct ResultNameTests {
                 ("a", "c", 1)
                 ("b", "d", 1)
             }
-            let groups = friends.findCliques()
+            let groups = friends.cliques()
             #expect(groups.cliqueCount == 2)
             #expect(groups.maximumCliqueSize == 3)
             #expect(groups.maximumCliques.map(Set.init) == [["a", "b", "c"]])

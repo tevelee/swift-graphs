@@ -5,14 +5,14 @@ struct OrderingCustomizationTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         private struct RepeatedOrder: VertexOrderingAlgorithm {
-            func orderVertices(in graph: KeyedGraph<Int, Int, Int>, observation: AlgorithmObservation<Int>?) -> [Int] {
+            func vertexOrder(in graph: KeyedGraph<Int, Int, Int>, observation: AlgorithmObservation<Int>?) -> [Int] {
                 [2, 0, 2, 1]
             }
         }
 
         @Test func aCustomOrderKeepsThePositionsItReturned() {
             let graph = KeyedGraph<Int, Int, Int>(vertices: 0 ..< 3) { $0 }
-            let order = graph.orderVertices(using: RepeatedOrder())
+            let order = graph.vertexOrder(using: RepeatedOrder())
             #expect(order.orderedVertices == [2, 0, 2, 1])
             #expect(order.position(of: 2) == 0)
             #expect(order.vertex(at: 2) == 2)
@@ -24,9 +24,9 @@ struct OrderingCustomizationTests {
             let a = graph.addVertex()
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
-            let order = graph.orderVertices(using: .sorted { $0 == b && $1 != b })
+            let order = graph.vertexOrder(using: .sorted { $0 == b && $1 != b })
             #expect(order.orderedVertices == [b, a])
-            let colors = graph.colorGraph(using: .dsatur().breakingTies { $0 == b && $1 != b })
+            let colors = graph.coloring(using: .dsatur().breakingTies { $0 == b && $1 != b })
             #expect(colors.vertexColors[b] == 0 && colors.isProper)
         }
     #endif
@@ -82,7 +82,7 @@ struct OrderingCustomizationTests {
             #expect(path?.vertices == [0, 2, 1])
             let groups = graph.maximalCliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))
             #expect(groups.map { Set($0) } == [[1, 2]])
-            let excluded = graph.findCliques(using: .bronKerbosch().containing(0).requiringReciprocalEdges().minimumSize(2))
+            let excluded = graph.cliques(using: .bronKerbosch().containing(0).requiringReciprocalEdges().minimumSize(2))
             #expect(excluded.cliques.isEmpty)
         }
     #endif

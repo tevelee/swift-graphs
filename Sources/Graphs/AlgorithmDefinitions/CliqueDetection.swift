@@ -7,10 +7,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Parameter algorithm: The clique detection algorithm to use
     /// - Returns: The clique detection result
     @inlinable
-    public func findCliques(
+    public func cliques(
         using algorithm: some CliqueDetectionAlgorithm<Self>
     ) -> CliqueDetectionResult<VertexDescriptor> {
-        algorithm.findCliques(in: self, observation: nil)
+        algorithm.cliques(in: self, observation: nil)
     }
 }
 
@@ -23,8 +23,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// - Returns: The clique detection result
         @inlinable
-        public func findCliques() -> CliqueDetectionResult<VertexDescriptor> {
-            findCliques(using: .bronKerbosch())
+        public func cliques() -> CliqueDetectionResult<VertexDescriptor> {
+            cliques(using: .bronKerbosch())
         }
     }
 #endif
@@ -42,7 +42,7 @@ public protocol CliqueDetectionAlgorithm<Graph>: AlgorithmObserving {
     ///   - graph: The graph to find cliques in
     ///   - observation: An optional algorithm observation.
     /// - Returns: The clique detection result
-    func findCliques(
+    func cliques(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> CliqueDetectionResult<Graph.VertexDescriptor>
@@ -52,11 +52,11 @@ extension ObservedAlgorithm: CliqueDetectionAlgorithm where Base: CliqueDetectio
     public typealias Graph = Base.Graph
 
     @inlinable
-    public func findCliques(
+    public func cliques(
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> CliqueDetectionResult<Base.Graph.VertexDescriptor> {
-        withObservation(observation) { base, combined in base.findCliques(in: graph, observation: combined) }
+        withObservation(observation) { base, combined in base.cliques(in: graph, observation: combined) }
     }
 }
 
@@ -132,7 +132,7 @@ extension CliqueDetectionResult: Hashable where Vertex: Hashable {
 extension CliqueDetectionAlgorithm {
     /// Finds maximal cliques without observing algorithm events.
     @inlinable
-    public func findCliques(in graph: Graph) -> CliqueDetectionResult<Graph.VertexDescriptor> {
-        findCliques(in: graph, observation: nil)
+    public func cliques(in graph: Graph) -> CliqueDetectionResult<Graph.VertexDescriptor> {
+        cliques(in: graph, observation: nil)
     }
 }

@@ -14,7 +14,7 @@
             func check(_ order: some VertexOrderingAlgorithm<Input>) {
                 let reference = Input(arcs)
                 reference.repeatable = true
-                let vertices = reference.orderVertices(using: order).orderedVertices
+                let vertices = reference.vertexOrder(using: order).orderedVertices
                 let expected = vertices.flatMap { reference.outgoingEdges(of: $0) }
                 var colors: [Int: Int] = [:]
                 for vertex in vertices {
@@ -24,7 +24,7 @@
                 }
                 let graph = Input(arcs)
                 var examined: [Int] = []
-                let result = graph.colorGraph(
+                let result = graph.coloring(
                     using: .greedy().ordered(using: order).observing(.edgeExamined) { examined.append($0) }
                 )
                 #expect(result.vertexColors == colors)
@@ -44,7 +44,7 @@
         @Test func sortedOrderExaminesBothOrientationsOfEachSinglePassEdge() {
             let input = Input([(0, 1), (1, 2), (2, 0), (0, 1), (1, 1)])
             var steps: [Int] = []
-            let result = input.undirected().colorGraph(
+            let result = input.undirected().coloring(
                 using: .greedy().ordered(using: .sorted(by: <)).observing(.edgeExamined) { edge in
                     steps.append(edge.incidenceID)
                 }
@@ -60,7 +60,7 @@
             let input = Input([(0, 1), (1, 2), (2, 0)])
             let graph = input.undirected().filterEdges { !$0.flipped }
             var edges: [Int] = []
-            let result = graph.colorGraph(
+            let result = graph.coloring(
                 using: .greedy().ordered(using: .sorted(by: <)).observing(.edgeExamined) { edges.append($0.base) }
             )
             #expect(edges == [0, 1, 2])
@@ -73,7 +73,7 @@
         @Test func degreeOrderingChecksSymmetryBeforeConsumingTheVertexList() {
             let input = Input([(0, 1)])
             let view = input.undirected().filterEdges { !$0.flipped }
-            let order = view.orderVertices(using: .largestDegreeFirst())
+            let order = view.vertexOrder(using: .largestDegreeFirst())
             // The one surviving incidence contributes to both endpoints.
             #expect(order.orderedVertices == [0, 1, 2, 3])
             #expect(input.listings == 1)
@@ -103,14 +103,14 @@
                     }
                     let reference = Input(arcs)
                     reference.repeatable = true
-                    let vertices = view(reference).orderVertices(using: order).orderedVertices
+                    let vertices = view(reference).vertexOrder(using: order).orderedVertices
                     let expected = vertices.flatMap { vertex in
                         view(reference).outgoingEdges(of: vertex).map(\.incidenceID)
                     }
-                    #expect(view(Input(arcs)).orderVertices(using: order).orderedVertices == vertices)
+                    #expect(view(Input(arcs)).vertexOrder(using: order).orderedVertices == vertices)
                     let input = Input(arcs)
                     var examined: [Int] = []
-                    let result = view(input).colorGraph(
+                    let result = view(input).coloring(
                         using: .greedy().ordered(using: order).observing(.edgeExamined) { edge in
                             examined.append(edge.incidenceID)
                         }
@@ -134,7 +134,7 @@
             let graph = Input([(0, 1), (1, 2), (2, 0)])
             var removed: [Int] = []
             var assigned: [Int] = []
-            let result = graph.colorGraph(
+            let result = graph.coloring(
                 using: .sequential(
                     orderUsing: .smallestLastVertex().observing { event in
                         if case .vertexRemoved(let vertex, _) = event { removed.append(vertex) }
@@ -149,14 +149,14 @@
         }
 
         private struct Custom: VertexOrderingAlgorithm {
-            func orderVertices(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Int] {
+            func vertexOrder(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Int] {
                 Array(graph.vertices()).reversed()
             }
         }
 
         @Test func aCustomOrderKeepsTheOriginalGraphType() {
             let graph = Input([(0, 1), (1, 2)])
-            let result = graph.colorGraph(using: .greedy().ordered(using: Custom()))
+            let result = graph.coloring(using: .greedy().ordered(using: Custom()))
             #expect(graph.rows == [1, 3, 0, 2])
             #expect(result.color(for: 1) == 0 && result.colorCount == 2)
         }

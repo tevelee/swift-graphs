@@ -95,7 +95,7 @@
 
     extension DisabledAlgorithm: ColoringAlgorithm
     where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: Hashable {
-        public func color(graph: Graph, observation: AlgorithmObservation<Never>?) -> GraphColoring<Graph.VertexDescriptor, Value> { disabledTrait() }
+        public func coloring(in graph: Graph, observation: AlgorithmObservation<Never>?) -> GraphColoring<Graph.VertexDescriptor, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
@@ -111,7 +111,7 @@
     // MARK: - Communities and orderings
 
     extension DisabledAlgorithm: CommunityDetectionAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
-        public func detectCommunities(
+        public func communities(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
         ) -> CommunityDetectionResult<Graph.VertexDescriptor> { disabledTrait() }
@@ -119,7 +119,7 @@
 
     extension DisabledAlgorithm: VertexOrderingAlgorithm
     where Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph, Graph.VertexDescriptor: Hashable {
-        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor] { disabledTrait() }
+        public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Never>?) -> [Graph.VertexDescriptor] { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
@@ -157,16 +157,16 @@
         public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
         public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
         public func centrality() -> CentralityResult<VertexDescriptor> { disabledTrait() }
-        public func colorGraph() -> GraphColoring<VertexDescriptor, Int> { disabledTrait() }
+        public func coloring() -> GraphColoring<VertexDescriptor, Int> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-        public func detectCommunities() -> CommunityDetectionResult<VertexDescriptor> { disabledTrait() }
+        public func communities() -> CommunityDetectionResult<VertexDescriptor> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
-        public func orderVertices() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
+        public func vertexOrder() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
     }
 #endif

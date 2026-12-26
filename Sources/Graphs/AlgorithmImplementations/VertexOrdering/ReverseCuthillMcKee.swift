@@ -74,7 +74,7 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
-        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
+        public func vertexOrder(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
             orderRows(in: graph, observation: observation)
         }
 

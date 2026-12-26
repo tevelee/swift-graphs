@@ -39,7 +39,7 @@
                     input.record("before")
                     let search = BronKerbosch<CancellableGraphView<Input>>()
                     let configured = reciprocal ? search.requiringReciprocalEdges() : search
-                    let result = graph.findCliques(
+                    let result = graph.cliques(
                         using: configured.observing { event in
                             switch event {
                                 case .cliqueExplorationStarted: input.record("start")
@@ -54,7 +54,7 @@
                 }
                 #expect(result == nil)
                 #expect(input.calls.last == stop && input.calls.filter { $0 == stop }.count == 1)
-                #expect(input.findCliques().cliques == [[0, 1], [2]])
+                #expect(input.cliques().cliques == [[0, 1], [2]])
             }.value
         }
 
@@ -62,7 +62,7 @@
             await Task {
                 let input = Input(stop: "backtrack")
                 _ = try? input.withTaskCancellation { graph in
-                    let result = graph.findCliques(
+                    let result = graph.cliques(
                         using: .bronKerbosch().observing { event in
                             if case .cliqueBacktracked = event { input.record("backtrack") }
                         }

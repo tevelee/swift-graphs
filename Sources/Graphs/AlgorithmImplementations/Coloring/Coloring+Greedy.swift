@@ -57,10 +57,10 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Assigns colors to both endpoints of directed conflicts using a weak neighbor index.
         @inlinable
-        public func colorGraph<Color: IntegerBasedColor>(
+        public func coloring<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
-            colorGraph(storingIn: &colors, using: GreedyColoring<Self, Color>())
+            coloring(storingIn: &colors, using: GreedyColoring<Self, Color>())
         }
     }
 
@@ -71,7 +71,7 @@
         /// Only graph vertices are written. Colors are numbered starting at zero. A vertex stays uncolored, and the
         /// coloring is improper, if the color type has no color left for it.
         @inlinable
-        public func colorGraph<Color: IntegerBasedColor>(
+        public func coloring<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
             greedyColor(

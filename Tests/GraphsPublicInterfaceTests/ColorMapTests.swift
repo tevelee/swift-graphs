@@ -10,7 +10,7 @@
         @Test func colorsOutgoingOnlyGraphsWithACustomColorType() {
             let graph = InlineGraph(edges: [(0, 1), (2, 1)])
             var colors = IndexedPropertyMap(count: 4, repeating: NamedColor?.none)
-            let plan = graph.colorGraph(storingIn: &colors)
+            let plan = graph.coloring(storingIn: &colors)
             #expect(plan.isProper && plan.colorCount == 2)
             #expect(colors[0] != colors[1] && colors[1] != colors[2])
             #expect(colors[3] == nil)
@@ -22,14 +22,14 @@
                 _ graph: G,
                 _ algorithm: some ColoringAlgorithm<G, NamedColor>
             ) where G.VertexDescriptor: Hashable {
-                let coloring = graph.colorGraph(using: algorithm)
+                let coloring = graph.coloring(using: algorithm)
                 #expect(!coloring.isProper)
                 #expect(coloring.colorCount == 4)
                 #expect(coloring.vertexColors.count == 4)
                 #expect(Set(coloring.vertexColors.values) == Set(NamedColor.allCases))
 
                 var colors = DictionaryPropertyMap<G.VertexDescriptor, NamedColor?>(defaultValue: .red)
-                let summary = graph.colorGraph(storingIn: &colors, using: algorithm)
+                let summary = graph.coloring(storingIn: &colors, using: algorithm)
                 #expect(!summary.isProper && summary.colorCount == 4)
                 #expect(graph.vertices().filter { colors[$0] == nil }.count == 1)
             }
@@ -46,13 +46,13 @@
             check(stored, SequentialColoring(using: SmallestLastVertexOrdering()))
 
             var colors = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, NamedColor?>(defaultValue: nil)
-            #expect(!stored.colorGraph(storingIn: &colors).isProper)
+            #expect(!stored.coloring(storingIn: &colors).isProper)
         }
 
         /// The palette covers a later vertex even though an earlier one found no color.
         @Test func aVertexWithoutAColorDoesNotStopTheOthers() {
             let graph = InlineGraph(edges: (0 ..< 5).flatMap { a in (0 ..< a).map { b in (a, b) } } + [(4, 5)])
-            let coloring = graph.colorGraph(using: GreedyColoring<InlineGraph<Int, SimpleEdge<Int>>, NamedColor>())
+            let coloring = graph.coloring(using: GreedyColoring<InlineGraph<Int, SimpleEdge<Int>>, NamedColor>())
             #expect(!coloring.isProper)
             #expect(coloring.vertexColors.count == 5)
         }
@@ -68,7 +68,7 @@
 
             func check(_ algorithm: some ColoringAlgorithm<AdjacencyList, Int>) {
                 var colors = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: 9)
-                let summary = graph.colorGraph(storingIn: &colors, using: algorithm)
+                let summary = graph.coloring(storingIn: &colors, using: algorithm)
                 #expect(!summary.isProper)
                 #expect(summary.colorCount == 2)
                 #expect(Set([colors[a], colors[b]]) == [0, 1])
@@ -96,7 +96,7 @@
             let graph = InlineGraph(edges: [(0, 1), (2, 1)])
             var slots = Slots()
             let observed = slots
-            let summary = graph.colorGraph(
+            let summary = graph.coloring(
                 storingIn: &slots,
                 using: .dsatur().observing { event in
                     if case .colorAssigned(let vertex, let color) = event {
@@ -111,7 +111,7 @@
             // The triangle leaves stale priorities ahead of the loop. Reuse
             // the same output map to ensure prior assignments are replaced.
             let triangle = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (3, 3)])
-            let next = triangle.colorGraph(storingIn: &slots, using: .dsatur())
+            let next = triangle.coloring(storingIn: &slots, using: .dsatur())
             #expect(!next.isProper && next.colorCount == 3)
             #expect(slots.values == [0, 1, 2, 0])
             #expect(slots.reads == 0)
@@ -129,17 +129,17 @@
             var exams = [a: Exam()]
             let makeExam: (AdjacencyList.VertexDescriptor) -> Exam = { _ in Exam() }
             let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
-                graph.colorGraph(storingIn: &slots)
+                graph.coloring(storingIn: &slots)
             }
             #expect(plan.isProper && plan.colorCount == 3)
             #expect(Set([a, b, c].compactMap { exams[$0]?.slot }) == [0, 1, 2])
             #expect(exams[isolate]?.slot == 0)
-            let full = graph.colorGraph()
+            let full = graph.coloring()
             #expect(full.isProper && graph.vertices().allSatisfy { exams[$0]?.slot == full.color(for: $0) })
 
             graph.addEdge(from: b, to: b)
             var colors = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: 30)
-            let loop = graph.colorGraph(storingIn: &colors, using: .greedy())
+            let loop = graph.coloring(storingIn: &colors, using: .greedy())
             #expect(!loop.isProper)
             #expect(colors[b] != nil)
         }

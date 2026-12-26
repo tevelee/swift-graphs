@@ -81,7 +81,7 @@ struct SendableStrategiesTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         @Test func analysisStrategiesCrossTasks() async {
             let coloring = GreedyColoring<Roads, Int>()
-            let colors = await inSeveralTasks { Self.roads.colorGraph(using: coloring).colorCount }
+            let colors = await inSeveralTasks { Self.roads.coloring(using: coloring).colorCount }
             #expect(colors == Array(repeating: 3, count: 8))
             requireSendable(BetweennessCentrality<Roads>())
         }

@@ -21,8 +21,8 @@
         private typealias Input = KeyedGraph<Key, Int, Int>
 
         private struct Direct: VertexOrderingAlgorithm {
-            func orderVertices(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Key] {
-                SmallestLastVertexOrdering<Input>().orderVertices(in: graph)
+            func vertexOrder(in graph: Input, observation: AlgorithmObservation<Int>?) -> [Key] {
+                SmallestLastVertexOrdering<Input>().vertexOrder(in: graph)
             }
         }
 
@@ -31,10 +31,10 @@
             let graph = Input(vertices: 0 ..< 128) { Key(id: $0, counter: counter) }
 
             counter.hashes = 0
-            let expected = graph.detectCommunities(using: .louvain().ordered(using: Direct()))
+            let expected = graph.communities(using: .louvain().ordered(using: Direct()))
             let direct = counter.hashes
             counter.hashes = 0
-            let actual = graph.detectCommunities(using: .louvain().ordered(using: .smallestLastVertex()))
+            let actual = graph.communities(using: .louvain().ordered(using: .smallestLastVertex()))
             let builtIn = counter.hashes
 
             #expect(actual.communities == expected.communities)
@@ -72,7 +72,7 @@
                 graph.addEdge(from: a, to: b)
             }
             var moves: [Int] = []
-            let result = graph.detectCommunities(
+            let result = graph.communities(
                 using: .louvain().ordered(using: .sorted(by: <)).observing { event in
                     if case .vertexMoved(let vertex, _) = event { moves.append(vertex) }
                 }

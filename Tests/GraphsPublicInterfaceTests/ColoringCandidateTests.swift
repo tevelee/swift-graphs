@@ -6,7 +6,7 @@
         // The center has the highest degree. Both leaves must reject its color.
         let graph = InlineGraph(edges: [(1, 0), (2, 0)])
         var examined: [SimpleEdge<Int>] = []
-        let result = graph.colorGraph(
+        let result = graph.coloring(
             using: .welshPowell().observing(.edgeExamined) { examined.append($0) }
         )
 

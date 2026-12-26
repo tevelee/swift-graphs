@@ -514,11 +514,11 @@ Assign different colors to neighboring cities, find groups where every pair has 
 
 ```swift
 // Coloring, cliques and communities
-let colors = roads.colorGraph(using: .dsatur())
-let greedy = roads.colorGraph(using: .greedy())
-let welshPowell = roads.colorGraph(using: .welshPowell())
-let groups = twoWay.findCliques(using: .bronKerbosch())
-let communities = twoWay.detectCommunities(using: .louvain())
+let colors = roads.coloring(using: .dsatur())
+let greedy = roads.coloring(using: .greedy())
+let welshPowell = roads.coloring(using: .welshPowell())
+let groups = twoWay.cliques(using: .bronKerbosch())
+let communities = twoWay.communities(using: .louvain())
 print(colors.colorCount, colors.isProper)  // 3 true
 print(groups.maximumCliqueSize)  // 3
 
@@ -738,7 +738,7 @@ print(routes.edge(from: origin, to: destination) != nil)  // true
 
 ### Solve Advent of Code with one clique search
 
-Which computers are all connected to each other? In [Advent of Code 2024, Day 23](https://adventofcode.com/2024/day/23), each cable gives you a pair of names. The [LANParty app](Examples/Sources/LANParty/LANParty.swift) feeds those pairs to `InlineGraph(edges: links).findCliques()` and uses the result twice.
+Which computers are all connected to each other? In [Advent of Code 2024, Day 23](https://adventofcode.com/2024/day/23), each cable gives you a pair of names. The [LANParty app](Examples/Sources/LANParty/LANParty.swift) feeds those pairs to `InlineGraph(edges: links).cliques()` and uses the result twice.
 
 - **Part 1** counts distinct triangles containing a computer whose name starts with `t`, including triangles inside larger cliques.
 - **Part 2** uses `maximumCliques` to find the largest party and sorts its names to get the password.

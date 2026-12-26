@@ -16,15 +16,15 @@ extension Fixture {
             case ("color", "greedy"), ("color", "dsatur"), ("color", "welshPowell"):
                 let coloring: GraphColoring<Vertex, Int>
                 switch strategy {
-                    case "dsatur": coloring = graph.colorGraph(using: .dsatur())
-                    case "welshPowell": coloring = graph.colorGraph(using: .welshPowell())
-                    default: coloring = graph.colorGraph(using: .greedy())
+                    case "dsatur": coloring = graph.coloring(using: .dsatur())
+                    case "welshPowell": coloring = graph.coloring(using: .welshPowell())
+                    default: coloring = graph.coloring(using: .greedy())
                 }
                 return Coloring(colors: vertices.map(coloring.color(for:)), count: coloring.colorCount, proper: coloring.isProper)
             case ("cliques", "bronKerbosch"):
-                return undirected.findCliques().cliques.map { $0.map(vertex) }
+                return undirected.cliques().cliques.map { $0.map(vertex) }
             case ("communities", "louvain"):
-                let result = undirected.detectCommunities()
+                let result = undirected.communities()
                 return Communities(groups: result.communities.map { $0.map(vertex) }, modularity: result.modularity)
             case ("eigenvector", "incoming"), ("eigenvector", "reversed"), ("eigenvector", "weighted"):
                 return eigenvectorTrace(strategy)
@@ -41,7 +41,7 @@ extension Fixture {
                     : graph.centrality(using: .pageRank(maxIterations: 500, tolerance: 1e-10))
                 return vertices.map { result.values[$0] }
             case ("ordering", "smallestLast"), ("ordering", "reverseCuthillMcKee"):
-                let result = strategy == "smallestLast" ? undirected.orderVertices() : undirected.orderVertices(using: .reverseCuthillMcKee())
+                let result = strategy == "smallestLast" ? undirected.vertexOrder() : undirected.vertexOrder(using: .reverseCuthillMcKee())
                 return result.orderedVertices.map(vertex)
             case ("euler", "singlePass"): return directedWalks.eulerian()
             case ("euler", "undirected"): return undirectedWalks.eulerian()

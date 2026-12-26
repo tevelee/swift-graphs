@@ -6,7 +6,7 @@
 
         @Test func welshPowellUsesExactlyTheAvailablePalette() {
             let graph = Fixture.complete.makeGraph()
-            let result = graph.colorGraph(using: WelshPowell<AdjacencyList, NamedColor>())
+            let result = graph.coloring(using: WelshPowell<AdjacencyList, NamedColor>())
             #expect(result.isProper)
             #expect(Set(result.vertexColors.values) == Set(NamedColor.allCases))
         }
@@ -16,7 +16,7 @@
             let a = graph.addVertex()
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
-            for coloring in [graph.colorGraph(using: .dsatur()), graph.colorGraph(using: .welshPowell())] {
+            for coloring in [graph.coloring(using: .dsatur()), graph.coloring(using: .welshPowell())] {
                 #expect(coloring.isProper)
                 #expect(coloring.color(for: a) != coloring.color(for: b))
             }
@@ -30,8 +30,8 @@
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
             for coloring in [
-                graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())),
-                graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())),
+                graph.coloring(using: .sequential(orderUsing: .reverseCuthillMcKee())),
+                graph.coloring(using: .sequential(orderUsing: .smallestLastVertex())),
             ] {
                 #expect(coloring.isProper)
                 #expect(coloring.color(for: a) != coloring.color(for: b))
@@ -44,7 +44,7 @@
         @Test func sequentialColoringFollowsAnyOrdering() {
             struct ReversedOrdering: VertexOrderingAlgorithm {
                 enum Event {}
-                func orderVertices(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
+                func vertexOrder(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
                     graph.vertices().reversed()
                 }
             }
@@ -53,9 +53,9 @@
             let b = graph.addVertex()
             graph.addEdge(from: a, to: b)
 
-            let reversed = graph.colorGraph(using: .sequential(orderUsing: ReversedOrdering()))
-            let plain = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
-            let observed = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
+            let reversed = graph.coloring(using: .sequential(orderUsing: ReversedOrdering()))
+            let plain = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))
+            let observed = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
 
             #expect(reversed.color(for: b) == 0)
             #expect(reversed.color(for: a) == 1)
@@ -69,11 +69,11 @@
 
             func color(_ graph: AdjacencyList) -> GraphColoring<AdjacencyList.VertexDescriptor, Int> {
                 switch self {
-                    case .greedy: graph.colorGraph(using: .greedy())
-                    case .dsatur: graph.colorGraph(using: .dsatur())
-                    case .welshPowell: graph.colorGraph(using: .welshPowell())
-                    case .smallestLast: graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
-                    case .reverseCuthillMcKee: graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
+                    case .greedy: graph.coloring(using: .greedy())
+                    case .dsatur: graph.coloring(using: .dsatur())
+                    case .welshPowell: graph.coloring(using: .welshPowell())
+                    case .smallestLast: graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))
+                    case .reverseCuthillMcKee: graph.coloring(using: .sequential(orderUsing: .reverseCuthillMcKee()))
                 }
             }
         }
@@ -177,7 +177,7 @@
                 graph.addEdge(from: c, to: d)
                 graph.addEdge(from: d, to: c)
 
-                let coloring = graph.colorGraph(using: .greedy())
+                let coloring = graph.coloring(using: .greedy())
                 #expect(coloring.isProper, "[\(backend)] greedy coloring must be proper (no two adjacent vertices share a color)")
                 #expect(coloring.colorCount == 2, "[\(backend)] bipartite diamond needs exactly 2 colors")
                 #expect(coloring.vertexColors.count == 4, "[\(backend)] all 4 vertices colored")
@@ -217,9 +217,9 @@
                 graph.addEdge(from: e, to: a)
                 graph.addEdge(from: a, to: e)
 
-                let greedy = graph.colorGraph(using: .greedy())
-                let dsatur = graph.colorGraph(using: .dsatur())
-                let welshPowell = graph.colorGraph(using: .welshPowell())
+                let greedy = graph.coloring(using: .greedy())
+                let dsatur = graph.coloring(using: .dsatur())
+                let welshPowell = graph.coloring(using: .welshPowell())
 
                 #expect(greedy.isProper, "[\(backend)] greedy coloring is proper on pentagon")
                 #expect(dsatur.isProper, "[\(backend)] DSatur coloring is proper on pentagon")
@@ -266,7 +266,7 @@
                 .observing(Cases.colorAssigned) { _ in assigned1 += 1 }
                 .observing(Cases.vertexExamined) { _ in examined2 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned2 += 1 }
-            _ = algorithm.color(graph: graph, observation: nil)
+            _ = algorithm.coloring(in: graph, observation: nil)
 
             // Greedy examines each vertex once and assigns a color to each
 
@@ -312,7 +312,7 @@
                 .observing(Cases.vertexExamined) { _ in examined2 += 1 }
                 .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned2 += 1 }
-            _ = algorithm.color(graph: graph, observation: nil)
+            _ = algorithm.coloring(in: graph, observation: nil)
 
             // DSatur assigns a color to every vertex
             #expect(assigned1 == 3, "DSatur must assign a color to each of the 3 vertices")
@@ -366,7 +366,7 @@
                 .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
                 .observing(Cases.colorAssigned) { _ in assigned2 += 1 }
                 .observing(Cases.vertexSkipped) { _ in skipped2 += 1 }
-            _ = algorithm.color(graph: graph, observation: nil)
+            _ = algorithm.coloring(in: graph, observation: nil)
 
             // Welsh-Powell assigns a color to every vertex
             #expect(assigned1 == 3, "Welsh-Powell must assign a color to each of the 3 vertices")
@@ -423,7 +423,7 @@
             .observing(Cases.vertexExamined) { _ in examined2 += 1 }
             .observing(Cases.edgeExamined) { _ in examEdge2 += 1 }
             .observing(Cases.colorAssigned) { _ in assigned2 += 1 }
-            _ = algorithm.color(graph: graph, observation: nil)
+            _ = algorithm.coloring(in: graph, observation: nil)
 
             // useOrdering fires once when the ordering algorithm is selected
             #expect(useOrdering1 == 1, "useOrdering fires exactly once")
@@ -458,7 +458,7 @@
             graph.addEdge(from: b, to: c)
             graph.addEdge(from: c, to: b)
 
-            let coloring = graph.colorGraph(using: .greedy())
+            let coloring = graph.coloring(using: .greedy())
 
             // vertices(with:) exercises the `compactMap` over vertexColors
             let color0Vertices = coloring.vertices(with: 0)
@@ -468,18 +468,18 @@
             #expect(coloring.colorCount == 2, "path a−b−c needs exactly 2 colors")
         }
 
-        /// `colorGraph()` no-arg convenience uses Greedy as the default.
+        /// `coloring()` no-arg convenience uses Greedy as the default.
         /// `Int.init(integerValue:)` and `Int.integerValue` are exercised by any `Int`-colored
         /// graph since `Int: IntegerBasedColor` via those conformances.
-        @Test func colorGraphNoArgConvenienceAndIntColorInit() {
+        @Test func coloringNoArgConvenienceAndIntColorInit() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
             graph.addEdge(from: a, to: b)
             graph.addEdge(from: b, to: a)
 
-            // no-arg colorGraph() covers the default-implementation method
-            let coloring = graph.colorGraph()
+            // no-arg coloring() covers the default-implementation method
+            let coloring = graph.coloring()
             #expect(coloring.colorCount >= 1)
 
             // Int.init(integerValue:) and Int.integerValue cover the IntegerBasedColor conformance

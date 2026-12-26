@@ -27,7 +27,7 @@
                 for b in (a + 1) ..< size { graph.addEdge(from: a, to: b) }
             }
             var slots = Slots()
-            let summary = graph.colorGraph(storingIn: &slots, using: .welshPowell())
+            let summary = graph.coloring(storingIn: &slots, using: .welshPowell())
             #expect(summary.isProper && summary.colorCount == size)
             #expect(graph.vertices().compactMap { slots.values[$0] } == Array(0 ..< size))
             #expect(slots.reads == 0)
@@ -55,7 +55,7 @@
                     let taken = Set(neighbors[vertex].compactMap { expected[$0] })
                     expected[vertex] = (0 ... taken.count).first { !taken.contains($0) }
                 }
-                let actual = graph.colorGraph(using: .welshPowell())
+                let actual = graph.coloring(using: .welshPowell())
                 #expect(actual.vertexColors == expected, "mask \(mask)")
             }
         }
@@ -65,7 +65,7 @@
             var slots = Slots()
             let observed = slots
             var events: [String] = []
-            let summary = graph.colorGraph(
+            let summary = graph.coloring(
                 storingIn: &slots,
                 using: .welshPowell().observing { event in
                     switch event {
