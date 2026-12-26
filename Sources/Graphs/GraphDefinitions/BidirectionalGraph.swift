@@ -77,7 +77,9 @@ extension BidirectionalGraph {
     /// - Returns: `true` if the vertex has no edges, `false` otherwise
     @inlinable
     public func isIsolated(vertex: VertexDescriptor) -> Bool {
-        degree(of: vertex) == 0
+        // Zero incidences in both directions works even for a split undirected
+        // view. Computing total degree can check symmetry across the entire graph.
+        isSink(vertex: vertex) && isSource(vertex: vertex)
     }
 
     /// Determines whether the specified vertex is a source (has no incoming edges).
@@ -86,7 +88,7 @@ extension BidirectionalGraph {
     /// - Returns: `true` if the vertex has no incoming edges, `false` otherwise
     @inlinable
     public func isSource(vertex: VertexDescriptor) -> Bool {
-        inDegree(of: vertex) == 0
+        GraphCancellation(Self.self).readCount(inDegree(of: vertex)) == 0
     }
 
     /// Determines whether the specified vertex is a leaf.
