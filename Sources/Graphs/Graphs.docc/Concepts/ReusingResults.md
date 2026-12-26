@@ -132,7 +132,7 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `strongComponentSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
-| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Kruskal sorts all edges first |
+| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root, after reading all edges if the graph is directed. Kruskal sorts all edges first |
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 

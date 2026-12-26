@@ -6,6 +6,9 @@
     /// This algorithm finds the MST by starting from a vertex and greedily adding
     /// the minimum weight edge that connects a vertex in the MST to a vertex not in the MST.
     ///
+    /// An edge joins its endpoints in both directions, so a directed graph and its `.undirected()` view get trees of the
+    /// same weight. A directed graph has to be read completely before the first edge is selected.
+    ///
     /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
     public struct Prim<
         Graph: IncidenceGraph & VertexListGraph,
@@ -126,6 +129,9 @@
             @usableFromInline var vertices: [Vertex] = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
             @usableFromInline var pending: Vertex?
+            /// Both ends of every edge in a directed graph, whose own rows show an edge at its source only.
+            @usableFromInline var index: WeakIncidenceIndex<Graph>?
+            @usableFromInline var nextRoot = 0
 
             @inlinable init(_ strategy: Prim, graph: Graph, start: Vertex?, observation: AlgorithmObservation<Event>?) {
                 self.graph = graph
@@ -149,6 +155,21 @@
                     precedes = nil
                 }
                 guard !cancellation.hasRunOut else { return }
+                if !graph.isUndirected {
+                    if let index = WeakIncidenceIndex(graph, symmetric: false, retainingEdges: true) {
+                        self.index = index
+                        vertexCount = index.members.count
+                        if let start {
+                            nextRoot = index.members.count
+                            guard index.positions[start] != nil else { return }
+                            state[start] = .selected
+                            vertices.append(start)
+                            pending = start
+                        }
+                        return
+                    }
+                    guard !cancellation.hasRunOut else { return }
+                }
                 // A separate vertexCount query can exhaust a single-pass listing.
                 // Keep the early exit for lists that supply an exact count in O(1).
                 let listing = graph.vertices()
@@ -165,6 +186,51 @@
                         vertices.reserveCapacity(vertexCount)
                         state.reserveCapacity(vertexCount)
                     }
+                }
+            }
+
+            /// The next vertex to consider as the start of another component.
+            @inlinable mutating func root() -> Vertex? {
+                guard let index else { return roots?.next() }
+                guard nextRoot < index.members.count else { return nil }
+                defer { nextRoot += 1 }
+                return index.members[nextRoot]
+            }
+
+            /// Prepares an edge for the queue, unless its destination is already in the tree or the search was cancelled.
+            @inline(__always) @inlinable
+            mutating func candidate(for edge: Edge, to destination: Vertex, visited: (Edge) -> Void) -> PriorityItem? {
+                switch state[destination] {
+                    case .selected:
+                        visited(edge)
+                        return nil
+                    case .queued: break
+                    case nil: state[destination] = .queued
+                }
+                observation?.receive(.edgeExamined(edge))
+                guard !cancellation.hasRunOut else { return nil }
+                let weight = edgeWeight.costToExplore(edge, graph)
+                guard !cancellation.hasRunOut else { return nil }
+                return PriorityItem(weight: weight, edge: edge, destination: destination, precedes: precedes)
+            }
+
+            /// Queues the edges at both ends of a directed graph's vertex.
+            @inlinable mutating func expand(_ vertex: Vertex, in index: WeakIncidenceIndex<Graph>, visited: (Edge) -> Void) {
+                guard let position = index.positions[vertex] else { return }
+                let hasIncoming = index.incoming.starts[position] < index.incoming.starts[position + 1]
+                var outgoing: [Int: PriorityItem] = [:]
+                for (_, neighbor, slot) in index.outgoingEdges(of: position) {
+                    guard !cancellation.hasRunOut else { return }
+                    guard let item = candidate(for: index.originalEdge(slot), to: index.members[neighbor], visited: visited) else { continue }
+                    switch slot {
+                        case .outgoing:
+                            if hasIncoming, outgoing[neighbor].map({ item < $0 }) ?? true { outgoing[neighbor] = item }
+                        case .incoming:
+                            // Follow an edge backward only if none that points forward is as good. A graph that stores
+                            // each link both ways then gets a tree whose edges lead away from the start.
+                            if let forward = outgoing[neighbor], !(item < forward) { continue }
+                    }
+                    queue.insert(item)
                 }
             }
 
@@ -203,21 +269,14 @@
                         pending = nil
                         observation?.receive(.vertexExamined(vertex))
                         guard !cancellation.hasRunOut else { return nil }
-                        for edge in graph.outgoingEdges(of: vertex) {
-                            guard !cancellation.hasRunOut else { return nil }
-                            guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
-                            switch state[destination] {
-                                case .selected:
-                                    visited(edge)
-                                    continue
-                                case .queued: break
-                                case nil: state[destination] = .queued
+                        if let index {
+                            expand(vertex, in: index, visited: visited)
+                        } else {
+                            for edge in graph.outgoingEdges(of: vertex) {
+                                guard !cancellation.hasRunOut else { return nil }
+                                guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
+                                if let item = candidate(for: edge, to: destination, visited: visited) { queue.insert(item) }
                             }
-                            observation?.receive(.edgeExamined(edge))
-                            guard !cancellation.hasRunOut else { return nil }
-                            let weight = edgeWeight.costToExplore(edge, graph)
-                            guard !cancellation.hasRunOut else { return nil }
-                            queue.insert(PriorityItem(weight: weight, edge: edge, destination: destination, precedes: precedes))
                         }
                     }
                     guard !cancellation.hasRunOut, vertices.count != vertexCount else { return nil }
@@ -237,7 +296,7 @@
                         observation?.receive(.edgeAdded(item.edge, weight: item.weight))
                         return cancellation.hasRunOut ? nil : (item.edge, item.weight)
                     }
-                    guard let root = roots?.next() else { return nil }
+                    guard let root = root() else { return nil }
                     if state[root] == nil {
                         state[root] = .selected
                         vertices.append(root)
