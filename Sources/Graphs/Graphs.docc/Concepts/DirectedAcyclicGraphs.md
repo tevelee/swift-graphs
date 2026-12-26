@@ -119,11 +119,11 @@ Every child's height is then available when its parent is visited. A leaf
 has no children and keeps the initial height of zero. To list just the
 leaves, use `tree.vertices().filter { tree.isLeaf($0) }`.
 
-On a bidirectional tree, the label distinguishes two questions. For a
-non-root vertex, the single parent edge makes both tests equivalent.
-At the root, they differ.
+On a bidirectional graph, `isPendant(vertex:)` checks for degree one. For a
+non-root vertex of a tree, the single parent edge makes both tests
+equivalent. At the root, they differ.
 
-| Root | `tree.isLeaf(root)` checks for no children | `tree.isLeaf(vertex: root)` checks for degree one |
+| Root | `tree.isLeaf(root)` checks for no children | `tree.isPendant(vertex: root)` checks for degree one |
 | --- | --- | --- |
 | No children | true | false |
 | One child | false | true |

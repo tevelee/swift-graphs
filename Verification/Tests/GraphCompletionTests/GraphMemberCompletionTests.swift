@@ -150,7 +150,7 @@ struct GraphMemberCompletionTests {
             isIsolated(vertex: Int) → Bool
             isIsomorphic(to: WeightedGraph<Int, UInt>) → Bool
             isIsomorphic(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → Bool
-            isLeaf(vertex: Int) → Bool
+            isPendant(vertex: Int) → Bool
             isPlanar() → Bool
             isPlanar(using: PlanarPropertyAlgorithm) → Bool
             isSink(vertex: Int) → Bool

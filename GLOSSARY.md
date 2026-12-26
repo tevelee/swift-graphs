@@ -35,6 +35,9 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Degree**. The number of **incidences** at a **vertex**. For a directed graph, in-degree counts incoming incidences and out-degree counts outgoing ones, so parallel edges can give a vertex a higher degree than its number of neighbors.
 
+**Pendant vertex**. A **vertex** of **degree** one. A dead-end street gives a map one. The root of a **rooted tree** is pendant when it has one child, although it is not a leaf.
+_Avoid_ “leaf” outside a rooted tree or forest, where a leaf is a vertex without children.
+
 ### Graph views and snapshots
 
 **Graph view**. A graph whose vertices, edges, or properties are derived from one or more base graphs. A reversed view exchanges the source and destination of each **edge**.

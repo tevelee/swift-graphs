@@ -28,6 +28,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
 | `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
+| `isLeaf(vertex:)` | Renamed to `isPendant(vertex:)`. It still checks for exactly one edge. To find vertices without children in a rooted tree, use `isLeaf(_:)`. |
 | `hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)` and the same call for a path | Use `hasHamiltonianCycle(using: search)`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace a test. |
 | `visit.predecessorEdge()` and `visit.predecessor(in:)` stopped the program on the first visit | They return an optional, which is `nil` for the vertex where the search started. |
 | `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``Path``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |

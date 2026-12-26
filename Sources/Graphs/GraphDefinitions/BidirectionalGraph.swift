@@ -89,12 +89,15 @@ extension BidirectionalGraph {
         inDegree(of: vertex) == 0
     }
 
-    /// Determines whether the specified vertex is a leaf (has degree 1).
+    /// Determines whether the specified vertex is pendant (has degree 1).
+    ///
+    /// In a rooted tree, this differs from being a leaf. A root with one child is pendant although it has a child.
+    /// Use ``RootedForest/isLeaf(_:)`` to find the vertices without children.
     ///
     /// - Parameter vertex: The vertex to check
     /// - Returns: `true` if the vertex has exactly one edge, `false` otherwise
     @inlinable
-    public func isLeaf(vertex: VertexDescriptor) -> Bool {
+    public func isPendant(vertex: VertexDescriptor) -> Bool {
         degree(of: vertex) == 1
     }
 }
