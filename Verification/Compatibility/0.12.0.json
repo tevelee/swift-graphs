@@ -196,6 +196,43 @@
     ]
   },
   {
+    "client": "graphInputs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Graph construction reads each input once. Inline edges and weighted vertices no longer require a collection or an array.",
+    "migration": "Keep passing arrays or omit vertices as before. The edge-only builder now has its own initializer.",
+    "edits": [
+      [
+        "InlineGraph",
+        "init<Edges>(edges: Edges) where Edge == Edges.Element, Edges : Collection",
+        ""
+      ],
+      [
+        "InlineGraph",
+        "",
+        "init<Edges>(edges: Edges) where Edge == Edges.Element, Edges : Sequence"
+      ],
+      [
+        "KeyedGraph",
+        "",
+        "init(@ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) where VertexValue == NoValue"
+      ],
+      [
+        "KeyedGraph",
+        "",
+        "init(vertices: some Sequence<Key>, @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) where VertexValue == NoValue"
+      ]
+    ],
+    "warnings": [
+      "constructor InlineGraph.init(edges:) has generic signature change from <Vertex, Edge, Edges where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "constructor KeyedGraph.init(vertices:edges:) has parameter 0 type change from [Key] to some Swift.Sequence<Key>",
+      "constructor KeyedGraph.init(vertices:edges:) has removed default argument from parameter 0"
+    ]
+  },
+  {
     "client": "savedGraphs",
     "traits": [
       "core",
@@ -590,14 +627,16 @@
   {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
-    "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
-    "migration": "Replace chromaticNumber with colorCount and maximalCliqueSize with maximumCliqueSize. The values are the same. Code that must compile with both releases can read maximumCliques.first?.count.",
+    "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize. The clique lookup checks membership in the saved result, which may exclude valid cliques.",
+    "migration": "Replace chromaticNumber with colorCount and maximalCliqueSize with maximumCliqueSize. The values are the same. Code that must compile with both releases can read maximumCliques.first?.count. Replace result.isClique(vertices) with result.contains(clique: vertices).",
     "edits": [
+      ["CliqueDetectionResult", "func isClique(_ vertices: Set<Vertex>) -> Bool", ""],
       ["CliqueDetectionResult", "var maximalCliqueSize: Int { get }", ""],
       ["CliqueDetectionResult", "", "var maximumCliqueSize: Int { get }"],
       ["GraphColoring", "var chromaticNumber: Int { get }", ""]
     ],
     "warnings": [
+      "func CliqueDetectionResult.isClique(_:) has been removed",
       "var CliqueDetectionResult.maximalCliqueSize has been removed",
       "var GraphColoring.chromaticNumber has been removed"
     ]
@@ -649,6 +688,20 @@
       ["Graphs", "", "typealias IndexedOrderedEdgeStorage<Vertex> = IndexedEdgeStorage<OrderedEdgeStorage<Vertex>> where Vertex : Hashable"]
     ],
     "warnings": []
+  },
+  {
+    "client": "hopMaps",
+    "traits": ["core", "default", "full"],
+    "reason": "Swift can rule out a property map before diagnosing a closure passed to filter or min.",
+    "migration": "Keep passing a concrete property map directly or saving the method with the concrete map as its argument.",
+    "edits": [
+      ["Sequence", "func filter(_ included: some PropertyMap<Self.Element, Bool>) -> [Self.Element]", "func filter(_ included: any PropertyMap<Self.Element, Bool>) -> [Self.Element]"],
+      ["Sequence", "func min<V>(by values: some PropertyMap) -> Self.Element? where V : Comparable", "func min<V>(by values: any PropertyMap<Self.Element, V>) -> Self.Element? where V : Comparable"]
+    ],
+    "warnings": [
+      "func Sequence.filter(_:) has parameter 0 type change from some Graphs.PropertyMap<Self.Element, Swift.Bool> to any Graphs.PropertyMap<Self.Element, Swift.Bool>",
+      "func Sequence.min(by:) has parameter 0 type change from some Graphs.PropertyMap to any Graphs.PropertyMap<Self.Element, V>"
+    ]
   },
   {
     "client": "hopMaps",
@@ -2585,6 +2638,16 @@
       "func Graph.makeEdgeCollection(_:) has been removed",
       "func Graph.makeVertexCollection(_:) has been removed"
     ]
+  },
+  {
+    "client": "strategyNames",
+    "traits": ["core", "default", "full"],
+    "reason": "The saved cut uses the flow value directly, so it accepts the same capacity types as MaximumFlowResult.",
+    "migration": "Keep reading flow.minimumCut. Generic clients no longer need to require Numeric.",
+    "edits": [
+      ["MaximumFlowResult", "var minimumCut: MinimumCutResult<Vertex, Edge, Flow> { get } where Flow : Numeric", "var minimumCut: MinimumCutResult<Vertex, Edge, Flow> { get }"]
+    ],
+    "warnings": []
   },
   {
     "client": "minimumCuts",

@@ -32,14 +32,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Additiv
     /// The second partition of vertices.
     public let partitionB: Set<Vertex>
 
-    /// The edges crossing the cut.
+    /// One entry per crossing edge. Equal parallel edges appear once per occurrence.
     public let cutEdges: [Edge]
 
-    /// A set of cut edges for efficient O(1) lookup.
+    // Use the same index for membership and equality. For an undirected cut
+    // both incidences represent the same number of crossing edges.
     @usableFromInline
-    let cutEdgeSet: Set<Edge>
+    let cutEdgeCounts: [Edge: Int]
 
-    /// Creates a new minimum cut result.
+    /// Creates a result that recognizes exactly the supplied cut edge descriptors.
+    /// Pass the graph to `init(in:cutWeight:partitionA:partitionB:cutEdges:)` to recognize opposite incidences too.
     ///
     /// - Parameters:
     ///   - cutWeight: The total weight of the cut
@@ -51,31 +53,59 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Additiv
         self.init(cutWeight: cutWeight, partitionA: partitionA, partitionB: partitionB, cutEdges: cutEdges, members: cutEdges)
     }
 
+    /// Creates a result for a custom strategy, keeping one representative per cut edge.
+    ///
+    /// On a symmetric undirected graph, `isCutEdge(_:)` recognizes both incidences.
+    /// Directed graphs and one-way filters keep only the supplied descriptors.
+    /// The graph is not retained. If the opposite incidence cannot be obtained directly,
+    /// construction can read each cut edge destination’s outgoing row once. Supply readable rows.
+    @inlinable
+    public init(
+        in graph: some IncidenceGraph<Vertex, Edge>,
+        cutWeight: Weight,
+        partitionA: Set<Vertex>,
+        partitionB: Set<Vertex>,
+        cutEdges: [Edge]
+    ) {
+        self.init(
+            cutWeight: cutWeight,
+            partitionA: partitionA,
+            partitionB: partitionB,
+            cutEdges: cutEdges,
+            members: graph.membershipDescriptors(for: cutEdges)
+        )
+    }
+
     @usableFromInline
     init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge], members: [Edge]) {
         self.cutWeight = cutWeight
         self.partitionA = partitionA
         self.partitionB = partitionB
         self.cutEdges = cutEdges
-        self.cutEdgeSet = Set(members)
+        var counts: [Edge: Int] = [:]
+        for edge in members { counts[edge, default: 0] += 1 }
+        self.cutEdgeCounts = counts
     }
 
-    /// Returns whether the given edge is a cut edge. Either orientation in an undirected view identifies the same cut edge.
+    /// Returns whether the edge crosses the cut. A result built with an undirected graph recognizes either orientation.
     ///
     /// - Parameter edge: The edge to check
     /// - Returns: True if the edge crosses the cut
     @inlinable
     public func isCutEdge(_ edge: Edge) -> Bool {
-        cutEdgeSet.contains(edge)
+        cutEdgeCounts[edge] != nil
     }
 }
 
 extension MinimumCutResult: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, Weight: Equatable {
+    /// Equal cuts have the same weight, partitions and crossing edges, including repetitions.
+    /// The order of the edges and the choice of incidence on an undirected graph do not matter.
     @inlinable
     public static func == (lhs: MinimumCutResult, rhs: MinimumCutResult) -> Bool {
-        lhs.cutWeight == rhs.cutWeight && lhs.partitionA == rhs.partitionA && lhs.partitionB == rhs.partitionB && lhs.cutEdgeSet == rhs.cutEdgeSet
+        lhs.cutWeight == rhs.cutWeight && lhs.partitionA == rhs.partitionA && lhs.partitionB == rhs.partitionB
+            && lhs.cutEdges.count == rhs.cutEdges.count && lhs.cutEdgeCounts == rhs.cutEdgeCounts
     }
 }
 

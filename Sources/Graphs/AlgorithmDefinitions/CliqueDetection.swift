@@ -62,7 +62,10 @@ extension ObservedAlgorithm: CliqueDetectionAlgorithm where Base: CliqueDetectio
 
 // MARK: - Result Type
 
-/// Represents the result of a clique detection algorithm.
+/// The maximal cliques reported by a strategy.
+///
+/// Equality ignores the order of the cliques and their members, but counts
+/// how many times the strategy reported each clique.
 public struct CliqueDetectionResult<Vertex: Hashable> {
     /// The maximal cliques, where each inner array represents one clique.
     public let cliques: [[Vertex]]
@@ -85,10 +88,30 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
         cliques.count
     }
 
-    /// Creates a new result with the given cliques.
+    /// Keeps each reported clique in order. Within a clique, only the first
+    /// occurrence of each vertex remains. Different cliques may share vertices.
+    /// - Complexity: Expected O(c + n) time for c cliques and n total entries.
     @inlinable
     public init(cliques: [[Vertex]]) {
+        var groups = cliques
+        for i in cliques.indices where cliques[i].count > 1 {
+            let members = UniqueElements(cliques[i])
+            if members.count != cliques[i].count { groups[i] = members.elements }
+        }
+        self.cliques = groups
+    }
+
+    // Bron–Kerbosch already visits each member at most once on a branch.
+    @inlinable
+    init(distinctMembers cliques: [[Vertex]]) {
         self.cliques = cliques
+    }
+
+    @inlinable
+    var cliqueCounts: [Set<Vertex>: Int] {
+        var counts: [Set<Vertex>: Int] = [:]
+        for clique in cliques { counts[Set(clique), default: 0] += 1 }
+        return counts
     }
 
     /// Returns all cliques of a given size.
@@ -97,11 +120,13 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
         cliques.filter { $0.count == size }
     }
 
-    /// Returns whether a set of vertices forms a clique.
+    /// Returns whether the result includes exactly this set of vertices as a maximal clique.
+    ///
+    /// A proper subset can be a clique in the graph and still be absent here.
+    /// A strategy can also omit maximal cliques that fail its size or membership filters.
     @inlinable
-    public func isClique(_ vertices: Set<Vertex>) -> Bool {
-        // Building a set takes longer than any of these checks, so only a matching clique gets that far.
-        cliques.contains { $0.count >= vertices.count && $0.allSatisfy(vertices.contains) && Set($0) == vertices }
+    public func contains(clique vertices: Set<Vertex>) -> Bool {
+        cliques.contains { $0.count == vertices.count && $0.allSatisfy(vertices.contains) }
     }
 
     /// Returns all cliques containing the given vertex.
@@ -118,14 +143,14 @@ extension CliqueDetectionResult: Equatable where Vertex: Equatable {
     public static func == (lhs: CliqueDetectionResult<Vertex>, rhs: CliqueDetectionResult<Vertex>) -> Bool {
         guard lhs.cliques.count == rhs.cliques.count else { return false }
         // Two runs of the same algorithm usually agree on the order as well.
-        return lhs.cliques == rhs.cliques || Set(lhs.cliques.map { Set($0) }) == Set(rhs.cliques.map { Set($0) })
+        return lhs.cliques == rhs.cliques || lhs.cliqueCounts == rhs.cliqueCounts
     }
 }
 
 extension CliqueDetectionResult: Hashable where Vertex: Hashable {
     @inlinable
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(Set(cliques.map { Set($0) }))
+        hasher.combine(cliqueCounts)
     }
 }
 

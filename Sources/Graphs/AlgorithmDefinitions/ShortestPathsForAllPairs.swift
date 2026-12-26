@@ -116,7 +116,6 @@ extension AllPairsShortestPaths {
     static func collecting<Inputs: Sequence>(
         _ inputs: Inputs,
         minimumCapacity: Int = 0,
-        fillUnreachable: Bool = false,
         cancellation: GraphCancellation,
         rowFor: (Inputs.Element) -> (Vertex, Row)?
     ) -> Self {
@@ -132,17 +131,18 @@ extension AllPairsShortestPaths {
         }
         // A streaming source iterator can cancel while returning nil.
         guard !cancellation.hasRunOut else { return .empty }
-        if fillUnreachable {
-            let vertices = cancellation.collected(distances.keys)
-            for index in distances.indices {
+        // A complete search may report only reachable vertices. The saved source
+        // keys name all destinations, even when the vertex list was single-pass.
+        var vertices: [Vertex] = []
+        for index in distances.indices {
+            guard !cancellation.hasRunOut else { return .empty }
+            guard distances.values[index].count < distances.count else { continue }
+            if vertices.isEmpty { vertices = cancellation.collected(distances.keys) }
+            for destination in vertices {
                 guard !cancellation.hasRunOut else { return .empty }
-                guard distances.values[index].count != vertices.count else { continue }
-                for destination in vertices {
+                if distances.values[index][destination] == nil {
                     guard !cancellation.hasRunOut else { return .empty }
-                    if distances.values[index][destination] == nil {
-                        guard !cancellation.hasRunOut else { return .empty }
-                        distances.values[index][destination] = .infinite
-                    }
+                    distances.values[index][destination] = .infinite
                 }
             }
         }

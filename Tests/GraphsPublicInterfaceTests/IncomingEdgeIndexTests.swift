@@ -31,6 +31,21 @@ struct IncomingEdgeIndexTests {
         #expect(indexed.outgoingEdges(of: 0).map(\.minutes) == [8, 3])
     }
 
+    @Test func repeatedVerticesKeepEachRowOnceAndEveryParallelIncidence() {
+        var expanded: [Int] = []
+        let listing = [1, 0, 1, 2, 0, 2]
+        let graph = LazyIncidenceGraph { (source: Int) -> [Int] in
+            expanded.append(source)
+            return [[1, 1], [1], []][source]
+        }.withVertices(listing)
+        let indexed = graph.indexingIncomingEdges()
+
+        #expect(indexed.vertices() == listing)
+        #expect(indexed.inDegree(of: 1) == 3)
+        #expect(Array(indexed.reversed().successors(of: 1)) == [1, 0, 0])
+        #expect(expanded == [1, 0, 2])
+    }
+
     @Test func everyThreeVertexDirectedGraphAgreesWithForwardSearch() {
         for mask in 0 ..< 512 {
             let graph = LazyIncidenceGraph { (u: Int) -> [Int] in

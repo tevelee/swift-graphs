@@ -41,6 +41,50 @@ struct OrderingCancellationTests {
             return graph
         }
 
+        private final class Vertex: Hashable {
+            var onHash: (() -> Void)?
+
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                onHash?()
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        @Test func completedOrderingIndexesTheFirstVisit() throws {
+            let visits = [2, 0, 2, 1]
+            let graph = LazyIncidenceGraph { (_: Int) -> [Int] in [] }
+                .withVertices(visits).indexingIncomingEdges()
+            let order = try graph.withTaskCancellation { $0.vertexOrder(using: .sorted { _, _ in false }) }
+            #expect(order.orderedVertices == visits)
+            #expect(order.vertexPositions == [2: 0, 0: 1, 1: 3])
+        }
+
+        @Test(arguments: [0, 2])
+        func cancellationWhileIndexingTheSortedVertices(stop: Int) async throws {
+            try await Task {
+                let vertices = [Vertex(), Vertex(), Vertex()]
+                let graph = LazyIncidenceGraph { (_: Vertex) -> [Vertex] in [] }
+                    .withVertices(vertices).indexingIncomingEdges()
+                let checked = try graph.withTaskCancellation { $0 }
+                var lateHashes = 0
+                vertices[stop].onHash = { withUnsafeCurrentTask { $0?.cancel() } }
+                for vertex in vertices.dropFirst(stop + 1) {
+                    vertex.onHash = { lateHashes += 1 }
+                }
+
+                let order = checked.vertexOrder(using: .sorted { _, _ in false })
+                #expect(Task.isCancelled)
+                #expect(lateHashes == 0)
+                #expect(order.orderedVertices.isEmpty)
+                #expect(order.vertexPositions.isEmpty)
+
+                let ordinary = graph.vertexOrder(using: .sorted { _, _ in false })
+                #expect(ordinary.orderedVertices == vertices)
+                #expect(ordinary.position(of: vertices[2]) == 2)
+            }.value
+        }
+
         @Test func sortedVerticesStopAtTheCancellingComparator() async {
             await Task {
                 let probe = Probe()
