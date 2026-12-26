@@ -103,23 +103,64 @@
         @usableFromInline
         typealias Arc = AllPairsShortestPaths<Vertex, Edge, Weight>.CapturedArc
 
-        // No single edge may improve the row, and every finite label must be
-        // realized by a chain of tight predecessor edges rooted at the source.
+        /// Adds up the cost of each route in travel order, then takes cheaper arcs until none is left.
+        ///
+        /// Combining subpaths can round differently than adding up costs from the source. The routes are nearly
+        /// always the cheapest ones already, so this usually reads each arc once.
+        /// - Returns: `nil` if a cycle seems to lower its own cost, or if the task is cancelled.
         @inlinable
-        func consistent(
+        func settled(
             from source: Int,
+            last: inout [Int?],
+            arcs: [Arc],
+            cancellation: GraphCancellation
+        ) -> [RelaxationDistance<Weight>?]? {
+            guard last[source] == nil else { return nil }
+            var distances = [RelaxationDistance<Weight>?](repeating: nil, count: last.count)
+            distances[source] = .zero
+            var route: [Int] = []
+            for j in last.indices where last[j] != nil {
+                var v = j
+                while distances[v] == nil {
+                    guard !cancellation.hasRunOut, let index = last[v], route.count < last.count else { return nil }
+                    route.append(index)
+                    v = arcs[index].source
+                }
+                while let index = route.popLast() {
+                    let arc = arcs[index]
+                    guard let start = distances[arc.source] else { return nil }
+                    distances[arc.destination] = start + RelaxationDistance(arc.edge.cost)
+                }
+            }
+
+            for _ in distances.indices {
+                var improved = false
+                for (index, arc) in arcs.enumerated() {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let start = distances[arc.source] else { continue }
+                    let candidate = start + RelaxationDistance(arc.edge.cost)
+                    if let end = distances[arc.destination], end <= candidate { continue }
+                    guard arc.destination != source else { return nil }
+                    distances[arc.destination] = candidate
+                    last[arc.destination] = index
+                    improved = true
+                }
+                guard improved else {
+                    return reachesSource(source, distances: distances, last: last, arcs: arcs, cancellation: cancellation) ? distances : nil
+                }
+            }
+            return nil
+        }
+
+        /// Whether a chain of tight arcs from the source realizes every finite distance.
+        @inlinable
+        func reachesSource(
+            _ source: Int,
             distances: [RelaxationDistance<Weight>?],
             last: [Int?],
             arcs: [Arc],
             cancellation: GraphCancellation
         ) -> Bool {
-            guard distances[source] == .zero else { return false }
-            for arc in arcs {
-                guard !cancellation.hasRunOut else { return false }
-                guard let start = distances[arc.source] else { continue }
-                guard let end = distances[arc.destination], end <= start + RelaxationDistance(arc.edge.cost) else { return false }
-            }
-
             // Mark each vertex once. Reaching this walk's own mark means a cycle.
             var marks = [Int?](repeating: nil, count: distances.count)
             marks[source] = source
@@ -148,28 +189,31 @@
             observation: AlgorithmObservation<Event>?
         ) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
             guard !cancellation.hasRunOut else { return nil }
-            var predecessors: [Vertex: Edge?] = [:]
-            if !(Weight.self is any FloatingPoint.Type) || consistent(from: i, distances: distances, last: last, arcs: arcs, cancellation: cancellation) {
-                var costs = [Vertex: Cost<Weight>](minimumCapacity: vertices.count)
-                for j in vertices.indices {
-                    guard !cancellation.hasRunOut else { return nil }
-                    costs[vertices[j]] = distances[j]?.cost ?? .infinite
-                    if let index = last[j] { predecessors[vertices[j]] = arcs[index].edge.original }
+            func report(_ j: Int, _ cost: Cost<Weight>) {
+                if let observation, cost != (distances[j]?.cost ?? .infinite) {
+                    observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: cost)))
                 }
-                return cancellation.hasRunOut ? nil : (costs, predecessors)
             }
 
-            return AllPairsShortestPaths<Vertex, Edge, Weight>.recomputedRow(
-                from: i,
-                vertices: vertices,
-                along: arcs,
-                cancellation: cancellation,
-                emit: { j, cost in
-                    if let observation, cost != (distances[j]?.cost ?? .infinite) {
-                        observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: cost)))
-                    }
-                }
-            )
+            var last = last
+            let canRound = Weight.self is any FloatingPoint.Type
+            guard let labels = canRound ? settled(from: i, last: &last, arcs: arcs, cancellation: cancellation) : distances else {
+                guard !cancellation.hasRunOut else { return nil }
+                return AllPairsShortestPaths<Vertex, Edge, Weight>
+                    .recomputedRow(from: i, vertices: vertices, along: arcs, cancellation: cancellation, emit: report)
+            }
+
+            var predecessors: [Vertex: Edge?] = [:]
+            var costs = [Vertex: Cost<Weight>](minimumCapacity: vertices.count)
+            for j in vertices.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                let cost = labels[j]?.cost ?? .infinite
+                costs[vertices[j]] = cost
+                if let index = last[j] { predecessors[vertices[j]] = arcs[index].edge.original }
+                guard !cancellation.hasRunOut else { return nil }
+                if canRound { report(j, cost) }
+            }
+            return cancellation.hasRunOut ? nil : (costs, predecessors)
         }
 
         /// Computes shortest paths between all pairs of vertices.

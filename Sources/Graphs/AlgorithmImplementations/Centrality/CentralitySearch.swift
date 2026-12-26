@@ -63,6 +63,7 @@
         }
 
         @inlinable
+        @inline(__always)
         mutating func run(
             from source: Int,
             onDiscovery: (Int, Int) -> Void,

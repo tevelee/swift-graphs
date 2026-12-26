@@ -417,7 +417,7 @@ let path = graph.shortestPath(
 
 ### Bidirectional Dijkstra
 
-For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. If combining floating-point costs could change the result through rounding, the forward search continues to the destination so costs add up in travel order. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
+For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. If combining floating-point costs could change the result through rounding, the forward search continues to the destination so costs add up in travel order. It examines only vertices that can still be on the shortest route. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
 
 ### A\* Search
 
@@ -550,7 +550,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 - Dense graphs
 - Can afford O(V³) time
 
-Floating-point sums can change when two subpaths are grouped. Floyd-Warshall checks the final rows against the original edges in travel order. If a row disagrees, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
+Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
 For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs.
 

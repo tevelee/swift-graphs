@@ -81,5 +81,56 @@
                 }
             }
         }
+
+        /// Connects each vertex of a square grid to its neighbors in both directions.
+        private func grid(side: Int, cost: (_ source: Int, _ destination: Int) -> Double) -> WeightedGraph<Int, Double> {
+            var graph = WeightedGraph<Int, Double>()
+            for vertex in 0 ..< side * side {
+                for (next, exists) in [(vertex + 1, vertex % side + 1 < side), (vertex + side, vertex + side < side * side)] where exists {
+                    graph.addEdge(from: vertex, to: next, value: cost(vertex, next))
+                    graph.addEdge(from: next, to: vertex, value: cost(next, vertex))
+                }
+            }
+            return graph
+        }
+
+        @Test
+        func nearTiesOnAGridMatchDijkstra() {
+            // Routes with the same number of steps differ by a few units in the last place, so which one
+            // is cheapest depends on the order of the additions.
+            let graph = grid(side: 6) { source, destination in 1 + Double((source * 7 + destination * 3) % 10) * .ulpOfOne }
+            for source in graph.vertices() {
+                let distances = graph.shortestPaths(from: source, using: .dijkstra())
+                for destination in graph.vertices() {
+                    let path = graph.shortestPath(from: source, to: destination, using: .bidirectionalDijkstra())
+                    let total = path?.edges.reduce(0.0) { $0 + graph[$1] }
+                    #expect(total.map(Cost.finite) == distances.distance(to: destination), "\(source) → \(destination)")
+                }
+            }
+        }
+
+        @Test
+        func decimalCostsStillSearchFromBothEnds() {
+            // Sums of these costs round. Only vertices that can still be on the cheapest route need a second look.
+            let graph = grid(side: 41) { source, destination in 0.1 + Double((source * 5 + destination * 3) % 7) / 100 }
+            let (source, destination) = (20 * 41 + 10, 20 * 41 + 30)
+            var visits = (forward: 0, backward: 0, dijkstra: 0)
+            let path = graph.shortestPath(
+                from: source,
+                to: destination,
+                using: .bidirectionalDijkstra().observing(.vertexExamined) {
+                    if $0.direction == .forward { visits.forward += 1 } else { visits.backward += 1 }
+                }
+            )
+            let expected = graph.shortestPath(
+                from: source,
+                to: destination,
+                using: .dijkstra().observing(.vertexExamined) { _ in visits.dijkstra += 1 }
+            )
+            func total(_ path: Path<Int, KeyedEdge<Int>>?) -> Double? { path?.edges.reduce(0.0) { $0 + graph[$1] } }
+            #expect(total(path) == total(expected))
+            #expect(visits.backward > 0)
+            #expect(visits.forward + visits.backward < visits.dijkstra * 2 / 3, "\(visits)")
+        }
     }
 #endif
