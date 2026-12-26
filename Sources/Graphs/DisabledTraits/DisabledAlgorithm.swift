@@ -14,6 +14,10 @@
         private init() {}
     }
 
+    // Keep unavailable overloads visible to the type checker without linking
+    // a trap for each one. The underscored spelling also works on Swift 6.2,
+    // the first compiler that supports package traits. Keep witnesses callable.
+    @usableFromInline
     func disabledTrait() -> Never { fatalError("This declaration belongs to a trait that is not enabled.") }
 #endif
 

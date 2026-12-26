@@ -10,6 +10,7 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension CliqueDetectionAlgorithm {
+        @_alwaysEmitIntoClient
         public static func bronKerbosch<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
@@ -76,8 +77,11 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+        @_alwaysEmitIntoClient
         public func orderingCandidates(by heuristic: HeuristicHamiltonianPath<Graph>.Heuristic) -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func orderingCandidates(
             by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
         ) -> Self { disabledTrait() }
@@ -85,35 +89,43 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension EulerianPathAlgorithm {
+        @_alwaysEmitIntoClient
         public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension EulerianCycleAlgorithm {
+        @_alwaysEmitIntoClient
         public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension HamiltonianPathAlgorithm {
+        @_alwaysEmitIntoClient
         public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
         where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension HamiltonianCycleAlgorithm {
+        @_alwaysEmitIntoClient
         public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonianPath<Graph>.Heuristic = .degreeBased) -> Self
         where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension DiracPropertyAlgorithm {
+        @_alwaysEmitIntoClient
         public static func standard<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension OrePropertyAlgorithm {
+        @_alwaysEmitIntoClient
         public static func standard<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
@@ -131,8 +143,11 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IsomorphismAlgorithm {
+        @_alwaysEmitIntoClient
         public static func vf2<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func weisfeilerLehman<Graph>(maxIterations: Int = 10) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func enhancedWeisfeilerLehman<Graph>(
             maxIterations: Int = 10
         ) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
@@ -142,26 +157,39 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func cliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hamiltonianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hamiltonianPath(from source: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hamiltonianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func satisfiesDirac() -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func satisfiesOre() -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hasHamiltonianPath() -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hasHamiltonianPath(
             using pathAlgorithm: some HamiltonianPathAlgorithm<Self>,
             diracAlgorithm: some DiracPropertyAlgorithm<Self>,
             oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hasHamiltonianCycle() -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func hasHamiltonianCycle(
             using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>,
             diracAlgorithm: some DiracPropertyAlgorithm<Self>,
@@ -171,13 +199,17 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func isIsomorphic(to other: Self) -> Bool { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func findIsomorphism(to other: Self) -> [VertexDescriptor: VertexDescriptor]? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func eulerianPath() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func eulerianCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
     }
 #endif
