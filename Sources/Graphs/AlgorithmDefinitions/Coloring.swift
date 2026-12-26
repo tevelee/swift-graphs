@@ -1,3 +1,19 @@
+/// An event stream that reports the color assigned to a vertex.
+public protocol ColorAssignedEvent {
+    /// The vertex receiving the color.
+    associatedtype ColoredVertex
+    /// The color chosen by the strategy.
+    associatedtype AssignedColor
+
+    /// Returns the vertex and its color for an assignment, or nil for any other event.
+    static func colorAssignment(from event: Self) -> (vertex: ColoredVertex, color: AssignedColor)?
+}
+
+extension AlgorithmEventCase where Event: ColorAssignedEvent, Payload == (vertex: Event.ColoredVertex, color: Event.AssignedColor) {
+    /// Selects successful color assignments from a coloring strategy.
+    public static var colorAssigned: Self { .init(Event.colorAssignment) }
+}
+
 /// A protocol for algorithms that perform graph coloring.
 public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
