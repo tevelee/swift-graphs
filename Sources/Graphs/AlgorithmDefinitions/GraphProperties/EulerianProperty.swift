@@ -26,7 +26,12 @@ struct EulerianPass<Base: BidirectionalGraph & VertexListGraph>: IncidenceGraph 
         var incidentVertices = 0
         var outgoingIncidences = 0
 
+        // Count each incident vertex once without reading past a degree mismatch.
+        let unique = Base.Vertices.self == UniqueElements<VertexDescriptor>.self
+        var seen: Set<VertexDescriptor> = []
         for vertex in cancellation.elements(graph.vertices()) {
+            guard unique || seen.insert(vertex).inserted else { continue }
+            guard !cancellation.hasRunOut else { return nil }
             if recordingVertices { listing.append(vertex) }
             if first == nil { first = vertex }
             let outgoing: Int
