@@ -196,6 +196,43 @@
     ]
   },
   {
+    "client": "graphInputs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Graph construction reads each input once. Inline edges and weighted vertices no longer require a collection or an array.",
+    "migration": "Keep passing arrays or omit vertices as before. The edge-only builder now has its own initializer.",
+    "edits": [
+      [
+        "InlineGraph",
+        "init<Edges>(edges: Edges) where Edge == Edges.Element, Edges : Collection",
+        ""
+      ],
+      [
+        "InlineGraph",
+        "",
+        "init<Edges>(edges: Edges) where Edge == Edges.Element, Edges : Sequence"
+      ],
+      [
+        "KeyedGraph",
+        "",
+        "init(@ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) where VertexValue == NoValue"
+      ],
+      [
+        "KeyedGraph",
+        "",
+        "init(vertices: some Sequence<Key>, @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) where VertexValue == NoValue"
+      ]
+    ],
+    "warnings": [
+      "constructor InlineGraph.init(edges:) has generic signature change from <Vertex, Edge, Edges where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "constructor KeyedGraph.init(vertices:edges:) has parameter 0 type change from [Key] to some Swift.Sequence<Key>",
+      "constructor KeyedGraph.init(vertices:edges:) has removed default argument from parameter 0"
+    ]
+  },
+  {
     "client": "savedGraphs",
     "traits": [
       "core",
