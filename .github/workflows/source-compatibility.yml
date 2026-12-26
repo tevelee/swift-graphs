@@ -87,10 +87,11 @@ jobs:
     name: Declarations · ${{ matrix.system }}
     # Linux sees every declaration except those that require Apple's simd module.
     # Pushes to main compare them too. PRs can reuse only the snapshots that main saved
-    # on the same system, so main runs both.
-    runs-on: ${{ matrix.system == 'macOS' && 'macos-26' || 'ubuntu-latest' }}
+    # on the same system, so main runs both. A rerun uses Intel when GitHub runs out of
+    # Apple Silicon runners.
+    runs-on: ${{ matrix.system == 'Linux' && 'ubuntu-latest' || github.run_attempt > 1 && 'macos-26-intel' || 'macos-26' }}
     container: ${{ matrix.system == 'Linux' && 'swift:6.3-noble' || '' }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
