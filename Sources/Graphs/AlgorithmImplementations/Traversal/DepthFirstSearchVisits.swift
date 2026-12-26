@@ -627,7 +627,7 @@ extension DepthFirstSearchVisits.Visit {
     /// - Returns: The predecessor vertex, if one exists.
     @inlinable
     public func predecessor(of vertex: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex? {
-        predecessorEdge(of: vertex).flatMap(graph.source)
+        graph.predecessorSource(of: predecessorEdge(of: vertex))
     }
 
     /// Gets the predecessor edge of a vertex.
