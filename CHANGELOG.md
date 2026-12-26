@@ -119,6 +119,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Inside `withTaskCancellation`, an interrupted vertex lookup now returns `false`. An induced subgraph also stops listing vertices and discards a crossing if checking its endpoint cancels the task.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
+- Bipartite views now discard interrupted partition lookups and stop calling vertex filters when a task is cancelled inside `withTaskCancellation`.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
 - `complement()` gives no edges to vertices that are not in the graph.
 - A reversed induced subgraph no longer lists the edges of vertices that a filter hides.
