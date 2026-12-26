@@ -34,9 +34,9 @@
 
     /// The cheapest routes by exact sums, or a cycle that lowers its own cost.
     @usableFromInline
-    enum ExactRoutes<Vertex> {
+    enum ExactRoutes {
         /// The last arc on the route to each reached vertex, after the arcs leading up to it.
-        case arrivals([(vertex: Vertex, arc: Int)])
+        case arrivals([(vertex: Int, arc: Int)])
         /// An arc on a reachable negative cycle.
         case negativeCycle(arc: Int)
     }
@@ -54,61 +54,43 @@
         /// - Returns: `nil` when the task is cancelled.
         @inlinable
         mutating func untangle(
-            from sources: some Sequence<Vertex>,
-            along arcs: [(source: Vertex, weight: Weight, destination: Vertex)],
+            from sources: some Sequence<Int>,
+            along arcs: [(source: Int, weight: Weight, destination: Int)],
             cancellation: GraphCancellation
-        ) -> ExactRoutes<Vertex>? {
-            var vertices: [Vertex] = []
-            var indices: [Vertex: Int] = [:]
-            for vertex in costs.keys {
-                guard !cancellation.hasRunOut else { return nil }
-                indices[vertex] = vertices.count
-                vertices.append(vertex)
-            }
-            var ends: [(source: Int, destination: Int)?] = []
-            for arc in arcs {
-                guard !cancellation.hasRunOut else { return nil }
-                if let source = indices[arc.source], let destination = indices[arc.destination] {
-                    ends.append((source, destination))
-                } else {
-                    ends.append(nil)
-                }
-            }
-
-            var sums = [ExactSum<Weight>?](repeating: nil, count: vertices.count)
-            var arrivals = [Int?](repeating: nil, count: vertices.count)
-            var changed = [Int](repeating: -1, count: vertices.count)
+        ) -> ExactRoutes? {
+            var sums = [ExactSum<Weight>?](repeating: nil, count: distances.count)
+            var arrivals = Array(repeating: -1, count: distances.count)
+            var changed = Array(repeating: -1, count: distances.count)
             for source in sources {
                 guard !cancellation.hasRunOut else { return nil }
-                guard let index = indices[source] else { continue }
-                sums[index] = ExactSum()
-                changed[index] = 0
+                sums[source] = ExactSum()
+                changed[source] = 0
             }
 
             // A route visits each vertex once. An improvement in a later pass needs a negative cycle,
             // and exact sums leave one among the arrivals.
-            for pass in 1 ... vertices.count + 1 {
+            for pass in 1 ... distances.count + 1 {
                 var improved = false
                 for (index, arc) in arcs.enumerated() {
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let (source, destination) = ends[index], changed[source] >= pass - 1, let start = sums[source] else { continue }
+                    guard arc.source >= 0, arc.destination >= 0, changed[arc.source] >= pass - 1, let start = sums[arc.source] else { continue }
                     let offer = start.adding(arc.weight)
-                    if let previous = sums[destination], previous <= offer { continue }
-                    sums[destination] = offer
-                    arrivals[destination] = index
-                    changed[destination] = pass
+                    if let previous = sums[arc.destination], previous <= offer { continue }
+                    sums[arc.destination] = offer
+                    arrivals[arc.destination] = index
+                    changed[arc.destination] = pass
                     improved = true
                 }
                 guard improved else { break }
                 // Doubling the gap keeps these walks cheaper than the passes between them.
-                guard pass & (pass - 1) == 0 || pass >= vertices.count else { continue }
-                let cycle = Self.predecessorCycle(among: vertices.indices, cancellation: cancellation) { vertex in
-                    arrivals[vertex].flatMap { ends[$0]?.source }
+                guard pass & (pass - 1) == 0 || pass >= distances.count else { continue }
+                let cycle = Self.predecessorCycle(vertexCount: arrivals.count, cancellation: cancellation) { vertex in
+                    arrivals[vertex] < 0 ? nil : arcs[arrivals[vertex]].source
                 }
-                if let vertex = cycle, let arc = arrivals[vertex] { return .negativeCycle(arc: arc) }
+                if let cycle { return .negativeCycle(arc: arrivals[cycle]) }
             }
 
-            guard let routes = relabel(vertices, from: sources, along: arcs, ends: ends, arrivals: arrivals, cancellation: cancellation) else { return nil }
+            guard let routes = relabel(from: sources, along: arcs, arrivals: arrivals, cancellation: cancellation) else { return nil }
             return .arrivals(routes)
         }
 
@@ -117,38 +99,28 @@
         /// - Returns: `nil` when the task is cancelled.
         @inlinable
         mutating func relabel(
-            _ vertices: [Vertex],
-            from sources: some Sequence<Vertex>,
-            along arcs: [(source: Vertex, weight: Weight, destination: Vertex)],
-            ends: [(source: Int, destination: Int)?],
-            arrivals: [Int?],
+            from sources: some Sequence<Int>,
+            along arcs: [(source: Int, weight: Weight, destination: Int)],
+            arrivals: [Int],
             cancellation: GraphCancellation
-        ) -> [(vertex: Vertex, arc: Int)]? {
-            for vertex in vertices {
-                guard !cancellation.hasRunOut else { return nil }
-                costs[vertex] = .infinite
-            }
-            for source in sources {
-                guard !cancellation.hasRunOut else { return nil }
-                costs[source] = .finite(.zero)
-            }
-            outOfRange = .init()
-            var routes: [(vertex: Vertex, arc: Int)] = []
-            var listed = [Bool](repeating: false, count: vertices.count)
-            for vertex in vertices.indices {
-                var route: [(vertex: Int, arc: Int)] = []
+        ) -> [(vertex: Int, arc: Int)]? {
+            self = Self(vertexCount: distances.count, sources: sources)
+            var routes: [(vertex: Int, arc: Int)] = []
+            var listed = Array(repeating: false, count: distances.count)
+            for vertex in distances.indices {
+                var route: [Int] = []
                 var current = vertex
-                while !listed[current], let arc = arrivals[current], let source = ends[arc]?.source {
+                while !listed[current], arrivals[current] >= 0 {
                     guard !cancellation.hasRunOut else { return nil }
                     listed[current] = true
-                    route.append((current, arc))
-                    current = source
+                    route.append(arrivals[current])
+                    current = arcs[arrivals[current]].source
                 }
-                for (vertex, arc) in route.reversed() {
+                for index in route.reversed() {
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let start = distance(to: arcs[arc].source) else { continue }
-                    record(start + RelaxationDistance(arcs[arc].weight), at: vertices[vertex])
-                    routes.append((vertices[vertex], arc))
+                    guard let start = distances[arcs[index].source] else { continue }
+                    record(start + Distance(arcs[index].weight), at: arcs[index].destination, along: index)
+                    routes.append((arcs[index].destination, index))
                 }
             }
             return routes
@@ -156,21 +128,17 @@
 
         /// Finds a vertex whose predecessors lead back to it.
         @inlinable
-        static func predecessorCycle<Label: Hashable>(
-            among vertices: some Sequence<Label>,
-            cancellation: GraphCancellation,
-            predecessor: (Label) -> Label?
-        ) -> Label? {
+        static func predecessorCycle(vertexCount: Int, cancellation: GraphCancellation, predecessor: (Int) -> Int?) -> Int? {
             // Mark each vertex once. Reaching this walk's own mark means a cycle.
-            var marks: [Label: Int] = [:]
-            for (walk, vertex) in vertices.enumerated() {
+            var marks = Array(repeating: -1, count: vertexCount)
+            for vertex in 0 ..< vertexCount {
                 var current = vertex
-                while marks[current] == nil {
+                while marks[current] == -1 {
                     guard !cancellation.hasRunOut, let next = predecessor(current) else { break }
-                    marks[current] = walk
+                    marks[current] = vertex
                     current = next
                 }
-                if marks[current] == walk { return current }
+                if marks[current] == vertex { return current }
             }
             return nil
         }

@@ -370,6 +370,38 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
             }
         }
 
+        /// Flow can use an undirected edge either way, as if the graph stored it once in each direction.
+        @Test func undirectedFlowsCarryASaturatedCut() async {
+            await propertyCheck(count: largeIterations, input: GraphGen.large(), GraphGen.largeVertex, GraphGen.largeVertex) { spec, a, b in
+                guard spec.vertexCount >= 2 else { return }
+                let s = a % spec.vertexCount
+                let t = (s + 1 + b % (spec.vertexCount - 1)) % spec.vertexCount
+                let built = Built(spec)
+                let undirected = built.graph.undirected()
+                let capacity = undirected.costFromBase(built.capacity)
+                let source = built.vertices[s]
+                let sink = built.vertices[t]
+                var both = spec
+                both.arcs += spec.arcs.map { Arc(source: $0.target, target: $0.source, weight: $0.weight) }
+                let results = [
+                    ("Ford–Fulkerson", undirected.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: capacity))),
+                    ("Edmonds–Karp", undirected.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))),
+                    ("Dinic", undirected.maximumFlow(from: source, to: sink, using: .dinic(capacity: capacity))),
+                ]
+                for (name, result) in results {
+                    #expect(throws: Never.self) {
+                        try result.verify(in: undirected, from: source, to: sink, capacity: capacity)
+                    }
+                    let directions = [false, true].map { flipped in
+                        built.edges.map { result.flow(through: .init(base: $0, flipped: flipped)) }
+                    }
+                    let problem = Certificates.maximumFlow(both, from: s, to: t, flows: directions[0] + directions[1], value: result.flowValue)
+                    #expect(problem == nil, "\(name) \(s)–\(t): \(problem ?? "")")
+                    #expect(zip(directions[0], directions[1]).allSatisfy { $0 == 0 || $1 == 0 }, "\(name) uses an edge in one direction")
+                }
+            }
+        }
+
         @Test func spanningForestsSatisfyTheCycleProperty() async {
             await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
                 let built = Built(spec)

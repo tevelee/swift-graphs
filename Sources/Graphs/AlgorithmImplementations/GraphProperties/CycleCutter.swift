@@ -210,14 +210,33 @@
                     guard best.cost < current else { continue }
                     let old = positions[vertex]
                     let new = best.position < old ? best.position + 1 : best.position
-                    order.remove(at: old)
-                    order.insert(vertex, at: new)
-                    for position in min(old, new) ... max(old, new) { positions[order[position]] = position }
+                    move(from: old, to: new, in: &order, updating: &positions)
                     hasMoved = true
                 }
                 if !hasMoved { break }
             }
             return order
+        }
+
+        /// Moves one vertex in the order. Only the vertices that it passes move too, by one place each.
+        @inlinable
+        func move(from old: Int, to new: Int, in order: inout [Int], updating positions: inout [Int]) {
+            // A move can pass every vertex. Opening each array once avoids a uniqueness check per step.
+            order.withUnsafeMutableBufferPointer { order in
+                positions.withUnsafeMutableBufferPointer { positions in
+                    let vertex = order[old]
+                    var position = old
+                    while position != new {
+                        let next = new < old ? position - 1 : position + 1
+                        let passed = order[next]
+                        order[position] = passed
+                        positions[passed] = position
+                        position = next
+                    }
+                    order[new] = vertex
+                    positions[vertex] = new
+                }
+            }
         }
 
         // MARK: - Result
@@ -233,19 +252,30 @@
                 outgoing[source].filter { positions[$0.vertex] < positions[source] }.map { (source: source, destination: $0.vertex, weight: $0.weight) }
             }
             var needed: Set<Int> = []
+            var ahead = Reach(vertexCount: outgoing.count)
+            var behind = ahead
             for link in backward.sorted(by: { $0.weight > $1.weight }) {
                 guard !cancellation.hasRunOut else { return [] }
                 let (first, last) = (positions[link.destination], positions[link.source])
                 if last > first {
-                    // Only vertices between the two can be on a way back, because every other link points forward.
-                    let ahead = reached(from: link.destination, along: next) { positions[$0] <= last }
-                    guard !ahead.contains(link.source) else {
+                    // Look for a way back from both ends. Only vertices between the two can be on it, because every other link
+                    // points forward. If there is one, the searches meet after a small part of what each could reach.
+                    ahead.restart(at: link.destination)
+                    behind.restart(at: link.source)
+                    var closesCycle = false
+                    while !closesCycle, !(ahead.isFinished && behind.isFinished) {
+                        if behind.isFinished || !ahead.isFinished && ahead.vertices.count <= behind.vertices.count {
+                            closesCycle = ahead.advance(along: next, meeting: behind) { positions[$0] <= last }
+                        } else {
+                            closesCycle = behind.advance(along: previous, meeting: ahead) { positions[$0] >= first }
+                        }
+                    }
+                    guard !closesCycle else {
                         needed.insert(self.link(from: link.source, to: link.destination))
                         continue
                     }
                     // Move what leads to the source before what the destination leads to, using the same places.
-                    let behind = reached(from: link.source, along: previous) { positions[$0] >= first }
-                    let moved = [behind, ahead].flatMap { $0.sorted { positions[$0] < positions[$1] } }
+                    let moved = [behind.vertices, ahead.vertices].flatMap { $0.sorted { positions[$0] < positions[$1] } }
                     for (place, vertex) in zip(moved.map { positions[$0] }.sorted(), moved) { positions[vertex] = place }
                 }
                 next[link.source].append(link.destination)
@@ -261,14 +291,45 @@
             return positions
         }
 
-        @inlinable
-        func reached(from start: Int, along links: [[Int]], where isIncluded: (Int) -> Bool) -> Set<Int> {
-            var reached: Set = [start]
-            var waiting = [start]
-            while let vertex = waiting.popLast() {
-                for neighbor in links[vertex] where isIncluded(neighbor) && reached.insert(neighbor).inserted { waiting.append(neighbor) }
+        /// A breadth-first search that reuses its memory for the next one.
+        @usableFromInline
+        struct Reach {
+            /// The vertices found, nearest first. It has followed the links of the first `followed` ones.
+            @usableFromInline var vertices: [Int] = []
+            @usableFromInline var followed = 0
+            // The search that last found each vertex. Starting another one forgets them all at once.
+            @usableFromInline var searches: [Int]
+            @usableFromInline var search = 0
+
+            @inlinable
+            init(vertexCount: Int) {
+                searches = Array(repeating: 0, count: vertexCount)
             }
-            return reached
+
+            @inlinable
+            var isFinished: Bool { followed == vertices.count }
+
+            @inlinable
+            mutating func restart(at vertex: Int) {
+                search += 1
+                searches[vertex] = search
+                vertices.removeAll(keepingCapacity: true)
+                vertices.append(vertex)
+                followed = 0
+            }
+
+            /// Follows the links of one more vertex. Returns whether that finds a vertex the other search has found.
+            @inlinable
+            mutating func advance(along links: [[Int]], meeting other: Reach, where isIncluded: (Int) -> Bool) -> Bool {
+                let vertex = vertices[followed]
+                followed += 1
+                for neighbor in links[vertex] where searches[neighbor] != search && isIncluded(neighbor) {
+                    if other.searches[neighbor] == other.search { return true }
+                    searches[neighbor] = search
+                    vertices.append(neighbor)
+                }
+                return false
+            }
         }
     }
 #endif

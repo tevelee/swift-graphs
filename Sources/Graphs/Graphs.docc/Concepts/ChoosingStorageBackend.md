@@ -75,7 +75,8 @@ and add each vertex to its partition before adding edges.
 
 ### OrderedVertexStorage *(default)*
 
-Insertion-ordered, hash-indexed vertex set. Use unless you have a specific reason not to.
+A list of vertices in insertion order. Finding a vertex takes O(1) time, or O(log *k*) after *k* removals.
+Use unless you have a specific reason not to.
 
 ## Edge storage
 
@@ -94,7 +95,8 @@ have distinct descriptors, and a loop appears once in each direction.
 
 ### OrderedEdgeStorage
 
-An ordered dictionary maps each edge to its endpoints. Iteration follows insertion order.
+Two arrays hold the edges and their endpoints in insertion order. Finding an edge takes O(1) time, or
+O(log *k*) after *k* removals. Removing an edge moves the later ones forward by one place.
 The uncached store scans all live edges for either incidence direction.
 
 ### CSREdgeStorage

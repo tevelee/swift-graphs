@@ -1,8 +1,8 @@
 import OrderedCollections
 
-/// An ordered collection that holds each element once, with constant-time membership checks.
+/// An ordered collection that holds each element once.
 ///
-/// Graphs return their vertices and edges in this type when they already keep them in a set.
+/// Graphs return their vertices and edges in this type when they keep them in a set or in descriptor order.
 /// Copies share storage until one changes, so a result stays valid after the graph is edited.
 ///
 /// ```swift
@@ -12,17 +12,43 @@ import OrderedCollections
 /// }
 /// ```
 public struct UniqueElements<Element: Hashable> {
-    // Swift Collections supplies the storage. Keep its types out of public signatures,
+    // Swift Collections supplies the hash table. Keep its types out of public signatures,
     // so a new major version of that package does not require one here.
-    @usableFromInline let storage: OrderedSet<Element>
+    @usableFromInline
+    enum Storage {
+        case hashed(OrderedSet<Element>)
+        /// Descriptors in the order of creation. Each is a ``SerialDescriptor``.
+        case serial([Element], position: @Sendable ([Element], Element) -> Int?)
+    }
+
+    @usableFromInline let storage: Storage
 
     @inlinable
-    init(_ storage: OrderedSet<Element>) {
-        self.storage = storage
+    init(_ elements: OrderedSet<Element>) {
+        storage = .hashed(elements)
+    }
+
+    @inlinable
+    init(serial elements: [Element]) where Element: SerialDescriptor {
+        storage = .serial(elements) { $0.serialPosition(of: $1) }
     }
 
     /// The elements as an array. Reading it copies nothing.
-    @inlinable public var elements: [Element] { storage.elements }
+    @inlinable public var elements: [Element] {
+        switch storage {
+            case .hashed(let set): set.elements
+            case .serial(let elements, _): elements
+        }
+    }
+
+    /// The elements with a hash table, for set algebra and changes.
+    /// - Complexity: O(1), or O(n) expected time for n descriptors in the order of creation.
+    @inlinable var orderedSet: OrderedSet<Element> {
+        switch storage {
+            case .hashed(let set): set
+            case .serial(let elements, _): OrderedSet(uncheckedUniqueElements: elements)
+        }
+    }
 
     /// Keeps the first occurrence of each element.
     /// - Complexity: O(n) expected time for n elements, or O(1) if they already are `UniqueElements`.
@@ -32,31 +58,34 @@ public struct UniqueElements<Element: Hashable> {
     }
 
     /// Whether the collection holds the element.
-    /// - Complexity: O(1) expected time.
+    /// - Complexity: O(1) expected time for hashed storage. For sorted descriptors, O(log(k + 2)) after k removals.
     @inlinable
     public func contains(_ element: Element) -> Bool {
-        storage.contains(element)
+        firstIndex(of: element) != nil
     }
 
     /// The position of the element, or `nil` if it is absent.
-    /// - Complexity: O(1) expected time.
+    /// - Complexity: O(1) expected time for hashed storage. For sorted descriptors, O(log(k + 2)) after k removals.
     @inlinable
     public func firstIndex(of element: Element) -> Int? {
-        storage.firstIndex(of: element)
+        switch storage {
+            case .hashed(let set): set.firstIndex(of: element)
+            case .serial(let elements, let position): position(elements, element)
+        }
     }
 
     /// The position of the element, or `nil` if it is absent. An element occurs at most once.
-    /// - Complexity: O(1) expected time.
+    /// - Complexity: O(1) expected time for hashed storage. For sorted descriptors, O(log(k + 2)) after k removals.
     @inlinable
     public func lastIndex(of element: Element) -> Int? {
-        storage.firstIndex(of: element)
+        firstIndex(of: element)
     }
 }
 
 extension UniqueElements: RandomAccessCollection {
     @inlinable public var startIndex: Int { 0 }
-    @inlinable public var endIndex: Int { storage.count }
-    @inlinable public subscript(position: Int) -> Element { storage[position] }
+    @inlinable public var endIndex: Int { elements.count }
+    @inlinable public subscript(position: Int) -> Element { elements[position] }
 
     @inlinable
     public func makeIterator() -> IndexingIterator<[Element]> {
@@ -74,22 +103,22 @@ extension UniqueElements: RandomAccessCollection {
 extension UniqueElements {
     @inlinable
     public func _copyToContiguousArray() -> ContiguousArray<Element> {
-        storage._copyToContiguousArray()
+        elements._copyToContiguousArray()
     }
 
     @inlinable
     public func _customContainsEquatableElement(_ element: Element) -> Bool? {
-        storage.contains(element)
+        contains(element)
     }
 
     @inlinable
     public func _customIndexOfEquatableElement(_ element: Element) -> Int?? {
-        .some(storage.firstIndex(of: element))
+        .some(firstIndex(of: element))
     }
 
     @inlinable
     public func _customLastIndexOfEquatableElement(_ element: Element) -> Int?? {
-        .some(storage.firstIndex(of: element))
+        .some(firstIndex(of: element))
     }
 }
 
@@ -101,10 +130,17 @@ extension UniqueElements: ExpressibleByArrayLiteral {
 }
 
 /// Collections are equal when they hold the same elements in the same order.
-extension UniqueElements: Hashable {}
+extension UniqueElements: Hashable {
+    @inlinable
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.elements == rhs.elements }
+
+    @inlinable
+    public func hash(into hasher: inout Hasher) { hasher.combine(elements) }
+}
 
 extension UniqueElements: CustomStringConvertible {
     public var description: String { elements.description }
 }
 
 extension UniqueElements: Sendable where Element: Sendable {}
+extension UniqueElements.Storage: Sendable where Element: Sendable {}
