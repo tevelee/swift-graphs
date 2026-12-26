@@ -1,3 +1,5 @@
+import OrderedCollections
+
 /// Assigns a dense position to each distinct descriptor, in first encounter order.
 ///
 /// Build with `vertexIndex()` or `edgeIndex()`. Keep the index for a fixed set of
@@ -31,9 +33,10 @@ extension DescriptorIndex: Sendable where Descriptor: Sendable {}
 
 extension VertexListGraph where VertexDescriptor: Hashable {
     /// Indexes all vertices in listing order, including isolates. Expected O(V) time and space.
+    /// On a cancellation-aware graph, an interrupted listing returns an empty index.
     @inlinable
     public func vertexIndex() -> DescriptorIndex<VertexDescriptor> {
-        DescriptorIndex(descriptors: UniqueElements(vertices()))
+        GraphCancellation(Self.self).descriptorIndex(vertices())
     }
 }
 
@@ -42,8 +45,20 @@ extension EdgeListGraph where EdgeDescriptor: Hashable {
     ///
     /// Equal descriptors share a slot. An undirected edge list can omit the reverse
     /// orientation. Only descriptors returned by `edges()` are included.
+    /// On a cancellation-aware graph, an interrupted listing returns an empty index.
     @inlinable
     public func edgeIndex() -> DescriptorIndex<EdgeDescriptor> {
-        DescriptorIndex(descriptors: UniqueElements(edges()))
+        GraphCancellation(Self.self).descriptorIndex(edges())
+    }
+}
+
+extension GraphCancellation {
+    @inlinable
+    func descriptorIndex<S: Sequence>(_ input: @autoclosure () -> S) -> DescriptorIndex<S.Element> where S.Element: Hashable {
+        guard enabled else { return DescriptorIndex(descriptors: UniqueElements(input())) }
+        var keys: OrderedSet<S.Element> = []
+        forEach(input()) { keys.append($0) }
+        // Hashing even the final descriptor can cancel the task.
+        return DescriptorIndex(descriptors: UniqueElements(hasRunOut ? [] : keys))
     }
 }

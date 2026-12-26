@@ -46,7 +46,7 @@
         @inlinable
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             var scores: [Graph.VertexDescriptor: Double] = [:]
-            let vertices = graph.centralityIndex().descriptors.elements
+            let vertices = graph.vertexIndex().descriptors.elements
             let complete = base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
                 var total = 0.0
                 for vertex in vertices where vertex != source {
