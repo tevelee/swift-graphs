@@ -88,21 +88,18 @@
             xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
 
             // Vertices
+            var ids = SerializedVertexIDs()
             for vertex in graph.vertices() {
-                let id = try escaped(vertex.serializedIdentifier, inAttribute: true)
+                let id = try escaped(ids.declare(vertex), inAttribute: true)
                 xml.append("    <node id=\"\(id)\"")
                 try Self.close("node", with: vertexData, of: vertex, in: &xml)
             }
 
             // Edges
             for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
-                let sourceId = try escaped(source.serializedIdentifier, inAttribute: true)
-                let targetId = try escaped(destination.serializedIdentifier, inAttribute: true)
+                let endpoints = try ids.endpoints(of: edge, in: graph)
+                let sourceId = try escaped(endpoints.source, inAttribute: true)
+                let targetId = try escaped(endpoints.target, inAttribute: true)
                 xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\"")
                 try Self.close("edge", with: edgeData, of: edge, in: &xml)
             }

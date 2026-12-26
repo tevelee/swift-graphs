@@ -130,8 +130,9 @@
             }
 
             // Vertices
+            var ids = SerializedVertexIDs()
             for vertex in graph.vertices() {
-                let id = vertexIdentifier(vertex)
+                let id = try Self.identifier(ids.declare(vertex))
                 var attributes = vertexValues(vertex)
                 if let value = stored.vertex?(vertex) { attributes[storedValueName] = serializedText(of: value) }
                 if let vertexStyle { attributes.merge(vertexStyle(vertex)) { _, value in value } }
@@ -146,14 +147,10 @@
 
             // Edges
             for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
+                let endpoints = try ids.endpoints(of: edge, in: graph)
 
-                let sourceId = vertexIdentifier(source)
-                let destinationId = vertexIdentifier(destination)
+                let sourceId = Self.identifier(endpoints.source)
+                let destinationId = Self.identifier(endpoints.target)
                 var attributes = edgeValues(edge)
                 if let value = stored.edge?(edge) { attributes[storedValueName] = serializedText(of: value) }
                 if let edgeStyle { attributes.merge(edgeStyle(edge)) { _, value in value } }
@@ -176,10 +173,6 @@
         }
 
         // MARK: - Private Helpers
-
-        private func vertexIdentifier(_ vertex: G.VertexDescriptor) -> String {
-            Self.identifier(vertex.serializedIdentifier)
-        }
 
         /// `name` as a DOT identifier: bare when it is a plain name or a number, quoted otherwise.
         ///
