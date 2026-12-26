@@ -138,3 +138,31 @@ struct Departure: View {
 ```
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.flightTimeline.png" width="547" alt="Flight preparations grouped by time, with two events at seven and two at ten past seven">
+
+## Untangle a layered diagram
+
+Four flights arrive in time order, but alternating flights use different belts. A forward sweep can move the two belts. A reverse sweep can group flights by belt, removing the remaining crossing.
+
+```swift
+struct BaggageReclaim: View {
+    let flights = InlineGraph(edges: [
+        ("Lisbon", "Belt 4"), ("Vienna", "Belt 8"),
+        ("Porto", "Belt 4"), ("Prague", "Belt 8"),
+    ])
+
+    var body: some View {
+        GraphDiagram(flights, layout: .layered().minimizeCrossings())
+            .edgeTint { $0.destination == "Belt 4" ? .indigo : .orange }
+            .graphVertexStyle(.capsule)
+            .graphEdgeStyle(.curvedArrow)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.baggageBelts.png" width="455" alt="The reverse sweep puts Lisbon and Porto next to one another and removes a crossing">
+
+The default budget is four sweeps. Use `.minimizeCrossings(passes: 1)` to try just the forward sweep, or pass a larger budget for dense diagrams. The layout scores the original order and each candidate by counting crossings between adjacent layers. It keeps the earliest arrangement with the lowest score. The result respects `.ordered(by:)` and can still contain crossings. Long bypass routes are excluded from the score.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.buildAgents.png" width="406" alt="Mobile and desktop builds grouped vertically by build host and signing key">
+
+[See both examples](../Tests/GraphDiagramSnapshotTests/CrossingExamples.swift).

@@ -70,12 +70,15 @@
         /// For an undirected graph the stored orientation determines the layers.
         public static func layered(axis: Axis = .horizontal, spacing: CGFloat = 64, siblingSpacing: CGFloat = 20) -> Self {
             Self { vertices, edges, _, options in
-                var groups = GraphDiagramPlacement.layers(count: vertices.count, edges: edges)
+                let layers = GraphDiagramPlacement.layers(count: vertices.count, edges: edges)
+                let ordered = { options.ordered($0, in: vertices) }
+                var groups = layers.map(ordered)
                 if options.configuration.minimizesCrossings {
-                    groups = reduceCrossings(groups, count: vertices.count, edges: edges)
+                    let sweep = LayerSweep(groups, count: vertices.count, edges: edges)
+                    groups = sweep.improve(groups, passes: options.configuration.crossingPasses, ordered: ordered)
                 }
                 return .layered(
-                    groups.map { options.ordered($0, in: vertices) },
+                    groups,
                     edges: edges,
                     axis: axis,
                     spacing: (axis == .horizontal ? options.configuration.horizontalSpacing : options.configuration.verticalSpacing) ?? options.configuration
@@ -162,19 +165,97 @@
             return result
         }
     }
-    private func reduceCrossings(_ groups: [[Int]], count: Int, edges: [GraphDiagramConnection]) -> [[Int]] {
-        var incoming = Array(repeating: [Int](), count: count)
-        for edge in edges { incoming[edge.destination].append(edge.source) }
-        var rank = Array(repeating: -1, count: count)
-        return groups.map { layer in
-            let scored = layer.enumerated().map { index, vertex in
-                let parents = incoming[vertex].map { rank[$0] }.filter { $0 >= 0 }
-                let score = parents.isEmpty ? Double(index) : Double(parents.reduce(0, +)) / Double(parents.count)
-                return (vertex, score)
+
+    // Only adjacent layers use direct routes. Long edges take a separate bypass.
+    private struct LayerSweep {
+        let earlier: [[Int]]
+        let later: [[Int]]
+
+        init(_ layers: [[Int]], count: Int, edges: [GraphDiagramConnection]) {
+            var depth = Array(repeating: 0, count: count)
+            for (index, layer) in layers.enumerated() {
+                for vertex in layer { depth[vertex] = index }
             }
-            let sorted = scored.sorted { $0.1 < $1.1 }.map(\.0)
-            for (index, vertex) in sorted.enumerated() { rank[vertex] = index }
-            return sorted
+            var up = Array(repeating: [Int](), count: count)
+            var down = up
+            for edge in edges where abs(depth[edge.source] - depth[edge.destination]) == 1 {
+                let forward = depth[edge.source] < depth[edge.destination]
+                let a = forward ? edge.source : edge.destination
+                let b = forward ? edge.destination : edge.source
+                up[b].append(a)
+                down[a].append(b)
+            }
+            earlier = up
+            later = down
+        }
+
+        func improve(_ layers: [[Int]], passes: Int, ordered: ([Int]) -> [Int]) -> [[Int]] {
+            var groups = layers
+            var rank = Array(repeating: 0, count: earlier.count)
+            for layer in groups {
+                for (index, vertex) in layer.enumerated() { rank[vertex] = index }
+            }
+            var best = groups
+            var score = crossings(groups, rank: rank)
+            var unchanged = 0
+            for pass in 0 ..< passes {
+                if score == 0 || unchanged == 2 { break }
+                let forward = pass.isMultiple(of: 2)
+                let neighbors = forward ? earlier : later
+                var changed = false
+                for step in groups.indices {
+                    let index = forward ? step : groups.count - 1 - step
+                    let layer = groups[index]
+                    guard layer.count > 1 else { continue }
+                    let scores = layer.map { vertex in
+                        let adjacent = neighbors[vertex]
+                        let center = adjacent.isEmpty ? Double(rank[vertex]) : Double(adjacent.reduce(0) { $0 + rank[$1] }) / Double(adjacent.count)
+                        return (vertex, center)
+                    }
+                    let next = ordered(scores.sorted { $0.1 < $1.1 }.map(\.0))
+                    guard layer != next else { continue }
+                    groups[index] = next
+                    changed = true
+                    for (slot, vertex) in next.enumerated() { rank[vertex] = slot }
+                }
+                unchanged = changed ? 0 : unchanged + 1
+                guard changed else { continue }
+                let candidate = crossings(groups, rank: rank)
+                if candidate < score {
+                    best = groups
+                    score = candidate
+                }
+            }
+            return best
+        }
+
+        // Count destination inversions in O(E log V + V) per sweep. Query a
+        // source's whole batch before inserting it so shared ends never cross.
+        private func crossings(_ groups: [[Int]], rank: [Int]) -> Int {
+            var total = 0
+            for (sources, destinations) in zip(groups, groups.dropFirst()) {
+                var frequencies = Array(repeating: 0, count: destinations.count + 1)
+                var seen = 0
+                for source in sources {
+                    for target in later[source] {
+                        var index = rank[target] + 1
+                        total += seen
+                        while index > 0 {
+                            total -= frequencies[index]
+                            index &= index - 1
+                        }
+                    }
+                    for target in later[source] {
+                        var index = rank[target] + 1
+                        seen += 1
+                        while index < frequencies.count {
+                            frequencies[index] += 1
+                            index += index & -index
+                        }
+                    }
+                }
+            }
+            return total
         }
     }
 #endif

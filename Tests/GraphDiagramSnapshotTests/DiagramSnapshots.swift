@@ -156,6 +156,19 @@
             }
         }
 
+        enum Crossings: String, CaseIterable {
+            case baggageBelts, buildAgents
+        }
+
+        @Test(arguments: Crossings.allCases)
+        func crossings(_ scenario: Crossings) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .baggageBelts: try compare(baggageBelts, named: scenario.rawValue)
+                case .buildAgents: try compare(buildAgents, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment

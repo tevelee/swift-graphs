@@ -159,7 +159,7 @@ With `.automatic`, the default, a single cycle of three or more vertices follows
 | `.grid(columns: 3, spacing: 34)` | A floor plan. Rows follow vertex list order and the largest label determines each column width. |
 | `.positioned { stops[$0] }` | A schematic with known positions. Supply each center in points. The diagram translates all centers together to fit the result. |
 
-SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.horizontal, .vertical])` around a large diagram. Long edges that skip layers bend away from the row. Use `.minimizeCrossings()` to reorder siblings in a layered layout by the positions of their predecessors. An explicit sibling order takes priority. Dense diagrams can still have crossings. Use [`.edgeLabelPosition()`](GraphEdgeLabels.md) to reserve space for captions, add padding for overlays or supply coordinates to control a dense arrangement.
+SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.horizontal, .vertical])` around a large diagram. Long edges that skip layers bend away from the row. Use `.minimizeCrossings()` to try alternating forward and backward sweeps in a layered layout. An explicit sibling order takes priority. Dense diagrams can still have crossings. Use [`.edgeLabelPosition()`](GraphEdgeLabels.md) to reserve space for captions, add padding for overlays or supply coordinates to control a dense arrangement.
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dependencies.png" width="410" alt="The App imports Search and Core, while Search also imports Core">
 

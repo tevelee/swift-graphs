@@ -14,7 +14,9 @@
         /// Vertical spacing override.
         public internal(set) var verticalSpacing: CGFloat?
         /// Whether layered layouts should try to reduce crossings.
-        public internal(set) var minimizesCrossings = false
+        public var minimizesCrossings: Bool { crossingPasses > 0 }
+        /// Maximum number of alternating layer sweeps. Zero leaves the input order alone.
+        public internal(set) var crossingPasses = 0
         /// The requested alignment. Defaults to the center.
         public internal(set) var alignment: UnitPoint = .center
         /// The requested gap in points, or nil to use the layout's default.
@@ -50,11 +52,12 @@
             return result
         }
 
-        /// Reorders siblings by the average position of their predecessors.
-        /// An explicit ordering takes precedence. Crossings can remain.
-        public func minimizeCrossings(_ enabled: Bool = true) -> Self {
+        /// Alternates between predecessor and successor order, keeping the best
+        /// arrangement found for adjacent layers. Explicit sibling ordering takes
+        /// precedence. Set passes to one for a single forward sweep.
+        public func minimizeCrossings(_ enabled: Bool = true, passes: Int = 4) -> Self {
             var result = self
-            result.options.configuration.minimizesCrossings = enabled
+            result.options.configuration.crossingPasses = enabled ? max(0, passes) : 0
             return result
         }
 
