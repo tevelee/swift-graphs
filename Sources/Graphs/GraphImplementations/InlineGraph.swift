@@ -13,7 +13,7 @@ import OrderedCollections
 /// For simple graphs with `SimpleEdge`, use the convenience initializer:
 ///
 /// ```swift
-/// let graph: InlineGraph<String, SimpleEdge<String>> = InlineGraph()
+/// var graph = InlineGraph<String, SimpleEdge<String>>()
 /// graph.addEdge(from: "A", to: "B")
 /// ```
 ///
@@ -38,13 +38,13 @@ public struct InlineGraph<Vertex: Hashable, Edge: EdgeProtocol<Vertex>> where Ed
         self.adjacency = OrderedDictionary()
     }
 
-    /// Creates an inline graph from a collection of edges.
+    /// Creates an inline graph from a sequence of edges.
     ///
     /// All vertices referenced by the edges are automatically added to the graph.
     ///
-    /// - Parameter edges: A collection of edges to initialize the graph
+    /// - Parameter edges: A sequence of edges to initialize the graph
     @inlinable
-    public init<Edges: Collection<Edge>>(edges: Edges) {
+    public init<Edges: Sequence<Edge>>(edges: Edges) {
         self.init()
         for edge in edges { appendEdge(edge) }
     }
@@ -146,14 +146,13 @@ extension InlineGraph where Edge: Equatable {
 }
 
 extension InlineGraph where Edge == SimpleEdge<Vertex> {
-    /// Creates an empty inline graph with SimpleEdge as the edge type.
+    /// Creates an empty inline graph with `SimpleEdge` as the edge type.
     ///
-    /// This convenience initializer allows you to create a graph by specifying only the vertex type:
+    /// Use `_` to infer the edge type from the vertex type.
     ///
     /// ```swift
-    /// var graph: InlineGraph<String> = InlineGraph()
-    /// // or with type inference:
-    /// let graph: InlineGraph<String> = .init()
+    /// var graph = InlineGraph<String, _>()
+    /// graph.addEdge(from: "A", to: "B")
     /// ```
     @inlinable
     public init() {
@@ -165,7 +164,7 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
     /// This convenience initializer allows you to create a graph from edge pairs:
     ///
     /// ```swift
-    /// let graph: InlineGraph<String> = InlineGraph(edges: [
+    /// let graph = InlineGraph(edges: [
     ///     ("A", "B"),
     ///     ("B", "C")
     /// ])
@@ -176,6 +175,17 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
     public init(edges: [(source: Vertex, destination: Vertex)]) {
         self.init()
         for pair in edges { addEdge(from: pair.source, to: pair.destination) }
+    }
+
+    /// Reads a sequence of directed pairs once, adding vertices in encounter order.
+    ///
+    /// ```swift
+    /// let line = InlineGraph(edges: zip(0 ..< 3, 1 ... 3))
+    /// ```
+    @_disfavoredOverload  // Keep the labeled array initializer unambiguous for literals.
+    @inlinable
+    public init(edges: some Sequence<(Vertex, Vertex)>) {
+        self.init(vertices: EmptyCollection<Vertex>(), edges: edges)
     }
 
     /// Creates an inline graph from vertex pairs, keeping vertices that no pair mentions.

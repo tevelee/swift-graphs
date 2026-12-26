@@ -50,6 +50,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Added
 
+- Display [graph diagrams](Examples/GraphDiagrams.md) with the optional `GraphsSwiftUI` product. Start with automatic placement or compose layouts for trees, networks, timelines and expandable clusters. Customize vertex and edge styles, minimize crossings, place labels around routes and annotations, highlight paths and animate routing changes. Add selection, pan and zoom, or [edit diagrams](Examples/GraphEditing.md) with snapping, alignment guides, edge reconnection and undo history. Try the [DiagramStudio sample app](Examples/README.md#explore-diagrams-on-macos) on macOS.
 - Build a path from a starting vertex and an ordered sequence of edges with `GraphPath(from:edges:in:)`. A disconnected step returns `nil`.
 - Reuse a base cost through any `EdgeProjectingGraph`, including views made with `withVertexProperty` and `withEdgeProperty`.
 - Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.
@@ -59,12 +60,13 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
 - Read `isComplete` on `Eccentricities` to tell an empty graph from an interrupted search.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
+- Observe color assignments with `.observing(.colorAssigned) { assignment in … }` across all four coloring strategies. Custom event types can adopt `ColorAssignedEvent`.
 - Check `CentralityResult.isComplete` before ranking vertices. Strategies can return `.incomplete` when they cannot compute every score.
 - Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
 - Read the earliest edge value with `roads[from: "SF", to: "LA"]`, replace or insert with `updateFirstEdge(from:to:value:)` and remove every parallel edge with `removeEdges(from:to:)`.
 - Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
-- Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
+- Build an `InlineGraph` or `WeightedGraph` from sequences of edges and optional vertices. Pass ranges, zipped pairs or single-pass iterators directly.
 - Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.
 - Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
 - A keyed graph with `NoValue` edges accepts a descriptor alone in `removeEdges(where:)`, just as `removeVertices(where:)` accepts a key alone for `NoValue` vertices.
@@ -74,7 +76,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Check whether a graph has a vertex with `contains(vertex:)`. Every graph that lists its vertices has it, not only `KeyedGraph` and trees.
 - Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
 - Custom strategies can pass `in: graph` when creating `ArticulationPointsResult` and `MinimumCutResult` to recognize either incidence of an undirected edge.
-- Find a minimum cut with any weight that adds and compares, such as `Duration`.
+- Find a minimum cut with any weight that adds and compares, such as `Duration`. The same types work when reading `minimumCut` from a maximum flow.
 - Find the element with the largest value in a property map with `max(by:)`.
 - Add a vertex to any graph without using the result. Only `AdjacencyList` used to allow that without a warning.
 - Connect the vertices of a `KeyedGraph` without passing an empty edge value.
@@ -90,11 +92,16 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- `@VertexField` and `@EdgeField` now identify the field missing a type or default, flag conflicting accessors and offer a fix-it to replace `let` with `var`. Each declaration gets one macro diagnostic.
+- Multi-source search now accepts `.dijkstra()`, `.uniformCostSearch()`, `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with the graph’s stored edge weights.
+- An interrupted `edges(from:to:)` lookup inside `withTaskCancellation` stops reading destinations and discards any partial matches.
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
+- Missing search goals and adapters now produce compiler hints for `.until`, `.allPairs()`, `.traversal()` and `.recordingAllPredecessors()`. Whole-graph checks on a lazy graph suggest `withVertices(_:)`.
 - With `withTaskCancellation`, a search visit returns `nil` if reading the predecessor is interrupted.
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
 - `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
-- When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
+- Calling `removeValue(forKey:defaultValue:)` on a dictionary’s `propertyMap` now removes the key without evaluating or storing the fallback.
+- When you mistype a member in a `map`, `filter`, `min` or `max` closure, Swift now points to the missing member. You can still pass a property map directly, as in `keys.min(by: costs)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
@@ -108,12 +115,15 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
+- Custom coloring strategies that return `GraphColoring(vertexColors:vertices:isProper:)` now clear stale colors for listed but uncolored vertices in a reused property map.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - `communities()` joins whole communities when that improves the modularity, as the Louvain method does. It used to stop after moving single vertices and returned many small groups, such as 3,325 instead of 67 in a network with 100 planted ones.
-- Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
+- Rankings list tied vertices in graph order. Color groups follow assignment order, including when DSatur gives a higher-degree vertex priority. The order used to change from run to run.
+- Inside `withTaskCancellation`, an interrupted vertex lookup now returns `false`. An induced subgraph also stops listing vertices and discards a crossing if checking its endpoint cancels the task.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
+- Bipartite views now discard interrupted partition lookups and stop calling vertex filters when a task is cancelled inside `withTaskCancellation`.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
 - `complement()` gives no edges to vertices that are not in the graph.
 - A reversed induced subgraph no longer lists the edges of vertices that a filter hides.
