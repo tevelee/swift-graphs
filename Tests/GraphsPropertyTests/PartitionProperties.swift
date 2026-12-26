@@ -12,13 +12,16 @@ struct PartitionProperties {
             }
             let partition = VertexPartition(groups: groups)
             let labels = (0 ..< 3).map { vertex in groups.lastIndex { $0.contains(vertex) } }
-            guard partition.groups == groups, partition.vertexToGroup.count == labels.compactMap({ $0 }).count else {
+            let expected = groups.indices.map { group in
+                groups[group].filter { labels[$0] == group }
+            }
+            guard partition.groups == expected, partition.vertexToGroup.count == labels.compactMap({ $0 }).count else {
                 Issue.record("Incorrect partition size or order for \(groups)")
                 return
             }
             for vertex in labels.indices {
                 let label = labels[vertex]
-                guard partition.groupIndex(for: vertex) == label, partition.group(containing: vertex) == label.map({ groups[$0] }) else {
+                guard partition.groupIndex(for: vertex) == label, partition.group(containing: vertex) == label.map({ expected[$0] }) else {
                     Issue.record("Incorrect membership of \(vertex) in \(groups)")
                     return
                 }

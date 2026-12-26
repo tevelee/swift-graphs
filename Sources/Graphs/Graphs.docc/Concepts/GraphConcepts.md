@@ -185,6 +185,48 @@ if let path = graph.shortestPath(from: a, to: d, using: .dijkstra(weight: .unit)
 }
 ```
 
+### Check external vertex IDs
+
+A point search starts at the vertex you supply. If the endpoints are equal,
+a search can find a zero-edge path before it reads a single outgoing edge.
+A path, distance or path count therefore cannot tell you whether the graph
+lists that vertex.
+
+For a finite graph, check both IDs against the graph or filtered view you
+will search. Use `contains(vertex:)` for a single request when membership
+is cheap. If each check scans the vertex list, build a `vertexIndex()` once
+and reuse it across requests.
+
+```swift
+let roads = InlineGraph(vertices: ["Island", "A", "B"]) { city in
+    city == "A" ? ["B"] : []
+}
+let index = roads.vertexIndex()
+
+func stops(from origin: String, to destination: String) -> [String]? {
+    guard index[origin] != nil, index[destination] != nil else { return nil }
+    return roads.shortestPath(from: origin, to: destination)?.vertices
+}
+
+let local = stops(from: "Island", to: "Island") // ["Island"]
+let missing = stops(from: "Unknown", to: "Unknown") // nil
+```
+
+The index takes expected O(V) time and space. Rebuild it when membership
+changes, including changes to a filter. If the vertex listing is single-pass,
+take a `snapshot()` first and use it for both indexing and searching.
+
+An implicit graph can generate neighbors without listing its vertices.
+Choose a starting vertex in the domain of the neighbor function. Here any
+integer is a valid seed, and the search needs only the next two steps.
+
+```swift
+let successors = LazyIncidenceGraph { (n: Int) in
+    n < Int.max ? [n + 1] : []
+}
+let path = successors.shortestPath(from: 4, to: 6) // 4 → 5 → 6
+```
+
 ### Cycles
 
 A **cycle** is a path that starts and ends at the same vertex:

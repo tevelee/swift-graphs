@@ -1,6 +1,9 @@
 extension IncidenceGraph {
     /// Finds the shortest path between two vertices using the specified algorithm.
     ///
+    /// Both endpoints must belong to this graph. Check external IDs with
+    /// `contains(vertex:)` when the graph lists its vertices.
+    ///
     /// - Parameters:
     ///   - source: The starting vertex
     ///   - destination: The target vertex
@@ -32,7 +35,9 @@ extension IncidenceGraph {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Finds the shortest path between two vertices using Dijkstra's algorithm as the default.
-        /// This is the most commonly used and efficient algorithm for non-negative edge weights.
+        ///
+        /// Both endpoints must belong to this graph. A zero-edge path does not
+        /// establish that the graph lists the supplied vertex.
         ///
         /// - Important: The weight type cannot hold negative values. Mark weights of a signed type with
         ///   ``CostDefinition/nonnegative(_:)``. For negative edges, use `.bellmanFord(weight:)` on a graph
@@ -113,6 +118,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ///
     /// Both endpoints must belong to this graph. Each edge counts as one step, even
     /// if it carries a weight. Pass `weight:` to minimize a cost instead.
+    /// See <doc:GraphConcepts> for checking external IDs before a search.
     @inlinable
     public func shortestPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(from: source, to: destination, using: .bfs())
