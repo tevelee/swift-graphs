@@ -20,7 +20,11 @@
 
         private let data: DiagramData<Vertex, Edge>
         private let placement: GraphDiagramPlacement
-        private let selection: Binding<Vertex?>?
+        var interaction = GraphInteraction<Vertex, Edge>()
+        var overlays: [(Proxy) -> AnyView] = []
+        var backgrounds: [(Proxy) -> AnyView] = []
+        var zoom: ClosedRange<CGFloat>?
+        var pan = false
         private let vertex: (Vertex) -> AnyView
         private let hasEdgeLabel: Bool
         private let edge: (Edge) -> AnyView
@@ -75,7 +79,7 @@
             let data = DiagramData(graph)
             self.data = data
             self.placement = data.placement(layout)
-            self.selection = selection
+            self.interaction.vertexSelection = selection
             self.vertex = { AnyView(vertex($0)) }
             self.hasEdgeLabel = EdgeLabel.self != EmptyView.self
             self.edge = { AnyView(edge($0)) }
@@ -118,28 +122,87 @@
             @Environment(\.graphEdgeRouting) private var routing
             @Environment(\.layoutDirection) private var direction
 
+            @Namespace private var space
+            @StateObject private var camera = DiagramCamera()
+            @Environment(\.diagramReader) private var reader
+            private var state: DiagramReaderState<Vertex, Edge>? { reader as? DiagramReaderState<Vertex, Edge> }
+            private var activeCamera: DiagramCamera { state?.camera ?? camera }
+
             var body: some View {
+                if state != nil || diagram.pan || diagram.zoom != nil {
+                    DiagramViewport(camera: activeCamera, zoom: diagram.zoom, pan: diagram.pan, content: diagramContent)
+                } else {
+                    diagramContent
+                }
+            }
+
+            private var diagramContent: some View {
                 let vertices = diagram.data.vertices
-                DiagramPlacementLayout(placement: diagram.placement) {
+                return DiagramPlacementLayout(placement: diagram.placement) {
                     ForEach(Array(vertices.enumerated()), id: \.element) { index, vertex in
                         vertexView(vertex, degree: diagram.data.degrees[index])
                             .anchorPreference(key: VertexBounds.self, value: .bounds) { [index: $0] }
+                            .modifier(diagram.interaction.movement(of: vertex, in: space))
                     }
                 }
                 .backgroundPreferenceValue(VertexBounds.self) { anchors in
-                    GeometryReader { proxy in
-                        ForEach(diagram.data.edges.indices, id: \.self) { index in
-                            let edge = diagram.placement.routes[index]
-                            if let source = anchors[edge.source], let destination = anchors[edge.destination] {
-                                edgeView(edge, descriptor: diagram.data.edges[index], from: frame(source, in: proxy), to: frame(destination, in: proxy))
+                    GeometryReader { geometry in
+                        let (proxy, routes) = resolve(anchors, in: geometry)
+                        ZStack(alignment: .topLeading) {
+                            ForEach(diagram.backgrounds.indices.reversed(), id: \.self) { diagram.backgrounds[$0](proxy) }
+                            diagram.interaction.background(proxy, in: space)
+                            ForEach(routes.indices, id: \.self) { index in
+                                let edge = diagram.placement.routes[index]
+                                if let route = routes[index], let start = proxy.frame(of: vertices[edge.source]),
+                                    let end = proxy.frame(of: vertices[edge.destination]) {
+                                    edgeView(edge, descriptor: diagram.data.edges[index], from: start, to: end, route: route)
+                                }
                             }
+                        }
+                        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+                        .modifier(DiagramObserver(proxy: proxy, reader: state))
+                    }
+                }
+                .overlayPreferenceValue(VertexBounds.self) { anchors in
+                    if !diagram.overlays.isEmpty || diagram.interaction.hasOverlay {
+                        GeometryReader { geometry in
+                            let proxy = resolve(anchors, in: geometry).0
+                            ForEach(diagram.overlays.indices, id: \.self) { diagram.overlays[$0](proxy) }
+                            diagram.interaction.overlay(proxy, in: space)
                         }
                     }
                 }
                 .transformPreference(VertexBounds.self) { $0 = [:] }
+                .coordinateSpace(name: space)
+                .environment(\.diagramReader, nil)
             }
 
-            // Anchors resolve from the leading edge. Paths use a fixed top-left origin.
+            private func resolve(_ anchors: VertexBounds.Value, in geometry: GeometryProxy) -> (Proxy, [EdgeRoute?]) {
+                let vertices = diagram.data.vertices
+                var frames: [Vertex: CGRect] = [:]
+                for (index, anchor) in anchors where vertices.indices.contains(index) {
+                    frames[vertices[index]] = frame(anchor, in: geometry)
+                }
+                let routes = diagram.placement.routes.map { edge -> EdgeRoute? in
+                    guard let source = frames[vertices[edge.source]], let destination = frames[vertices[edge.destination]] else { return nil }
+                    return EdgeRoute(
+                        source: source,
+                        destination: destination,
+                        lane: edge.lane,
+                        isLoop: edge.source == edge.destination,
+                        bypass: edge.bypass,
+                        axis: diagram.placement.axis,
+                        routing: routing ?? diagram.placement.routing ?? style.edgeRouting,
+                        outline: diagram.outline?(vertices[edge.source]) ?? AnyShape(style.vertexShape),
+                        destinationOutline: diagram.outline?(vertices[edge.destination])
+                    )
+                }
+                let proxy = Proxy(vertices: vertices, edges: diagram.data.edges, bounds: CGRect(origin: .zero, size: geometry.size),
+                    frames: frames, paths: routes.map { $0?.path }, camera: activeCamera)
+                return (proxy, routes)
+            }
+
+            // Anchors resolve from the left. Paths and the proxy use the leading edge.
             private func frame(_ anchor: Anchor<CGRect>, in proxy: GeometryProxy) -> CGRect {
                 var frame = proxy[anchor]
                 if direction == .rightToLeft { frame.origin.x = proxy.size.width - frame.maxX }
@@ -148,43 +211,20 @@
 
             @ViewBuilder
             private func vertexView(_ vertex: Vertex, degree: Int) -> some View {
-                let selected = diagram.selection?.wrappedValue == vertex
+                let selected = diagram.interaction.isSelected(vertex)
                 let configuration = GraphDiagramVertexConfiguration(
                     label: diagram.vertex(vertex),
                     isSelected: selected,
                     degree: degree,
                     tint: diagram.vertexColor?(vertex)
                 )
-                if let selection = diagram.selection {
-                    Button {
-                        selection.wrappedValue = selected ? nil : vertex
-                    } label: {
-                        style.makeVertex(configuration: configuration)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                } else {
-                    ZStack { style.makeVertex(configuration: configuration) }
-                }
+                diagram.interaction.vertex(vertex) { style.makeVertex(configuration: configuration) }
             }
 
-            private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect) -> some View {
+            private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect, route: EdgeRoute) -> some View {
                 let resolvedRouting = routing ?? diagram.placement.routing ?? style.edgeRouting
-                let route = EdgeRoute(
-                    source: source,
-                    destination: destination,
-                    lane: edge.lane,
-                    isLoop: edge.source == edge.destination,
-                    bypass: edge.bypass,
-                    axis: diagram.placement.axis,
-                    routing: resolvedRouting,
-                    outline: diagram.outline?(diagram.data.vertices[edge.source]) ?? AnyShape(style.vertexShape),
-                    destinationOutline: diagram.outline?(diagram.data.vertices[edge.destination])
-                )
-                let selected = diagram.selection?.wrappedValue
                 let vertices = diagram.data.vertices
-                return style.makeEdge(
-                    configuration: .init(
+                let configuration = GraphDiagramEdgeConfiguration(
                         label: diagram.edge(descriptor),
                         hasLabel: diagram.hasEdgeLabel,
                         source: source,
@@ -194,14 +234,15 @@
                         arrowhead: diagram.data.isDirected ? route.arrowhead : nil,
                         midpoint: diagram.data.isDirected ? route.shaftMidpoint : route.midpoint,
                         pathMidpoint: route.midpoint,
-                        isIncidentToSelection: selected == vertices[edge.source] || selected == vertices[edge.destination],
+                        isSelected: diagram.interaction.isEdgeSelected(descriptor),
+                        isIncidentToSelection: diagram.interaction.isSelected(vertices[edge.source]) || diagram.interaction.isSelected(vertices[edge.destination]),
                         tint: diagram.edgeColor?(descriptor),
                         routing: resolvedRouting,
                         isLoop: edge.source == edge.destination,
                         parallelIndex: edge.parallelIndex,
                         parallelCount: edge.parallelCount
                     )
-                )
+                return diagram.interaction.edge(descriptor, path: route.path) { style.makeEdge(configuration: configuration) }
             }
         }
     }

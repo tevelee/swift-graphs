@@ -50,6 +50,8 @@
         /// The label position on the shaft, excluding the arrowhead.
         public let midpoint: CGPoint
         let pathMidpoint: CGPoint
+        /// Whether this edge is selected independently of its vertices.
+        public let isSelected: Bool
         /// Whether either endpoint matches the selection binding.
         public let isIncidentToSelection: Bool
         /// A color supplied by `edgeTint(_:)`, or nil for the style's usual color.
@@ -126,9 +128,9 @@
         /// Draws the proposed route and centers the label on it.
         public func makeEdge(configuration: EdgeConfiguration) -> some View {
             let secondary = configuration.routing == .orthogonal ? AnyShapeStyle(Color.gray) : AnyShapeStyle(.secondary)
-            let fallback = configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : secondary
+            let fallback = configuration.isSelected || configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : secondary
             let color = configuration.tint.map { AnyShapeStyle($0) } ?? fallback
-            let width: CGFloat = configuration.isIncidentToSelection || configuration.tint != nil ? 2 : 1.5
+            let width: CGFloat = configuration.isSelected || configuration.isIncidentToSelection || configuration.tint != nil ? 2 : 1.5
             return configuration.stroke(color, style: StrokeStyle(lineWidth: width))
         }
     }

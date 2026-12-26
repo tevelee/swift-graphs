@@ -24,6 +24,24 @@
             }
         }
 
+        enum Interaction: String, CaseIterable {
+            case permissions, ferryCrossing, seating, sensorReadout, patchBay, moderation, warehouseReader
+        }
+
+        @Test(arguments: Interaction.allCases)
+        func interaction(_ scenario: Interaction) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .permissions: try compare(permissions, named: scenario.rawValue)
+                case .ferryCrossing: try compare(ferryCrossing, named: scenario.rawValue)
+                case .seating: try compare(seating, named: scenario.rawValue)
+                case .sensorReadout: try compare(sensorReadout, named: scenario.rawValue)
+                case .patchBay: try compare(patchBay, named: scenario.rawValue)
+                case .moderation: try compare(moderation, named: scenario.rawValue)
+                case .warehouseReader: try compare(warehouseReader, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
