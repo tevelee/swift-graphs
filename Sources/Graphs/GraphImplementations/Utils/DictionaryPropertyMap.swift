@@ -129,12 +129,22 @@ public struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
         values.removeValue(forKey: key)
     }
 
-    /// Reads, sets or removes the dictionary entry at this key.
-    @inlinable
-    public subscript(key: Key) -> Element? {
-        get { values[key] }
-        set { values[key] = newValue }
-    }
+    #if compiler(>=6.2)
+        /// Reads, sets or removes the dictionary entry at this key.
+        @inlinable
+        public subscript(key: Key) -> Element? {
+            set { values[key] = newValue }
+            _read { yield values[key] }
+            _modify { yield &values[key] }
+        }
+    #else
+        /// Reads, sets or removes the dictionary entry at this key.
+        @inlinable
+        public subscript(key: Key) -> Element? {
+            get { values[key] }
+            set { values[key] = newValue }
+        }
+    #endif
 }
 
 extension SparsePropertyMap: Sendable where Key: Sendable, Element: Sendable {}

@@ -127,6 +127,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Performance
 
 - Betweenness centrality reuses storage for path counts and dependencies across sources when you supply a search with `recordingAllPredecessors()`.
+- On Swift 6.2 and later, appending to a collection through a dictionary property map, a grid vertex map or a collection field map can reuse the stored buffer.
 - Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - `GridGraph.edgeCount` takes constant time, even on grids too large to enumerate.
