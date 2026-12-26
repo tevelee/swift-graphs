@@ -1,11 +1,13 @@
 /// Ordered groups and a reverse index for constant-time membership queries.
 public struct VertexPartition<Vertex: Hashable> {
-    /// Members in the order supplied, including empty groups.
+    /// Members in the order of their last occurrences, including empty groups.
     public let groups: [[Vertex]]
     /// Maps each vertex to its group index.
     public let vertexToGroup: [Vertex: Int]
 
-    /// Builds the index once. Supply disjoint groups. For repeated vertices the last assignment wins.
+    /// Builds the index once. Only the last occurrence of a repeated vertex remains.
+    /// Empty groups keep their positions so that group numbers stay stable.
+    /// - Complexity: Expected O(G + V) for G groups and V input entries.
     @inlinable
     public init(groups: [[Vertex]]) {
         self.init(groups: groups, cancellation: GraphCancellation(enabled: false))
@@ -33,7 +35,27 @@ public struct VertexPartition<Vertex: Hashable> {
             vertexToGroup = [:]
             return
         }
-        self.groups = groups
+        // Disjoint inputs share the original arrays. Only duplicates need a second pass.
+        if indices.count == count {
+            self.groups = groups
+        } else {
+            var unique = [[Vertex]](repeating: [], count: groups.count)
+            var seen: Set<Vertex> = []
+            for index in groups.indices.reversed() {
+                guard !cancellation.hasRunOut else { break }
+                for vertex in groups[index].reversed() {
+                    guard !cancellation.hasRunOut else { break }
+                    if seen.insert(vertex).inserted { unique[index].append(vertex) }
+                }
+                unique[index].reverse()
+            }
+            guard !cancellation.hasRunOut else {
+                self.groups = []
+                vertexToGroup = [:]
+                return
+            }
+            self.groups = unique
+        }
         vertexToGroup = indices
     }
 
