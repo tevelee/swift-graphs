@@ -11,7 +11,7 @@ func composedViews() {
     }
     let undirected = roads.undirected()
     let projected: CostDefinition<UndirectedGraphView<Roads>, Int> = undirected.costFromBase(.value)
-    let edge = undirected.edge(from: 1, to: 0)!
+    let edge = undirected.outgoingEdges(of: 1).first { _ in true }!
     precondition(projected.costToExplore(edge, undirected) == roads[edge.base])
 
     let view = roads.undirected()
