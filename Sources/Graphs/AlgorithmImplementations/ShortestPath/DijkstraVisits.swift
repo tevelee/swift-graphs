@@ -71,13 +71,13 @@
         }
 
         /// A vertex waiting in the queue, with the cost of the route that put it there.
-        public struct PriorityItem {
+        @usableFromInline struct PriorityItem {
             /// The vertices of the searched graph.
-            public typealias Vertex = Graph.VertexDescriptor
+            @usableFromInline typealias Vertex = Graph.VertexDescriptor
             /// The waiting vertex.
-            public let vertex: Vertex
+            @usableFromInline let vertex: Vertex
             /// The cost of the route to the vertex.
-            public let cost: Cost<Weight>
+            @usableFromInline let cost: Cost<Weight>
 
             @inlinable
             init(vertex: Vertex, cost: Cost<Weight>) {
@@ -167,14 +167,14 @@
 
     extension DijkstraVisits.PriorityItem: Equatable {
         @inlinable
-        public static func == (lhs: Self, rhs: Self) -> Bool {
+        static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cost == rhs.cost
         }
     }
 
     extension DijkstraVisits.PriorityItem: Comparable {
         @inlinable
-        public static func < (lhs: Self, rhs: Self) -> Bool {
+        static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.cost < rhs.cost
         }
     }

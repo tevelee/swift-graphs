@@ -1,5 +1,201 @@
 [
   {
+    "client": "graphSequences",
+    "traits": [
+      "core"
+    ],
+    "reason": "The DFS stack frame has no public construction or consumer.",
+    "migration": "Observe depth-first visits or events instead of naming a frame.",
+    "edits": [
+      [
+        "DepthFirstSearchVisits",
+        "struct DepthFirstFrame",
+        ""
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "graphSequences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Queue entries, traversal frames and preprocessing shortcuts are implementation details.",
+    "migration": "Use public visits and events, Yen candidates and the encoded contraction hierarchy snapshot.",
+    "edits": [
+      [
+        "AStarVisits",
+        "struct PriorityItem",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.Comparable where EdgeWeight : NonnegativeWeight, FScore : Comparable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.Equatable where EdgeWeight : NonnegativeWeight, FScore : Comparable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.Sendable where EdgeWeight : NonnegativeWeight, FScore : Comparable, FScore : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.SendableMetatype where EdgeWeight : NonnegativeWeight, FScore : Comparable, FScore : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "static func < (lhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem, rhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "static func == (lhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem, rhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "let totalCost: FScore",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "let vertex: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem.Vertex",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "typealias Vertex = Graph.VertexDescriptor",
+        ""
+      ],
+      [
+        "ContractionHierarchy",
+        "struct Shortcut",
+        ""
+      ],
+      [
+        "ContractionHierarchy.Shortcut",
+        "let target: ContractionHierarchy<G, EdgeWeight>.Vertex",
+        ""
+      ],
+      [
+        "ContractionHierarchy.Shortcut",
+        "let via: ContractionHierarchy<G, EdgeWeight>.Vertex",
+        ""
+      ],
+      [
+        "ContractionHierarchy.Shortcut",
+        "let weight: ContractionHierarchy<G, EdgeWeight>.Weight",
+        ""
+      ],
+      [
+        "DepthFirstSearchVisits",
+        "struct DepthFirstFrame",
+        ""
+      ],
+      [
+        "DijkstraVisits",
+        "struct PriorityItem",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.Comparable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.Equatable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.Sendable where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.SendableMetatype where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "static func < (lhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem, rhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "static func == (lhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem, rhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "let cost: Cost<DijkstraVisits<Graph, EdgeWeight>.Weight>",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "let vertex: DijkstraVisits<Graph, EdgeWeight>.PriorityItem.Vertex",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "typealias Vertex = Graph.VertexDescriptor",
+        ""
+      ],
+      [
+        "UniformCostSearchVisits",
+        "typealias PriorityItem = DijkstraVisits<Graph, EdgeWeight>.PriorityItem",
+        ""
+      ],
+      [
+        "Yen",
+        "struct PriorityItem",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "extension Yen.PriorityItem : Swift.Comparable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "extension Yen.PriorityItem : Swift.Equatable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "static func < (lhs: Yen<Graph, EdgeWeight>.PriorityItem, rhs: Yen<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "static func == (lhs: Yen<Graph, EdgeWeight>.PriorityItem, rhs: Yen<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "let cost: Cost<Yen<Graph, EdgeWeight>.Weight>",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "let path: GraphPath<Yen<Graph, EdgeWeight>.Vertex, Yen<Graph, EdgeWeight>.Edge>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "struct ContractionHierarchy.Shortcut has been removed",
+      "struct Yen.PriorityItem has been removed"
+    ]
+  },
+  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
@@ -1449,8 +1645,7 @@
       "constructor TensorProductGraph.OutgoingEdges.init(vertex:leftOutgoing:rightOutgoing:left:right:) has been removed",
       "constructor TensorProductGraph.Vertices.Iterator.init(leftVertices:rightVertices:) has been removed",
       "constructor TensorProductGraph.Vertices.init(leftVertices:rightVertices:) has been removed",
-      "constructor Yen.Candidate.init(path:cost:) has been removed",
-      "constructor Yen.PriorityItem.init(path:cost:) has been removed"
+      "constructor Yen.Candidate.init(path:cost:) has been removed"
     ]
   },
   {

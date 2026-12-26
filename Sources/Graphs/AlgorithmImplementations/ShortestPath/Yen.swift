@@ -33,11 +33,11 @@
         public let weight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for Yen's algorithm.
-        public struct PriorityItem {
+        @usableFromInline struct PriorityItem {
             /// The path.
-            public let path: GraphPath<Vertex, Edge>
+            @usableFromInline let path: GraphPath<Vertex, Edge>
             /// The cost of the path.
-            public let cost: Cost<Weight>
+            @usableFromInline let cost: Cost<Weight>
 
             /// Creates a new priority item.
             @inlinable
@@ -304,14 +304,14 @@
 
     extension Yen.PriorityItem: Equatable {
         @inlinable
-        public static func == (lhs: Self, rhs: Self) -> Bool {
+        static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cost == rhs.cost
         }
     }
 
     extension Yen.PriorityItem: Comparable {
         @inlinable
-        public static func < (lhs: Self, rhs: Self) -> Bool {
+        static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.cost < rhs.cost
         }
     }
