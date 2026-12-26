@@ -13,6 +13,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Look up edges by their endpoints across graphs and views. On a keyed graph, update the first matching edge or remove all matches.
 - Check reachability with `hasPath(from:to:)`, find edges that break all cycles with `edgesBreakingCycles()`, and read the minimum cut from a maximum flow.
 - Use stored edge weights for single-source and multi-source searches, reuse costs across graph views and write results directly into dictionary property maps.
+- Share `GraphFormatter`, `JSONFormat` and `GraphMLFormat` between tasks, even when each task works with its own non-Sendable graph.
 - Observe color assignments across all four coloring strategies with `.colorAssigned`.
 
 ### Changed

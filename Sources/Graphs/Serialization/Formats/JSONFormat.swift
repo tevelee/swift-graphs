@@ -26,7 +26,8 @@
     ///
     /// This format represents graphs as JSON objects with vertices and edges arrays.
     /// Values that the graph itself stores, such as the weights of a ``WeightedGraph``, are saved as `value`.
-    public struct JSONFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat where G.VertexDescriptor: SerializableDescriptor {
+    public struct JSONFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat, Sendable
+    where G.VertexDescriptor: SerializableDescriptor {
         private let prettyPrint: Bool
         private let includeMetadata: Bool
         private let directed: Bool?
