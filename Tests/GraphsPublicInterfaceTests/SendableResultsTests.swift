@@ -33,6 +33,17 @@ struct SendableResultsTests {
         #endif
     #endif
 
+    @Test func boundPathsKeepTheirOriginalGraphAcrossTasks() async {
+        let routes = InlineGraph(edges: [(0, 1), (1, 2), (3, 3)])
+        let saved = routes.shortestPaths(from: 0)
+        let bound = saved.bound(to: routes)
+        let trip = await inAnotherTask(bound) { $0.path(to: 2) }
+        #expect(trip?.edges == saved.path(to: 2, in: routes)?.edges)
+        #expect(trip?.vertices == [0, 1, 2])
+        #expect(bound.distance(to: 2) == .finite(2))
+        #expect(bound.path(to: 3) == nil)
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         @Test func aResidualNetworkCrossesTasks() async {
             let pipes = WeightedGraph<Int, Int> {

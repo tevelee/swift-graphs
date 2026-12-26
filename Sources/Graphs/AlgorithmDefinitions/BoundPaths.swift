@@ -95,8 +95,12 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         return result
     }
 }
+
+extension BoundPaths: Sendable where Base: Sendable, Base.VertexDescriptor: Sendable, Base.EdgeDescriptor: Sendable, Weight: Sendable {}
+
 extension SingleSourceShortestPaths {
     /// Binds the result to its original, unchanged graph. Shared storage must stay stable for the lifetime of the view.
+    /// Tasks can share the bound paths when both the graph and the saved result are `Sendable`.
     @inlinable
     public func bound<G: IncidenceGraph<Vertex, Edge>>(to graph: G) -> BoundPaths<G, Weight> {
         .init(graph: graph, paths: self)
