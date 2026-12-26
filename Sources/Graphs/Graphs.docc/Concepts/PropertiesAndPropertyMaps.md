@@ -826,7 +826,7 @@ let miles = restored.edges().map { restored[$0] }  // [380]
 ```
 
 - JSON stores each value as `value` beside the endpoints. DOT uses an attribute named `value`, and GraphML a key with that name.
-- A value of type `Void` is left out. A missing value is `nil` for an optional type. For any other type it throws an error that names the vertex or edge.
+- A value of type `NoValue` is left out. A missing value is `nil` for an optional type. For any other type it throws an error that names the vertex or edge.
 - JSON needs values that are `Encodable` and throws for others, such as an infinite `Double`. DOT and GraphML write the description of a value, so use JSON to restore structured values.
 - Keys are created from the identifiers in the file. `String` and `Int` work. Make your own key type ``SerializableDescriptor`` to save it and `LosslessStringConvertible` to read it, with a `description` that equals its `serializedIdentifier`.
 - Reading into a graph with contents adds to them. A vertex that is already there keeps its edges and takes the value in the file. If reading throws, the graph is unchanged.

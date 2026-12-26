@@ -3,9 +3,9 @@
     // snippet.show
     import Graphs
 
-    var trains = KeyedGraph<String, Void, UInt>()
+    var trains = KeyedGraph<String, NoValue, UInt>()
     for station in ["Center", "Junction", "Airport"] {
-        trains[station] = ()
+        trains.addVertex(station)
     }
     trains.addEdge(from: "Center", to: "Airport", value: 45)
     trains.addEdge(from: "Center", to: "Junction", value: 10)

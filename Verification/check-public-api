@@ -297,6 +297,15 @@ _ = trains.indexingIncomingEdges().undirected().hasPath(from: "Paris", to: "Lond
 _ = trains.indexingIncomingEdges().reversed().hasPath(from: "Paris", to: "London")
 ' '_ = trains.undirected().hasPath(from: "Paris", to: "London")' '_ = trains.reversed().hasPath(from: "Paris", to: "London")'
 
+check_client '
+import Graphs
+struct Callback { let run: () -> Void }
+func requiresCoding<T: Codable>(_ value: T) {}
+' '
+requiresCoding(KeyedGraph<Int, NoValue, Int>())
+requiresCoding(KeyedGraph<Int, Int, NoValue>())
+' '_ = requiresCoding(KeyedGraph<Int, Callback, Int>())' '_ = requiresCoding(KeyedGraph<Int, Int, Callback>())'
+
 if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '

@@ -4,12 +4,12 @@
 
     /// Every shortest-path strategy accepts the weights that Dijkstra's algorithm accepts.
     struct WeightTypeTests {
-        private typealias Network = KeyedGraph<String, Void, Int>
+        private typealias Network = KeyedGraph<String, NoValue, Int>
 
         /// Two routes from a to d: a→b→d costs 5 and a→c→d costs 7.
         private func network() -> Network {
             var graph = Network()
-            for name in ["a", "b", "c", "d"] { graph[name] = () }
+            for name in ["a", "b", "c", "d"] { graph.addVertex(name) }
             for (source, destination, weight) in [("a", "b", 2), ("b", "d", 3), ("a", "c", 4), ("c", "d", 3), ("a", "d", 9)] {
                 graph.addEdge(from: source, to: destination, value: weight)
             }

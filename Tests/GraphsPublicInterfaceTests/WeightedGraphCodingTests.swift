@@ -2,8 +2,6 @@ import Foundation
 import Graphs
 import Testing
 
-private struct Opaque: Equatable {}
-
 /// A weighted graph has nothing to store on its vertices, which must not stop it from being saved.
 struct WeightedGraphCodingTests {
     private struct Trip: Codable {
@@ -48,12 +46,26 @@ struct WeightedGraphCodingTests {
         #expect(restored["B"] == 4)
     }
 
-    @Test func otherVertexValuesThrow() throws {
-        var graph = KeyedGraph<String, Opaque, Int>()
-        #expect(throws: Never.self) { try JSONEncoder().encode(graph) }
-        graph["A"] = Opaque()
-        #expect(throws: EncodingError.self) { try JSONEncoder().encode(graph) }
-        let json = Data(#"{"vertices":[{"key":"A","value":1}],"edges":[]}"#.utf8)
-        #expect(throws: DecodingError.self) { try JSONDecoder().decode(KeyedGraph<String, Opaque, Int>.self, from: json) }
+    @Test func genericEqualityAndCoding() throws {
+        func roundTrip<T: Equatable & Codable>(_ graph: T) throws {
+            let copy = try JSONDecoder().decode(T.self, from: JSONEncoder().encode(graph))
+            #expect(copy == graph)
+        }
+        var records = KeyedGraph<String, Int, Int>()
+        records["A"] = 1
+        try roundTrip(records)
+        var optional = KeyedGraph<String, NoValue?, Int>()
+        optional["A"] = .some(nil)
+        #expect(optional.addEdge(from: "A", to: "B", value: 1) == nil)
+        try roundTrip(optional)
+        var links = KeyedGraph<String, NoValue, NoValue>()
+        links.addVertex("Island")
+        links.addEdge(from: "A", to: "B")
+        links.addVertex("A")
+        try roundTrip(links)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let json = String(data: try encoder.encode(links), encoding: .utf8)
+        #expect(json == #"{"edges":[{"destination":"B","source":"A"}],"vertices":[{"key":"Island"},{"key":"A"},{"key":"B"}]}"#)
     }
 }

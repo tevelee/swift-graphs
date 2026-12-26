@@ -22,11 +22,12 @@
             try value(as: Property.Value.self, typeName: "\(property)", subject: "property '\(Property.serializedName)'")
         }
 
-        /// The value that a graph stored on `element` when it was written. Nothing needs to be saved for `Void`,
+        /// The value that a graph stored on `element` when it was written. Nothing needs to be saved for `NoValue` or `Void`,
         /// and formats that store text leave out optional values that are `nil`.
         ///
         /// - Throws: Like ``value(of:)``, and ``SerializationError/invalidFormat(_:)`` when a value is missing.
         static func stored<Value>(_ stored: Self?, as type: Value.Type, on element: @autoclosure () -> String) throws -> Value {
+            if type == NoValue.self, let value = NoValue() as? Value { return value }
             if type == Void.self, let void = () as? Value { return void }
             if let stored {
                 return try stored.value(as: type, typeName: "\(type)", subject: "the value of the \(element())")

@@ -1419,8 +1419,8 @@ let matching = bipartiteGraph.maximumMatching(using: .hopcroftKarp())
 **Best for:** Assigning people to jobs, drivers to rides, or any two sets where some pairs are better than others
 
 ```swift
-var shifts = KeyedGraph<String, Void, Int>()
-for name in ["Ada", "Ben", "early", "late"] { shifts[name] = () }
+var shifts = KeyedGraph<String, NoValue, Int>()
+for name in ["Ada", "Ben", "early", "late"] { shifts.addVertex(name) }
 shifts.addEdge(from: "Ada", to: "early", value: 1)
 shifts.addEdge(from: "Ada", to: "late", value: 2)
 shifts.addEdge(from: "Ben", to: "early", value: 1)

@@ -44,7 +44,7 @@ The airport express takes 45 minutes. A local train with one change takes 25. Re
 
 @Snippet(path: "Graphs/Snippets/FastestTrip")
 
-The first route goes straight to the airport. The faster route prints `Center → Junction → Airport` and `25`. The graph uses station names as keys, `Void` for station data and a `UInt` travel time on every edge. Each edge in the returned path identifies the exact service taken, even when two services have the same endpoints.
+The first route goes straight to the airport. The faster route prints `Center → Junction → Airport` and `25`. The graph uses station names as keys, `NoValue` for station data and a `UInt` travel time on every edge. Each edge in the returned path identifies the exact service taken, even when two services have the same endpoints.
 
 - **Fewest rides** uses breadth-first search. Passing `using: .bfs()` makes the choice explicit.
 - **Least time** uses Dijkstra from the Pathfinding trait. `.value { $0 }` uses each train’s travel time as its cost. The search stops when Dijkstra visits the airport. That visit gives you both the route and its total time.

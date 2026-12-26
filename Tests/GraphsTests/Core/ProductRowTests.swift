@@ -4,17 +4,17 @@
     @testable import Graphs
 
     struct ProductRowTests {
-        private typealias Factor = KeyedGraph<Int, Void, Void>
+        private typealias Factor = KeyedGraph<Int, NoValue, NoValue>
         private typealias Tensor = TensorProductGraph<Factor, Factor>
         private typealias Strong = StrongProductGraph<Factor, Factor>
 
         private func star() -> Factor {
             var graph = Factor()
-            graph[0] = ()
+            graph.addVertex(0)
             for vertex in 1 ... 3 {
-                graph[vertex] = ()
-                graph.addEdge(from: 0, to: vertex, value: ())
-                graph.addEdge(from: vertex, to: 0, value: ())
+                graph.addVertex(vertex)
+                graph.addEdge(from: 0, to: vertex, value: NoValue())
+                graph.addEdge(from: vertex, to: 0, value: NoValue())
             }
             return graph
         }

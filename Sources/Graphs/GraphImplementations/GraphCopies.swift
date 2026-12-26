@@ -22,7 +22,7 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
     }
 }
 
-extension KeyedGraph where VertexValue == Void {
+extension KeyedGraph where VertexValue == NoValue {
     /// Copies the vertices, edges and edge values of another graph, such as a filtered view, into a graph you can edit.
     ///
     /// ```swift
@@ -54,7 +54,7 @@ extension KeyedGraph where VertexValue == Void {
     where Original.VertexDescriptor == Key {
         self.init()
         let cancellation = GraphCancellation(Original.self)
-        cancellation.forEach(graph.vertices()) { self[$0] = () }
+        cancellation.forEach(graph.vertices()) { self.addVertex($0) }
         cancellation.forEach(graph.vertices()) { source in
             graph.forEachDestination(from: source, cancellation: cancellation) { edge, destination in
                 addEdge(from: source, to: destination, value: weight.costToExplore(edge, graph))
