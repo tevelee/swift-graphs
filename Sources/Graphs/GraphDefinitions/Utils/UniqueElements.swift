@@ -50,6 +50,17 @@ public struct UniqueElements<Element: Hashable> {
         }
     }
 
+    // A serial listing already has constant-time lookup when the numbers are consecutive.
+    // Check only when building an explicit index so ordinary listings stay cheap.
+    @inlinable var indexed: Self {
+        guard case .serial(let elements, _) = storage,
+            let first = elements.first as? any SerialDescriptor,
+            let last = elements.last as? any SerialDescriptor,
+            last.serialNumber - first.serialNumber != elements.count - 1
+        else { return self }
+        return Self(orderedSet)
+    }
+
     /// Keeps the first occurrence of each element.
     /// - Complexity: O(n) expected time for n elements, or O(1) if they already are `UniqueElements`.
     @inlinable

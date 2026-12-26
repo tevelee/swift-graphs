@@ -7,8 +7,8 @@ public struct DescriptorIndex<Descriptor: Hashable>: PropertyMap {
     public let descriptors: UniqueElements<Descriptor>
 
     @inlinable
-    init(descriptors: some Sequence<Descriptor>) {
-        self.descriptors = .init(descriptors)
+    init(descriptors: UniqueElements<Descriptor>) {
+        self.descriptors = descriptors.indexed
     }
 
     /// The zero-based position of a descriptor, or nil if it was absent. Expected O(1).
