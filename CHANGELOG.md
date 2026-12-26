@@ -110,6 +110,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - On graphs that check task cancellation, `vertexIndex()` and `edgeIndex()` discard an interrupted listing instead of returning positions for only part of the graph.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - On graphs that check task cancellation, `vertexOrder(using:)` stops if the task is cancelled while indexing the sorted vertices. It discards the order and its positions together.
+- JSON output includes all vertices and edges of a single-pass graph even when metadata is enabled. Counting them in advance could leave both arrays empty.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
 - `minimumCostFlow` finishes when costs are decimal numbers. It could run forever.
 - `minimumCostFlow`, `minimumCut` and `minimumSpanningTree` no longer crash when the sum of a candidate that they discard does not fit the number type.
