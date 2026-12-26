@@ -155,7 +155,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
         let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
         let paths = Array(roads.shortestPathRows(using: .bellmanFord(weight: .value)))
         #expect(paths.map(\.status) == [.negativeCycle, .negativeCycle, .complete, .complete])
-        #expect(paths.allSatisfy(\.isComplete))
+        #expect(paths.map(\.isComplete) == [true, true, true, true])
         #expect(paths.prefix(2).allSatisfy { $0.distance(to: 1) == nil })
         #expect(paths.filter { $0.status == .complete }.compactMap { $0.distance(to: 3) } == [.finite(2), .finite(0)])
 
