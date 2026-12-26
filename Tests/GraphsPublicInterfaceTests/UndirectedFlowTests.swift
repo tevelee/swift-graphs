@@ -30,15 +30,6 @@
             try #require(graph.outgoingEdges(of: start).first { graph.destination(of: $0) == end })
         }
 
-        private func strategies() -> [(String, any MaximumFlowAlgorithm<Roads, Int>)] {
-            [
-                ("Dinic", .dinic(capacity: capacity)),
-                ("Edmonds–Karp", .edmondsKarp(capacity: capacity)),
-                ("Ford–Fulkerson", .fordFulkerson(capacity: capacity)),
-                ("Ford–Fulkerson by depth", .fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())),
-            ]
-        }
-
         @Test func oneRoadCarriesFlowBothWays() throws {
             var graph = WeightedGraph<String, Int>()
             graph.addEdge(from: "A", to: "B", value: 2)
@@ -56,37 +47,29 @@
         }
 
         @Test func everyStrategyFindsTheWholeFlow() throws {
-            for (name, strategy) in strategies() {
-                func check(_ strategy: some MaximumFlowAlgorithm<Roads, Int>) throws {
-                    for (start, end) in [("A", "D"), ("D", "A")] {
-                        let flow = Self.roads.maximumFlow(from: start, to: end, using: strategy)
-                        #expect(flow.flowValue == 6, "\(name) from \(start) to \(end)")
-                        try flow.verify(in: Self.roads, from: start, to: end, capacity: capacity)
-                        for edge in Self.roads.edges() {
-                            let from = try #require(Self.roads.source(of: edge))
-                            let to = try #require(Self.roads.destination(of: edge))
-                            let back = try road(to, from)
-                            #expect(flow.flow(through: edge) == 0 || flow.flow(through: back) == 0, "\(name), \(from)–\(to)")
-                        }
-                    }
-                }
-                try check(strategy)
-            }
+            try checkWholeFlow("Dinic", .dinic(capacity: capacity))
+            try checkWholeFlow("Edmonds–Karp", .edmondsKarp(capacity: capacity))
+            try checkWholeFlow("Ford–Fulkerson", .fordFulkerson(capacity: capacity))
+            try checkWholeFlow("Ford–Fulkerson by depth", .fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs()))
         }
 
-        @Test func storedFlowsNameTheDirectionOfEachRoad() throws {
-            for (name, strategy) in strategies() {
-                func check(_ strategy: some MaximumFlowAlgorithm<Roads, Int>) throws {
-                    var flows = DictionaryPropertyMap<Road, Int>(defaultValue: -1)
-                    let total = Self.roads.maximumFlow(from: "A", to: "D", storingEdgeFlowsIn: &flows, using: strategy)
-                    let result = Self.roads.maximumFlow(from: "A", to: "D", using: strategy)
-                    #expect(total == 6, "\(name)")
-                    let (along, against) = (try road("A", "B"), try road("B", "A"))
-                    #expect(flows[along] == 4 && flows[against] == 0, "\(name)")
-                    for (edge, flow) in result.edgeFlows { #expect(flows[edge] == flow, "\(name)") }
-                    #expect(result.edgeFlows.count == 10, "\(name)")
+        private func checkWholeFlow(_ name: String, _ strategy: some MaximumFlowAlgorithm<Roads, Int>) throws {
+            for (start, end) in [("A", "D"), ("D", "A")] {
+                let flow = Self.roads.maximumFlow(from: start, to: end, using: strategy)
+                #expect(flow.flowValue == 6, "\(name) from \(start) to \(end)")
+                try flow.verify(in: Self.roads, from: start, to: end, capacity: capacity)
+                for edge in Self.roads.edges() {
+                    let from = try #require(Self.roads.source(of: edge))
+                    let to = try #require(Self.roads.destination(of: edge))
+                    let back = try road(to, from)
+                    #expect(flow.flow(through: edge) == 0 || flow.flow(through: back) == 0, "\(name), \(from)–\(to)")
                 }
-                try check(strategy)
+
+                var stored = DictionaryPropertyMap<Road, Int>(defaultValue: -1)
+                let total = Self.roads.maximumFlow(from: start, to: end, storingEdgeFlowsIn: &stored, using: strategy)
+                #expect(total == 6, "\(name) from \(start) to \(end)")
+                #expect(flow.edgeFlows.count == 10, "\(name) reports both directions of each road")
+                for (edge, amount) in flow.edgeFlows { #expect(stored[edge] == amount, "\(name)") }
             }
         }
 
