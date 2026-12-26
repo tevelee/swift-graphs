@@ -92,6 +92,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
+- `materialize(from:)` and `materialize(from:using:)` reuse the first row from each lazy edge provider. Copying used to lose edges when the provider could supply a row only once.
 - `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
