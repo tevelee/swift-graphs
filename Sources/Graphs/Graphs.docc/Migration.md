@@ -20,6 +20,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
+| A distance strategy returning a new map | Implement the `inout` form of `shortestDistances(from:in:storingIn:observation:)`. Return `true` for a complete, valid row and `false` otherwise. |
 | `let cost: Cost<Int> = nil` | Use `.infinite`. For a `Cost<Int>?`, `nil` still means the entry is missing. |
 | An `EdgeStorage` that implements only `addEdge(from:to:)` | Implement `addEdgeWithChanges(from:to:)` instead. Return `EdgeInsertion(edge: edge)`, including `removedEdges:` with the old endpoints if any edge was displaced. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |

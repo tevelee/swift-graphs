@@ -78,7 +78,7 @@ struct ShortestDistancesInterfaceTests {
         #expect(sameVertex[2] == 0)
     }
 
-    @Test func aMapReturningClientStrategyWorksWithAnInoutMap() {
+    @Test func anInoutClientStrategyAlsoReturnsMaps() {
         struct OneHopDistances: ShortestDistancesAlgorithm {
             typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
             typealias Distance = Int
@@ -87,23 +87,25 @@ struct ShortestDistancesInterfaceTests {
             func shortestDistances<Map: MutablePropertyMap<Int, Int?>>(
                 from source: Int,
                 in graph: Graph,
-                storingIn emptyMap: Map,
+                storingIn distances: inout Map,
                 observation: AlgorithmObservation<Int>?
-            ) -> Map {
-                var distances = emptyMap
+            ) -> Bool {
                 distances[source] = 0
                 for vertex in graph.successors(of: source) {
                     distances[vertex] = 1
                     observation?.receive(vertex)
                 }
-                return distances
+                return false
             }
         }
 
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
         var reached: [Int] = []
-        graph.shortestDistances(from: 0, storingIn: &distances, using: OneHopDistances().observing { reached.append($0) })
+        let strategy = OneHopDistances().observing { reached.append($0) }
+        let complete = graph.shortestDistances(from: 0, storingIn: &distances, using: strategy)
+        #expect(!complete)
+        #expect(graph.shortestDistances(from: 0, using: OneHopDistances()) == [0: 0, 1: 1])
         #expect([0, 1, 2].map { distances[$0] } == [0, 1, nil])
         #expect(reached == [1])
     }
