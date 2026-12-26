@@ -32,6 +32,16 @@ GitHub runs at most five macOS jobs at a time for the whole account. PRs use the
 
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
+### Graph diagram snapshots
+
+On macOS with Swift 6.2 or newer, opt in to [Point-Free SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing) to compare the [diagram gallery](Examples/GraphDiagrams.md). Ordinary builds and tests omit this dependency. The geometry tests run with the default test suite on macOS.
+
+```bash
+GRAPHS_SNAPSHOT_TESTS=1 swift test --filter DiagramSnapshots -Xswiftc -warnings-as-errors
+```
+
+The PNG references use SwiftUI `ImageRenderer` at 2× on macOS 27.0.1 with Xcode 26.6. System fonts and symbols can vary across macOS versions. To accept an intentional change, set `SNAPSHOT_TESTING_RECORD=all` for one run. Recording reports failures so you can inspect the new PNGs. Rerun without the variable to compare the images.
+
 ### Swift 6.2 debug builds
 
 On macOS, the Swift 6.2 release toolchain from swift.org can abort while
@@ -103,7 +113,7 @@ Declare each static factory on the operation’s protocol and constrain `Self` t
 
 When two protocols offer the same factory, test a generic helper constrained to both. If Swift finds two equally good candidates, specialize one extension using a conformance the concrete strategy already has. For example, `extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm` gives Swift a more specific Dijkstra factory. Keep the condition on the extension so Swift can rank the declarations. Check the individual operations and their combinations with `Verification/check-public-api`.
 
-Run `Verification/check-algorithm-completions` to compare [SourceKit suggestions](Verification/README.md#algorithm-completions) with the inline snapshots. The command builds Graphs with the Full trait in the verification package. Check both the operations that should suggest the factory and those that should omit it.
+Run `Verification/check-algorithm-completions` to compare [SourceKit suggestions](Verification/README.md#algorithm-completions) with the inline snapshots. The command checks Core, default and Full clients. Check both the operations that should suggest the factory and those that should omit it. Pair a suggestion with a [compiling example](Verification/Tests/GraphCompilationTests/SearchFactoryTests.swift) for each supported spelling, including calls that omit the weight.
 
 Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
 
