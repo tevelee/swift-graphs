@@ -7,6 +7,9 @@
     ///     let route = InlineGraph(edges: [("Bath", "Bristol"), ("Bristol", "Cardiff")])
     ///     GraphDiagram(route)
     ///
+    /// Each distinct vertex appears once, in first encounter order.
+    /// Parallel edges retain their individual positions in the edge list.
+    ///
     /// Give the diagram a selection binding to make vertices selectable, or
     /// supply your own controls in the vertex builder. Apply
     /// `graphDiagramStyle(_:)` to share a style across diagrams.

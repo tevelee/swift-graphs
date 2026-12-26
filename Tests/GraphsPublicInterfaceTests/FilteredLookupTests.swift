@@ -132,8 +132,9 @@ struct FilteredLookupTests {
                 func allowed(_ edge: Int) -> Bool { edges & (1 << edge) != 0 }
                 let view = input.filterVertices(where: visible).filterEdges(where: allowed)
                 for target in 0 ... 2 {
-                    let expected = targets.indices.first { visible(0) && visible(target) && allowed($0) && targets[$0] == target }
-                    #expect(view.edge(from: 0, to: target) == expected)
+                    let expected = targets.indices.filter { visible(0) && visible(target) && allowed($0) && targets[$0] == target }
+                    #expect(view.edge(from: 0, to: target) == expected.first)
+                    #expect(matches(view, to: target) == expected)
                 }
             }
         }
@@ -153,5 +154,112 @@ extension FilteredLookupTests {
             #expect(Array(inner.filterEdges { $0 != 2 }.outgoingEdges(of: 0)) == [0, 3, 4])
         }
         #expect(input.destinations == [0, 2, 3, 4])
+    }
+}
+
+extension FilteredLookupTests {
+    private func matches<G: IncidenceGraph & EdgeLookupGraph>(_ graph: G, to destination: Int) -> [Int]
+    where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+        graph.edges(from: 0, to: destination)
+    }
+
+    @Test func hiddenDestinationLeavesASinglePassRowUnread() {
+        struct Stream: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            let row = AnyIterator([1, 2, 3].makeIterator())
+            func outgoingEdges(of vertex: Int) -> AnyIterator<Int> { row }
+            func outDegree(of vertex: Int) -> Int { 3 }
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? { edge == 1 ? 1 : 2 }
+        }
+
+        let graph = Stream().filterVertices { $0 != 1 }
+        #expect(matches(graph, to: 1).isEmpty)
+        #expect(matches(graph, to: 2) == [2, 3])
+    }
+
+    @Test(arguments: [false, true])
+    func allMatchesCheckEachCandidateOnce(chained: Bool) {
+        let input = Rows()
+        var checked: [Int] = []
+        let view = input.filterEdges { edge in
+            checked.append(edge)
+            return edge != 2
+        }
+        let query = chained ? view.filterEdges { $0 != 1 } : view
+        #expect(matches(query, to: 2) == [3, 4])
+        #expect(input.opened == [0])
+        #expect(checked == [0, 1, 2, 3, 4])
+        #expect(input.destinations == [0, 1, 3, 4])
+    }
+
+    @Test func allMatchesSkipRowsOutsideTheInducedSubgraph() {
+        let input = Rows()
+        let graph = input.induced(by: [0, 2])
+        #expect(matches(graph, to: 1).isEmpty)
+        #expect(input.opened.isEmpty)
+        #expect(matches(graph, to: 2) == [2, 3, 4])
+        #expect(input.opened == [0])
+        #expect(input.destinations == [0, 1, 2, 3, 4])
+    }
+}
+
+extension FilteredLookupTests {
+    @Test func reversedLookupReadsTheIncomingRowInOrder() {
+        let roads = WeightedGraph<Int, Int> {
+            (0, 1, 7)
+            (2, 1, 9)
+            (0, 1, 3)
+            (0, 1, 5)
+            (1, 0, 2)
+        }
+        var checked: [Int] = []
+        let graph = roads.filterEdges { edge in
+            checked.append(roads[edge])
+            return roads[edge] != 3
+        }.reversed()
+        let weights = graph.edges(from: 1, to: 0).map { roads[$0] }
+        #expect(weights == [7, 5])
+        #expect(checked == roads.incomingEdges(of: 1).map { roads[$0] })
+    }
+
+    @Test func filteredLookupOnlyNeedsEquatableVertices() {
+        struct Stop: Equatable { let id: Int }
+        struct Route: IncidenceGraph {
+            typealias VertexDescriptor = Stop
+            typealias EdgeDescriptor = Int
+            func outgoingEdges(of vertex: Stop) -> [Int] { vertex.id == 0 ? [1, 2, 1] : [] }
+            func source(of edge: Int) -> Stop? { Stop(id: 0) }
+            func destination(of edge: Int) -> Stop? { Stop(id: edge) }
+        }
+
+        var checked: [Int] = []
+        let view = Route().filterEdges { edge in
+            checked.append(edge)
+            return true
+        }
+        #expect(view.edges(from: Stop(id: 0), to: Stop(id: 1)) == [1, 1])
+        #expect(checked == [1, 2, 1])
+    }
+
+    @Test(arguments: [false, true])
+    func cancellingAllMatchesDiscardsEarlierMatches(wrapped: Bool) async {
+        await Task {
+            let input = Rows()
+            input.cancelAt = 3
+            if wrapped {
+                let completed: Void? = try? input.filterEdges { _ in true }.withTaskCancellation { graph in
+                    #expect(matches(graph, to: 2).isEmpty)
+                }
+                #expect(completed == nil)
+            } else {
+                let completed: Void? = try? input.withTaskCancellation { graph in
+                    #expect(matches(graph.filterEdges { _ in true }, to: 2).isEmpty)
+                }
+                #expect(completed == nil)
+            }
+            #expect(input.destinations == [0, 1, 2, 3])
+        }.value
     }
 }

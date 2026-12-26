@@ -79,7 +79,14 @@ extension BidirectionalGraph {
     public func isIsolated(vertex: VertexDescriptor) -> Bool {
         // Zero incidences in both directions works even for a split undirected
         // view. Computing total degree can check symmetry across the entire graph.
-        isSink(vertex: vertex) && isSource(vertex: vertex)
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return false }
+        if Self.self is any ReversibleIncidenceRows.Type { return isSink(vertex: vertex) }
+        if let read = localRows(at: vertex) {
+            return read(false, cancellation).isEmpty && !cancellation.hasRunOut
+                && read(true, cancellation).isEmpty && !cancellation.hasRunOut
+        }
+        return isSink(vertex: vertex) && isSource(vertex: vertex)
     }
 
     /// Determines whether the specified vertex is a source (has no incoming edges).
