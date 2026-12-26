@@ -17,6 +17,23 @@ func graphSequences() {
             _ = ContractionHierarchySnapshot<Int, UInt>.EncodedShortcut.self
         #endif
     #endif
+    func checkRows<Edges: Collection>(_ graph: LazyIncidenceGraph<Int, SimpleEdge<Int>, Edges>) {
+        let copy = graph.materialize(from:)
+        precondition(copy(0).edgeCount == 2)
+        precondition(graph.materialize(from: 0, using: .bfs()).vertexCount == 3)
+        precondition(graph.outgoingEdges(of: 0).count == 1)
+        let listed = graph.withVertices(0 ... 2)
+        precondition(listed.vertexCount == 3 && listed.outDegree(of: 2) == 0)
+    }
+    let line = LazyIncidenceGraph { (vertex: Int) in vertex < 2 ? [vertex + 1] : [] }
+    let first: LazyMapCollection<[Int], SimpleEdge<Int>> = line.edgeProvider(0)
+    precondition(first.first?.destination == 1)
+    checkRows(line)
+    #if !RELEASED_0_12_0
+        let stream = LazyIncidenceGraph(neighbors: line.successors)
+        precondition(stream.materialize(from: 0).edgeCount == 2)
+    #endif
+
     let twoWay = network.undirected()
     precondition(Array(twoWay.outgoingEdges(of: 1)).count == 2 && Array(twoWay.edges()).count == 2)
 

@@ -187,6 +187,21 @@ def disfavored_overloads(directory):
     return set(visit(baseline["ABIRoot"]))
 
 
+def source_declaration(fragments):
+    # Swift 6.3 prints @export(implementation) in symbol graphs. Like @inlinable,
+    # it controls optimization across modules without changing the caller's signature.
+    parts = []
+    skip_space = False
+    for fragment in fragments:
+        spelling = fragment["spelling"]
+        if spelling == "@export(implementation)" and fragment.get("kind") == "attribute":
+            skip_space = True
+            continue
+        parts.append(spelling.lstrip() if skip_space else spelling)
+        skip_space = False
+    return "".join(parts)
+
+
 def symbols(directory, locations):
     # Extensions on types from other modules have their own Graphs@*.symbols.json.
     paths = [directory / "Graphs.symbols.json", *directory.glob("Graphs@*.symbols.json")]
@@ -209,7 +224,7 @@ def symbols(directory, locations):
             identifier = symbol["identifier"]["precise"]
             names[identifier] = ".".join(symbol["pathComponents"])
             key = ".".join(parents) or "Graphs", symbol["kind"]["identifier"], name
-            declaration = "".join(f["spelling"] for f in symbol["declarationFragments"])
+            declaration = source_declaration(symbol["declarationFragments"])
             if identifier in disfavored:
                 declaration = "@_disfavoredOverload " + declaration
             constraints = symbol.get("swiftExtension", {}).get("constraints", [])

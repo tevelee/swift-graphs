@@ -23,6 +23,12 @@ good()
 import Graphs
 bad()
 ```
+```swift
+import Graphs
+import GraphsSwiftUI
+import SwiftUI
+diagram()
+```
 MD
 
 cat > swiftc <<'STUB'
@@ -38,7 +44,12 @@ STUB
 chmod +x swiftc
 
 if ./check-rendered-examples docs Modules 2>errors; then exit 1; fi
-test "$(LC_ALL=C sort calls)" = '-parse macroExample()
+# Publishing builds the optional diagram product. Linux can only parse SwiftUI.
+case $(uname -s) in
+    Darwin) grep -qx -- '-typecheck diagram()' calls ;;
+    *) grep -qx -- '-parse diagram()' calls ;;
+esac
+test "$(grep -v 'diagram()' calls | LC_ALL=C sort)" = '-parse macroExample()
 -typecheck bad()
 -typecheck good()'
 test "$(cat errors)" = 'guide — -typecheck

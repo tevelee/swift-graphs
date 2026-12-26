@@ -13,7 +13,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Look up edges by their endpoints across graphs and views. On a keyed graph, update the first matching edge or remove all matches.
 - Check reachability with `hasPath(from:to:)`, find edges that break all cycles with `edgesBreakingCycles()`, and read the minimum cut from a maximum flow.
 - Use stored edge weights for single-source and multi-source searches, reuse costs across graph views and write results directly into dictionary property maps.
-- Check whether centrality and eccentricity results cover the whole graph.
 - Observe color assignments across all four coloring strategies with `.colorAssigned`.
 
 ### Changed
@@ -24,7 +23,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `Path` is now `GraphPath`. Search visits return optional paths that include the source. Hop counts and depths use `Int`.
 - `adjacentVertices(of:)` follows outgoing edges and lists a neighbor once per parallel edge. Filtered, reversed and undirected views follow the same rule. Use `weakNeighbors(of:)` for distinct neighbors in both directions.
 - Adding an edge to a `WeightedGraph` creates missing endpoints. Use `NoValue` for absent keyed data and `addVertex(_:)` for isolated keys.
-- Use `.infinite` for an unreachable distance and `nil` for a missing entry. Check `isComplete` before using a distance row. On saved shortest paths, `status` distinguishes an interruption from a negative cycle.
+- `LazyIncidenceGraph` accepts sequences of neighbors and edges, including `graph.successors` and filtered rows. Generic functions that index rows or call `materialize(from:using:)` may need to spell out `Edges: Collection`.
+- Use `.infinite` for an unreachable distance and `nil` for a missing entry. Check `isComplete` on distance rows, centrality rankings and eccentricity results. On saved shortest paths, `status` distinguishes an interruption from a negative cycle.
 - Dijkstra and related shortcuts require a `NonnegativeWeight` such as `UInt`. Use Bellman–Ford when weights can be negative.
 - Spanning trees and forests remain available when the sum of their weights overflows. Their `totalWeight` is now optional.
 - Graph queries return `UniqueElements` or arrays in place of `OrderedSet`. Wrap the result in a set for set algebra.
