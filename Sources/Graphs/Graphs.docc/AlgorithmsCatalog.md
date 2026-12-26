@@ -2218,7 +2218,7 @@ Closeness is the reciprocal of the mean distance to the other vertices. A missin
 
 Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
 
-A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. A budget that lets the search finish gives the same results as an unlimited search.
+A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. Check `reach.isComplete` to distinguish an interrupted search from a complete result for an empty graph. A vertex that cannot reach every destination still contributes an infinite eccentricity to a complete result.
 
 ### Eigenvector Centrality
 

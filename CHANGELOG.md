@@ -56,6 +56,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
 - Leave out the weight to use the stored edge value. Dijkstra and related strategies require a `NonnegativeWeight` such as `UInt` or `Nonnegative<Int>`. Validate signed weights with `Nonnegative(exactly:)`.
 - Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
+- Read `isComplete` on `Eccentricities` to tell an empty graph from an interrupted search.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
 - Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.

@@ -68,18 +68,37 @@ struct DistanceCompletionTests {
             }.value
         }
 
+        @Test func emptyAndDisconnectedGraphsHaveCompleteEccentricities() {
+            let empty = InlineGraph<Int, SimpleEdge<Int>>().eccentricities(using: .bfs())
+            #expect(empty.isComplete)
+            #expect(empty.values.isEmpty)
+            #expect(empty.radius == nil)
+            #expect(empty.diameter == nil)
+
+            let disconnected = InlineGraph(edges: [(0, 1)]).eccentricities(using: .bfs())
+            #expect(disconnected.isComplete)
+            #expect(disconnected.radius == .finite(1))
+            #expect(disconnected.diameter == .infinite)
+        }
+
         @Test func interruptedRowsInvalidateGlobalMetricsIncludingEarlierScores() {
             let graph = InlineGraph(edges: [(0, 0), (1, 2), (2, 3)])
             let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
             #expect(graph.eccentricity(of: 0, using: bfs) == .infinite)
             #expect(graph.eccentricity(of: 1, using: bfs) == nil)
-            #expect(graph.eccentricities(using: bfs).values.isEmpty)
+            let interrupted = graph.eccentricities(using: bfs)
+            #expect(!interrupted.isComplete)
+            #expect(interrupted.values.isEmpty)
+            #expect(interrupted.radius == nil)
+            #expect(interrupted.diameter == nil)
             #expect(graph.radius(using: bfs) == nil)
             #expect(graph.diameter(using: bfs.distancesOnly()) == nil)
             #expect(graph.centrality(using: .closeness(using: bfs)).values.isEmpty)
             #expect(graph.centrality(using: .harmonic(using: bfs.distancesOnly())).values.isEmpty)
             #expect(graph.eccentricity(of: 1, using: .bfs().stoppingAfterDiscovering(2)) == nil)
-            #expect(graph.eccentricities(using: .bfs().stoppingAfterExpanding(3)).values.count == 4)
+            let complete = graph.eccentricities(using: .bfs().stoppingAfterExpanding(3))
+            #expect(complete.isComplete)
+            #expect(complete.values.count == 4)
         }
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
