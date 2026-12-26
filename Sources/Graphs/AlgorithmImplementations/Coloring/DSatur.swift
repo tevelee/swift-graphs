@@ -98,7 +98,6 @@
                 guard pending[vertex] == nil else { continue }
                 let degree = adjacency[vertex, default: []].count
                 pending[vertex] = (index, degree, [])
-                colors[vertex] = nil
                 guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
                 // The queue takes the minimum, so prefer larger degrees on equal saturation.
@@ -118,12 +117,16 @@
                 }
 
                 guard !cancellation.hasRunOut else { break }
-                guard let color = state.unavailable.firstAvailableColor() else {
+                // The pending state tracks saturation. Write the output once, in assignment
+                // order, including nil when the palette runs out.
+                let color = state.unavailable.firstAvailableColor()
+                guard !cancellation.hasRunOut else { break }
+                colors[vertex] = color
+                guard !cancellation.hasRunOut else { break }
+                guard let color else {
                     proper = false
                     continue
                 }
-                colors[vertex] = color
-                guard !cancellation.hasRunOut else { break }
                 count = max(count, color.integerValue + 1)
                 observation?.receive(.colorAssigned(vertex: vertex, color: color))
 
