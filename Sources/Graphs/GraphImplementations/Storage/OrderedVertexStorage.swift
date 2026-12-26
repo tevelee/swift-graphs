@@ -1,5 +1,3 @@
-import OrderedCollections
-
 extension VertexStorage {
     /// Creates an ordered vertex storage instance.
     @inlinable
@@ -8,11 +6,9 @@ extension VertexStorage {
     }
 }
 
-/// A vertex storage implementation using an ordered set.
+/// Vertices in the order in which they were added.
 ///
-/// This implementation maintains vertices in insertion order and provides
-/// efficient lookup and iteration. It's commonly used as the default
-/// vertex storage for adjacency list graphs.
+/// This is the vertex storage of ``AdjacencyList``. It numbers the vertices one after another, so their descriptors stay sorted.
 public struct OrderedVertexStorage: VertexStorage {
     /// A vertex in the ordered vertex storage.
     public struct Vertex: Identifiable, Hashable {
@@ -26,7 +22,7 @@ public struct OrderedVertexStorage: VertexStorage {
     }
 
     @usableFromInline
-    var _vertices: OrderedSet<Vertex> = []
+    var _vertices: [Vertex] = []
     @usableFromInline
     var _nextId: Int = 0
 
@@ -39,7 +35,7 @@ public struct OrderedVertexStorage: VertexStorage {
     /// Returns all vertices in storage.
     @inlinable
     public func vertices() -> UniqueElements<Vertex> {
-        UniqueElements(_vertices)
+        UniqueElements(serial: _vertices)
     }
 
     /// Checks if a vertex exists in storage.
@@ -50,7 +46,7 @@ public struct OrderedVertexStorage: VertexStorage {
     public func contains(_ vertex: Vertex) -> Bool {
         // Until a vertex is removed, the descriptors number every position.
         if _vertices.count == _nextId { return vertex._id >= 0 && vertex._id < _nextId }
-        return _vertices.contains(vertex)
+        return _vertices.serialPosition(of: vertex) != nil
     }
 
     /// Adds a new vertex to storage.
@@ -60,7 +56,7 @@ public struct OrderedVertexStorage: VertexStorage {
     public mutating func addVertex() -> Vertex {
         let vertex = Vertex(_id: _nextId)
         _nextId &+= 1
-        _vertices.updateOrAppend(vertex)
+        _vertices.append(vertex)
         return vertex
     }
 
@@ -69,21 +65,24 @@ public struct OrderedVertexStorage: VertexStorage {
     /// - Parameter vertex: The vertex to remove
     @inlinable
     public mutating func remove(vertex: Vertex) {
-        _vertices.remove(vertex)
+        if let position = _vertices.serialPosition(of: vertex) { _vertices.remove(at: position) }
     }
 
     /// Removes several vertices in one pass, because each separate removal shifts the vertices after it.
     ///
-    /// - Complexity: O(V).
+    /// - Complexity: O(V + *k* log *k*) for *k* input descriptors, including duplicates and absent vertices.
     @inlinable
     public mutating func remove(vertices: [Vertex]) {
-        guard !vertices.isEmpty else { return }
-        _vertices.removeAll(where: Set(vertices).contains)
+        _vertices.remove(atAscending: _vertices.serialPositions(of: vertices))
     }
 
     /// Creates a new empty ordered vertex storage.
     @inlinable
     public init() {}
+}
+
+extension OrderedVertexStorage.Vertex: SerialDescriptor {
+    @inlinable var serialNumber: Int { _id }
 }
 
 extension OrderedVertexStorage: Sendable {}

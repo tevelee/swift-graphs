@@ -83,7 +83,7 @@
             guard !cancellation.hasRunOut else { return [] }
             let isUndirected = graph.isUndirected
             guard !cancellation.hasRunOut else { return [] }
-            let vertices = UniqueElements(graph.vertices()).storage
+            let vertices = UniqueElements(graph.vertices())
             guard !cancellation.hasRunOut else { return [] }
             var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var queue = Heap<VertexPriority>()

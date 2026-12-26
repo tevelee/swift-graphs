@@ -1,5 +1,3 @@
-import OrderedCollections
-
 extension EdgeStorage {
     /// Creates an ordered edge storage instance.
     @inlinable
@@ -22,7 +20,7 @@ extension IndexedEdgeStorage {
     }
 }
 
-/// Insertion-ordered edges with expected O(1) endpoint lookup by descriptor.
+/// Insertion-ordered edges with O(1) endpoint lookup by descriptor. After *k* removals, a lookup takes O(log *k*) time.
 ///
 /// Each incidence or degree query scans all live edges. Use
 /// ``IndexedOrderedEdgeStorage`` for repeated queries by vertex.
@@ -39,7 +37,10 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     }
 
     @usableFromInline
-    var _edges: OrderedDictionary<Edge, (source: Vertex, destination: Vertex)> = [:]
+    var _edges: [Edge] = []
+    // The vertices that each edge joins, in the same order.
+    @usableFromInline
+    var _endpoints: [(source: Vertex, destination: Vertex)] = []
     @usableFromInline
     var _nextId: Int = 0
 
@@ -52,7 +53,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// Returns all edges in storage.
     @inlinable
     public func edges() -> UniqueElements<Edge> {
-        UniqueElements(_edges.keys)
+        UniqueElements(serial: _edges)
     }
 
     /// Returns the endpoints of an edge.
@@ -62,10 +63,10 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     @inlinable
     public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
         // Until an edge is removed, a descriptor's number is its position.
-        if _edges.count == _nextId {
-            return edge._id >= 0 && edge._id < _nextId ? _edges.values[edge._id] : nil
+        if _endpoints.count == _nextId {
+            return edge._id >= 0 && edge._id < _nextId ? _endpoints[edge._id] : nil
         }
-        return _edges[edge]
+        return _edges.serialPosition(of: edge).map { _endpoints[$0] }
     }
 
     /// Returns all outgoing edges from a vertex.
@@ -82,7 +83,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     @inlinable
     @inline(__always)
     internal func incidences(where matches: ((source: Vertex, destination: Vertex)) -> Bool) -> [Edge] {
-        let values = _edges.values
+        let values = _endpoints
         var result: [Edge] = []
         var i = 0
         while i <= values.count - 4 {
@@ -92,13 +93,13 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
             if matches(values[i + 3]) { mask |= 8 }
             // Consume the lowest match first to preserve insertion order.
             while mask != 0 {
-                result.append(_edges.keys[i + mask.trailingZeroBitCount])
+                result.append(_edges[i + mask.trailingZeroBitCount])
                 mask &= mask - 1
             }
             i += 4
         }
         for j in i ..< values.count where matches(values[j]) {
-            result.append(_edges.keys[j])
+            result.append(_edges[j])
         }
         return result
     }
@@ -110,7 +111,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     @inlinable
     public func outDegree(of vertex: Vertex) -> Int {
         var count = 0
-        for edge in _edges.values where edge.source == vertex { count += 1 }
+        for edge in _endpoints where edge.source == vertex { count += 1 }
         return count
     }
 
@@ -130,7 +131,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     @inlinable
     public func inDegree(of vertex: Vertex) -> Int {
         var count = 0
-        for edge in _edges.values where edge.destination == vertex { count += 1 }
+        for edge in _endpoints where edge.destination == vertex { count += 1 }
         return count
     }
 
@@ -144,7 +145,8 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
         let edge = Edge(_id: _nextId)
         _nextId &+= 1
-        _edges[edge] = (source, destination)
+        _edges.append(edge)
+        _endpoints.append((source, destination))
         return edge
     }
 
@@ -162,25 +164,33 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
         _ = removeEdgeWithEndpoints(edge)
     }
 
-    /// Removes an edge and retrieves its former endpoints in one dictionary lookup.
+    /// Removes an edge and returns its former endpoints.
+    ///
+    /// - Complexity: O(E), because the edges after it move by one place.
     @inlinable
     public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
-        _edges.removeValue(forKey: edge)
+        guard let position = _edges.serialPosition(of: edge) else { return nil }
+        _edges.remove(at: position)
+        return _endpoints.remove(at: position)
     }
 
     /// Removes several edges in one pass, because each separate removal shifts the edges after it.
     ///
-    /// - Complexity: O(E).
+    /// - Complexity: O(E + *k* log *k*) for *k* input descriptors, including duplicates and absent edges.
     @inlinable
     public mutating func remove(edges: [Edge]) {
-        guard !edges.isEmpty else { return }
-        let removed = Set(edges)
-        _edges.removeAll { removed.contains($0.key) }
+        let positions = _edges.serialPositions(of: edges)
+        _edges.remove(atAscending: positions)
+        _endpoints.remove(atAscending: positions)
     }
 
     /// Creates a new empty ordered edge storage.
     @inlinable
     public init() {}
+}
+
+extension OrderedEdgeStorage.Edge: SerialDescriptor {
+    @inlinable var serialNumber: Int { _id }
 }
 
 extension OrderedEdgeStorage: Sendable where Vertex: Sendable {}
