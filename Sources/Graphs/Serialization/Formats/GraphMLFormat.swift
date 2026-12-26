@@ -43,7 +43,7 @@
 
         public func serialize(_ graph: G) throws -> Data {
             var keys = GraphMLKeys()
-            let stored = try storedData(of: graph, keys: &keys)
+            let stored = try storedData(StoredValues(of: graph), keys: &keys)
             return try render(graph, keys: keys, vertexData: stored.vertex, edgeData: stored.edge)
         }
 
@@ -52,7 +52,7 @@
 
         /// Writers for the values that `graph` itself stores, with their keys added to `keys`.
         private func storedData(
-            of graph: G,
+            _ stored: StoredValues<G>,
             keys: inout GraphMLKeys
         ) throws -> (vertex: DataWriter<G.VertexDescriptor>?, edge: DataWriter<G.EdgeDescriptor>?) {
             func writer<Element>(_ value: ((Element) -> Any)?, domain: String) throws -> DataWriter<Element>? {
@@ -60,7 +60,6 @@
                 let key = try keys.add(storedValueName, domain: domain)
                 return { try Self.appendData(value($0), key: key, to: &$1) }
             }
-            let stored = StoredValues(of: graph)
             return try (writer(stored.vertex, domain: "node"), writer(stored.edge, domain: "edge"))
         }
 
@@ -480,18 +479,19 @@
     }
 
     extension GraphMLFormat: PropertySerializationFormat where G: PropertyGraph, G: IncidenceGraph {
-        /// Writes a separate key for each requested property, even when names coincide.
-        /// For round trips, choose distinct names within each domain because the reader
-        /// matches properties by name.
+        /// Writes a separate key for each property that applies to the selected domain.
+        /// Read properties sharing a name in the order they were written. A graph
+        /// that stores vertex or edge values reserves `value` in that domain.
         public func serialize(
             _ graph: G,
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
             var keys = GraphMLKeys()
-            let vertexKeys = try keys.add(vertexProperties, domain: "node") { $0 as? any VertexProperty.Type }
-            let edgeKeys = try keys.add(edgeProperties, domain: "edge") { $0 as? any EdgeProperty.Type }
-            let stored = try storedData(of: graph, keys: &keys)
+            let values = StoredValues(of: graph)
+            let vertexKeys = try keys.add(vertexProperties, domain: "node", reservesValue: values.vertex != nil) { $0 as? any VertexProperty.Type }
+            let edgeKeys = try keys.add(edgeProperties, domain: "edge", reservesValue: values.edge != nil) { $0 as? any EdgeProperty.Type }
+            let stored = try storedData(values, keys: &keys)
             return try render(
                 graph,
                 keys: keys,
@@ -558,12 +558,21 @@
         mutating func add<Property>(
             _ types: [any GraphProperty.Type],
             domain: String,
+            reservesValue: Bool,
             select: (any GraphProperty.Type) -> Property?
         ) throws -> [(String, Property)] {
             var keys: [(String, Property)] = []
             for type in types {
-                let id = try add(type.serializedName, domain: domain)
-                if let property = select(type) { keys.append((id, property)) }
+                guard let property = select(type) else {
+                    count += 1
+                    continue
+                }
+                let name = type.serializedName
+                if reservesValue, name == storedValueName {
+                    throw SerializationError.invalidFormat("duplicate \(domain) property name '\(name)'")
+                }
+                let id = try add(name, domain: domain)
+                keys.append((id, property))
             }
             return keys
         }

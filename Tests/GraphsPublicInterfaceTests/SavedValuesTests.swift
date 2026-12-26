@@ -99,6 +99,23 @@
             #expect(graphML.contains(#"<data key="d1">380</data>"#))
         }
 
+        @Test func graphMLReservesValueOnlyWhereTheGraphStoresOne() throws {
+            enum Population: VertexProperty, SerializableProperty {
+                static let defaultValue = 0
+                static let name = "value"
+            }
+            let labeled = routes()
+                .withEdgeProperty(for: Shadow.self) { _, _ in 0 }
+                .withVertexProperty(for: Population.self) { _, _ in 12 }
+            #expect(throws: SerializationError.self) {
+                try formatter.format(labeled, using: .graphML(), edgeProperties: [Shadow.self])
+            }
+            let data = try formatter.format(labeled, using: .graphML(), vertexProperties: [Population.self])
+            var restored = WeightedGraph<String, UInt>()
+            try formatter.read(data, using: .graphML(), into: &restored)
+            #expect(contents(of: restored) == contents(of: routes()))
+        }
+
         @Test func dotRejectsAPropertyThatWouldHideTheStoredValue() throws {
             let shadowed = routes()
                 .withEdgeProperty(for: Shadow.self) { _, _ in 0 }
