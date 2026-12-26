@@ -46,3 +46,15 @@ jobs:
           persist-credentials: false
       - name: Test the macros with the library in this checkout
         run: swift test --package-path Macros -Xswiftc -warnings-as-errors
+
+  diagnostics:
+    name: Property field diagnostics
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift test --package-path Macros/Verification -Xswiftc -warnings-as-errors
