@@ -20,7 +20,13 @@ extension KeyedGraph where VertexValue == NoValue {
         _ = index(of: key, addingWith: NoValue())
     }
 
-    /// Declares optional vertices first, then creates missing endpoints in encounter order.
+    /// Builds a graph from an edge builder, adding endpoints in encounter order.
+    @inlinable
+    public init(@ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) {
+        self.init(edges: edges())
+    }
+
+    /// Lists vertices first, then creates missing endpoints in encounter order.
     /// Each tuple adds a distinct directed edge, including repeated endpoint pairs.
     ///
     /// ```swift
@@ -30,7 +36,7 @@ extension KeyedGraph where VertexValue == NoValue {
     /// }
     /// ```
     @inlinable
-    public init(vertices: [Key] = [], @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) {
+    public init(vertices: some Sequence<Key>, @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) {
         self.init(vertices: vertices, edges: edges())
     }
 
@@ -40,10 +46,20 @@ extension KeyedGraph where VertexValue == NoValue {
     /// let trains = WeightedGraph(edges: timetable.map { ($0.from, $0.to, $0.minutes) })
     /// ```
     ///
-    /// The optional vertices come first. Missing endpoints follow in encounter order.
     /// Each element adds a distinct directed edge, including repeated endpoint pairs.
     @inlinable
-    public init(vertices: [Key] = [], edges: some Sequence<(Key, Key, EdgeValue)>) {
+    public init(edges: some Sequence<(Key, Key, EdgeValue)>) {
+        self.init(vertices: EmptyCollection<Key>(), edges: edges)
+    }
+
+    /// Reads the vertex sequence once before consuming the edges.
+    /// A repeated vertex keeps its first position. Missing endpoints follow in encounter order.
+    ///
+    /// ```swift
+    /// let roads = WeightedGraph(vertices: 0 ..< 4, edges: [(0, 1, 5), (1, 2, 8)])
+    /// ```
+    @inlinable
+    public init(vertices: some Sequence<Key>, edges: some Sequence<(Key, Key, EdgeValue)>) {
         self.init()
         for vertex in vertices { self.addVertex(vertex) }
         for (source, destination, value) in edges { addEdge(from: source, to: destination, value: value) }

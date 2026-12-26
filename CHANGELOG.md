@@ -64,7 +64,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
 - Read the earliest edge value with `roads[from: "SF", to: "LA"]`, replace or insert with `updateFirstEdge(from:to:value:)` and remove every parallel edge with `removeEdges(from:to:)`.
 - Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
-- Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
+- Build an `InlineGraph` or `WeightedGraph` from sequences of edges and optional vertices. Pass ranges, zipped pairs or single-pass iterators directly.
 - Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.
 - Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
 - A keyed graph with `NoValue` edges accepts a descriptor alone in `removeEdges(where:)`, just as `removeVertices(where:)` accepts a key alone for `NoValue` vertices.
