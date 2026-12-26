@@ -84,7 +84,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
             let cancellation = GraphCancellation(Graph.self)
-            let listing = cancellation.collected(graph.vertices())
+            let listing = graph.vertexIndex().descriptors.elements
             let vertices = tieBreak.map { cancellation.sorted(listing, by: $0) } ?? listing
             let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
             var pending: [Graph.VertexDescriptor: (index: Int, degree: Int, unavailable: Set<Color>)] = [:]
@@ -92,7 +92,6 @@
             var queue = Heap<VertexPriority>()
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { break }
-                guard pending[vertex] == nil else { continue }
                 let degree = adjacency[vertex, default: []].count
                 pending[vertex] = (index, degree, [])
                 guard !cancellation.hasRunOut else { break }

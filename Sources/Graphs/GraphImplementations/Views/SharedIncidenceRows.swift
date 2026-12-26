@@ -95,13 +95,7 @@ extension PairedIncidenceSource {
     static var canFlipSavedRows: Bool { Self.self is any ReversibleIncidenceRows.Type }
 
     fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        var original: [EdgeDescriptor]?
-        return .init { incoming, cancellation in
-            let edges = original ?? cancellation.collected(outgoingEdges(of: vertex))
-            guard !cancellation.hasRunOut else { return [] }
-            original = edges
-            return incoming ? edges.map(\.opposite) : edges
-        }
+        .init(read: reversibleProjection(at: vertex))
     }
 }
 

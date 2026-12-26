@@ -17,6 +17,47 @@
             #expect(trails.edges.count == 4)
         }
 
+        @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+        @MainActor
+        @Test func repeatedVerticesShareALayoutPositionButParallelEdgesStaySeparate() {
+            final class Input: VertexListGraph, EdgeListGraph, IncidenceGraph {
+                typealias VertexDescriptor = Int
+                typealias EdgeDescriptor = SimpleEdge<Int>
+
+                let links = [SimpleEdge(source: 0, destination: 1), SimpleEdge(source: 0, destination: 1), SimpleEdge(source: 1, destination: 1)]
+                var vertexListings = 0
+                var edgeListings = 0
+
+                var vertexCount: Int { 3 }
+                var edgeCount: Int { links.count }
+
+                func vertices() -> AnyIterator<Int> {
+                    vertexListings += 1
+                    return AnyIterator([2, 0, 2, 1, 0].makeIterator())
+                }
+
+                func edges() -> AnyIterator<EdgeDescriptor> {
+                    edgeListings += 1
+                    return AnyIterator(links.makeIterator())
+                }
+
+                func source(of edge: EdgeDescriptor) -> Int? { edge.source }
+                func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
+                func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] { links.filter { $0.source == vertex } }
+            }
+
+            let graph = Input()
+            let data = GraphDiagram(graph).data
+            #expect(graph.vertexListings == 1)
+            #expect(graph.edgeListings == 1)
+            #expect(data.vertices == [2, 0, 1])
+            #expect(data.edges == graph.links)
+            #expect(Set(data.edgeIDs).count == 3)
+            #expect(data.connections.map(\.source) == [1, 1, 2])
+            #expect(data.connections.map(\.destination) == [2, 2, 2])
+            #expect(data.degrees == [0, 2, 4])
+        }
+
         @Test func layersUseAllPredecessorsAndMeasuredWidths() {
             let graph = InlineGraph(edges: [("Plan", "Ship"), ("Plan", "Build"), ("Build", "Ship"), ("Review", "Ship")])
             let diagram = DiagramData(graph)

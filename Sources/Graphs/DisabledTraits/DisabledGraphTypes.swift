@@ -56,12 +56,15 @@
 
     extension EdgeStorage {
         @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        @_alwaysEmitIntoClient
         public static func csr<V>() -> Self where Self == OrderedEdgeStorage<V> { disabledTrait() }
 
         @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        @_alwaysEmitIntoClient
         public static func coo<V>() -> Self where Self == OrderedEdgeStorage<V> { disabledTrait() }
 
         @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+        @_alwaysEmitIntoClient
         public static func binary<V>() -> Self where Self == OrderedEdgeStorage<V> { disabledTrait() }
     }
 

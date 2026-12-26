@@ -71,7 +71,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = cancellation.collected(graph.vertices())
+            let vertices = graph.vertexIndex().descriptors.elements
             let index = graph.coloringIndex(over: vertices, observed: observation != nil)
             return graph.greedyColor(
                 in: vertices,
