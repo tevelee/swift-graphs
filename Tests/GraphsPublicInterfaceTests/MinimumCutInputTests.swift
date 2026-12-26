@@ -86,6 +86,18 @@
             #expect(phaseHashes <= 8 * vertices.count)
         }
 
+        @Test func cutsWithDifferentParallelEdgesCanHaveTheSameWeight() throws {
+            func cut(_ pairs: [(Int, Int)]) throws -> MinimumCutResult<Int, SimpleEdge<Int>, Int> {
+                let links = InlineGraph(vertices: 0 ... 1, edges: pairs)
+                return try #require(links.minimumCut(weight: .uniform(1)))
+            }
+            let first = try cut([(0, 1), (0, 1), (1, 0)])
+            let second = try cut([(0, 1), (1, 0), (1, 0)])
+            #expect(first.partitionA == second.partitionA && first.partitionB == second.partitionB)
+            #expect(first.cutWeight == 3 && second.cutWeight == 3)
+            #expect(first != second)
+        }
+
         @Test func durationsAreCutWeights() throws {
             let links = WeightedGraph<String, Duration>(edges: [("api", "cache", .milliseconds(3)), ("cache", "store", .milliseconds(1))]).undirected()
             let cut = try #require(links.minimumCut(using: .stoerWagner()))
