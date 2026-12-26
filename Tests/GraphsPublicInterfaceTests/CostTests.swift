@@ -19,6 +19,11 @@ struct CostTests {
         #expect(hops + 1 == 4 && meters + 0.5 == 3.5 && Cost<Int>.infinite + 1 == nil)
     }
 
+    @Test func aLiteralExtendsAnUnsignedCost() {
+        let hops: Cost<UInt> = 3
+        #expect(hops + 2 == 5 && Cost<UInt>.infinite + 2 == nil)
+    }
+
     @Test func totalsOfWeightsStillInferTheirType() {
         let whole = [1 as UInt, 2].reduce(0, +)
         let half = [0.5, 1].reduce(0, +) / 2

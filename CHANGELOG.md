@@ -12,7 +12,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Graphs return `UniqueElements` or an array in place of `OrderedSet`. The order, `contains(_:)` and `firstIndex(of:)` stay the same. Wrap a result in `OrderedSet` or `Set` for set algebra.
 - Graph products, `complement()` and `expanded(initialState:transition:)` moved from the core to the DerivedGraphs trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"`.
 - `VF2`, which used to be `VF2Isomorphism`, no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
-- Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
+- Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent. Welsh–Powell coloring still sends it.
 - On the first visit of a search, `predecessorEdge()` and `predecessor(in:)` return `nil`. They used to stop the program, and now return an optional on every visit.
 - `path(in:)` and `path(to:in:)` on a visit return a `Path`, like every other route, or `nil` if there is none. They used to return an array that left out the source.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
@@ -79,6 +79,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
+- Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
