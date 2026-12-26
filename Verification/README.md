@@ -4,13 +4,21 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
-Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on Linux. The command sets `GRAPHS_COMPLETION_TESTS=only` to build Graphs with the Full trait and run [the completion snapshots](Tests/GraphCompletionTests/) without compiling the standalone verifier. To run both suites together, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
+Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on Linux. The command builds Core, default and Full clients in turn. Each run checks both the suggestions at a call site and the calls that should compile there. Full also checks the complete suggestion lists and [text snapshots](Tests/GraphSnapshotTests/).
+
+The command sets `GRAPHS_COMPLETION_TESTS=only` to skip the verifier executables. To run just the default client checks, use `GRAPHS_COMPLETION_TESTS=only GRAPHS_COMPLETION_PROFILE=default swift test --package-path Verification`. To include the verifier tests with Full, use `GRAPHS_COMPLETION_TESTS=1 swift test --package-path Verification`. The root package and ordinary verification runs omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing), [CompilationTesting](https://github.com/pointfreeco/swift-compilation-testing) and [SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing).
 
 The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift) place `1️⃣` after the dot in a client’s `using:` argument. Each snapshot lists the full signatures of the static methods SourceKit suggests, including overloads. Comments identify the declaring protocols when different scopes offer the same name and argument labels. For example, `dijkstra` belongs in the shortest path list and must stay out of the minimum spanning tree list.
 
 The [member tests](Tests/GraphCompletionTests/GraphMemberCompletionTests.swift) compare what appears at `graph.1️⃣` for a generic `G: Graph` and a concrete `WeightedGraph<Int, UInt>`. They also cover multi-source search, bipartite matching, weights, grid heuristics, traversal and search results. Member snapshots include declarations from Graphs so additions to the Swift standard library do not change the expected lists.
 
-SourceKit can suggest a call that fails to compile. For example, `MultiSourceSearchAlgorithm` inherits `SearchAlgorithm`, so SourceKit suggests `.aStar` for `search(fromAnyOf:using:)` even though `AStar` lacks multi-source support. Review changes at the affected call site before updating a snapshot. Recording is disabled to keep CI and local runs read-only.
+SourceKit can suggest a call that fails to compile. For example, `MultiSourceSearchAlgorithm` inherits `SearchAlgorithm`, so SourceKit suggests `.aStar` for `search(fromAnyOf:using:)` even though `AStar` lacks multi-source support. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
+
+[SearchFactoryTests](Tests/GraphCompilationTests/SearchFactoryTests.swift) uses the same client twice. First it asks SourceKit which factories appear after the dot. Then it compiles each supported example in isolation, including the stored-weight and explicit-weight forms. When adding a factory, supply its name with labels and a call with concrete arguments. The empty `diagnostics` string requires a clean compile.
+
+[DiagnosticTests](Tests/GraphCompilationTests/DiagnosticTests.swift) checks where the compiler places each error, what it says and whether it emits extra diagnostics. Use the same Swift version as CI when reviewing a change. Keep checks that need only part of a message in `check-public-api` for the wider compiler matrix. The [property macros](../Macros/README.md) have a separate diagnostic suite.
+
+Full also checks parallel edges in DOT and GraphML, breadth-first events on a cycle and the Markdown report for a failed replay. The report snapshot replaces the line containing the revision, toolchain and timestamp. All snapshots run with recording disabled. Review the diff before editing the expected text.
 
 ## Run locally
 

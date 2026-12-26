@@ -23,7 +23,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// }
         /// ```
         ///
-        /// - Returns: The generations in order, each in vertex order, or `nil` when the graph has a cycle.
+        /// - Returns: The generations in order, each in order of first appearance, or `nil` when the graph has a cycle.
         /// - Complexity: O(V + E).
         @inlinable
         public func topologicalGenerations() -> [[VertexDescriptor]]? {
@@ -70,7 +70,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
                         }
                     }
                     var generations = [[Vertex]](repeating: [], count: count)
-                    for vertex in graph.vertices() { generations[generation[vertex]].append(vertex) }
+                    for vertex in graph.vertexIndex().descriptors { generations[generation[vertex]].append(vertex) }
                     return .generations(generations)
             }
         }
