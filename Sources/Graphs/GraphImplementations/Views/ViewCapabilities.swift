@@ -110,6 +110,62 @@ extension DAGView: AdjacencyGraph where Base: AdjacencyGraph {
     @inlinable public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
 }
 
+extension ReversedGraphView: AdjacencyGraph where Base: BidirectionalGraph & AdjacencyGraph {
+    /// Lists the sources of the original incoming edges in incoming order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        base.predecessors(of: vertex)
+    }
+}
+
+extension UndirectedGraphView: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Lists the opposite endpoint of each incidence, including both ends of a loop.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension OrderedIncidences: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Lists destinations in the selected outgoing order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension MirroredBinaryForest: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Lists the children in mirrored order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension FilteredGraphView: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Lists destinations of visible outgoing edges as they pass the filter.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension InducedSubgraph: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Lists adjacent vertices inside the selection in outgoing order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        view.adjacentVertices(of: vertex)
+    }
+}
+
+extension SelectedEdges: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Lists the destination of each retained outgoing edge.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        view.adjacentVertices(of: vertex)
+    }
+}
+
 // MARK: - Binary positions
 
 extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
