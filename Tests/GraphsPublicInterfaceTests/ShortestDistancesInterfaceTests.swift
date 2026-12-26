@@ -9,8 +9,8 @@ struct ShortestDistancesInterfaceTests {
 
         struct Visit: BreadthFirstVisit {
             let currentVertex: G.VertexDescriptor
-            let edgeCount: UInt
-            func depth() -> UInt { edgeCount }
+            let edgeCount: Int
+            func depth() -> Int { edgeCount }
         }
 
         func search(from source: G.VertexDescriptor, in graph: G, observation: AlgorithmObservation<Event>?) -> [Visit] {

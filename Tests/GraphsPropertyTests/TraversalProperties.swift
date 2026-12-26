@@ -44,12 +44,12 @@ struct TraversalProperties {
                 #endif
                 case 4:
                     name = ".dfs().withinDepth(\(depth), revisiting: .whenShallower)"
-                    materialized = lazy.materialize(from: s, using: .dfs().withinDepth(UInt(depth), revisiting: .whenShallower))
-                    order = lazy.traverse(from: s, using: .dfs().withinDepth(UInt(depth), revisiting: .whenShallower)).vertices
+                    materialized = lazy.materialize(from: s, using: .dfs().withinDepth(depth, revisiting: .whenShallower))
+                    order = lazy.traverse(from: s, using: .dfs().withinDepth(depth, revisiting: .whenShallower)).vertices
                 default:
                     name = ".iterativelyDeepeningDFS(maxDepth: \(depth))"
-                    materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth)))
-                    order = lazy.traverse(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth))).vertices
+                    materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS(maxDepth: depth))
+                    order = lazy.traverse(from: s, using: .iterativelyDeepeningDFS(maxDepth: depth)).vertices
             }
             let bound = (4 ... 5).contains(kind) ? depth : Int.max
             let hops = spec.hops(from: s)
@@ -148,7 +148,7 @@ struct TraversalProperties {
             let s = pick % spec.vertexCount
             let built = Built(spec)
             let distance = spec.hops(from: s)
-            let maxDepth = bound < 0 ? nil : UInt(bound)
+            let maxDepth = bound < 0 ? nil : bound
             let expected = spec.vertices.filter { v in distance[v].map { d in maxDepth.map { d <= $0 } ?? true } ?? false }
             var runs: [(name: String, call: String, order: [Int])] = []
             if let maxDepth {
@@ -217,7 +217,7 @@ struct TraversalProperties {
             restricted.arcs = spec.arcs.indices.filter { allowed[$0] }.map { spec.arcs[$0] }
             let distance = restricted.hops(from: s)
             let expected = spec.vertices.filter { distance[$0] != nil }
-            let limit = UInt(spec.vertexCount)
+            let limit = spec.vertexCount
             let runs: [(String, [Built.Vertex])] = [
                 ("bfs()", built.graph.traverse(from: built.vertices[s], using: BreadthFirstSearch().allowingTraversal { allowed[ids[$0.via]!] }).vertices),
                 (

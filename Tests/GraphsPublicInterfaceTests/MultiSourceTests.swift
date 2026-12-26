@@ -153,7 +153,7 @@ import Testing
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let visits = graph.search(from: 0, using: .bfs())
     let hops: [Int] = visits.map(\.settledDistance)
-    let depths: [UInt] = visits.map { $0.depth() }
+    let depths: [Int] = visits.map { $0.depth() }
     let one: Int? = visits.settledPaths().distance(to: 2)
     let many: Int? = graph.search(fromAnyOf: [0], using: .bfs()).settledPaths().distance(to: 2)
     #expect(hops == [0, 1, 2])

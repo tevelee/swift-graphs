@@ -2,8 +2,9 @@ extension BreadthFirstSearch: TraversalConfigurable {
     /// Allows discovery through at most this many edges from the source.
     /// Boundary vertices are still examined and their outgoing candidates rejected.
     @inlinable
-    public func withinHops(_ maximum: UInt) -> Self {
-        addingCandidateRule { $0.context.depth() < maximum }
+    public func withinHops(_ maximum: Int) -> Self {
+        precondition(maximum >= 0, "A number of hops cannot be negative")
+        return addingCandidateRule { $0.context.depth() < maximum }
     }
 }
 
@@ -24,15 +25,17 @@ extension DepthFirstSearch: TraversalConfigurable {
 
     /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
     @inlinable
-    public func withinDepth(_ maximum: UInt) -> Self {
-        allowingTraversal { $0.context.depth() < maximum }
+    public func withinDepth(_ maximum: Int) -> Self {
+        precondition(maximum >= 0, "A depth cannot be negative")
+        return allowingTraversal { $0.context.depth() < maximum }
     }
 
     /// Bounds the tree depth and selects when to reopen finished vertices.
     /// Each reopening yields another visit with its own path and spends another unit of the search budget.
     /// Repeated limits use the smallest depth and the last explicit revisit policy.
     @inlinable
-    public func withinDepth(_ maximum: UInt, revisiting policy: DepthFirstRevisitPolicy) -> Self {
+    public func withinDepth(_ maximum: Int, revisiting policy: DepthFirstRevisitPolicy) -> Self {
+        precondition(maximum >= 0, "A depth cannot be negative")
         let limit = min(reopeningDepth ?? maximum, maximum)
         var copy = self
         switch policy {
@@ -55,7 +58,7 @@ extension OrderedDepthFirstSearch: TraversalConfigurable {
 
     /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
     @inlinable
-    public func withinDepth(_ maximum: UInt) -> Self {
+    public func withinDepth(_ maximum: Int) -> Self {
         var copy = self
         copy.base = base.withinDepth(maximum)
         return copy
@@ -64,7 +67,7 @@ extension OrderedDepthFirstSearch: TraversalConfigurable {
     /// Bounds the tree depth and selects when to reopen finished vertices.
     /// Each vertex appears once in the specified order, even when it reopens.
     @inlinable
-    public func withinDepth(_ maximum: UInt, revisiting policy: DepthFirstRevisitPolicy) -> Self {
+    public func withinDepth(_ maximum: Int, revisiting policy: DepthFirstRevisitPolicy) -> Self {
         var copy = self
         copy.base = base.withinDepth(maximum, revisiting: policy)
         return copy

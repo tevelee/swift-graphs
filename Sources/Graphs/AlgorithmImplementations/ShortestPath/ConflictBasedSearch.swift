@@ -103,7 +103,7 @@
             if rule == nil && bans.isEmpty {
                 var search = BreadthFirstSearchVisits<G>.Iterator(graph: graph, source: trip.from)
                 search.rows = rows
-                return search.path(to: trip.to, withinHops: UInt(limit))?.vertices
+                return search.path(to: trip.to, withinHops: limit)?.vertices
             }
             let start = State(vertex: trip.from, time: 0)
             guard rule?(agent, trip.from, trip.from, 0) != false, !cancellation.hasRunOut, !bans.contains(.occupy(start)) else { return nil }

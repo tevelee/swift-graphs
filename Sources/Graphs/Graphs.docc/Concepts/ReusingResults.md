@@ -58,7 +58,7 @@ finished and cancellation interrupts a later query, the next active query
 can restart from the saved roots. The graph must be able to supply its rows
 again.
 
-BFS reports settled distances as `Int` hop counts for both one and several sources. A visit’s `depth()` and the limit passed to `withinHops` use `UInt`. Weighted searches keep their weight’s distance type.
+BFS counts hops as `Int` everywhere, in settled distances, in a visit’s `depth()` and in the limit that you pass to `withinHops`. Weighted searches keep their weight’s distance type.
 
 Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each reconstruction takes time proportional to the path length. `paths()` exposes that operation as a property map. **Memoization** saves the result of a lookup so that the next read for the same key can skip even the reconstruction.
 

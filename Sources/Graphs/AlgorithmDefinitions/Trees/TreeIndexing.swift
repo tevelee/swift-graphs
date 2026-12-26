@@ -43,8 +43,9 @@ extension RootedTree where VertexDescriptor: Hashable {
     /// - Complexity: O(V) expected time and space for V included vertices,
     ///   assuming linear time to generate the child rows.
     @inlinable
-    public func indexed(throughDepth limit: UInt? = nil) -> IndexedRootedTree<Self> {
-        IndexedRootedTree(indexing: self, from: root, throughDepth: limit)
+    public func indexed(throughDepth limit: Int? = nil) -> IndexedRootedTree<Self> {
+        precondition(limit ?? 0 >= 0, "A depth cannot be negative")
+        return IndexedRootedTree(indexing: self, from: root, throughDepth: limit)
     }
 }
 

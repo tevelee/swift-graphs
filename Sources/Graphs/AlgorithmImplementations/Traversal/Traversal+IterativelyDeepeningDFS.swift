@@ -5,7 +5,7 @@ extension TraversalAlgorithm {
     /// - Returns: An iteratively deepening DFS traversal algorithm instance.
     @_disfavoredOverload
     @inlinable
-    public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDepthFirstSearch<Graph> {
+    public static func iterativelyDeepeningDFS<Graph>(maxDepth: Int? = nil) -> Self where Self == IterativelyDeepeningDepthFirstSearch<Graph> {
         .init(maxDepth: maxDepth)
     }
 }

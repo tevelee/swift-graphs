@@ -25,6 +25,8 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
 | `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
 | `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
+| `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`. A negative limit stops the program. |
+| `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
@@ -274,7 +276,7 @@ Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(
 
 - A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
 - With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
-- A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
+- A BFS visit's settled distance is now `Int` for one or many sources, like its depth and the hop limits.
 - For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
 - Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
 

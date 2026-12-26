@@ -3,8 +3,8 @@ import Testing
 @testable import Graphs
 
 struct BoundedDFSWorkTests {
-    @Test(arguments: [UInt(1), 2, 10])
-    func shallowPassClassifiesEdgesWithoutRecordingReopeningDepths(limit: UInt) {
+    @Test(arguments: [1, 2, 10])
+    func shallowPassClassifiesEdgesWithoutRecordingReopeningDepths(limit: Int) {
         var graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 1)])
         if limit == 1 { _ = graph.addEdge(from: 2, to: 3) }
         typealias Graph = InlineGraph<Int, SimpleEdge<Int>>

@@ -348,7 +348,7 @@ struct GraphMemberCompletionTests {
             dijkstra() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
             iterativelyDeepeningDFS() → MultiSourceSearchAlgorithm
-            iterativelyDeepeningDFS(maxDepth: UInt?) → MultiSourceSearchAlgorithm
+            iterativelyDeepeningDFS(maxDepth: Int?) → MultiSourceSearchAlgorithm
             spfa() → MultiSourceSearchAlgorithm
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MultiSourceSearchAlgorithm
             uniformCostSearch() → MultiSourceSearchAlgorithm // SearchAlgorithm (Graphs), ShortestDistancesAlgorithm (Graphs)
@@ -463,7 +463,7 @@ struct GraphMemberCompletionTests {
             traverse(from: BreadthFirstSearch<Graph>.Graph.VertexDescriptor, in: BreadthFirstSearch<Graph>.Graph) → TraversalResult<BreadthFirstSearch<Graph>.Graph.VertexDescriptor, BreadthFirstSearch<Graph>.Graph.EdgeDescriptor>
             traverse(from: Graph.VertexDescriptor, in: Graph, observation: AlgorithmObservation<BreadthFirstSearch<Graph>.Event>?) → TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
             until(isGoal: (BreadthFirstSearch<Graph>.Graph.VertexDescriptor) -> Bool) → WithGoal<BreadthFirstSearch<Graph>, BreadthFirstSearch<Graph>.Graph> // ShortestDistanceAlgorithm (Graphs), ShortestPathUntilAlgorithm (Graphs)
-            withinHops(maximum: UInt) → BreadthFirstSearch<Graph>
+            withinHops(maximum: Int) → BreadthFirstSearch<Graph>
             """
         }
     }

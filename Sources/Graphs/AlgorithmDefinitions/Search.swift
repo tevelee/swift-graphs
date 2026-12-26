@@ -107,5 +107,5 @@ public protocol BreadthFirstVisit<Vertex> {
     /// The vertex reached by this visit.
     var currentVertex: Vertex { get }
     /// The minimum edge count to the current vertex.
-    func depth() -> UInt
+    func depth() -> Int
 }

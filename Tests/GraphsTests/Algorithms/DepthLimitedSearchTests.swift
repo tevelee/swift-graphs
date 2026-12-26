@@ -48,7 +48,7 @@ struct DepthLimitedSearchTests {
                     }
                     visit(0, at: 0)
 
-                    var strategy: OrderedDepthFirstSearch<G> = .dfs().withinDepth(UInt(limit), revisiting: .whenShallower)
+                    var strategy: OrderedDepthFirstSearch<G> = .dfs().withinDepth(limit, revisiting: .whenShallower)
                     if let blocked { strategy = strategy.allowingTraversal { $0.via != blocked } }
                     let result = graph.traverse(from: vertices[0], using: strategy)
                     let context: Comment = "\(backend), limit \(limit), veto \(String(describing: blocked))"

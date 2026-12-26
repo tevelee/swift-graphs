@@ -40,7 +40,7 @@ extension ContextualBreadthFirstSearch: TraversalConfigurable, DiscoveryLimitCon
 
     /// Limits the number of edges from the source.
     @inlinable
-    public func withinHops(_ maximum: UInt) -> Self {
+    public func withinHops(_ maximum: Int) -> Self {
         Self(base.withinHops(maximum))
     }
 

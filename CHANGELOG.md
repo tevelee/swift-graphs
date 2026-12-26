@@ -25,6 +25,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
+- Hop counts and depths are `Int` everywhere. `withinHops(_:)`, `withinDepth(_:)`, `maxDepth:`, `throughDepth:` and the `depth()` of a visit used to take or return a `UInt`.
+- `depth(of:)` on a breadth-first visit returns `nil` for a vertex that the search has not reached. It used to return a type of its own with `.reachable(depth:)` and `.unreachable`.
 - `Path` is now `GraphPath`, so that it no longer clashes with the `Path` of SwiftUI in a file that imports both.
 - Graph families say what they count. `CycleGraph(n: 5)` is now `CycleGraph(vertexCount: 5)`, `StarGraph` takes `leafCount:`, `WheelGraph` takes `spokeCount:`, `LadderGraph` takes `rungCount:`, and `CompleteBipartiteGraph` takes `leftCount:` and `rightCount:`. The `center` of a star is now its `hub`.
 - An indexed tree takes `contains(vertex:)`, like every other graph. It used to be `contains(_:)`.

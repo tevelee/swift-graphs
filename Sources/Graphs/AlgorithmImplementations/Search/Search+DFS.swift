@@ -26,7 +26,7 @@ extension SearchAlgorithm {
 public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline var budget = SearchBudget()
-    @usableFromInline var reopeningDepth: UInt?
+    @usableFromInline var reopeningDepth: Int?
 
     /// Creates a new DFS search algorithm.
     @inlinable

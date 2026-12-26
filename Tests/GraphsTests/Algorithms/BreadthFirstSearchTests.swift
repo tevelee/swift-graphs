@@ -402,9 +402,10 @@ struct BreadthFirstSearchTests {
         #expect(visits.map { $0.depth() } == [0, 1, 2])
         #expect(first.hasPath(to: middle))
         #expect(!first.hasPath(to: end))
-        #expect(first.propertyMap[middle][first.distanceProperty] == .reachable(depth: 1))
+        #expect(first.propertyMap[middle][first.distanceProperty] == 1)
         #expect(first.propertyMap[middle][first.predecessorEdgeProperty] == firstEdge)
-        #expect(first.propertyMap[end][first.distanceProperty] == .unreachable)
+        #expect(first.propertyMap[end][first.distanceProperty] == nil)
+        #expect(first.depth(of: middle) == 1 && first.depth(of: end) == nil)
         #expect(last.hasPath(to: end))
 
         let restored = type(of: first).init(

@@ -12,14 +12,6 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
     /// The events reported while the search advances.
     public typealias Event = BreadthFirstSearch<Graph>.Event
 
-    /// The distance from the source vertex.
-    public enum Distance: Sendable {
-        /// The vertex is unreachable.
-        case unreachable
-        /// The vertex is reachable at the given depth.
-        case reachable(depth: UInt)
-    }
-
     @usableFromInline
     enum Color: Equatable, Sendable {
         case white  // Undiscovered
@@ -29,11 +21,11 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
 
     @usableFromInline
     struct Discovery {
-        @usableFromInline let depth: UInt
+        @usableFromInline let depth: Int
         @usableFromInline let predecessor: Edge?
         @usableFromInline var color: Color = .gray
 
-        @inlinable init(depth: UInt, predecessor: Edge?) {
+        @inlinable init(depth: Int, predecessor: Edge?) {
             self.depth = depth
             self.predecessor = predecessor
         }
@@ -79,7 +71,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         @inlinable subscript(vertex: Vertex) -> VertexPropertyValues {
             var properties = VertexPropertyValues()
             if let discovery = tree(for: vertex)[vertex] {
-                properties[DistanceProperty.self] = .reachable(depth: discovery.depth)
+                properties[DistanceProperty.self] = discovery.depth
                 properties[PredecessorEdgeProperty<Edge>.self] = discovery.predecessor
                 properties[ColorProperty.self] = discovery.color
             }
@@ -97,8 +89,8 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         public let source: Vertex
         /// The current vertex being examined.
         public let currentVertex: Vertex
-        /// The distance property type.
-        public let distanceProperty: any VertexProperty<Distance>.Type
+        /// Property key for the number of edges from the source, which is `nil` for a vertex that the search has not reached.
+        public let distanceProperty: any VertexProperty<Int?>.Type
         /// The predecessor edge property type.
         public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
         /// The property map containing distances and predecessors.
@@ -128,7 +120,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         init(
             source: Vertex,
             currentVertex: Vertex,
-            distanceProperty: any VertexProperty<Distance>.Type,
+            distanceProperty: any VertexProperty<Int?>.Type,
             predecessorEdgeProperty: any VertexProperty<Edge?>.Type,
             propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
         ) {
@@ -149,7 +141,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
     @usableFromInline
     enum DistanceProperty: VertexProperty {
         @usableFromInline
-        static var defaultValue: Distance { .unreachable }
+        static var defaultValue: Int? { nil }
     }
 
     @usableFromInline
@@ -333,7 +325,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         // A named destination has a shortest path on discovery. Expanding
         // the boundary layer would read moves beyond the schedule's horizon.
         @inlinable
-        mutating func path(to destination: Vertex, withinHops limit: UInt) -> GraphPath<Vertex, Edge>? {
+        mutating func path(to destination: Vertex, withinHops limit: Int) -> GraphPath<Vertex, Edge>? {
             while !graph.hasRunOut {
                 if discoveries.vertices[destination] != nil { return discoveredPath(to: destination) }
                 guard let vertex = queue.first, let visit = discoveries.vertices[vertex],
@@ -513,28 +505,26 @@ extension BreadthFirstSearchVisits: Sequence {
 }
 
 extension BreadthFirstSearchVisits.Visit {
-    /// Gets the current depth.
+    /// Gets the number of edges from the source to the current vertex.
     ///
     /// - Returns: The current depth.
     @inlinable
-    public func depth() -> UInt {
-        switch depth(of: currentVertex) {
-            case .reachable(let distance):
-                return distance
-            case .unreachable:
-                assertionFailure("The currently examined vertex should always be reachable")
-                return 0
+    public func depth() -> Int {
+        guard let depth = depth(of: currentVertex) else {
+            assertionFailure("The currently examined vertex should always be reachable")
+            return 0
         }
+        return depth
     }
 
-    /// Gets the depth of a vertex.
+    /// Gets the number of edges from the source to a vertex.
     ///
     /// - Parameter vertex: The vertex.
-    /// - Returns: The depth of the vertex.
+    /// - Returns: The depth of the vertex, or `nil` if the search has not reached it.
     @inlinable
-    public func depth(of vertex: Vertex) -> BreadthFirstSearchVisits.Distance {
+    public func depth(of vertex: Vertex) -> Int? {
         switch storage {
-            case .discoveries(let discoveries): discoveries.tree(for: vertex)[vertex].map { .reachable(depth: $0.depth) } ?? .unreachable
+            case .discoveries(let discoveries): discoveries.tree(for: vertex)[vertex]?.depth
             case .properties(let properties): properties[vertex][distanceProperty]
         }
     }
@@ -568,7 +558,7 @@ extension BreadthFirstSearchVisits.Visit {
     /// - Returns: `true` if there is a path, `false` otherwise.
     @inlinable
     public func hasPath(to vertex: Vertex) -> Bool {
-        depth(of: vertex) != .unreachable
+        depth(of: vertex) != nil
     }
 
     /// Use one tree for the whole walk so a shared intermediate vertex cannot change roots.
@@ -626,61 +616,6 @@ extension BreadthFirstSearchVisits.Visit {
         withChain(to: destination, in: graph) { root, predecessor in
             GraphPath { graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor, transform: $0) }
         }
-    }
-}
-
-extension BreadthFirstSearchVisits.Distance: Equatable {
-    @inlinable
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        switch (lhs, rhs) {
-            case (.unreachable, .unreachable):
-                return true
-            case (.reachable(let lhsDepth), .reachable(let rhsDepth)):
-                return lhsDepth == rhsDepth
-            default:
-                return false
-        }
-    }
-}
-
-extension BreadthFirstSearchVisits.Distance: Comparable {
-    @inlinable
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        switch (lhs, rhs) {
-            case (.unreachable, _): false
-            case (_, .unreachable): true
-            case (.reachable(let lhsValue), .reachable(let rhsValue)): lhsValue < rhsValue
-        }
-    }
-}
-
-extension BreadthFirstSearchVisits.Distance {
-    /// Adds an amount to a distance.
-    ///
-    /// - Parameters:
-    ///   - distance: The distance.
-    ///   - amount: The amount to add.
-    /// - Returns: The new distance.
-    @inlinable
-    public static func + (distance: Self, amount: UInt) -> Self {
-        switch distance {
-            case .unreachable: .unreachable
-            case .reachable(let depth): .reachable(depth: depth + amount)
-        }
-    }
-}
-
-extension BreadthFirstSearchVisits.Distance: ExpressibleByIntegerLiteral {
-    @inlinable
-    public init(integerLiteral value: UInt) {
-        self = .reachable(depth: value)
-    }
-}
-
-extension BreadthFirstSearchVisits.Distance: ExpressibleByNilLiteral {
-    @inlinable
-    public init(nilLiteral: ()) {
-        self = .unreachable
     }
 }
 
