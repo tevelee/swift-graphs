@@ -4,6 +4,12 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Added
+
+- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+
+## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
+
 Swift Graphs 0.13 adds interactive SwiftUI diagrams, lazy shortest paths and routes through required stops. You can now ask for the fastest route that visits every customer and returns to the depot.
 
 ```swift
@@ -24,11 +30,11 @@ print(round?.cost ?? 0)    // 17
 
 **Upgrading from 0.12**
 
-Rename `Path` to `GraphPath`. If you relied on `adjacentVertices(of:)` to include incoming edges, switch to `weakNeighbors(of:)`. See the [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#update-from-012) for the other API changes and the traits you need when you opt out of the defaults.
+Rename `Path` to `GraphPath`. If you relied on `adjacentVertices(of:)` to include incoming edges, switch to `weakNeighbors(of:)`. See the [migration guide](https://github.com/tevelee/swift-graphs/blob/0.13.0/Sources/Graphs/Graphs.docc/Migration.md#update-from-012) for the other API changes and the traits you need when you opt out of the defaults.
 
 ### Added
 
-- Display and edit graphs with the optional [GraphsSwiftUI](https://github.com/tevelee/swift-graphs/blob/main/Examples/GraphDiagrams.md) product. Start with `GraphDiagram(streets)`, customize vertices and edges, or try selection, zoom and undo in [DiagramStudio](https://github.com/tevelee/swift-graphs/blob/main/Examples/README.md#explore-diagrams-on-macos).
+- Display and edit graphs with the optional [GraphsSwiftUI](https://github.com/tevelee/swift-graphs/blob/0.13.0/Examples/GraphDiagrams.md) product. Start with `GraphDiagram(streets)`, customize vertices and edges, or try selection, zoom and undo in [DiagramStudio](https://github.com/tevelee/swift-graphs/blob/0.13.0/Examples/README.md#explore-diagrams-on-macos).
 - Stream equally short paths with `shortestPathSequence(from:to:)`. Pass `weight:` to minimize cost, or omit it to minimize hops. Use `allShortestPaths(from:until:)` to find every minimum-hop route to the nearest matching vertices.
 - Plan a route with `shortestRoute(from:to:visiting:weight:)`. The default strategy finds the optimal order for up to 12 distinct stops and uses a two-opt heuristic for longer lists. Omit the destination to let the algorithm choose the last stop.
 - Build an `InlineGraph` or `WeightedGraph` from a dictionary literal, a graph view or single-pass sequences. You can also transform, compare and serialize keyed graphs.
@@ -38,7 +44,6 @@ Rename `Path` to `GraphPath`. If you relied on `adjacentVertices(of:)` to includ
 - Share saved shortest paths bound to their original graph across tasks when both are `Sendable`.
 - Use stored edge weights for single-source and multi-source searches, reuse costs across graph views and write results directly into dictionary property maps.
 - Share `GraphFormatter`, `JSONFormat` and `GraphMLFormat` between tasks, even when each task works with its own non-Sendable graph.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 - Observe color assignments across all four coloring strategies with `.colorAssigned`.
 
 ### Changed
@@ -83,7 +88,7 @@ Rename `Path` to `GraphPath`. If you relied on `adjacentVertices(of:)` to includ
 - Property maps and adjacency matrices can reuse collection storage during in-place edits on Swift 6.2 and later. Sorting reads each property once per element.
 - Shortest paths, centrality, minimum cuts, cycle breaking and isomorphism checks are faster on large or sparse graphs. Breaking cycles on a graph with 32,000 vertices and 128,000 edges took 3 seconds, down from 40.
 - Builds with disabled traits keep the compiler messages that explain how to enable them and link fewer unused functions.
-- Swift 6.3 clients can ship smaller executables. The [benchmark guide](https://github.com/tevelee/swift-graphs/blob/main/Benchmarks/README.md#reducing-the-size-of-a-standalone-executable) explains how to measure the difference.
+- Swift 6.3 clients can ship smaller executables. The [benchmark guide](https://github.com/tevelee/swift-graphs/blob/0.13.0/Benchmarks/README.md#reducing-the-size-of-a-standalone-executable) explains how to measure the difference.
 
 ## [0.12.0](https://github.com/tevelee/swift-graphs/releases/tag/0.12.0) - 2026-12-19 — Binary trees, reusable search goals and graph indexes
 

@@ -16,7 +16,7 @@ let package = Package(
     name: "Trip",
     platforms: [.macOS(.v13)],
     dependencies: [
-        .package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.12.0"))
+        .package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.13.0"))
     ],
     targets: [
         .executableTarget(name: "Trip", dependencies: [.product(name: "Graphs", package: "swift-graphs")])
