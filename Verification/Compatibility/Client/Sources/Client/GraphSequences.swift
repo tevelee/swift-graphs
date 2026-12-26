@@ -6,6 +6,17 @@ func graphSequences() {
         (0, 1, 5)
         (1, 2, 5)
     }
+    #if !RELEASED_0_12_0
+        _ = DepthFirstSearchVisits<InlineGraph<Int, SimpleEdge<Int>>>.Visit.self
+        #if !CORE
+            typealias Network = WeightedGraph<Int, UInt>
+            _ = DijkstraVisits<Network, UInt>.Visit.self
+            _ = AStarVisits<Network, UInt, UInt, UInt>.Visit.self
+            _ = UniformCostSearchVisits<Network, UInt>.Visit.self
+            _ = Yen<Network, UInt>.Candidate.self
+            _ = ContractionHierarchySnapshot<Int, UInt>.EncodedShortcut.self
+        #endif
+    #endif
     let twoWay = network.undirected()
     precondition(Array(twoWay.outgoingEdges(of: 1)).count == 2 && Array(twoWay.edges()).count == 2)
 

@@ -75,13 +75,13 @@
         /// A priority queue item for A* search.
         ///
         /// Contains a vertex and its total cost (g + h) for priority queue ordering.
-        public struct PriorityItem {
+        @usableFromInline struct PriorityItem {
             /// The vertex type of the graph.
-            public typealias Vertex = Graph.VertexDescriptor
+            @usableFromInline typealias Vertex = Graph.VertexDescriptor
             /// The queued vertex.
-            public let vertex: Vertex
+            @usableFromInline let vertex: Vertex
             /// The distance to the vertex plus the estimate from there to the goal.
-            public let totalCost: FScore
+            @usableFromInline let totalCost: FScore
 
             @inlinable
             init(vertex: Vertex, totalCost: FScore) {
@@ -302,14 +302,14 @@
 
     extension AStarVisits.PriorityItem: Equatable {
         @inlinable
-        public static func == (lhs: Self, rhs: Self) -> Bool {
+        static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.totalCost == rhs.totalCost
         }
     }
 
     extension AStarVisits.PriorityItem: Comparable {
         @inlinable
-        public static func < (lhs: Self, rhs: Self) -> Bool {
+        static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.totalCost < rhs.totalCost
         }
     }

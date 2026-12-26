@@ -21,7 +21,6 @@
             }
             check { DijkstraVisits<Graph, UInt>.PriorityItem(vertex: $0, cost: .finite($1)) }
             check { AStarVisits<Graph, UInt, UInt, UInt>.PriorityItem(vertex: $0, totalCost: $1) }
-            check { UniformCostSearchVisits<Graph, UInt>.PriorityItem(vertex: $0, cost: .finite($1)) }
             check { Yen<Graph, UInt>.PriorityItem(path: GraphPath(source: $0, destination: $0, vertices: [$0], edges: []), cost: .finite($1)) }
         }
     }

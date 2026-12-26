@@ -306,7 +306,28 @@ requiresCoding(KeyedGraph<Int, NoValue, Int>())
 requiresCoding(KeyedGraph<Int, Int, NoValue>())
 ' '_ = requiresCoding(KeyedGraph<Int, Callback, Int>())' '_ = requiresCoding(KeyedGraph<Int, Int, Callback>())'
 
+check_client '
+import Graphs
+typealias Routes = DepthFirstSearchVisits<InlineGraph<Int, SimpleEdge<Int>>>
+' '_ = Routes.Visit.self' '_ = Routes.DepthFirstFrame.self'
+
 if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
+    check_client '
+import Graphs
+typealias Network = WeightedGraph<Int, UInt>
+' '
+_ = DijkstraVisits<Network, UInt>.Visit.self
+_ = AStarVisits<Network, UInt, UInt, UInt>.Visit.self
+_ = UniformCostSearchVisits<Network, UInt>.Visit.self
+_ = Yen<Network, UInt>.Candidate.self
+_ = ContractionHierarchySnapshot<Int, UInt>.EncodedShortcut.self
+' \
+        '_ = DijkstraVisits<Network, UInt>.PriorityItem.self' \
+        '_ = AStarVisits<Network, UInt, UInt, UInt>.PriorityItem.self' \
+        '_ = UniformCostSearchVisits<Network, UInt>.PriorityItem.self' \
+        '_ = Yen<Network, UInt>.PriorityItem.self' \
+        '_ = ContractionHierarchy<Network, UInt>.Shortcut.self'
+
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
 import Graphs
