@@ -307,17 +307,33 @@ extension AdjacencyMatrix: PropertyGraph {
     public typealias VertexProperties = VertexPropertyValues
     public typealias EdgeProperties = EdgePropertyValues
 
-    @inlinable
-    public subscript(vertex: Vertex) -> VertexPropertyValues {
-        get { vertexPropertyStorage[vertex] }
-        set { vertexPropertyStorage[vertex] = newValue }
-    }
+    #if compiler(>=6.2)
+        @inlinable
+        public subscript(vertex: Vertex) -> VertexPropertyValues {
+            set { vertexPropertyStorage[vertex] = newValue }
+            _read { yield vertexPropertyStorage[vertex] }
+            _modify { yield &vertexPropertyStorage[vertex] }
+        }
 
-    @inlinable
-    public subscript(edge: Edge) -> EdgePropertyValues {
-        get { edgePropertyStorage[edge] }
-        set { edgePropertyStorage[edge] = newValue }
-    }
+        @inlinable
+        public subscript(edge: Edge) -> EdgePropertyValues {
+            set { edgePropertyStorage[edge] = newValue }
+            _read { yield edgePropertyStorage[edge] }
+            _modify { yield &edgePropertyStorage[edge] }
+        }
+    #else
+        @inlinable
+        public subscript(vertex: Vertex) -> VertexPropertyValues {
+            get { vertexPropertyStorage[vertex] }
+            set { vertexPropertyStorage[vertex] = newValue }
+        }
+
+        @inlinable
+        public subscript(edge: Edge) -> EdgePropertyValues {
+            get { edgePropertyStorage[edge] }
+            set { edgePropertyStorage[edge] = newValue }
+        }
+    #endif
 }
 
 extension AdjacencyMatrix: MutablePropertyGraph {}
