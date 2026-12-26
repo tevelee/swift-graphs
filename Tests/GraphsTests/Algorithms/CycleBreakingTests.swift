@@ -129,6 +129,18 @@
             #expect(cuts <= 50)
         }
 
+        /// Almost all vertices reach each other, and thousands of links point backward in any order. Checking each of them used to visit
+        /// most of the graph, which took minutes.
+        @Test(.timeLimit(.minutes(1)))
+        func aLargeTangleIsCutQuickly() {
+            let vertices = 12_000
+            let links = (0 ..< 4 * vertices).map { _ in (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices)) }
+            let modules = InlineGraph(edges: links)
+            let cut = Set(modules.edgesBreakingCycles())
+            #expect(cut.count < links.count / 4)
+            #expect(modules.filterEdges { !cut.contains($0) }.findCycle() == nil)
+        }
+
         #if compiler(>=6.2) && (os(macOS) || os(Linux))
             @Test func anUndirectedGraphIsRejected() async {
                 await #expect(processExitsWith: .failure) {
