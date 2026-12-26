@@ -333,7 +333,7 @@ extension InducedSubgraph: BipartiteGraph where Base: BipartiteGraph {
     /// The original partition of a selected vertex, or nil if it is absent.
     @inlinable
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
-        selected.contains(vertex) ? base.partition(of: vertex) : nil
+        indexedValue(selected.contains(vertex), or: false) ? base.partition(of: vertex) : nil
     }
 }
 

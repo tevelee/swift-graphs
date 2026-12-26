@@ -80,17 +80,17 @@ where Base.VertexDescriptor: Hashable {
 
     /// Vertices in the left partition, including isolates for the default coloring.
     @inlinable
-    public func leftPartition() -> UniqueElements<VertexDescriptor> { UniqueElements(left) }
+    public func leftPartition() -> UniqueElements<VertexDescriptor> { hasRunOut ? [] : UniqueElements(left) }
 
     /// Vertices in the right partition.
     @inlinable
-    public func rightPartition() -> UniqueElements<VertexDescriptor> { UniqueElements(right) }
+    public func rightPartition() -> UniqueElements<VertexDescriptor> { hasRunOut ? [] : UniqueElements(right) }
 
     /// Returns the validated partition, or nil for a vertex outside the base graph.
     @inlinable
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
-        if left.contains(vertex) { return .left }
-        if right.contains(vertex) { return .right }
+        if indexedValue(left.contains(vertex), or: false) { return .left }
+        if indexedValue(right.contains(vertex), or: false) { return .right }
         return nil
     }
 
