@@ -2589,6 +2589,16 @@
     ]
   },
   {
+    "client": "strategyNames",
+    "traits": ["core", "default", "full"],
+    "reason": "The saved cut uses the flow value directly, so it accepts the same capacity types as MaximumFlowResult.",
+    "migration": "Keep reading flow.minimumCut. Generic clients no longer need to require Numeric.",
+    "edits": [
+      ["MaximumFlowResult", "var minimumCut: MinimumCutResult<Vertex, Edge, Flow> { get } where Flow : Numeric", "var minimumCut: MinimumCutResult<Vertex, Edge, Flow> { get }"]
+    ],
+    "warnings": []
+  },
+  {
     "client": "minimumCuts",
     "traits": ["core", "default"],
     "reason": "A minimum cut adds and compares weights and never multiplies them, so Numeric only ruled out weights such as Duration. StoerWagner also ran through a second method with another label.",
