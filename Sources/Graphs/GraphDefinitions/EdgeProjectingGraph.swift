@@ -3,7 +3,7 @@
 /// Use this capability to reuse a cost that needs the original graph, including
 /// properties or vertices hidden by a view. Conform only when each edge has
 /// an unambiguous base edge.
-public protocol EdgeProjectingGraph: Graph {
+public protocol EdgeProjectingGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// The graph that supplies the original edges.
     associatedtype BaseGraph: Graph
     /// The current base graph.
