@@ -4,6 +4,30 @@ import Testing
 
 struct LazyGraphMaterializeTests {
 
+    @Test(arguments: ["breadthFirst", "depthLimited", "deepening"])
+    func discoveryAndCopyShareTheFirstRow(strategy: String) {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) -> [Int] in
+            defer { opened.append(source) }
+            return opened.contains(source) ? [] : [[1, 1], [1, 0, 2], []][source]
+        }
+
+        let copy: AdjacencyList
+        switch strategy {
+            case "depthLimited": copy = graph.materialize(from: 0, using: .dfs().withinDepth(1))
+            case "deepening": copy = graph.materialize(from: 0, using: .iterativelyDeepeningDFS())
+            default: copy = graph.materialize(from: 0)
+        }
+
+        let limited = strategy == "depthLimited"
+        #expect(opened.sorted() == (limited ? [0, 1] : [0, 1, 2]))
+        let vertices = Array(copy.vertices())
+        let rows = vertices.map { source in
+            copy.successors(of: source).compactMap { vertices.firstIndex(of: $0) }
+        }
+        #expect(rows == (limited ? [[1, 1], [1, 0]] : [[1, 1], [1, 0, 2], []]))
+    }
+
     @Test func materializeBasicGraph() {
         // Create a simple lazy graph: A -> B -> C, A -> C
         let lazyGraph = LazyIncidenceGraph { (vertex: String) in
