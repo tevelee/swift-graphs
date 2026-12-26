@@ -438,6 +438,68 @@
             #expect(snapshots.map(\.1) == [2, 11])
         }
 
+        // MARK: - Reduced costs
+
+        /// No arc with residual capacity may cost less than the rise in potential along it. Otherwise a later search
+        /// could miss the cheapest path. After the last search this also proves that the flow is optimal.
+        @Test(arguments: 1 ... 6)
+        func everyResidualArcKeepsANonnegativeReducedCost(seed: Int) throws {
+            struct Lane { let capacity: Int, cost: Int }
+            let count = 60
+            // Shifting the costs by a height for each vertex adds negative costs but no negative cycle.
+            func height(_ vertex: Int) -> Int { seed.isMultiple(of: 2) ? vertex * 37 % 23 : 0 }
+            let graph = WeightedGraph<Int, Lane>(vertices: Array(0 ..< count)) {
+                for i in 0 ..< 6 * count {
+                    let from = i % count
+                    let to = (from + 1 + (i * i + 7 * seed * i) % 59) % count
+                    (from, to, Lane(capacity: 1 + i % 4, cost: i * i % 31 + height(from) - height(to)))
+                }
+            }
+            var network = ResidualNetwork(graph: graph, source: 0, sink: 1, capacityCost: .init { edge, graph in graph[edge].capacity })
+            let costs = network.originals.map { graph[$0].cost }
+            var distances: [Int?] = Array(repeating: nil, count: count)
+            distances[0] = 0
+            for _ in 0 ..< count {
+                for (edge, cost) in costs.enumerated() where network.capacity[2 * edge] > 0 {
+                    let (from, to) = (network.destination[2 * edge + 1], network.destination[2 * edge])
+                    if let distance = distances[from] { distances[to] = min(distances[to] ?? .max, distance + cost) }
+                }
+            }
+            var search = ReducedCostSearch(costs: costs, vertexCount: count, distances: distances.map { $0.map { RelaxationDistance($0) } })
+            var unitCosts: [Int] = []
+            while let path = search.cheapestAugmentingPath(in: network) {
+                unitCosts.append(path.unitCost.value)
+                network.augment(path.arcs, by: path.bottleneck) { _, _, _ in }
+                for arc in network.destination.indices where network.capacity[arc] > 0 {
+                    let (from, to) = (network.destination[arc ^ 1], network.destination[arc])
+                    guard distances[from] != nil else { continue }
+                    let cost = arc.isMultiple(of: 2) ? costs[arc / 2] : -costs[arc / 2]
+                    try #require(cost + search.potentials[from].value - search.potentials[to].value >= 0)
+                }
+            }
+            #expect(unitCosts.count > 3)
+            #expect(unitCosts == unitCosts.sorted())
+        }
+
+        @Test func searchStopsAtTheSink() throws {
+            // The sink is next to the source. A long way leads elsewhere.
+            let detour = (3 ..< 100).map { ($0 - 1, $0, 1) }
+            let graph = WeightedGraph<Int, Int>(vertices: Array(0 ..< 100), edges: [(0, 1, 3), (0, 2, 4)] + detour)
+            let network = ResidualNetwork(graph: graph, source: 0, sink: 1, capacityCost: .uniform(1))
+            var search = ReducedCostSearch(costs: network.originals.map { graph[$0] }, vertexCount: 100, distances: [])
+            let found = search.cheapestAugmentingPath(in: network)
+            let path = try #require(found)
+            #expect(path.unitCost.value == 3)
+            #expect(search.settled == [0])
+        }
+
+        @Test func infiniteCostsLeaveTheOtherRoutesUsable() {
+            let graph = WeightedGraph<String, Double>(edges: [("s", "a", .infinity), ("a", "t", 1), ("s", "b", 2), ("b", "t", 0.5)])
+            let result = graph.minimumCostFlow(from: "s", to: "t", capacity: .uniform(1), unitCost: .value, demand: 1)
+            #expect(result.isFeasible)
+            #expect(result.totalCost == 2.5)
+        }
+
         // MARK: - Narrow integers
 
         /// The detour costs 200, which Int8 cannot hold. The direct edge costs 5.

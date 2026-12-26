@@ -41,6 +41,11 @@ struct RelaxationDistance<Weight: AdditiveArithmetic & Comparable>: Comparable, 
             let carry = rhs < 0 ? -1 : 1
             return Self(result, wraps: subtracting ? high - carry : high + carry)
         }
+        // Most integer costs are `Int`. Skip the box that a protocol cast needs.
+        if let lhs = value as? Int, let rhs = other.value as? Int {
+            let (low, overflow) = subtracting ? lhs.subtractingReportingOverflow(rhs) : lhs.addingReportingOverflow(rhs)
+            if !overflow, let result = low as? Weight { return Self(result, wraps: high) }
+        }
         // A failed protocol cast still costs a runtime lookup per relaxation.
         // Let specialization eliminate it for common floating-point distances.
         if Weight.self != Double.self, Weight.self != Float.self, let integer = value as? any FixedWidthInteger {

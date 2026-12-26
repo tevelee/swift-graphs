@@ -4,17 +4,21 @@
     /// Successive Shortest Paths algorithm for computing minimum cost flow.
     ///
     /// The algorithm repeatedly finds the minimum cost augmenting path from source to sink
-    /// in the residual graph using SPFA (Shortest Path Faster Algorithm / Bellman-Ford with
-    /// a queue), then augments as much flow as possible along that path. Because it always
-    /// chooses the cheapest available path, the result is optimal.
+    /// in the residual graph, then augments as much flow as possible along that path. Because
+    /// it always chooses the cheapest available path, the result is optimal.
+    ///
+    /// Dijkstra's algorithm finds the paths. Vertex potentials keep the costs that it sees from
+    /// being negative. If an edge has a negative cost, the first search is SPFA (Shortest Path Faster
+    /// Algorithm / Bellman-Ford with a queue). SPFA also runs all searches when a cost is infinite and
+    /// when the value type is neither an integer nor a floating-point type of the standard library.
     ///
     /// An internal residual graph is maintained with forward edges (from the original graph)
     /// and backward edges (at negated cost) so the algorithm can reroute previously committed
     /// flow to find a globally cheaper solution.
     ///
-    /// - Complexity: O(V · E · F) where V is vertex count, E edge count, and F total flow.
-    ///   Each SPFA call is O(V · E); the number of augmentations is at most F for integer flows.
-    ///   Costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
+    /// - Complexity: O(F · E log V) where V is vertex count, E edge count, and F total flow.
+    ///   The number of augmentations is at most F for integer flows. Each SPFA call is O(V · E), and
+    ///   costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
     ///
     /// - Note: Assumes no negative-cost cycles in the original graph. Negative cost edges are
     ///   supported, but negative cycles would cause SPFA to loop indefinitely.
@@ -192,6 +196,8 @@
                 edgeFlows[edge] = .zero
             }
             let sumsAreExact = Self.addsExactly(costs)
+            var start = ReducedCostSearch<Value>.Start(costs: costs, cancellation: cancellation)
+            var search: ReducedCostSearch<Value>?
             var totalFlow = Value.zero
             var totalCost = RelaxationDistance<Value>.zero
             var distances: [RelaxationDistance<Value>?] = []
@@ -202,8 +208,13 @@
             while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
                 guard !cancellation.hasRunOut else { break }
-                guard
-                    let path = network.cheapestAugmentingPath(
+                if search == nil, start == .now {
+                    search = ReducedCostSearch(costs: costs, vertexCount: network.vertices.count, distances: distances)
+                }
+                let found =
+                    search != nil
+                    ? search?.cheapestAugmentingPath(in: network)
+                    : network.cheapestAugmentingPath(
                         sumsAreExact: sumsAreExact,
                         costs: costs,
                         distances: &distances,
@@ -211,7 +222,8 @@
                         queued: &queued,
                         queue: &queue
                     )
-                else { break }
+                guard let path = found else { break }
+                if start == .afterFirstSearch { start = .now }
                 let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
 
                 observation?.receive(

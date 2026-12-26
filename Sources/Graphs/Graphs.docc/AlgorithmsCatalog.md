@@ -1217,9 +1217,9 @@ let flow = graph.minimumCostFlow(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V × E × log V) per augmentation
+- **Time Complexity:** O(E × log V) per augmentation, plus O(V × E) for the first one if an edge has a negative cost
 - **Space Complexity:** O(V + E)
-- **Strategy:** Finds minimum-cost augmenting paths via SPFA
+- **Strategy:** Finds minimum-cost augmenting paths via Dijkstra with vertex potentials, or SPFA for the first path when an edge has a negative cost
 - **Handles:** Flow rerouting via backward edges in the residual graph
 - **Demand mode:** Push exactly a specified amount, or `nil` for max flow
 
