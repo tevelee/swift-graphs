@@ -38,7 +38,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
 - `makeVertexCollection(_:)` and `makeEdgeCollection(_:)` are gone. They only called the closure that you passed.
-- A spanning forest exists even when its total weight does not fit the weight type. Reading `totalWeight` then stops the program.
+- A spanning forest exists even when its total weight does not fit the weight type. The `totalWeight` of a forest or tree is now optional and returns `nil` in that case.
 - `erdosRenyi(edgeProbability:)` with a seeded generator returns another graph than before. The same generator state still repeats the graph.
 
 ### Added
