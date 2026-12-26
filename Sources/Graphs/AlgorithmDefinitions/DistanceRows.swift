@@ -1,7 +1,29 @@
+/// Distances recorded by one source search, without predecessor storage.
+public struct DistanceRow<Vertex: Hashable, Distance> {
+    /// The vertex that started the search.
+    public let source: Vertex
+    /// Settled labels, including those available when a work budget stopped the search.
+    public let distances: [Vertex: Distance]
+    /// Whether the strategy finished with a valid row for analysis.
+    /// A missing entry in an incomplete row can still be reachable.
+    public let isComplete: Bool
+
+    /// Records a source, its labels and the strategy’s completion report.
+    @inlinable
+    public init(source: Vertex, distances: [Vertex: Distance], isComplete: Bool) {
+        self.source = source
+        self.distances = distances
+        self.isComplete = isComplete
+    }
+}
+
+extension DistanceRow: Sendable where Vertex: Sendable, Distance: Sendable {}
+extension DistanceRow: Equatable where Distance: Equatable {}
+
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Runs one distance query per requested source, in vertex order. Each dictionary
     /// is independent and can contain a partial result when a search has a work limit.
-    /// Use `shortestPathRows(using:)` to check completion for each source.
+    /// Check `row.isComplete` before treating missing entries as unreachable.
     /// BFS, Dijkstra, uniform-cost search, Dial, 0–1 BFS and DAG distances retain
     /// single-pass outgoing rows for later sources in the same iterator.
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.
@@ -9,9 +31,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// cancellation ends iteration and discards the row in progress.
     @inlinable public func distanceRows<D>(
         using strategy: some ShortestDistancesAlgorithm<Self, D>
-    ) -> some Sequence<(source: VertexDescriptor, distances: [VertexDescriptor: D])> {
+    ) -> some Sequence<DistanceRow<VertexDescriptor, D>> {
         RowSources(self, using: strategy, sparse: true) { strategy, source in
-            (source: source, distances: self.shortestDistances(from: source, using: strategy))
+            var map = SparsePropertyMap<VertexDescriptor, D>()
+            let complete = self.shortestDistances(from: source, storingIn: &map, using: strategy)
+            return DistanceRow(source: source, distances: map.values, isComplete: complete)
         }
     }
 
