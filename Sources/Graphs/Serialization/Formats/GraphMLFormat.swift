@@ -29,7 +29,8 @@
     /// This format allows graphs to be represented in a standardized XML format,
     /// supporting complex graph structures and custom data. Values that the graph itself stores,
     /// such as the weights of a ``WeightedGraph``, are saved under a key named `value`.
-    public struct GraphMLFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat where G.VertexDescriptor: SerializableDescriptor {
+    public struct GraphMLFormat<G: VertexListGraph & EdgeListGraph & IncidenceGraph>: SerializationFormat, Sendable
+    where G.VertexDescriptor: SerializableDescriptor {
         private let directed: Bool
         private let includeSchema: Bool
 

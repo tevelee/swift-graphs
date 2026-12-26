@@ -7,6 +7,10 @@
     /// and their associated properties into standard serialization formats like
     /// DOT, JSON, and GraphML.
     ///
+    /// Tasks can share a formatter and its JSON or GraphML settings. Each call
+    /// reads or writes the graph you pass to it. DOT styles can capture local
+    /// state, so create a DOT format within the task that uses it.
+    ///
     /// Choose a destination that can store every edge. For example, an ``AdjacencyList``
     /// can preserve parallel edges. Reading those edges into an ``AdjacencyMatrix``
     /// throws ``SerializationError`` and removes the vertices added by that read.
@@ -35,7 +39,7 @@
     ///     using: .json(prettyPrint: true)
     /// )
     /// ```
-    public struct GraphFormatter {
+    public struct GraphFormatter: Sendable {
         /// Creates a new graph formatter.
         public init() {}
 
