@@ -128,34 +128,38 @@ extension KeyedGraph {
         }
     }
 
-    /// The value of the edge from one vertex to another, or `nil` when none connects them.
-    ///
-    /// ```swift
-    /// roads[from: "SF", to: "LA"]        // 380
-    /// roads[from: "SF", to: "LA"] = 400  // replaces the value, or adds the edge
-    /// roads[from: "SF", to: "LA"] = nil  // removes the edge
-    /// ```
-    ///
-    /// A new edge in a ``WeightedGraph`` also adds the endpoints the graph does not have yet.
-    ///
-    /// Among parallel edges, this reads and replaces the value of the earliest one, and assigning `nil` removes them all.
-    /// Use ``edges(from:to:)`` to address each one, and `addEdge(from:to:value:)` to add another.
-    ///
-    /// - Precondition: A graph with vertex values has both vertices before you add an edge between them.
+    /// The value of the earliest edge from source to destination, or nil if there is none.
+    /// Use `updateFirstEdge(from:to:value:)` to replace it and `removeEdges(from:to:)` to remove every match.
     @inlinable
     public subscript(from source: Key, to destination: Key) -> EdgeValue? {
-        get { edge(from: source, to: destination).map { self[$0] } }
-        set {
-            guard let newValue else {
-                for edge in edges(from: source, to: destination) { remove(edge: edge) }
-                return
-            }
-            if let edge = edge(from: source, to: destination) {
-                self[edge] = newValue
-            } else {
-                insertEdge(from: source, to: destination, value: newValue)
-            }
+        edge(from: source, to: destination).map { self[$0] }
+    }
+
+    /// Replaces the earliest matching value, preserving its descriptor, or adds an edge.
+    /// A weighted graph also adds any missing endpoints. A graph with vertex values
+    /// returns nil if an endpoint is missing.
+    @discardableResult
+    @inlinable
+    public mutating func updateFirstEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key>? {
+        guard let edge = edge(from: source, to: destination) else {
+            return addEdge(from: source, to: destination, value: value)
         }
+        self[edge] = value
+        return edge
+    }
+
+    /// Removes every edge from source to destination and keeps both vertices.
+    /// Use `remove(edge:)` to remove just one parallel edge.
+    /// - Complexity: With unique storage, expected time linear in the two incidence rows.
+    @inlinable
+    public mutating func removeEdges(from source: Key, to destination: Key) {
+        guard let start = storage.index(forKey: source), let end = storage.index(forKey: destination) else { return }
+        storage.values[start].outgoing.removeAll { edge in
+            guard edge.destination == destination else { return false }
+            edgeValues[edge] = nil
+            return true
+        }
+        storage.values[end].incoming.removeAll { $0.source == source }
     }
 
     /// The value of the edge from one vertex to another, or a default when none connects them.
@@ -212,9 +216,9 @@ extension KeyedGraph {
     @inlinable
     public mutating func addEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key>? {
         // An optional context selects this method for a `WeightedGraph` too. Both spellings must add the edge.
-        if VertexValue.self == Void.self, let void = () as? VertexValue {
-            let sourceIndex = index(of: source, addingWith: void)
-            let destinationIndex = index(of: destination, addingWith: void)
+        if let empty = NoValue.instance(for: VertexValue.self) {
+            let sourceIndex = index(of: source, addingWith: empty)
+            let destinationIndex = index(of: destination, addingWith: empty)
             return appendEdge(from: source, at: sourceIndex, to: destination, at: destinationIndex, value: value)
         }
         guard let sourceIndex = storage.index(forKey: source),
@@ -411,7 +415,7 @@ extension KeyedGraph: EdgeListGraph {
 
 extension KeyedGraph: AdjacencyGraph {}
 
-extension KeyedGraph: EdgeMutableGraph where EdgeValue == Void {
+extension KeyedGraph: EdgeMutableGraph where EdgeValue == NoValue {
     /// Adds an edge without a value between two existing vertices, alongside any edge that already connects them.
     ///
     /// A graph that stores nothing on its vertices either adds a missing endpoint instead.
@@ -420,18 +424,18 @@ extension KeyedGraph: EdgeMutableGraph where EdgeValue == Void {
     @discardableResult
     @inlinable
     public mutating func addEdge(from source: Key, to destination: Key) -> KeyedEdge<Key>? {
-        addEdge(from: source, to: destination, value: ())
+        addEdge(from: source, to: destination, value: NoValue())
     }
 }
 
-extension KeyedGraph where VertexValue == Void, EdgeValue == Void {
+extension KeyedGraph where VertexValue == NoValue, EdgeValue == NoValue {
     /// Adds an edge without a value, together with any endpoint the graph does not have yet.
     ///
     /// - Returns: The new edge.
     @discardableResult
     @inlinable
     public mutating func addEdge(from source: Key, to destination: Key) -> KeyedEdge<Key> {
-        addEdge(from: source, to: destination, value: ())
+        addEdge(from: source, to: destination, value: NoValue())
     }
 }
 
@@ -471,71 +475,33 @@ extension KeyedGraph {
     private enum CodingKeys: String, CodingKey { case vertices, edges }
     private enum VertexKeys: String, CodingKey { case key, value }
     private enum EdgeKeys: String, CodingKey { case source, destination, value }
-
-    // `Void` cannot conform to `Codable`, and a type can have only one conditional conformance. So a graph without vertex values
-    // is codable only if the vertex value is checked while coding rather than by the conformance.
-    private static func encode(
-        _ value: VertexValue,
-        into entry: inout KeyedEncodingContainer<VertexKeys>
-    ) throws {
-        if VertexValue.self == Void.self { return }
-        guard let type = VertexValue.self as? any Encodable.Type else {
-            throw EncodingError.invalidValue(
-                value,
-                .init(codingPath: entry.codingPath, debugDescription: "Vertex values of type \(VertexValue.self) are not Encodable")
-            )
-        }
-        func encode<Value: Encodable>(_: Value.Type) throws {
-            guard let value = value as? Value else { preconditionFailure("A vertex value has its own type") }
-            try entry.encode(value, forKey: .value)
-        }
-        try encode(type)
-    }
-
-    private static func decodeValue(from entry: KeyedDecodingContainer<VertexKeys>) throws -> VertexValue {
-        if VertexValue.self == Void.self, let void = () as? VertexValue { return void }
-        guard let type = VertexValue.self as? any Decodable.Type else {
-            throw DecodingError.typeMismatch(
-                VertexValue.self,
-                .init(codingPath: entry.codingPath, debugDescription: "Vertex values of type \(VertexValue.self) are not Decodable")
-            )
-        }
-        guard let value = try entry.decode(type, forKey: .value) as? VertexValue else {
-            preconditionFailure("A decoded value has the requested type")
-        }
-        return value
-    }
 }
 
-extension KeyedGraph: Encodable where Key: Encodable, EdgeValue: Encodable {
+extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, EdgeValue: Encodable {
     /// Encodes live vertices and edges in insertion order, preserving both incoming and outgoing order on decoding.
     /// Decoded edges receive fresh descriptors. Sorting live edges by insertion takes O(E log E) time.
     ///
-    /// A `Void` vertex value, as in a ``WeightedGraph``, is left out.
-    ///
-    /// - Throws: `EncodingError.invalidValue` for a vertex value of any other type that is not `Encodable`.
+    /// Omits absent vertex and edge values.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         var vertexList = container.nestedUnkeyedContainer(forKey: .vertices)
         for (key, vertex) in storage {
             var entry = vertexList.nestedContainer(keyedBy: VertexKeys.self)
             try entry.encode(key, forKey: .key)
-            try Self.encode(vertex.value, into: &entry)
+            if VertexValue.self != NoValue.self { try entry.encode(vertex.value, forKey: .value) }
         }
         var edgeList = container.nestedUnkeyedContainer(forKey: .edges)
         for edge in edgeValues.keys.sorted(by: { $0.id < $1.id }) {
             var entry = edgeList.nestedContainer(keyedBy: EdgeKeys.self)
             try entry.encode(edge.source, forKey: .source)
             try entry.encode(edge.destination, forKey: .destination)
-            try entry.encode(self[edge], forKey: .value)
+            if EdgeValue.self != NoValue.self { try entry.encode(self[edge], forKey: .value) }
         }
     }
 }
 
-extension KeyedGraph: Decodable where Key: Decodable, EdgeValue: Decodable {
+extension KeyedGraph: Decodable where Key: Decodable, VertexValue: Decodable, EdgeValue: Decodable {
     /// Decodes a graph, rejecting repeated keys and edges whose endpoints are missing.
-    ///
-    /// - Throws: `DecodingError.typeMismatch` when the vertex value is neither `Void` nor `Decodable`.
     public init(from decoder: any Decoder) throws {
         self.init()
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -546,14 +512,14 @@ extension KeyedGraph: Decodable where Key: Decodable, EdgeValue: Decodable {
             guard !contains(vertex: key) else {
                 throw DecodingError.dataCorruptedError(forKey: .key, in: entry, debugDescription: "Repeated vertex key \(key)")
             }
-            storage[key] = Vertex(value: try Self.decodeValue(from: entry))
+            storage[key] = Vertex(value: try NoValue.instance(for: VertexValue.self) ?? entry.decode(VertexValue.self, forKey: .value))
         }
         var edgeList = try container.nestedUnkeyedContainer(forKey: .edges)
         while !edgeList.isAtEnd {
             let entry = try edgeList.nestedContainer(keyedBy: EdgeKeys.self)
             let source = try entry.decode(Key.self, forKey: .source)
             let destination = try entry.decode(Key.self, forKey: .destination)
-            let value = try entry.decode(EdgeValue.self, forKey: .value)
+            let value = try NoValue.instance(for: EdgeValue.self) ?? entry.decode(EdgeValue.self, forKey: .value)
             guard contains(vertex: source), contains(vertex: destination) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .source,

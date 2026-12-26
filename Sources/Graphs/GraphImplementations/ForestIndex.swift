@@ -105,11 +105,6 @@ where Base.VertexDescriptor: Hashable, Component.VertexDescriptor == Base.Vertex
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { tree(containing: vertex)?.inDegree(of: vertex) ?? 0 }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension ForestIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph, Component == IndexedTree<Base> {

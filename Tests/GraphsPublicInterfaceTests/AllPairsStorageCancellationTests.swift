@@ -88,6 +88,7 @@ struct AllPairsStorageCancellationTests {
                     }
                 }
                 vertex.onHash = nil
+                #expect(result.status == .incomplete)
                 #expect(result.distances.isEmpty && result.predecessors.isEmpty)
             }
             #expect(Task.isCancelled && hashes == remaining)
@@ -119,6 +120,7 @@ struct AllPairsStorageCancellationTests {
                 let view = try graph.withTaskCancellation { $0 }
                 let table = view.shortestPathsForAllPairs(using: .floydWarshall(weight: .uniform(1)))
                 #expect(Task.isCancelled)
+                #expect(table.status == .incomplete)
                 #expect(table.distances.isEmpty && table.predecessors.isEmpty)
                 #expect(lateHashes == 0)
             }.value
@@ -161,6 +163,7 @@ struct AllPairsStorageCancellationTests {
             }
             _ = try? graph.withTaskCancellation { view in
                 let table = view.shortestPathsForAllPairs(using: .bfs().allPairs())
+                #expect(table.status == .incomplete)
                 #expect(table.distances.isEmpty && table.predecessors.isEmpty)
             }
             #expect(Task.isCancelled && lateHashes == 0)

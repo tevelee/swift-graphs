@@ -44,8 +44,8 @@
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Value?>>(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
-            storingIn emptyMap: Map,
+            storingIn distances: inout Map,
             observation: AlgorithmObservation<Never>?
-        ) -> Map { disabledTrait() }
+        ) -> Bool { disabledTrait() }
     }
 #endif

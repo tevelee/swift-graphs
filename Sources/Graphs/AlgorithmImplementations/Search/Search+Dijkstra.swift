@@ -11,12 +11,12 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value))
+        where Self == Dijkstra<Graph, Graph.Payload>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value)
         }
 
     }

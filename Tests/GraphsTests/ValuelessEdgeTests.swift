@@ -3,7 +3,7 @@ import Testing
 
 struct ValuelessEdgeTests {
     @Test func existingVerticesAreConnectedWithoutAValue() {
-        var modules = KeyedGraph<String, Int, Void>()
+        var modules = KeyedGraph<String, Int, NoValue>()
         modules["App"] = 1
         modules["Core"] = 4
         let edge: KeyedEdge<String>? = modules.addEdge(from: "App", to: "Core")
@@ -15,7 +15,7 @@ struct ValuelessEdgeTests {
     }
 
     @Test func missingVerticesAreAddedWhenTheyHaveNoValueEither() {
-        var roads = KeyedGraph<String, Void, Void>()
+        var roads = KeyedGraph<String, NoValue, NoValue>()
         let edge = roads.addEdge(from: "A", to: "B")
 
         #expect(edge.source == "A")
@@ -26,7 +26,7 @@ struct ValuelessEdgeTests {
         func connect<G: EdgeMutableGraph>(_ graph: inout G, _ pair: (G.VertexDescriptor, G.VertexDescriptor)) -> G.EdgeDescriptor? {
             graph.addEdge(from: pair.0, to: pair.1)
         }
-        var modules = KeyedGraph<String, Int, Void>()
+        var modules = KeyedGraph<String, Int, NoValue>()
         modules["App"] = 1
         modules["Core"] = 4
 

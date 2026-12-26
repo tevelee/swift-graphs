@@ -3,6 +3,21 @@
     import Testing
 
     struct SpanningResultTests {
+        @Test func onlyTheFinalSumMustFit() throws {
+            let roads = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)])
+            let forest = roads.minimumSpanningForest(weight: .value)
+            let tree = try #require(roads.minimumSpanningTree(weight: .value))
+            #expect(forest.totalWeight == nil)
+            #expect(tree.totalWeight == nil)
+            #expect(forest.edgeCount == 2 && tree.edgeCount == 2)
+            let maximum = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 55)])
+            #expect(maximum.minimumSpanningForest(weight: .value).totalWeight == .max)
+            let signed = WeightedGraph<Int, Int8>(edges: [(0, 1, -100), (1, 2, -100), (2, 3, 100)])
+            #expect(signed.minimumSpanningForest(weight: .value).totalWeight == -100)
+            let empty = WeightedGraph<Int, UInt8>()
+            #expect(empty.minimumSpanningForest(weight: .value).totalWeight == 0)
+        }
+
         private func componentCount<F: Forest & VertexListGraph & EdgeListGraph>(_ graph: F) -> Int { graph.treeCount }
 
         private func links<T: Tree & EdgeListGraph>(_ tree: T) -> Int { tree.edgeCount }

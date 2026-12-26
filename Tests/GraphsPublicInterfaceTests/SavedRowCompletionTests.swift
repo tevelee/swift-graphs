@@ -2,6 +2,45 @@ import Graphs
 import Testing
 
 struct SavedRowCompletionTests {
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func negativeCycleInvalidatesOnlyReachableRowsAndEveryTable() {
+            let graph = WeightedGraph<Int, Int>(edges: [(2, 3, 5), (0, 1, -2), (1, 0, 1)])
+            let row = graph.shortestPaths(from: 0, using: .bellmanFord())
+            #expect(row.status == .negativeCycle)
+            #expect(row.distance(to: 1) == nil)
+            #expect(row.distanceMap[1] == nil)
+            #expect(row.predecessorMap[1] == nil)
+            #expect(row.bound(to: graph).status == .negativeCycle)
+            #expect(row.bound(to: graph).distance(to: 1) == nil)
+            #expect(graph.shortestPaths(from: 2, using: .bellmanFord()).status == .complete)
+            let tables = [
+                graph.shortestPathsForAllPairs(weight: .value),
+                graph.shortestPathsForAllPairs(using: .johnson()),
+                graph.shortestPathsForAllPairs(using: .bellmanFord().allPairs()),
+            ]
+            for table in tables {
+                #expect(table.status == .negativeCycle)
+                #expect(table.distance(from: 0, to: 1) == nil)
+                #expect(table.shortestPaths(from: 2) == nil)
+                #expect(table.predecessors.isEmpty && table.distances.isEmpty)
+            }
+        }
+
+        @Test func emptyAndZeroCostGraphsSucceed() {
+            let empty = WeightedGraph<Int, Int>()
+            #expect(empty.shortestPathsForAllPairs(weight: .value).status == .complete)
+            #expect(empty.shortestPathsForAllPairs(using: .johnson()).status == .complete)
+            #expect(empty.shortestPathsForAllPairs(using: .bellmanFord().allPairs()).status == .complete)
+            let graph = WeightedGraph<Int, Double>(edges: [(0, 1, -2), (1, 0, 2)])
+            let table = graph.shortestPathsForAllPairs(weight: .value)
+            #expect(table.status == .complete)
+            #expect(table.shortestPaths(from: 0)?.status == .complete)
+            #expect(table.shortestPaths(from: 2) == nil)
+            let cycle = WeightedGraph<Int, Double>(edges: [(0, 1, -2), (1, 0, 1)])
+            #expect(cycle.shortestPathsForAllPairs(weight: .value).status == .negativeCycle)
+        }
+    #endif
+
     @Test func breadthFirstCompletionRequiresEveryQueuedExpansion() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 3)])
         let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>()
@@ -12,6 +51,10 @@ struct SavedRowCompletionTests {
         #expect(row.distance(to: 3) == .infinite)
         let routes = row.bound(to: graph)
         #expect(!routes.isComplete)
+        #expect(row.status == .incomplete)
+        #expect(routes.status == .incomplete)
+        #expect(routes.distance(to: 1) == .finite(1))
+        #expect(graph.shortestPathsForAllPairs(using: capped.allPairs()).status == .incomplete)
         #expect(routes.path(to: 1)?.vertices == [0, 1])
         #expect(routes.tree() == nil)
         #expect(graph.shortestPathsForAllPairs(using: capped.allPairs()).distances.isEmpty)
@@ -51,6 +94,20 @@ struct SavedRowCompletionTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test(arguments: [-1, Int.min])
+        func denseNegativeCyclesStopBeforeWrapCountsOverflow(weight: Int) {
+            var edges: [(Int, Int, Int)] = []
+            for source in 0 ..< 81 {
+                for destination in 0 ..< 81 {
+                    edges.append((source, destination, weight))
+                }
+            }
+            let graph = WeightedGraph<Int, Int>(edges: edges)
+            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value))
+            #expect(result.status == .negativeCycle)
+            #expect(result.distances.isEmpty)
+        }
+
         @Test func staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete() {
             let graph = WeightedGraph<Int, UInt> {
                 (0, 2, 8)

@@ -20,6 +20,14 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
+| Check only `isComplete` or empty all-pairs distances | Check `status` for `.complete`, `.incomplete` or `.negativeCycle`. A reachable negative cycle invalidates a single-source row. Any negative cycle invalidates a full table. |
+| `KeyedGraph<Key, Void, Weight>`, `graph[key] = ()` | Use `WeightedGraph<Key, Weight>` and `graph.addVertex(key)`. Replace absent edge values with `NoValue` too. Both values must support coding to save a keyed graph. |
+| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values or `.bellmanFord()` when negative weights are possible. The same constraint applies to related strategies. |
+| Concrete view methods for `costFromBase(_:)` | Existing calls keep working. In generic code, constrain `View: EdgeProjectingGraph` and pass a `CostDefinition<View.BaseGraph, Cost>` to `view.costFromBase(cost)`. |
+| Assigning a value or `nil` to `graph[from: a, to: b]` in development versions | Use `graph.updateFirstEdge(from: a, to: b, value: value)` or `graph.removeEdges(from: a, to: b)`. The defaulted subscript remains writable. |
+| A distance strategy returning a new map | Implement the `inout` form of `shortestDistances(from:in:storingIn:observation:)`. Return `true` for a complete, valid row and `false` otherwise. |
+| `let cost: Cost<Int> = nil` | Use `.infinite`. For a `Cost<Int>?`, `nil` still means the entry is missing. |
+| An `EdgeStorage` that implements only `addEdge(from:to:)` | Implement `addEdgeWithChanges(from:to:)` instead. Return `EdgeInsertion(edge: edge)`, including `removedEdges:` with the old endpoints if any edge was displaced. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
@@ -28,10 +36,12 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`, and return an `Int` from `depth()` in a ``BreadthFirstVisit`` of your own. A negative limit stops the program. |
 | `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
 | `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
+| `for (source, distances) in graph.distanceRows(using: strategy)` | Use `for row in graph.distanceRows(using: strategy)` and read `row.source`, `row.distances` and `row.isComplete`. |
 | `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
 | Repeated vertices in `VertexPartition(groups:)` | Keep the input arrays separately if memberships overlap. The partition now keeps only each vertex’s last occurrence, preserving empty group positions. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
+| Topological `shortestDistances(from:weight:)` and `longestDistances(from:weight:)` | Call `checkedShortestDistances(from:weight:)` or `checkedLongestDistances(from:weight:)`. Update unsigned DAG calls too. The old unsigned spelling warns because Dijkstra can return a partial dictionary. To request that behavior explicitly, use `shortestDistances(from: source, using: .dijkstra(weight: weight))`. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
 | `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
 | `CycleGraph(n:)`, `PathGraph(n:)` and `CompleteGraph(count:)` | Use `vertexCount:`. |
@@ -46,6 +56,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)` and the same call for a path | Use `hasHamiltonianCycle(using: search)`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace a test. |
 | `visit.predecessorEdge()` and `visit.predecessor(in:)` stopped the program on the first visit | They return an optional, which is `nil` for the vertex where the search started. |
 | `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``GraphPath``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |
+| `visit.shortestPath(to:in:)` | Use `visit.recordedPath(to:in:)` for the recorded route, `visit.path(in:)` for the current vertex or `search.settledPaths().path(to:)` for a settled route. |
 | `NamedColor(integerValue:)` and the same initializer on your own `RawRepresentable` palette | The result is `nil` for a number without a color. A palette that implements the initializer itself needs no change. |
 
 ### Read neighbors in the direction of the edges
@@ -99,8 +110,7 @@ declare `vertexSkipped`. They color every vertex and never sent it.
 
 ### Read the total of a spanning forest
 
-A spanning forest now exists even when its total does not fit the weight type. Reading `totalWeight`
-stops the program in that case, so use a wider weight type if the sum can overflow.
+A spanning forest now exists even when its total does not fit the weight type. The `totalWeight` of a tree or forest is optional. Unwrap it before doing arithmetic. Choose a wider weight type if you need a total that does not fit.
 
 ### Update explicit type references
 
@@ -234,7 +244,7 @@ It returns nil for empty or disconnected coverage.
 
 ```swift
 let forest = roads.minimumSpanningForest(weight: .value)
-print(forest.treeCount, forest.totalWeight)
+if let weight = forest.totalWeight { print(forest.treeCount, weight) }
 if let tree = roads.minimumSpanningTree(weight: .value) {
     let hierarchy = tree.rooted(at: depot)
 }
@@ -280,7 +290,7 @@ Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(
 - A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
 - With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
 - A BFS visit's settled distance is now `Int` for one or many sources, like its depth and the hop limits.
-- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
+- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.recordedPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
 - Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBreadthFirstSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
 
 See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.

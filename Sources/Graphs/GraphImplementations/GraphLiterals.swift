@@ -17,7 +17,7 @@ extension InlineGraph: ExpressibleByDictionaryLiteral where Edge == SimpleEdge<V
     }
 }
 
-extension KeyedGraph: ExpressibleByDictionaryLiteral where VertexValue == Void {
+extension KeyedGraph: ExpressibleByDictionaryLiteral where VertexValue == NoValue {
     /// Creates a directed graph that lists the weight of the edge to each successor.
     ///
     /// ```swift
@@ -29,7 +29,7 @@ extension KeyedGraph: ExpressibleByDictionaryLiteral where VertexValue == Void {
     @inlinable
     public init(dictionaryLiteral rows: (Key, KeyValuePairs<Key, EdgeValue>)...) {
         self.init()
-        for (source, _) in rows { self[source] = () }
+        for (source, _) in rows { self.addVertex(source) }
         for (source, destinations) in rows {
             for (destination, value) in destinations { addEdge(from: source, to: destination, value: value) }
         }

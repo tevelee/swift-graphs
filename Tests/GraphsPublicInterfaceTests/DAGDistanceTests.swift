@@ -71,8 +71,8 @@ import Testing
             }
             let dag = try #require(graph.acyclicView())
             let minimum = [0: 0, 1: -3, 2: -4]
-            #expect(dag.shortestDistances(from: 0, weight: .value) == minimum)
-            #expect(dag.longestDistances(from: 0, weight: .value) == [0: 0, 1: -2, 2: -3])
+            #expect(dag.checkedShortestDistances(from: 0, weight: .value) == minimum)
+            #expect(dag.checkedLongestDistances(from: 0, weight: .value) == [0: 0, 1: -2, 2: -3])
             #expect(dag.pathCounts(from: 0) == [0: 1, 1: 2, 2: 2, 3: 0, 4: 0])
             #expect(dag.shortestDistances(from: 0, using: .dag(weight: .value)) == minimum)
             var visited: [Int] = []
@@ -93,8 +93,8 @@ import Testing
             let graph = WeightedGraph<Int, Int>(vertices: [1, 2]) {}
             let dag = try #require(graph.acyclicView())
             #expect(dag.pathCounts(from: 0) == nil)
-            #expect(dag.shortestDistances(from: 0, weight: .value) == nil)
-            #expect(dag.longestDistances(from: 0, weight: .value) == nil)
+            #expect(dag.checkedShortestDistances(from: 0, weight: .value) == nil)
+            #expect(dag.checkedLongestDistances(from: 0, weight: .value) == nil)
             #expect(dag.longestPathSubgraph(from: 1, to: 2, weight: .value) == nil)
             #expect(dag.longestPathSubgraph(from: 1, to: 0, weight: .value) == nil)
             let point = try #require(dag.longestPathSubgraph(from: 1, to: 1, weight: .value))
@@ -139,8 +139,8 @@ import Testing
                 (2, 3, -100)
             }
             let dag = try #require(graph.acyclicView())
-            #expect(dag.shortestDistances(from: 0, weight: .value)?[3] == 20)
-            #expect(dag.longestDistances(from: 0, weight: .value) == nil)
+            #expect(dag.checkedShortestDistances(from: 0, weight: .value)?[3] == 20)
+            #expect(dag.checkedLongestDistances(from: 0, weight: .value) == nil)
             let critical = try #require(dag.longestPathSubgraph(from: 0, to: 3, weight: .value))
             #expect(Array(critical.topologicalOrder) == [0, 1, 2, 3])
             let negative = WeightedGraph<Int, Int8> {
@@ -149,13 +149,13 @@ import Testing
                 (0, 2, -126)
             }
             let below = try #require(negative.acyclicView())
-            #expect(below.longestDistances(from: 0, weight: .value)?[2] == -126)
-            #expect(below.shortestDistances(from: 0, weight: .value) == nil)
+            #expect(below.checkedLongestDistances(from: 0, weight: .value)?[2] == -126)
+            #expect(below.checkedShortestDistances(from: 0, weight: .value) == nil)
             var map = DictionaryPropertyMap<Int, Int8?>(defaultValue: nil)
             let complete = below.shortestDistances(from: 0, storingIn: &map, using: .dag(weight: .value))
             #expect(!complete && map[0] == nil)
-            #expect(dag.shortestDistances(from: 0, weight: .uniform(Double.infinity)) == nil)
-            #expect(dag.longestDistances(from: 0, weight: .uniform(Double.nan)) == nil)
+            #expect(dag.checkedShortestDistances(from: 0, weight: .uniform(Double.infinity)) == nil)
+            #expect(dag.checkedLongestDistances(from: 0, weight: .uniform(Double.nan)) == nil)
         }
 
         @Test func chooseAWidthForExponentiallyManyPaths() throws {

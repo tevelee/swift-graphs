@@ -6,7 +6,7 @@ import Testing
 struct WeightedGraphEditingTests {
     @Test func addingAnEdgeAddsMissingEndpoints() {
         var roads = WeightedGraph<String, UInt>()
-        roads["B"] = ()
+        roads.addVertex("B")
         let first: KeyedEdge<String> = roads.addEdge(from: "A", to: "B", value: 4)
         roads.addEdge(from: "B", to: "C", value: 2)
         #expect(Array(roads.vertices()) == ["B", "A", "C"])
@@ -26,7 +26,7 @@ struct WeightedGraphEditingTests {
         #expect(roads.edgeCount == 3)
         #expect(roads.vertexCount == 4)
 
-        func append<Value>(_ value: Value, to graph: inout KeyedGraph<String, Void, Value>) -> Bool {
+        func append<Value>(_ value: Value, to graph: inout KeyedGraph<String, NoValue, Value>) -> Bool {
             graph.addEdge(from: "D", to: "E", value: value) as KeyedEdge<String>? != nil
         }
         let added = append(4, to: &roads)
@@ -44,9 +44,9 @@ struct WeightedGraphEditingTests {
 
     @Test func verticesWithValuesStillComeFirst() {
         // There is no value to give a missing vertex.
-        var modules = KeyedGraph<String, Int, Void>()
+        var modules = KeyedGraph<String, Int, NoValue>()
         modules["App"] = 1
-        let missing = modules.addEdge(from: "App", to: "Core", value: ())
+        let missing = modules.addEdge(from: "App", to: "Core", value: NoValue())
         #expect(missing == nil)
         #expect(Array(modules.vertices()) == ["App"])
         #expect(modules.edgeCount == 0)
