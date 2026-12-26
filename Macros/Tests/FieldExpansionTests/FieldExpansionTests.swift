@@ -224,6 +224,12 @@ struct FieldExpansionTests {
     }
 
     @Test func optionalDefault() {
+        // SwiftSyntax 603 retains the trailing comment when expanding accessors.
+        #if compiler(>=6.3)
+            let comment = " // cents"
+        #else
+            let comment = ""
+        #endif
         assertMacro {
             """
             extension EdgePropertyValues {
@@ -248,7 +254,7 @@ struct FieldExpansionTests {
         } expansion: {
             """
             extension EdgePropertyValues {
-                public var fare: UInt? {
+                public var fare: UInt? {\(comment)
                     get {
                         self[GraphKey_fare.self]
                     }
