@@ -70,6 +70,11 @@
 
         @inlinable
         public var vertexCount: Int { verticesStore.count }
+
+        /// Returns whether the graph has the vertex.
+        /// - Complexity: O(1) on average.
+        @inlinable
+        public func contains(vertex: Vertex) -> Bool { sources.contains(vertex) || destinations.contains(vertex) }
     }
 
     // MARK: - IncidenceGraph

@@ -49,7 +49,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Tests membership in this component in expected O(1) time.
     @inlinable
-    public func contains(_ vertex: VertexDescriptor) -> Bool { index.contains(vertex) }
+    public func contains(vertex: VertexDescriptor) -> Bool { index.contains(vertex: vertex) }
 
     /// Returns the identity shared by both incidences.
     @inlinable
@@ -58,14 +58,14 @@ where Base.VertexDescriptor: Hashable {
     /// Returns the source in traversal direction, or nil outside this component.
     @inlinable
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard let vertex = base.source(of: edge), contains(vertex) else { return nil }
+        guard let vertex = base.source(of: edge), contains(vertex: vertex) else { return nil }
         return vertex
     }
 
     /// Returns the destination in traversal direction, or nil outside this component.
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard let vertex = base.destination(of: edge), contains(vertex) else { return nil }
+        guard let vertex = base.destination(of: edge), contains(vertex: vertex) else { return nil }
         return vertex
     }
 

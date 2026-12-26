@@ -8,6 +8,15 @@ extension ReversedGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
     }
 }
 
+extension UndirectedGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
+    /// Returns the first edge between the vertices in outgoing order. The descriptor points from `source` to `destination`,
+    /// whichever way the base graph stores the edge.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        firstEdgeInView(from: source, to: destination)
+    }
+}
+
 extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
     /// Returns the first visible match in outgoing order, even when an earlier parallel edge is hidden.
     @inlinable

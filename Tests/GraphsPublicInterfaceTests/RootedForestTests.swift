@@ -68,7 +68,7 @@ struct RootedForestTests {
                         #expect(path.vertices.first == start && path.vertices.last == end)
                         #expect(path.steps.allSatisfy { tree.source(of: $0.edge) == $0.source && tree.destination(of: $0.edge) == $0.destination })
                         #expect(Set(path.vertices).count == path.vertices.count)
-                        #expect(reference.contains(end))
+                        #expect(reference.contains(vertex: end))
                     }
                 }
             }

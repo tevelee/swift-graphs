@@ -117,6 +117,12 @@
                 Iterator(width: width, height: height)
             }
 
+            // `contains(_:)` asks for this shortcut before it visits every cell.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: GridGraph.Vertex) -> Bool? {
+                (0 ..< width).contains(element.x) && (0 ..< height).contains(element.y)
+            }
+
             public struct Iterator: IteratorProtocol {
                 @usableFromInline
                 let width: Int

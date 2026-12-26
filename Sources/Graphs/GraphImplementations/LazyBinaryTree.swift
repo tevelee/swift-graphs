@@ -52,3 +52,6 @@ public struct LazyBinaryTree<Vertex>: RootedTree, BinaryIncidenceGraph {
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> Vertex? { edge.destination }
 }
+
+/// Looks up an edge by generating the children of its source.
+extension LazyBinaryTree: EdgeLookupGraph where Vertex: Equatable {}

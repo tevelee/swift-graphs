@@ -181,6 +181,7 @@
     }
 
     extension StorageBackedBipartiteAdjacencyList: AdjacencyGraph {}
+    extension StorageBackedBipartiteAdjacencyList: EdgeLookupGraph {}
 
     extension StorageBackedBipartiteAdjacencyList: PropertyGraph {
         public typealias VertexProperties = VertexPropertyValues
@@ -243,8 +244,8 @@
 
     extension StorageBackedBipartiteAdjacencyList: MutableBipartiteGraph {
 
-        @inlinable
         @discardableResult
+        @inlinable
         public mutating func addVertex(to partition: BipartitePartition) -> VertexDescriptor {
             let vertex = vertexStorage.addVertex()
             vertexPartitions[vertex] = partition
@@ -259,8 +260,8 @@
             vertexPartitions[vertex] = newPartition
         }
 
-        @inlinable
         @discardableResult
+        @inlinable
         public mutating func addVertex() -> VertexDescriptor {
             // Default to left partition for backward compatibility
             addVertex(to: .left)

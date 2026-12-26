@@ -22,7 +22,7 @@
             #expect(roads.searchTree(from: 0, using: .dijkstra(weight: .value).stoppingAfterExpanding(0)) == nil)
             let tree = try #require(roads.searchTree(from: 0, using: .uniformCostSearch(weight: .value).withinCost(3)))
             #expect(tree.parent(of: 2) == 1)
-            #expect(!tree.contains(3))
+            #expect(!tree.contains(vertex: 3))
             #expect(tree.edges().map { roads[$0] } == [1, 2])
         }
 
@@ -57,7 +57,7 @@
             )
             #expect(expanded.count == 3)
             #expect(Set(expanded) == Set(tree.vertices()))
-            #expect(!tree.contains(1))
+            #expect(!tree.contains(vertex: 1))
             #expect(tree.parent(of: 2) == 0)
             #expect(tree.vertexCount == 3)
             #expect(expanded.count == 3)

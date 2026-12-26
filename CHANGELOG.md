@@ -27,6 +27,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
 - Graph families say what they count. `CycleGraph(n: 5)` is now `CycleGraph(vertexCount: 5)`, `StarGraph` takes `leafCount:`, `WheelGraph` takes `spokeCount:`, `LadderGraph` takes `rungCount:`, and `CompleteBipartiteGraph` takes `leftCount:` and `rightCount:`. The `center` of a star is now its `hub`.
 - `isLeaf(vertex:)`, which checks for exactly one edge, is now `isPendant(vertex:)`. In a rooted tree, `isLeaf(_:)` still checks for no children, and the two disagreed at the root.
+- An indexed tree takes `contains(vertex:)`, like every other graph. It used to be `contains(_:)`.
 - `hasHamiltonianCycle(using:)` and `hasHamiltonianPath(using:)` take the search, as in `hasHamiltonianCycle(using: .backtracking())`. `using:` used to take Dirac's test, and all three strategies were required.
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
@@ -50,7 +51,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
 - Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`. In an `AdjacencyList`, one call is much faster than a loop.
 - Make those calls fast in your own storage by implementing `remove(edges:)` in an `EdgeStorage` and `remove(vertices:)` in a `VertexStorage`.
-- Look up edges by their endpoints in an `InlineGraph` or `AdjacencyList` with `edge(from:to:)`. Every graph with that lookup and outgoing edges also has `edges(from:to:)` for parallel edges.
+- Look up edges by their endpoints with `edge(from:to:)` in every graph and view, such as `AdjacencyList`, `InlineGraph`, `BipartiteAdjacencyList`, snapshots, products and `undirected()`. `edges(from:to:)` returns all parallel edges.
+- Check whether a graph has a vertex with `contains(vertex:)`. Every graph that lists its vertices has it, not only `KeyedGraph` and trees.
 - Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
 - Find a minimum cut with any weight that adds and compares, such as `Duration`.
 - Find the element with the largest value in a property map with `max(by:)`.

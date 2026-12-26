@@ -51,10 +51,12 @@ enum GraphLaws {
         }
     }
 
-    /// `IncidenceGraph` and `VertexListGraph`: vertices are distinct and outgoing edges match `arcs`.
+    /// `IncidenceGraph` and `VertexListGraph`: vertices are distinct, membership holds for them and for none
+    /// of the vertices `outside` the graph, and outgoing edges match `arcs`.
     static func incidence<G: IncidenceGraph & VertexListGraph>(
         _ graph: G,
         vertices expected: [G.VertexDescriptor],
+        outside: [G.VertexDescriptor] = [],
         arcs: [Endpoints<G.VertexDescriptor>],
         _ name: String,
         sourceLocation: SourceLocation = #_sourceLocation
@@ -66,6 +68,8 @@ enum GraphLaws {
         check(distinct, "\(name): vertices() repeats a vertex", sourceLocation)
         check(sameVertices, "\(name): vertices() \(listed) ≠ \(expected)", sourceLocation)
         check(counted, "\(name): vertexCount \(graph.vertexCount) ≠ \(listed.count)", sourceLocation)
+        let members = expected.allSatisfy(graph.contains(vertex:)) && !outside.contains(where: graph.contains(vertex:))
+        check(members, "\(name): contains(vertex:) disagrees with vertices()", sourceLocation)
 
         var outgoing: [Endpoints<G.VertexDescriptor>] = []
         for vertex in listed {

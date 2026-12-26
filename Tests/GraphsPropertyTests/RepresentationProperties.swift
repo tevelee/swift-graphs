@@ -52,6 +52,7 @@ struct RepresentationProperties {
             let incidences = arcs + reversed
             GraphLaws.incidence(undirected, vertices: built.vertices, arcs: incidences, "undirected")
             GraphLaws.bidirectional(undirected, arcs: incidences, "undirected", undirected: true)
+            GraphLaws.lookup(undirected, arcs: incidences, "undirected")
             let undirectedEdges = undirected.edgeCount == spec.arcs.count && Array(undirected.edges()).count == spec.arcs.count
             #expect(undirectedEdges, "undirected: edges() must list each stored edge once")
 
@@ -62,7 +63,7 @@ struct RepresentationProperties {
             let keptArcs = spec.arcs.indices
                 .filter { mask.1 & (1 << $0) != 0 && keepVertex(built.vertices[spec.arcs[$0].source]) && keepVertex(built.vertices[spec.arcs[$0].target]) }
                 .map { built.endpoints([spec.arcs[$0]])[0] }
-            GraphLaws.incidence(filtered, vertices: keptVertices, arcs: keptArcs, "filtered")
+            GraphLaws.incidence(filtered, vertices: keptVertices, outside: built.vertices.filter { !keepVertex($0) }, arcs: keptArcs, "filtered")
             GraphLaws.edgeList(filtered, arcs: keptArcs, "filtered")
             GraphLaws.bidirectional(filtered, arcs: keptArcs, "filtered")
 
@@ -76,10 +77,13 @@ struct RepresentationProperties {
             let snapshot = graph.snapshot()
             GraphLaws.incidence(snapshot, vertices: built.vertices, arcs: arcs, "snapshot")
             GraphLaws.edgeList(snapshot, arcs: arcs, "snapshot")
+            GraphLaws.lookup(snapshot, arcs: arcs, "snapshot")
 
             let lazy = LazyIncidenceGraph(neighbors: { v in spec.arcs.filter { $0.source == v }.map(\.target) })
             let intArcs = spec.arcs.map { Endpoints($0.source, $0.target) }
-            GraphLaws.incidence(lazy.withVertices(Array(spec.vertices)), vertices: Array(spec.vertices), arcs: intArcs, "lazy")
+            let listed = lazy.withVertices(Array(spec.vertices))
+            GraphLaws.incidence(listed, vertices: Array(spec.vertices), outside: [-1, spec.vertexCount], arcs: intArcs, "lazy")
+            GraphLaws.lookup(listed, arcs: intArcs, "lazy")
         }
     }
 
@@ -100,7 +104,8 @@ struct RepresentationProperties {
             let vertices = spec.vertices.filter { reachable[$0] }.map { built.vertices[$0] }
             let arcs = built.endpoints(spec.arcs.filter { reachable[$0.source] })
             let snapshot = built.graph.snapshot(reachableFrom: [built.vertices[root]])
-            GraphLaws.incidence(snapshot, vertices: vertices, arcs: arcs, "snapshot(reachableFrom:)")
+            let unreachable = spec.vertices.filter { !reachable[$0] }.map { built.vertices[$0] }
+            GraphLaws.incidence(snapshot, vertices: vertices, outside: unreachable, arcs: arcs, "snapshot(reachableFrom:)")
 
             let lazy = LazyIncidenceGraph(neighbors: { v in spec.arcs.filter { $0.source == v }.map(\.target) })
             let materialized = lazy.materialize(from: root)
@@ -123,6 +128,7 @@ struct RepresentationProperties {
                 let complement = matrix.complement()
                 GraphLaws.incidence(complement, vertices: vertices, arcs: missing, "complement")
                 GraphLaws.edgeList(complement, arcs: missing, "complement")
+                GraphLaws.lookup(complement, arcs: missing, "complement")
             }
         }
     #endif
@@ -163,24 +169,28 @@ struct RepresentationProperties {
                 let product1 = CartesianProductGraph(left: g.graph, right: h.graph)
                 GraphLaws.incidence(product1, vertices: vertices, arcs: cartesian, "Cartesian")
                 GraphLaws.edgeList(product1, arcs: cartesian, "Cartesian")
+                GraphLaws.lookup(product1, arcs: cartesian, "Cartesian")
                 GraphLaws.bidirectional(product1, arcs: cartesian, "Cartesian")
 
                 let tensor = arcs { u, v, w, x in inG(u, w) && inH(v, x) }
                 let product2 = TensorProductGraph(left: g.graph, right: h.graph)
                 GraphLaws.incidence(product2, vertices: vertices, arcs: tensor, "tensor")
                 GraphLaws.edgeList(product2, arcs: tensor, "tensor")
+                GraphLaws.lookup(product2, arcs: tensor, "tensor")
                 GraphLaws.bidirectional(product2, arcs: tensor, "tensor")
 
                 let strong = arcs { u, v, w, x in (u != w || v != x) && (u == w || inG(u, w)) && (v == x || inH(v, x)) }
                 let product3 = StrongProductGraph(left: g.graph, right: h.graph)
                 GraphLaws.incidence(product3, vertices: vertices, arcs: strong, "strong")
                 GraphLaws.edgeList(product3, arcs: strong, "strong")
+                GraphLaws.lookup(product3, arcs: strong, "strong")
                 GraphLaws.bidirectional(product3, arcs: strong, "strong")
 
                 let lexicographic = arcs { u, v, w, x in inG(u, w) || (u == w && inH(v, x)) }
                 let product4 = LexicographicProductGraph(left: g.graph, right: h.graph)
                 GraphLaws.incidence(product4, vertices: vertices, arcs: lexicographic, "lexicographic")
                 GraphLaws.edgeList(product4, arcs: lexicographic, "lexicographic")
+                GraphLaws.lookup(product4, arcs: lexicographic, "lexicographic")
                 GraphLaws.bidirectional(product4, arcs: lexicographic, "lexicographic")
             }
         }
@@ -215,6 +225,8 @@ struct RepresentationProperties {
             arcs: [(Int, Int)],
             sourceLocation: SourceLocation = #_sourceLocation
         ) where G.VertexDescriptor == Int {
+            let outside = [-1, vertices.upperBound].filter(graph.contains(vertex:))
+            #expect(outside.isEmpty, "\(name) contains \(outside)", sourceLocation: sourceLocation)
             GraphLaws.all(graph, vertices: Array(vertices), arcs: arcs.map { Endpoints($0.0, $0.1) }, name, sourceLocation: sourceLocation)
             GraphLaws.adjacency(graph, name, sourceLocation: sourceLocation)
             // These directed families expose successors as adjacent vertices. Compare both

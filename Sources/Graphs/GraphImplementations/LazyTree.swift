@@ -39,3 +39,6 @@ public struct LazyTree<Vertex, Children: Collection<Vertex>>: RootedTree {
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> Vertex? { graph.destination(of: edge) }
 }
+
+/// Looks up an edge by generating the children of its source.
+extension LazyTree: EdgeLookupGraph where Vertex: Equatable {}

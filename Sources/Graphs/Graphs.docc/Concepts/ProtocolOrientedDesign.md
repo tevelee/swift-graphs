@@ -25,9 +25,9 @@ See <doc:GraphConcepts> for the operations and default counts.
 | --- | --- |
 | ``IncidenceGraph`` | Outgoing edges and both endpoints of an edge |
 | ``BidirectionalGraph`` | All incidence operations plus incoming edges and total degree |
-| ``VertexListGraph`` and ``EdgeListGraph`` | Independent enumerations, each with a count |
+| ``VertexListGraph`` and ``EdgeListGraph`` | Independent enumerations, each with a count, and `contains(vertex:)` for `Equatable` vertices |
 | ``AdjacencyGraph`` | The destination of each outgoing edge, without the edges themselves |
-| ``EdgeLookupGraph`` | One edge for a pair of endpoints, if present |
+| ``EdgeLookupGraph`` | One edge for a pair of endpoints, if present. Every graph and view in the library has it when its vertices are `Equatable` |
 | ``UndirectedIncidenceGraph`` | An identity shared by opposite orientations and a check for whether both are exposed |
 | ``BinaryIncidenceGraph`` | Separate left and right positions, each of which can be empty |
 | ``BipartiteGraph`` | Two declared partitions with membership lookup, including isolated vertices |

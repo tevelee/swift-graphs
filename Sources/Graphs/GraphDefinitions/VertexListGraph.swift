@@ -16,6 +16,16 @@ public protocol VertexListGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     var vertexCount: Int { get }
 }
 
+extension VertexListGraph where VertexDescriptor: Equatable {
+    /// Returns whether the graph has the vertex.
+    /// - Complexity: The cost of obtaining the vertices plus one search in them. The search takes constant time on average
+    ///   for the graphs that store or number their vertices. It can take O(n) for a graph product or a list of your own.
+    @inlinable
+    public func contains(vertex: VertexDescriptor) -> Bool {
+        vertices().contains(vertex)
+    }
+}
+
 extension VertexListGraph where Vertices: Collection {
     /// Counts the listed vertices using the collection's `count`.
     /// - Complexity: The cost of obtaining the collection plus O(1) for

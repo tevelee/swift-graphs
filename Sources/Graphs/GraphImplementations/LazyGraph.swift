@@ -21,6 +21,12 @@ extension LazyIncidenceGraph: Graph {
     public typealias EdgeDescriptor = Edge
 }
 
+/// Looks up an edge by computing the edges that leave its source.
+extension LazyIncidenceGraph: EdgeLookupGraph where Vertex: Equatable {}
+
+/// Looks up an edge by computing the edges that leave its source.
+extension LazyIncidenceGraph.WithVertices: EdgeLookupGraph where Vertex: Equatable {}
+
 extension LazyIncidenceGraph: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: Vertex) -> Edges {

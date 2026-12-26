@@ -4,7 +4,7 @@
     // MARK: - Products
 
     /// Stands in for the products of two graphs.
-    public struct DisabledProduct<G: IncidenceGraph, H: IncidenceGraph>: BidirectionalGraph, EdgeListGraph, VertexListGraph
+    public struct DisabledProduct<G: IncidenceGraph, H: IncidenceGraph>: BidirectionalGraph, EdgeListGraph, VertexListGraph, EdgeLookupGraph
     where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
         public typealias VertexDescriptor = Pair<G.VertexDescriptor, H.VertexDescriptor>
         public typealias EdgeDescriptor = SimpleEdge<VertexDescriptor>
@@ -47,7 +47,7 @@
     // MARK: - Complement
 
     /// Stands in for the view that `complement()` returns.
-    public struct DisabledComplement<Base: EdgeLookupGraph & VertexListGraph>: IncidenceGraph, EdgeListGraph, VertexListGraph
+    public struct DisabledComplement<Base: EdgeLookupGraph & VertexListGraph>: IncidenceGraph, EdgeListGraph, VertexListGraph, EdgeLookupGraph
     where Base.VertexDescriptor: Hashable {
         public typealias VertexDescriptor = Base.VertexDescriptor
 

@@ -22,6 +22,40 @@ struct EdgeLookupTests {
         #expect(rows.edge(from: 0, to: 0) == nil)
     }
 
+    @Test func undirectedViewsFindAnEdgeFromEitherEnd() throws {
+        let roads = WeightedGraph<String, Int>(edges: [("a", "b", 1), ("a", "b", 2), ("c", "a", 3)]).undirected()
+        let there = try #require(roads.edge(from: "a", to: "b"))
+        let back = try #require(roads.edge(from: "b", to: "a"))
+        #expect(roads.source(of: back) == "b" && roads.destination(of: back) == "a")
+        #expect(roads.edgeIdentity(of: there) == roads.edgeIdentity(of: back))
+        #expect(roads.edges(from: "a", to: "b").count == 2)
+        #expect(roads.edge(from: "b", to: "c") == nil)
+    }
+
+    @Test func generatedGraphsLookUpAnEdgeInOneRow() {
+        var requests: [Int] = []
+        let doubling = LazyIncidenceGraph { (v: Int) in
+            requests.append(v)
+            return [2 * v, 2 * v + 1]
+        }
+        #expect(doubling.edge(from: 5, to: 11) == SimpleEdge(source: 5, destination: 11))
+        #expect(doubling.edge(from: 5, to: 12) == nil)
+        #expect(requests == [5, 5])
+        #expect(LazyTree(root: 1) { (v: Int) in [2 * v, 2 * v + 1] }.edge(from: 1, to: 3) != nil)
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func bipartiteStorageLooksUpAnEdge() {
+            var shifts = BipartiteAdjacencyList()
+            let ann = shifts.addVertex(to: .left)
+            let monday = shifts.addVertex(to: .right)
+            shifts.addVertex(to: .right)
+            let shift = shifts.addEdge(from: ann, to: monday)
+            #expect(shifts.edge(from: ann, to: monday) == shift)
+            #expect(shifts.edge(from: monday, to: ann) == nil)
+        }
+    #endif
+
     @Test func storageGuideConfigurationsAreAvailableToClients() {
         func check<S: EdgeStorage>(_ store: S) where S.Vertex == OrderedVertexStorage.Vertex {
             var graph = StorageBackedAdjacencyList(edgeStorage: store)

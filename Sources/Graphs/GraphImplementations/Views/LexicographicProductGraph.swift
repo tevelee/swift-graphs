@@ -393,6 +393,16 @@
         }
     }
 
+    // MARK: - EdgeLookupGraph
+
+    extension LexicographicProductGraph: EdgeLookupGraph {
+        /// Returns the first edge between the vertices in outgoing order.
+        @inlinable
+        public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+            firstEdgeInView(from: source, to: destination)
+        }
+    }
+
     // MARK: - EdgeListGraph
 
     extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph {
