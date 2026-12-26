@@ -107,11 +107,6 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { outDegree(of: vertex) }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension IndexedTree: VertexPropertyGraph where Base: VertexPropertyGraph {

@@ -20,6 +20,14 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
+| Check only `isComplete` or empty all-pairs distances | Check `status` for `.complete`, `.incomplete` or `.negativeCycle`. A reachable negative cycle invalidates a single-source row. Any negative cycle invalidates a full table. |
+| `KeyedGraph<Key, Void, Weight>`, `graph[key] = ()` | Use `WeightedGraph<Key, Weight>` and `graph.addVertex(key)`. Replace absent edge values with `NoValue` too. Both values must support coding to save a keyed graph. |
+| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values or `.bellmanFord()` when negative weights are possible. The same constraint applies to related strategies. |
+| Concrete view methods for `costFromBase(_:)` | Existing calls keep working. In generic code, constrain `View: EdgeProjectingGraph` and pass a `CostDefinition<View.BaseGraph, Cost>` to `view.costFromBase(cost)`. |
+| Assigning a value or `nil` to `graph[from: a, to: b]` in development versions | Use `graph.updateFirstEdge(from: a, to: b, value: value)` or `graph.removeEdges(from: a, to: b)`. The defaulted subscript remains writable. |
+| A distance strategy returning a new map | Implement the `inout` form of `shortestDistances(from:in:storingIn:observation:)`. Return `true` for a complete, valid row and `false` otherwise. |
+| `let cost: Cost<Int> = nil` | Use `.infinite`. For a `Cost<Int>?`, `nil` still means the entry is missing. |
+| An `EdgeStorage` that implements only `addEdge(from:to:)` | Implement `addEdgeWithChanges(from:to:)` instead. Return `EdgeInsertion(edge: edge)`, including `removedEdges:` with the old endpoints if any edge was displaced. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
@@ -28,9 +36,11 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`, and return an `Int` from `depth()` in a ``BreadthFirstVisit`` of your own. A negative limit stops the program. |
 | `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
 | `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
+| `for (source, distances) in graph.distanceRows(using: strategy)` | Use `for row in graph.distanceRows(using: strategy)` and read `row.source`, `row.distances` and `row.isComplete`. |
 | `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
+| Topological `shortestDistances(from:weight:)` and `longestDistances(from:weight:)` | Call `checkedShortestDistances(from:weight:)` or `checkedLongestDistances(from:weight:)`. Update unsigned DAG calls too. The old unsigned spelling warns because Dijkstra can return a partial dictionary. To request that behavior explicitly, use `shortestDistances(from: source, using: .dijkstra(weight: weight))`. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
 | `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
 | `CycleGraph(n:)`, `PathGraph(n:)` and `CompleteGraph(count:)` | Use `vertexCount:`. |
@@ -99,8 +109,7 @@ declare `vertexSkipped`. They color every vertex and never sent it.
 
 ### Read the total of a spanning forest
 
-A spanning forest now exists even when its total does not fit the weight type. Reading `totalWeight`
-stops the program in that case, so use a wider weight type if the sum can overflow.
+A spanning forest now exists even when its total does not fit the weight type. The `totalWeight` of a tree or forest is optional. Unwrap it before doing arithmetic. Choose a wider weight type if you need a total that does not fit.
 
 ### Update explicit type references
 
@@ -234,7 +243,7 @@ It returns nil for empty or disconnected coverage.
 
 ```swift
 let forest = roads.minimumSpanningForest(weight: .value)
-print(forest.treeCount, forest.totalWeight)
+if let weight = forest.totalWeight { print(forest.treeCount, weight) }
 if let tree = roads.minimumSpanningTree(weight: .value) {
     let hierarchy = tree.rooted(at: depot)
 }

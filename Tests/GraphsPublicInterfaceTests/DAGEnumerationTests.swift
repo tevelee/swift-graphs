@@ -46,8 +46,8 @@ import Testing
             accepted += 1
             for v in ids {
                 guard let forward = dag.pathCounts(from: v), let backward = dag.reversed().pathCounts(from: v),
-                    dag.shortestDistances(from: v, weight: .value) == minima[v],
-                    dag.longestDistances(from: v, weight: .value) == maxima[v]
+                    dag.checkedShortestDistances(from: v, weight: .value) == minima[v],
+                    dag.checkedLongestDistances(from: v, weight: .value) == maxima[v]
                 else {
                     Issue.record("Distance row mismatch at mask \(mask), source \(v)")
                     return

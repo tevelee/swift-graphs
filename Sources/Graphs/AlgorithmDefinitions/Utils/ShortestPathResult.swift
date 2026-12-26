@@ -33,7 +33,7 @@ extension ShortestPathResult {
         return false
     }
 
-    /// The predecessor vertex of `vertex` along its shortest path, or `nil` if none.
+    /// The recorded predecessor vertex of `vertex`, or `nil` if none.
     @inlinable
     public func predecessor<G: IncidenceGraph>(
         of vertex: Vertex,
@@ -94,7 +94,9 @@ extension GraphPath {
 
 extension ShortestPathResult where Vertex: Hashable {
     /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
-    /// Distances to vertices the search has yet to settle can still improve.
+    /// This follows the predecessor edges visible at this step. When A* reopens a vertex,
+    /// its new predecessor can already shorten the route to a descendant whose distance
+    /// label still reflects the old route. The two can differ until relaxation reaches it.
     /// Reading this snapshot does not advance the search. Use `settledPaths()` on a settling search
     /// to wait for the final distance and route to a destination.
     @inlinable

@@ -13,7 +13,7 @@
 /// ```
 ///
 /// On a graph that stores one numeric value per edge, such as a `WeightedGraph`, a strategy called without `weight:` reads that
-/// value and marks it for you: `.dijkstra()` is `.dijkstra(weight: .nonnegative(.value))`.
+/// value directly. Store an unsigned number or validate signed values with Nonnegative(exactly:) before insertion.
 ///
 /// A numeric type of your own can conform without further code. Conform it only if it cannot represent a value below `.zero`,
 /// because the strategies do not check again.
@@ -100,6 +100,13 @@ public struct Nonnegative<Value: AdditiveArithmetic & Comparable>: NonnegativeWe
     @inlinable
     public init(_ value: Value) {
         precondition(value >= .zero, "\(value) is not zero or more. Bellman-Ford, SPFA and Johnson's algorithm support negative weights.")
+        self.value = value
+    }
+
+    /// Returns nil for negative or unordered values, including NaN.
+    @inlinable
+    public init?(exactly value: Value) {
+        guard value >= .zero else { return nil }
         self.value = value
     }
 

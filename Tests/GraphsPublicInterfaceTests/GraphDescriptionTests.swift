@@ -28,10 +28,10 @@ struct GraphDescriptionTests {
     }
 
     @Test func voidEdgeValuesAreLeftOut() {
-        var modules = KeyedGraph<String, Int, Void>()
+        var modules = KeyedGraph<String, Int, NoValue>()
         modules["App"] = 1
         modules["Core"] = 4
-        modules.addEdge(from: "App", to: "Core", value: ())
+        modules.addEdge(from: "App", to: "Core", value: NoValue())
         #expect("\(modules)" == "App → Core\nCore")
     }
 

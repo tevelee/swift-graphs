@@ -3,9 +3,9 @@ import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func restoredHierarchyUnpacksTheCheaperOfTwoShortcuts() {
-        typealias Network = KeyedGraph<Int, Void, UInt>
+        typealias Network = KeyedGraph<Int, NoValue, UInt>
         var graph = Network()
-        for vertex in 0 ... 8 { graph[vertex] = () }
+        for vertex in 0 ... 8 { graph.addVertex(vertex) }
         for source in 0 ..< 6 { graph.addEdge(from: source, to: source + 1, value: 1) }
         graph.addEdge(from: 0, to: 7, value: 5)
         graph.addEdge(from: 7, to: 6, value: 5)

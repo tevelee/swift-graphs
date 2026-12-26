@@ -45,6 +45,8 @@ their endpoint lookups.
 
 A passenger first asks about Junction, then the airport. Dijkstra has already seen a direct 45-minute train to the airport when it reaches Junction. The airport distance is still tentative. A visit’s `recordedPath(to:in:)` reads that snapshot without advancing the search. Continuing the same search finds the 25-minute connection.
 
+A visit records one predecessor per vertex. If A* reopens Junction with a cheaper route, following those predecessors can already give a cheaper route to the airport while its distance label still reflects the earlier route. Use a completed shortest-path query when the route and cost must agree.
+
 Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. For unit costs the same pattern works with `using: .bfs()` in core.
 
 @Snippet(path: "Graphs/Snippets/ReuseRoutes")
@@ -147,6 +149,10 @@ let second = candidates.next()
 ```
 
 Each call resumes the same search. Use `cliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
+
+Check `status` on a saved row, its bound view or an all-pairs table. A completed search on an empty graph returns a `.complete` table. A budget can leave an `.incomplete` row with usable settled distances. An incomplete all-pairs search discards every row.
+
+A reachable negative cycle gives a row the status `.negativeCycle`. Distance and path lookups return `nil`, even if the algorithm finished. The raw dictionaries can still contain tentative labels. For all-pairs queries a negative cycle in any component invalidates the whole table.
 
 A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 

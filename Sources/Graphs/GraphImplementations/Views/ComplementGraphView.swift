@@ -271,10 +271,27 @@
 
     extension ComplementGraphView: EdgeLookupGraph {
         /// Returns the edge between two vertices that have none in the base graph.
-        /// - Complexity: O(V) lookups in the base graph.
+        /// - Complexity: Two membership checks on a collection or one pass over a vertex sequence,
+        ///   followed by at most one edge lookup in the base graph.
         @inlinable
         public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-            firstEdgeInView(from: source, to: destination)
+            guard !cancellation.hasRunOut, source != destination, !cancellation.hasRunOut else { return nil }
+            let vertices = base.vertices()
+            if Base.Vertices.self is any Collection.Type, !cancellation.enabled {
+                guard vertices.contains(source), vertices.contains(destination) else { return nil }
+                return missingEdge(from: source, to: destination)
+            }
+
+            // A single-pass listing can yield the destination before the source.
+            var foundSource = false
+            var foundDestination = false
+            var iterator = vertices.makeIterator()
+            while !cancellation.hasRunOut, let vertex = iterator.next(), !cancellation.hasRunOut {
+                if !foundSource, vertex == source { foundSource = true }
+                if !foundDestination, vertex == destination { foundDestination = true }
+                if foundSource && foundDestination { return missingEdge(from: source, to: destination) }
+            }
+            return nil
         }
     }
 

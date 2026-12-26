@@ -35,11 +35,6 @@ public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrde
     /// Returns the original destination.
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
-    /// Adapts a cost defined on the base graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {

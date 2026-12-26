@@ -112,9 +112,9 @@ struct NarrowWeightProperties {
                     let sharedWeight = undirected.costFromBase(weight)
                     var result: [String: Int] = [:]
                     if spec.minimumForestWeight <= UInt8.max {
-                        result["kruskal"] = Int(undirected.minimumSpanningForest(using: .kruskal(weight: sharedWeight)).totalWeight)
-                        result["prim"] = Int(undirected.minimumSpanningForest(using: .prim(weight: sharedWeight)).totalWeight)
-                        result["boruvka"] = Int(undirected.minimumSpanningForest(using: .boruvka(weight: sharedWeight)).totalWeight)
+                        result["kruskal"] = undirected.minimumSpanningForest(using: .kruskal(weight: sharedWeight)).totalWeight.map(Int.init)
+                        result["prim"] = undirected.minimumSpanningForest(using: .prim(weight: sharedWeight)).totalWeight.map(Int.init)
+                        result["boruvka"] = undirected.minimumSpanningForest(using: .boruvka(weight: sharedWeight)).totalWeight.map(Int.init)
                     }
                     if spec.vertexCount > 1, spec.globalMinimumCut <= UInt8.max {
                         result["stoerWagner"] = undirected.minimumCut(weight: sharedWeight).map { Int($0.cutWeight) }

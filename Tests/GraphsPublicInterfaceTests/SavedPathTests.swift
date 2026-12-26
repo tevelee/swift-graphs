@@ -3,6 +3,25 @@ import Testing
 
 struct SavedPathTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func reopeningChangesThePredecessorChainBeforeTheNextRelaxation() throws {
+            let graph = WeightedGraph<String, UInt>(edges: [("S", "A", 4), ("S", "B", 1), ("B", "A", 1), ("A", "T", 5)])
+            let visits = graph.search(
+                from: "S",
+                using: .aStar(weight: .value, heuristic: .init { vertex, _ in vertex == "B" ? UInt(5) : UInt(0) })
+            )
+            let steps = Array(visits)
+            let before = try #require(steps.first { $0.currentVertex == "A" })
+            let reopened = try #require(steps.first { $0.currentVertex == "B" })
+            let after = try #require(steps.last { $0.currentVertex == "A" })
+            #expect(before.recordedPath(to: "T", in: graph)?.vertices == ["S", "A", "T"])
+            let route = try #require(reopened.recordedPath(to: "T", in: graph))
+            #expect(route.vertices == ["S", "B", "A", "T"])
+            #expect(reopened.distance(to: "T") == .finite(9))
+            #expect(route.edges.reduce(UInt(0)) { $0 + graph[$1] } == 7)
+            #expect(after.distance(to: "T") == .finite(7))
+            #expect(after.recordedPath(to: "T", in: graph)?.vertices == route.vertices)
+        }
+
         @Test func aRecordedRouteIsOnlyASnapshot() throws {
             let trains = WeightedGraph<Int, UInt>(edges: [(0, 2, 45), (0, 1, 10), (1, 2, 15)])
             var examined: [Int] = []

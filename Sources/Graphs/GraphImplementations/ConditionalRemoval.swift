@@ -49,7 +49,7 @@ extension KeyedGraph {
     }
 }
 
-extension KeyedGraph where VertexValue == Void {
+extension KeyedGraph where VertexValue == NoValue {
     /// Removes every vertex that matches a condition, together with the edges that touch it.
     ///
     /// ```swift

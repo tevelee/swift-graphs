@@ -297,6 +297,15 @@ _ = trains.indexingIncomingEdges().undirected().hasPath(from: "Paris", to: "Lond
 _ = trains.indexingIncomingEdges().reversed().hasPath(from: "Paris", to: "London")
 ' '_ = trains.undirected().hasPath(from: "Paris", to: "London")' '_ = trains.reversed().hasPath(from: "Paris", to: "London")'
 
+check_client '
+import Graphs
+struct Callback { let run: () -> Void }
+func requiresCoding<T: Codable>(_ value: T) {}
+' '
+requiresCoding(KeyedGraph<Int, NoValue, Int>())
+requiresCoding(KeyedGraph<Int, Int, NoValue>())
+' '_ = requiresCoding(KeyedGraph<Int, Callback, Int>())' '_ = requiresCoding(KeyedGraph<Int, Int, Callback>())'
+
 if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
@@ -307,7 +316,7 @@ let roads = KeyedGraph<Int, Int, Road>()
 ' '
 _ = graph.shortestPath(from: 0, to: 1)
 _ = graph.shortestPath(from: 0, to: 1, weight: .nonnegative(.value))
-_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra())
+_ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord())
 _ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .unit))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord(weight: .value))
 _ = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
@@ -315,6 +324,7 @@ _ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.va
 ' \
         '_ = graph.shortestPath(from: 0, to: 1, weight: .value)' \
         '_ = graph.shortestDistance(from: 0, to: 1, weight: .value)' \
+        '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra())' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))' \
         '_ = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .aStar(weight: .value, heuristic: .init { _, _ in 0 }))' \
@@ -323,6 +333,27 @@ _ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.va
         '_ = graph.shortestPath(from: 0, to: 1, using: .uniformCostSearch(weight: .uniform(Float(1))))' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .uniform(Int64(1))))' \
         '_ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value(\.miles)))'
+
+    check_client '
+import Graphs
+let dag = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)]).acyclicView()!
+' '
+let ordinary: [Int: UInt8] = dag.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+let checked: [Int: UInt8]? = dag.checkedShortestDistances(from: 0, weight: .value)
+' 'let invalid: [Int: UInt8] = dag.checkedShortestDistances(from: 0, weight: .value)' \
+        'let invalid: [Int: UInt8] = dag.checkedLongestDistances(from: 0, weight: .value)'
+
+    # The former DAG spelling must diagnose the potential switch to partial distances.
+    (
+        flags+=(-warnings-as-errors)
+        expected_diagnostic='Use checkedShortestDistances' check_client '
+import Graphs
+let dag = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)]).acyclicView()!
+' '_ = dag.checkedShortestDistances(from: 0, weight: .value)' \
+            'let row = dag.shortestDistances(from: 0, weight: .value)' \
+            'let row: [Int: UInt8]? = dag.shortestDistances(from: 0, weight: .value)'
+        exit "$failed"
+    )
 
     # Sharing a constructor does not make the strategy its own adapter.
     check_client '
