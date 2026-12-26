@@ -134,30 +134,9 @@ extension MirroredBinaryForest: AdjacencyGraph where Base: AdjacencyGraph {
 
 extension FilteredGraphView: AdjacencyGraph where Base: AdjacencyGraph {
     /// Lists destinations of visible outgoing edges as they pass the filter.
+    @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
-        Neighbors(edges: outgoingEdges(of: vertex))
-    }
-
-    private struct Neighbors: Sequence {
-        let edges: OutgoingEdges
-
-        func makeIterator() -> Iterator { Iterator(row: edges.makeIterator()) }
-
-        struct Iterator: IteratorProtocol {
-            var row: OutgoingEdges.Iterator?
-
-            mutating func next() -> VertexDescriptor? {
-                // A vertex filter already resolved the destination. An edge-only
-                // filter can defer that lookup until its edge has passed.
-                while let step = row?.nextIncidence() {
-                    guard let end = step.other ?? row?.base.destination(of: step.edge) else { continue }
-                    guard row?.cancellation.hasRunOut == false else { break }
-                    return end
-                }
-                row = nil
-                return nil
-            }
-        }
+        successors(of: vertex)
     }
 }
 

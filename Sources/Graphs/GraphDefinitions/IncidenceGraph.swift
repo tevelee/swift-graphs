@@ -49,7 +49,9 @@ extension IncidenceGraph where OutgoingEdges: Collection {
 /// Make a fresh cursor for each iteration and resolve endpoints only on demand.
 @usableFromInline
 struct IncidenceVertices<Row: Sequence, Vertex>: Sequence {
+    @usableFromInline typealias Neighbor = (inout Row.Iterator?) -> Vertex?
     @usableFromInline let row: Row?
+    @usableFromInline let selected: Neighbor?
     @usableFromInline let endpoint: (Row.Element) -> Vertex?
     @usableFromInline let cancellation: GraphCancellation
 
@@ -57,29 +59,37 @@ struct IncidenceVertices<Row: Sequence, Vertex>: Sequence {
     init<G: Graph>(in graph: G, row: @autoclosure () -> Row, endpoint: @escaping (Row.Element) -> Vertex?) {
         self.cancellation = GraphCancellation(G.self)
         self.row = cancellation.hasRunOut ? nil : row()
+        self.selected = Self.selectedNeighbor(in: G.self)
         self.endpoint = endpoint
     }
 
     @inlinable
     func makeIterator() -> Iterator {
-        Iterator(row: cancellation.hasRunOut ? nil : row?.makeIterator(), endpoint: endpoint, cancellation: cancellation)
+        Iterator(row: cancellation.hasRunOut ? nil : row?.makeIterator(), selected: selected, endpoint: endpoint, cancellation: cancellation)
     }
 
     @usableFromInline
     struct Iterator: IteratorProtocol {
         @usableFromInline var row: Row.Iterator?
+        @usableFromInline let selected: Neighbor?
         @usableFromInline let endpoint: (Row.Element) -> Vertex?
         @usableFromInline let cancellation: GraphCancellation
 
         @inlinable
-        init(row: Row.Iterator?, endpoint: @escaping (Row.Element) -> Vertex?, cancellation: GraphCancellation) {
+        init(row: Row.Iterator?, selected: Neighbor?, endpoint: @escaping (Row.Element) -> Vertex?, cancellation: GraphCancellation) {
             self.row = row
+            self.selected = selected
             self.endpoint = endpoint
             self.cancellation = cancellation
         }
 
         @inlinable
         mutating func next() -> Vertex? {
+            if let selected {
+                if !cancellation.hasRunOut, let neighbor = selected(&row), !cancellation.hasRunOut { return neighbor }
+                row = nil
+                return nil
+            }
             while !cancellation.hasRunOut, let edge = row?.next(), !cancellation.hasRunOut {
                 if let vertex = endpoint(edge), !cancellation.hasRunOut {
                     return vertex

@@ -211,6 +211,9 @@ extension IncidenceCancellationTests {
         #expect(index.incomingEdges(of: nil) == [0, 2])
         #expect(Array(graph.successors(of: nil)) == [nil, nil])
         #expect(Array(graph.predecessors(of: nil)) == [nil, nil])
+        let visible = graph.filterEdges { _ in true }
+        #expect(Array(visible.successors(of: nil)) == [nil, nil])
+        #expect(Array(visible.predecessors(of: nil)) == [nil, nil])
         #expect(graph.snapshot().edgeCount == 2)
         #expect(graph.weakNeighborIndex()[nil] == [nil])
     }
@@ -347,7 +350,7 @@ extension IncidenceCancellationTests {
 
 extension IncidenceCancellationTests {
     enum Direction: CaseIterable, Sendable {
-        case direct, buffered, predecessors, reversed
+        case direct, buffered, predecessors, reversed, filtered
     }
 
     @MainActor
@@ -378,6 +381,7 @@ extension IncidenceCancellationTests {
 
         switch direction {
             case .direct: await check(view.successors(of: 0), first: 1)
+            case .filtered: await check(view.filterEdges { _ in true }.successors(of: 0), first: 1)
             case .buffered: await check(view.memoized().successors(of: 0), first: 1)
             case .predecessors: await check(view.indexingIncomingEdges().predecessors(of: 1), first: 0)
             case .reversed: await check(view.indexingIncomingEdges().reversed().successors(of: 1), first: 0)
