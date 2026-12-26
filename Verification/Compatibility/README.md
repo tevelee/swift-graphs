@@ -209,6 +209,8 @@ The hop-count searches that now consume their distance map require `hopMaps()`,
 which also reuses the map and saves references to the functions.
 The result of `addEdges(providing:edges:)` is reviewed with `labeledEdges()`,
 which calls every form as a statement.
+`graphInputs()` builds inline and weighted graphs from array literals and saves
+references to their initializers as the inputs broaden to sequences.
 Only a graph creates its vertex and edge sequences, and only an algorithm its events.
 `graphSequences()` reads them through the graph, as clients of both releases can.
 The wider `Codable` conformance of `KeyedGraph` is reviewed with `savedGraphs()`,

@@ -30,6 +30,17 @@ struct WeightedGraphRowsTests {
         #expect(counted.edges().map { counted[$0] } == [0, 10])
     }
 
+    @Test func listsVerticesBeforeNewEndpoints() {
+        let keys = AnyIterator([3, 1, 3, 0].makeIterator())
+        let graph = WeightedGraph(vertices: keys, edges: [(0, 2, 5), (0, 2, 4)])
+        #expect(Array(graph.vertices()) == [3, 1, 0, 2])
+        #expect(graph.edges(from: 0, to: 2).map { graph[$0] } == [5, 4])
+
+        let built = WeightedGraph(vertices: 0 ..< 4) { (0, 4, 7) }
+        #expect(Array(built.vertices()) == [0, 1, 2, 3, 4])
+        #expect(built.edges().map { built[$0] } == [7])
+    }
+
     @Test func acceptsALiteral() {
         let roads = WeightedGraph<String, UInt>(edges: [("A", "B", 4), ("B", "C", 2)])
         #expect(roads.edgeCount == 2)
@@ -44,7 +55,7 @@ struct WeightedGraphRowsTests {
             ("A", "C", 9)
         }
         let open = roads.filterVertices { $0 != "B" }
-        let copy = WeightedGraph(vertices: Array(open.vertices()), edges: open.edges().map { ($0.source, $0.destination, roads[$0]) })
+        let copy = WeightedGraph(vertices: open.vertices(), edges: open.edges().map { ($0.source, $0.destination, roads[$0]) })
         #expect(Array(copy.vertices()) == ["A", "C"])
         #expect(copy.edges().map { copy[$0] } == [9])
     }

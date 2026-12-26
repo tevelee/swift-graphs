@@ -8,7 +8,7 @@ BEGIN {
     required = required " composedViews memoizedRows boundRoutes savedGraphs visitProperties derivedProperties strategyEvents strategyNames openEvents neighborDirection derivedGraphs planarGraphs hamiltonianConditions"
     required = required " searchRoutes vertexQueries minimumCuts costLiterals queryNames hopCounts"
     if (trait != "core") required = required " factoryReferences"
-    required = required " graphSequences"
+    required = required " graphInputs graphSequences"
     if (trait == "full") required = required " tourFactories observedFlows scaleFreeGraphs graphFamilies"
     split(required, names)
     for (i in names) checks[names[i]] = 1
