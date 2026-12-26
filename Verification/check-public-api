@@ -259,6 +259,7 @@ func bind<A: ShortestDistanceAlgorithm & AllShortestPathsUntilAlgorithm>(_ algor
 }
 _ = graph.shortestPath(from: 0, using: .bfs().until { $0 == 1 })
 _ = graph.shortestDistance(from: 0, using: .bfs().until { $0 == 1 })
+_ = graph.allShortestPaths(from: 0, until: { $0 == 1 })
 _ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors().until { $0 == 1 })
 ' \
     '_ = graph.shortestPath(from: 0, using: .bfs())' \
