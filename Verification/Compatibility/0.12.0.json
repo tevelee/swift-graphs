@@ -653,6 +653,20 @@
   {
     "client": "hopMaps",
     "traits": ["core", "default", "full"],
+    "reason": "Swift can rule out a property map before diagnosing a closure passed to filter or min.",
+    "migration": "Keep passing a concrete property map directly or saving the method with the concrete map as its argument.",
+    "edits": [
+      ["Sequence", "func filter(_ included: some PropertyMap<Self.Element, Bool>) -> [Self.Element]", "func filter(_ included: any PropertyMap<Self.Element, Bool>) -> [Self.Element]"],
+      ["Sequence", "func min<V>(by values: some PropertyMap) -> Self.Element? where V : Comparable", "func min<V>(by values: any PropertyMap<Self.Element, V>) -> Self.Element? where V : Comparable"]
+    ],
+    "warnings": [
+      "func Sequence.filter(_:) has parameter 0 type change from some Graphs.PropertyMap<Self.Element, Swift.Bool> to any Graphs.PropertyMap<Self.Element, Swift.Bool>",
+      "func Sequence.min(by:) has parameter 0 type change from some Graphs.PropertyMap to any Graphs.PropertyMap<Self.Element, V>"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": ["core", "default", "full"],
     "reason": "Constraining the key and value together lets Swift diagnose a missing member inside an ordinary map closure when Graphs is imported.",
     "migration": "Keep calling keys.map(values). A saved reference can still take the concrete property map and return an array of its values.",
     "edits": [
