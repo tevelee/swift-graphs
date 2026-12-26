@@ -7,6 +7,23 @@
 
     @MainActor
     struct DiagramSnapshots {
+        enum StateMachines: String, CaseIterable {
+            case recordingSession, trainDoor, passcode, parcelLocker, readingTimer, espressoCycle
+        }
+
+        @Test(arguments: StateMachines.allCases)
+        func stateMachines(_ scenario: StateMachines) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .recordingSession: try compare(recordingSession, named: scenario.rawValue)
+                case .trainDoor: try compare(trainDoor, named: scenario.rawValue)
+                case .passcode: try compare(passcode, named: scenario.rawValue)
+                case .parcelLocker: try compare(parcelLocker, named: scenario.rawValue)
+                case .readingTimer: try compare(readingTimer, named: scenario.rawValue)
+                case .espressoCycle: try compare(espressoCycle, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment

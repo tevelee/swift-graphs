@@ -24,6 +24,7 @@
         private let vertex: (Vertex) -> AnyView
         private let hasEdgeLabel: Bool
         private let edge: (Edge) -> AnyView
+        private var outline: ((Vertex) -> AnyShape)?
         private var vertexColor: ((Vertex) -> Color?)?
         private var edgeColor: ((Edge) -> Color?)?
         @Environment(\.graphDiagramStyle) private var style
@@ -78,6 +79,14 @@
             self.vertex = { AnyView(vertex($0)) }
             self.hasEdgeLabel = EdgeLabel.self != EmptyView.self
             self.edge = { AnyView(edge($0)) }
+        }
+
+        /// Supplies a centered convex outline for each vertex. Use it when the
+        /// vertex builder draws several different shapes within one diagram.
+        public func vertexShape<S: Shape>(_ shape: @escaping (Vertex) -> S) -> Self {
+            var result = self
+            result.outline = { AnyShape(shape($0)) }
+            return result
         }
 
         /// Supplies a tint for each vertex. Return nil to keep the inherited tint.
@@ -169,7 +178,8 @@
                     bypass: edge.bypass,
                     axis: diagram.placement.axis,
                     routing: resolvedRouting,
-                    outline: style.vertexShape
+                    outline: diagram.outline?(diagram.data.vertices[edge.source]) ?? AnyShape(style.vertexShape),
+                    destinationOutline: diagram.outline?(diagram.data.vertices[edge.destination])
                 )
                 let selected = diagram.selection?.wrappedValue
                 let vertices = diagram.data.vertices

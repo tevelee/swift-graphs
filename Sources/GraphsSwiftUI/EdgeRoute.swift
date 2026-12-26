@@ -18,7 +18,8 @@
             bypass: Axis? = nil,
             axis: Axis? = nil,
             routing: GraphEdgeRouting = .direct,
-            outline: some Shape = Rectangle()
+            outline: some Shape = Rectangle(),
+            destinationOutline: (any Shape)? = nil
         ) {
             // Build the visible curve and locate its label for either endpoint.
             let append: (inout Path, CGPoint) -> CGPoint
@@ -97,7 +98,11 @@
                     let bend = 56 * lane / max(hypot(dx, dy), 1)
                     control = CGPoint(x: (a.x + b.x) / 2 - bend * dy, y: (a.y + b.y) / 2 + bend * dx)
                     start = boundary(of: source, toward: control, outline: outline)
-                    end = boundary(of: destination, toward: control, outline: outline)
+                    if let destinationOutline {
+                        end = boundary(of: destination, toward: control, outline: destinationOutline)
+                    } else {
+                        end = boundary(of: destination, toward: control, outline: outline)
+                    }
                 }
                 append = { [start] line, endpoint in
                     line.addQuadCurve(to: endpoint, control: control)
