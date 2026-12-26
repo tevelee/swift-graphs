@@ -86,7 +86,7 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
         guard !cancellation.hasRunOut else { return false }
         let listing = graph.vertices()
         guard !cancellation.hasRunOut else { return false }
-        let vertices = UniqueElements(listing).storage
+        let vertices = UniqueElements(listing)
         guard !cancellation.hasRunOut else { return false }
         var forest = DisjointSetForest(count: vertices.count)
         let edges = selection?.edges() ?? graph.edges()

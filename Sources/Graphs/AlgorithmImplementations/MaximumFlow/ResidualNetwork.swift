@@ -1,6 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     /// Each original edge owns two consecutive arcs. The backward capacity is
     /// exactly its current flow, even when the graph has parallel or opposite edges.
+    /// An undirected edge counts as two original edges, one for each direction.
     @usableFromInline
     struct ResidualNetwork<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> {
         @usableFromInline let cancellation: GraphCancellation
@@ -11,6 +12,7 @@
         @usableFromInline let offsets: [Int]
         @usableFromInline let arcs: [Int]
         @usableFromInline let destination: [Int]
+        @usableFromInline var isUndirected = false
         @usableFromInline let originals: [Edge]
         @usableFromInline var capacity: [Flow]
 
@@ -70,8 +72,11 @@
             var originals: [Edge] = []
             var capacity: [Flow] = []
             // Enumerate edges once. Some stores scan their full edge list for each incidence query.
-            var edges = cancellation.hasRunOut ? nil : graph.edges().makeIterator()
-            while !cancellation.hasRunOut, let edge = edges?.next() {
+            let undirected = cancellation.hasRunOut ? nil : graph.edgesInBothDirections()
+            isUndirected = undirected != nil
+            var both = undirected?.makeIterator()
+            var edges = cancellation.hasRunOut || undirected != nil ? nil : graph.edges().makeIterator()
+            while !cancellation.hasRunOut, let edge = edges?.next() ?? both?.next() {
                 guard !cancellation.hasRunOut else { break }
                 guard let start = graph.source(of: edge), !cancellation.hasRunOut, let from = indices[start],
                     !cancellation.hasRunOut, let end = graph.destination(of: edge), !cancellation.hasRunOut, let to = indices[end]
@@ -92,11 +97,21 @@
                 offsets[index] += offsets[index - 1]
             }
             var arcs = Array(repeating: 0, count: cancellation.hasRunOut ? 0 : destination.count)
-            for arc in arcs.indices.reversed() {
-                guard !cancellation.hasRunOut else { break }
-                let vertex = destination[arc ^ 1]
-                offsets[vertex] -= 1
-                arcs[offsets[vertex]] = arc
+            func fill(_ selected: some Sequence<Int>) {
+                for arc in selected {
+                    guard !cancellation.hasRunOut else { break }
+                    let vertex = destination[arc ^ 1]
+                    offsets[vertex] -= 1
+                    arcs[offsets[vertex]] = arc
+                }
+            }
+            if undirected == nil {
+                fill(arcs.indices.reversed())
+            } else {
+                // Backward arcs lead each row of an undirected graph. A search then takes flow back
+                // before it sends any the other way, so no edge ever carries flow in both directions.
+                fill(arcs.indices.reversed().lazy.filter { $0.isMultiple(of: 2) })
+                fill(arcs.indices.reversed().lazy.filter { !$0.isMultiple(of: 2) })
             }
             // An interrupted prefix sum does not describe valid slices.
             self.offsets = cancellation.hasRunOut ? Array(repeating: 0, count: offsets.count) : offsets
@@ -338,7 +353,7 @@
                 }
             }
             guard !cancellation.hasRunOut else { return interrupted() }
-            return .init(
+            var result = MaximumFlowResult(
                 flowValue: total,
                 edgeFlows: flows,
                 residualCapacities: residuals,
@@ -346,6 +361,8 @@
                 sourceSideVertices: sourceSide,
                 sinkSideVertices: sinkSide
             )
+            if isUndirected { result.orientedEdges = originals }
+            return result
         }
     }
 #endif

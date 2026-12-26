@@ -4,6 +4,34 @@
 
     struct MinimumSpanningTreeTests {
 
+        private final class IndexedChain: BidirectionalGraph, VertexListGraph, StoredIncidences {
+            var outgoing: [Int] = []
+            var incoming: [Int] = []
+            var vertexCount: Int { 4 }
+            func vertices() -> Range<Int> { 0 ..< 4 }
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                outgoing.append(vertex)
+                return vertex == 0 ? [] : [vertex - 1]
+            }
+            func incomingEdges(of vertex: Int) -> [Int] {
+                incoming.append(vertex)
+                return vertex == 3 ? [] : [vertex]
+            }
+            func source(of edge: Int) -> Int? { edge + 1 }
+            func destination(of edge: Int) -> Int? { edge }
+        }
+
+        @Test func primReadsStoredRowsOnlyWhenExpandingTheirVertex() {
+            let graph = IndexedChain()
+            let edges = graph.spanningTreeEdges(using: .prim(weight: .uniform(1))).makeIterator()
+            #expect(edges.next() == 0)
+            #expect(graph.outgoing == [0])
+            #expect(graph.incoming == [0])
+            #expect(edges.next() == 1)
+            #expect(graph.outgoing == [0, 1])
+            #expect(graph.incoming == [0, 1])
+        }
+
         enum Fixture: CaseIterable, Sendable {
             case singleton, pair, chain, square, sixCycle, parallel, signed
 

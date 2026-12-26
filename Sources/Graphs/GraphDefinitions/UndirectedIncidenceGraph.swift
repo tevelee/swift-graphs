@@ -110,3 +110,28 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         return includingReverse(view)
     }
 }
+
+extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
+    /// The listed edges followed by the same edges in the opposite direction, or `nil` for a directed graph.
+    ///
+    /// Flow can use an undirected edge either way, so a flow network needs a descriptor for each direction.
+    /// A loop has a single direction because it leads back to its own vertex.
+    @usableFromInline
+    func edgesInBothDirections() -> [EdgeDescriptor]? {
+        guard isUndirected else { return nil }
+        let cancellation = GraphCancellation(Self.self)
+        let listed = cancellation.collected(edges())
+        var links: [EdgeDescriptor] = []
+        links.reserveCapacity(listed.count)
+        for edge in listed {
+            guard !cancellation.hasRunOut else { return [] }
+            let start = source(of: edge)
+            guard !cancellation.hasRunOut else { return [] }
+            let end = destination(of: edge)
+            guard !cancellation.hasRunOut else { return [] }
+            if start != end { links.append(edge) }
+        }
+        let both = listed + membershipDescriptors(for: links).dropFirst(links.count)
+        return cancellation.hasRunOut ? [] : both
+    }
+}

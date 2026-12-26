@@ -12,7 +12,7 @@
         public enum Event {
             /// A phase started.
             case phaseStarted(Int)
-            /// A vertex moved to another community.
+            /// A vertex moved to another community. When a whole community joins another, each of its vertices moves.
             case vertexMoved(vertex: Vertex, community: Int)
             /// Modularity improved to the supplied value.
             case modularityImproved(Double)
@@ -53,6 +53,43 @@
                     return (phase, modularity)
                 }
             }
+        }
+    }
+
+    /// Finds the vertices that would stay where they are if ``Louvain`` scored them again.
+    ///
+    /// A vertex gets the same scores until a community that it touches gains or loses a vertex.
+    @usableFromInline
+    struct LouvainSettledVertices {
+        @usableFromInline var changes = 0
+        /// The number of changes up to the last one of each community.
+        @usableFromInline var changed: [Int]
+        /// The number of changes before each vertex was last scored.
+        @usableFromInline var scored: [Int]
+
+        @usableFromInline
+        init(count: Int) {
+            changed = Array(repeating: 0, count: count)
+            scored = Array(repeating: -1, count: count)
+        }
+
+        @usableFromInline
+        func contains(_ vertex: Int, links: ArraySlice<(vertex: Int, strength: Double)>, membership: [Int]) -> Bool {
+            let scored = scored[vertex]
+            guard changed[membership[vertex]] <= scored else { return false }
+            return links.allSatisfy { changed[membership[$0.vertex]] <= scored }
+        }
+
+        @usableFromInline
+        mutating func recordChange(of first: Int, and second: Int) {
+            changes += 1
+            changed[first] = changes
+            changed[second] = changes
+        }
+
+        @usableFromInline
+        mutating func recordScore(of vertex: Int, isRepeatable: Bool) {
+            scored[vertex] = isRepeatable ? changes : -1
         }
     }
 
@@ -109,19 +146,21 @@
             } else {
                 visits = Array(vertices.indices)
             }
-            var outgoing = Array(repeating: [(Int, Double)](), count: vertices.count)
-            var incoming = outgoing
+            var outgoing: [(vertex: Int, strength: Double)] = []
+            var starts = [0]
+            starts.reserveCapacity(vertices.count + 1)
             var largest = 0.0
             func collect<Rows: IncidenceGraph<Vertex, Edge>>(_ rows: Rows) {
-                for (v, vertex) in vertices.enumerated() {
+                for vertex in vertices {
                     guard !cancellation.hasRunOut else { return }
                     rows.forEachDestination(from: vertex, cancellation: cancellation) { edge, end in
                         guard let w = index[end] else { return }
                         let value = strength?.strength(of: edge, in: graph) ?? 1
                         guard value > 0 else { return }
                         largest = max(largest, value)
-                        outgoing[v].append((w, value))
+                        outgoing.append((w, value))
                     }
+                    starts.append(outgoing.count)
                 }
             }
             if let rows = prepared?.rows { collect(rows) } else { collect(graph) }
@@ -136,16 +175,26 @@
             var inStrength = outStrength
             for v in vertices.indices {
                 guard !cancellation.hasRunOut else { return .init(communities: []) }
-                for i in outgoing[v].indices {
-                    let (w, raw) = outgoing[v][i]
+                for i in starts[v] ..< starts[v + 1] {
+                    let (w, raw) = outgoing[i]
                     let value = raw / scale
-                    outgoing[v][i].1 = value
-                    incoming[w].append((v, value))
+                    outgoing[i].strength = value
                     outStrength[v] += value
                     inStrength[w] += value
                 }
             }
-            return optimize(vertices: vertices, visits: visits, outgoing: (outgoing, outStrength), incoming: (incoming, inStrength), observation: observation)
+            guard
+                let level = Level(
+                    visits: visits,
+                    names: Array(vertices.indices),
+                    outgoing: outgoing,
+                    starts: starts,
+                    outStrength: outStrength,
+                    inStrength: inStrength,
+                    cancellation: cancellation
+                )
+            else { return .init(communities: []) }
+            return optimize(vertices: vertices, initial: level, observation: observation)
         }
 
         // FastTwoSum takes the larger magnitude first.
@@ -177,48 +226,224 @@
             return (difference + observedError).addingProduct(-resolution, additionError + productError)
         }
 
+        /// Links and strengths between units that move as a whole. A unit is a single vertex at first, and
+        /// later a community that the previous level found.
+        @usableFromInline
+        struct Level {
+            @usableFromInline let visits: [Int]
+            /// The community in which each unit starts, as events number it.
+            @usableFromInline let names: [Int]
+            @usableFromInline let outStrength: [Double]
+            @usableFromInline let inStrength: [Double]
+            @usableFromInline let links: [(vertex: Int, strength: Double)]
+            @usableFromInline let rows: [(start: Int, incoming: Int, end: Int)]
+
+            @usableFromInline
+            init?(
+                visits: [Int],
+                names: [Int],
+                outgoing: [(vertex: Int, strength: Double)],
+                starts: [Int],
+                outStrength: [Double],
+                inStrength: [Double],
+                cancellation: GraphCancellation
+            ) {
+                self.visits = visits
+                self.names = names
+                self.outStrength = outStrength
+                self.inStrength = inStrength
+                var inDegree = Array(repeating: 0, count: names.count)
+                for edge in outgoing {
+                    guard !cancellation.hasRunOut else { return nil }
+                    inDegree[edge.vertex] += 1
+                }
+                // Local moves follow links in both directions, so keep them next to each other.
+                var links: [(vertex: Int, strength: Double)] = Array(repeating: (0, 0), count: 2 * outgoing.count)
+                var rows: [(start: Int, incoming: Int, end: Int)] = []
+                rows.reserveCapacity(names.count)
+                for v in names.indices {
+                    let start = rows.last?.end ?? 0
+                    let incoming = start + starts[v + 1] - starts[v]
+                    rows.append((start, incoming, incoming + inDegree[v]))
+                }
+                var next = rows.map(\.incoming)
+                for v in names.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    for (offset, i) in (starts[v] ..< starts[v + 1]).enumerated() {
+                        let (w, value) = outgoing[i]
+                        links[rows[v].start + offset] = (w, value)
+                        links[next[w]] = (v, value)
+                        next[w] += 1
+                    }
+                }
+                self.links = links
+                self.rows = rows
+            }
+
+            @usableFromInline
+            func outgoingEdges(of v: Int) -> ArraySlice<(vertex: Int, strength: Double)> {
+                links[rows[v].start ..< rows[v].incoming]
+            }
+        }
+
+        /// Turns each community into one unit, and gives the unit that each community becomes.
+        ///
+        /// Returns nil when no units came together, or when no links are left between the new ones.
+        @usableFromInline
+        static func merge(_ level: Level, membership: [Int], cancellation: GraphCancellation) -> (level: Level, units: [Int])? {
+            var units = Array(repeating: -1, count: membership.count)
+            for community in membership { units[community] = 0 }
+            // Keep the communities in order, because the lower number wins a tie.
+            var names: [Int] = []
+            for community in units.indices where units[community] == 0 {
+                units[community] = names.count
+                names.append(level.names[community])
+            }
+            guard names.count < membership.count else { return nil }
+
+            var visits: [Int] = []
+            var visited = Array(repeating: false, count: names.count)
+            var members = Array(repeating: [Int](), count: names.count)
+            for v in level.visits {
+                let unit = units[membership[v]]
+                members[unit].append(v)
+                guard !visited[unit] else { continue }
+                visited[unit] = true
+                visits.append(unit)
+            }
+
+            var outgoing: [(vertex: Int, strength: Double)] = []
+            var starts = [0]
+            var outStrength = Array(repeating: 0.0, count: names.count)
+            var inStrength = outStrength
+            var links = [Double?](repeating: nil, count: names.count)
+            var ends: [Int] = []
+            var isLinked = false
+            for unit in names.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                for v in members[unit] {
+                    outStrength[unit] += level.outStrength[v]
+                    inStrength[unit] += level.inStrength[v]
+                    for (w, value) in level.outgoingEdges(of: v) {
+                        let end = units[membership[w]]
+                        if links[end] == nil { ends.append(end) }
+                        links[end] = (links[end] ?? 0) + value
+                    }
+                }
+                for end in ends {
+                    guard let value = links[end] else { continue }
+                    links[end] = nil
+                    if end != unit { isLinked = true }
+                    outgoing.append((end, value))
+                }
+                starts.append(outgoing.count)
+                ends.removeAll(keepingCapacity: true)
+            }
+            guard isLinked,
+                let merged = Level(
+                    visits: visits,
+                    names: names,
+                    outgoing: outgoing,
+                    starts: starts,
+                    outStrength: outStrength,
+                    inStrength: inStrength,
+                    cancellation: cancellation
+                )
+            else { return nil }
+            return (merged, units)
+        }
+
         // All graph and strength reads are complete. Poll cancellation during the
         // buffered passes as well, including between events on the last iteration.
         @inlinable
         func optimize(
             vertices: [Vertex],
-            visits: [Int],
-            outgoing: (rows: [[(Int, Double)]], strength: [Double]),
-            incoming: (rows: [[(Int, Double)]], strength: [Double]),
+            initial: Level,
             observation: AlgorithmObservation<Event>?
         ) -> CommunityDetectionResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
-            let m = outgoing.strength.reduce(0, +)
-            var membership = Array(vertices.indices)
-            var outVolume = outgoing.strength
-            var inVolume = incoming.strength
-            // Community IDs are original vertex positions. Reset only the slots
-            // used by this vertex, including links that scaled down to zero.
-            var links = [Double?](repeating: nil, count: vertices.count)
+            var level = initial
+            var progress = Progress(total: initial.outStrength.reduce(0, +))
+            // The unit that holds each vertex, and the vertices of each unit for reporting its moves.
+            var units = level.names
+            var members = observation == nil ? [] : level.names.map { [$0] }
+
+            while true {
+                let membership = settle(level, progress: &progress, cancellation: cancellation, observation: observation) { unit, community in
+                    for vertex in members[unit] {
+                        guard !cancellation.hasRunOut else { return }
+                        observation?.receive(.vertexMoved(vertex: vertices[vertex], community: community))
+                    }
+                }
+                guard let membership else { return .init(communities: []) }
+
+                // No single unit can improve the score any more. Two whole communities still might.
+                let merged = Self.merge(level, membership: membership, cancellation: cancellation)
+                guard !cancellation.hasRunOut else { return .init(communities: []) }
+                let next = merged?.units ?? Array(membership.indices)
+                for v in units.indices { units[v] = next[membership[units[v]]] }
+                guard let merged else { break }
+                level = merged.level
+                guard observation != nil else { continue }
+                members = Array(repeating: [], count: level.names.count)
+                for (v, unit) in units.enumerated() { members[unit].append(v) }
+            }
+
+            return CommunityDetectionResult(vertices: vertices, membership: units, modularity: progress.modularity, cancellation: cancellation)
+        }
+
+        /// What carries over from one level to the next.
+        @usableFromInline
+        struct Progress {
+            @usableFromInline let total: Double
+            @usableFromInline var phase = 0
+            @usableFromInline var modularity = 0.0
+
+            @inlinable
+            init(total: Double) { self.total = total }
+        }
+
+        /// Moves single units until no move helps, and gives the community of each unit.
+        ///
+        /// Returns nil if the task was cancelled.
+        @inlinable
+        func settle(
+            _ level: Level,
+            progress: inout Progress,
+            cancellation: GraphCancellation,
+            observation: AlgorithmObservation<Event>?,
+            reportMove: (_ unit: Int, _ community: Int) -> Void
+        ) -> [Int]? {
+            let m = progress.total
+            var membership = Array(level.names.indices)
+            var outVolume = level.outStrength
+            var inVolume = level.inStrength
+            var settled = LouvainSettledVertices(count: membership.count)
+            // A community has the position of the unit that starts it. Reset only the
+            // slots used by this unit, including links that scaled down to zero.
+            var links = [Double?](repeating: nil, count: membership.count)
             var candidates: [Int] = []
-            var phase = 0
-            var modularity = 0.0
             var improved: Bool
 
             repeat {
-                guard !cancellation.hasRunOut else { return .init(communities: []) }
-                observation?.receive(.phaseStarted(phase))
+                guard !cancellation.hasRunOut else { return nil }
+                observation?.receive(.phaseStarted(progress.phase))
                 improved = false
-                for v in visits {
-                    guard !cancellation.hasRunOut else { return .init(communities: []) }
+                for v in level.visits {
+                    guard !cancellation.hasRunOut else { return nil }
                     let home = membership[v]
-                    let outDegree = outgoing.strength[v]
-                    let inDegree = incoming.strength[v]
+                    let bounds = level.rows[v]
+                    let row = level.links[bounds.start ..< bounds.end]
+                    if settled.contains(v, links: row, membership: membership) { continue }
+                    let outDegree = level.outStrength[v]
+                    let inDegree = level.inStrength[v]
                     // Self-loops are internal both before and after a move.
-                    func accumulate(_ row: [(Int, Double)]) {
-                        for (w, value) in row where w != v {
-                            let community = membership[w]
-                            if links[community] == nil { candidates.append(community) }
-                            links[community] = (links[community] ?? 0) + value
-                        }
+                    for (w, value) in row where w != v {
+                        let community = membership[w]
+                        if links[community] == nil { candidates.append(community) }
+                        links[community] = (links[community] ?? 0) + value
                     }
-                    accumulate(outgoing.rows[v])
-                    accumulate(incoming.rows[v])
+                    let previousVolume = (outVolume[home], inVolume[home])
                     outVolume[home] -= outDegree
                     inVolume[home] -= inDegree
 
@@ -249,48 +474,64 @@
                         }
                     }
                     candidates.removeAll(keepingCapacity: true)
+                    let volume = (outVolume[best], inVolume[best])
                     outVolume[best] += outDegree
                     inVolume[best] += inDegree
+                    if best != home || previousVolume != (outVolume[home], inVolume[home]) { settled.recordChange(of: home, and: best) }
+                    // Rounding can leave a different volume when the vertex is taken out again.
+                    settled.recordScore(of: v, isRepeatable: (outVolume[best] - outDegree, inVolume[best] - inDegree) == volume)
                     if best != home {
-                        guard !cancellation.hasRunOut else { return .init(communities: []) }
+                        guard !cancellation.hasRunOut else { return nil }
                         membership[v] = best
                         improved = true
-                        observation?.receive(.vertexMoved(vertex: vertices[v], community: best))
+                        if observation != nil { reportMove(v, level.names[best]) }
                     }
                 }
 
-                let previous = modularity
-                if m > 0 {
-                    var internalArcs = 0.0
-                    var expectedNumerator = 0.0
-                    var expectedError = 0.0
-                    for v in vertices.indices {
-                        guard !cancellation.hasRunOut else { return .init(communities: []) }
-                        for (w, value) in outgoing.rows[v] where membership[w] == membership[v] { internalArcs += value }
-                        let product = outVolume[v] * inVolume[v]
-                        let sum = expectedNumerator + product
-                        if strength != nil {
-                            expectedError +=
-                                (-product).addingProduct(outVolume[v], inVolume[v])
-                                + Self.sumError(expectedNumerator, product, sum: sum)
-                        }
-                        expectedNumerator = sum
-                    }
-                    expectedNumerator += expectedError
-                    // Normalize the expected fraction before scaling it by the resolution.
-                    modularity = internalArcs / m - resolution * (expectedNumerator / (m * m))
-                }
+                let previous = progress.modularity
+                let volumes = (outgoing: outVolume, incoming: inVolume)
+                guard let score = modularity(level, membership: membership, volumes: volumes, total: m, cancellation: cancellation) else { return nil }
+                progress.modularity = score
                 // Tiny weighted gains can disappear on rounding. Stop if a full pass stalls.
-                if strength != nil && phase > 0 && modularity <= previous { improved = false }
-                guard !cancellation.hasRunOut else { return .init(communities: []) }
-                observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
-                guard !cancellation.hasRunOut else { return .init(communities: []) }
-                if improved { observation?.receive(.modularityImproved(modularity)) }
-                phase += 1
+                if strength != nil && progress.phase > 0 && score <= previous { improved = false }
+                guard !cancellation.hasRunOut else { return nil }
+                observation?.receive(.iterationCompleted(phase: progress.phase, modularity: score))
+                guard !cancellation.hasRunOut else { return nil }
+                if improved { observation?.receive(.modularityImproved(score)) }
+                progress.phase += 1
             } while improved
-            guard !cancellation.hasRunOut else { return .init(communities: []) }
+            return cancellation.hasRunOut ? nil : membership
+        }
 
-            return CommunityDetectionResult(vertices: vertices, membership: membership, modularity: modularity, cancellation: cancellation)
+        /// The modularity of a partition, or nil if the task was cancelled.
+        @inlinable
+        func modularity(
+            _ level: Level,
+            membership: [Int],
+            volumes: (outgoing: [Double], incoming: [Double]),
+            total: Double,
+            cancellation: GraphCancellation
+        ) -> Double? {
+            guard total > 0 else { return 0 }
+            let (outVolume, inVolume) = volumes
+            var internalArcs = 0.0
+            var expectedNumerator = 0.0
+            var expectedError = 0.0
+            for v in membership.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                for (w, value) in level.outgoingEdges(of: v) where membership[w] == membership[v] { internalArcs += value }
+                let product = outVolume[v] * inVolume[v]
+                let sum = expectedNumerator + product
+                if strength != nil {
+                    expectedError +=
+                        (-product).addingProduct(outVolume[v], inVolume[v])
+                        + Self.sumError(expectedNumerator, product, sum: sum)
+                }
+                expectedNumerator = sum
+            }
+            expectedNumerator += expectedError
+            // Normalize the expected fraction before scaling it by the resolution.
+            return internalArcs / total - resolution * (expectedNumerator / (total * total))
         }
     }
 #endif

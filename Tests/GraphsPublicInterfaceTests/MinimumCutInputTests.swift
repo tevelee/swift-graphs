@@ -31,6 +31,26 @@
             func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
         }
 
+        /// A path of one-way links that lists its edges only once.
+        private final class OneWayInput: IncidenceGraph, VertexListGraph, EdgeListGraph {
+            let links = [(1, 0), (1, 2), (3, 2)]
+            var listings = 0
+
+            func vertices() -> Range<Int> { 0 ..< 4 }
+            var vertexCount: Int { 4 }
+            var edgeCount: Int { links.count }
+
+            func edges() -> Range<Int> {
+                listings += 1
+                return listings == 1 ? 0 ..< links.count : 0 ..< 0
+            }
+
+            func outgoingEdges(of v: Int) -> [Int] { links.indices.filter { links[$0].0 == v } }
+            func outDegree(of v: Int) -> Int { outgoingEdges(of: v).count }
+            func source(of edge: Int) -> Int? { links[edge].0 }
+            func destination(of edge: Int) -> Int? { links[edge].1 }
+        }
+
         private struct Vertex: Hashable {
             let id: Int
             let onHash: () -> Void
@@ -81,6 +101,36 @@
             #expect((0 ..< 12).filter(cut.isCutEdge) == [0, 1, 2, 3])
             #expect(graph.listings == 1)
             #expect(graph.rows.sorted() == [0, 1, 2])
+        }
+
+        @Test func oneWayLinksAreListedOnce() throws {
+            let graph = OneWayInput()
+            let costs = [5, 2, 4]
+            let cut = try #require(graph.minimumCut(weight: .init { edge, _ in costs[edge] }))
+            #expect(cut.cutWeight == 2)
+            #expect(cut.cutEdges == [1])
+            #expect([cut.partitionA, cut.partitionB].contains([0, 1]))
+            #expect(graph.listings == 1)
+        }
+
+        @Test func cancellationInTheCostOfAOneWayLinkStopsTheSearch() async {
+            // The search asks for all three costs first, and then again for the cut.
+            for stop in 1 ... 4 {
+                await Task {
+                    var calls = 0
+                    try? OneWayInput().withTaskCancellation { graph in
+                        let result = graph.minimumCut(
+                            weight: .init { _, _ in
+                                calls += 1
+                                if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                                return 1
+                            }
+                        )
+                        #expect(result == nil)
+                    }
+                    #expect(calls == stop)
+                }.value
+            }
         }
 
         @Test func cancellationInTheCostStopsConstructionAndWitnessCollection() async {

@@ -1,9 +1,9 @@
 /// A protocol for global minimum cut algorithms.
 ///
-/// A global minimum cut partitions the vertices of an undirected weighted graph into two non-empty sets
+/// A global minimum cut partitions the vertices of a weighted graph into two non-empty sets
 /// such that the total weight of edges crossing the partition is minimized — without specifying source or sink vertices.
 ///
-/// - Note: For directed graphs, apply the `.undirected()` view first.
+/// - Note: Edges count in both directions, so a directed graph and its `.undirected()` view have the same minimum cuts.
 public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable

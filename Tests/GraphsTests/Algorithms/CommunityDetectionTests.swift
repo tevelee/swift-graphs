@@ -180,12 +180,115 @@
             for resolution in [0.5, 1.0, 2.0] { checkPhases(3, arcs: arcs, resolution: resolution) }
         }
 
+        /// Local moves must not end while moving one more vertex to a neighboring community raises the modularity.
+        @Test(arguments: 1 ... 8)
+        func theFirstLevelSettlesBeforeCommunitiesJoin(_ seed: Int) throws {
+            // Pairs of a quadratic sequence scatter the arcs over the vertices.
+            let count = 301
+            let arcs: [Arc] = (0 ..< 3 * count).map { ($0 * ($0 + seed) % count, ($0 * $0 * 7 + 3 * seed * $0 + 11) % 293) }
+            let graph = WeightedGraph<Int, Int>(vertices: Array(0 ..< count)) { for (a, b) in arcs { (a, b, 1) } }
+            // The first pass without a move ends the first level. Later levels can join
+            // entire communities and need not preserve single-vertex optimality.
+            var assignments = Array(0 ..< count)
+            var firstLevel: [Int]?
+            var moved = false
+            let strategy = Louvain<WeightedGraph<Int, Int>>(resolution: 1).observing { event in
+                switch event {
+                    case .phaseStarted: moved = false
+                    case .vertexMoved(let vertex, let community):
+                        assignments[vertex] = community
+                        moved = true
+                    case .iterationCompleted where !moved && firstLevel == nil: firstLevel = assignments
+                    default: break
+                }
+            }
+            _ = graph.communities(using: strategy)
+            let membership = try #require(firstLevel)
+            var outVolume = Array(repeating: 0, count: count)
+            var inVolume = outVolume
+            var outgoing = Array(repeating: [Int](), count: count)
+            var incoming = outgoing
+            for (a, b) in arcs {
+                outVolume[membership[a]] += 1
+                inVolume[membership[b]] += 1
+                outgoing[a].append(b)
+                incoming[b].append(a)
+            }
+            for v in 0 ..< count {
+                // What v adds to the modularity of a community, times the square of the number of arcs.
+                func gain(_ community: Int) -> Int {
+                    let links = (outgoing[v] + incoming[v]).filter { $0 != v && membership[$0] == community }.count
+                    let isHome = community == membership[v]
+                    let leaving = outVolume[community] - (isHome ? outgoing[v].count : 0)
+                    let entering = inVolume[community] - (isHome ? incoming[v].count : 0)
+                    return links * arcs.count - outgoing[v].count * entering - incoming[v].count * leaving
+                }
+                for neighbor in outgoing[v] + incoming[v] {
+                    #expect(gain(membership[neighbor]) <= gain(membership[v]), "\(v) should join \(neighbor)")
+                }
+            }
+        }
+
         @Test func pathResolutionsAndDefaultStrategy() {
             let path: [Arc] = [(0, 1), (1, 0), (1, 2), (2, 1), (2, 3), (3, 2)]
             for resolution in [0.5, 2.0] { checkPhases(4, arcs: path, resolution: resolution) }
             // Either central cut leaves six internal arcs and volumes three and five.
             let score = checkPhases(5, arcs: path + [(3, 4), (4, 3)], resolution: 1)
             #expect(score == 6.0 / 8 - 34.0 / 64)
+        }
+
+        /// The friendships of 34 members of a karate club, which Zachary recorded in 1977. The best known partition
+        /// has four groups and a modularity of 0.4198.
+        @Test func karateClubHasFourGroups() {
+            let friends: [(Int, [Int])] = [
+                (0, [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 17, 19, 21, 31]),
+                (1, [2, 3, 7, 13, 17, 19, 21, 30]),
+                (2, [3, 7, 8, 9, 13, 27, 28, 32]),
+                (3, [7, 12, 13]),
+                (4, [6, 10]),
+                (5, [6, 10, 16]),
+                (6, [16]),
+                (8, [30, 32, 33]),
+                (9, [33]),
+                (13, [33]),
+                (14, [32, 33]),
+                (15, [32, 33]),
+                (18, [32, 33]),
+                (19, [33]),
+                (20, [32, 33]),
+                (22, [32, 33]),
+                (23, [25, 27, 29, 32, 33]),
+                (24, [25, 27, 31]),
+                (25, [31]),
+                (26, [29, 33]),
+                (27, [33]),
+                (28, [31, 33]),
+                (29, [32, 33]),
+                (30, [32, 33]),
+                (31, [32, 33]),
+                (32, [33]),
+            ]
+            var graph = AdjacencyList()
+            let members = (0 ..< 34).map { _ in graph.addVertex() }
+            for (member, others) in friends {
+                for other in others { graph.addEdge(from: members[member], to: members[other]) }
+            }
+            #expect(graph.edgeCount == 78)
+            let result = graph.undirected().communities()
+            #expect(result.communityCount == 4)
+            #expect(result.modularity > 0.418)
+            // The instructor and the administrator ended up on opposite sides.
+            #expect(!result.areInSameCommunity(members[0], members[33]))
+        }
+
+        /// Single moves pair up the vertices of a path. Longer groups only form when whole communities join.
+        @Test func longPathsFormLongGroups() {
+            func path(_ count: Int) -> [Arc] { (1 ..< count).flatMap { [($0 - 1, $0), ($0, $0 - 1)] } }
+            // Three groups of four are best. Their volumes are 7, 8 and 7 of 22.
+            let score = checkPhases(12, arcs: path(12), resolution: 1)
+            #expect(abs(score - (9.0 / 11 - 162.0 / 484)) < 1e-14)
+            // The best partition of 40 vertices reaches 0.7045. Pairs reach 0.4625.
+            #expect(checkPhases(40, arcs: path(40), resolution: 1) > 0.69)
         }
 
         @Test func composedObservationsReceiveAllEvents() {

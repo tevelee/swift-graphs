@@ -8,8 +8,9 @@
     /// by excluding edges from previous paths. Weights must be nonnegative. Every returned
     /// path is vertex-simple, and parallel edges can distinguish paths with the same vertices.
     ///
-    /// The ranking retains outgoing edges as it reads them when the graph may be
-    /// single-pass. Sharing this input across spur searches takes up to O(V + E) space.
+    /// From the second path on, the ranking keeps the outgoing edges and costs that it reads and measures
+    /// how far vertices near the source are from the destination. The searches for all further paths share
+    /// both, which takes up to O(V + E) space.
     ///
     /// - Complexity: O(K * V * (E + V log V)) where K is the number of paths, V is the number of vertices, and E is the number of edges
     public struct Yen<
@@ -193,6 +194,8 @@
             /// Where the last route in `result` left the route it came from.
             @usableFromInline var deviation = 0
             @usableFromInline var seen: Set<[Edge]> = []
+            /// Looks for the alternatives. The first path does not need it.
+            @usableFromInline var search: SpurSearch<Graph, EdgeWeight>?
 
             @inlinable init() {}
         }
@@ -212,14 +215,19 @@
                 ranking.seen.insert(first.edges)
                 return first
             }
+            var search = ranking.search ?? SpurSearch(from: source, to: destination, in: graph, weight: weight, rows: ranking.rows)
+            // Hold the only reference, so that the search does not copy its rows.
+            ranking.search = nil
             var matchingPrefix = ranking.result
-            var rootVertices: Set<Vertex> = []
+            var closed: [Int] = []
             var rootCost = Weight.zero
 
             func extendPrefix(at index: Int) {
                 let rootEdge = previous.edges[index]
-                rootVertices.insert(previous.vertices[index])
-                rootCost += weight.costToExplore(rootEdge, graph).distance
+                let vertex = search.index(of: previous.vertices[index])
+                search.isClosed[vertex] = true
+                closed.append(vertex)
+                rootCost += search.price(of: rootEdge)
                 matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
             }
 
@@ -235,28 +243,13 @@
                 // Only paths sharing the exact root edges can forbid their next edge.
                 // Parallel edges can produce distinct paths with identical vertex lists.
                 let removed = Set(matchingPrefix.map { $0.edges[index] })
-                // Replay the original edges. Each spur has its own exclusions,
-                // including parallel edges with the same endpoints.
-                var configuration = WeightedSearchConfiguration(weight)
-                configuration.rows = ranking.rows
-                configuration.allows = { [rootVertices] _, to in !rootVertices.contains(to) }
                 // Seed the spur with its prefix cost so floating-point weights accumulate
                 // in the same order as the edges of the complete path.
-                if let match = configuration.firstGoal(
-                    from: spur,
-                    until: { $0 == destination },
-                    in: graph,
-                    skippingSettledDestinations: false,
-                    observation: nil,
-                    initialDistance: rootCost,
-                    includingEdge: { !removed.contains($0) }
-                ) {
-                    guard !ranking.cancellation.hasRunOut else { return nil }
-                    let steps = graph.predecessorPath(from: spur, to: destination, same: ==, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
-                    guard !steps.isEmpty, !ranking.cancellation.hasRunOut else { return nil }
-                    let path = GraphPath(from: source, following: steps, after: (previous, index))
+                if let match = search.route(from: spur, at: rootCost, excluding: removed) {
+                    guard !ranking.cancellation.hasRunOut, !match.steps.isEmpty else { return nil }
+                    let path = GraphPath(from: source, following: match.steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
-                        let cost = match.distance(to: destination)
+                        let cost = Cost.finite(match.cost)
                         ranking.candidates.insert(.init(item: .init(path: path, cost: cost), deviation: index))
                         observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
                     }
@@ -268,6 +261,8 @@
                 extendPrefix(at: index)
             }
 
+            for vertex in closed { search.isClosed[vertex] = false }
+            ranking.search = search
             guard !ranking.cancellation.hasRunOut, let entry = ranking.candidates.popMin() else { return nil }
             let next = entry.item
             observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))

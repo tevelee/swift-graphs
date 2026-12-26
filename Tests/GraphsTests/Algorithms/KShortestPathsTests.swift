@@ -118,6 +118,44 @@
             #expect(candidateCosts == [.finite(prefix)])
         }
 
+        #if !(os(macOS) && arch(x86_64))
+            @available(macOS 11, iOS 14, macCatalyst 14, tvOS 14, watchOS 7, *)
+            @Test func yenRanksRoutesWhoseCostsHaveFewSignificantBits() {
+                // Two rows of vertices. Every cost up to 2,048 is exact, but adding from the
+                // destination across more than 32 vertices is too coarse to rule out a route.
+                let length = 60
+                func ladder<Value>(_ cost: (Int) -> Value) -> WeightedGraph<Int, Value> {
+                    WeightedGraph {
+                        for i in 0 ..< length {
+                            (2 * i, 2 * i + 2, cost(1 + i * 7 % 5))
+                            (2 * i + 1, 2 * i + 3, cost(1 + i * 5 % 7))
+                            (2 * i, 2 * i + 1, cost(1 + i * 3 % 4))
+                            (2 * i + 1, 2 * i, cost(1 + i * 11 % 3))
+                        }
+                    }
+                }
+                let exact = ladder { UInt($0) }
+                let coarse = ladder { Float16($0) }
+                let expected = exact.kShortestPaths(from: 0, to: 2 * length, k: 40, using: .yen(weight: .value))
+                let paths = coarse.kShortestPaths(from: 0, to: 2 * length, k: 40, using: .yen(weight: .nonnegative(.value)))
+                #expect(expected.count == 40)
+                #expect(paths.map { $0.edges.reduce(0) { $0 + UInt(coarse[$1]) } } == expected.map { $0.edges.reduce(0) { $0 + exact[$1] } })
+            }
+        #endif
+
+        @Test func yenRanksRoutesOfAnInfiniteGraph() {
+            struct Cell: Hashable { let x, y: Int }
+            let plane = LazyIncidenceGraph<Cell, SimpleEdge<Cell>, [SimpleEdge<Cell>]> { cell in
+                [(1, 0), (0, 1), (-1, 0), (0, -1)].map { x, y in
+                    SimpleEdge(source: cell, destination: Cell(x: cell.x + x, y: cell.y + y))
+                }
+            }
+            // Three steps right and two up have ten orders. A detour adds two steps.
+            let paths = plane.kShortestPaths(from: Cell(x: 0, y: 0), to: Cell(x: 3, y: 2), k: 60, using: .yen(weight: .unit))
+            #expect(paths.map(\.edges.count) == Array(repeating: 5, count: 10) + Array(repeating: 7, count: 50))
+            #expect(Set(paths.map(\.vertices)).count == 60)
+        }
+
         @Test func yenWithSingleAvailablePath() throws {
             var graph = AdjacencyList()
 

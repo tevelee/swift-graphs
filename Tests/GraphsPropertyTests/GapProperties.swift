@@ -163,6 +163,44 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
             }
         }
 
+        /// Louvain ends when no community gains from joining another as a whole. Joining `a` and `b` changes the
+        /// modularity by the share of links between them minus the share that their degrees predict.
+        @Test func noTwoLouvainCommunitiesShouldJoin() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: 0 ... 3), GraphGen.large(weights: 0 ... 3)) { small, large in
+                for spec in [small, large] {
+                    let built = Built(spec)
+                    let undirected = built.graph.undirected()
+                    let back = spec.arcs.map { Arc(source: $0.target, target: $0.source, weight: $0.weight) }
+                    let plain = (spec.arcs + back).map { Arc(source: $0.source, target: $0.target, weight: 1) }
+                    let results = [
+                        ("directed", built.graph.communities(), spec.arcs.map { Arc(source: $0.source, target: $0.target, weight: 1) }),
+                        ("undirected", undirected.communities(), plain),
+                        ("weighted", built.graph.communities(using: .louvain().weighted(by: built.weight)), spec.arcs),
+                        (
+                            "weighted undirected",
+                            undirected.communities(using: .louvain().weighted(by: undirected.costFromBase(built.weight))), spec.arcs + back
+                        ),
+                    ]
+                    for (name, result, arcs) in results {
+                        let count = result.communityCount
+                        var links = Array(repeating: Array(repeating: 0, count: count), count: count)
+                        for arc in arcs {
+                            let start = result.communityIndex(for: built.vertices[arc.source])!
+                            let end = result.communityIndex(for: built.vertices[arc.target])!
+                            links[start][end] += arc.weight
+                        }
+                        let total = links.joined().reduce(0, +)
+                        let out = links.map { $0.reduce(0, +) }
+                        let into = (0 ..< count).map { c in links.reduce(0) { $0 + $1[c] } }
+                        let joins = (0 ..< count).contains { a in
+                            (0 ..< a).contains { b in total * (links[a][b] + links[b][a]) > out[a] * into[b] + out[b] * into[a] }
+                        }
+                        #expect(!joins, "\(name): two communities of \(spec.listing) should join")
+                    }
+                }
+            }
+        }
+
         /// Read backward, a smallest-last ordering removes a vertex of minimum remaining degree at every step.
         @Test func smallestLastOrderingRemovesMinimumDegreeVertices() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in

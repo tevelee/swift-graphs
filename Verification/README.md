@@ -319,7 +319,7 @@ Run `Verification/verify --only weightedCommunities --examples 2000 --seed 731 -
 
 For each vertex, the verifier tries every community connected by a positive-strength arc. It recounts all arcs for each proposed partition. Multiplying modularity by twice the squared total strength gives an exact integer score within the input bounds. A move must strictly improve this score and match the best available gain. Tied best moves are interchangeable. Zero total strength gives modularity zero and no moves.
 
-The verifier also checks the visit order, strength reads, phase scores, convergence and saved groups. These checks cover local moves. Louvain can finish below the global maximum.
+The verifier also checks the visit order, strength reads, phase scores, convergence and saved groups. These checks cover the moves of single vertices and then of whole communities. Louvain can finish below the global maximum.
 
 ## Continuous discovery
 
