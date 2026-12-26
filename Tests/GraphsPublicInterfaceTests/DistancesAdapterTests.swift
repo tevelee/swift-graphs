@@ -17,3 +17,49 @@ import Testing
         #expect(rows.isEmpty)
     }
 #endif
+
+struct DistanceDispatchTests {
+    private struct EdgelessRoutes: SingleSourceShortestPathAlgorithm, ShortestDistancesAlgorithm {
+        typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
+        typealias Weight = Int
+        typealias Distance = Int
+        enum Event { case tree, row }
+
+        func shortestPaths(
+            from source: Int,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int> {
+            observation?.receive(.tree)
+            return .init(source: source, distances: [source: .finite(0)], predecessors: [:], hasNegativeCycle: false)
+        }
+
+        func shortestDistances<Map: MutablePropertyMap<Int, Int?>>(
+            from source: Int,
+            in graph: Graph,
+            storingIn distances: inout Map,
+            observation: AlgorithmObservation<Event>?
+        ) -> Bool {
+            observation?.receive(.row)
+            distances[source] = 0
+            return true
+        }
+    }
+
+    @Test func returningAMapUsesTheSameWriterWithOrWithoutAnObserver() {
+        let graph = EdgelessRoutes.Graph(vertices: [0]) { _ in [] }
+        let routes = EdgelessRoutes()
+        let empty = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        var events: [EdgelessRoutes.Event] = []
+        let observer = AlgorithmObservation<EdgelessRoutes.Event> { events.append($0) }
+        let direct = routes.shortestDistances(from: 0, in: graph, storingIn: empty, observation: observer)
+        let forwarded = graph.shortestDistances(from: 0, storingIn: empty, using: routes.observing(observer.receive))
+        #expect(direct[0] == 0 && forwarded[0] == 0)
+        #expect(events == [.row, .row])
+
+        events.removeAll()
+        let projected = routes.distancesOnly().shortestDistances(from: 0, in: graph, storingIn: empty, observation: observer)
+        #expect(projected[0] == 0)
+        #expect(events == [.tree])
+    }
+}
