@@ -68,6 +68,7 @@
         /// Greedily assigns the lowest available color to each vertex, replacing prior assignments.
         ///
         /// Both endpoints of a directed edge conflict. A self-loop makes the coloring improper.
+        /// With hashable vertex descriptors the first occurrence determines assignment order.
         /// Only graph vertices are written. Colors are numbered starting at zero. A vertex stays uncolored, and the
         /// coloring is improper, if the color type has no color left for it.
         @inlinable
@@ -75,7 +76,7 @@
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
             greedyColor(
-                in: GraphCancellation(Self.self).collected(vertices()),
+                in: coloringOrder(),
                 storingIn: &colors,
                 neighbors: { vertex in
                     if Self.self is any UndirectedIncidenceGraph.Type {
@@ -86,6 +87,21 @@
                 },
                 assigned: { _, _ in }
             )
+        }
+
+        // This entry point also accepts descriptors with no equality requirement.
+        // When an index is available, use it before assigning any colors. A nil
+        // map entry alone cannot distinguish a new vertex from an exhausted palette.
+        @usableFromInline
+        func coloringOrder() -> [VertexDescriptor] {
+            let cancellation = GraphCancellation(Self.self)
+            let listing = cancellation.collected(vertices())
+            func distinct<Vertex: Hashable>(_: Vertex.Type) -> [VertexDescriptor]? {
+                guard let vertices = listing as? [Vertex] else { return nil }
+                return cancellation.descriptorIndex(vertices).descriptors.elements as? [VertexDescriptor]
+            }
+            guard let type = VertexDescriptor.self as? any Hashable.Type else { return listing }
+            return distinct(type) ?? listing
         }
 
         /// Resolve both rows once, even when descriptors cannot be compared or hashed.

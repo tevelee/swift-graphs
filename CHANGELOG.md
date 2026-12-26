@@ -45,6 +45,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
 - Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.
 - Louvain joins whole communities when that improves modularity. Coloring respects assignment order and leaves vertices uncolored when a palette runs out.
+- Coloring assigns each hashable vertex once, even when it appears several times in a listing or ordering.
 - Local edits to computed properties persist, including assignments of `nil`. Removing a key through a dictionary property map no longer evaluates its fallback.
 - `@VertexField` and `@EdgeField` offer fix-its at the declaration. Compiler messages suggest missing search goals and explain when a lazy graph needs a vertex list.
 
