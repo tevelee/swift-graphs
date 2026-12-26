@@ -146,23 +146,26 @@
             style: StrokeStyle = StrokeStyle(lineWidth: 1.5),
             showsArrowhead: Bool = true
         ) -> some View {
-            let line = ZStack(alignment: .topLeading) {
-                (showsArrowhead ? shaft : path).stroke(content, style: style)
-                if showsArrowhead { arrowhead?.fill(content) }
-            }
-            if hasLabel {
-                ZStack(alignment: .topLeading) {
-                    line
-                    label
-                        .font(.caption)
-                        .fixedSize()
-                        // Cut the stroke out behind the label, even on a gradient.
-                        .background { Rectangle().padding(-2).blendMode(.destinationOut) }
-                        .position(showsArrowhead ? midpoint : pathMidpoint)
+            DiagramEdgeDrawingReader { progress in
+                let line = ZStack(alignment: .topLeading) {
+                    progress.trim(showsArrowhead ? shaft : path).stroke(content, style: style)
+                    if showsArrowhead { arrowhead?.fill(content).opacity(progress.arrowOpacity) }
                 }
-                .compositingGroup()
-            } else {
-                line
+                if hasLabel {
+                    ZStack(alignment: .topLeading) {
+                        line
+                        label
+                            .font(.caption)
+                            .fixedSize()
+                            // Cut the stroke out behind the label, even on a gradient.
+                            .background { Rectangle().padding(-2).blendMode(.destinationOut) }
+                            .position(showsArrowhead ? midpoint : pathMidpoint)
+                            .opacity(progress.labelOpacity)
+                    }
+                    .compositingGroup()
+                } else {
+                    line
+                }
             }
         }
     }

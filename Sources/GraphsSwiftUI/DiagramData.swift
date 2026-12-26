@@ -2,9 +2,22 @@
     import Graphs
     import SwiftUI
 
+    // Parallel edges can share a descriptor. Count only equal occurrences,
+    // independently of the lane chosen for routing parallel and reciprocal edges.
+    struct DiagramEdgeID<Vertex: Hashable>: Hashable {
+        enum Key: Hashable {
+            case descriptor(AnyHashable)
+            case endpoints(Vertex, Vertex)
+        }
+
+        let key: Key
+        let occurrence: Int
+    }
+
     struct DiagramData<Vertex: Hashable, Edge> {
         let vertices: [Vertex]
         let edges: [Edge]
+        let edgeIDs: [DiagramEdgeID<Vertex>]
         let connections: [GraphDiagramConnection]
         let degrees: [Int]
         let isDirected: Bool
@@ -29,6 +42,18 @@
             }
             self.degrees = degrees
             edges = listed.map(\.0)
+            var occurrences: [DiagramEdgeID<Vertex>.Key: Int] = [:]
+            edgeIDs = listed.map { [vertices] edge, source, destination, _ in
+                let key: DiagramEdgeID<Vertex>.Key
+                if let descriptor = edge as? AnyHashable {
+                    key = .descriptor(descriptor)
+                } else {
+                    key = .endpoints(vertices[source], vertices[destination])
+                }
+                let occurrence = occurrences[key, default: 0]
+                occurrences[key] = occurrence + 1
+                return DiagramEdgeID(key: key, occurrence: occurrence)
+            }
             connections = listed.map { _, source, destination, index in
                 // Orient the same lane consistently even when an edge runs in reverse.
                 let count = counts[min(source, destination) ... max(source, destination), default: 1]

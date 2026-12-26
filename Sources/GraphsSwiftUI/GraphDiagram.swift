@@ -26,6 +26,8 @@
         var backgrounds: [(Proxy) -> AnyView] = []
         var zoom: ClosedRange<CGFloat>?
         var pan = false
+        var vertexTransition: AnyTransition = .opacity
+        var edgeTransition: AnyTransition = .opacity
         private let vertex: (Vertex) -> AnyView
         private let hasEdgeLabel: Bool
         private let edge: (Edge) -> AnyView
@@ -144,6 +146,7 @@
                         vertexView(vertex, degree: diagram.data.degrees[index])
                             .anchorPreference(key: VertexBounds.self, value: .bounds) { [index: $0] }
                             .modifier(diagram.interaction.movement(of: vertex, in: space))
+                            .transition(diagram.vertexTransition)
                     }
                 }
                 .backgroundPreferenceValue(VertexBounds.self) { anchors in
@@ -152,12 +155,13 @@
                         ZStack(alignment: .topLeading) {
                             ForEach(diagram.backgrounds.indices.reversed(), id: \.self) { diagram.backgrounds[$0](proxy) }
                             diagram.interaction.background(proxy, in: space)
-                            ForEach(routes.indices, id: \.self) { index in
+                            ForEach(Array(diagram.data.edgeIDs.enumerated()), id: \.element) { index, _ in
                                 let edge = diagram.placement.routes[index]
                                 if let route = routes[index], let start = proxy.frame(of: vertices[edge.source]),
                                     let end = proxy.frame(of: vertices[edge.destination])
                                 {
                                     edgeView(edge, descriptor: diagram.data.edges[index], from: start, to: end, route: route)
+                                        .transition(diagram.edgeTransition)
                                 }
                             }
                         }
