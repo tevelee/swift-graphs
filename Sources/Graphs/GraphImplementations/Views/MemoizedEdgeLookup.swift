@@ -10,14 +10,10 @@ protocol RowLookup: Graph where VertexDescriptor: Hashable {
     static var sortsBothDirections: Bool { get }
 }
 
-// A cancellation boundary can sit on either side of the predicate.
-// Keep access to the filter without changing which view owns edge lookup.
-protocol FilterInput: Graph where VertexDescriptor: Hashable {
-    associatedtype FilterBase: IncidenceGraph where FilterBase.VertexDescriptor == VertexDescriptor, FilterBase.EdgeDescriptor == EdgeDescriptor
-    var lookupView: FilteredGraphView<FilterBase> { get }
-}
+// Memoizing and retrying an interrupted row both need hashable keys.
+protocol FilterInput: FilteredRowLookup where VertexDescriptor: Hashable {}
 
-extension CancellableGraphView: FilterInput where Base: FilterInput {
+extension CancellableGraphView: FilteredRowLookup, FilterInput where Base: FilterInput {
     var lookupView: FilteredGraphView<CancellableGraphView<Base.FilterBase>> { base.lookupView.checkedView() }
 }
 
@@ -38,9 +34,7 @@ extension FilterLookup {
     static var sortsBothDirections: Bool { false }
 }
 
-extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {
-    var lookupView: Self { self }
-}
+extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {}
 
 // A filter over sorted rows still exposes two orders. The filter itself
 // can stream visible edges even though its source materializes a row.
@@ -162,7 +156,7 @@ struct MemoizedEdgeLookup {
     }
 }
 
-extension FilteredGraphView where VertexDescriptor: Hashable {
+extension FilteredGraphView {
     @usableFromInline func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
         var checked = FilteredGraphView<CancellableGraphView<Base>>(
             base: CancellableGraphView(base: base),
@@ -174,7 +168,9 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
         checked.retainedEndpoints = retainedEndpoints
         return checked
     }
+}
 
+extension FilteredGraphView where VertexDescriptor: Hashable {
     @inlinable func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
         IncidenceLookup { [self] index, destination, cancellation, accepts in
             if index.complete {
@@ -185,10 +181,10 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             if cancellation.enabled && !self.cancellation.enabled {
                 let checked = checkedView()
                 guard checked.includesEndpoints(vertex, destination) else { return .answer(nil) }
-                match = checked.firstCandidate(from: vertex, matching: accepts)
+                match = checked.scanCandidates(from: vertex, stoppingWhen: accepts)
             } else {
                 guard includesEndpoints(vertex, destination) else { return .answer(nil) }
-                match = firstCandidate(from: vertex, matching: accepts)
+                match = scanCandidates(from: vertex, stoppingWhen: accepts)
             }
             guard !cancellation.hasRunOut else { return .answer(nil) }
             guard let match else { return .exhausted }

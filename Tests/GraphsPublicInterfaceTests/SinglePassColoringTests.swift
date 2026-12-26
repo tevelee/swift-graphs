@@ -5,7 +5,8 @@
     struct SinglePassColoringTests {
         final class Input: BidirectionalGraph, VertexListGraph, EdgeListGraph {
             let arcs: [(Int, Int)]
-            let vertexCount = 4
+            var listing = [2, 0, 3, 1]
+            var vertexCount: Int { listing.count }
             var listings = 0
             var endpointReads: [Int] = []
             var rows: [Int] = []
@@ -17,7 +18,7 @@
 
             func vertices() -> AnyIterator<Int> {
                 listings += 1
-                return AnyIterator((repeatable || repeatListing || listings == 1 ? [2, 0, 3, 1] : []).makeIterator())
+                return AnyIterator((repeatable || repeatListing || listings == 1 ? listing : []).makeIterator())
             }
 
             func edges() -> Range<Int> { arcs.indices }

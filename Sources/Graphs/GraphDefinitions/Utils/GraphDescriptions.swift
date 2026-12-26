@@ -3,11 +3,17 @@
 extension IncidenceGraph where Self: VertexListGraph {
     /// One line per vertex, with an arrow to the destination of each outgoing edge.
     func adjacencyText(value: (EdgeDescriptor) -> String? = { _ in nil }) -> String {
-        let rows = vertices().map { vertex -> String in
-            let destinations = outgoingEdges(of: vertex).compactMap { edge -> String? in
+        adjacencyText(for: vertices()) { vertex in
+            outgoingEdges(of: vertex).compactMap { edge -> String? in
                 guard let destination = destination(of: edge) else { return nil }
                 return value(edge).map { "\(destination) (\($0))" } ?? "\(destination)"
             }
+        }
+    }
+
+    func adjacencyText(for vertices: some Sequence<VertexDescriptor>, destinations: (VertexDescriptor) -> [String]) -> String {
+        let rows = vertices.map { vertex -> String in
+            let destinations = destinations(vertex)
             return destinations.isEmpty ? "\(vertex)" : "\(vertex) → \(destinations.joined(separator: ", "))"
         }
         return rows.isEmpty ? "(empty)" : rows.joined(separator: "\n")

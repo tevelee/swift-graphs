@@ -56,6 +56,28 @@
             #expect(restored.edges().map { restored[$0][Mark.self] } == [23])
         }
 
+        @Test func graphMLUsesOnlyApplicableKeysFromASharedSelection() throws {
+            enum Station: VertexProperty, SerializableProperty {
+                static let defaultValue = ""
+                static let name = "label"
+            }
+            enum Route: EdgeProperty, SerializableProperty {
+                static let defaultValue = 0
+                static let name = "label"
+            }
+
+            var graph = AdjacencyList()
+            let vertex = graph.addVertex { $0[Station.self] = "Graz" }
+            graph.addEdge(from: vertex, to: vertex) { $0[Route.self] = 4 }
+            let fields: [any GraphProperty.Type] = [Route.self, Station.self]
+            let format = GraphMLFormat<AdjacencyList>()
+            let data = try format.serialize(graph, vertexProperties: fields, edgeProperties: fields)
+            var restored = AdjacencyList()
+            try format.deserialize(data, into: &restored, vertexProperties: fields, edgeProperties: fields)
+            #expect(restored.vertices().map { restored[$0][Station.self] } == ["Graz"])
+            #expect(restored.edges().map { restored[$0][Route.self] } == [4])
+        }
+
         @Test func namesAreUniqueWithinEachDomain() throws {
             enum VertexMark: VertexProperty, SerializableProperty {
                 static let defaultValue = 1
