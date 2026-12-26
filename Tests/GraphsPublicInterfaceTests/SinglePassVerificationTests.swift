@@ -128,3 +128,37 @@ struct SinglePassVerificationTests {
         }.value
     }
 }
+
+extension SinglePassVerificationTests {
+    private func repeatedListing() -> Input {
+        Input(listing: AnyIterator([0, 1, 2, 2, 0].makeIterator()), links: [(0, 1)])
+    }
+
+    @Test func aRepeatedIsolateCannotBeAssignedToBothSides() throws {
+        var assigned: [Int] = []
+        let result = repeatedListing().bipartiteView { vertex in
+            assigned.append(vertex)
+            return assigned.count.isMultiple(of: 2) ? .right : .left
+        }
+        let view = try #require(result)
+        #expect(assigned == [0, 1, 2])
+        #expect(Array(view.leftPartition()) == [0, 2])
+        #expect(Array(view.rightPartition()) == [1])
+    }
+
+    @Test func computedBipartitionsVerifyAgainstARepeatedListing() throws {
+        let bfs = try #require(repeatedListing().bipartition())
+        let dfs = try #require(repeatedListing().bipartition(using: .dfs()))
+        for result in [bfs, dfs] {
+            try repeatedListing().verifyBipartition(left: result.left, right: result.right)
+        }
+    }
+
+    @Test func onlyTheGraphListingMayRepeatVertices() {
+        for (left, right) in [([0, 2, 2], [1]), ([0, 2], [1, 2]), ([0], [1]), ([0, 1], [2])] {
+            #expect(throws: VerificationError.invalidPartition) {
+                try repeatedListing().verifyBipartition(left: left, right: right)
+            }
+        }
+    }
+}
