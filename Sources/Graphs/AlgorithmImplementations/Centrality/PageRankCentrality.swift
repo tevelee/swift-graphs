@@ -167,6 +167,9 @@
         }
     }
 
+    extension PageRank.IterationSnapshot: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension PageRank.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// One run of ``PageRank`` over a graph.
     @usableFromInline
     struct PageRankCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {

@@ -38,6 +38,7 @@ Rename `Path` to `GraphPath`. If you relied on `adjacentVertices(of:)` to includ
 - Share saved shortest paths bound to their original graph across tasks when both are `Sendable`.
 - Use stored edge weights for single-source and multi-source searches, reuse costs across graph views and write results directly into dictionary property maps.
 - Share `GraphFormatter`, `JSONFormat` and `GraphMLFormat` between tasks, even when each task works with its own non-Sendable graph.
+- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 - Observe color assignments across all four coloring strategies with `.colorAssigned`.
 
 ### Changed

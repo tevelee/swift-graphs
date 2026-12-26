@@ -62,6 +62,38 @@ struct SendableResultsTests {
         }
     #endif
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func centralityEventsAndSnapshotsCrossTasks() async {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: b, to: a)
+
+            typealias Rank = PageRank<AdjacencyList>
+            typealias Eigen = EigenvectorCentrality<AdjacencyList>
+            var ranks: [Rank.Event] = []
+            var scores: [Eigen.Event] = []
+            let rank = graph.centrality(using: Rank().observing { ranks.append($0) })
+            let score = graph.centrality(using: Eigen().observing { scores.append($0) })
+
+            let rankSteps = await inAnotherTask(ranks) {
+                $0.compactMap { event -> Rank.IterationSnapshot? in
+                    guard case .iterationFinished(let step) = event else { return nil }
+                    return step
+                }
+            }
+            let scoreSteps = await inAnotherTask(scores) {
+                $0.compactMap { event -> Eigen.IterationSnapshot? in
+                    guard case .iterationFinished(let step) = event else { return nil }
+                    return step
+                }
+            }
+            #expect(rankSteps.last?.values == rank.values)
+            #expect(scoreSteps.last?.values == score.values)
+        }
+    #endif
+
     @Test func aColoringWithNamedColorsCrossesTasks() async {
         let coloring = GraphColoring(vertexColors: ["A": NamedColor.red, "B": .green], isProper: true)
         let color = await inAnotherTask(coloring) { $0.color(for: "B") }
