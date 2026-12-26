@@ -102,6 +102,49 @@ struct ComputedPropertyCompositionTests {
         #expect(discounted[stop][Fare.self] == 7)
     }
 
+    @Test func changingAComputedVertexValueOnlyOverridesThatCopy() {
+        var graph = AdjacencyList()
+        let stop = graph.addVertex { $0[Fare.self] = 4 }
+        var reads = 0
+        let priced = graph.withVertexProperty(for: Fare.self) { vertex, base in
+            reads += 1
+            return base[vertex][Fare.self] * 2
+        }
+        let original = priced[stop]
+        var edited = original
+        edited[Tax.self] = 1
+        edited[Fare.self] += 3
+        #expect(edited[Fare.self] == 11)
+        #expect(edited[Tax.self] == 1)
+        #expect(reads == 1)
+        #expect(original[Fare.self] == 8)
+        #expect(priced[stop][Fare.self] == 8)
+        #expect(reads == 3)
+        #expect(graph[stop][Fare.self] == 4)
+    }
+
+    @Test func nilCanOverrideTheOutermostComputedEdgeValue() throws {
+        var graph = AdjacencyList()
+        let start = graph.addVertex()
+        let end = graph.addVertex()
+        let added = graph.addEdge(from: start, to: end)
+        let edge = try #require(added)
+        var reads = 0
+        let priced = graph.withEdgeProperty(for: Tax.self) { _, _ in 3 }
+            .withEdgeProperty(for: Discount.self) { _, _ in
+                reads += 1
+                return 5
+            }
+        var edited = priced[edge]
+        edited[Discount.self] = nil
+        #expect(edited[Discount.self] == nil)
+        #expect(edited[Tax.self] == 3)
+        edited[Discount.self] = 7
+        #expect(edited[Discount.self] == 7)
+        #expect(reads == 0)
+        #expect(priced[edge][Discount.self] == 5)
+    }
+
     @Test func aGraphWithoutStoredPropertiesUsesKeyDefaults() {
         struct Stop {}
         let line = LazyIncidenceGraph { (_: Stop) in [Stop]() }
