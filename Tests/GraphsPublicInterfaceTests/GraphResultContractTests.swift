@@ -36,6 +36,17 @@ import Testing
     #expect(cut != Cut(cutWeight: 4, partitionA: [0], partitionB: [1, 2], cutEdges: [7, 8]))
 }
 
+@Test func minimumCutEqualityCountsEachOccurrenceOfEachDescriptor() {
+    func cut(_ edges: [Int]) -> MinimumCutResult<Int, Int, Int> {
+        .init(cutWeight: 3, partitionA: [0], partitionB: [1, 2], cutEdges: edges)
+    }
+    let repeated = cut([7, 7, 8])
+    #expect(repeated == cut([8, 7, 7]))
+    #expect(repeated != cut([7, 8, 8]))
+    #expect(repeated != cut([7, 8]))
+    #expect(repeated.isCutEdge(7) && repeated.isCutEdge(8))
+}
+
 #if compiler(>=6.2) && (os(macOS) || os(Linux)) && (!GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS)
     @Test func negativeLinkStrengthIsRejected() async {
         await #expect(processExitsWith: .failure) {

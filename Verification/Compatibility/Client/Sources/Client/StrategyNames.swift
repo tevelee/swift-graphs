@@ -46,6 +46,8 @@ func strategyNames() {
     precondition(first(deepening.search(from: 0, in: roads, observation: nil), as: IterativelyDeepeningDepthFirstSearchVisits<Roads>.self) != nil)
 
     let flow = DirectRoadFlow().maximumFlow(from: 0, to: 2, in: roads)
+    let cut = flow.minimumCut
+    precondition(cut.cutWeight == flow.flowValue && cut.cutEdges == flow.cutEdges)
     precondition(flow.flowValue == 9 && flow.cutEdges.count == 1 && flow.cutEdges.allSatisfy(flow.isCutEdge))
 
     #if !CORE

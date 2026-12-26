@@ -234,19 +234,25 @@ extension MemoizedGraph: BipartiteGraph where Base: BipartiteGraph {
 }
 
 extension FilteredGraphView: BipartiteGraph where Base: BipartiteGraph {
+    // Cached partitions may keep supplying vertices after a filter cancels the task.
+    @inlinable var partitionFilter: (VertexDescriptor) -> Bool {
+        guard cancellation.enabled else { return includeVertex }
+        return { [cancellation, includeVertex] vertex in cancellation.checkedRead(includeVertex(vertex)) ?? false }
+    }
+
     /// Returns visible left vertices, including those isolated by the edge filter.
     @inlinable public func leftPartition() -> LazyFilterSequence<Base.PartitionVertices> {
-        base.leftPartition().lazy.filter(includeVertex)
+        base.leftPartition().lazy.filter(partitionFilter)
     }
 
     /// Returns visible right vertices, including those isolated by the edge filter.
     @inlinable public func rightPartition() -> LazyFilterSequence<Base.PartitionVertices> {
-        base.rightPartition().lazy.filter(includeVertex)
+        base.rightPartition().lazy.filter(partitionFilter)
     }
 
     /// Returns the declared partition of a visible vertex, or nil if it is absent.
     @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
-        guard let side = base.partition(of: vertex), includeVertex(vertex) else { return nil }
+        guard let side = base.partition(of: vertex), indexedValue(includeVertex(vertex), or: false) else { return nil }
         return side
     }
 }
