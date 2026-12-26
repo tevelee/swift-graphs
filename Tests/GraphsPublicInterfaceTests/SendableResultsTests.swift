@@ -33,6 +33,24 @@ struct SendableResultsTests {
         #endif
     #endif
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func aResidualNetworkCrossesTasks() async {
+            let pipes = WeightedGraph<Int, Int> {
+                (0, 1, 5)
+                (1, 2, 3)
+            }
+            let flow = pipes.maximumFlow(from: 0, to: 2, capacity: .value)
+            let residual = flow.residualGraph(in: pipes)
+            let arcs = await inAnotherTask(residual) { network in
+                network.edges(from: 1, to: 0).map { network[$0] }
+            }
+            #expect(arcs.map(\.original) == Array(pipes.outgoingEdges(of: 0)))
+            #expect(arcs.map(\.capacity) == [3])
+            #expect(arcs.map(\.isReverse) == [true])
+            #expect(residual.edges(from: 0, to: 1).map { residual[$0].capacity } == [2])
+        }
+    #endif
+
     @Test func aColoringWithNamedColorsCrossesTasks() async {
         let coloring = GraphColoring(vertexColors: ["A": NamedColor.red, "B": .green], isProper: true)
         let color = await inAnotherTask(coloring) { $0.color(for: "B") }

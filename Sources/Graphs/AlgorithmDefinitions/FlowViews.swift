@@ -1,5 +1,6 @@
 extension MaximumFlowResult {
     /// One positive-capacity arc in the residual network.
+    /// An arc can cross tasks when its original edge and capacity can.
     public struct ResidualArc {
         /// Original edge represented by this arc.
         public let original: Edge
@@ -79,3 +80,5 @@ extension MaximumFlowResult {
         .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges)
     }
 }
+
+extension MaximumFlowResult.ResidualArc: Sendable where Edge: Sendable, Flow: Sendable {}
