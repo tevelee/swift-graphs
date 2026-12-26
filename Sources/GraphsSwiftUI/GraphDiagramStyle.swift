@@ -176,7 +176,7 @@
                             .font(.caption)
                             .fixedSize()
                             // Cut the stroke out behind the label, even on a gradient.
-                            .background { Rectangle().padding(-2).blendMode(.destinationOut) }
+                            .background { Rectangle().fill(Color.black).padding(-2).blendMode(.destinationOut) }
                             .rotationEffect(labelAngle)
                             .position(placedLabel?.center ?? (showsArrowhead ? midpoint : pathMidpoint))
                             .opacity(progress.labelOpacity)
