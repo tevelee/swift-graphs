@@ -1,3 +1,19 @@
+/// An event stream that reports the color assigned to a vertex.
+public protocol ColorAssignedEvent {
+    /// The vertex receiving the color.
+    associatedtype ColoredVertex
+    /// The color chosen by the strategy.
+    associatedtype AssignedColor
+
+    /// Returns the vertex and its color for an assignment, or nil for any other event.
+    static func colorAssignment(from event: Self) -> (vertex: ColoredVertex, color: AssignedColor)?
+}
+
+extension AlgorithmEventCase where Event: ColorAssignedEvent, Payload == (vertex: Event.ColoredVertex, color: Event.AssignedColor) {
+    /// Selects successful color assignments from a coloring strategy.
+    public static var colorAssigned: Self { .init(Event.colorAssignment) }
+}
+
 /// A protocol for algorithms that perform graph coloring.
 public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
@@ -67,7 +83,9 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     // A dictionary iterates in a different order in every process. Listings follow this order instead.
     @usableFromInline let vertices: [Vertex]
 
-    /// Creates a new graph coloring result that lists vertices in an unspecified order.
+    /// Creates a coloring that lists only the keys of `vertexColors`, in unspecified order.
+    /// Use `init(vertexColors:vertices:isProper:)` to include uncolored vertices when
+    /// copying the result to a caller-owned map.
     ///
     /// - Parameters:
     ///   - vertexColors: The mapping of vertices to colors.
@@ -81,7 +99,8 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     ///
     /// - Parameters:
     ///   - vertexColors: The mapping of vertices to colors.
-    ///   - vertices: Every colored vertex, once each, usually in the order of the graph.
+    ///   - vertices: Each vertex once, including every key in `vertexColors`. The default
+    ///     map implementation clears the color of each listed vertex without an assignment.
     ///   - isProper: Whether the coloring is proper.
     @inlinable
     public init(vertexColors: [Vertex: Color], vertices: some Sequence<Vertex>, isProper: Bool) {
@@ -211,9 +230,9 @@ extension ColoringAlgorithm {
 
     /// Copies the assignments of a result-producing algorithm to a caller-owned map.
     ///
-    /// The default implementation writes the returned assignments in unspecified
-    /// order without reopening the graph's vertex list. Override this method if
-    /// the strategy needs a particular write order.
+    /// Writes in the result’s vertex order without reopening the graph’s vertex list.
+    /// Listed vertices without an assignment receive `nil`. Entries outside the result
+    /// keep their previous values.
     @inlinable
     public func coloring(
         in graph: Graph,
@@ -223,7 +242,10 @@ extension ColoringAlgorithm {
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
         let result = coloring(in: graph, observation: observation)
-        cancellation.forEach(result.vertexColors) { vertex, color in colors[vertex] = color }
+        cancellation.forEach(result.vertices) { vertex in
+            let color = result.color(for: vertex)
+            if !cancellation.hasRunOut { colors[vertex] = color }
+        }
         return ColoringSummary(colorCount: result.colorCount, isProper: result.isProper && !cancellation.hasRunOut)
     }
 }

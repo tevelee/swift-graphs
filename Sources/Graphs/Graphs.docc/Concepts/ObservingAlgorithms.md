@@ -45,6 +45,24 @@ A later release can add events, so always end the switch with `default`. Use
 to tell you about new ones. In the Swift 6 language mode, recent compilers require one
 of the two.
 
+### Observe color assignments
+
+With the Analysis trait, use `.colorAssigned` to update a display as each vertex receives a color.
+The same handler works with greedy, sequential, DSatur and Welsh–Powell coloring.
+A vertex left uncolored when a palette runs out produces no assignment.
+
+```swift
+let conflicts = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 2, 1)])
+let plan = conflicts.coloring(
+    using: .dsatur().observing(.colorAssigned) { assignment in
+        print(assignment.vertex, assignment.color)
+    }
+)
+```
+
+For a custom strategy, conform its event type to ``ColorAssignedEvent`` and return
+the vertex and color from `colorAssignment(from:)`. Return `nil` for other events.
+
 ## Choose the operation before configuring it
 
 - Use `traverse(from:)` to collect the visited vertices and edges. Use `search(from:)` for a lazy sequence of visits. Both default to depth-first order.

@@ -60,6 +60,7 @@ struct AnalysisCustomizationTests {
             #expect(result.values[1] == 2.0 / 3.0 && result.values[2] == 1.0 / 3.0)
             #expect(events > 0 && result.values == graph.centrality(using: .betweenness().unnormalized()).values)
             let partial = graph.centrality(using: .betweenness(using: .bfs().stoppingAfterExpanding(0).recordingAllPredecessors()))
+            #expect(!partial.isComplete)
             #expect(partial.values.isEmpty)
         }
 
@@ -90,6 +91,7 @@ struct AnalysisCustomizationTests {
             #expect(scores.values == Dictionary(uniqueKeysWithValues: (0 ..< count).map { ($0, 0.0) }))
 
             let partial = graph.centrality(using: .betweenness(using: .bfs().stoppingAfterExpanding(0).recordingAllPredecessors()))
+            #expect(!partial.isComplete)
             #expect(partial.values.isEmpty)
         }
 

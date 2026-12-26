@@ -112,7 +112,8 @@ extension RootedTree where Self: TopologicallyOrderedGraph, VertexDescriptor: Ha
     @inlinable
     public func undirectedEccentricities() -> Eccentricities<VertexDescriptor, Int> {
         let hops = rerootedValues(initial: { _ in 0 }, combining: max, across: { hops, _ in hops + 1 })
-        return Eccentricities(values: hops.mapValues(Cost.finite))
+        // A tree always contains at least one vertex.
+        return Eccentricities(values: hops.mapValues(Cost.finite), isComplete: !hops.isEmpty)
     }
 }
 
@@ -186,11 +187,12 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeLi
 
 extension Tree where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
     /// Returns hop eccentricities, radius and diameter for a symmetric tree.
-    /// A one-way filter gives an empty result.
+    /// A one-way filter gives an incomplete result with no values.
     /// - Complexity: O(V) expected time and space.
     @inlinable
     public func eccentricities() -> Eccentricities<VertexDescriptor, Int> {
         let hops = rerootedValues(initial: { _ in 0 }, combining: max, across: { hops, _ in hops + 1 })
-        return Eccentricities(values: hops.mapValues(Cost.finite))
+        // A tree always contains at least one vertex.
+        return Eccentricities(values: hops.mapValues(Cost.finite), isComplete: !hops.isEmpty)
     }
 }

@@ -13,6 +13,40 @@ struct RemoveWhereTests {
         graph.edges().map { "\($0.source)-\($0.destination) \(graph[$0])" }
     }
 
+    @Test func edgesWithoutValuesCanBeRemovedByDescriptor() {
+        var graph = KeyedGraph<String, NoValue, NoValue>()
+        let first = graph.addEdge(from: "App", to: "Core")
+        let second = graph.addEdge(from: "App", to: "Core")
+        let loop = graph.addEdge(from: "App", to: "App")
+        let last = graph.addEdge(from: "App", to: "UI")
+
+        graph.removeEdges { $0 == first || $0.source == $0.destination }
+
+        #expect(!graph.contains(edge: first) && !graph.contains(edge: loop))
+        #expect(Array(graph.outgoingEdges(of: "App")) == [second, last])
+        #expect(Array(graph.incomingEdges(of: "Core")) == [second])
+        #expect(graph.incomingEdges(of: "App").isEmpty)
+        #expect(Array(graph.vertices()) == ["App", "Core", "UI"])
+    }
+
+    @Test func throwingDescriptorPredicateLeavesEdgesAndVertexValuesIntact() {
+        var modules = KeyedGraph<String, Int, NoValue>()
+        modules["App"] = 1
+        modules["Core"] = 2
+        modules.addEdge(from: "App", to: "Core")
+        modules.addEdge(from: "App", to: "App")
+        let original = modules
+        #expect(throws: TooMany.self) {
+            try modules.removeEdges { edge in
+                if edge.destination == "App" { throw TooMany() }
+                return true
+            }
+        }
+        #expect(modules == original)
+        modules.removeEdges { edge, _ in edge.destination == "Core" }
+        #expect(modules.edgeCount == 1 && modules["Core"] == 2)
+    }
+
     @Test func edgesAreRemovedByTheirValue() {
         var graph = roads()
         graph.removeEdges { _, distance in distance > 450 }

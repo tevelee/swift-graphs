@@ -70,10 +70,22 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
     @usableFromInline
     let bridgeSet: Set<Edge>
 
-    /// Creates a new result with the given cut vertices and bridges.
+    /// Creates a result that recognizes exactly the supplied bridge descriptors.
+    /// Pass the graph to `init(in:cutVertices:bridges:)` to recognize opposite incidences too.
     @inlinable
     public init(cutVertices: Set<Vertex>, bridges: [Edge]) {
         self.init(cutVertices: cutVertices, bridges: bridges, members: bridges)
+    }
+
+    /// Creates a result for a custom strategy, keeping one representative per bridge.
+    ///
+    /// On a symmetric undirected graph, `isBridge(_:)` recognizes both incidences.
+    /// Directed graphs and one-way filters keep only the supplied descriptors.
+    /// The graph is not retained. If the opposite incidence cannot be obtained directly,
+    /// construction can read each bridge destination’s outgoing row once. Supply readable rows.
+    @inlinable
+    public init(in graph: some IncidenceGraph<Vertex, Edge>, cutVertices: Set<Vertex>, bridges: [Edge]) {
+        self.init(cutVertices: cutVertices, bridges: bridges, members: graph.membershipDescriptors(for: bridges))
     }
 
     @usableFromInline
@@ -89,7 +101,7 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
         cutVertices.contains(vertex)
     }
 
-    /// Returns whether the given edge is a bridge. Either orientation in an undirected view identifies the same bridge.
+    /// Returns whether the edge is a bridge. A result built with an undirected graph recognizes either orientation.
     @inlinable
     public func isBridge(_ edge: Edge) -> Bool {
         bridgeSet.contains(edge)

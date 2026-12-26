@@ -32,6 +32,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Use `checkedShortestDistances(from:weight:)` and `checkedLongestDistances(from:weight:)` for complete topological rows. A result type annotation can no longer switch between the topological pass and Dijkstra.
 - The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
+- `result.isClique(vertices)` is now `result.contains(clique: vertices)`. It looks for a whole maximal clique in the saved result.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
 - A partition keeps only the last occurrence of each vertex. Components and communities count empty groups when comparing and hashing results.
 - Queries are named after their results. `colorGraph()` is now `coloring()`, `findCliques()` is `cliques()`, `detectCommunities()` is `communities()` and `orderVertices()` is `vertexOrder()`. The requirements of their strategy protocols have the same names.
@@ -56,7 +57,10 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
 - Leave out the weight to use the stored edge value. Dijkstra and related strategies require a `NonnegativeWeight` such as `UInt` or `Nonnegative<Int>`. Validate signed weights with `Nonnegative(exactly:)`.
 - Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
+- Read `isComplete` on `Eccentricities` to tell an empty graph from an interrupted search.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
+- Observe color assignments with `.observing(.colorAssigned) { assignment in … }` across all four coloring strategies. Custom event types can adopt `ColorAssignedEvent`.
+- Check `CentralityResult.isComplete` before ranking vertices. Strategies can return `.incomplete` when they cannot compute every score.
 - Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
 - Read the earliest edge value with `roads[from: "SF", to: "LA"]`, replace or insert with `updateFirstEdge(from:to:value:)` and remove every parallel edge with `removeEdges(from:to:)`.
@@ -64,11 +68,13 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Build a `WeightedGraph` from any sequence of edges, and list isolated vertices when you create an `InlineGraph`.
 - Copy a view into a graph that you can edit with `InlineGraph(view)` or `WeightedGraph(view)`.
 - Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
+- A keyed graph with `NoValue` edges accepts a descriptor alone in `removeEdges(where:)`, just as `removeVertices(where:)` accepts a key alone for `NoValue` vertices.
 - Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`. In an `AdjacencyList`, one call is much faster than a loop.
 - Make those calls fast in your own storage by implementing `remove(edges:)` in an `EdgeStorage` and `remove(vertices:)` in a `VertexStorage`.
 - Look up edges by their endpoints with `edge(from:to:)` in every graph and view, such as `AdjacencyList`, `InlineGraph`, `BipartiteAdjacencyList`, snapshots, products and `undirected()`. `edges(from:to:)` returns all parallel edges.
 - Check whether a graph has a vertex with `contains(vertex:)`. Every graph that lists its vertices has it, not only `KeyedGraph` and trees.
 - Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
+- Custom strategies can pass `in: graph` when creating `ArticulationPointsResult` and `MinimumCutResult` to recognize either incidence of an undirected edge.
 - Find a minimum cut with any weight that adds and compares, such as `Duration`.
 - Find the element with the largest value in a property map with `max(by:)`.
 - Add a vertex to any graph without using the result. Only `AdjacencyList` used to allow that without a warning.
@@ -90,6 +96,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
 - `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
+- Calling `removeValue(forKey:defaultValue:)` on a dictionary’s `propertyMap` now removes the key without evaluating or storing the fallback.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
@@ -104,10 +111,11 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
+- Custom coloring strategies that return `GraphColoring(vertexColors:vertices:isProper:)` now clear stale colors for listed but uncolored vertices in a reused property map.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - `communities()` joins whole communities when that improves the modularity, as the Louvain method does. It used to stop after moving single vertices and returned many small groups, such as 3,325 instead of 67 in a network with 100 planted ones.
-- Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
+- Rankings list tied vertices in graph order. Color groups follow assignment order, including when DSatur gives a higher-degree vertex priority. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
@@ -144,7 +152,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `AdjacencyMatrix` uses one bit per cell. Reading a vertex’s in-degree takes the same time as reading its out-degree, and listing incoming edges skips empty groups of cells.
 - Every query and edit of an `AdjacencyMatrix` takes less time. Following the outgoing edges of 2,000 vertices with 16,000 edges takes a fortieth of the time.
 - Looking up an edge in `complement()` checks at most one edge in the original graph.
-- Comparing two clique results and calling `isClique(_:)` take much less time.
+- Comparing two clique results and calling `contains(clique:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
 - Hamiltonian searches give up on a path as soon as it cuts off a vertex. Finding out that a 5×5 grid has no Hamiltonian cycle takes 0.15 s instead of 12 s.
 - `erdosRenyi(edgeProbability:)` draws one random number per edge instead of one per pair of vertices. With the default generator on Linux, a graph of 4,000 vertices with 4 edges for each takes 18 ms instead of 3.6 s.

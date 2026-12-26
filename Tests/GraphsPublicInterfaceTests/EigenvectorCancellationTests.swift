@@ -38,6 +38,7 @@
                     }
                 let completed = try? input.withTaskCancellation { graph in
                     let result = graph.centrality(using: strategy)
+                    #expect(!result.isComplete)
                     #expect(result.values.isEmpty)
                     return true
                 }
