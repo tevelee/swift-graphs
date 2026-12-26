@@ -344,6 +344,8 @@
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
+                    // Only a negative cycle through k shortens the paths from k itself.
+                    if i == k, prefix >= .zero { continue }
                     let isComplete = extend(
                         &distances[i],
                         &last[i],
