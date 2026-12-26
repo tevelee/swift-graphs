@@ -53,6 +53,12 @@
             /// Creates an iterator over all product vertices.
             @inlinable public func makeIterator() -> Iterator { Iterator(cursor: pairs.makeIterator()) }
 
+            /// Checks membership in O(|V₁| + |V₂|) time without enumerating pairs.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: VertexDescriptor) -> Bool? {
+                pairs.containsPair(element, cancellation: GraphCancellation(StrongProductGraph.self))
+            }
+
             /// An iterator that yields every vertex pair in factor order.
             public struct Iterator: IteratorProtocol {
                 @usableFromInline let cancellation = GraphCancellation(StrongProductGraph.self)
