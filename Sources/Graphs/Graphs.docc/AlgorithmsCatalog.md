@@ -2289,7 +2289,7 @@ switch result {
 case .planar(let embedding):
     // Clockwise neighbor order around each vertex
     let order = embedding.neighbors(of: vertex)
-    let faces = embedding.faces                    // boundary cycles, incl. outer face
+    let faces = embedding.faces()                  // boundary cycles, incl. outer face
 case .nonPlanar(let kuratowski):
     // A K5 or K3,3 subdivision proving non-planarity
     print(kuratowski)
