@@ -101,6 +101,45 @@
             #expect(oneWay.maximumFlow(from: "D", to: "C", capacity: capacity).flowValue == 8)
         }
 
+        /// Each road has one incidence at either end. Equal roads share an identity.
+        private struct ParallelRoads: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+            let listed: [Bool]
+
+            func vertices() -> [Bool] { [false, true] }
+            func edges() -> [Bool] { listed }
+            func outgoingEdges(of vertex: Bool) -> [Bool] { Array(repeating: vertex, count: listed.count) }
+            func source(of edge: Bool) -> Bool? { edge }
+            func destination(of edge: Bool) -> Bool? { !edge }
+            func edgeIdentity(of edge: Bool) -> Int { 0 }
+        }
+
+        @Test func equalRoadsMayBeListedInEitherDirection() throws {
+            for count in 1 ... 5 {
+                for forward in 0 ... count {
+                    let roads = ParallelRoads(listed: (0 ..< count).map { $0 < forward })
+                    for start in [false, true] {
+                        let flow = roads.maximumFlow(from: start, to: !start, capacity: .uniform(1))
+                        #expect(flow.flowValue == count)
+                        #expect(flow.cutEdges == Array(repeating: start, count: count))
+                        #expect(flow.residualCapacity(of: !start) == count)
+                        try flow.verify(in: roads, from: start, to: !start, capacity: .uniform(1))
+
+                        let priced = roads.minimumCostFlow(from: start, to: !start, capacity: .uniform(1), unitCost: .uniform(2))
+                        #expect(priced.flowValue == count && priced.totalCost == 2 * count)
+                    }
+                }
+            }
+        }
+
+        @Test func twoRoadsCannotCertifyThreeUnitsOfFlow() {
+            let three = ParallelRoads(listed: [false, false, false])
+            let flow = three.maximumFlow(from: false, to: true, capacity: .uniform(1))
+            let two = ParallelRoads(listed: [false, true])
+            #expect(throws: VerificationError.invalidCapacity) {
+                try flow.verify(in: two, from: false, to: true, capacity: .uniform(1))
+            }
+        }
+
         @Test func repeatedRoadsAddTheirCapacities() throws {
             let roads = InlineGraph(edges: [(1, 0), (1, 0), (1, 1), (1, 2)]).indexingIncomingEdges().undirected()
             let capacity = CostDefinition<UndirectedGraphView<IncomingEdgeIndex<InlineGraph<Int, SimpleEdge<Int>>>>, Int> { edge, _ in

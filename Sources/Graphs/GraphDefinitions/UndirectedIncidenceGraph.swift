@@ -73,11 +73,13 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         func includingReverse<G: UndirectedIncidenceGraph>(_ graph: G) -> [EdgeDescriptor] {
             // Opening the existential keeps the client's concrete identity type and equality.
             guard let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity else { return selected }
-            var missing: [VertexDescriptor: Set<G.EdgeIdentity>] = [:]
+            // Equal parallel edges can be listed in opposite directions. Each listed occurrence
+            // needs one reverse incidence at its destination, even when both rows share an identity.
+            var missing: [VertexDescriptor: [G.EdgeIdentity: Int]] = [:]
             for edge in selected {
                 guard !cancellation.hasRunOut else { return [] }
                 if let vertex = destination(of: edge), !cancellation.hasRunOut {
-                    missing[vertex, default: []].insert(identity(edge))
+                    missing[vertex, default: [:]][identity(edge), default: 0] += 1
                 }
             }
             var members = selected
@@ -86,18 +88,25 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             // must still support lazy traversal of the original sequence.
             var saved: [VertexDescriptor: [EdgeDescriptor]] = [:]
             let capture = probe != nil && !(self is any RepeatableIncidenceRows)
-            for (vertex, identities) in missing {
+            for (vertex, counts) in missing {
                 guard !cancellation.hasRunOut else { return [] }
+                var remaining = counts
+                func include(_ edge: EdgeDescriptor) {
+                    let key = identity(edge)
+                    guard let count = remaining[key], count > 0 else { return }
+                    members.append(edge)
+                    // An edge selection keeps every matching incidence, including both ends of a loop.
+                    if probe == nil { remaining[key] = count - 1 }
+                }
+
                 if let row = probe?.inputs?.listing?(vertex) ?? probe?.inputs?.row?(vertex) {
-                    for edge in cancellation.elements(row) where identities.contains(identity(edge)) {
-                        members.append(edge)
-                    }
+                    for edge in cancellation.elements(row) { include(edge) }
                     continue
                 }
                 var row: [EdgeDescriptor] = []
                 for edge in cancellation.elements(outgoingEdges(of: vertex)) {
                     if capture { row.append(edge) }
-                    if identities.contains(identity(edge)) { members.append(edge) }
+                    include(edge)
                 }
                 if capture { saved[vertex] = row }
             }
