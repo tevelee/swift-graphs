@@ -7,9 +7,10 @@
     /// the minimum weight edge that connects a vertex in the MST to a vertex not in the MST.
     ///
     /// An edge joins its endpoints in both directions, so a directed graph and its `.undirected()` view get trees of the
-    /// same weight. A directed graph has to be read completely before the first edge is selected.
+    /// same weight. Indexed adjacency lists and keyed graphs read both rows as each vertex is expanded.
+    /// Other directed inputs need a complete pass to index the incoming edges before the first selection.
     ///
-    /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
+    /// - Complexity: O(V + E log(E + 1)) time and O(V + E) space with constant-time endpoint and weight lookups.
     public struct Prim<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -129,7 +130,9 @@
             @usableFromInline var vertices: [Vertex] = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
             @usableFromInline var pending: Vertex?
-            /// Both ends of every edge in a directed graph, whose own rows show an edge at its source only.
+            /// Stored rows can be read on demand. A graph may be bidirectional yet scan every edge for each row.
+            @usableFromInline var incoming: ((Vertex) -> Graph.OutgoingEdges)?
+            /// Fallback for graphs without stored incoming rows.
             @usableFromInline var index: WeakIncidenceIndex<Graph>?
             @usableFromInline var nextRoot = 0
 
@@ -155,7 +158,15 @@
                     precedes = nil
                 }
                 guard !cancellation.hasRunOut else { return }
-                if !graph.isUndirected {
+                let directed = !graph.isUndirected
+                if directed, Graph.self is any StoredIncidences.Type, let rows = graph as? any BidirectionalGraph {
+                    // The stored backends use the same row type in both directions. Cast the lookup once per search.
+                    func lookup<G: BidirectionalGraph>(_ base: G) -> ((Vertex) -> Graph.OutgoingEdges)? {
+                        base.incomingEdges(of:) as? (Vertex) -> Graph.OutgoingEdges
+                    }
+                    incoming = lookup(rows)
+                }
+                if directed, incoming == nil {
                     if let index = WeakIncidenceIndex(graph, symmetric: false, retainingEdges: true) {
                         self.index = index
                         vertexCount = index.members.count
@@ -214,23 +225,47 @@
                 return PriorityItem(weight: weight, edge: edge, destination: destination, precedes: precedes)
             }
 
-            /// Queues the edges at both ends of a directed graph's vertex.
-            @inlinable mutating func expand(_ vertex: Vertex, in index: WeakIncidenceIndex<Graph>, visited: (Edge) -> Void) {
-                guard let position = index.positions[vertex] else { return }
-                let hasIncoming = index.incoming.starts[position] < index.incoming.starts[position + 1]
-                var outgoing: [Int: PriorityItem] = [:]
-                for (_, neighbor, slot) in index.outgoingEdges(of: position) {
-                    guard !cancellation.hasRunOut else { return }
-                    guard let item = candidate(for: index.originalEdge(slot), to: index.members[neighbor], visited: visited) else { continue }
-                    switch slot {
-                        case .outgoing:
-                            if hasIncoming, outgoing[neighbor].map({ item < $0 }) ?? true { outgoing[neighbor] = item }
-                        case .incoming:
-                            // Follow an edge backward only if none that points forward is as good. A graph that stores
-                            // each link both ways then gets a tree whose edges lead away from the start.
-                            if let forward = outgoing[neighbor], !(item < forward) { continue }
+            /// Prefer the forward descriptor when the two directions tie. Explicit tie breakers take priority.
+            @inlinable mutating func enqueue(
+                _ item: PriorityItem,
+                reversed: Bool,
+                forward: inout [Vertex: PriorityItem]
+            ) {
+                if reversed {
+                    if let other = forward[item.destination], !(item < other) { return }
+                } else if forward[item.destination].map({ item < $0 }) ?? true {
+                    forward[item.destination] = item
+                }
+                queue.insert(item)
+            }
+
+            @inlinable mutating func expand(_ vertex: Vertex, visited: (Edge) -> Void) {
+                var forward: [Vertex: PriorityItem] = [:]
+                if let index {
+                    guard let position = index.positions[vertex] else { return }
+                    for (_, neighbor, slot) in index.outgoingEdges(of: position) {
+                        guard !cancellation.hasRunOut else { return }
+                        guard let item = candidate(for: index.originalEdge(slot), to: index.members[neighbor], visited: visited) else { continue }
+                        switch slot {
+                            case .outgoing: enqueue(item, reversed: false, forward: &forward)
+                            case .incoming: enqueue(item, reversed: true, forward: &forward)
+                        }
                     }
-                    queue.insert(item)
+                    return
+                }
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut else { return }
+                    guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
+                    guard let item = candidate(for: edge, to: destination, visited: visited) else { continue }
+                    if incoming == nil { queue.insert(item) } else { enqueue(item, reversed: false, forward: &forward) }
+                }
+                guard !cancellation.hasRunOut, let incoming else { return }
+                for edge in incoming(vertex) {
+                    guard !cancellation.hasRunOut else { return }
+                    guard let source = graph.source(of: edge), !cancellation.hasRunOut, source != vertex else { continue }
+                    if let item = candidate(for: edge, to: source, visited: visited) {
+                        enqueue(item, reversed: true, forward: &forward)
+                    }
                 }
             }
 
@@ -269,15 +304,7 @@
                         pending = nil
                         observation?.receive(.vertexExamined(vertex))
                         guard !cancellation.hasRunOut else { return nil }
-                        if let index {
-                            expand(vertex, in: index, visited: visited)
-                        } else {
-                            for edge in graph.outgoingEdges(of: vertex) {
-                                guard !cancellation.hasRunOut else { return nil }
-                                guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
-                                if let item = candidate(for: edge, to: destination, visited: visited) { queue.insert(item) }
-                            }
-                        }
+                        expand(vertex, visited: visited)
                     }
                     guard !cancellation.hasRunOut, vertices.count != vertexCount else { return nil }
                     // On a sequence of unknown length the last accepted vertex can
