@@ -34,12 +34,22 @@ private struct OneHop<G: IncidenceGraph>: ShortestDistancesAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Map {
         var result = emptyMap
+        _ = shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
+        return result
+    }
+
+    func shortestDistances<Map: MutablePropertyMap<Event, Int?>>(
+        from source: Event,
+        in graph: G,
+        storingIn result: inout Map,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
         result[source] = 0
         for vertex in graph.successors(of: source) where result[vertex] == nil {
             result[vertex] = 1
             observation?.receive(vertex)
         }
-        return result
+        return true
     }
 }
 

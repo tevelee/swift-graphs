@@ -14,7 +14,7 @@ extension Fixture {
     }
 
     private func observe(_ result: MinimumSpanningForest<UndirectedGraphView<AdjacencyList>, Double>) -> VerificationModel.Forest {
-        var forest = VerificationModel.Forest(vertices: result.vertices().map(vertex), edges: result.edges().map { edge($0.base) }, weight: result.totalWeight)
+        var forest = VerificationModel.Forest(vertices: result.vertices().map(vertex), edges: result.edges().map { edge($0.base) }, weight: result.totalWeight!)
         let candidates = incidences
         forest.members = candidates.filter(result.contains(edge:)).map(incidenceID)
         forest.sources = candidates.map { result.source(of: $0).map(vertex) }

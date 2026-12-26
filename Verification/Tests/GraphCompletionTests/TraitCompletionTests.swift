@@ -1,4 +1,5 @@
 import CompletionTesting
+import Graphs
 import Testing
 
 @Suite(.completion(imports: ["Graphs"], record: .never))
@@ -25,6 +26,13 @@ struct TraitCompletionTests {
     }
 
     @Test func modifiers() throws {
+        func observe<G: IncidenceGraph & VertexListGraph>(_ graph: G) -> Bool where G.VertexDescriptor == Int {
+            var receivedEvent = false
+            _ = graph.shortestPath(from: 0, to: 1, using: .bfs().observing { _ in receivedEvent = true })
+            return receivedEvent
+        }
+        #expect(observe(InlineGraph<Int, SimpleEdge<Int>>(edges: [(0, 1)])))
+
         let choices = try completions(in: """
         func test<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
             _ = graph.shortestPath(from: 0, to: 1, using: .bfs().1️⃣)

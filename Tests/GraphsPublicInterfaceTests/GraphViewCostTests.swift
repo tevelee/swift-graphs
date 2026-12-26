@@ -121,3 +121,34 @@ struct GraphViewCostTests {
     let fare = try view.withTaskCancellation { $0.costs(.value)[edge] }
     #expect(fare == 8)
 }
+
+extension GraphViewCostTests {
+    private enum Delay: EdgeProperty { static let defaultValue = 0 }
+
+    private struct ClientView: EdgeProjectingGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = KeyedEdge<Int>
+        var base: WeightedGraph<Int, Int>
+    }
+
+    @Test func projectsLazilyAgainstTheCurrentBase() {
+        var roads = WeightedGraph<Int, Int>()
+        let edge = roads.addEdge(from: 1, to: 2, value: 5)
+        var reads = 0
+        let toll = CostDefinition<WeightedGraph<Int, Int>, Int> { descriptor, graph in
+            reads += 1
+            return graph[descriptor]
+        }
+        var view = ClientView(base: roads)
+        let cost = view.costFromBase(toll)
+        view.base[edge] = 8
+        let annotated = roads.withEdgeProperty(for: Delay.self) { _, _ in 1 }
+        let filtered = annotated.filterEdges { _ in true }
+        let reversed = filtered.reversed()
+        let projected = reversed.costFromBase(filtered.costFromBase(annotated.costFromBase(toll)))
+        #expect(reads == 0)
+        #expect(cost.costToExplore(edge, view) == 8)
+        #expect(projected.costToExplore(edge, reversed) == 5)
+        #expect(reads == 2)
+    }
+}
