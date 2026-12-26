@@ -34,6 +34,33 @@ public struct GraphPath<Vertex, Edge> {
     }
 }
 
+extension GraphPath where Vertex: Equatable {
+    /// Follows the supplied edges from a known vertex, in order, and records the visited vertices.
+    ///
+    /// An empty sequence makes a path at the source. A missing endpoint or a step that
+    /// does not start where the last one ended returns nil. Supply live descriptors:
+    /// graphs that read endpoints directly from an edge cannot verify membership.
+    /// - Complexity: One pass over the edges, with two endpoint lookups per step.
+    @inlinable
+    public init?<G: IncidenceGraph<Vertex, Edge>>(from source: Vertex, edges: some Sequence<Edge>, in graph: G) {
+        let cancellation = GraphCancellation(G.self)
+        guard !cancellation.hasRunOut else { return nil }
+        var vertices = [source]
+        var steps: [Edge] = []
+        var current = source
+        for edge in cancellation.elements(edges) {
+            guard !cancellation.hasRunOut, let start = graph.source(of: edge), !cancellation.hasRunOut,
+                start == current, !cancellation.hasRunOut, let next = graph.destination(of: edge), !cancellation.hasRunOut
+            else { return nil }
+            vertices.append(next)
+            steps.append(edge)
+            current = next
+        }
+        guard !cancellation.hasRunOut else { return nil }
+        self.init(source: source, destination: current, vertices: vertices, edges: steps)
+    }
+}
+
 /// A path through a particular graph type, using that graph's vertex and edge descriptors.
 ///
 /// Use it in a signature that names a concrete graph, a graph view or a generic parameter.

@@ -1,7 +1,7 @@
 import Graphs
 import Testing
 
-private typealias Roads = KeyedGraph<String, Void, Int>
+private typealias Roads = KeyedGraph<String, NoValue, Int>
 
 /// Strategies without closures can be shared between tasks. So can indexes, which keep the costs they read.
 struct SendableStrategiesTests {

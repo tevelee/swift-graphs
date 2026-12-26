@@ -36,11 +36,11 @@ struct NonnegativeCostInterfaceTests {
         let price = CostDefinition<AdjacencyList, Nonnegative<Double>>.nonnegativeProperty(\.fare)
         #expect(price.costToExplore(edge, graph).distance == 2.5)
 
-        var trips = KeyedGraph<String, Void, Int>()
-        trips["A"] = ()
-        trips["B"] = ()
+        var trips = KeyedGraph<String, NoValue, Int>()
+        trips.addVertex("A")
+        trips.addVertex("B")
         trips.addEdge(from: "A", to: "B", value: 0)
-        let value = CostDefinition<KeyedGraph<String, Void, Int>, Nonnegative<Int>>.nonnegativeValue(\.self)
+        let value = CostDefinition<KeyedGraph<String, NoValue, Int>, Nonnegative<Int>>.nonnegativeValue(\.self)
         let trip = try #require(trips.edge(from: "A", to: "B"))
         #expect(value.costToExplore(trip, trips).distance == 0)
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

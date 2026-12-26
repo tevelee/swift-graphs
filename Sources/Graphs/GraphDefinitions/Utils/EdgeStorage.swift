@@ -32,15 +32,9 @@ public protocol EdgeStorage<Vertex> {
     /// The sequence of edges entering one vertex.
     associatedtype IncomingEdges: Sequence<Edge> = Edges
 
-    /// Inserts an edge and returns its descriptor.
-    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge
-    /// Inserts an edge and reports any existing edges the insertion removes.
-    ///
-    /// The default implementation supports existing conformers by comparing live
-    /// edges before and after insertion. Stores with known insertion behavior can
-    /// report changes directly without scanning the graph.
-    ///
-    /// - Complexity: The default performs O(E) endpoint lookups and uses O(E) temporary storage.
+    /// Inserts an edge and reports the previous endpoints of every displaced edge,
+    /// including an edge whose descriptor is reused. Return `EdgeInsertion(edge: edge)`
+    /// if the insertion never removes another edge.
     mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge>
     /// Removes an edge. Nothing changes if no live edge has this descriptor.
     mutating func remove(edge: Edge)
@@ -95,19 +89,10 @@ extension EdgeStorage {
     @inlinable
     public mutating func removeIsolatedVertex(_ vertex: Vertex) {}
 
-    /// Inserts an edge and detects removed or replaced descriptors for existing conformers.
+    /// Inserts an edge and returns its descriptor, discarding the change report.
     @inlinable
-    public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
-        let previous = edges().compactMap { edge -> (edge: Edge, source: Vertex, destination: Vertex)? in
-            guard let endpoints = endpoints(of: edge) else { return nil }
-            return (edge, endpoints.source, endpoints.destination)
-        }
-        let inserted = addEdge(from: source, to: destination)
-        let removed = previous.filter { old in
-            guard let current = endpoints(of: old.edge) else { return true }
-            return old.edge == inserted || old.source != current.source || old.destination != current.destination
-        }
-        return EdgeInsertion(edge: inserted, removedEdges: removed)
+    public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
+        addEdgeWithChanges(from: source, to: destination).edge
     }
 }
 

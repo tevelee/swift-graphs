@@ -5,6 +5,67 @@
     struct CycleBreakingTests {
         private func pairs(_ edges: [SimpleEdge<String>]) -> [String] { edges.map { "\($0.source)\($0.destination)" } }
 
+        private final class Stream: IncidenceGraph, VertexListGraph {
+            // DFS enters vertex 2 before vertex 1. Edge 2 leaves the cycle.
+            let ends = [2, 1, 3, 0, 0, 1, 2]
+            let rows = [[0], [1, 2, 3, 4], [5, 6], []]  // Edge 6 is a loop at 2.
+            var listings = 0
+            var opened: [Int] = []
+            var vertexCount: Int { rows.count }
+
+            func vertices() -> AnyIterator<Int> {
+                listings += 1
+                return AnyIterator((listings == 1 ? Array(rows.indices) : []).makeIterator())
+            }
+
+            func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+                defer { opened.append(vertex) }
+                return AnyIterator((opened.contains(vertex) ? [] : rows[vertex]).makeIterator())
+            }
+
+            func outDegree(of vertex: Int) -> Int { rows[vertex].count }
+            func source(of edge: Int) -> Int? { rows.firstIndex { $0.contains(edge) } }
+            func destination(of edge: Int) -> Int? { ends[edge] }
+        }
+
+        @Test func aSinglePassPreservesListingOrderAndParallelEdges() {
+            let graph = Stream()
+            var costs: [Int] = []
+            let cut = graph.edgesBreakingCycles(
+                weight: CostDefinition<Stream, UInt> { edge, _ in
+                    costs.append(edge)
+                    return edge == 3 || edge == 4 ? 1 : 10
+                }
+            )
+            #expect(graph.listings == 1)
+            #expect(graph.opened == [0, 2, 1, 3])
+            #expect(costs == [0, 3, 4, 5])
+            #expect(cut == [1, 3, 4, 6])
+            let remaining = InlineGraph(vertices: Array(graph.rows.indices)) { source in
+                graph.rows[source].filter { !cut.contains($0) }.map { graph.ends[$0] }
+            }
+            #expect(remaining.topologicalSort().isValid)
+            #expect(Stream().edgesBreakingCycles().count == 3)
+        }
+
+        @Test func cancellationStopsBeforeTheNextStoredCost() async {
+            let reads = await Task {
+                let graph = Stream()
+                var count = 0
+                _ = try? graph.withTaskCancellation { view in
+                    view.edgesBreakingCycles(
+                        weight: CostDefinition<CancellableGraphView<Stream>, UInt> { _, _ in
+                            count += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return 1
+                        }
+                    )
+                }
+                return count
+            }.value
+            #expect(reads == 1)
+        }
+
         @Test func anAcyclicGraphNeedsNoCut() {
             #expect(InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")]).edgesBreakingCycles().isEmpty)
             #expect(InlineGraph<String, SimpleEdge<String>>().edgesBreakingCycles().isEmpty)
@@ -31,7 +92,7 @@
         }
 
         @Test func aFilterRemovesTheCuts() throws {
-            let modules = KeyedGraph<Int, Void, Int>(edges: [(1, 2, 10), (2, 3, 20), (3, 1, 30), (3, 4, 40)])
+            let modules = KeyedGraph<Int, NoValue, Int>(edges: [(1, 2, 10), (2, 3, 20), (3, 1, 30), (3, 4, 40)])
             let cut = Set(modules.edgesBreakingCycles())
             let clean = modules.filterEdges { !cut.contains($0) }
             #expect(cut.count == 1)

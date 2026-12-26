@@ -15,10 +15,10 @@ struct ShiftPlanner {
             (worker: "Ben", shift: "Evening", cost: 8),
         ]
 
-        var roster = KeyedGraph<String, Void, Int>()
-        for shift in shifts { roster[shift] = () }
+        var roster = KeyedGraph<String, NoValue, Int>()
+        for shift in shifts { roster.addVertex(shift) }
         for offer in offers where !absent.contains(offer.worker) {
-            roster[offer.worker] = ()
+            roster.addVertex(offer.worker)
             roster.addEdge(from: offer.worker, to: offer.shift, value: offer.cost)
         }
 

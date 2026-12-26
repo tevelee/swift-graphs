@@ -59,7 +59,7 @@
         }
 
         @Test func everyFormatWritesVertexValues() throws {
-            var stock = KeyedGraph<String, Int, Void>()
+            var stock = KeyedGraph<String, Int, NoValue>()
             stock["Hub"] = 12
             let json = try formatter.string(from: stock, using: .json(prettyPrint: false))
             #expect(json.contains(#"{"id":"Hub","value":12}"#))
@@ -71,10 +71,10 @@
         }
 
         @Test func graphsWithoutValuesKeepTheirOutput() throws {
-            var keyed = KeyedGraph<String, Void, Void>()
-            keyed["A"] = ()
-            keyed["B"] = ()
-            keyed.addEdge(from: "A", to: "B", value: ())
+            var keyed = KeyedGraph<String, NoValue, NoValue>()
+            keyed.addVertex("A")
+            keyed.addVertex("B")
+            keyed.addEdge(from: "A", to: "B", value: NoValue())
             let inline = InlineGraph(edges: [("A", "B")])
             #expect(try formatter.string(from: keyed, using: .json()) == formatter.string(from: inline, using: .json()))
             #expect(try formatter.string(from: keyed, using: .dot()) == formatter.string(from: inline, using: .dot()))

@@ -8,12 +8,12 @@
             .init(weight: weight, heuristic: heuristic)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload)? = nil) -> Self
-        where Self == DStarLite<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value), heuristic: heuristic)
+        public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload.Distance)? = nil) -> Self
+        where Self == DStarLite<G, G.Payload>, G.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic)
         }
     }
 
@@ -255,7 +255,7 @@
             for visit in open.search(from: start, using: .dijkstra(weight: cost)) {
                 observation?.receive(.vertexExamined(visit.currentVertex))
                 if visit.currentVertex == goal {
-                    guard !cancellation.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
+                    guard !cancellation.hasRunOut, let path = visit.recordedPath(to: goal, in: open) else { return nil }
                     let route = (path, visit.currentDistance())
                     guard !cancellation.hasRunOut else { return nil }
                     forwardResult = (start, route)

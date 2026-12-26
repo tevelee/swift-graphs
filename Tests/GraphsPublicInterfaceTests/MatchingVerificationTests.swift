@@ -15,9 +15,9 @@ import Testing
         }
 
         @Test func aSurvivingParallelEdgeCannotCertifyARemovedEdge() throws {
-            var graph = KeyedGraph<Int, Void, Int>()
-            graph[0] = ()
-            graph[1] = ()
+            var graph = KeyedGraph<Int, NoValue, Int>()
+            graph.addVertex(0)
+            graph.addVertex(1)
             let selected = graph.addEdge(from: 1, to: 0, value: 3)
             let other = graph.addEdge(from: 1, to: 0, value: 7)
             let original = try #require(graph.bipartiteView { $0 == 0 ? .left : .right })

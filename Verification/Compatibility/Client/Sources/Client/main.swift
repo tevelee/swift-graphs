@@ -52,6 +52,10 @@ func dagAndDeepeningFactories() {
             (0, 2, 3)
         }
         let dag = graph.acyclicView()!
+        #if !RELEASED_0_12_0
+            precondition(dag.checkedShortestDistances(from: 0, weight: .value)?[2] == -1)
+            precondition(dag.checkedLongestDistances(from: 0, weight: .value)?[2] == 3)
+        #endif
         let shortest = dag.shortestPath(from: 0, to: 2, using: .dag(weight: .value))
         let longest = dag.longestPath(from: 0, to: 2, using: .dag(weight: .value))
         let distances = dag.shortestDistances(from: 0, using: .dag(weight: .value))
@@ -114,6 +118,8 @@ func graphProperties() {
     let roads = WeightedGraph<Int, Int> { (0, 1, 2) }
     let forest = MinimumSpanningForest(in: roads, vertices: [0, 1], edges: Array(roads.edges()), totalWeight: 2)!
     precondition(forest.totalWeight == 2)
+    let tree = MinimumSpanningTree(in: roads, vertices: [0, 1], edges: Array(roads.edges()), totalWeight: 2)!
+    precondition(tree.totalWeight == 2)
     print("Verified \(#function)")
 }
 

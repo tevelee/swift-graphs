@@ -1,7 +1,7 @@
 /// An adjacency matrix implementation of a graph.
 ///
-/// This implementation uses a square boolean matrix to represent graph connectivity,
-/// where `matrix[i][j]` is `true` if there is an edge from vertex `i` to vertex `j`.
+/// Each column stores one bit per source vertex and the number of incoming edges.
+/// The bit at row `i` in column `j` is set if there is an edge from vertex `i` to vertex `j`.
 /// The matrix takes O(V²) space. Locating a vertex takes O(1) until a vertex is removed,
 /// then O(log(g + 2)) for g gaps in the range of vertex identifiers.
 ///
@@ -15,9 +15,8 @@
 /// - Note: This implementation is optimized for dense graphs where most vertex pairs
 ///   are connected. For sparse graphs, consider using `AdjacencyList` instead.
 public struct AdjacencyMatrix {
-    // Square matrix (bool presence). For multigraphs, switch to Int counts or edge lists per cell.
     @usableFromInline
-    internal var matrix: [[Bool]] = []
+    var columns: [Column] = []
     // In the order of the columns.
     @usableFromInline
     internal var verticesStore: [Vertex] = []
@@ -36,6 +35,46 @@ public struct AdjacencyMatrix {
     var vertexPropertyStorage: DictionaryPropertyMap<Vertex, VertexPropertyValues> = .init(defaultValue: .init())
     @usableFromInline
     var edgePropertyStorage: DictionaryPropertyMap<Edge, EdgePropertyValues> = .init(defaultValue: .init())
+
+    // Low bits correspond to earlier sources. Unused high bits are always zero.
+    @usableFromInline
+    struct Column: Sendable {
+        @usableFromInline var words: [UInt]
+        @usableFromInline var degree = 0
+
+        @inlinable
+        init(wordCount: Int) {
+            words = Array(repeating: 0, count: wordCount)
+        }
+
+        @inlinable
+        subscript(source: Int) -> Bool {
+            get { words[source / UInt.bitWidth] & (1 &<< source) != 0 }
+            set {
+                let word = source / UInt.bitWidth
+                let mask: UInt = 1 &<< source
+                guard (words[word] & mask != 0) != newValue else { return }
+                words[word] ^= mask
+                degree += newValue ? 1 : -1
+            }
+        }
+
+        @usableFromInline
+        mutating func removeSource(at index: Int, remaining: Int) {
+            if self[index] { degree -= 1 }
+            // Shift the suffix down by one bit, carrying the low bit of each
+            // following word into the high bit of the preceding word.
+            let first = index / UInt.bitWidth
+            let prefix: UInt = (1 &<< index) - 1
+            let unchanged = words[first] & prefix
+            for i in first ..< words.count {
+                let next = i + 1 < words.count ? words[i + 1] : 0
+                words[i] = (words[i] >> 1) | (next << (UInt.bitWidth - 1))
+            }
+            words[first] = unchanged | (words[first] & ~prefix)
+            if remaining.isMultiple(of: UInt.bitWidth) { words.removeLast() }
+        }
+    }
 
     // The outgoing edges of a vertex and their destinations, in the order of the columns.
     @usableFromInline
@@ -113,7 +152,7 @@ extension AdjacencyMatrix: Graph {
 extension AdjacencyMatrix: EdgeLookupGraph {
     @inlinable
     public func edge(from source: Vertex, to destination: Vertex) -> Edge? {
-        guard let i = index(of: source), let j = index(of: destination), matrix[i][j] else { return nil }
+        guard let i = index(of: source), let j = index(of: destination), columns[j][i] else { return nil }
         return rows[i].edge(to: destination)
     }
 }
@@ -153,22 +192,23 @@ extension AdjacencyMatrix: IncidenceGraph {
 extension AdjacencyMatrix: BidirectionalGraph {
     @inlinable
     public func incomingEdges(of vertex: Vertex) -> [Edge] {
-        guard !edgesStore.isEmpty, let j = index(of: vertex) else { return [] }
+        guard let j = index(of: vertex), columns[j].degree > 0 else { return [] }
         var result: [Edge] = []
-        for i in matrix.indices where matrix[i][j] {
-            if let edge = rows[i].edge(to: vertex) { result.append(edge) }
+        result.reserveCapacity(columns[j].degree)
+        for (offset, word) in columns[j].words.enumerated() {
+            var sources = word
+            while sources != 0 {
+                let i = offset * UInt.bitWidth + sources.trailingZeroBitCount
+                if let edge = rows[i].edge(to: vertex) { result.append(edge) }
+                sources &= sources - 1
+            }
         }
         return result
     }
 
-    /// - Complexity: O(V), with constant extra space.
+    /// - Complexity: O(1) before removals, then O(log(g + 2)) for g missing vertex identifiers.
     @inlinable
-    public func inDegree(of vertex: Vertex) -> Int {
-        guard !edgesStore.isEmpty, let j = index(of: vertex) else { return 0 }
-        var count = 0
-        for row in matrix where row[j] { count += 1 }
-        return count
-    }
+    public func inDegree(of vertex: Vertex) -> Int { index(of: vertex).map { columns[$0].degree } ?? 0 }
 }
 
 extension AdjacencyMatrix: MutableGraph {
@@ -177,8 +217,8 @@ extension AdjacencyMatrix: MutableGraph {
     public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge? {
         guard let i = index(of: source), let j = index(of: destination) else { return nil }
         // Already exists; return the existing edge id
-        if matrix[i][j] { return rows[i].edge(to: destination) }
-        matrix[i][j] = true
+        if columns[j][i] { return rows[i].edge(to: destination) }
+        columns[j][i] = true
         let e = Edge(_id: nextEdgeId)
         nextEdgeId &+= 1
         edgesStore.append(e)
@@ -204,7 +244,7 @@ extension AdjacencyMatrix: MutableGraph {
         let (source, destination) = endpoints.remove(at: position)
         edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
         guard let i = index(of: source), let j = index(of: destination) else { return }
-        matrix[i][j] = false
+        columns[j][i] = false
         rows[i].removeEdge(to: destination)
     }
 
@@ -215,10 +255,11 @@ extension AdjacencyMatrix: MutableGraph {
         nextVertexId &+= 1
         verticesStore.append(v)
         rows.append(Row())
-        // Grow matrix
-        let n = verticesStore.count
-        for i in 0 ..< matrix.count { matrix[i].append(false) }
-        matrix.append(Array(repeating: false, count: n))
+        let source = columns.count
+        if source.isMultiple(of: UInt.bitWidth) {
+            for i in columns.indices { columns[i].words.append(0) }
+        }
+        columns.append(Column(wordCount: source / UInt.bitWidth + 1))
         return v
     }
 
@@ -237,12 +278,16 @@ extension AdjacencyMatrix: MutableGraph {
         guard let index = index(of: vertex) else { return }
         vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
         verticesStore.remove(at: index)
-        matrix.remove(at: index)
-        // Take the whole row first so the column below excludes the loop.
-        var incident = rows.remove(at: index).edges
-        for i in matrix.indices where matrix[i].remove(at: index) {
+        let incoming = columns.remove(at: index)
+        // Read the old source positions before removing the row. Its loop
+        // belongs to the outgoing edges and must only be removed once.
+        var incident = rows[index].edges
+        for i in rows.indices where i != index && incoming[i] {
             if let edge = rows[i].removeEdge(to: vertex) { incident.append(edge) }
         }
+        rows.remove(at: index)
+        let remaining = columns.count
+        for i in columns.indices { columns[i].removeSource(at: index, remaining: remaining) }
 
         for edge in incident { edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init()) }
         let positions = edgesStore.serialPositions(of: incident)

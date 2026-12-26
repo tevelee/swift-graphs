@@ -59,7 +59,7 @@
             (#"\\ufeff"#, #"\ufeff"#), (#"\\\ufeff"#, "\\\u{FEFF}"), (#"\ufeae"#, "\u{FEAE}"),
         ])
         func escapedByteOrderMarksAreKept(escaped: String, text: String) throws {
-            var graph = KeyedGraph<String, [String: [String?]], Void>()
+            var graph = KeyedGraph<String, [String: [String?]], NoValue>()
             let document = #"{"vertices":[{"id":"a","value":{"\#(escaped)":["\#(escaped)",null,""]}}],"edges":[]}"#
             try GraphFormatter().read(document, using: .json(), into: &graph)
             let value = try #require(graph["a"]?.first)
@@ -73,11 +73,11 @@
             let name = "\u{BBEF}\u{BF}\u{EFBB}\u{BF00}"
             let document = #"{"vertices":[{"id":"\#(name)"}],"edges":[]}"#
             for encoding in [String.Encoding.utf8, .utf16LittleEndian, .utf16BigEndian] {
-                var graph = KeyedGraph<String, Void, Void>()
+                var graph = KeyedGraph<String, NoValue, NoValue>()
                 try formatter.read(#require(document.data(using: encoding)), using: .json(), into: &graph)
                 #expect(graph.vertices() == [name])
             }
-            var graph = KeyedGraph<String, Void, Void>()
+            var graph = KeyedGraph<String, NoValue, NoValue>()
             let marked = Data([0xEF, 0xBB, 0xBF]) + Data(document.utf8)
             try formatter.read(marked, using: .json(), into: &graph)
             #expect(graph.vertices() == [name])
@@ -86,7 +86,7 @@
         // Whatever stands in for a mark must not complete an escape that is cut off before it.
         @Test(arguments: ["\\\u{FEFF}", "\\u\u{FEFF}", "\\u004\u{FEFF}", #"\u004\ufeff"#])
         func unfinishedEscapesBeforeByteOrderMarksThrow(id: String) {
-            var graph = KeyedGraph<String, Void, Void>()
+            var graph = KeyedGraph<String, NoValue, NoValue>()
             #expect(throws: SerializationError.self) {
                 try GraphFormatter().read(#"{"vertices":[{"id":"\#(id)"}],"edges":[]}"#, using: .json(), into: &graph)
             }

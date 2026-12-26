@@ -68,11 +68,4 @@ extension Cost: ExpressibleByFloatLiteral where Weight: ExpressibleByFloatLitera
     }
 }
 
-extension Cost: ExpressibleByNilLiteral {
-    @inlinable
-    public init(nilLiteral: ()) {
-        self = .infinite
-    }
-}
-
 extension Cost: Sendable where Weight: Sendable {}

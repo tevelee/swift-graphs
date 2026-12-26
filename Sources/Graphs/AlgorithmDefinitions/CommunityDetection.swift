@@ -124,13 +124,14 @@ extension CommunityDetectionResult: Equatable where Vertex: Equatable {
     /// Compares the community assignment and exact modularity, matching the fields used for hashing.
     @inlinable
     public static func == (lhs: CommunityDetectionResult<Vertex>, rhs: CommunityDetectionResult<Vertex>) -> Bool {
-        lhs.vertexToCommunity == rhs.vertexToCommunity && lhs.modularity == rhs.modularity
+        lhs.communityCount == rhs.communityCount && lhs.vertexToCommunity == rhs.vertexToCommunity && lhs.modularity == rhs.modularity
     }
 }
 
 extension CommunityDetectionResult: Hashable where Vertex: Hashable {
     @inlinable
     public func hash(into hasher: inout Hasher) {
+        hasher.combine(communityCount)
         hasher.combine(vertexToCommunity)
         hasher.combine(modularity)
     }
