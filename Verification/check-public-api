@@ -76,9 +76,20 @@ import Graphs
 let numbers = [1, 2, 3]
 ' '
 let costs = DictionaryPropertyMap([1: 4, 2: 2], defaultValue: 0)
+let included = DictionaryPropertyMap([1: true], defaultValue: false)
 let _: [Int] = numbers.map(costs)
 let _: [Int] = numbers.map { $0 + 1 }
-' '_ = numbers.map { $0.missingProperty }'
+let _: [Int] = numbers.filter(included)
+let _: [Int] = numbers.filter { $0 > 0 }
+let _: Int? = numbers.min(by: costs)
+let _: Int? = numbers.min { $0 < $1 }
+let _: Int? = numbers.max(by: costs)
+let _: Int? = numbers.max { $0 < $1 }
+' \
+    '_ = numbers.map { $0.missingProperty }' \
+    '_ = numbers.filter { $0.missingProperty }' \
+    '_ = numbers.min { $0.missingProperty < $1 }' \
+    '_ = numbers.max { $0.missingProperty < $1 }'
 
 check_client '
 import Graphs
