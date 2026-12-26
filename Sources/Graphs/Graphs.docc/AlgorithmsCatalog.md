@@ -472,7 +472,7 @@ let path = graph.shortestPath(
 
 **Characteristics:**
 - **Time Complexity:** O(V × E)
-- **Space Complexity:** O(V)
+- **Space Complexity:** O(V + E)
 - **Requirements:** None (handles negative weights)
 - **Detects:** Negative cycles
 - **Optimal:** Yes
