@@ -1,6 +1,55 @@
 import Graphs
 import Testing
 
+@Test func distanceRowsKeepTheCompletionOfEachSearch() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+    let bfs = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
+    let rows = Array(graph.distanceRows(using: bfs))
+    #expect(rows.map(\.isComplete) == [false, false, true])
+    #expect(rows.map(\.distances) == [[0: 0], [1: 0], [2: 0]])
+}
+
+private struct OnlyDistances: ShortestDistancesAlgorithm {
+    typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
+    typealias Event = Int
+    typealias Distance = Int
+
+    func shortestDistances<M: MutablePropertyMap<Int, Int?>>(
+        from source: Int,
+        in graph: Graph,
+        storingIn emptyMap: M,
+        observation: AlgorithmObservation<Int>?
+    ) -> M {
+        var map = emptyMap
+        _ = shortestDistances(from: source, in: graph, storingIn: &map, observation: observation)
+        return map
+    }
+
+    func shortestDistances<M: MutablePropertyMap<Int, Int?>>(
+        from source: Int,
+        in graph: Graph,
+        storingIn map: inout M,
+        observation: AlgorithmObservation<Int>?
+    ) -> Bool {
+        observation?.receive(source)
+        map[source] = 0
+        return graph.outDegree(of: source) == 0
+    }
+}
+
+@Test func distanceOnlyStrategiesReportProgressWithoutPaths() {
+    let graph = InlineGraph(edges: [(0, 1)])
+    var started: [Int] = []
+    let rows = graph.distanceRows(using: OnlyDistances().observing { started.append($0) })
+    var iterator = rows.makeIterator()
+    #expect(started.isEmpty)
+    #expect(iterator.next() == DistanceRow(source: 0, distances: [0: 0], isComplete: false))
+    #expect(started == [0])
+    #expect(iterator.next() == DistanceRow(source: 1, distances: [1: 0], isComplete: true))
+    #expect(iterator.next() == nil)
+    #expect(started == [0, 1])
+}
+
 @Test func rowsStartOneSearchPerRequest() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     var seen: [Int] = []

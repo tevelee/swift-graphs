@@ -85,7 +85,7 @@ struct GraphMemberCompletionTests {
             destination(of: KeyedEdge<Int>) → Int?
             diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
             diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
-            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<(source: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, distances: Dictionary<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>)>
+            distanceRows(using: ShortestDistancesAlgorithm) → Sequence<DistanceRow<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?
             dominatorTree(from: Hashable, using: DominatorsAlgorithm) → DominatorTree<Hashable>?

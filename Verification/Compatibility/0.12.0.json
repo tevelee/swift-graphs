@@ -2528,6 +2528,24 @@
     ]
   },
   {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance rows preserve the completion report of each strategy without building predecessor paths.",
+    "migration": "Read source, distances and isComplete from each DistanceRow instead of destructuring a tuple.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<(source: Self.VertexDescriptor, distances: Dictionary<Self.VertexDescriptor, D>)>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "searchRoutes",
     "traits": ["default", "full"],
     "reason": "The route of these strategies has the new name and spells its vertex and edge types through the graph. They are the same types.",
