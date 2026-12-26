@@ -487,6 +487,17 @@ let graphWithDegree = graph.withVertexProperty(for: Degree.self) { vertex, graph
 print(graphWithDegree[vertex][Degree.self])  // Computed on access
 ```
 
+A copy of the properties still computes the value each time you read it.
+Assigning a value to that key on the copy overrides the computation there.
+The graph continues to compute the property on demand.
+
+```swift
+var local = graphWithDegree[vertex]
+local[Degree.self] = 0
+print(local[Degree.self])                  // 0
+print(graphWithDegree[vertex][Degree.self]) // The degree in the graph
+```
+
 ### Use Cases for Computed Properties
 
 **1. Derived values:**
