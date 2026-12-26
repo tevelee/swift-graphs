@@ -44,6 +44,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
 - `GraphDiagram` displays a repeated vertex once instead of crashing. Parallel edges still appear separately.
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
+- `GraphClusterProjection` groups each vertex once. Looking up a hidden member or summary leaves single-pass rows available to visible vertices.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
 - Bipartite views call the partition closure once per distinct vertex. `verifyBipartition(left:right:)` accepts repeated vertices in the graph listing while still rejecting duplicate assignments.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
