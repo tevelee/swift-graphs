@@ -4,9 +4,10 @@
     /// The algorithm works by repeatedly performing a "minimum cut phase" using maximum adjacency ordering,
     /// then contracting the last two vertices. After V-1 phases, the lightest cut-of-the-phase is the global minimum cut.
     ///
-    /// - Complexity: O(V³) — each of the V-1 phases performs a linear scan over V vertices to find the most tightly connected one.
+    /// - Complexity: O(V · (V + E) · log V) on sparse graphs, including heap initialization and removal.
+    ///   Dense graphs use a linear scan per selection and take O(V³).
     /// - Note: An edge joins its endpoints in both directions, so a directed graph and its `.undirected()` view get the same cut.
-    ///   If a directed graph stores a link as one edge each way, both of them count.
+    ///   If a directed graph stores a connection as one edge each way, both of them count.
     public struct StoerWagner<
         Graph: EdgeListGraph & IncidenceGraph & VertexListGraph,
         Weight: Numeric & Comparable
@@ -176,6 +177,10 @@
                 for link in adjacency[vertex] { positions[link.neighbor] = -1 }
             }
 
+            /// The number of links in all rows.
+            @inlinable
+            var linkCount: Int { activeVertices.reduce(0) { $0 + adjacency[$1].count } }
+
             /// Adds weight to a link in the row opened with ``beginEditing(_:)``.
             @inlinable
             mutating func add(_ weight: Total, to neighbor: Int, from vertex: Int) {
@@ -187,6 +192,118 @@
                     let current = adjacency[vertex][position].weight
                     adjacency[vertex][position].weight = current + weight
                 }
+            }
+        }
+
+        /// The super-vertices that a phase has not ordered yet. The one with the most weight comes first, and the earlier one on a tie.
+        @usableFromInline
+        struct Candidates {
+            @usableFromInline typealias Candidate = (vertex: Int, weight: Total)
+
+            @usableFromInline
+            var candidates: [Candidate] = []
+            /// Where each super-vertex sits in `candidates`, or -1.
+            @usableFromInline
+            var positions: [Int]
+            /// Whether `candidates` is a binary heap. Scanning all of them is faster if most of their weights change every time.
+            @usableFromInline
+            let isHeap: Bool
+
+            @inlinable
+            init(_ vertices: [Int], except first: Int, count: Int, linkCount: Int) {
+                positions = Array(repeating: -1, count: count)
+                candidates.reserveCapacity(vertices.count)
+                // Without weights, vertex-list order is a heap.
+                for vertex in vertices where vertex != first {
+                    positions[vertex] = candidates.count
+                    candidates.append((vertex, .zero))
+                }
+                // A phase changes one weight per link. In a heap, that takes about as long as scanning 16 candidates.
+                let count = UInt64(candidates.count)
+                let square = count.multipliedReportingOverflow(by: count)
+                isHeap = square.overflow || UInt64(linkCount) < square.partialValue / 32
+            }
+
+            @inlinable
+            var isEmpty: Bool { candidates.isEmpty }
+
+            @inlinable
+            static func precedes(_ lhs: Candidate, _ rhs: Candidate) -> Bool {
+                lhs.weight > rhs.weight || (lhs.weight == rhs.weight && lhs.vertex < rhs.vertex)
+            }
+
+            /// Adds the weights of the links from a super-vertex that the phase has just ordered.
+            @inlinable
+            @inline(__always)
+            mutating func add(_ links: [ContractedGraph.Link]) {
+                for (vertex, weight) in links {
+                    let position = positions[vertex]
+                    guard position != -1 else { continue }
+                    candidates[position].weight += weight
+                    guard isHeap else { continue }
+                    moveUp(from: position)
+                    // Only a negative weight moves a candidate back.
+                    if weight < .zero { moveDown(from: positions[vertex]) }
+                }
+            }
+
+            @inlinable
+            @inline(__always)
+            mutating func removeFirst() -> Candidate {
+                let first = isHeap ? 0 : firstPosition()
+                let candidate = candidates[first]
+                positions[candidate.vertex] = -1
+                let last = candidates.removeLast()
+                if first < candidates.count {
+                    candidates[first] = last
+                    positions[last.vertex] = first
+                    if isHeap { moveDown(from: first) }
+                }
+                return candidate
+            }
+
+            @inlinable
+            @inline(__always)
+            func firstPosition() -> Int {
+                var first = 0
+                var best = candidates[0]
+                for position in 1 ..< candidates.count {
+                    let candidate = candidates[position]
+                    if Self.precedes(candidate, best) { (first, best) = (position, candidate) }
+                }
+                return first
+            }
+
+            @inlinable
+            mutating func moveUp(from start: Int) {
+                let candidate = candidates[start]
+                var position = start
+                while position > 0 {
+                    let parent = (position - 1) / 2
+                    guard Self.precedes(candidate, candidates[parent]) else { break }
+                    candidates[position] = candidates[parent]
+                    positions[candidates[position].vertex] = position
+                    position = parent
+                }
+                candidates[position] = candidate
+                positions[candidate.vertex] = position
+            }
+
+            @inlinable
+            mutating func moveDown(from start: Int) {
+                let candidate = candidates[start]
+                var position = start
+                while true {
+                    var child = 2 * position + 1
+                    guard child < candidates.count else { break }
+                    if child + 1 < candidates.count, Self.precedes(candidates[child + 1], candidates[child]) { child += 1 }
+                    guard Self.precedes(candidates[child], candidate) else { break }
+                    candidates[position] = candidates[child]
+                    positions[candidates[position].vertex] = position
+                    position = child
+                }
+                candidates[position] = candidate
+                positions[candidate.vertex] = position
             }
         }
 
@@ -359,47 +476,23 @@
             observation?.receive(.vertexAdded(.init(vertex: vertices[current], weight: .zero)))
             guard !cancellation.hasRunOut else { return nil }
 
-            // Keep the remaining candidates contiguous. Their positions in the
-            // vertex list break ties.
-            var candidates: [(vertex: Int, weight: Total)] = []
-            candidates.reserveCapacity(contracted.activeVertices.count - 1)
-            var position = Array(repeating: -1, count: vertices.count)
-            for vertex in contracted.activeVertices where vertex != current {
-                position[vertex] = candidates.count
-                candidates.append((vertex, .zero))
-            }
-            for (neighbor, weight) in contracted.adjacency[current] where position[neighbor] != -1 {
-                candidates[position[neighbor]].weight = weight
-            }
+            var candidates = Candidates(contracted.activeVertices, except: current, count: vertices.count, linkCount: contracted.linkCount)
+            candidates.add(contracted.adjacency[current])
 
             var s = current
             var t = current
             var cutOfPhaseWeight = Total.zero
             while !candidates.isEmpty {
                 guard !cancellation.hasRunOut else { return nil }
-                var best = 0
-                for i in 1 ..< candidates.count {
-                    let weight = candidates[i].weight
-                    if weight > candidates[best].weight || (weight == candidates[best].weight && candidates[i].vertex < candidates[best].vertex) {
-                        best = i
-                    }
-                }
+                let next = candidates.removeFirst()
                 guard !cancellation.hasRunOut else { return nil }
-                candidates.swapAt(best, candidates.count - 1)
-                let next = candidates.removeLast()
-                position[next.vertex] = -1
-                if best < candidates.count { position[candidates[best].vertex] = best }
 
                 s = t
                 t = next.vertex
                 cutOfPhaseWeight = next.weight
                 observation?.receive(.vertexAdded(.init(vertex: vertices[t], weight: next.weight.clamped)))
                 guard !cancellation.hasRunOut else { return nil }
-                if !candidates.isEmpty {
-                    for (neighbor, weight) in contracted.adjacency[t] where position[neighbor] != -1 {
-                        candidates[position[neighbor]].weight += weight
-                    }
-                }
+                candidates.add(contracted.adjacency[t])
             }
 
             return (s, t, cutOfPhaseWeight)

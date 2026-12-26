@@ -92,6 +92,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `minimumCut(weight:)` takes less than a quarter of the time.
 - `contractionHierarchy(weight:)` takes less than half the time for grids and other graphs with many routes. With 1,600 vertices and 6,400 random edges it takes 0.6 s instead of 3.6 s.
 - `edgesBreakingCycles()` stays fast where thousands of vertices reach each other. With 32,000 vertices and 128,000 edges it takes 3 s instead of 40 s.
+- `minimumCut(weight:)` scales to larger sparse graphs. With 1,600 vertices and 6,400 edges it takes 0.6 s instead of 1.5 s.
+- Algorithms that add up integer weights skip a type lookup for each sum. Floyd–Warshall and Johnson take about a quarter less time with `Int` weights.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
