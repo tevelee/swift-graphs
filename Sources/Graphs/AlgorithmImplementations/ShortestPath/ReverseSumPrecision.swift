@@ -50,5 +50,17 @@
             guard let best = best as? any FloatingPoint else { return nil }
             return widened(best) as? Weight
         }
+
+        // The least that the same costs can add up to in another order. `nil` if rounding makes the total useless.
+        // Totals of other types are exact.
+        @inlinable
+        static func lowerBound<Weight>(for total: Weight, additions: Int) -> Weight? {
+            func lowered<T: FloatingPoint>(_ total: T) -> T? {
+                let slack = 4 * T(additions) * T.ulpOfOne
+                return slack < 1 / 8 ? total - total * slack : nil
+            }
+            guard let total = total as? any FloatingPoint else { return total }
+            return lowered(total) as? Weight
+        }
     }
 #endif

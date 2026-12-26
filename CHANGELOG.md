@@ -105,6 +105,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
 - Removing a vertex with many edges is much faster in keyed graphs, adjacency matrices and adjacency lists.
 - `minimumCut(weight:)` takes less than a quarter of the time.
+- Yen's algorithm reuses edge prices and bounds on the remaining cost when ranking alternative paths. Paths of equal cost can come in a different order.
 - `isIsomorphic(to:)` and `findIsomorphism(to:)` finish quickly on sparse graphs such as grids, cycles and trees. Comparing two grids of 100 vertices could take more than 20 seconds.
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
