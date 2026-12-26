@@ -69,6 +69,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Look up edges by their endpoints with `edge(from:to:)` in every graph and view, such as `AdjacencyList`, `InlineGraph`, `BipartiteAdjacencyList`, snapshots, products and `undirected()`. `edges(from:to:)` returns all parallel edges.
 - Check whether a graph has a vertex with `contains(vertex:)`. Every graph that lists its vertices has it, not only `KeyedGraph` and trees.
 - Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
+- Custom strategies can pass `in: graph` when creating `ArticulationPointsResult` and `MinimumCutResult` to recognize either incidence of an undirected edge.
 - Find a minimum cut with any weight that adds and compares, such as `Duration`.
 - Find the element with the largest value in a property map with `max(by:)`.
 - Add a vertex to any graph without using the result. Only `AdjacencyList` used to allow that without a warning.

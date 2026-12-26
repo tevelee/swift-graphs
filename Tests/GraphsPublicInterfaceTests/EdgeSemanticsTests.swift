@@ -78,9 +78,38 @@ extension EdgeSemanticsTests {
         func edgeIdentity(of edge: Bool) -> Int { 0 }
     }
 
+    @Test func customResultsRecognizeBothIncidencesWithoutListingTheRoadTwice() {
+        let road = Road()
+        let bridges = ArticulationPointsResult(in: road, cutVertices: [], bridges: [false])
+        let cut = MinimumCutResult(in: road, cutWeight: 1, partitionA: [false], partitionB: [true], cutEdges: [true])
+        #expect(bridges.bridges == [false])
+        #expect(cut.cutEdges == [true])
+        for edge in [false, true] {
+            #expect(bridges.isBridge(edge))
+            #expect(cut.isCutEdge(edge))
+        }
+        let oneWay = road.filterEdges { $0 }
+        let directed = MinimumCutResult(in: oneWay, cutWeight: 1, partitionA: [true], partitionB: [false], cutEdges: [true])
+        #expect(directed.isCutEdge(true) && !directed.isCutEdge(false))
+        let exact = ArticulationPointsResult<Bool, Bool>(cutVertices: [], bridges: [false])
+        #expect(!exact.isBridge(true))
+    }
+
+    @Test func cutMembershipPreservesParallelIncidencesAndExcludesOtherRoads() {
+        let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2), (0, 1, 3), (1, 2, 8)]).undirected()
+        let crossing = Array(graph.outgoingEdges(of: 0))
+        let cut = MinimumCutResult(in: graph, cutWeight: 5, partitionA: [0], partitionB: [1, 2], cutEdges: crossing)
+        #expect(cut.cutEdges == crossing)
+        #expect(cut.cutEdges.count == 2)
+        for edge in graph.outgoingEdges(of: 1) {
+            #expect(cut.isCutEdge(edge) == (graph.destination(of: edge) == 0))
+        }
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         @Test func aBridgeHasBothClientDescriptors() {
             let result = Road().articulationPoints()
+            #expect(result == ArticulationPointsResult(in: Road(), cutVertices: result.cutVertices, bridges: result.bridges))
             #expect(result.bridges.count == 1)
             #expect(result.isBridge(false))
             #expect(result.isBridge(true))
@@ -90,6 +119,14 @@ extension EdgeSemanticsTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         @Test func cutAndForestMembershipRespectClientIdentities() throws {
             let cut = try #require(Road().minimumCut(weight: .uniform(1)))
+            let copy = MinimumCutResult(
+                in: Road(),
+                cutWeight: cut.cutWeight,
+                partitionA: cut.partitionA,
+                partitionB: cut.partitionB,
+                cutEdges: cut.cutEdges
+            )
+            #expect(copy == cut)
             #expect(cut.cutEdges.count == 1)
             #expect(cut.isCutEdge(false))
             #expect(cut.isCutEdge(true))

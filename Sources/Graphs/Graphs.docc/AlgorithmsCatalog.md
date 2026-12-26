@@ -987,6 +987,8 @@ print(result.cutVertices)  // Set of articulation points
 print(result.bridges)      // Array of bridge edges
 ```
 
+When writing a strategy, use `ArticulationPointsResult(in: graph, cutVertices: cuts, bridges: bridges)`. Supply one descriptor per bridge. On an undirected graph, callers can then test either orientation with `isBridge(_:)`.
+
 **Characteristics:**
 - **Time Complexity:** O(V + E)
 - **Space Complexity:** O(V)
@@ -1261,6 +1263,8 @@ if let cut = result {
     }
 }
 ```
+
+A custom strategy can return `MinimumCutResult(in: graph, cutWeight: weight, partitionA: left, partitionB: right, cutEdges: crossing)`. On an undirected graph, keep one entry per crossing edge. Both orientations then pass `isCutEdge(_:)`.
 
 **Characteristics:**
 - **Time Complexity:** O(V³)
