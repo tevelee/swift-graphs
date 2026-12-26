@@ -825,7 +825,7 @@ try formatter.read(
 - JSON and DOT require distinct names within the vertex list and within the edge list. A vertex property and an edge property can share a name. Listing the same property type twice saves it once.
 - GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.
 - GraphML and DOT leave out optional properties without a value.
-- GraphML matches node and edge keys separately. Prefer distinct property names within each group. If several keys share a name, pass all the matching properties in the order the file declares those keys, or omit that name. Asking for only some of them throws before any vertices are added.
+- GraphML matches node and edge keys separately. You can pass the same list to `vertexProperties` and `edgeProperties`. Each list contributes only the properties that apply to that kind of element. If several keys share a name, pass all the matching properties in the order the file declares those keys, or omit that name. Asking for only some of them throws before any vertices are added.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
 - An undirected DOT or GraphML file gives each edge once, from the first vertex it names to the second. Use `undirected()` on the graph that you read to follow its edges both ways. When you save an undirected graph, pass `directed: false` to `.dot()` or `.graphML()`.
 
@@ -842,12 +842,12 @@ try GraphFormatter().read(text, using: .json(), into: &restored)
 let miles = restored.edges().map { restored[$0] }  // [380]
 ```
 
-- JSON stores each value as `value` beside the endpoints. DOT uses an attribute named `value`, and GraphML a key with that name.
+- JSON stores each value as `value` beside the endpoints. DOT uses an attribute named `value`, and GraphML a key named `value`. Both formats reserve that name where the graph stores a value. For example, a weighted graph can use `value` for a vertex property. Choose another name for an edge property, such as `travelTime`.
 - A value of type `NoValue` is left out. A missing value is `nil` for an optional type. For any other type it throws an error that names the vertex or edge.
 - JSON needs values that are `Encodable` and throws for others, such as an infinite `Double`. DOT and GraphML write the description of a value, so use JSON to restore structured values.
 - Keys are created from the identifiers in the file. `String` and `Int` work. Make your own key type ``SerializableDescriptor`` to save it and `LosslessStringConvertible` to read it, with a `description` that equals its `serializedIdentifier`.
 - Reading into a graph with contents adds to them. A vertex that is already there keeps its edges and takes the value in the file. If reading throws, the graph is unchanged.
-- A view, such as `routes.reversed()`, saves the edge values of its base graph but not the vertex values.
+- Filtering a keyed graph saves the values of the visible vertices and edges. Reversing it keeps those values and swaps the endpoints of each edge.
 
 ### Style a DOT export
 

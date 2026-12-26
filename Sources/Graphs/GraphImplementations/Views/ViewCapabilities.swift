@@ -17,12 +17,31 @@ extension UndirectedGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equa
     }
 }
 
-extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
+// Both endpoint queries can inspect the same filtered row, including when
+// the caller only knows the graph through its protocol constraints.
+protocol FilteredRowLookup: Graph where VertexDescriptor: Equatable {
+    associatedtype FilterBase: IncidenceGraph where FilterBase.VertexDescriptor == VertexDescriptor, FilterBase.EdgeDescriptor == EdgeDescriptor
+    var lookupView: FilteredGraphView<FilterBase> { get }
+}
+
+extension FilteredGraphView: EdgeLookupGraph, FilteredRowLookup where Base.VertexDescriptor: Equatable {
+    var lookupView: Self { self }
+
+    func matchingEdges(from source: VertexDescriptor, to destination: VertexDescriptor) -> [EdgeDescriptor] {
+        guard includesEndpoints(source, destination) else { return [] }
+        var matches: [EdgeDescriptor] = []
+        _ = scanCandidates(from: source) { vertex, edge in
+            if vertex == destination { matches.append(edge) }
+            return false  // Keep scanning for parallel edges.
+        }
+        return cancellation.hasRunOut ? [] : matches
+    }
+
     /// Returns the first visible match in outgoing order, even when an earlier parallel edge is hidden.
     @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         guard includesEndpoints(source, destination) else { return nil }
-        return firstCandidate(from: source) { vertex, _ in vertex == destination }
+        return scanCandidates(from: source) { vertex, _ in vertex == destination }
     }
 
     #if compiler(>=6.3)
@@ -42,9 +61,9 @@ extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equata
         @inlinable
     #endif
     @inline(__always)
-    func firstCandidate(
+    func scanCandidates(
         from source: VertexDescriptor,
-        matching accepts: (VertexDescriptor, EdgeDescriptor) -> Bool
+        stoppingWhen accepts: (VertexDescriptor, EdgeDescriptor) -> Bool
     ) -> EdgeDescriptor? {
         // Check the candidate and both endpoints together. Iterating the
         // filtered row first would evaluate each edge predicate twice.
@@ -558,4 +577,16 @@ extension DAGView: Tree where Base: Tree {}
 extension DAGView: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
+}
+
+extension EdgeLookupGraph {
+    @usableFromInline
+    func filteredMatches(from source: VertexDescriptor, to destination: VertexDescriptor) -> [EdgeDescriptor]? {
+        func scan<View: FilteredRowLookup>(_ view: View) -> [EdgeDescriptor]? {
+            let lookup = view.lookupView.matchingEdges
+            return (lookup as? (VertexDescriptor, VertexDescriptor) -> [EdgeDescriptor])?(source, destination)
+        }
+        guard let view = self as? any FilteredRowLookup else { return nil }
+        return scan(view)
+    }
 }

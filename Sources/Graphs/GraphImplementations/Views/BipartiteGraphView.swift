@@ -58,7 +58,8 @@ where Base.VertexDescriptor: Hashable {
         var left = OrderedSet<VertexDescriptor>()
         var right = OrderedSet<VertexDescriptor>()
         let cancellation = GraphCancellation(Base.self)
-        for vertex in base.vertices() {
+        for vertex in cancellation.elements(base.vertices()) {
+            if left.contains(vertex) || right.contains(vertex) { continue }
             guard !cancellation.hasRunOut else { return nil }
             switch partition(vertex) {
                 case .left: left.append(vertex)
@@ -164,7 +165,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         BipartiteGraphView(self, using: algorithm)
     }
 
-    /// Validates caller-assigned sides without changing edge identity or direction.
+    /// Calls `partition` once per distinct vertex in first encounter order.
+    /// Validates the assigned sides without changing edge identity or direction.
     @inlinable
     public func bipartiteView(partition: (VertexDescriptor) -> BipartitePartition) -> BipartiteGraphView<Self>? {
         BipartiteGraphView(self, partition: partition)
