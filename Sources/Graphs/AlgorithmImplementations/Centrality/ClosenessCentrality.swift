@@ -92,7 +92,7 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return .incomplete }
-            let index = graph.centralityIndex()
+            let index = graph.vertexIndex()
             let vertices = index.descriptors
             guard !cancellation.hasRunOut else { return .incomplete }
             let count = vertices.count

@@ -195,7 +195,7 @@
         func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let index = graph.centralityIndex()
+            let index = graph.vertexIndex()
             var scores = DictionaryPropertyMap<Graph.VertexDescriptor, Double>(
                 Dictionary(minimumCapacity: index.descriptors.count),
                 defaultValue: 0
@@ -211,7 +211,7 @@
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> PageRankConvergence {
-            compute(index: graph.centralityIndex(), storingIn: &scores, observation: observation)
+            compute(index: graph.vertexIndex(), storingIn: &scores, observation: observation)
         }
 
         @inlinable

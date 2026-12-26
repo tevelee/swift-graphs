@@ -46,7 +46,7 @@
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return .incomplete }
-            let index = graph.centralityIndex()
+            let index = graph.vertexIndex()
             let vertices = index.descriptors.elements
             guard !cancellation.hasRunOut else { return .incomplete }
             let prepared = rowListingBinding(for: search, of: Vertex.self)?(vertices) ?? search
