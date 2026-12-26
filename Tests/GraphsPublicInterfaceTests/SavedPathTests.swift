@@ -2,6 +2,28 @@ import Graphs
 import Testing
 
 struct SavedPathTests {
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func aRecordedRouteIsOnlyASnapshot() throws {
+            let trains = WeightedGraph<Int, UInt>(edges: [(0, 2, 45), (0, 1, 10), (1, 2, 15)])
+            var examined: [Int] = []
+            let search = trains.search(from: 0, using: .dijkstra(weight: .value).observing(.vertexExamined) { examined.append($0) })
+            var iterator = search.makeIterator()
+            let firstVisit = iterator.next()
+            let first = try #require(firstVisit)
+            #expect(first.hasPath(to: 2))
+            #expect(first.distance(to: 2) == .finite(45))
+            #expect(first.recordedPath(to: 2, in: trains)?.vertices == [0, 2])
+            #expect(examined == [0])
+            _ = iterator.next()
+            let lastVisit = iterator.next()
+            let last = try #require(lastVisit)
+            #expect(last.currentDistance() == 25)
+            #expect(last.recordedPath(to: 2, in: trains)?.vertices == [0, 1, 2])
+            #expect(first.recordedPath(to: 2, in: trains)?.vertices == [0, 2])
+            #expect(examined == [0, 1, 2])
+        }
+    #endif
+
     @Test(arguments: [true, false])
     func interruptedSourceComparison(stoppingAtRoot: Bool) async throws {
         final class Key: Hashable {
@@ -28,10 +50,10 @@ struct SavedPathTests {
             let input = InlineGraph<Key, SimpleEdge<Key>>(edges: [(visit.source, end)])
             let checked = try input.withTaskCancellation { $0 }
             if stoppingAtRoot { visit.source.stop = true } else { end.stop = true }
-            #expect(visit.shortestPath(to: end, in: checked) == nil)
+            #expect(visit.recordedPath(to: end, in: checked) == nil)
             #expect(Task.isCancelled)
             #expect(visit.reads == (stoppingAtRoot ? 1 : 0))
-            #expect(visit.shortestPath(to: end, in: input)?.edges.count == 1)
+            #expect(visit.recordedPath(to: end, in: input)?.edges.count == 1)
         }.value
     }
 
@@ -94,7 +116,7 @@ struct SavedPathTests {
                 predecessors: ["A": [destination: edge]]
             )
             #expect(all.path(from: "A", to: destination, in: line) == nil)
-            #expect(Visit(edge: edge).shortestPath(to: destination, in: line) == nil)
+            #expect(Visit(edge: edge).recordedPath(to: destination, in: line) == nil)
         }
     }
 
@@ -102,9 +124,9 @@ struct SavedPathTests {
         @Test func visitsDistinguishZeroLengthPathsFromUnreachableDestinations() throws {
             let line = Line(edges: [("A", "B"), ("C", "C")])
             let visit = try #require(line.search(from: "A", using: .dijkstra(weight: .uniform(UInt(1)))).first { $0.currentVertex == "B" })
-            #expect(visit.shortestPath(to: "A", in: line)?.vertices == ["A"])
-            #expect(visit.shortestPath(to: "B", in: line)?.vertices == ["A", "B"])
-            #expect(visit.shortestPath(to: "C", in: line) == nil)
+            #expect(visit.recordedPath(to: "A", in: line)?.vertices == ["A"])
+            #expect(visit.recordedPath(to: "B", in: line)?.vertices == ["A", "B"])
+            #expect(visit.recordedPath(to: "C", in: line) == nil)
         }
 
         @Test func savedRoutesUseTheirOriginalSourceAcrossSeveralQueries() {

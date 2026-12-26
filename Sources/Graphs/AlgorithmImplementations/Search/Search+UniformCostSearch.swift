@@ -124,7 +124,7 @@
         ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let goal = configuration.firstGoal(from: source, until: condition, in: graph, skippingSettledDestinations: true, observation: observation)
             else { return nil }
-            return goal.shortestPath(to: goal.currentVertex, in: graph)
+            return goal.recordedPath(to: goal.currentVertex, in: graph)
         }
     }
     extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {

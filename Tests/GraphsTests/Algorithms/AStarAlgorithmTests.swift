@@ -104,7 +104,7 @@
                 heuristic: .uniform(0),
                 calculateTotalCost: +
             ).first { $0.currentVertex == d }
-            #expect(res?.shortestPath(to: d, in: graph)?.vertices == [a, c, d])
+            #expect(res?.recordedPath(to: d, in: graph)?.vertices == [a, c, d])
         }
 
         // MARK: - DistanceAlgorithm SIMD overloads

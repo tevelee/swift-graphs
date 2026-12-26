@@ -255,7 +255,7 @@
             for visit in open.search(from: start, using: .dijkstra(weight: cost)) {
                 observation?.receive(.vertexExamined(visit.currentVertex))
                 if visit.currentVertex == goal {
-                    guard !cancellation.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
+                    guard !cancellation.hasRunOut, let path = visit.recordedPath(to: goal, in: open) else { return nil }
                     let route = (path, visit.currentDistance())
                     guard !cancellation.hasRunOut else { return nil }
                     forwardResult = (start, route)
