@@ -42,7 +42,7 @@
             typeName: @autoclosure () -> String,
             subject: @autoclosure () -> String
         ) throws -> Value {
-            if case .text(let text) = self, let value = Self.parse(text, as: Value.self) { return value }
+            if case .text(let text) = self, let value = try Self.parse(text, as: Value.self, subject: subject()) { return value }
             // JSONSerialization already unescaped the string. Leave null and type mismatches to JSONDecoder.
             if case .json(let object) = self, isJSONString(Value.self), let value = object as? Value { return value }
             guard let type = Value.self as? any Decodable.Type else {
@@ -70,11 +70,15 @@
         }
 
         /// Parses text written by string interpolation, for types that can be created from their description.
-        private static func parse<Value>(_ text: String, as type: Value.Type) -> Value? {
+        private static func parse<Value>(_ text: String, as type: Value.Type, subject: @autoclosure () -> String) throws -> Value? {
             let wrapped = (type as? any OptionalValue.Type)?.wrappedType ?? type
             guard let parseable = wrapped as? any LosslessStringConvertible.Type else { return nil }
             // Casting a failed parse to an optional property would turn it into a successful nil.
-            guard let parsed = parseable.init(text) ?? parseable.init(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+            guard let parsed = parseable.init(text) ?? parseable.init(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                // A custom decoder can accept another spelling before we reject the value.
+                if type is any Decodable.Type { return nil }
+                throw SerializationError.invalidFormat("\(subject()) cannot be read as \(type)")
+            }
             return parsed as? Value
         }
     }
