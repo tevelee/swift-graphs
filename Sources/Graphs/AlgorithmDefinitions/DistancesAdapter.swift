@@ -67,7 +67,9 @@ extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorit
         storingIn emptyMap: Map,
         observation: AlgorithmObservation<Event>?
     ) -> Map {
-        distancesOnly().shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
+        var result = emptyMap
+        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
+        return result
     }
 
     /// Writes settled costs into the map. Returns `false` if the search stopped early.

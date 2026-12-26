@@ -106,6 +106,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `maximumFlow` and `minimumCostFlow` use each edge of an undirected graph in either direction. They used to follow the direction in which the base graph stores the edge and could find too little flow.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
+- Calling `shortestDistances` directly with an observer and a map now uses the strategy’s distance writer, even when it can also build a predecessor tree.
 - Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
