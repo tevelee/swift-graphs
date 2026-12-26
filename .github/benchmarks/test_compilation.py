@@ -112,7 +112,9 @@ class CompilationTests(unittest.TestCase):
             (directory / "Sources/Client").mkdir(parents=True)
             with patch.dict(os.environ, {"DEVELOPER_DIR": "toolchain"}, clear=True):
                 with patch.object(measure.subprocess, "run", run), patch.object(measure, "probe", return_value={}):
-                    result = measure.measure(directory, "release", measure.fixture(True))
+                    with patch.object(measure, "executable_sizes", return_value={"stripped": 42}):
+                        result = measure.measure(directory, "release", measure.fixture(True))
+                        self.assertEqual(result["executable_bytes"]["stripped"], 42)
                 self.assertNotIn("SWIFT_DETERMINISTIC_HASHING", os.environ)
         self.assertEqual(len(builds), 4)
         self.assertNotIn("build_frontends", result)
@@ -131,3 +133,43 @@ class CompilationTests(unittest.TestCase):
             with patch.object(measure.subprocess, "run", run), patch.object(measure, "probe", return_value={}):
                 with self.assertRaisesRegex(RuntimeError, "Vienna.*Paris"):
                     measure.measure(directory, "debug", measure.fixture(False))
+
+    def test_code_sizes_exclude_other_sections_and_missing_data_is_explicit(self):
+        self.assertEqual(measure.text_bytes("Section __text: 1234\nSection __const: 100\n"), 1234)
+        self.assertEqual(measure.text_bytes(".text 4567 4096\n.text.more 99 0\n"), 4567)
+        with self.assertRaisesRegex(ValueError, "text section"):
+            measure.text_bytes("unknown format")
+
+    def test_sizes_strip_a_copy_and_keep_the_original_executable(self):
+        with tempfile.TemporaryDirectory() as root:
+            binary = Path(root) / "Client"
+            binary.write_bytes(b"0123456789")
+
+            def strip(command):
+                copy = Path(command[-1])
+                self.assertEqual(copy.read_bytes(), binary.read_bytes())
+                copy.write_bytes(b"012345")
+
+            with patch.object(measure.subprocess, "check_call", strip), \
+                 patch.object(measure.subprocess, "check_output", return_value="Section __text: 4"):
+                sizes = measure.executable_sizes(binary)
+            self.assertEqual(binary.read_bytes(), b"0123456789")
+            self.assertEqual(sizes, {"linked": 10, "stripped": 6, "text": 4})
+
+    def test_import_only_fixture_cannot_accidentally_call_graph_algorithms(self):
+        self.assertEqual(measure.fixture(False, import_only=True).splitlines(), ['import Graphs', 'print("Paris")'])
+        for flag in ["--generic", "--views", "--products", "--ranking"]:
+            result = subprocess.run([sys.executable, measure.__file__, "--import-only", flag], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--import-only cannot", result.stderr)
+
+    def test_view_timings_preserve_each_sample_and_reject_incomplete_runs(self):
+        rows = "Budapest\n" + "first 17\nlast 99\n" * 9
+        with patch.object(measure.subprocess, "check_output", return_value=rows) as run:
+            self.assertEqual(measure.view_timings("Client", "Budapest"), {"first": [17] * 9, "last": [99] * 9})
+            self.assertEqual(run.call_args.kwargs["env"]["SWIFT_DETERMINISTIC_HASHING"], "1")
+            with self.assertRaisesRegex(RuntimeError, "Paris"):
+                measure.view_timings("Client", "Paris")
+            run.return_value = rows + "first 1\n"
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                measure.view_timings("Client", "Budapest")
