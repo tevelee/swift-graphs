@@ -553,7 +553,17 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs. Check each row’s `isComplete` before treating missing destinations as unreachable.
+For row-by-row processing, `shortestPathRows(using:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
+
+```swift
+let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
+for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
+    guard row.status == .complete else { continue }
+    if let cost = row.distance(to: 3) { print(cost) } // Sources 2 and 3 print 2 and 0.
+}
+```
+
+If you only need costs, `distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
 ### Johnson's Algorithm
 
