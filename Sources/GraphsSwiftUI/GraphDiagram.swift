@@ -20,6 +20,7 @@
 
         private let data: DiagramData<Vertex, Edge>
         private let placement: GraphDiagramPlacement
+        var highlights = GraphHighlights<Vertex, Edge>()
         var interaction = GraphInteraction<Vertex, Edge>()
         var overlays: [(Proxy) -> AnyView] = []
         var backgrounds: [(Proxy) -> AnyView] = []
@@ -154,7 +155,8 @@
                             ForEach(routes.indices, id: \.self) { index in
                                 let edge = diagram.placement.routes[index]
                                 if let route = routes[index], let start = proxy.frame(of: vertices[edge.source]),
-                                    let end = proxy.frame(of: vertices[edge.destination]) {
+                                    let end = proxy.frame(of: vertices[edge.destination])
+                                {
                                     edgeView(edge, descriptor: diagram.data.edges[index], from: start, to: end, route: route)
                                 }
                             }
@@ -197,8 +199,14 @@
                         destinationOutline: diagram.outline?(vertices[edge.destination])
                     )
                 }
-                let proxy = Proxy(vertices: vertices, edges: diagram.data.edges, bounds: CGRect(origin: .zero, size: geometry.size),
-                    frames: frames, paths: routes.map { $0?.path }, camera: activeCamera)
+                let proxy = Proxy(
+                    vertices: vertices,
+                    edges: diagram.data.edges,
+                    bounds: CGRect(origin: .zero, size: geometry.size),
+                    frames: frames,
+                    paths: routes.map { $0?.path },
+                    camera: activeCamera
+                )
                 return (proxy, routes)
             }
 
@@ -212,37 +220,43 @@
             @ViewBuilder
             private func vertexView(_ vertex: Vertex, degree: Int) -> some View {
                 let selected = diagram.interaction.isSelected(vertex)
+                let highlight = diagram.highlights.vertex(vertex)
                 let configuration = GraphDiagramVertexConfiguration(
                     label: diagram.vertex(vertex),
                     isSelected: selected,
                     degree: degree,
-                    tint: diagram.vertexColor?(vertex)
+                    tint: highlight ?? diagram.vertexColor?(vertex) ?? diagram.highlights.componentTint(for: vertex)
                 )
                 diagram.interaction.vertex(vertex) { style.makeVertex(configuration: configuration) }
+                    .opacity(diagram.highlights.opacity(for: highlight))
             }
 
-            private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect, route: EdgeRoute) -> some View {
+            private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect, route: EdgeRoute) -> some View
+            {
                 let resolvedRouting = routing ?? diagram.placement.routing ?? style.edgeRouting
                 let vertices = diagram.data.vertices
+                let highlight = diagram.highlights.edge(descriptor)
                 let configuration = GraphDiagramEdgeConfiguration(
-                        label: diagram.edge(descriptor),
-                        hasLabel: diagram.hasEdgeLabel,
-                        source: source,
-                        destination: destination,
-                        path: route.path,
-                        shaft: diagram.data.isDirected ? route.shaft : route.path,
-                        arrowhead: diagram.data.isDirected ? route.arrowhead : nil,
-                        midpoint: diagram.data.isDirected ? route.shaftMidpoint : route.midpoint,
-                        pathMidpoint: route.midpoint,
-                        isSelected: diagram.interaction.isEdgeSelected(descriptor),
-                        isIncidentToSelection: diagram.interaction.isSelected(vertices[edge.source]) || diagram.interaction.isSelected(vertices[edge.destination]),
-                        tint: diagram.edgeColor?(descriptor),
-                        routing: resolvedRouting,
-                        isLoop: edge.source == edge.destination,
-                        parallelIndex: edge.parallelIndex,
-                        parallelCount: edge.parallelCount
-                    )
+                    label: diagram.edge(descriptor),
+                    hasLabel: diagram.hasEdgeLabel,
+                    source: source,
+                    destination: destination,
+                    path: route.path,
+                    shaft: diagram.data.isDirected ? route.shaft : route.path,
+                    arrowhead: diagram.data.isDirected ? route.arrowhead : nil,
+                    midpoint: diagram.data.isDirected ? route.shaftMidpoint : route.midpoint,
+                    pathMidpoint: route.midpoint,
+                    isSelected: diagram.interaction.isEdgeSelected(descriptor),
+                    isIncidentToSelection: diagram.interaction.isSelected(vertices[edge.source]) || diagram.interaction.isSelected(vertices[edge.destination]),
+                    tint: highlight ?? diagram.edgeColor?(descriptor)
+                        ?? diagram.highlights.componentTint(from: vertices[edge.source], to: vertices[edge.destination]),
+                    routing: resolvedRouting,
+                    isLoop: edge.source == edge.destination,
+                    parallelIndex: edge.parallelIndex,
+                    parallelCount: edge.parallelCount
+                )
                 return diagram.interaction.edge(descriptor, path: route.path) { style.makeEdge(configuration: configuration) }
+                    .opacity(diagram.highlights.opacity(for: highlight))
             }
         }
     }

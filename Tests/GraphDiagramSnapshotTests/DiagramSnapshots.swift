@@ -62,6 +62,23 @@
             }
         }
 
+        enum Highlights: String, CaseIterable {
+            case expressRoute, maintenanceWindow, relayIslands, importCycles, coldChain, evacuation
+        }
+
+        @Test(arguments: Highlights.allCases)
+        func highlights(_ scenario: Highlights) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .expressRoute: try compare(expressRoute, named: scenario.rawValue)
+                case .maintenanceWindow: try compare(maintenanceWindow, named: scenario.rawValue)
+                case .relayIslands: try compare(relayIslands, named: scenario.rawValue)
+                case .importCycles: try compare(importCycles, named: scenario.rawValue)
+                case .coldChain: try compare(coldChain, named: scenario.rawValue)
+                case .evacuation: try compare(evacuation, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
