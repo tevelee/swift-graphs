@@ -22,6 +22,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Queries take their names from their results, such as `coloring()` and `cliques()`. Strategy types match their factories, and names ending in `Algorithm` identify protocols.
 - `Path` is now `GraphPath`. Search visits return optional paths that include the source. Hop counts and depths use `Int`.
 - `adjacentVertices(of:)` follows outgoing edges and lists a neighbor once per parallel edge. Filtered, reversed and undirected views follow the same rule. Use `weakNeighbors(of:)` for distinct neighbors in both directions.
+- JSON, DOT and GraphML exports now throw if two vertices share a serialized identifier or an edge names an undeclared vertex.
 - Adding an edge to a `WeightedGraph` creates missing endpoints. Use `NoValue` for absent keyed data and `addVertex(_:)` for isolated keys.
 - `LazyIncidenceGraph` accepts sequences of neighbors and edges, including `graph.successors` and filtered rows. Generic functions that index rows or call `materialize(from:using:)` may need to spell out `Edges: Collection`.
 - Use `.infinite` for an unreachable distance and `nil` for a missing entry. Check `isComplete` on distance rows, centrality rankings and eccentricity results. On saved shortest paths, `status` distinguishes an interruption from a negative cycle.
@@ -37,7 +38,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
-- JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Exports reject duplicate vertex identifiers and undeclared endpoints. Imports roll back if the destination would merge or replace edges.
+- JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
