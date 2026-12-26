@@ -8,6 +8,10 @@
         public let label: AnyView
         /// Whether this vertex matches the selection binding.
         public let isSelected: Bool
+        /// How many edge ends touch this vertex. A loop contributes two.
+        public let degree: Int
+        /// A color supplied by `vertexTint(_:)`, or nil to inherit the diagram tint.
+        public let tint: Color?
     }
 
     /// One connection, expressed in the diagram's local coordinates.
@@ -27,6 +31,16 @@
         public let midpoint: CGPoint
         /// Whether either endpoint matches the selection binding.
         public let isIncidentToSelection: Bool
+        /// A color supplied by `edgeTint(_:)`, or nil for the style's usual color.
+        public let tint: Color?
+        /// Whether the edge returns to its source.
+        public let isLoop: Bool
+        /// Whether the graph exposes a directed connection.
+        public var isDirected: Bool { arrowhead != nil }
+        /// The zero-based position among connections of this pair in either direction.
+        public let parallelIndex: Int
+        /// The number of connections of this pair, including reciprocal edges.
+        public let parallelCount: Int
     }
 
     /// A reusable appearance for diagrams in a view hierarchy.
@@ -57,29 +71,34 @@
     extension GraphDiagramStyle {
         /// Uses the default rounded vertex treatment.
         public func makeVertex(configuration: VertexConfiguration) -> some View {
+            let color = configuration.tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint)
             let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
             return configuration.label
                 .font(.body.weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .background(.tint.opacity(configuration.isSelected ? 0.16 : 0.04), in: shape)
+                .background(color.opacity(configuration.isSelected ? 0.16 : 0.04), in: shape)
                 .background(.background, in: shape)
                 .overlay {
-                    shape.strokeBorder(.tint.opacity(configuration.isSelected ? 1 : 0.45), lineWidth: configuration.isSelected ? 2 : 1)
+                    shape.strokeBorder(color.opacity(configuration.isSelected ? 1 : 0.45), lineWidth: configuration.isSelected ? 2 : 1)
                 }
         }
 
         /// Draws the proposed route and centers the label on it.
         public func makeEdge(configuration: EdgeConfiguration) -> some View {
-            let color = configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
+            let fallback = configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
+            let color = configuration.tint.map { AnyShapeStyle($0) } ?? fallback
             return ZStack(alignment: .topLeading) {
-                configuration.path.stroke(color, lineWidth: configuration.isIncidentToSelection ? 2 : 1.5)
+                configuration.path.stroke(color, lineWidth: configuration.isIncidentToSelection || configuration.tint != nil ? 2 : 1.5)
                 configuration.arrowhead?.fill(color)
                 configuration.label
                     .font(.caption)
                     .fixedSize()
+                    // Cut the stroke out behind the label, even on a gradient.
+                    .background { Rectangle().padding(-2).blendMode(.destinationOut) }
                     .position(configuration.midpoint)
             }
+            .compositingGroup()
         }
     }
 

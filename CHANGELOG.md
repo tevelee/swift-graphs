@@ -49,7 +49,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Added
 
-- Display a graph in SwiftUI with the optional `GraphsSwiftUI` product. [Graph diagrams](Examples/GraphDiagrams.md) support selection, custom labels, shared styles and layered, circular or caller-supplied positions.
+- Display a graph in SwiftUI with the optional `GraphsSwiftUI` product. [Graph diagrams](Examples/GraphDiagrams.md) support selection, custom labels, per-vertex and per-edge tints, shared styles and layered, circular or caller-supplied positions.
 - Build a path from a starting vertex and an ordered sequence of edges with `GraphPath(from:edges:in:)`. A disconnected step returns `nil`.
 - Reuse a base cost through any `EdgeProjectingGraph`, including views made with `withVertexProperty` and `withEdgeProperty`.
 - Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.

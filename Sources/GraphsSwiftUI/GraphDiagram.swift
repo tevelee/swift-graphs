@@ -23,6 +23,8 @@
         private let selection: Binding<Vertex?>?
         private let vertex: (Vertex) -> AnyView
         private let edge: (Edge) -> AnyView
+        private var vertexColor: ((Vertex) -> Color?)?
+        private var edgeColor: ((Edge) -> Color?)?
         @Environment(\.graphDiagramStyle) private var style
 
         /// Displays the graph's vertex list and edge list in the given layout.
@@ -48,6 +50,18 @@
             self.init(graph, layout: layout, selection: selection, vertex: vertex, edge: { _ in EmptyView() })
         }
 
+        /// Displays custom edge labels with the default vertex labels.
+        /// Use the explicit `edge:` label. A single trailing closure describes a vertex.
+        @_disfavoredOverload
+        public init<EdgeLabel: View>(
+            _ graph: G,
+            layout: GraphDiagramLayout<Vertex> = .layered(),
+            selection: Binding<Vertex?>? = nil,
+            @ViewBuilder edge: @escaping (Edge) -> EdgeLabel
+        ) {
+            self.init(graph, layout: layout, selection: selection, vertex: { Text(verbatim: String(describing: $0)) }, edge: edge)
+        }
+
         /// Displays views built from the vertex and edge descriptors.
         public init<VertexLabel: View, EdgeLabel: View>(
             _ graph: G,
@@ -62,6 +76,20 @@
             self.selection = selection
             self.vertex = { AnyView(vertex($0)) }
             self.edge = { AnyView(edge($0)) }
+        }
+
+        /// Supplies a tint for each vertex. Return nil to keep the inherited tint.
+        public func vertexTint(_ color: @escaping (Vertex) -> Color?) -> Self {
+            var result = self
+            result.vertexColor = color
+            return result
+        }
+
+        /// Supplies a tint for each edge. Return nil to keep the style's usual treatment.
+        public func edgeTint(_ color: @escaping (Edge) -> Color?) -> Self {
+            var result = self
+            result.edgeColor = color
+            return result
         }
 
         /// The styled vertices and their connections.
@@ -81,7 +109,7 @@
                 let vertices = diagram.data.vertices
                 diagram.placement {
                     ForEach(Array(vertices.enumerated()), id: \.element) { index, vertex in
-                        vertexView(vertex)
+                        vertexView(vertex, degree: diagram.data.degrees[index])
                             .anchorPreference(key: VertexBounds.self, value: .bounds) { [index: $0] }
                     }
                 }
@@ -90,7 +118,7 @@
                         ForEach(diagram.data.edges.indices, id: \.self) { index in
                             let edge = diagram.placement.routes[index]
                             if let source = anchors[edge.source], let destination = anchors[edge.destination] {
-                                edgeView(edge, label: diagram.edge(diagram.data.edges[index]), from: proxy[source], to: proxy[destination])
+                                edgeView(edge, descriptor: diagram.data.edges[index], from: proxy[source], to: proxy[destination])
                             }
                         }
                     }
@@ -99,9 +127,14 @@
             }
 
             @ViewBuilder
-            private func vertexView(_ vertex: Vertex) -> some View {
+            private func vertexView(_ vertex: Vertex, degree: Int) -> some View {
                 let selected = diagram.selection?.wrappedValue == vertex
-                let configuration = GraphDiagramVertexConfiguration(label: diagram.vertex(vertex), isSelected: selected)
+                let configuration = GraphDiagramVertexConfiguration(
+                    label: diagram.vertex(vertex),
+                    isSelected: selected,
+                    degree: degree,
+                    tint: diagram.vertexColor?(vertex)
+                )
                 if let selection = diagram.selection {
                     Button {
                         selection.wrappedValue = selected ? nil : vertex
@@ -115,19 +148,23 @@
                 }
             }
 
-            private func edgeView(_ edge: DiagramConnection, label: AnyView, from source: CGRect, to destination: CGRect) -> some View {
+            private func edgeView(_ edge: DiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect) -> some View {
                 let route = edge.route(from: source, to: destination)
                 let selected = diagram.selection?.wrappedValue
                 let vertices = diagram.data.vertices
                 return style.makeEdge(
                     configuration: .init(
-                        label: label,
+                        label: diagram.edge(descriptor),
                         source: source,
                         destination: destination,
                         path: route.path,
                         arrowhead: diagram.data.isDirected ? route.arrowhead : nil,
                         midpoint: route.midpoint,
-                        isIncidentToSelection: selected == vertices[edge.source] || selected == vertices[edge.destination]
+                        isIncidentToSelection: selected == vertices[edge.source] || selected == vertices[edge.destination],
+                        tint: diagram.edgeColor?(descriptor),
+                        isLoop: edge.source == edge.destination,
+                        parallelIndex: edge.parallelIndex,
+                        parallelCount: edge.parallelCount
                     )
                 )
             }

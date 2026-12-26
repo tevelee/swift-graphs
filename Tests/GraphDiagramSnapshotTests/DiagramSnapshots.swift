@@ -8,6 +8,7 @@
     @MainActor
     struct DiagramSnapshots {
         enum Scenario: String, CaseIterable {
+            case airport, transfers
             case pipeline, releases, organization, trainFares, tramStops, incidentResponse, retries, powerGrid, approval, delivery, sync, dependencies
         }
 
@@ -30,6 +31,8 @@
         @available(macOS 13, *)
         @ViewBuilder private func example(_ scenario: Scenario) -> some View {
             switch scenario {
+                case .airport: airport
+                case .transfers: transfers
                 case .pipeline:
                     GraphDiagram(InlineGraph(edges: [("Build", "Test"), ("Test", "Deploy")]))
                         .padding().background(.white)
@@ -165,6 +168,31 @@
             }
         }
 
+        @available(macOS 13, *)
+        private var airport: some View {
+            Panel("Airport shuttle", subtitle: "Travel time between stops") {
+                let trip = WeightedGraph<String, UInt> {
+                    ("Terminal 1", "Car rental", 6)
+                    ("Car rental", "Terminal 2", 4)
+                }
+                GraphDiagram(trip, edge: { Text("\(trip[$0]) min") })
+            }
+        }
+
+        @available(macOS 13, *)
+        private var transfers: some View {
+            Panel("Fewest transfers", subtitle: "Central to Stadium · Change at North", dark: true) {
+                let routes = InlineGraph(edges: [
+                    ("Central", "North"), ("Central", "Lake"), ("North", "Stadium"),
+                    ("Lake", "Garden"), ("Garden", "Stadium"),
+                ])
+                let best = routes.shortestPath(from: "Central", to: "Stadium")
+                GraphDiagram(routes)
+                    .vertexTint { best?.vertices.contains($0) == true ? .mint : .gray }
+                    .edgeTint { best?.edges.contains($0) == true ? .mint : nil }
+            }
+        }
+
         private func railServices() -> KeyedGraph<String, NoValue, String> {
             var trains = KeyedGraph<String, NoValue, String>()
             for fare in ["07:40   €29", "09:40   €36", "11:40   €32"] {
@@ -175,7 +203,7 @@
     }
 
     @available(macOS 13, *)
-    private struct Panel<Content: View>: View {
+    struct Panel<Content: View>: View {
         let title: String
         let subtitle: String
         let dark: Bool

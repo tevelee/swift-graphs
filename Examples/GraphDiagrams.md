@@ -58,6 +58,18 @@ struct Rotation: View {
 
 ## Read properties in the builders
 
+Supply only the builder you need. A single trailing closure labels vertices. To keep the default station names and add travel times, pass `edge:` explicitly.
+
+```swift
+let trip = WeightedGraph<String, UInt> {
+    ("Terminal 1", "Car rental", 6)
+    ("Car rental", "Terminal 2", 4)
+}
+let shuttle = GraphDiagram(trip, edge: { Text("\(trip[$0]) min") })
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.airport.png" width="465" alt="Shuttle stops with travel times between them">
+
 Each builder receives the corresponding descriptor. Here the edge descriptor retrieves a fare, even when three trains share the same endpoints.
 
 ```swift
@@ -78,6 +90,23 @@ struct Departures: View {
 ```
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.trainFares.png" width="405" alt="Three departures from Budapest to Vienna with independent prices">
+
+## Highlight an algorithm result
+
+Use the descriptors from a path to tint its vertices and edges. A nil tint keeps the usual appearance. Apply these modifiers directly to the diagram, before general SwiftUI modifiers such as `padding()`.
+
+```swift
+let routes = InlineGraph(edges: [
+    ("Central", "North"), ("Central", "Lake"), ("North", "Stadium"),
+    ("Lake", "Garden"), ("Garden", "Stadium"),
+])
+let best = routes.shortestPath(from: "Central", to: "Stadium")
+let highlighted = GraphDiagram(routes)
+    .vertexTint { best?.vertices.contains($0) == true ? .mint : .gray }
+    .edgeTint { best?.edges.contains($0) == true ? .mint : nil }
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.transfers.png" width="546" alt="The fewest transfers route through North highlighted in mint">
 
 ## Share a style
 
