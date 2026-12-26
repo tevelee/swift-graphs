@@ -67,6 +67,41 @@
             #expect(value.value.map { $0.map { Array($0.unicodeScalars) } } == [Array(text.unicodeScalars), nil, []])
         }
 
+        @Test(arguments: [
+            (String.Encoding.utf16LittleEndian, [UInt8(0xFF), 0xFE]),
+            (.utf16BigEndian, [0xFE, 0xFF]),
+            (.utf32LittleEndian, [0xFF, 0xFE, 0, 0]),
+            (.utf32BigEndian, [0, 0, 0xFE, 0xFF]),
+        ])
+        func wideJSONKeepsMarksInsideStrings(encoding: String.Encoding, signature: [UInt8]) throws {
+            let document = #"""
+                 {"vertices":[{"id":"id","value":"plain"},{"id":"\#u{FEFF}id","value":"\ufeffname"}],
+                  "edges":[{"source":"\uFEFFid","target":"id","value":["\#u{FEFF}edge","\\ufeff"]}]}
+                """#
+            let bytes = try #require(document.data(using: encoding))
+            for prefix in [Data(), Data(signature)] {
+                // A caller may pass a slice of a larger buffer.
+                let input = (Data([0]) + prefix + bytes).dropFirst()
+                var graph = KeyedGraph<String, String, [String]>()
+                try GraphFormatter().read(input, using: .json(), into: &graph)
+                #expect(graph.vertices().elements == ["id", "\u{FEFF}id"])
+                #expect(graph["\u{FEFF}id"] == "\u{FEFF}name")
+                #expect(graph[from: "\u{FEFF}id", to: "id"] == ["\u{FEFF}edge", #"\ufeff"#])
+            }
+        }
+
+        @Test func partialCodeUnitsDoNotAppendAGraph() throws {
+            for encoding in [String.Encoding.utf16BigEndian, .utf16LittleEndian, .utf32BigEndian, .utf32LittleEndian] {
+                let document = try #require(#"{"vertices":[{"id":"new"}]}"#.data(using: encoding))
+                var graph = KeyedGraph<String, NoValue, NoValue>()
+                graph.addVertex("original")
+                #expect(throws: SerializationError.self) {
+                    try GraphFormatter().read(document + Data([0]), using: .json(), into: &graph)
+                }
+                #expect(graph.vertices().elements == ["original"])
+            }
+        }
+
         // The bytes of a byte order mark also appear inside UTF-16 text.
         @Test func otherTextWithTheSameBytesIsUnchanged() throws {
             let formatter = GraphFormatter()

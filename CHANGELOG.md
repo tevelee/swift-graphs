@@ -35,6 +35,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Fixed
 
 - With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
+- JSON imports preserve byte order marks inside UTF-16 and UTF-32 strings and reject incomplete code units.
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
 - JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
