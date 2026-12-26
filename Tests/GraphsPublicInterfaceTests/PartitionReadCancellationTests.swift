@@ -13,10 +13,15 @@ struct PartitionReadCancellationTests {
             let left = selected.leftPartition()
             let right = selected.rightPartition()
 
-            #expect(Array(cached.allVertices()) == [0, 2, 1, 3])
+            let members = cached.allVertices()
+            #expect(Array(members) == [0, 2, 1, 3])
+            var iterator = members.makeIterator()
+            #expect(iterator.next() == 0)
             #expect(selected.partition(of: 0) == .left)
             withUnsafeCurrentTask { $0?.cancel() }
 
+            #expect(iterator.next() == nil)
+            #expect(Array(members).isEmpty)
             #expect(Array(cached.allVertices()).isEmpty)
             #expect(cached.partition(of: 0) == nil)
             #expect(wrapped.partition(of: 1) == nil)
