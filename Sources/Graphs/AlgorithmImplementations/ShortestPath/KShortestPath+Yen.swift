@@ -11,17 +11,17 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func yen<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
         where
-            Self == Yen<Graph, Nonnegative<Graph.Payload>>,
+            Self == Yen<Graph, Graph.Payload>,
             Graph.VertexDescriptor: Hashable,
             Graph.EdgeDescriptor: Hashable,
-            Graph.Payload: AdditiveArithmetic & Comparable
+            Graph.Payload: NonnegativeWeight
         {
-            .init(weight: .nonnegative(.value))
+            .init(weight: .value)
         }
     }
 #endif

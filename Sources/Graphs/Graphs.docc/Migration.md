@@ -20,6 +20,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
+| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values or `.bellmanFord()` when negative weights are possible. The same constraint applies to related strategies. |
 | Concrete view methods for `costFromBase(_:)` | Existing calls keep working. In generic code, constrain `View: EdgeProjectingGraph` and pass a `CostDefinition<View.BaseGraph, Cost>` to `view.costFromBase(cost)`. |
 | Assigning a value or `nil` to `graph[from: a, to: b]` in development versions | Use `graph.updateFirstEdge(from: a, to: b, value: value)` or `graph.removeEdges(from: a, to: b)`. The defaulted subscript remains writable. |
 | A distance strategy returning a new map | Implement the `inout` form of `shortestDistances(from:in:storingIn:observation:)`. Return `true` for a complete, valid row and `false` otherwise. |

@@ -9,12 +9,12 @@
             .init(weight: weight, heuristic: heuristic)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func idaStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>) -> Self
-        where Self == IDAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value), heuristic: heuristic)
+        public static func idaStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>) -> Self
+        where Self == IDAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic)
         }
     }
 

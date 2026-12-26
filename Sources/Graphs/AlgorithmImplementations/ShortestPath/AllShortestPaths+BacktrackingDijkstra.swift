@@ -18,16 +18,16 @@
             Dijkstra<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func backtrackingDijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
         where
-            Self == BacktrackingDijkstra<Graph, Nonnegative<Graph.Payload>>,
+            Self == BacktrackingDijkstra<Graph, Graph.Payload>,
             Graph.VertexDescriptor: Hashable,
-            Graph.Payload: AdditiveArithmetic & Comparable
+            Graph.Payload: NonnegativeWeight
         {
-            Dijkstra<Graph, Nonnegative<Graph.Payload>>(weight: .nonnegative(.value)).recordingAllPredecessors()
+            Dijkstra<Graph, Graph.Payload>(weight: .value).recordingAllPredecessors()
         }
     }
 
@@ -135,16 +135,16 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Dijkstra<G, Nonnegative<G.Payload>>
+        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Dijkstra<G, G.Payload>
         where
-            Self == BacktrackingDijkstra<G, Nonnegative<G.Payload>>,
+            Self == BacktrackingDijkstra<G, G.Payload>,
             G.VertexDescriptor: Hashable,
-            G.Payload: AdditiveArithmetic & Comparable
+            G.Payload: NonnegativeWeight
         {
-            .init(weight: .nonnegative(.value))
+            .init(weight: .value)
         }
     }
 #endif
