@@ -28,7 +28,7 @@ struct StrategyDiagnosticTests {
             func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                 _ = graph.shortestPath(from: 0, using: .bfs())
                           ˄
-                          ╰─ error: instance method 'shortestPath(from:using:)' requires that 'BreadthFirstSearch<G>' conform to 'HasSearchGoal'
+                          ╰─ error: 'shortestPath(from:using:)' is unavailable: Specify a destination or set a goal with '.until { ... }' on the strategy.
             }
             """
         }
@@ -62,8 +62,7 @@ struct StrategyDiagnosticTests {
                 let bfs = BreadthFirstSearch<G>()
                 _ = graph.allShortestPaths(from: 0, to: 1, using: bfs)
                           ˄
-                          ╰─ error: instance method 'allShortestPaths(from:to:using:)' \
-            requires that 'BreadthFirstSearch<G>' conform to 'AllShortestPathsAlgorithm'
+                          ╰─ error: 'allShortestPaths(from:to:using:)' is unavailable: Append '.recordingAllPredecessors()' to BFS to keep tied paths.
             }
             """
         }
@@ -107,6 +106,41 @@ struct StrategyDiagnosticTests {
         }
     }
 
+    @Test func tiedPathsRequireAnEndpointRule() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Int {
+                let bfs = BreadthFirstSearch<G>().allowingTraversal { _, to in to != 2 }
+                _ = bfs.recordingAllPredecessors()
+            }
+            """
+        } diagnostics: {
+            ""
+        }
+
+        await assertCompilation {
+            """
+            import Graphs
+            func run<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Int {
+                let bfs = BreadthFirstSearch<G>().allowingTraversal { step in step.to != 2 }
+                _ = bfs.recordingAllPredecessors()
+            }
+            """
+        } diagnostics: {
+            """
+            import Graphs
+            func run<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Int {
+                let bfs = BreadthFirstSearch<G>().allowingTraversal { step in step.to != 2 }
+                _ = bfs.recordingAllPredecessors()
+                        ˄
+                        ╰─ error: 'recordingAllPredecessors()' is unavailable: \
+            To keep tied paths, use an endpoint rule with '.allowingTraversal { from, to in ... }' or filter the graph first.
+            }
+            """
+        }
+    }
+
     #if !CORE_COMPLETIONS
         @Test func repeatSingleSourceSearchForAllPairs() async {
             await assertCompilation {
@@ -136,8 +170,7 @@ struct StrategyDiagnosticTests {
                     let search = Dijkstra<G, UInt>(weight: .unit)
                     _ = graph.shortestPathsForAllPairs(using: search)
                               ˄
-                              ╰─ error: instance method 'shortestPathsForAllPairs(using:)' \
-                requires that 'Dijkstra<G, UInt>' conform to 'ShortestPathsForAllPairsAlgorithm'
+                              ╰─ error: 'shortestPathsForAllPairs(using:)' is unavailable: Append '.allPairs()' to run this strategy from each vertex.
                 }
                 """
             }
@@ -149,7 +182,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     let search = Dijkstra<G, UInt>(weight: .unit)
-                    _ = graph.traverse(from: 0, using: search.traversal(edges: .examined))
+                    _ = graph.traverse(from: 0, using: search.traversal())
                 }
                 """
             } diagnostics: {
@@ -171,7 +204,7 @@ struct StrategyDiagnosticTests {
                     let search = Dijkstra<G, UInt>(weight: .unit)
                     _ = graph.traverse(from: 0, using: search)
                               ˄
-                              ╰─ error: instance method 'traverse(from:using:)' requires that 'Dijkstra<G, UInt>' conform to 'TraversalAlgorithm'
+                              ╰─ error: 'traverse(from:using:)' is unavailable: Append '.traversal()' to collect the vertices and edges examined by this search.
                 }
                 """
             }

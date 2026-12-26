@@ -152,14 +152,18 @@ func label(_ event: Event) -> String {
 flags=("${callerFlags[@]}")
 
 # Explicit strategies can supply their own domain. The built-ins still need the vertex list.
-check_client '
+lazyClient='
 import Graphs
 let routes = LazyIncidenceGraph { (v: Int) in v == 0 ? [1] : [] }
-' '
-_ = routes.withVertices([0, 1]).isConnected()
-_ = routes.withVertices([0, 1]).bipartition(using: .bfs())
-' \
-    '_ = routes.isConnected()' \
+'
+expected_diagnostic="Supply all vertices with 'withVertices(_:)'" check_client "$lazyClient" '
+let listed = routes.withVertices([0, 1])
+_ = listed.isConnected()
+_ = listed.isCyclic()
+_ = listed.isBipartite()
+' '_ = routes.isConnected()' '_ = routes.isCyclic()' '_ = routes.isBipartite()'
+
+check_client "$lazyClient" '_ = routes.withVertices([0, 1]).bipartition(using: .bfs())' \
     '_ = routes.isConnected(using: .dfs())' \
     '_ = routes.isCyclic(using: .dfs())' \
     '_ = routes.isBipartite(using: .bfs())' \
@@ -235,7 +239,7 @@ else
 fi
 
 # Only configured strategies can supply an omitted goal.
-check_client '
+expected_diagnostic="Specify a destination or set a goal" check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1)])
 ' '
@@ -394,16 +398,21 @@ let dag = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)]).acyclicVi
     )
 
     # Sharing a constructor does not make the strategy its own adapter.
-    check_client '
+    adapterClient='
 import Graphs
 let graph = InlineGraph(edges: [(0, 1)])
-' '
-_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())
+'
+    expected_diagnostic="Append '.allPairs()'" check_client "$adapterClient" \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())' \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))'
+    expected_diagnostic="Append '.traversal()'" check_client "$adapterClient" \
+        '
+_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal())
 _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .examined))
-_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
 ' \
-        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))' \
-        '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))' \
+        '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))'
+    expected_diagnostic="Append '.recordingAllPredecessors()'" check_client "$adapterClient" \
+        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())' \
         '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
 fi
 

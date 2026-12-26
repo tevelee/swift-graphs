@@ -31,8 +31,7 @@ struct ViewDiagnosticTests {
                 let graph = LazyIncidenceGraph { (v: Int) in v == 0 ? [1] : [] }
                 _ = graph.isConnected()
                           ˄
-                          ╰─ error: referencing instance method 'isConnected()' on 'IncidenceGraph' \
-            requires that 'LazyIncidenceGraph<Int, SimpleEdge<Int>, LazyMapSequence<[Int], SimpleEdge<Int>>>' conform to 'VertexListGraph'
+                          ╰─ error: 'isConnected()' is unavailable: Supply all vertices with 'withVertices(_:)' before checking the whole graph.
             }
             """
         }
