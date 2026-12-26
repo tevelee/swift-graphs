@@ -11,6 +11,9 @@
         associatedtype G: VertexListGraph & EdgeListGraph & IncidenceGraph where G.VertexDescriptor: SerializableDescriptor
 
         /// Writes the vertices and edges of a graph.
+        ///
+        /// The JSON, GraphML and DOT writers require a unique identifier for each
+        /// listed vertex. Each edge must reference two declared identifiers.
         func serialize(_ graph: G) throws -> Data
     }
 
@@ -44,6 +47,34 @@
         /// - Throws: ``SerializationError`` if the data is malformed, references an unknown vertex,
         ///   or the destination cannot retain all accepted edges. The built-in formats remove a rejected batch.
         func deserialize(_ data: Data, into graph: inout G) throws
+    }
+
+    /// Keep the identifiers as written so an edge can reuse the exact spelling
+    /// of its endpoints without requesting another vertex listing.
+    struct SerializedVertexIDs {
+        private var declared: Set<String> = []
+
+        mutating func declare(_ vertex: some SerializableDescriptor) throws -> String {
+            let id = vertex.serializedIdentifier
+            guard declared.insert(id).inserted else {
+                throw SerializationError.invalidFormat("duplicate vertex id '\(id)'")
+            }
+            return id
+        }
+
+        func endpoints<G: IncidenceGraph>(of edge: G.EdgeDescriptor, in graph: G) throws -> (source: String, target: String)
+        where G.VertexDescriptor: SerializableDescriptor {
+            guard let source = graph.source(of: edge), let destination = graph.destination(of: edge) else {
+                throw SerializationError.missingDescriptorIdentifier
+            }
+            return try (reference(source), reference(destination))
+        }
+
+        private func reference(_ vertex: some SerializableDescriptor) throws -> String {
+            let id = vertex.serializedIdentifier
+            guard let index = declared.firstIndex(of: id) else { throw SerializationError.unknownVertexReference(id) }
+            return declared[index]
+        }
     }
 
     /// The vertices and edges of a document without their attributes.

@@ -5,6 +5,55 @@
     import Testing
 
     struct GraphClusterExpansionTests {
+        private final class Input: VertexListGraph, EdgeListGraph, IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = SimpleEdge<Int>
+
+            let graph = InlineGraph(edges: [(0, 1), (0, 2), (0, 2), (1, 3), (2, 2), (2, 0)])
+            var rows: [Int] = []
+
+            func vertices() -> [Int] { [2, 0, 1, 2, 0, 3] }
+            func edges() -> [EdgeDescriptor] { Array(graph.edges()) }
+            func source(of edge: EdgeDescriptor) -> Int? { edge.source }
+            func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
+            func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] {
+                defer { rows.append(vertex) }
+                return rows.contains(vertex) ? [] : Array(graph.outgoingEdges(of: vertex))
+            }
+        }
+
+        @Test func repeatedVerticesBelongToTheirGroupOnce() {
+            let input = Input()
+            var grouped: [Int] = []
+            let view = GraphClusterProjection(
+                input,
+                groupedBy: { vertex in
+                    grouped.append(vertex)
+                    return vertex / 2
+                },
+                expanded: [1]
+            )
+            #expect(grouped == [2, 0, 1, 3])
+            #expect(view.vertices() == [.member(2, group: 1), .summary(0), .member(3, group: 1)])
+            #expect(view.members(of: 0) == [0, 1])
+            #expect(view.members(of: 1) == [2, 3])
+            #expect(view.outgoingEdges(of: .summary(0)).map(\.destination) == [2, 2, 3])
+            #expect(input.rows == [0, 1])
+        }
+
+        @Test func hiddenVerticesLeaveTheVisibleRowsUnread() {
+            let input = Input()
+            let view = GraphClusterProjection(input, groupedBy: { $0 / 2 }, expanded: [1])
+            #expect(view.outgoingEdges(of: .member(0, group: 0)).isEmpty)
+            #expect(view.outgoingEdges(of: .summary(1)).isEmpty)
+            #expect(view.outgoingEdges(of: .member(2, group: 0)).isEmpty)
+            #expect(view.outgoingEdges(of: .member(9, group: 1)).isEmpty)
+            #expect(input.rows.isEmpty)
+            #expect(view.outgoingEdges(of: .summary(0)).map(\.destination) == [2, 2, 3])
+            #expect(view.outgoingEdges(of: .member(2, group: 1)).map(\.destination) == [2, 0])
+            #expect(input.rows == [0, 1, 2])
+        }
+
         @Test func collapsingOneGroupHidesOnlyItsInternalEdges() {
             let graph = InlineGraph(vertices: [0, 2, 1, 3, 4], edges: [(0, 1), (0, 0), (0, 2), (0, 2), (3, 1), (2, 3), (3, 3)])
             let view = GraphClusterProjection(graph, groupedBy: { $0 / 2 }, expanded: [1])

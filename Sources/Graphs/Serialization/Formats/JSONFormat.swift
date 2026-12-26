@@ -57,8 +57,9 @@
 
             // Vertices
             var vertices: [[String: Any]] = []
+            var ids = SerializedVertexIDs()
             for vertex in graph.vertices() {
-                var vertexDict: [String: Any] = ["id": vertex.serializedIdentifier]
+                var vertexDict: [String: Any] = ["id": try ids.declare(vertex)]
 
                 let props = try vertexValues(vertex)
                 if !props.isEmpty {
@@ -75,15 +76,11 @@
             // Edges
             var edges: [[String: Any]] = []
             for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
+                let endpoints = try ids.endpoints(of: edge, in: graph)
 
                 var edgeDict: [String: Any] = [
-                    "source": source.serializedIdentifier,
-                    "target": destination.serializedIdentifier,
+                    "source": endpoints.source,
+                    "target": endpoints.target,
                 ]
 
                 let props = try edgeValues(edge)

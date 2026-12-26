@@ -99,6 +99,23 @@
             #expect(graphML.contains(#"<data key="d1">380</data>"#))
         }
 
+        @Test func graphMLReservesValueOnlyWhereTheGraphStoresOne() throws {
+            enum Population: VertexProperty, SerializableProperty {
+                static let defaultValue = 0
+                static let name = "value"
+            }
+            let labeled = routes()
+                .withEdgeProperty(for: Shadow.self) { _, _ in 0 }
+                .withVertexProperty(for: Population.self) { _, _ in 12 }
+            #expect(throws: SerializationError.self) {
+                try formatter.format(labeled, using: .graphML(), edgeProperties: [Shadow.self])
+            }
+            let data = try formatter.format(labeled, using: .graphML(), vertexProperties: [Population.self])
+            var restored = WeightedGraph<String, UInt>()
+            try formatter.read(data, using: .graphML(), into: &restored)
+            #expect(contents(of: restored) == contents(of: routes()))
+        }
+
         @Test func dotRejectsAPropertyThatWouldHideTheStoredValue() throws {
             let shadowed = routes()
                 .withEdgeProperty(for: Shadow.self) { _, _ in 0 }
@@ -212,6 +229,44 @@
             }
             #expect(message.contains(reason))
             #expect(contents(of: graph) == before)
+        }
+
+        @Test func graphMLRespectsDeclaredIdentifiersWhenReadingStoredValues() throws {
+            let text = """
+                <graphml>
+                  <key id="value" for="all" attr.name="label"/>
+                  <graph edgedefault="directed">
+                    <node id="a"><data key="value">station</data></node>
+                    <edge source="a" target="a"><data key="value">route</data></edge>
+                  </graph>
+                </graphml>
+                """
+            var optional = KeyedGraph<String, String?, String?>()
+            try formatter.read(text, using: .graphML(), into: &optional)
+            #expect(optional["a"] == .some(nil))
+            #expect(optional.edges().map { optional[$0] } == [nil])
+
+            var required = KeyedGraph<String, String, String>()
+            required["original"] = "untouched"
+            #expect(throws: SerializationError.self) {
+                try formatter.read(text, using: .graphML(), into: &required)
+            }
+            #expect(required.vertices().elements == ["original"])
+            #expect(required["original"] == "untouched")
+            #expect(required.edgeCount == 0)
+        }
+
+        @Test func graphMLAcceptsRawValuesWhenNoKeyUsesThatIdentifier() throws {
+            let text = """
+                <graphml><graph edgedefault="directed">
+                  <node id="a"><data key="value">station</data></node>
+                  <edge source="a" target="a"><data key="value">route</data></edge>
+                </graph></graphml>
+                """
+            var graph = KeyedGraph<String, String, String>()
+            try formatter.read(text, using: .graphML(), into: &graph)
+            #expect(graph["a"] == "station")
+            #expect(graph.edges().map { graph[$0] } == ["route"])
         }
 
         @Test func graphMLReadsKeysFromOtherTools() throws {
