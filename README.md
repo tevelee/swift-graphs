@@ -916,6 +916,28 @@ Select `["Full"]` for all features. Older Swift toolchains include everything. S
 
 If you ship a self-contained macOS executable, you can also [measure how much unused code the linker can remove](Benchmarks/README.md#reducing-the-size-of-a-standalone-executable).
 
+## Graph diagrams in SwiftUI
+
+Add the **GraphsSwiftUI** library product alongside **Graphs** to display a finite graph. Diagrams work with any trait selection, including an empty one.
+
+```swift
+import Graphs
+import GraphsSwiftUI
+import SwiftUI
+
+struct Pipeline: View {
+    let jobs = InlineGraph(edges: [("Build", "Test"), ("Test", "Deploy")])
+
+    var body: some View {
+        GraphDiagram(jobs)
+    }
+}
+```
+
+[Try the interactive macOS app](Examples/README.md#explore-diagrams-on-macos) with `swift run --package-path Examples DiagramStudio`.
+
+[Choose a layout, bind a selection, and style vertices and edges](Examples/GraphDiagrams.md). The diagram view requires iOS 16, Mac Catalyst 16, macOS 13, tvOS 16, watchOS 9 or visionOS 1.
+
 ## Supported platforms
 
 Swift Graphs needs Swift 5.9 or newer.

@@ -4,20 +4,20 @@
         /// An incomplete search or invalid source returns nil.
         @inlinable
         public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
-            let listed = Array(vertices())
+            let listed = vertexIndex().descriptors
             guard !hasRunOut, listed.contains(source) else { return nil }
-            let prepared = rowListingBinding(for: strategy, of: VertexDescriptor.self)?(listed) ?? strategy
+            let prepared = rowListingBinding(for: strategy, of: VertexDescriptor.self)?(listed.elements) ?? strategy
             var row = SparsePropertyMap<VertexDescriptor, D>()
             guard shortestDistances(from: source, storingIn: &row, using: prepared), !hasRunOut, row[source] != nil else { return nil }
             return maximumDistance(in: row.values, vertexCount: listed.count)
         }
 
-        /// Computes one row at a time. Read both radius and diameter from this result to share the searches.
+        /// Computes one row per distinct vertex, in first encounter order. Read both radius and diameter from this result to share the searches.
         /// Check `isComplete` to distinguish an empty graph from an incomplete search. Both have nil extrema.
         @inlinable
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable {
-            let listed = Array(vertices())
+            let listed = vertexIndex().descriptors.elements
             var values: [VertexDescriptor: Cost<A.Distance>] = [:]
             let complete = strategy.forEachDistanceRow(from: listed, in: self, observation: nil) { source, row in
                 values[source] = maximumDistance(in: row, vertexCount: listed.count)

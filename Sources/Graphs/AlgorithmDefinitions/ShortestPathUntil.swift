@@ -86,7 +86,7 @@ extension ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Equatable {
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph,
-        observation: AlgorithmObservation<Event>? = nil
+        observation: AlgorithmObservation<Event>?
     ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         shortestPath(from: source, until: { $0 == destination }, in: graph, observation: observation)
     }

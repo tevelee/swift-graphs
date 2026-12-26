@@ -73,6 +73,14 @@ struct PropertyMutationTests {
             checkPropertyCopies(in: &graph, vertex: vertex, edge: edge)
         }
 
+        @Test func matrixPropertiesOnlyCopyWhenDetachingFromASnapshot() throws {
+            var graph = AdjacencyMatrix()
+            let vertex = graph.addVertex()
+            let inserted = graph.addEdge(from: vertex, to: vertex)
+            let edge = try #require(inserted)
+            checkPropertyCopies(in: &graph, vertex: vertex, edge: edge)
+        }
+
         #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
             @Test func bipartitePropertiesOnlyCopyWhenDetachingFromASnapshot() throws {
                 var graph = BipartiteAdjacencyList()

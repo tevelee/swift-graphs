@@ -47,3 +47,27 @@ import Testing
     #expect(names == ["Rome"] && selected == names && first == "Paris")
     #expect(selectedByClosure == selected)
 }
+
+@Test func sortingReadsEachOccurrenceOnceInInputOrder() {
+    final class Priorities: PropertyMap {
+        private(set) var reads: [Int] = []
+
+        subscript(key: Int) -> Int {
+            reads.append(key)
+            return key % 2
+        }
+    }
+
+    let priorities = Priorities()
+    let keys = [5, 2, 1, 4, 5, 6, 3]
+    var iterator = keys.makeIterator()
+    let stream = AnySequence { AnyIterator { iterator.next() } }
+    #expect(stream.sorted(by: priorities) == [2, 4, 6, 5, 1, 5, 3])
+    #expect(priorities.reads == keys)
+
+    let small = Priorities()
+    #expect([Int]().sorted(by: small).isEmpty)
+    #expect(small.reads.isEmpty)
+    #expect([7].sorted(by: small) == [7])
+    #expect(small.reads == [7])
+}

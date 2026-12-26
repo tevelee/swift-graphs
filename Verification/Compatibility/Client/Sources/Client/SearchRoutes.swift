@@ -9,6 +9,11 @@ func arrivals<Vertex, Edge>(_ path: GraphPath<Vertex, Edge>?) -> [(vertex: Verte
 /// Reads how a search reached a vertex. An optional variable accepts the predecessor of either release.
 func searchRoutes() {
     let trails = InlineGraph(edges: [("hut", "lake"), ("lake", "peak")])
+    let bfs: BreadthFirstSearch<InlineGraph<String, SimpleEdge<String>>> = .bfs()
+    let route = bfs.shortestPath(from: "hut", to: "peak", in: trails)
+    let ties = bfs.recordingAllPredecessors().allShortestPaths(from: "hut", to: "peak", in: trails)
+    precondition(route?.vertices == ["hut", "lake", "peak"])
+    precondition(ties.map(\.vertices) == [["hut", "lake", "peak"]])
     for visit in trails.search(from: "hut", using: .bfs()) where visit.currentVertex != "hut" {
         let edge: SimpleEdge<String>? = visit.predecessorEdge()
         let previous: String? = visit.predecessor(in: trails)
