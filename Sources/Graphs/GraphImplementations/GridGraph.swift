@@ -27,6 +27,9 @@
             }
 
             @inlinable
+            public func _rawHashValue(seed: Int) -> Int { descriptorHash(y, seed: descriptorHash(x, seed: seed)) }
+
+            @inlinable
             func isInside(width: Int, height: Int) -> Bool {
                 x >= 0 && x < width && y >= 0 && y < height
             }
@@ -49,6 +52,11 @@
             public init(source: Vertex, destination: Vertex) {
                 self.source = source
                 self.destination = destination
+            }
+
+            @inlinable
+            public func _rawHashValue(seed: Int) -> Int {
+                destination._rawHashValue(seed: source._rawHashValue(seed: seed))
             }
         }
 
@@ -495,11 +503,11 @@
         public static let all: Self = orthogonal + diagonal
 
         static func + (lhs: Self, rhs: Self) -> Self {
-            Self(lhs.storage.union(rhs.storage))
+            Self(lhs.orderedSet.union(rhs.orderedSet))
         }
 
         static func - (lhs: Self, rhs: Self) -> Self {
-            Self(lhs.storage.subtracting(rhs.storage))
+            Self(lhs.orderedSet.subtracting(rhs.orderedSet))
         }
     }
 

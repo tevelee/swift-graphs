@@ -14,6 +14,9 @@
             public init(id: Int) {
                 self.id = id
             }
+
+            @inlinable
+            public func _rawHashValue(seed: Int) -> Int { descriptorHash(id, seed: seed) }
         }
 
         @usableFromInline var slots = EdgeSlots<Vertex>()

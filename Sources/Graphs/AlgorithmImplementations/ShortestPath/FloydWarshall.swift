@@ -216,6 +216,47 @@
             return cancellation.hasRunOut ? nil : (costs, predecessors)
         }
 
+        // Inlined into the search, this loop would keep its values in memory instead of registers.
+        /// Shortens the paths of one row with those that go through another vertex.
+        ///
+        /// The prefix is the distance to that vertex, and the suffixes are its own row. It reaches no destination outside the range.
+        /// - Returns: `false` when the task is cancelled.
+        @inlinable
+        @inline(never)
+        func extend(
+            _ row: inout [RelaxationDistance<Weight>?],
+            _ last: inout [Int?],
+            by prefix: RelaxationDistance<Weight>,
+            then suffixes: (distances: [RelaxationDistance<Weight>?], last: [Int?]),
+            to destinations: Range<Int>,
+            pollMask: Int,
+            cancellation: GraphCancellation,
+            improved: ((Int, Cost<Weight>) -> Void)?
+        ) -> Bool {
+            // Look for a cancellation between blocks of columns, so the loop over one block has no check.
+            let edges = suffixes.last
+            let block = cancellation.enabled ? pollMask + 1 : destinations.count
+            var start = destinations.lowerBound
+            while start < destinations.upperBound {
+                guard !cancellation.hasRunOut else { return false }
+                let end = min(start + block, destinations.upperBound)
+                row.withUnsafeMutableBufferPointer { row in
+                    suffixes.distances.withUnsafeBufferPointer { suffixes in
+                        for j in start ..< end {
+                            guard let suffix = suffixes[j] else { continue }
+                            let candidate = prefix + suffix
+                            if let previous = row[j], previous <= candidate { continue }
+                            row[j] = candidate
+                            last[j] = edges[j]
+                            if let improved, candidate.wraps == 0, !cancellation.hasRunOut { improved(j, candidate.cost) }
+                        }
+                    }
+                }
+                start = end
+            }
+            return true
+        }
+
         /// Computes shortest paths between all pairs of vertices.
         ///
         /// - Parameter observation: An optional observation of the algorithm's progress.
@@ -299,14 +340,27 @@
                 guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.vertexExamined(intermediate))
                 guard !cancellation.hasRunOut, let destinations = columns(in: distances[k], diagonal: k) else { return .empty }
+                var suffixes = (distances: distances[k], last: last[k])
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
-                    for j in destinations {
-                        if j & pollMask == pollMask, cancellation.hasRunOut { return .empty }
-                        guard let suffix = distances[k][j] else { continue }
-                        improve(i, j, prefix + suffix, via: last[k][j])
-                    }
+                    // Only a negative cycle through k shortens the paths from k itself.
+                    if i == k, prefix >= .zero { continue }
+                    let isComplete = extend(
+                        &distances[i],
+                        &last[i],
+                        by: prefix,
+                        then: suffixes,
+                        to: destinations,
+                        pollMask: pollMask,
+                        cancellation: cancellation,
+                        improved: observation.map { observation in
+                            { j, cost in observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: cost))) }
+                        }
+                    )
+                    guard isComplete else { return .empty }
+                    // A negative cycle through k also lowers its own row, for the rows after it.
+                    if i == k { suffixes = (distances[k], last[k]) }
                 }
                 guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.intermediateVertexCompleted(k))

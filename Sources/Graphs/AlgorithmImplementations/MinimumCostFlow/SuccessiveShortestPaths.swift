@@ -4,20 +4,25 @@
     /// Successive Shortest Paths algorithm for computing minimum cost flow.
     ///
     /// The algorithm repeatedly finds the minimum cost augmenting path from source to sink
-    /// in the residual graph using SPFA (Shortest Path Faster Algorithm / Bellman-Ford with
-    /// a queue), then augments as much flow as possible along that path. Because it always
-    /// chooses the cheapest available path, the result is optimal.
+    /// in the residual graph, then augments as much flow as possible along that path. Because
+    /// it always chooses the cheapest available path, the result is optimal.
+    ///
+    /// Dijkstra's algorithm finds the paths. Vertex potentials keep the costs that it sees from
+    /// being negative. If an edge has a negative cost, the first search is SPFA (Shortest Path Faster
+    /// Algorithm / Bellman-Ford with a queue). SPFA runs every search when shifting the costs could
+    /// lose precision, including for most fractional costs and for custom numeric types.
     ///
     /// An internal residual graph is maintained with forward edges (from the original graph)
     /// and backward edges (at negated cost) so the algorithm can reroute previously committed
     /// flow to find a globally cheaper solution.
     ///
-    /// - Complexity: O(V · E · F) where V is vertex count, E edge count, and F total flow.
-    ///   Each SPFA call is O(V · E); the number of augmentations is at most F for integer flows.
-    ///   Costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
+    /// - Complexity: O((V + E) log(E + 2)) per Dijkstra search, with V vertices and E edges.
+    ///   The number of augmentations is at most the total flow for integer capacities. Each SPFA call is O(V · E), and
+    ///   costs whose sums need rounding, such as tenths, add up to V steps to each improved distance.
     ///
     /// - Note: Assumes no negative-cost cycles in the original graph. Negative cost edges are
-    ///   supported, but negative cycles would cause SPFA to loop indefinitely.
+    ///   supported, but negative cycles would cause SPFA to loop indefinitely. In an undirected
+    ///   graph, an edge with a negative cost is such a cycle.
     public struct SuccessiveShortestPaths<
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Value: AdditiveArithmetic & Comparable & SignedNumeric
@@ -192,6 +197,8 @@
                 edgeFlows[edge] = .zero
             }
             let sumsAreExact = Self.addsExactly(costs)
+            var usePotentials = sumsAreExact && !costs.contains { $0 < .zero }
+            var search: ReducedCostSearch<Value>?
             var totalFlow = Value.zero
             var totalCost = RelaxationDistance<Value>.zero
             var distances: [RelaxationDistance<Value>?] = []
@@ -202,8 +209,13 @@
             while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
                 guard !cancellation.hasRunOut else { break }
-                guard
-                    let path = network.cheapestAugmentingPath(
+                if search == nil, usePotentials {
+                    search = ReducedCostSearch(costs: costs, vertexCount: network.vertices.count, distances: distances)
+                }
+                let found =
+                    search != nil
+                    ? search?.cheapestAugmentingPath(in: network)
+                    : network.cheapestAugmentingPath(
                         sumsAreExact: sumsAreExact,
                         costs: costs,
                         distances: &distances,
@@ -211,7 +223,8 @@
                         queued: &queued,
                         queue: &queue
                     )
-                else { break }
+                guard let path = found else { break }
+                usePotentials = sumsAreExact
                 let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
 
                 observation?.receive(
@@ -247,7 +260,9 @@
             )
         }
 
-        /// Whether no sum of the costs, in any order, needs rounding.
+        /// Whether path sums and reduced distances fit exactly. A simple path costs at most the sum of
+        /// absolute costs in magnitude. Potentials relative to the sink can span twice that range.
+        /// Allow room for a path and both endpoint adjustments before comparing the smallest bit.
         @inlinable
         static func addsExactly(_ costs: [Value]) -> Bool {
             func check<Number: BinaryFloatingPoint>(_ type: Number.Type) -> Bool {
@@ -258,7 +273,8 @@
                     total += abs(cost)
                     smallestBit = min(smallestBit, Int(cost.exponent) - cost.significandWidth)
                 }
-                return total.isFinite && Int(total.ulp.exponent) <= smallestBit
+                let bound = total * 8
+                return bound.isFinite && Int(bound.ulp.exponent) <= smallestBit
             }
             if Value.self is any FixedWidthInteger.Type { return true }
             guard let type = Value.self as? any BinaryFloatingPoint.Type else { return false }

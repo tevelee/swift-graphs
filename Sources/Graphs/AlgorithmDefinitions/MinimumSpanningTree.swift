@@ -1,4 +1,4 @@
-/// Selects one minimum-weight tree in an undirected graph.
+/// Selects one minimum-weight tree. An edge joins its endpoints whichever way it points.
 ///
 /// Graph-wide strategies require a connected, nonempty graph for this query.
 /// Component strategies such as Prim with a start vertex span just that component.
@@ -25,7 +25,7 @@ extension MinimumSpanningTreeAlgorithm {
     }
 }
 
-/// Spans every component of an undirected graph, including isolated vertices.
+/// Spans every weakly connected component of a graph, including isolated vertices.
 ///
 /// The default tree query runs the selection once and checks for a single component.
 public protocol MinimumSpanningForestAlgorithm<Graph, Weight>: MinimumSpanningTreeAlgorithm {

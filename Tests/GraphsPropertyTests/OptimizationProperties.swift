@@ -28,6 +28,14 @@
                     #expect(weight == spec.minimumForestWeight, "\(name) weight is minimal")
                     #expect(forest.totalWeight == Double(weight), "\(name) reported weight")
                 }
+                for (name, forest) in [
+                    ("Kruskal", built.graph.minimumSpanningForest(using: .kruskal(weight: built.weight))),
+                    ("Prim", built.graph.minimumSpanningForest(using: .prim(weight: built.weight))),
+                    ("Borůvka", built.graph.minimumSpanningForest(using: .boruvka(weight: built.weight))),
+                ] {
+                    #expect(forest.edgeCount == spec.vertexCount - components, "\(name) edge count without the undirected view")
+                    #expect(forest.totalWeight == Double(spec.minimumForestWeight), "\(name) weight without the undirected view")
+                }
             }
         }
 
@@ -82,6 +90,9 @@
                 #expect(result.cutWeight == Double(spec.globalMinimumCut), "minimum weight")
                 #expect(result.cutWeight == Double(crossingWeight), "reported weight matches the reported sides")
                 #expect(result.cutEdges.map { built.id($0.base) }.sorted() == crossing, "reported crossing edges")
+                let oneWay = built.graph.minimumCut(using: .stoerWagner(weight: built.weight))
+                #expect(oneWay?.cutWeight == result.cutWeight, "one-way edges join both endpoints")
+                #expect(oneWay?.partitionA == result.partitionA && oneWay?.cutEdges == result.cutEdges.map(\.base), "the same cut without the view")
             }
         }
     }

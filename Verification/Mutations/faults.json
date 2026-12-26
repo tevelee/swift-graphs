@@ -506,9 +506,9 @@
   {
     "id": "forward-only-flow",
     "family": "Minimum-cost flow",
-    "file": "AlgorithmImplementations/MinimumCostFlow/SuccessiveShortestPaths.swift",
-    "before": "guard capacity[arc] > .zero else { continue }",
-    "after": "guard capacity[arc] > .zero, !FAULT || arc.isMultiple(of: 2) else { continue }",
+    "file": "AlgorithmImplementations/MinimumCostFlow/ReducedCostSearch.swift",
+    "before": "guard network.capacity[arc] > .zero else { continue }",
+    "after": "guard network.capacity[arc] > .zero, !FAULT || arc.isMultiple(of: 2) else { continue }",
     "tests": ["GraphsTests.MinimumCostFlowTests/reroutesAnEarlierAssignmentThroughABackwardArc"]
   },
   {

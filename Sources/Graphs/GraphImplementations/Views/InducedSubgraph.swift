@@ -126,7 +126,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     @inlinable
     public func induced(by vertices: some Sequence<VertexDescriptor>) -> InducedSubgraph<Self> {
         let cancellation = GraphCancellation(Self.self)
-        var selected = cancellation.enabled ? OrderedSet(cancellation.elements(vertices)) : UniqueElements(vertices).storage
+        var selected = cancellation.enabled ? OrderedSet(cancellation.elements(vertices)) : UniqueElements(vertices).orderedSet
         if !selected.isEmpty, !cancellation.hasRunOut, let listed = self as? any VertexListGraph {
             // Open the existential so generic incidence-only callers also
             // respect an existing selection on the immediate base.

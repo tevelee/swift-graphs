@@ -6,7 +6,8 @@
     /// makes it cheaper. Distances can differ in each direction. The legs come from the search it is given.
     ///
     /// It finds a route whenever there is one, usually within a few percent of the best. Use it for up to a few hundred stops,
-    /// and ``HeldKarp`` for the best order of a few.
+    /// and ``HeldKarp`` for the best order of a few. If the search limits each leg, as `withinCost(_:)` does, it can miss
+    /// a route that ``HeldKarp`` finds.
     ///
     /// - Complexity: One search per stop, then O(k²) time for each pass over the moves of k stops, and at least as much again for each improvement.
     public struct TwoOpt<Search: SearchAlgorithm>: StopRouteAlgorithm
@@ -177,22 +178,21 @@
             return score
         }
 
-        /// Improves two orders and returns the cheaper one. It finds an order whenever there is one.
+        /// Improves two orders and returns the cheaper one. It finds an order whenever there is one, unless legs are limited.
         @inlinable
         func twoOpt(
             relocatingUpTo maximumRelocation: Int,
             cancellation: GraphCancellation,
             report: ((StopOrderChange, ArraySlice<Int>) -> Void)?
         ) -> [Int]? {
-            // Reaching a stop also reaches everything beyond it. If any order works, sorting by the number of stops within reach does.
+            // Without a limit, reaching a stop also reaches everything beyond it. If any order works then, sorting by the number of
+            // stops within reach does. A limit on each leg can leave legs missing here, and the moves below remove those first.
             let reach = (0 ..< stopCount).map { row in (0 ..< stopCount).reduce(0) { self[row, $1] == nil ? $0 : $0 + 1 } }
             let possible = [stopCount] + (0 ..< stopCount).sorted { (reach[$1], $0) < (reach[$0], $1) } + [stopCount]
-            guard score(possible).missing == 0 else { return nil }
-
             let first = improved(possible, relocatingUpTo: maximumRelocation, cancellation: cancellation, report: report)
             let second = improved(nearestFirst(), relocatingUpTo: maximumRelocation, cancellation: cancellation, report: report)
             let best = score(second) < score(first) ? second : first
-            return cancellation.hasRunOut ? nil : Array(best[1 ..< stopCount + 1])
+            return cancellation.hasRunOut || score(best).missing > 0 ? nil : Array(best[1 ..< stopCount + 1])
         }
 
         @inlinable
