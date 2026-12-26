@@ -67,6 +67,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
+- Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.

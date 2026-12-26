@@ -1288,6 +1288,8 @@ Assign colors to vertices so adjacent vertices differ.
 let coloring = graph.colorGraph(using: .greedy())
 ```
 
+The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
+
 Greedy coloring depends on which vertex goes first. On a bidirectional graph, choose an ordering strategy or supply a comparison. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 
 ```swift
