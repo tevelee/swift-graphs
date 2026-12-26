@@ -329,7 +329,8 @@ Without a strategy, `shortestRoute` uses ``HeldKarp`` for up to 12 stops and ``T
 In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best order in 87 of 90 round trips. The worst one cost 1.6% more.
 
 - **Time:** One search per stop, which ends once it has reached the other stops, plus the choice of the order. Held–Karp is O(2ᵏ · k²) for k stops.
-- **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this.
+- **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this if the search has no limit.
+- **Limited legs:** To charge a car at every stop, pass a search such as `.dijkstra(weight: .value).withinCost(range)`. ``HeldKarp`` still finds a route whenever there is one. ``TwoOpt`` finds most of them.
 - **Narrow costs:** Orders whose cost does not fit the weight type are skipped. ``HeldKarp`` still finds the best one that fits. ``TwoOpt`` returns `nil` if the order it settles on does not fit, so choose a type wide enough for a whole route.
 - **Endless graphs:** A search for a stop that cannot be reached never ends. Limit the graph first.
 
@@ -1005,7 +1006,7 @@ Uses the **Optimization** trait.
 
 Both `minimumSpanningTree(weight:)` and `minimumSpanningForest(weight:)` use Kruskal. The tree query returns nil for empty or disconnected graphs. The forest query keeps all components. To process accepted edges as they become available, pass `.kruskal(weight:)` or `.prim(weight:)` to `spanningTreeEdges(using:)`. Kruskal sorts the edges on the first request. Prim yields each accepted edge before expanding its destination.
 
-The built-in strategies solve the undirected problem. When each stored edge represents a two-way link, call `undirected()` before solving. The forest spans every component, including isolated vertices. Both results preserve the original descriptors and total weight.
+The built-in strategies solve the undirected problem, so an edge joins its endpoints whichever way it points. To follow the links of the result in both directions, call `undirected()` before solving. The forest spans every component, including isolated vertices. Both results preserve the original descriptors and total weight.
 
 Choose among equally cheap links with `.kruskal(weight: cost).breakingTies { id[$0] < id[$1] }`. Prim and Borůvka accept the same `breakingTies(by:)` modifier. Supply a strict weak ordering of edge descriptors. The comparison only applies to equal weights, so it can change which tree you see while preserving the minimum cost. Prim applies it to the current frontier, including after `startingAt(_:)`.
 
@@ -1237,7 +1238,7 @@ Find the minimum total edge weight whose removal disconnects the graph, without 
 
 ### Stoer-Wagner Algorithm
 
-**Best for:** Global minimum cut on undirected weighted graphs
+**Best for:** Global minimum cut on weighted graphs
 
 ```swift
 let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
@@ -1272,7 +1273,7 @@ if let cut = result {
 - Partitioning graphs into balanced communities
 - VLSI circuit design and image segmentation
 
-> Note: Stoer-Wagner operates on undirected graphs. For directed graphs, apply the `.undirected()` view first. Store one edge per physical link. The view preserves parallel and reciprocal edges, each of which contributes its own cost.
+> Note: Edges count in both directions, so a directed graph and its `.undirected()` view have the same minimum cuts. Store one edge per physical link. Parallel and reciprocal edges each contribute their own cost.
 
 ## Graph Coloring
 
@@ -2289,7 +2290,7 @@ switch result {
 case .planar(let embedding):
     // Clockwise neighbor order around each vertex
     let order = embedding.neighbors(of: vertex)
-    let faces = embedding.faces                    // boundary cycles, incl. outer face
+    let faces = embedding.faces()                  // boundary cycles, incl. outer face
 case .nonPlanar(let kuratowski):
     // A K5 or K3,3 subdivision proving non-planarity
     print(kuratowski)

@@ -154,6 +154,29 @@ import Testing
             #expect(hierarchy.shortestPath(from: 0, to: size - 1)?.vertices == Array(0 ..< size))
         }
 
+        @Test func witnessSearchesStopAtTheirLimits() {
+            // Every vertex has edges to all the others, so a search could always go on.
+            let size = 24
+            let counter = Counter()
+            let graph = WeightedGraph<Int, Int> {
+                for source in 0 ..< size {
+                    for target in 0 ..< size where target != source {
+                        (source, target, 1 + (source * 31 + target * 17) % 97)
+                    }
+                }
+            }
+            let hierarchy = graph.contractionHierarchy(
+                weight: .init { edge, _ in Nonnegative(Distance(value: graph[edge], counter: counter)) },
+                vertexRank: { $0 }
+            )
+            // Scanning whole rows and searching on past the costliest open target needs four times as many.
+            #expect(counter.additions < 20_000)
+            for target in 0 ..< size {
+                let expected = graph.shortestDistance(from: 0, to: target, using: .dijkstra(weight: .nonnegative(.value)))
+                #expect(hierarchy.shortestDistance(from: 0, to: target).map(\.value) == expected)
+            }
+        }
+
         @Test func preparationHashesVerticesOncePerArcAndShortcut() {
             final class Hashes { var count = 0 }
             struct Place: Hashable {

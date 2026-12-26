@@ -266,6 +266,9 @@
         /// An edge to a subgraph connects to each vertex in it, and a `strict` graph has at most one edge between
         /// two vertices. Names serve only to match vertices with edges, because the graph assigns its own descriptors.
         ///
+        /// An undirected edge, such as `a -- b`, is added once, from `a` to `b`. Use `undirected()` on the graph to follow
+        /// it both ways.
+        ///
         /// Subgraphs, ports, graph attributes and comments leave nothing in the graph. To restore vertex and edge attributes
         /// as properties, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         ///

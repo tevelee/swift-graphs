@@ -17,6 +17,8 @@ public struct OrderedVertexStorage: VertexStorage {
         public var id: some Hashable { _id }
         @inlinable
         public init(_id: Int) { self._id = _id }
+        @inlinable
+        public func _rawHashValue(seed: Int) -> Int { descriptorHash(_id, seed: seed) }
     }
 
     @usableFromInline

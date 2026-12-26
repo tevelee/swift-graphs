@@ -64,28 +64,6 @@
             }
         }
 
-        /// A priority queue item used during witness search.
-        @usableFromInline
-        struct WitnessItem: Comparable {
-            @usableFromInline let cost: Weight
-            @usableFromInline let vertex: Int
-            @usableFromInline let hops: Int
-
-            @inlinable
-            init(cost: Weight, vertex: Int, hops: Int) {
-                self.cost = cost
-                self.vertex = vertex
-                self.hops = hops
-            }
-
-            @inlinable
-            static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
-            @inlinable
-            static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.cost == rhs.cost
-            }
-        }
-
         /// A priority queue item used during the automatic vertex ordering phase.
         @usableFromInline
         struct ImportanceEntry: Comparable {
@@ -297,11 +275,14 @@
             @usableFromInline var incoming: [[Link]] = []
             // Contracting a neighbor only flags the row. The next read removes the neighbor.
             @usableFromInline var hasContractedTargets: [Bool] = []
+            // The outgoing rows in ascending order of cost, for witness searches. The next search sorts an outdated row.
+            @usableFromInline var ascending: [[Link]] = []
+            @usableFromInline var isAscending: [Bool] = []
 
             // A slot is valid only with the current stamp, so a new stamp clears them all.
             @usableFromInline var stamp = 0
             @usableFromInline var slots: [(stamp: Int, position: Int)] = []
-            @usableFromInline var hops: [(stamp: Int, fewest: Int)] = []
+            @usableFromInline var labels: [(stamp: Int, hops: Int, cost: Weight)] = []
 
             @inlinable
             init(input: Input) {
@@ -339,8 +320,10 @@
                 outgoing.append([])
                 incoming.append([])
                 hasContractedTargets.append(false)
+                ascending.append([])
+                isAscending.append(false)
                 slots.append((0, 0))
-                hops.append((0, 0))
+                labels.append((0, 0, .zero))
                 return index
             }
 
@@ -363,6 +346,7 @@
                     return
                 }
                 incoming[target].append((source, cost))
+                isAscending[source] = false
             }
 
             @inlinable
@@ -370,6 +354,15 @@
                 guard hasContractedTargets[vertex] else { return }
                 hasContractedTargets[vertex] = false
                 outgoing[vertex].removeAll { contracted[$0.neighbor] }
+                if isAscending[vertex] { ascending[vertex].removeAll { contracted[$0.neighbor] } }
+            }
+
+            @inlinable
+            mutating func sortTargets(of vertex: Int) {
+                dropContractedTargets(of: vertex)
+                guard !isAscending[vertex] else { return }
+                isAscending[vertex] = true
+                ascending[vertex] = input.cancellation.sorted(outgoing[vertex]) { $0.cost < $1.cost }
             }
 
             // Keep the lowest cost from each source that is not contracted yet.
@@ -465,10 +458,9 @@
                         shortcutsAdded += targets.count
                         continue
                     }
-                    let witnesses = witnessSearch(from: source, to: targets.lazy.map(\.neighbor), excluding: middle, maxCost: maxCost, hopLimit: 5)
+                    let isWitnessed = witnessSearch(from: source, to: targets, excluding: middle, maxCost: maxCost, hopLimit: 5)
                     guard !cancellation.hasRunOut else { break }
-                    for (position, (target, cost)) in targets.enumerated() {
-                        if let witness = witnesses[position], witness <= cost { continue }
+                    for (position, (target, cost)) in targets.enumerated() where !isWitnessed[position] {
                         shortcutsAdded += 1
                         requiredShortcut(source, target, cost)
                     }
@@ -480,62 +472,78 @@
 
             // MARK: - Witness Search
 
-            /// Runs a cost- and hop-limited Dijkstra from `source`, skipping `excluded` and
-            /// every contracted vertex, to find the shortest paths to each vertex in `targets`.
+            /// Checks which targets a route can reach within their cost without passing through
+            /// `excluded` or a contracted vertex. Such a witness makes a shortcut unnecessary.
             ///
-            /// Used during preprocessing to check whether a potential shortcut is necessary:
-            /// if a witness path (cost ≤ `maxCost`) exists from source to a target without
-            /// going through the vertex being contracted, no shortcut is needed.
+            /// The search grows one hop at a time. A vertex is expanded again only when more hops
+            /// reach it at a lower cost, so the cheapest route within the hop limit always counts.
             ///
             /// - Parameters:
             ///   - source: Start vertex of the search.
-            ///   - targets: The distinct destination vertices to reach.
-            ///   - excluded: The vertex currently being contracted — never relaxed through.
-            ///   - maxCost: Prune any path costing more than this.
+            ///   - targets: The distinct destination vertices, each with the highest cost of a witness.
+            ///   - excluded: The vertex currently being contracted.
+            ///   - maxCost: The highest cost of a target.
             ///   - hopLimit: Maximum number of edges to traverse.
-            /// - Returns: The cost to reach each target, in the order of `targets`.
+            /// - Returns: Whether each target has a witness, in the order of `targets`.
             @inlinable
             mutating func witnessSearch(
                 from source: Int,
-                to targets: some Collection<Int>,
+                to targets: [Link],
                 excluding excluded: Int,
                 maxCost: Weight,
                 hopLimit: Int
-            ) -> [Weight?] {
+            ) -> [Bool] {
                 let cancellation = input.cancellation
+                var isWitnessed = [Bool](repeating: false, count: targets.count)
+                var missing = targets.count
+                var limit = maxCost
                 stamp += 1
-                for (position, target) in targets.enumerated() { slots[target] = (stamp, position) }
-                var found = [Weight?](repeating: nil, count: targets.count)
-                var missing = found.count
-                var queue = Heap<WitnessItem>()
-                queue.insert(WitnessItem(cost: .zero, vertex: source, hops: 0))
+                for (position, target) in targets.enumerated() { slots[target.neighbor] = (stamp, position) }
+                labels[source] = (stamp, 0, .zero)
+                var frontier: [Link] = [(source, .zero)]
+                var reached: [Int] = []
 
-                while !cancellation.hasRunOut, let item = queue.popMin() {
-                    let v = item.vertex
-                    // The queue visits prefixes in cost order. A later one can still
-                    // improve a witness if it leaves more hops for the suffix.
-                    guard hops[v].stamp != stamp || item.hops < hops[v].fewest else { continue }
-                    hops[v] = (stamp, item.hops)
+                for hops in 1 ..< max(hopLimit, 1) {
+                    for (vertex, prefix) in frontier {
+                        sortTargets(of: vertex)
+                        for (next, cost) in ascending[vertex] {
+                            guard !cancellation.hasRunOut else { return isWitnessed }
+                            guard case .finite(let total) = Cost.finite(prefix).addingNonnegative(cost), total <= limit else { break }
+                            if next == excluded { continue }
+                            let isLabeled = labels[next].stamp == stamp
+                            guard !isLabeled || total < labels[next].cost else { continue }
+                            if !isLabeled || labels[next].hops != hops { reached.append(next) }
+                            labels[next] = (stamp, hops, total)
 
-                    if slots[v].stamp == stamp, found[slots[v].position] == nil {
-                        found[slots[v].position] = item.cost
-                        missing -= 1
-                        if missing == 0 { break }
+                            let (slotStamp, position) = slots[next]
+                            guard slotStamp == stamp, !isWitnessed[position], total <= targets[position].cost else { continue }
+                            isWitnessed[position] = true
+                            missing -= 1
+                            if missing == 0 { return isWitnessed }
+                            // Only the targets that still need a witness limit the search.
+                            guard targets[position].cost == limit else { continue }
+                            limit = .zero
+                            for (position, target) in targets.enumerated() where !isWitnessed[position] {
+                                guard !cancellation.hasRunOut else { return isWitnessed }
+                                if limit < target.cost { limit = target.cost }
+                            }
+                        }
                     }
-
-                    guard item.hops < hopLimit else { continue }
-                    let nextHops = item.hops + 1
-                    dropContractedTargets(of: v)
-                    for (next, cost) in outgoing[v] where next != excluded {
-                        guard !cancellation.hasRunOut else { break }
-                        guard hops[next].stamp != stamp || nextHops < hops[next].fewest,
-                            case .finite(let total) = Cost.finite(item.cost).addingNonnegative(cost), total <= maxCost
-                        else { continue }
-                        queue.insert(.init(cost: total, vertex: next, hops: nextHops))
-                    }
+                    frontier.removeAll(keepingCapacity: true)
+                    for vertex in reached { frontier.append((vertex, labels[vertex].cost)) }
+                    reached.removeAll(keepingCapacity: true)
                 }
 
-                return found
+                // The last hop has to end at a target, so look for it from there.
+                for (position, target) in targets.enumerated() where !isWitnessed[position] {
+                    for (previous, cost) in incoming[target.neighbor] where labels[previous].stamp == stamp {
+                        guard !cancellation.hasRunOut else { return isWitnessed }
+                        guard case .finite(let total) = Cost.finite(labels[previous].cost).addingNonnegative(cost), total <= target.cost else { continue }
+                        isWitnessed[position] = true
+                        break
+                    }
+                }
+                return isWitnessed
             }
         }
 
