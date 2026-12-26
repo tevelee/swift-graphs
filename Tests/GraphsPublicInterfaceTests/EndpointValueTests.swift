@@ -19,21 +19,21 @@ struct EndpointValueTests {
 
     @Test mutating func assigningReplacesTheValueAndKeepsTheEdge() throws {
         let edge = try #require(roads.edge(from: "SF", to: "LA"))
-        roads[from: "SF", to: "LA"] = 400
+        roads.updateFirstEdge(from: "SF", to: "LA", value: 400)
         #expect(roads[edge] == 400)
         #expect(roads.edgeCount == 2)
     }
 
     @Test mutating func assigningToANewPairAddsTheEdge() {
-        roads[from: "Vegas", to: "Reno"] = 440
+        roads.updateFirstEdge(from: "Vegas", to: "Reno", value: 440)
         #expect(roads[from: "Vegas", to: "Reno"] == 440)
         #expect(Array(roads.vertices()) == ["SF", "LA", "Vegas", "Reno"])
         #expect(roads.edgeCount == 3)
     }
 
-    @Test mutating func assigningNilRemovesTheEdge() {
-        roads[from: "SF", to: "LA"] = nil
-        roads[from: "LA", to: "Reno"] = nil
+    @Test mutating func removingAllMatchesKeepsTheEndpoints() {
+        roads.removeEdges(from: "SF", to: "LA")
+        roads.removeEdges(from: "LA", to: "Reno")
         #expect(roads[from: "SF", to: "LA"] == nil)
         #expect(roads.edgeCount == 1)
         #expect(Array(roads.vertices()) == ["SF", "LA", "Vegas"], "The vertices stay")
@@ -48,7 +48,7 @@ struct EndpointValueTests {
         #expect(trips[from: "Mill", to: "Park"] == 2)
         #expect(trips[from: "Park", to: "Mill"] == 1)
         #expect(trips[from: "Mill", to: "Mill"] == 1)
-        roads[from: "SF", to: "LA"]? += 5
+        if let edge = roads.edge(from: "SF", to: "LA") { roads[edge] += 5 }
         #expect(roads[from: "SF", to: "LA"] == 385)
     }
 
@@ -58,20 +58,30 @@ struct EndpointValueTests {
             ("A", "B", 2)
         }
         #expect(tracks[from: "A", to: "B"] == 1)
-        tracks[from: "A", to: "B"] = 7
+        tracks.updateFirstEdge(from: "A", to: "B", value: 7)
         tracks[from: "A", to: "B", default: 0] += 1
         #expect(tracks.edges(from: "A", to: "B").map { tracks[$0] } == [8, 2])
-        tracks[from: "A", to: "B"] = nil
-        #expect(tracks[from: "A", to: "B"] == nil, "Reading after assigning nil gives nil")
+        tracks.removeEdges(from: "A", to: "B")
+        #expect(tracks[from: "A", to: "B"] == nil, "The pair is empty after removal")
         #expect(tracks.edgeCount == 0)
+    }
+
+    @Test func removingParallelLoopsPreservesOtherIncidences() {
+        var graph = WeightedGraph(edges: [(0, 0, 1), (0, 1, 2), (0, 0, 3), (1, 0, 4)])
+        let loops = graph.edges(from: 0, to: 0)
+        graph.removeEdges(from: 0, to: 0)
+        #expect(graph.edgeCount == 2 && graph.vertexCount == 2)
+        #expect(graph.inDegree(of: 0) == 1 && graph.outDegree(of: 0) == 1)
+        #expect(loops.allSatisfy { !graph.contains(edge: $0) })
+        #expect(graph[from: 0, to: 1] == 2 && graph[from: 1, to: 0] == 4)
     }
 
     @Test func graphsWithVertexValuesKeepThem() {
         var modules = KeyedGraph<String, Int, [String]>()
         modules["App"] = 1
         modules["Core"] = 4
-        modules[from: "App", to: "Core"] = ["build"]
-        modules[from: "App", to: "Core"]?.append("test")
+        modules.updateFirstEdge(from: "App", to: "Core", value: ["build"])
+        if let edge = modules.edge(from: "App", to: "Core") { modules[edge].append("test") }
         modules[from: "Core", to: "App", default: []].append("plugin")
         #expect(modules[from: "App", to: "Core"] == ["build", "test"])
         #expect(modules[from: "Core", to: "App"] == ["plugin"])
@@ -90,13 +100,13 @@ struct EndpointValueTests {
                 let pair = Pair(source, destination)
                 switch Int.random(in: 0 ..< 3, using: &random) {
                     case 0:
-                        graph[from: source, to: destination] = log.count
+                        graph.updateFirstEdge(from: source, to: destination, value: log.count)
                         model[pair] = log.count
                     case 1:
                         graph[from: source, to: destination, default: 100] += 1
                         model[pair, default: 100] += 1
                     default:
-                        graph[from: source, to: destination] = nil
+                        graph.removeEdges(from: source, to: destination)
                         model[pair] = nil
                 }
                 log.append("\(pair)")
