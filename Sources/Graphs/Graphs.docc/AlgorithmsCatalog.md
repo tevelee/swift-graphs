@@ -329,7 +329,8 @@ Without a strategy, `shortestRoute` uses ``HeldKarp`` for up to 12 stops and ``T
 In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best order in 87 of 90 round trips. The worst one cost 1.6% more.
 
 - **Time:** One search per stop, which ends once it has reached the other stops, plus the choice of the order. Held–Karp is O(2ᵏ · k²) for k stops.
-- **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this.
+- **Returns:** `nil` if no order reaches every stop and the destination. Both strategies are certain about this if the search has no limit.
+- **Limited legs:** To charge a car at every stop, pass a search such as `.dijkstra(weight: .value).withinCost(range)`. ``HeldKarp`` still finds a route whenever there is one. ``TwoOpt`` finds most of them.
 - **Narrow costs:** Orders whose cost does not fit the weight type are skipped. ``HeldKarp`` still finds the best one that fits. ``TwoOpt`` returns `nil` if the order it settles on does not fit, so choose a type wide enough for a whole route.
 - **Endless graphs:** A search for a stop that cannot be reached never ends. Limit the graph first.
 
