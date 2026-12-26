@@ -86,6 +86,22 @@ code names the old type. `GridGraph` takes its directions as a ``UniqueElements`
 so `.orthogonal` and array literals keep working. Only a grid creates its edge
 sequences now, so call `grid.edges()` instead of `GridGraph.Edges(width:height:directions:)`.
 
+### Accept a sequence of outgoing edges
+
+`LazyIncidenceGraph` accepts a `Sequence` of neighbors or edges. Existing
+array and collection providers keep their types. If a generic function used
+the graph type to infer that `Edges` was a collection, write that constraint
+explicitly when you need indexing or a custom traversal for materialization.
+
+```swift
+func copy<Edges: Collection>(_ graph: LazyIncidenceGraph<Int, SimpleEdge<Int>, Edges>) -> AdjacencyList {
+    graph.materialize(from: 0, using: .bfs())
+}
+```
+
+For a single-pass sequence, use `graph.outDegree(of: vertex)` to count the
+outgoing edges and `graph.materialize(from: start)` to copy a finite graph.
+
 ### Get sequences from the graph
 
 You can no longer create the sequences that a graph returns, such as
