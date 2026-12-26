@@ -41,7 +41,8 @@
         ///   - data: The serialized representation to read.
         ///   - graph: The mutable graph to populate. Existing contents are preserved;
         ///     deserialized vertices and edges are appended.
-        /// - Throws: ``SerializationError`` if the data is malformed or references an unknown vertex.
+        /// - Throws: ``SerializationError`` if the data is malformed, references an unknown vertex,
+        ///   or the destination cannot retain all accepted edges. The built-in formats remove a rejected batch.
         func deserialize(_ data: Data, into graph: inout G) throws
     }
 
@@ -86,16 +87,13 @@
             self.init(vertexCount: vertices.count, edges: resolved)
         }
 
-        @inlinable
-        func append<G: MutableGraph>(to graph: inout G) {
-            var descriptors: [G.VertexDescriptor] = []
-            descriptors.reserveCapacity(vertexCount)
-            for _ in 0 ..< vertexCount { descriptors.append(graph.addVertex()) }
-            for edge in edges { graph.addEdge(from: descriptors[edge.source], to: descriptors[edge.target]) }
+        @usableFromInline
+        func append<G: MutableGraph & EdgeListGraph>(to graph: inout G) throws {
+            try appendBatch(vertices: 0 ..< vertexCount, edges: edges, to: &graph, endpoints: { $0 })
         }
     }
 
-    extension DeserializationFormat {
+    extension DeserializationFormat where G: EdgeListGraph {
         /// Resolve file-local IDs before mutating the destination. Keep positions rather than
         /// assuming the graph's new descriptors are consecutive or start at zero.
         func appendGraph<Vertex, Edge>(
@@ -108,36 +106,50 @@
             addedEdge: (inout G, G.EdgeDescriptor, Edge) throws -> Void
         ) throws {
             let topology = try ParsedTopology(vertices: vertices, edges: edges, vertexID: vertexID, endpoints: endpoints)
-            try appendVertices(vertices, to: &graph, addedVertex: addedVertex) { graph, descriptors in
-                for (index, pair) in topology.edges.enumerated() {
-                    if let descriptor = graph.addEdge(from: descriptors[pair.source], to: descriptors[pair.target]) {
-                        try addedEdge(&graph, descriptor, edges[index])
-                    }
-                }
-            }
+            try appendBatch(
+                vertices: vertices,
+                edges: zip(topology.edges, edges),
+                to: &graph,
+                endpoints: { $0.0 },
+                addedVertex: addedVertex,
+                addedEdge: { graph, descriptor, row in try addedEdge(&graph, descriptor, row.1) }
+            )
         }
+    }
 
-        /// All endpoints refer to positions in this batch. If a property fails to decode,
-        /// removing these vertices also removes all edges added by this read.
-        func appendVertices<Vertex>(
-            _ vertices: [Vertex],
-            to graph: inout G,
-            addedVertex: (inout G, G.VertexDescriptor, Vertex) throws -> Void,
-            addEdges: (inout G, [G.VertexDescriptor]) throws -> Void
-        ) rethrows {
-            var descriptors: [G.VertexDescriptor] = []
-            descriptors.reserveCapacity(vertices.count)
-            do {
-                for vertex in vertices {
-                    let descriptor = graph.addVertex()
-                    descriptors.append(descriptor)
-                    try addedVertex(&graph, descriptor, vertex)
-                }
-                try addEdges(&graph, descriptors)
-            } catch {
-                for vertex in descriptors.reversed() { graph.remove(vertex: vertex) }
-                throw error
+    /// All endpoints refer to positions in this batch. If a property or insertion fails,
+    /// removing these vertices also removes all edges added by this read.
+    func appendBatch<Vertex, Edge, G: MutableGraph & EdgeListGraph>(
+        vertices: some Collection<Vertex>,
+        edges: some Sequence<Edge>,
+        to graph: inout G,
+        endpoints: (Edge) -> (Int, Int),
+        addedVertex: (inout G, G.VertexDescriptor, Vertex) throws -> Void = { _, _, _ in },
+        addedEdge: (inout G, G.EdgeDescriptor, Edge) throws -> Void = { _, _, _ in }
+    ) throws {
+        var descriptors: [G.VertexDescriptor] = []
+        descriptors.reserveCapacity(vertices.count)
+        do {
+            for vertex in vertices {
+                let descriptor = graph.addVertex()
+                descriptors.append(descriptor)
+                try addedVertex(&graph, descriptor, vertex)
             }
+            let initialCount = graph.edgeCount
+            var accepted = 0
+            for edge in edges {
+                let (from, to) = endpoints(edge)
+                guard let descriptor = graph.addEdge(from: descriptors[from], to: descriptors[to]) else { continue }
+                accepted += 1
+                try addedEdge(&graph, descriptor, edge)
+            }
+            // An insertion can return an existing descriptor or replace an earlier edge.
+            guard graph.edgeCount - initialCount == accepted else {
+                throw SerializationError.invalidFormat("the destination graph cannot retain all \(accepted) accepted edges")
+            }
+        } catch {
+            for vertex in descriptors.reversed() { graph.remove(vertex: vertex) }
+            throw error
         }
     }
 
@@ -177,7 +189,8 @@
         ///   - graph: The mutable graph to populate. Existing contents are preserved.
         ///   - vertexProperties: The vertex property types to restore.
         ///   - edgeProperties: The edge property types to restore.
-        /// - Throws: ``SerializationError`` if the data is malformed, or a value does not fit its property.
+        /// - Throws: ``SerializationError`` if the data is malformed, a value does not fit its property,
+        ///   or the destination cannot retain all accepted edges.
         func deserialize(
             _ data: Data,
             into graph: inout G,
