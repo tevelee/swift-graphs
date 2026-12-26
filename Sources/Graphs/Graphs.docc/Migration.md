@@ -20,6 +20,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
+| `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values or `.bellmanFord()` when negative weights are possible. The same constraint applies to related strategies. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
