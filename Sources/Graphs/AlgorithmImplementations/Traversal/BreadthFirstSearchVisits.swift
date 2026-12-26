@@ -624,9 +624,7 @@ extension BreadthFirstSearchVisits.Visit {
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
         withChain(to: destination, in: graph) { root, predecessor in
-            Path(
-                steps: graph.predecessorPath(from: root, to: destination, including: (root, nil), same: ==, predecessor: predecessor) { ($0, $1) }
-            )
+            Path { graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor, transform: $0) }
         }
     }
 }

@@ -81,7 +81,7 @@ extension SearchTreeVisit {
     /// Route from the source to the current vertex, or nil if the visit has no valid route.
     /// The first visit of a search has a path with one vertex and no edges.
     @inlinable public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        Path(steps: projectRoute(in: graph, includingRoot: { (vertex: $0, edge: nil) }, transform: { (vertex: $0, edge: $1) }))
+        Path { projectRoute(in: graph, includingRoot: Optional.some, transform: $0) }
     }
 }
 
