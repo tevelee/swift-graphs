@@ -231,6 +231,44 @@
             #expect(contents(of: graph) == before)
         }
 
+        @Test func graphMLRespectsDeclaredIdentifiersWhenReadingStoredValues() throws {
+            let text = """
+                <graphml>
+                  <key id="value" for="all" attr.name="label"/>
+                  <graph edgedefault="directed">
+                    <node id="a"><data key="value">station</data></node>
+                    <edge source="a" target="a"><data key="value">route</data></edge>
+                  </graph>
+                </graphml>
+                """
+            var optional = KeyedGraph<String, String?, String?>()
+            try formatter.read(text, using: .graphML(), into: &optional)
+            #expect(optional["a"] == .some(nil))
+            #expect(optional.edges().map { optional[$0] } == [nil])
+
+            var required = KeyedGraph<String, String, String>()
+            required["original"] = "untouched"
+            #expect(throws: SerializationError.self) {
+                try formatter.read(text, using: .graphML(), into: &required)
+            }
+            #expect(required.vertices().elements == ["original"])
+            #expect(required["original"] == "untouched")
+            #expect(required.edgeCount == 0)
+        }
+
+        @Test func graphMLAcceptsRawValuesWhenNoKeyUsesThatIdentifier() throws {
+            let text = """
+                <graphml><graph edgedefault="directed">
+                  <node id="a"><data key="value">station</data></node>
+                  <edge source="a" target="a"><data key="value">route</data></edge>
+                </graph></graphml>
+                """
+            var graph = KeyedGraph<String, String, String>()
+            try formatter.read(text, using: .graphML(), into: &graph)
+            #expect(graph["a"] == "station")
+            #expect(graph.edges().map { graph[$0] } == ["route"])
+        }
+
         @Test func graphMLReadsKeysFromOtherTools() throws {
             let text = """
                 <graphml><key id="w" for="edge" attr.name="value" attr.type="double"><default>1.0</default></key>

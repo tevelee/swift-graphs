@@ -335,6 +335,8 @@
             guard matches.count < 2 else {
                 throw SerializationError.invalidFormat("Several GraphML keys are named '\(storedValueName)'")
             }
+            // A key id of "value" can designate an unrelated property such as a label.
+            if matches.isEmpty, declaredKeys.contains(storedValueName) { return { _ in nil } }
             let id = matches.keys.first ?? storedValueName
             let defaultValue = matches.values.first?.defaultValue
             return { values in (values[id] ?? defaultValue).map(SerializedValue.text) }
