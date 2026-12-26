@@ -130,9 +130,11 @@ struct GraphMemberCompletionTests {
             hasEulerianPath() → Bool
             hasEulerianPath(using: ConnectedPropertyAlgorithm) → Bool
             hasHamiltonianCycle() → Bool
-            hasHamiltonianCycle(using: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm, cycleAlgorithm: HamiltonianCycleAlgorithm) → Bool
+            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm) → Bool
+            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
             hasHamiltonianPath() → Bool
-            hasHamiltonianPath(using: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm, pathAlgorithm: HamiltonianPathAlgorithm) → Bool
+            hasHamiltonianPath(using: HamiltonianPathAlgorithm) → Bool
+            hasHamiltonianPath(using: HamiltonianPathAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
             hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
             incomingEdges(of: Int) → [KeyedEdge<Int>]

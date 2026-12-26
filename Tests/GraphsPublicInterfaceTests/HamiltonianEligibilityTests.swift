@@ -59,15 +59,21 @@
             #expect(!Input(Self.chain, countIsStored: countIsStored).undirected().hasHamiltonianCycle())
         }
 
+        @Test func usingNamesTheSearch() {
+            #expect(Input(Self.ring).hasHamiltonianCycle(using: .backtracking()))
+            #expect(Input(Self.chain).hasHamiltonianPath(using: .heuristic()))
+            #expect(!Input(Self.chain).hasHamiltonianCycle(using: .backtracking(), diracAlgorithm: .standard(), oreAlgorithm: .standard()))
+        }
+
         @Test func aSuccessfulConditionSkipsRemainingStages() {
             let input = Input(Self.ring + [(1, 0), (2, 1), (0, 2)])
             var checked: [Int] = []
             let exists = input.hasHamiltonianPath(
-                using: DiracProperty<Input>().observing { event in
+                using: BacktrackingHamiltonianPath<Input>().observing { _ in Issue.record("Unexpected path search") },
+                diracAlgorithm: DiracProperty<Input>().observing { event in
                     if case .vertexDegreeChecked(let vertex, _, _) = event { checked.append(vertex) }
                 },
-                oreAlgorithm: OreProperty<Input>().observing { _ in Issue.record("Unexpected Ore check") },
-                pathAlgorithm: BacktrackingHamiltonianPath<Input>().observing { _ in Issue.record("Unexpected path search") }
+                oreAlgorithm: OreProperty<Input>().observing { _ in Issue.record("Unexpected Ore check") }
             )
             #expect(exists)
             #expect(checked == [1, 0, 2])
@@ -86,9 +92,9 @@
                 let result = try? input.withTaskCancellation { graph in
                     typealias View = CancellableGraphView<Input>
                     let exists = graph.hasHamiltonianPath(
-                        using: DiracProperty<View>().observing { _ in record("Dirac") },
-                        oreAlgorithm: OreProperty<View>().observing { _ in record("Ore") },
-                        pathAlgorithm: BacktrackingHamiltonianPath<View>().observing { _ in record("search") }
+                        using: BacktrackingHamiltonianPath<View>().observing { _ in record("search") },
+                        diracAlgorithm: DiracProperty<View>().observing { _ in record("Dirac") },
+                        oreAlgorithm: OreProperty<View>().observing { _ in record("Ore") }
                     )
                     #expect(!exists)
                     return exists
@@ -103,9 +109,7 @@
             let input = Input(Self.ring + [(1, 2)])
             var examined: [Int] = []
             let exists = input.hasHamiltonianCycle(
-                using: .standard(),
-                oreAlgorithm: .standard(),
-                cycleAlgorithm: BacktrackingHamiltonianPath<Input>().observing { event in
+                using: BacktrackingHamiltonianPath<Input>().observing { event in
                     if case .edgeExamined(let edge) = event { examined.append(edge) }
                 }
             )
@@ -118,14 +122,14 @@
             let input = Input(Self.ring)
             var stages: [String] = []
             let exists = input.hasHamiltonianCycle(
-                using: DiracProperty<Input>().observing { event in
+                using: HeuristicHamiltonianPath<Input>().observing { event in
+                    if case .vertexAddedToPath(let vertex) = event { stages.append(String(vertex)) }
+                },
+                diracAlgorithm: DiracProperty<Input>().observing { event in
                     if case .vertexDegreeTooLow = event { stages.append("Dirac") }
                 },
                 oreAlgorithm: OreProperty<Input>().observing { event in
                     if case .degreeSumTooLow = event { stages.append("Ore") }
-                },
-                cycleAlgorithm: HeuristicHamiltonianPath<Input>().observing { event in
-                    if case .vertexAddedToPath(let vertex) = event { stages.append(String(vertex)) }
                 }
             )
             #expect(exists)

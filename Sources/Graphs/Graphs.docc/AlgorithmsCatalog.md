@@ -1794,14 +1794,10 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
-The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the fallback, supply `cycleAlgorithm:` or `pathAlgorithm:` alongside the two checks.
+The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
 
 ```swift
-let hasTour = graph.hasHamiltonianCycle(
-    using: .standard(),
-    oreAlgorithm: .standard(),
-    cycleAlgorithm: .backtracking().orderingCandidates(by: .degreeBased)
-)
+let hasTour = graph.hasHamiltonianCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
 ```
 
 ## Path Enumeration

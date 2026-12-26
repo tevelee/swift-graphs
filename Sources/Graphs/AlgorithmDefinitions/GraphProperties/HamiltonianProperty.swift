@@ -8,15 +8,15 @@
         /// Custom strategies run on the original graph and must support repeatable reads.
         ///
         /// - Parameters:
-        ///   - diracAlgorithm: The Dirac property algorithm to use
-        ///   - oreAlgorithm: The Ore property algorithm to use
-        ///   - cycleAlgorithm: The Hamiltonian cycle algorithm to use
+        ///   - cycleAlgorithm: The search to run if neither test settles the question.
+        ///   - diracAlgorithm: The strategy for Dirac's test of each degree.
+        ///   - oreAlgorithm: The strategy for Ore's test of each pair of vertices without an edge.
         /// - Returns: `true` if the graph has a Hamiltonian cycle, `false` otherwise
         @inlinable
         public func hasHamiltonianCycle(
-            using diracAlgorithm: some DiracPropertyAlgorithm<Self>,
-            oreAlgorithm: some OrePropertyAlgorithm<Self>,
-            cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>
+            using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool {
             checkHamiltonianConditions(
                 closed: true,
@@ -28,7 +28,16 @@
             }
         }
 
-        /// Convenience method using standard algorithms.
+        /// Checks if the graph has a Hamiltonian cycle. Runs the search only if neither Dirac's nor Ore's test settles the question.
+        ///
+        /// - Parameter cycleAlgorithm: The search to run.
+        /// - Returns: `true` if the search or a test finds that the graph has a Hamiltonian cycle, `false` otherwise
+        @inlinable
+        public func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool {
+            hasHamiltonianCycle(using: cycleAlgorithm, diracAlgorithm: .standard(), oreAlgorithm: .standard())
+        }
+
+        /// Checks if the graph has a Hamiltonian cycle with Dirac's test, Ore's test and then backtracking.
         ///
         /// - Returns: `true` if the graph has a Hamiltonian cycle, `false` otherwise
         @inlinable
@@ -46,15 +55,15 @@
         /// Custom strategies run on the original graph and must support repeatable reads.
         ///
         /// - Parameters:
-        ///   - diracAlgorithm: The Dirac property algorithm to use
-        ///   - oreAlgorithm: The Ore property algorithm to use
-        ///   - pathAlgorithm: The Hamiltonian path algorithm to use
+        ///   - pathAlgorithm: The search to run if neither test settles the question.
+        ///   - diracAlgorithm: The strategy for Dirac's test of each degree.
+        ///   - oreAlgorithm: The strategy for Ore's test of each pair of vertices without an edge.
         /// - Returns: `true` if the graph has a Hamiltonian path, `false` otherwise
         @inlinable
         public func hasHamiltonianPath(
-            using diracAlgorithm: some DiracPropertyAlgorithm<Self>,
-            oreAlgorithm: some OrePropertyAlgorithm<Self>,
-            pathAlgorithm: some HamiltonianPathAlgorithm<Self>
+            using pathAlgorithm: some HamiltonianPathAlgorithm<Self>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool {
             checkHamiltonianConditions(
                 closed: false,
@@ -66,7 +75,16 @@
             }
         }
 
-        /// Convenience method using standard algorithms.
+        /// Checks if the graph has a Hamiltonian path. Runs the search only if neither Dirac's nor Ore's test settles the question.
+        ///
+        /// - Parameter pathAlgorithm: The search to run.
+        /// - Returns: `true` if the search or a test finds that the graph has a Hamiltonian path, `false` otherwise
+        @inlinable
+        public func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool {
+            hasHamiltonianPath(using: pathAlgorithm, diracAlgorithm: .standard(), oreAlgorithm: .standard())
+        }
+
+        /// Checks if the graph has a Hamiltonian path with Dirac's test, Ore's test and then backtracking.
         ///
         /// - Returns: `true` if the graph has a Hamiltonian path, `false` otherwise
         @inlinable
