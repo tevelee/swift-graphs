@@ -810,6 +810,7 @@ try formatter.read(
 - GraphML and DOT leave out optional properties without a value.
 - GraphML matches node and edge keys separately. Prefer distinct property names within each group. If several keys share a name, pass all the matching properties in the order the file declares those keys, or omit that name. Asking for only some of them throws before any vertices are added.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
+- An undirected DOT or GraphML file gives each edge once, from the first vertex it names to the second. Use `undirected()` on the graph that you read to follow its edges both ways. When you save an undirected graph, pass `directed: false` to `.dot()` or `.graphML()`.
 
 ### Saving Keys and Stored Values
 
