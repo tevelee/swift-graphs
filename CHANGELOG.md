@@ -123,6 +123,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `contractionHierarchy(weight:)` takes less than half the time for grids and other graphs with many routes. With 1,600 vertices and 6,400 random edges it takes 0.6 s instead of 3.6 s.
 - `edgesBreakingCycles()` stays fast where thousands of vertices reach each other. With 32,000 vertices and 128,000 edges it takes 3 s instead of 40 s.
 - `minimumCut(weight:)` scales to larger sparse graphs. With 1,600 vertices and 6,400 edges it takes 0.6 s instead of 1.5 s.
+- Unobserved `.closeness()` searches skip vertices that cannot reach the whole graph when an incoming edge check or an earlier search proves their score is zero.
 - Algorithms that add up integer weights skip a type lookup for each sum. Floyd–Warshall and Johnson take about a quarter less time with `Int` weights.
 - Bellman–Ford takes less than half the time, and a tenth in some large graphs. SPFA and Floyd–Warshall take less time too, and so does Johnson with negative decimal costs.
 - `minimumCostFlow` uses Dijkstra with vertex potentials for integer costs and other costs that can be shifted exactly.
