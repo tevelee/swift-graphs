@@ -160,6 +160,7 @@
             }
 
             private func edgeView(_ edge: DiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect) -> some View {
+                let resolvedRouting = routing ?? diagram.placement.routing ?? style.edgeRouting
                 let route = EdgeRoute(
                     source: source,
                     destination: destination,
@@ -167,7 +168,7 @@
                     isLoop: edge.source == edge.destination,
                     bypass: edge.bypass,
                     axis: diagram.placement.axis,
-                    routing: routing ?? style.edgeRouting,
+                    routing: resolvedRouting,
                     outline: style.vertexShape
                 )
                 let selected = diagram.selection?.wrappedValue
@@ -183,7 +184,7 @@
                         midpoint: route.midpoint,
                         isIncidentToSelection: selected == vertices[edge.source] || selected == vertices[edge.destination],
                         tint: diagram.edgeColor?(descriptor),
-                        routing: routing ?? style.edgeRouting,
+                        routing: resolvedRouting,
                         isLoop: edge.source == edge.destination,
                         parallelIndex: edge.parallelIndex,
                         parallelCount: edge.parallelCount

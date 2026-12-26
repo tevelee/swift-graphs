@@ -59,6 +59,7 @@
     struct DiagramPlacement: Sendable {
         let routes: [DiagramConnection]
         var axis: Axis?
+        var routing: GraphEdgeRouting?
         let positions: @Sendable ([CGSize]) -> [CGPoint]
 
         func frames(sizes: [CGSize]) -> [CGRect] {

@@ -8,6 +8,7 @@
     @MainActor
     struct DiagramSnapshots {
         enum Appearance: String, CaseIterable {
+            case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
             case styleComparison, services, network, dispatch, tournament
             case hub, rotation, library, customLayout, floorPlan
@@ -33,6 +34,13 @@
         @available(macOS 13, *)
         @ViewBuilder private func example(_ appearance: Appearance) -> some View {
             switch appearance {
+                case .rowAlignment: rowAlignment
+                case .spacingComparison: spacingComparison
+                case .triage: triage
+                case .menu: menu
+                case .radio: radio
+                case .agenda: agenda
+                case .hebrew: hebrew
                 case .trainLine: trainLine
                 case .fulfillment: fulfillment
                 case .styleComparison: styleComparison

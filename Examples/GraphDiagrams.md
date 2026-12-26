@@ -83,6 +83,49 @@ SwiftUI measures the styled vertices at their ideal size. Use `ScrollView([.hori
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dependencies.png" width="410" alt="The App imports Search and Core, while Search also imports Core">
 
+### Compose a layout
+
+Start with a layout and adjust it with modifiers. Each modifier returns a copy. You can reuse the same layout in another diagram with a different alignment or more room for labels.
+
+```swift
+struct PhotoReview: View {
+    let jobs = InlineGraph(edges: [("Review", "Edit"), ("Review", "Publish")])
+    let workflow = GraphDiagramLayout<String>.layered(axis: .vertical)
+        .ordered(by: <)
+        .spacing(46)
+        .siblingSpacing(14)
+        .edgeRouting(.curved)
+
+    var body: some View {
+        GraphDiagram(jobs, layout: workflow.alignment(.leading))
+            .graphDiagramStyle(.compact)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.rowAlignment.png" width="463" alt="The Review step aligned to the leading edge, middle and trailing edge of the row below it">
+
+The last modifier for each setting wins, including over a value passed to the factory.
+
+| Modifier | Effect |
+| --- | --- |
+| `.alignment(.leading)` | Aligns rows in a vertical diagram. Use `.top` for columns in a horizontal diagram. A corner such as `.topLeading` also aligns unequal labels within each layer. Accepts any SwiftUI `UnitPoint`. |
+| `.ordered(by: <)` | Sorts siblings within each layer. Ties keep their previous order. A comparator can look up priorities or other properties by vertex descriptor. |
+| `.spacing(46)` | Sets the gap between layers, grid cells or adjacent views around a ring. |
+| `.siblingSpacing(14)` | Sets the gap within each layer. On a grid this overrides the column gap and leaves the row gap alone. |
+| `.edgeRouting(.curved)` | Overrides the style’s routing. A view’s `.graphEdgeRouting(…)` takes precedence over both. |
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.triage.png" width="483" alt="Support tickets ordered by priority, keeping the urgent route at the top">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.spacingComparison.png" width="410" alt="Two document intake diagrams with compact gaps and wider gaps for labels">
+
+Grids align each label within its cell and fill in sorted order. Rings sort around the center, leaving the hub in place. When `.automatic` follows a path or cycle, ordering chooses the starting endpoint or vertex and breaks ties between neighbors. The layout still follows the connections. A `.positioned` layout keeps your exact coordinates.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.menu.png" width="344" alt="Café menu sorted alphabetically with leading-aligned grid cells">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.radio.png" width="279" alt="Radio channels in numerical order around headquarters">
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.hebrew.png" width="265" alt="Hebrew pickup options with the first step aligned to the right">
+
+[See the composed layout examples](../Tests/GraphDiagramSnapshotTests/ComposedLayouts.swift).
+
 ### Use measured label sizes
 
 For a fixed map, `.positioned` needs only a vertex descriptor. For an arrangement that depends on the styled labels, use `.custom`. Its closure receives the vertices paired with their sizes and a list of source and destination pairs. It returns one center per vertex, in order. Vertex descriptors must be `Sendable` for this layout because SwiftUI can measure off the main thread.
@@ -104,6 +147,31 @@ let steps = GraphDiagramLayout<String>.custom { vertices, _ in
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.floorPlan.png" width="420" alt="A directed gallery walk through nine rooms on a grid">
 
 [See the complete layout examples](../Tests/GraphDiagramSnapshotTests/LayoutExamples.swift).
+
+To make a reusable layout respond to modifiers, accept a third argument in `.custom`. The vertices arrive in the requested order, paired with their measured sizes. The edge list retains graph order. Choose defaults for any gaps the caller leaves unspecified.
+
+```swift
+extension GraphDiagramLayout where Vertex: Sendable {
+    static var schedule: Self {
+        .custom { vertices, _, configuration in
+            var y: CGFloat = 0
+            return vertices.map { item in
+                defer { y += item.size.height + (configuration.spacing ?? 20) }
+                let x = (0.5 - configuration.alignment.x) * item.size.width
+                return CGPoint(x: x, y: y + item.size.height / 2)
+            }
+        }
+    }
+}
+
+let recordingDay = GraphDiagramLayout<String>.schedule
+    .alignment(.trailing)
+    .ordered(by: <)
+    .spacing(30)
+    .edgeRouting(.orthogonal)
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.agenda.png" width="231" alt="A custom schedule layout ordered by recording time with trailing edges aligned">
 
 ## Bind a selection
 

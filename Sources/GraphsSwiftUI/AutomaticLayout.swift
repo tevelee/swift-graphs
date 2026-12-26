@@ -6,48 +6,71 @@
         /// Centers a hub with at least five spokes and places isolated collections
         /// in a grid. Other graphs use layers.
         public static var automatic: Self {
-            Self { vertices, edges, directed in
+            Self { vertices, edges, directed, options in
+                let gap = options.configuration.spacing
                 let count = vertices.count
                 if edges.isEmpty {
-                    return Self.grid(columns: Int(ceil(sqrt(Double(count))))).prepare(vertices, edges, directed)
+                    return Self.grid(columns: Int(ceil(sqrt(Double(count))))).build(vertices, edges, directed, options)
                 }
                 if count >= 3, edges.count == count || (!directed && edges.count == count - 1),
-                    let order = pathOrCycleOrder(edges, count: count, directed: directed)
+                    let order = pathOrCycleOrder(
+                        edges,
+                        count: count,
+                        directed: directed,
+                        precedes: {
+                            options.precedes?(vertices[$0], vertices[$1]) ?? false
+                        }
+                    )
                 {
                     if edges.count < count {
-                        return .layered(order.map { [$0] }, edges: edges, axis: .horizontal, spacing: 64)
+                        return .layered(order.map { [$0] }, edges: edges, axis: .horizontal, spacing: gap ?? 64)
                     }
-                    return .ring(order, around: nil, edges: edges, spacing: 24)
+                    return .ring(order, around: nil, edges: edges, spacing: gap ?? 24)
                 }
                 if count >= 6, edges.count == count - 1, let hub = hubIndex(edges, count: count) {
-                    return .ring(vertices.indices.filter { $0 != hub }, around: hub, edges: edges, spacing: 24)
+                    let spokes = options.ordered(vertices.indices.filter { $0 != hub }, in: vertices)
+                    return .ring(spokes, around: hub, edges: edges, spacing: gap ?? 24)
                 }
-                return Self.layered().prepare(vertices, edges, directed)
+                return Self.layered().build(vertices, edges, directed, options)
             }
         }
 
         /// Places vertices in row-major order. Each column and row fits its largest label.
         /// Values below one give a single column. Negative spacing is treated as zero.
         public static func grid(columns: Int, spacing: CGFloat = 24) -> Self {
-            Self { vertices, edges, _ in
+            Self { vertices, edges, _, options in
+                let order = options.ordered(Array(vertices.indices), in: vertices)
                 let width = min(max(columns, 1), max(vertices.count, 1))
+                let alignment = options.configuration.alignment
+                let rowGap = options.configuration.spacing ?? max(0, spacing)
+                let columnGap = options.configuration.siblingSpacing ?? rowGap
                 return DiagramPlacement(routes: edges) { sizes in
                     var widths = Array(repeating: CGFloat.zero, count: width)
                     var heights = Array(repeating: CGFloat.zero, count: (sizes.count + width - 1) / width)
-                    for (index, size) in sizes.enumerated() {
-                        widths[index % width] = max(widths[index % width], size.width)
-                        heights[index / width] = max(heights[index / width], size.height)
+                    for (slot, index) in order.enumerated() {
+                        widths[slot % width] = max(widths[slot % width], sizes[index].width)
+                        heights[slot / width] = max(heights[slot / width], sizes[index].height)
                     }
-                    func centers(_ lengths: [CGFloat]) -> [CGFloat] {
+                    func origins(_ lengths: [CGFloat], gap: CGFloat) -> [CGFloat] {
                         var origin: CGFloat = 0
                         return lengths.map { length in
-                            defer { origin += length + max(0, spacing) }
-                            return origin + length / 2
+                            defer { origin += length + gap }
+                            return origin
                         }
                     }
-                    let x = centers(widths)
-                    let y = centers(heights)
-                    return sizes.indices.map { CGPoint(x: x[$0 % width], y: y[$0 / width]) }
+                    let x = origins(widths, gap: columnGap)
+                    let y = origins(heights, gap: rowGap)
+                    var points = Array(repeating: CGPoint.zero, count: sizes.count)
+                    for (slot, index) in order.enumerated() {
+                        let column = slot % width
+                        let row = slot / width
+                        let size = sizes[index]
+                        points[index] = CGPoint(
+                            x: x[column] + (widths[column] - size.width) * alignment.x + size.width / 2,
+                            y: y[row] + (heights[row] - size.height) * alignment.y + size.height / 2
+                        )
+                    }
+                    return points
                 }
             }
         }
@@ -55,9 +78,10 @@
         /// Places one vertex at the center and the others clockwise around it.
         /// If the center is absent, all vertices lie on the ring.
         public static func circular(center: Vertex, spacing: CGFloat = 24) -> Self where Vertex: Equatable {
-            Self { vertices, edges, _ in
+            Self { vertices, edges, _, options in
                 let hub = vertices.firstIndex(of: center)
-                return .ring(vertices.indices.filter { $0 != hub }, around: hub, edges: edges, spacing: spacing)
+                let order = options.ordered(vertices.indices.filter { $0 != hub }, in: vertices)
+                return .ring(order, around: hub, edges: edges, spacing: options.configuration.spacing ?? spacing)
             }
         }
 
@@ -72,15 +96,33 @@
                     _ edges: [(source: Vertex, destination: Vertex)]
                 ) -> [CGPoint]
         ) -> Self where Vertex: Sendable {
-            Self { vertices, edges, _ in
+            custom { vertices, edges, _ in centers(vertices, edges) }
+        }
+
+        /// Places vertices using their measured sizes, connections and layout modifiers.
+        /// Return one finite center per vertex in the order received, including any
+        /// ordering applied with `ordered(by:)`. The connections retain graph order.
+        public static func custom(
+            _ centers:
+                @escaping @Sendable (
+                    _ vertices: [(vertex: Vertex, size: CGSize)],
+                    _ edges: [(source: Vertex, destination: Vertex)],
+                    _ configuration: GraphDiagramLayoutConfiguration
+                ) -> [CGPoint]
+        ) -> Self where Vertex: Sendable {
+            Self { vertices, edges, _, options in
+                let configuration = options.configuration
+                let order = options.ordered(Array(vertices.indices), in: vertices)
                 let connections = edges.map { (vertices[$0.source], vertices[$0.destination]) }
                 return DiagramPlacement(routes: edges) { sizes in
-                    let points = centers(Array(zip(vertices, sizes)), connections)
+                    let points = centers(order.map { (vertices[$0], sizes[$0]) }, connections, configuration)
                     precondition(
                         points.count == vertices.count && points.allSatisfy { $0.x.isFinite && $0.y.isFinite },
                         "A custom diagram layout must return one finite center per vertex."
                     )
-                    return points
+                    var result = Array(repeating: CGPoint.zero, count: vertices.count)
+                    for (index, point) in zip(order, points) { result[index] = point }
+                    return result
                 }
             }
         }
@@ -108,7 +150,12 @@
     }
 
     // Visit every vertex to rule out disconnected cycles and paths with a separate cycle.
-    private func pathOrCycleOrder(_ edges: [DiagramConnection], count: Int, directed: Bool) -> [Int]? {
+    private func pathOrCycleOrder(
+        _ edges: [DiagramConnection],
+        count: Int,
+        directed: Bool,
+        precedes: (Int, Int) -> Bool
+    ) -> [Int]? {
         var next = Array(repeating: [Int](), count: count)
         for edge in edges {
             next[edge.source].append(edge.destination)
@@ -117,10 +164,15 @@
         let isCycle = edges.count == count
         let start: Int
         if isCycle {
-            guard next.allSatisfy({ $0.count == (directed ? 1 : 2) }) else { return nil }
-            start = 0
+            guard next.allSatisfy({ $0.count == (directed ? 1 : 2) }),
+                let first = next.indices.min(by: precedes)
+            else { return nil }
+            start = first
+            if !directed, precedes(next[start][1], next[start][0]) {
+                next[start].reverse()
+            }
         } else {
-            guard let endpoint = next.firstIndex(where: { $0.count == 1 }),
+            guard let endpoint = next.indices.lazy.filter({ next[$0].count == 1 }).min(by: precedes),
                 next.allSatisfy({ $0.count <= 2 })
             else { return nil }
             start = endpoint
