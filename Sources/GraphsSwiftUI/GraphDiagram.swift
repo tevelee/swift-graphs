@@ -26,6 +26,7 @@
         var backgrounds: [(Proxy) -> AnyView] = []
         var zoom: ClosedRange<CGFloat>?
         var pan = false
+        var labelPosition: ((Edge) -> GraphEdgeLabelPosition)?
         var vertexTransition: AnyTransition = .opacity
         var edgeTransition: AnyTransition = .opacity
         private let vertex: (Vertex) -> AnyView
@@ -144,19 +145,45 @@
                 }
             }
 
+            private typealias Bounds = DiagramBounds<Vertex>
+
+            private var labelPlan: EdgeLabelPlan? {
+                guard diagram.hasEdgeLabel, let position = diagram.labelPosition else { return nil }
+                return EdgeLabelPlan(
+                    positions: diagram.data.edges.map(position),
+                    directed: diagram.data.isDirected,
+                    outlines: diagram.data.vertices.map { diagram.outline?($0) ?? AnyShape(vertexStyle.vertexShape) },
+                    routing: routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting
+                )
+            }
+
             private var diagramContent: some View {
                 let vertices = diagram.data.vertices
-                return DiagramPlacementLayout(placement: diagram.placement) {
+                let labels = labelPlan
+                return DiagramPlacementLayout(placement: diagram.placement, labels: labels) {
                     ForEach(Array(vertices.enumerated()), id: \.element) { index, vertex in
                         vertexView(vertex, degree: diagram.data.degrees[index])
-                            .anchorPreference(key: VertexBounds.self, value: .bounds) { [index: $0] }
+                            .anchorPreference(key: Bounds.self, value: .bounds) { [.vertex(vertex): $0] }
                             .modifier(diagram.interaction.movement(of: vertex, in: space))
                             .transition(diagram.vertexTransition)
                     }
+                    if labels != nil {
+                        ForEach(Array(diagram.data.edgeIDs.enumerated()), id: \.element) { index, id in
+                            ZStack { diagram.edge(diagram.data.edges[index]) }
+                                .font(.caption).fixedSize()
+                                .hidden().accessibilityHidden(true).allowsHitTesting(false)
+                                .anchorPreference(key: Bounds.self, value: .bounds) { [.label(id): $0] }
+                        }
+                    }
                 }
-                .backgroundPreferenceValue(VertexBounds.self) { anchors in
+                .backgroundPreferenceValue(Bounds.self) { anchors in
                     GeometryReader { geometry in
                         let (proxy, routes) = resolve(anchors, in: geometry)
+                        let placements = labels?.resolve(
+                            routes,
+                            frames: Array(proxy.frames.values),
+                            sizes: diagram.data.edgeIDs.map { id in anchors[.label(id)].map { geometry[$0].size } ?? .zero }
+                        )
                         ZStack(alignment: .topLeading) {
                             ForEach(diagram.backgrounds.indices.reversed(), id: \.self) { diagram.backgrounds[$0](proxy) }
                             diagram.interaction.background(proxy, in: space)
@@ -165,7 +192,7 @@
                                 if let route = routes[index], let start = proxy.frame(of: vertices[edge.source]),
                                     let end = proxy.frame(of: vertices[edge.destination])
                                 {
-                                    edgeView(edge, descriptor: diagram.data.edges[index], from: start, to: end, route: route)
+                                    edgeView(edge, descriptor: diagram.data.edges[index], from: start, to: end, route: route, label: placements?[index])
                                         .transition(diagram.edgeTransition)
                                 }
                             }
@@ -174,7 +201,7 @@
                         .modifier(DiagramObserver(proxy: proxy, reader: state))
                     }
                 }
-                .overlayPreferenceValue(VertexBounds.self) { anchors in
+                .overlayPreferenceValue(Bounds.self) { anchors in
                     if !diagram.overlays.isEmpty || diagram.interaction.hasOverlay {
                         GeometryReader { geometry in
                             let proxy = resolve(anchors, in: geometry).0
@@ -183,16 +210,16 @@
                         }
                     }
                 }
-                .transformPreference(VertexBounds.self) { $0 = [:] }
+                .transformPreference(Bounds.self) { $0 = [:] }
                 .coordinateSpace(name: space)
                 .environment(\.diagramReader, nil)
             }
 
-            private func resolve(_ anchors: VertexBounds.Value, in geometry: GeometryProxy) -> (Proxy, [EdgeRoute?]) {
+            private func resolve(_ anchors: Bounds.Value, in geometry: GeometryProxy) -> (Proxy, [EdgeRoute?]) {
                 let vertices = diagram.data.vertices
                 var frames: [Vertex: CGRect] = [:]
-                for (index, anchor) in anchors where vertices.indices.contains(index) {
-                    frames[vertices[index]] = frame(anchor, in: geometry)
+                for vertex in vertices {
+                    if let anchor = anchors[.vertex(vertex)] { frames[vertex] = frame(anchor, in: geometry) }
                 }
                 let routes = diagram.placement.routes.map { edge -> EdgeRoute? in
                     guard let source = frames[vertices[edge.source]], let destination = frames[vertices[edge.destination]] else { return nil }
@@ -240,8 +267,14 @@
                     .opacity(diagram.highlights.opacity(for: highlight))
             }
 
-            private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect, route: EdgeRoute) -> some View
-            {
+            private func edgeView(
+                _ edge: GraphDiagramConnection,
+                descriptor: Edge,
+                from source: CGRect,
+                to destination: CGRect,
+                route: EdgeRoute,
+                label: EdgeLabelPlacement?
+            ) -> some View {
                 let resolvedRouting = routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting
                 let vertices = diagram.data.vertices
                 let highlight = diagram.highlights.edge(descriptor)
@@ -255,6 +288,7 @@
                     arrowhead: diagram.data.isDirected ? route.arrowhead : nil,
                     midpoint: diagram.data.isDirected ? route.shaftMidpoint : route.midpoint,
                     pathMidpoint: route.midpoint,
+                    placedLabel: label,
                     isSelected: diagram.interaction.isEdgeSelected(descriptor),
                     isIncidentToSelection: diagram.interaction.isSelected(vertices[edge.source]) || diagram.interaction.isSelected(vertices[edge.destination]),
                     tint: highlight ?? diagram.edgeColor?(descriptor)
@@ -270,10 +304,15 @@
         }
     }
 
-    private enum VertexBounds: PreferenceKey {
-        static var defaultValue: [Int: Anchor<CGRect>] { [:] }
+    private enum DiagramBounds<Vertex: Hashable>: PreferenceKey {
+        enum Key: Hashable {
+            case vertex(Vertex)
+            case label(DiagramEdgeID<Vertex>)
+        }
 
-        static func reduce(value: inout [Int: Anchor<CGRect>], nextValue: () -> [Int: Anchor<CGRect>]) {
+        static var defaultValue: [Key: Anchor<CGRect>] { [:] }
+
+        static func reduce(value: inout [Key: Anchor<CGRect>], nextValue: () -> [Key: Anchor<CGRect>]) {
             value.merge(nextValue()) { _, new in new }
         }
     }

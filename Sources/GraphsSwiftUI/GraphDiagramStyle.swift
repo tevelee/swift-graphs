@@ -51,6 +51,11 @@
         public let midpoint: CGPoint
         /// The center of the full route, including the space under the arrow.
         public let pathMidpoint: CGPoint
+        let placedLabel: EdgeLabelPlacement?
+        /// Center of the edge label after applying the diagram’s placement preferences.
+        public var labelPosition: CGPoint { placedLabel?.center ?? midpoint }
+        /// Rotation that keeps an edge-following label upright.
+        public var labelAngle: Angle { placedLabel?.angle ?? .zero }
         /// Whether this edge is selected independently of its vertices.
         public let isSelected: Bool
         /// Whether either endpoint matches the selection binding.
@@ -172,7 +177,8 @@
                             .fixedSize()
                             // Cut the stroke out behind the label, even on a gradient.
                             .background { Rectangle().padding(-2).blendMode(.destinationOut) }
-                            .position(showsArrowhead ? midpoint : pathMidpoint)
+                            .rotationEffect(labelAngle)
+                            .position(placedLabel?.center ?? (showsArrowhead ? midpoint : pathMidpoint))
                             .opacity(progress.labelOpacity)
                     }
                     .compositingGroup()

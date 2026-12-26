@@ -127,6 +127,21 @@
             }
         }
 
+        enum Labels: String, CaseIterable {
+            case alpineTrail, transferWindow, parallelQuotes, feedbackLoop
+        }
+
+        @Test(arguments: Labels.allCases)
+        func labels(_ scenario: Labels) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .alpineTrail: try compare(alpineTrail, named: scenario.rawValue)
+                case .transferWindow: try compare(transferWindow, named: scenario.rawValue)
+                case .parallelQuotes: try compare(parallelQuotes, named: scenario.rawValue)
+                case .feedbackLoop: try compare(feedbackLoop, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
