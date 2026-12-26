@@ -1,30 +1,5 @@
 [
   {
-    "client": "dagAndDeepeningFactories",
-    "traits": [
-      "default",
-      "full"
-    ],
-    "reason": "Checked topological distances must be selected independently of the expected dictionary type.",
-    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass.",
-    "edits": [
-      [
-        "TopologicallyOrderedGraph",
-        "func longestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
-        ""
-      ],
-      [
-        "TopologicallyOrderedGraph",
-        "func shortestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
-        ""
-      ]
-    ],
-    "warnings": [
-      "func TopologicallyOrderedGraph.longestDistances(from:weight:) has been renamed to func checkedLongestDistances(from:weight:)",
-      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has been renamed to func checkedShortestDistances(from:weight:)"
-    ]
-  },
-  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
@@ -1848,6 +1823,31 @@
     "warnings": [
       "constructor StorageBackedAdjacencyList.init() has generic signature change from <VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore where VertexStore == Graphs.OrderedVertexStorage, EdgeStore == Graphs.CacheInOutEdges<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>, VertexPropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, EdgePropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>.Edge, Graphs.EdgePropertyValues>> to <VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore where VertexStore == Graphs.OrderedVertexStorage, EdgeStore : Graphs.DefaultInitializableEdgeStorage, VertexPropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, EdgePropertyStore == Graphs.DictionaryPropertyMap<EdgeStore.Edge, Graphs.EdgePropertyValues>, EdgeStore.Vertex == Graphs.OrderedVertexStorage.Vertex>",
       "typealias AdjacencyList has underlying type change from Graphs.StorageBackedAdjacencyList<Graphs.OrderedVertexStorage, Graphs.CacheInOutEdges<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>, Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, Graphs.DictionaryPropertyMap<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>.Edge, Graphs.EdgePropertyValues>> to Graphs.AdjacencyListWithEdges<Graphs.IndexedOrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>"
+    ]
+  },
+  {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Checked topological distances must be selected independently of the expected dictionary type.",
+    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass.",
+    "edits": [
+      [
+        "TopologicallyOrderedGraph",
+        "func longestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TopologicallyOrderedGraph",
+        "func shortestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func TopologicallyOrderedGraph.longestDistances(from:weight:) has been renamed to func checkedLongestDistances(from:weight:)",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has been renamed to func checkedShortestDistances(from:weight:)"
     ]
   },
   {
