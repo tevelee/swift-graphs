@@ -32,10 +32,19 @@
                 // A symmetry check may itself consume and retain the vertex list.
                 let symmetric = (graph as? any UndirectedIncidenceGraph)?.exposesBothIncidences
                 guard !cancellation.hasRunOut else { return [] }
+                // A vertex can occur in several positions but supply its rows only once.
+                var degrees: [Graph.VertexDescriptor: Int] = [:]
                 cancellation.forEach(graph.vertices()) { vertex in
+                    if let degree = degrees[vertex] {
+                        ranked.append((vertex, degree))
+                        return
+                    }
+                    guard !cancellation.hasRunOut else { return }
                     let degree =
                         symmetric.map { graph.degree(of: vertex, isUndirected: $0, cancellation: cancellation) }
                         ?? graph.degree(of: vertex)
+                    guard !cancellation.hasRunOut else { return }
+                    degrees[vertex] = degree
                     ranked.append((vertex, degree))
                 }
                 vertices = cancellation.sorted(ranked) { $0.degree > $1.degree }.map(\.vertex)
@@ -53,6 +62,7 @@
         }
 
         /// Orders vertices by decreasing degree, computing the degree of each vertex once.
+        /// Repeated vertices keep all their positions in the stable ordering.
         @inlinable
         public static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G> {
             Self(precedes: nil)
