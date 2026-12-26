@@ -144,12 +144,22 @@ extension ComputedVertexPropertyGraph: EdgePropertyGraph where Base: EdgePropert
 }
 
 extension ComputedVertexPropertyGraph: MutableEdgePropertyGraph where Base: MutableEdgePropertyGraph {
-    /// The properties of the edge in the base graph.
-    @inlinable
-    public subscript(edge: EdgeDescriptor) -> EdgeProperties {
-        get { base[edge] }
-        set { base[edge] = newValue }
-    }
+    #if compiler(>=6.2)
+        /// The properties of the edge in the base graph.
+        @inlinable
+        public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+            get { base[edge] }
+            set { base[edge] = newValue }
+            _modify { yield &base[edge] }
+        }
+    #else
+        /// The properties of the edge in the base graph.
+        @inlinable
+        public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+            get { base[edge] }
+            set { base[edge] = newValue }
+        }
+    #endif
 }
 
 extension ComputedVertexPropertyGraph: VertexPropertyGraph {
