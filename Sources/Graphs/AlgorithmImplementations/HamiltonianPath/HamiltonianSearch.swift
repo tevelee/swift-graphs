@@ -21,6 +21,10 @@
         @usableFromInline let goal: HamiltonianGoal<Vertex>
         @usableFromInline let order: HeuristicHamiltonianPath<Graph>.CandidateOrder?
         @usableFromInline let receive: ((Event) -> Void)?
+        @usableFromInline var deadEnds = 0
+        /// Present once the search has met enough dead ends to pay for it.
+        @usableFromInline var remaining: RemainingVertices<Vertex>?
+
         @inlinable
         init(
             input: HamiltonianInput<Graph>,
@@ -56,6 +60,8 @@
                 receive?(.vertexExamined(start))
                 guard !cancellation.hasRunOut else { return nil }
                 if let path = attempt(from: start) { return path }
+                // A cycle passes through every vertex, so another start finds none either.
+                if case .cycle = goal, remaining != nil { return nil }
             }
             return nil
         }
@@ -98,13 +104,14 @@
             var path = [source]
             var visited: Set = [source]
             var edges: [Edge] = []
-            var remaining: [IndexingIterator<[Vertex]>] = []
+            var cursors: [IndexingIterator<[Vertex]>] = []
+            remaining?.visit(source)
             receive?(.vertexAddedToPath(source))
 
             while let current = path.last {
                 guard !cancellation.hasRunOut else { return nil }
                 // A new vertex has no cursor yet. Either finish, abandon this prefix or open its row.
-                if remaining.count < path.count {
+                if cursors.count < path.count {
                     if visited.count == input.vertices.count {
                         switch goal {
                             case .cycle:
@@ -118,12 +125,12 @@
                             case .pathEnding(let target) where current != target: break
                             default: return Path(source: source, destination: current, vertices: path, edges: edges)
                         }
-                    } else if canExtend(from: current) {
-                        remaining.append(choices(current, visited: visited).makeIterator())
+                    } else if canExtend(from: current), remaining?.areOutOfReach != true {
+                        cursors.append(choices(current, visited: visited).makeIterator())
                     }
                 }
                 guard !cancellation.hasRunOut else { return nil }
-                if remaining.count == path.count, let neighbor = remaining[remaining.count - 1].next() {
+                if cursors.count == path.count, let neighbor = cursors[cursors.count - 1].next() {
                     receive?(.vertexExamined(neighbor))
                     guard !cancellation.hasRunOut else { return nil }
                     let parallel = input.edges(from: current, to: neighbor)
@@ -135,19 +142,34 @@
                     guard visited.insert(neighbor).inserted else { continue }
                     edges.append(first)
                     path.append(neighbor)
+                    remaining?.visit(neighbor)
                     receive?(.vertexAddedToPath(neighbor))
                 } else {
-                    if remaining.count == path.count { remaining.removeLast() }
+                    if cursors.count == path.count { cursors.removeLast() }
                     // The start has no edge. Removing it ends this attempt.
                     path.removeLast()
                     _ = edges.popLast()
                     visited.remove(current)
+                    remaining?.removeLast()
                     receive?(.vertexRemovedFromPath(current))
                     guard !cancellation.hasRunOut else { return nil }
                     receive?(.vertexBacktracked(current))
+                    guard !cancellation.hasRunOut else { return nil }
+                    trackRemainingVertices(after: path)
                 }
             }
             return nil
+        }
+
+        /// Most searches meet few dead ends, so counting the ways between the remaining vertices starts late.
+        @inlinable
+        func trackRemainingVertices(after path: [Vertex]) {
+            guard remaining == nil else { return }
+            deadEnds += 1
+            guard deadEnds > 2 * input.vertices.count else { return }
+            var tracked = RemainingVertices(input.listing, goal: goal, cancellation: cancellation, destinations: input.destinations(from:))
+            for vertex in path { tracked.visit(vertex) }
+            remaining = tracked
         }
     }
 #endif

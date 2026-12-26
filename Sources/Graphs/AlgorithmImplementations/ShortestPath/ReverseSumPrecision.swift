@@ -34,5 +34,21 @@
                 return
             }
         }
+
+        // Suppose that adding from both ends gives one route the total `best`. A route that costs no more in
+        // travel order then has at most the returned total when added from both ends.
+        //
+        // Each sum of nonnegative costs is off by at most half an `ulpOfOne` per addition. Four such sums
+        // separate the two totals, and the limit allows for almost twice their error. `additions` is at least
+        // the number of edges that either route has among the vertices reached so far.
+        @inlinable
+        static func limit<Weight>(for best: Weight, additions: Int) -> Weight? {
+            func widened<T: FloatingPoint>(_ best: T) -> T? {
+                let slack = 4 * T(additions) * T.ulpOfOne
+                return slack < 1 / 8 ? best + best * slack : nil
+            }
+            guard let best = best as? any FloatingPoint else { return nil }
+            return widened(best) as? Weight
+        }
     }
 #endif
