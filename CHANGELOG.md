@@ -74,6 +74,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- `edgesBreakingCycles()` and its weighted overload preserve cycles on single-pass inputs by reading the vertex listing and each outgoing row once.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.

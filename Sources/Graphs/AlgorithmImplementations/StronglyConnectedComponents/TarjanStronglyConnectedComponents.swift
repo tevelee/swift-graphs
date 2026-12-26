@@ -179,7 +179,11 @@
             // Only DFS tree edges and edges into an assigned component can
             // cross the partition. All other targets are still on the SCC stack.
             @inlinable
-            mutating func next(onRoot: (Vertex) -> Void, onCandidate: (Vertex, Edge) -> Void) -> [Vertex]? {
+            mutating func next(
+                onRoot: (Vertex) -> Void,
+                onCandidate: (Vertex, Edge) -> Void,
+                onUnassigned: (Vertex, Edge, Vertex) -> Void = { _, _, _ in }
+            ) -> [Vertex]? {
                 while !cancellation.hasRunOut {
                     if frames.isEmpty {
                         guard let root = roots.next(), !cancellation.hasRunOut else { return nil }
@@ -199,6 +203,8 @@
                         guard !cancellation.hasRunOut else { return nil }
                         guard let visit else {
                             onCandidate(frames[current].vertex, edge)
+                            onUnassigned(frames[current].vertex, edge, destination)
+                            guard !cancellation.hasRunOut else { return nil }
                             discover(destination)
                             continue
                         }
@@ -216,6 +222,8 @@
                                 observation?.receive(.crossEdgeEncountered(edge))
                                 continue
                         }
+                        // An assigned target is in a different component and cannot close a cycle.
+                        onUnassigned(frames[current].vertex, edge, destination)
                         frames[current].lowLink = Swift.min(frames[current].lowLink, destinationIndex)
                         continue
                     }
