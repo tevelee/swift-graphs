@@ -46,16 +46,19 @@ where Base.VertexDescriptor: Hashable {
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Adds incoming rows by scanning each listed vertex's outgoing edges once, in order.
+    /// Adds incoming rows by scanning each distinct vertex's outgoing edges once, in first appearance order.
     ///
     /// Preserves loops and parallel incidences. Edges without a destination are skipped.
     /// Use `indexingIncomingEdges().reversed()` to search toward a fixed destination.
-    /// - Complexity: Expected O(V + E) time for linear enumeration and O(E) extra space.
+    /// - Complexity: Expected O(V + E) time for linear enumeration.
+    ///   Construction uses O(V + E) extra space. The finished index stores O(E) incidences.
     @inlinable
     public func indexingIncomingEdges() -> IncomingEdgeIndex<Self> {
         var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
+        var scanned: Set<VertexDescriptor> = []
         let cancellation = GraphCancellation(Self.self)
         cancellation.forEach(vertices()) { vertex in
+            guard scanned.insert(vertex).inserted else { return }
             forEachDestination(from: vertex, cancellation: cancellation) { edge, destination in
                 incoming[destination, default: []].append(edge)
             }
