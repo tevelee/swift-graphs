@@ -45,10 +45,7 @@
 
             /// Selects assigned colors.
             public static var colorAssigned: AlgorithmEventCase<Event, (vertex: Graph.VertexDescriptor, color: Color)> {
-                .init {
-                    guard case .colorAssigned(let vertex, let color) = $0 else { return nil }
-                    return (vertex, color)
-                }
+                .colorAssigned
             }
 
             /// Selects skipped vertices and their reasons.
@@ -149,7 +146,13 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension WelshPowell.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension WelshPowell.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
+        @inlinable
+        public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Color)? {
+            guard case .colorAssigned(let vertex, let color) = event else { return nil }
+            return (vertex, color)
+        }
+
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }
