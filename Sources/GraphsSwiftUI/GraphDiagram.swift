@@ -157,11 +157,22 @@
                     terminals: diagram.data.edges.indices.map { terminals(at: $0) },
                     directed: diagram.data.isDirected,
                     outlines: diagram.data.vertices.map { diagram.outline?($0) ?? AnyShape(vertexStyle.vertexShape) },
-                    routing: routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting
+                    routing: activeRoute.routing
                 )
             }
 
+            var activeRoute = RouteBlend(.direct)
+
             private var diagramContent: some View {
+                let target = routing ?? RouteBlend(diagram.placement.routing ?? edgeStyle.edgeRouting)
+                return AnimatedRoutes(animatableData: target.weights) { route in
+                    var frame = self
+                    frame.activeRoute = route
+                    return frame.layers
+                }
+            }
+
+            private var layers: some View {
                 let vertices = diagram.data.vertices
                 let labels = labelPlan
                 return DiagramPlacementLayout(placement: diagram.placement, labels: labels) {
@@ -221,6 +232,7 @@
 
             private func terminals(at index: Int) -> EdgeTerminals {
                 EdgeTerminals(
+                    blend: activeRoute,
                     ports: diagram.ports?(diagram.data.edges[index]) ?? diagram.placement.ports,
                     arrow: diagram.data.isDirected ? arrow : ArrowSettings(shape: .none)
                 )
@@ -241,7 +253,7 @@
                         isLoop: edge.source == edge.destination,
                         bypass: edge.bypass,
                         axis: diagram.placement.axis,
-                        routing: routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting,
+                        routing: activeRoute.routing,
                         outline: diagram.outline?(vertices[edge.source]) ?? AnyShape(vertexStyle.vertexShape),
                         destinationOutline: diagram.outline?(vertices[edge.destination]),
                         terminals: terminals(at: index)
@@ -287,7 +299,7 @@
                 route: EdgeRoute,
                 label: EdgeLabelPlacement?
             ) -> some View {
-                let resolvedRouting = routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting
+                let resolvedRouting = activeRoute.routing
                 let vertices = diagram.data.vertices
                 let highlight = diagram.highlights.edge(descriptor)
                 let configuration = GraphDiagramEdgeConfiguration(

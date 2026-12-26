@@ -9,6 +9,10 @@
         let midpoint: CGPoint
         let shaftMidpoint: CGPoint
         let arrowhead: Path
+        let headLength: CGFloat
+    }
+
+    extension EdgeRoute {
 
         init(
             source: CGRect,
@@ -22,6 +26,27 @@
             destinationOutline: (any Shape)? = nil,
             terminals: EdgeTerminals = EdgeTerminals()
         ) {
+            if let blend = terminals.blend, blend.isIntermediate, !isLoop, lane == 0, bypass == nil {
+                var fixed = terminals
+                fixed.blend = nil
+                self = blend.interpolate(
+                    { mode in
+                        EdgeRoute(
+                            source: source,
+                            destination: destination,
+                            lane: lane,
+                            isLoop: false,
+                            axis: axis,
+                            routing: mode,
+                            outline: outline,
+                            destinationOutline: destinationOutline,
+                            terminals: fixed
+                        )
+                    },
+                    arrow: terminals.arrow
+                )
+                return
+            }
             let target: CGPoint
             // Build the visible curve and locate its label for either endpoint.
             let append: (inout Path, CGPoint) -> CGPoint
@@ -127,12 +152,8 @@
             end = CGPoint(x: target.x - dx * gap, y: target.y - dy * gap)
             let scale = min((1 - gap) * 2 / 3, arrow.size / length)
             let base = CGPoint(x: end.x - dx * scale, y: end.y - dy * scale)
-            let join: CGPoint
-            switch arrow.shape {
-                case .none, .open: join = end
-                case .chevron: join = CGPoint(x: base.x + dx * scale / 3, y: base.y + dy * scale / 3)
-                default: join = base
-            }
+            headLength = hypot(dx, dy) * scale
+            let join = arrow.join(tip: end, base: base)
             var line = Path()
             line.move(to: start)
             var stem = line

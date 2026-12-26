@@ -43,6 +43,7 @@
     }
 
     struct EdgeTerminals {
+        var blend: RouteBlend?
         var ports: GraphEdgePorts?
         var arrow = ArrowSettings()
 
@@ -75,6 +76,14 @@
         var shape: GraphArrowhead = .filled
         var size: CGFloat = 8
         var inset: CGFloat = 0
+
+        func join(tip: CGPoint, base: CGPoint) -> CGPoint {
+            switch shape {
+                case .none, .open: tip
+                case .chevron: CGPoint(x: base.x + (tip.x - base.x) / 3, y: base.y + (tip.y - base.y) / 3)
+                default: base
+            }
+        }
 
         func path(tip: CGPoint, base: CGPoint) -> Path {
             let dx = tip.x - base.x

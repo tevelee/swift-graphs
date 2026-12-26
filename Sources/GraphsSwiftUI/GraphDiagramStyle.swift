@@ -13,7 +13,7 @@
     }
 
     private enum RoutingKey: EnvironmentKey {
-        static let defaultValue: GraphEdgeRouting? = nil
+        static let defaultValue: RouteBlend? = nil
     }
 
     /// The label and selection state of a single vertex.
@@ -214,7 +214,7 @@
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     extension EnvironmentValues {
-        var graphEdgeRouting: GraphEdgeRouting? {
+        var graphEdgeRouting: RouteBlend? {
             get { self[RoutingKey.self] }
             set { self[RoutingKey.self] = newValue }
         }
@@ -229,7 +229,7 @@
     extension View {
         /// Overrides the routing preferred by the current style for diagrams in this view.
         public func graphEdgeRouting(_ routing: GraphEdgeRouting) -> some View {
-            environment(\.graphEdgeRouting, routing)
+            environment(\.graphEdgeRouting, RouteBlend(routing))
         }
 
         /// Sets the appearance for every graph diagram in this view.

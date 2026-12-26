@@ -183,6 +183,19 @@
             }
         }
 
+        enum Morphing: String, CaseIterable {
+            case handoffRoutes, busDiversion
+        }
+
+        @Test(arguments: Morphing.allCases)
+        func morphing(_ scenario: Morphing) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .handoffRoutes: try compare(handoffRoutes, named: scenario.rawValue)
+                case .busDiversion: try compare(busDiversion, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
