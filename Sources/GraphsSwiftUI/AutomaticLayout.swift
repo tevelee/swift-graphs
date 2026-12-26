@@ -25,11 +25,11 @@
                     if edges.count < count {
                         return .layered(order.map { [$0] }, edges: edges, axis: .horizontal, spacing: gap ?? 64)
                     }
-                    return .ring(order, around: nil, edges: edges, spacing: gap ?? 24)
+                    return .ring(order, around: nil, edges: edges, spacing: gap ?? 24, configuration: options.configuration)
                 }
                 if count >= 6, edges.count == count - 1, let hub = hubIndex(edges, count: count) {
                     let spokes = options.ordered(vertices.indices.filter { $0 != hub }, in: vertices)
-                    return .ring(spokes, around: hub, edges: edges, spacing: gap ?? 24)
+                    return .ring(spokes, around: hub, edges: edges, spacing: gap ?? 24, configuration: options.configuration)
                 }
                 return Self.layered().build(vertices, edges, directed, options)
             }
@@ -42,9 +42,9 @@
                 let order = options.ordered(Array(vertices.indices), in: vertices)
                 let width = min(max(columns, 1), max(vertices.count, 1))
                 let alignment = options.configuration.alignment
-                let rowGap = options.configuration.spacing ?? max(0, spacing)
-                let columnGap = options.configuration.siblingSpacing ?? rowGap
-                return DiagramPlacement(routes: edges) { sizes in
+                let rowGap = options.configuration.verticalSpacing ?? options.configuration.spacing ?? max(0, spacing)
+                let columnGap = options.configuration.horizontalSpacing ?? options.configuration.siblingSpacing ?? rowGap
+                return GraphDiagramPlacement(routes: edges) { sizes in
                     var widths = Array(repeating: CGFloat.zero, count: width)
                     var heights = Array(repeating: CGFloat.zero, count: (sizes.count + width - 1) / width)
                     for (slot, index) in order.enumerated() {
@@ -81,7 +81,7 @@
             Self { vertices, edges, _, options in
                 let hub = vertices.firstIndex(of: center)
                 let order = options.ordered(vertices.indices.filter { $0 != hub }, in: vertices)
-                return .ring(order, around: hub, edges: edges, spacing: options.configuration.spacing ?? spacing)
+                return .ring(order, around: hub, edges: edges, spacing: options.configuration.spacing ?? spacing, configuration: options.configuration)
             }
         }
 
@@ -114,7 +114,7 @@
                 let configuration = options.configuration
                 let order = options.ordered(Array(vertices.indices), in: vertices)
                 let connections = edges.map { (vertices[$0.source], vertices[$0.destination]) }
-                return DiagramPlacement(routes: edges) { sizes in
+                return GraphDiagramPlacement(routes: edges) { sizes in
                     let points = centers(order.map { (vertices[$0], sizes[$0]) }, connections, configuration)
                     precondition(
                         points.count == vertices.count && points.allSatisfy { $0.x.isFinite && $0.y.isFinite },
@@ -128,9 +128,16 @@
         }
     }
 
-    extension DiagramPlacement {
-        static func ring(_ order: [Int], around hub: Int?, edges: [DiagramConnection], spacing: CGFloat) -> Self {
-            DiagramPlacement(routes: edges) { sizes in
+    extension GraphDiagramPlacement {
+        /// Arranges vertex indices around a ring, with an optional hub.
+        public static func ring(
+            _ order: [Int],
+            around hub: Int?,
+            edges: [GraphDiagramConnection],
+            spacing: CGFloat,
+            configuration: GraphDiagramLayoutConfiguration
+        ) -> Self {
+            GraphDiagramPlacement(routes: edges) { sizes in
                 var points = Array(repeating: CGPoint.zero, count: sizes.count)
                 guard sizes.count > 1, !order.isEmpty else { return points }
                 let diameter = order.map { hypot(sizes[$0].width, sizes[$0].height) }.max() ?? 0
@@ -140,8 +147,10 @@
                 if let hub {
                     radius = max(radius, (hypot(sizes[hub].width, sizes[hub].height) + diameter) / 2 + gap)
                 }
+                if let fixed = configuration.radius { radius = fixed }
+                let phase = CGFloat(configuration.startAngle.radians + .pi / 2)
                 for (offset, vertex) in order.enumerated() {
-                    let angle = CGFloat(offset) * step
+                    let angle = phase + CGFloat(offset) * step * (configuration.clockwise ? 1 : -1)
                     points[vertex] = CGPoint(x: radius * sin(angle), y: -radius * cos(angle))
                 }
                 return points
@@ -151,7 +160,7 @@
 
     // Visit every vertex to rule out disconnected cycles and paths with a separate cycle.
     private func pathOrCycleOrder(
-        _ edges: [DiagramConnection],
+        _ edges: [GraphDiagramConnection],
         count: Int,
         directed: Bool,
         precedes: (Int, Int) -> Bool
@@ -190,7 +199,7 @@
         return order.count == count && (!isCycle || vertex == start) ? order : nil
     }
 
-    private func hubIndex(_ edges: [DiagramConnection], count: Int) -> Int? {
+    private func hubIndex(_ edges: [GraphDiagramConnection], count: Int) -> Int? {
         var degrees = Array(repeating: 0, count: count)
         for edge in edges {
             guard edge.source != edge.destination else { return nil }

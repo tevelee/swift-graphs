@@ -3,6 +3,18 @@
 
     /// Placement preferences that a custom diagram layout can interpret in its own coordinate system.
     public struct GraphDiagramLayoutConfiguration: Sendable {
+        /// Angular origin for a ring, measured clockwise from the positive x-axis.
+        public internal(set) var startAngle: Angle = .degrees(-90)
+        /// Whether ring order runs clockwise in left-to-right coordinates.
+        public internal(set) var clockwise = true
+        /// An explicit radius in points, or nil to fit labels automatically.
+        public internal(set) var radius: CGFloat?
+        /// Horizontal spacing override.
+        public internal(set) var horizontalSpacing: CGFloat?
+        /// Vertical spacing override.
+        public internal(set) var verticalSpacing: CGFloat?
+        /// Whether layered layouts should try to reduce crossings.
+        public internal(set) var minimizesCrossings = false
         /// The requested alignment. Defaults to the center.
         public internal(set) var alignment: UnitPoint = .center
         /// The requested gap in points, or nil to use the layout's default.
@@ -12,15 +24,65 @@
     }
 
     extension GraphDiagramLayout {
-        struct Options {
-            var configuration = GraphDiagramLayoutConfiguration()
-            var precedes: ((Vertex, Vertex) -> Bool)?
-            var routing: GraphEdgeRouting?
+        /// Preferences available when preparing a layout.
+        public struct Options {
+            /// Placement preferences, including overrides from chained modifiers.
+            public internal(set) var configuration = GraphDiagramLayoutConfiguration()
+            var reverse = false
+            /// The requested ordering, if any.
+            public internal(set) var precedes: ((Vertex, Vertex) -> Bool)?
+            /// Preferred edge routing.
+            public internal(set) var routing: GraphEdgeRouting?
 
-            func ordered(_ indices: [Int], in vertices: [Vertex]) -> [Int] {
+            /// Stably sorts the indices with the caller's comparator.
+            public func ordered(_ indices: [Int], in vertices: [Vertex]) -> [Int] {
                 guard let precedes else { return indices }
                 return indices.sorted { precedes(vertices[$0], vertices[$1]) }
             }
+        }
+
+        /// Reverses the direction of progression while keeping label contents upright.
+        public func reversed() -> Self {
+            var result = self
+            result.options.reverse.toggle()
+            return result
+        }
+
+        /// Reorders siblings by the average position of their predecessors.
+        /// An explicit ordering takes precedence. Crossings can remain.
+        public func minimizeCrossings(_ enabled: Bool = true) -> Self {
+            var result = self
+            result.options.configuration.minimizesCrossings = enabled
+            return result
+        }
+
+        /// Sets the angular position of the first vertex. Zero points right.
+        public func startAngle(_ angle: Angle) -> Self {
+            var result = self
+            result.options.configuration.startAngle = angle
+            return result
+        }
+
+        /// Chooses the direction of a circular layout.
+        public func clockwise(_ clockwise: Bool) -> Self {
+            var result = self
+            result.options.configuration.clockwise = clockwise
+            return result
+        }
+
+        /// Uses a fixed ring radius in points. Small radii can overlap labels.
+        public func radius(_ radius: CGFloat) -> Self {
+            var result = self
+            result.options.configuration.radius = max(0, radius)
+            return result
+        }
+
+        /// Sets the two physical gaps in a grid or a layered layout.
+        public func spacing(horizontal: CGFloat, vertical: CGFloat) -> Self {
+            var result = self
+            result.options.configuration.horizontalSpacing = max(0, horizontal)
+            result.options.configuration.verticalSpacing = max(0, vertical)
+            return result
         }
 
         /// Aligns layers and their vertices, or vertices within grid cells.

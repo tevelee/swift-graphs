@@ -2,16 +2,17 @@
     import SwiftUI
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
-    extension DiagramPlacement: Layout {
+    struct DiagramPlacementLayout: Layout {
+        let placement: GraphDiagramPlacement
         struct Measurements {
             var frames: [CGRect]
             var bounds: CGRect
         }
 
         func makeCache(subviews: Subviews) -> Measurements {
-            let frames = frames(sizes: subviews.map { $0.sizeThatFits(.unspecified) })
+            let frames = placement.frames(sizes: subviews.map { $0.sizeThatFits(.unspecified) })
             var bounds = frames.reduce(CGRect.null) { $0.union($1) }
-            for edge in routes where edge.lane != 0 || edge.source == edge.destination || edge.bypass != nil {
+            for edge in placement.routes where edge.lane != 0 || edge.source == edge.destination || edge.bypass != nil {
                 let route = edge.route(from: frames[edge.source], to: frames[edge.destination])
                 bounds = bounds.union(route.path.boundingRect.insetBy(dx: -2, dy: -2))
             }

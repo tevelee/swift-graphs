@@ -19,7 +19,7 @@
         public typealias Edge = G.EdgeDescriptor
 
         private let data: DiagramData<Vertex, Edge>
-        private let placement: DiagramPlacement
+        private let placement: GraphDiagramPlacement
         private let selection: Binding<Vertex?>?
         private let vertex: (Vertex) -> AnyView
         private let hasEdgeLabel: Bool
@@ -111,7 +111,7 @@
 
             var body: some View {
                 let vertices = diagram.data.vertices
-                diagram.placement {
+                DiagramPlacementLayout(placement: diagram.placement) {
                     ForEach(Array(vertices.enumerated()), id: \.element) { index, vertex in
                         vertexView(vertex, degree: diagram.data.degrees[index])
                             .anchorPreference(key: VertexBounds.self, value: .bounds) { [index: $0] }
@@ -159,7 +159,7 @@
                 }
             }
 
-            private func edgeView(_ edge: DiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect) -> some View {
+            private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect) -> some View {
                 let resolvedRouting = routing ?? diagram.placement.routing ?? style.edgeRouting
                 let route = EdgeRoute(
                     source: source,
