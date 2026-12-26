@@ -42,6 +42,40 @@
         }
     }
 
+    // Views that preserve vertex descriptors read values only for the vertices they expose.
+    protocol VertexValueView: VertexValuedGraph {
+        associatedtype Base: VertexValuedGraph where Base.VertexDescriptor == VertexDescriptor
+        var base: Base { get }
+    }
+
+    extension VertexValueView {
+        func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+    }
+
+    extension FilteredGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension ReversedGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension OrderedIncidences: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension MemoizedGraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension IncomingEdgeIndex: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension InducedSubgraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension SelectedEdges: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension UndirectedGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension BipartiteGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension CancellableGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension ComputedVertexPropertyGraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension ComputedEdgePropertyGraph: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension DAGView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension MinimumSpanningForest: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension MinimumSpanningTree: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension ForestIndex: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension IndexedRootedTree: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension IndexedTree: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    extension MirroredBinaryForest: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        extension ComplementGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}
+    #endif
+
     // MARK: - Reading
 
     /// A vertex as a file describes it.
