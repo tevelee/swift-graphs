@@ -103,6 +103,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - With `withTaskCancellation`, a search visit returns `nil` if reading the predecessor is interrupted.
 - `allPairs()` records `.infinite` for unreachable destinations even when a custom strategy lists only reachable vertices. A lookup outside the graph still returns `nil`.
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
+- `materialize(from:)` and `materialize(from:using:)` reuse the first row from each lazy edge provider. Copying used to lose edges when the provider could supply a row only once.
 - `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
 - Calling `removeValue(forKey:defaultValue:)` on a dictionary’s `propertyMap` now removes the key without evaluating or storing the fallback.
 - When you mistype a member in a `map`, `filter`, `min` or `max` closure, Swift now points to the missing member. You can still pass a property map directly, as in `keys.min(by: costs)`.
