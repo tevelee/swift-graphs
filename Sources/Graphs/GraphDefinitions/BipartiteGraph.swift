@@ -61,6 +61,7 @@ public protocol MutableBipartiteGraph<VertexDescriptor, EdgeDescriptor>: Biparti
     ///
     /// - Parameter partition: The partition to add the vertex to
     /// - Returns: The descriptor of the newly added vertex
+    @discardableResult
     mutating func addVertex(to partition: BipartitePartition) -> VertexDescriptor
 
     /// Moves a vertex from one partition to another.

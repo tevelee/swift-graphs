@@ -18,8 +18,6 @@ struct GraphMemberCompletionTests {
             """
             costs(cost: CostDefinition<Graph, Value>) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             edgeMap(read: (G.EdgeDescriptor) -> Value) → ComputedPropertyMap<G.EdgeDescriptor, Value>
-            makeEdgeCollection(factory: () -> Collection) → Collection
-            makeVertexCollection(factory: () -> Collection) → Collection
             vertexMap(read: (G.VertexDescriptor) -> Value) → ComputedPropertyMap<G.VertexDescriptor, Value>
             withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
@@ -166,10 +164,8 @@ struct GraphMemberCompletionTests {
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → Path<Int, KeyedEdge<Int>>?
             longestPath(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → Path<Int, KeyedEdge<Int>>?
-            makeEdgeCollection(factory: () -> Collection) → Collection
             makeEdgeMap(default: Value) → DictionaryPropertyMap<KeyedEdge<Int>, Value>
             makeEdgePropertyMap() → DictionaryPropertyMap<KeyedEdge<Int>, EdgePropertyValues>
-            makeVertexCollection(factory: () -> Collection) → Collection
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
             makeVertexPropertyMap() → DictionaryPropertyMap<Int, VertexPropertyValues>
             mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, Void, NewValue>

@@ -6,6 +6,7 @@ public protocol VertexMutableGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// Adds a new vertex to the graph.
     ///
     /// - Returns: The descriptor of the newly added vertex
+    @discardableResult
     mutating func addVertex() -> VertexDescriptor
 
     #if swift(>=6.2)

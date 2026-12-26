@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension MinimumCutAlgorithm where Weight: Numeric {
+    extension MinimumCutAlgorithm {
         /// Creates a Stoer-Wagner minimum cut algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights
@@ -20,10 +20,5 @@
         }
     }
 
-    extension StoerWagner: MinimumCutAlgorithm {
-        @inlinable
-        public func minimumCut(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MinimumCutResult<Vertex, Edge, Weight>? {
-            minimumCut(on: graph, observation: observation)
-        }
-    }
+    extension StoerWagner: MinimumCutAlgorithm {}
 #endif

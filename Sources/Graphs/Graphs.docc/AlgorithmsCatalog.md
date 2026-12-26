@@ -1263,7 +1263,7 @@ if let cut = result {
 - **Time Complexity:** O(V³)
 - **Space Complexity:** O(V²)
 - **Strategy:** Maximum adjacency ordering with vertex contraction
-- **Supports:** Any `Numeric & Comparable` weight (integers and floating-point)
+- **Supports:** Any `AdditiveArithmetic & Comparable` weight, such as an integer, a floating-point number or a `Duration`
 - **Optimal:** Yes (exact solution)
 
 **Use when:**

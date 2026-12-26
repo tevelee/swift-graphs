@@ -30,6 +30,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `hasHamiltonianCycle(using:)` and `hasHamiltonianPath(using:)` take the search, as in `hasHamiltonianCycle(using: .backtracking())`. `using:` used to take Dirac's test, and all three strategies were required.
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
+- `makeVertexCollection(_:)` and `makeEdgeCollection(_:)` are gone. They only called the closure that you passed.
 - A spanning forest exists even when its total weight does not fit the weight type. Reading `totalWeight` then stops the program.
 
 ### Added
@@ -51,6 +52,9 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Make those calls fast in your own storage by implementing `remove(edges:)` in an `EdgeStorage` and `remove(vertices:)` in a `VertexStorage`.
 - Look up edges by their endpoints in an `InlineGraph` or `AdjacencyList` with `edge(from:to:)`. Every graph with that lookup and outgoing edges also has `edges(from:to:)` for parallel edges.
 - Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
+- Find a minimum cut with any weight that adds and compares, such as `Duration`.
+- Find the element with the largest value in a property map with `max(by:)`.
+- Add a vertex to any graph without using the result. Only `AdjacencyList` used to allow that without a warning.
 - Connect the vertices of a `KeyedGraph` without passing an empty edge value.
 - Use the vertices that `addEdges(providing:edges:)` creates. The call now returns them.
 - Compare graphs with `==`. Compare paths, store them in a `Set` or use them as dictionary keys.

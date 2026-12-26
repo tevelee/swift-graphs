@@ -166,6 +166,7 @@ extension AdjacencyMatrix: MutableGraph {
         if edgeLookup[ep.source]?.isEmpty == true { edgeLookup[ep.source] = nil }
     }
 
+    @discardableResult
     @inlinable
     public mutating func addVertex() -> Vertex {
         let v = Vertex(_id: nextVertexId)

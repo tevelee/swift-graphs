@@ -16,6 +16,11 @@ extension Sequence {
     public func min<V: Comparable>(by values: some PropertyMap<Element, V>) -> Element? {
         self.min { values[$0] < values[$1] }
     }
+    /// Returns the first element with the largest property value.
+    @inlinable
+    public func max<V: Comparable>(by values: some PropertyMap<Element, V>) -> Element? {
+        self.max { values[$0] < values[$1] }
+    }
     /// Adds property values in sequence order, starting at zero.
     @inlinable
     public func sum<V: AdditiveArithmetic>(of values: some PropertyMap<Element, V>) -> V {
