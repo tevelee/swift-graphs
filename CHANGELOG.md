@@ -38,6 +38,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
 - JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
+- Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
 - Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.

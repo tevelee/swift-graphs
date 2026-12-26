@@ -157,6 +157,8 @@ extension SelectedEdges: PairedIncidenceSource where Base: PairedIncidenceSource
     }
 }
 
-extension SelectedEdges: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {
+extension SelectedEdges: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {}
+
+extension SelectedEdges: FilteredRowLookup where VertexDescriptor: Equatable {
     var lookupView: FilteredGraphView<Base> { view }
 }
