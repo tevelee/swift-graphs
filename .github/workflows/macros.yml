@@ -58,3 +58,11 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test --package-path Macros/Verification -Xswiftc -warnings-as-errors
+      - name: Check that the field plugin exits without diagnostics
+        shell: bash
+        run: |
+          plugin="$(swift build --package-path Macros/Verification --show-bin-path)/FieldMacros-tool"
+          # The compiler sends a zero-length message to end the plugin session.
+          output="$RUNNER_TEMP/field-plugin.log"
+          head -c 8 /dev/zero | "$plugin" 2>&1 | tee "$output"
+          test ! -s "$output"
