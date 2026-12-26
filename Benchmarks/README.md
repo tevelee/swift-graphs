@@ -171,6 +171,51 @@ samples per query in rotating order. Compare medians across alternating
 runs. Repeat apparent regressions on an idle machine before drawing
 conclusions. Use the complexity tests to check how many rows a query reads.
 
+### Reducing the size of a standalone executable
+
+Traits select which features Swift compiles. A standalone command-line
+tool can also let the linker remove public symbols that nobody calls.
+Try this in the **executable package** when all Swift clients of those
+symbols are linked into the same executable.
+
+```sh
+swift build -c release -Xswiftc -Xfrontend -Xswiftc -internalize-at-link
+```
+
+On macOS, if the executable needs **no** exported symbols, try the Apple
+linker's stricter setting as well.
+
+```sh
+swift build -c release -Xswiftc -Xfrontend -Xswiftc -internalize-at-link \
+  -Xlinker -no_exported_symbols
+```
+
+Both commands affect the whole build, including dependencies. Keep these
+flags out of reusable packages. Skip them for libraries, plug-in hosts,
+or programs whose symbols other images look up at runtime. Missing exports
+can surface only when a client loads or calls them.
+
+Compare with a plain `swift build -c release` on the same toolchain.
+After each build, run the executable's integration tests and measure a
+stripped copy of the binary. On macOS, substitute your product name below.
+
+```sh
+copy=$(mktemp)
+cp "$(swift build -c release --show-bin-path)/MyTool" "$copy"
+strip -S -x "$copy"
+wc -c "$copy"
+rm "$copy"
+```
+
+For example, the [two-hop client](Compilation/Core.swift) with no traits
+using Apple Swift 6.3.3 on arm64 macOS measured 4.66 MB stripped,
+2.92 MB with internalization and 2.35 MB with both options.
+Your results depend on the code and dependencies you link.
+
+This targets shipped size. Swift still compiles the enabled algorithms.
+The frontend option is toolchain-specific. Check
+`swiftc -frontend -help-hidden` when upgrading Swift.
+
 ### Optional client fixtures
 
 For the same client with all optional capabilities, add `--full`. Use

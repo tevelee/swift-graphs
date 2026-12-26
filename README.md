@@ -914,6 +914,8 @@ For unweighted routes and traversals alone, use `traits: []`. To add grids to th
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
+If you ship a self-contained macOS executable, you can also [measure how much unused code the linker can remove](Benchmarks/README.md#reducing-the-size-of-a-standalone-executable).
+
 ## Supported platforms
 
 Swift Graphs needs Swift 5.9 or newer.
