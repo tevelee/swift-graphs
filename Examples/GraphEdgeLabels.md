@@ -75,8 +75,51 @@ struct CourierQuotes: View {
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.parallelQuotes.png" width="385" alt="Three separate fare labels between the same two vertices">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.feedbackLoop.png" width="463" alt="A retry caption above a self-loop with clearance above the render job">
 
-The diagram processes labels in edge order. When a caption overlaps a vertex, an arrowhead or an earlier caption, it shifts vertically on mostly horizontal edges and horizontally on steeper edges. The diagram reserves space for the resulting rectangles, including rotated labels. Other connecting lines and custom annotations can still cross a label. Increase the layout spacing or supply a per-edge offset if a caption moves too far from its line.
+The diagram processes labels in edge order. When a caption overlaps a vertex, an arrowhead or an earlier caption, it takes the shorter of the available horizontal and vertical shifts. The diagram reserves space for the resulting rectangles, including rotated labels. Increase the layout spacing or supply a per-edge offset if a caption moves too far from its line.
 
 Styles using `configuration.stroke` get the placement automatically. For a custom drawing, apply `.rotationEffect(configuration.labelAngle)` and then `.position(configuration.labelPosition)` to the label. The diagram measures a hidden copy at its ideal size with the caption font. Keep side effects and state outside the label view.
 
-[See all four examples](../Tests/GraphDiagramSnapshotTests/EdgeLabelExamples.swift).
+## Keep crossing routes and annotations clear
+
+With `edgeLabelPosition()`, a label can slide along its own route to clear a crossing. For bends and curves, the diagram checks the bounding rectangles of short sections. This lets a label sit inside a loop or between two branches. The approximation can leave a little extra space, particularly on long diagonals.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.crossingRoutes.png" width="510" alt="The ferry times slide away from a crossing, each staying on its own route">
+
+Labels also avoid the measured bounds of `graphAnnotation` views, regardless of modifier order. The diagram measures a hidden copy of these views when edge label placement is active.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.platformNotice.png" width="540" alt="The trip time moves clear of an orange platform notice attached to Market">
+
+For a custom overlay or background, give the diagram the rectangles to keep clear. This example shares one rectangle between the label placement and the overlay.
+
+```swift
+private func dispatchMarker(in bounds: CGRect) -> CGRect {
+    CGRect(x: bounds.midX - 24, y: bounds.midY - 52, width: 48, height: 104)
+}
+
+struct DispatchDeadline: View {
+    let parcels = InlineGraph(edges: [("Depot", "Airport")])
+
+    var body: some View {
+        GraphDiagram(parcels, layout: .layered(spacing: 296), edge: { _ in Text("45 min") })
+            .edgeLabelObstacles { proxy in [dispatchMarker(in: proxy.bounds)] }
+            .graphOverlay { proxy in
+                let marker = dispatchMarker(in: proxy.bounds)
+                VStack(spacing: 5) {
+                    Text("18:00").font(.callout.bold().monospacedDigit())
+                    Rectangle().frame(width: 2)
+                }
+                .foregroundStyle(.orange)
+                .frame(width: marker.width, height: marker.height)
+                .position(x: marker.midX, y: marker.midY)
+            }
+            .edgeLabelPosition()
+            .padding(.vertical, 40)
+    }
+}
+```
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.dispatchWindow.png" width="510" alt="The 45 minute label moves beside a custom dispatch deadline marker">
+
+Each call to `edgeLabelObstacles` adds rectangles in the proxy’s local coordinates. For a region that moves with a vertex, derive the rectangle from `proxy.frame(of:)`. SwiftUI can measure the diagram off the main actor, so this modifier requires sendable descriptors and a sendable closure. Capture values and read geometry without changing state. Add padding for artwork beyond the diagram bounds.
+
+[Explore the placement examples](../Tests/GraphDiagramSnapshotTests/EdgeLabelExamples.swift) and [the three collision examples](../Tests/GraphDiagramSnapshotTests/CollisionExamples.swift).

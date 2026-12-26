@@ -14,7 +14,11 @@
             spacing: CGFloat = 6,
             @ViewBuilder _ label: @escaping () -> Label
         ) -> Self {
-            graphOverlay { proxy in
+            guard let index = data.vertices.firstIndex(of: vertex) else { return self }
+            var result = self
+            let anchor = DiagramAnnotation(index: index, position: position, spacing: spacing)
+            result.annotations.append((anchor, { AnyView(label()) }))
+            return result.graphOverlay { proxy in
                 if let frame = proxy.frame(of: vertex) {
                     let anchor = Color.clear.frame(width: frame.width, height: frame.height)
                     let caption = label().fixedSize()
@@ -34,6 +38,40 @@
                     .allowsHitTesting(false)
                 }
             }
+        }
+
+        /// Reserves rectangles for custom annotations when using `edgeLabelPosition`.
+        ///
+        /// Supply diagram-local coordinates, as in `graphOverlay`. Repeated calls
+        /// add more rectangles. The closure also runs during measurement, so use
+        /// it only to read geometry.
+        public func edgeLabelObstacles(_ regions: @escaping @Sendable (Proxy) -> [CGRect]) -> Self where Vertex: Sendable, Edge: Sendable {
+            var result = self
+            result.labelObstacles.append { [vertices = data.vertices, edges = data.edges] frames, routes, bounds in
+                // Normalize measurements to the proxy's top leading origin, then
+                // translate the returned rectangles back into layout coordinates.
+                let origin = bounds.origin
+                let shift = CGAffineTransform(translationX: -origin.x, y: -origin.y)
+                var lookup: [Vertex: CGRect] = [:]
+                for (vertex, frame) in zip(vertices, frames) where !frame.isNull {
+                    lookup[vertex] = frame.applying(shift)
+                }
+                let proxy = Proxy(
+                    vertices: vertices,
+                    edges: edges,
+                    bounds: CGRect(origin: .zero, size: bounds.size),
+                    frames: lookup,
+                    paths: routes.map { $0?.path.applying(shift) },
+                    camera: nil
+                )
+                return regions(proxy).compactMap { rect in
+                    guard !rect.isEmpty, !rect.isInfinite, rect.minX.isFinite, rect.minY.isFinite,
+                        rect.maxX.isFinite, rect.maxY.isFinite
+                    else { return nil }
+                    return rect.offsetBy(dx: origin.x, dy: origin.y)
+                }
+            }
+            return result
         }
 
         /// Draws a background around the measured frames of the given vertices.
@@ -88,6 +126,24 @@
                 }
             }
             return groups
+        }
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    struct DiagramAnnotation: Sendable {
+        let index: Int
+        let position: SwiftUI.Edge
+        let spacing: CGFloat
+
+        func frame(beside vertex: CGRect, size: CGSize) -> CGRect {
+            var origin = CGPoint(x: vertex.midX - size.width / 2, y: vertex.midY - size.height / 2)
+            switch position {
+                case .top: origin.y = vertex.minY - spacing - size.height
+                case .bottom: origin.y = vertex.maxY + spacing
+                case .leading: origin.x = vertex.minX - spacing - size.width
+                case .trailing: origin.x = vertex.maxX + spacing
+            }
+            return CGRect(origin: origin, size: size)
         }
     }
 

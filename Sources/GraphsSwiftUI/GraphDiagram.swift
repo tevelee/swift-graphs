@@ -18,7 +18,7 @@
         /// The graph's edge descriptor.
         public typealias Edge = G.EdgeDescriptor
 
-        private let data: DiagramData<Vertex, Edge>
+        let data: DiagramData<Vertex, Edge>
         private let placement: GraphDiagramPlacement
         var highlights = GraphHighlights<Vertex, Edge>()
         var interaction: GraphInteraction<Vertex, Edge>
@@ -28,6 +28,8 @@
         var pan = false
         var ports: ((Edge) -> GraphEdgePorts?)?
         var labelPosition: ((Edge) -> GraphEdgeLabelPosition)?
+        var annotations: [(anchor: DiagramAnnotation, label: () -> AnyView)] = []
+        var labelObstacles: [EdgeLabelPlan.Obstacles] = []
         var vertexTransition: AnyTransition = .opacity
         var edgeTransition: AnyTransition = .opacity
         private let vertex: (Vertex) -> AnyView
@@ -157,7 +159,9 @@
                     terminals: diagram.data.edges.indices.map { terminals(at: $0) },
                     directed: diagram.data.isDirected,
                     outlines: diagram.data.vertices.map { diagram.outline?($0) ?? AnyShape(vertexStyle.vertexShape) },
-                    routing: activeRoute.routing
+                    routing: activeRoute.routing,
+                    annotations: diagram.annotations.map(\.anchor),
+                    obstacles: diagram.labelObstacles
                 )
             }
 
@@ -189,6 +193,11 @@
                                 .hidden().accessibilityHidden(true).allowsHitTesting(false)
                                 .anchorPreference(key: Bounds.self, value: .bounds) { [.label(id): $0] }
                         }
+                        ForEach(diagram.annotations.indices, id: \.self) { index in
+                            ZStack { diagram.annotations[index].label() }
+                                .fixedSize().hidden().accessibilityHidden(true).allowsHitTesting(false)
+                                .anchorPreference(key: Bounds.self, value: .bounds) { [.annotation(index): $0] }
+                        }
                     }
                 }
                 .backgroundPreferenceValue(Bounds.self) { anchors in
@@ -196,8 +205,10 @@
                         let (proxy, routes) = resolve(anchors, in: geometry)
                         let placements = labels?.resolve(
                             routes,
-                            frames: Array(proxy.frames.values),
+                            frames: vertices.map { proxy.frames[$0] ?? .null },
                             sizes: diagram.data.edgeIDs.map { id in anchors[.label(id)].map { geometry[$0].size } ?? .zero }
+                                + diagram.annotations.indices.map { index in anchors[.annotation(index)].map { geometry[$0].size } ?? .zero },
+                            bounds: proxy.bounds
                         )
                         ZStack(alignment: .topLeading) {
                             ForEach(diagram.backgrounds.indices.reversed(), id: \.self) { diagram.backgrounds[$0](proxy) }
@@ -333,6 +344,7 @@
         enum Key: Hashable {
             case vertex(Vertex)
             case label(DiagramEdgeID<Vertex>)
+            case annotation(Int)
         }
 
         static var defaultValue: [Key: Anchor<CGRect>] { [:] }

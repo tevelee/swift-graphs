@@ -196,6 +196,20 @@
             }
         }
 
+        enum Collisions: String, CaseIterable {
+            case crossingRoutes, platformNotice, dispatchWindow
+        }
+
+        @Test(arguments: Collisions.allCases)
+        func collisions(_ scenario: Collisions) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .crossingRoutes: try compare(crossingRoutes, named: scenario.rawValue)
+                case .platformNotice: try compare(platformNotice, named: scenario.rawValue)
+                case .dispatchWindow: try compare(dispatchWindow, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment

@@ -7,6 +7,76 @@
     @MainActor
     struct GraphEdgeLabelTests {
         @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+        @Test func aCrossingRouteMovesBothLabelsWhileEachKeepsItsOwnLine() {
+            let frame = CGRect(x: -10, y: -10, width: 20, height: 20)
+            let frames = [
+                frame.offsetBy(dx: -100, dy: 0), frame.offsetBy(dx: 100, dy: 0),
+                frame.offsetBy(dx: 0, dy: -100), frame.offsetBy(dx: 0, dy: 100),
+            ]
+            let routes = [
+                EdgeRoute(source: frames[0], destination: frames[1], lane: 0, isLoop: false),
+                EdgeRoute(source: frames[2], destination: frames[3], lane: 0, isLoop: false),
+            ]
+            let plan = EdgeLabelPlan(
+                positions: [.init(), .init()],
+                terminals: [.init(), .init()],
+                directed: false,
+                outlines: frames.map { _ in AnyShape(Rectangle()) },
+                routing: .direct
+            )
+            let labels = plan.resolve(routes, frames: frames, sizes: [CGSize(width: 40, height: 16), CGSize(width: 32, height: 16)])
+            #expect(abs(labels[0].center.x) >= 25)
+            #expect(abs(labels[1].center.y) >= 13)
+            #expect(abs(labels[0].center.y) < 0.1)
+            #expect(abs(labels[1].center.x) < 0.1)
+            #expect(!labels[0].bounds.intersects(labels[1].bounds))
+        }
+
+        @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+        @Test func curvesDisplaceOnlyLabelsNearTheStroke() {
+            let from = CGRect(x: -160, y: -10, width: 20, height: 20)
+            let to = from.offsetBy(dx: 300, dy: 0)
+            let arc = EdgeRoute(source: from, destination: to, lane: 2, isLoop: false)
+            let segment = EdgeRoute(source: from, destination: to, lane: 0, isLoop: false)
+            let size = CGSize(width: 24, height: 10)
+            let plan = EdgeLabelPlan(
+                positions: [.init(offset: .init(width: 0, height: arc.midpoint.y)), .init(0.8)],
+                terminals: [.init(), .init()],
+                directed: false,
+                outlines: [],
+                routing: .direct
+            )
+            let moved = plan.resolve([segment, arc], frames: [from, to], sizes: [size, size])
+            #expect(!moved[0].bounds.contains(arc.midpoint))
+            let unchanged = plan.resolve([segment], frames: [from, to], sizes: [size])
+            #expect(unchanged[0].bounds.contains(arc.midpoint))
+        }
+
+        @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+        @Test func measuredVertexCaptionsAndCustomRegionsProtectTheirBounds() throws {
+            let graph = InlineGraph(edges: [(0, 1)])
+            let recorder = LabelRecorder()
+            let diagram = GraphDiagram(graph, layout: .layered(spacing: 160)) { _ in
+                Color.blue.frame(width: 20, height: 24)
+            } edge: { _ in
+                Color.red.frame(width: 32, height: 16)
+            }
+            .graphAnnotation(at: 0, position: .trailing, spacing: 8) { Text("Notice").frame(width: 94, height: 20) }
+            .edgeLabelPosition()
+            .edgeLabelObstacles { proxy in
+                guard let frame = proxy.frame(of: 0) else { return [] }
+                return [CGRect(x: frame.maxX, y: frame.midY - 44, width: 120, height: 34)]
+            }
+            .graphDiagramStyle(.plain)
+            .graphEdgeStyle(recorder)
+            let image = try #require(ImageRenderer(content: diagram).cgImage)
+            let center = try #require(recorder.center)
+            let start = try #require(recorder.endpoints.first)
+            #expect(center.y >= start.midY + 23)
+            #expect(center.y + 8 <= CGFloat(image.height))
+        }
+
+        @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
         @Test func fractionAndOffsetUseTheVisibleShaft() {
             let from = CGRect(x: 0, y: 0, width: 40, height: 24)
             let to = from.offsetBy(dx: 168, dy: 0)
