@@ -35,13 +35,20 @@ Start with `GraphDiagram(graph)`. Change the appearance with one modifier on the
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.styleComparison.png" width="451" alt="The same import workflow in automatic, compact, flowchart and plain styles">
 
 ```swift
-let fibers = InlineGraph(edges: [
-    ("AMS", "HAM"), ("HAM", "BER"), ("BER", "PRG"), ("PRG", "VIE"),
-    ("VIE", "FRA"), ("FRA", "AMS"), ("AMS", "BER"), ("BER", "FRA"),
-])
-let exchanges = GraphDiagram(fibers.indexingIncomingEdges().undirected(), layout: .circular(spacing: 32))
-    .graphDiagramStyle(.network)
-    .tint(.cyan)
+struct Exchanges: View {
+    @State private var selected: String? = "BER"
+    let fibers = InlineGraph(edges: [
+        ("AMS", "HAM"), ("HAM", "BER"), ("BER", "PRG"), ("PRG", "VIE"),
+        ("VIE", "FRA"), ("FRA", "AMS"), ("AMS", "BER"), ("BER", "FRA"),
+    ])
+
+    var body: some View {
+        let network = fibers.indexingIncomingEdges().undirected()
+        GraphDiagram(network, layout: .circular(spacing: 32), selection: $selected)
+            .graphDiagramStyle(.network)
+            .tint(.cyan)
+    }
+}
 ```
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.network.png" width="270" alt="Six exchanges in a circle with Berlin selected">
@@ -181,7 +188,7 @@ struct BadgeStyle: GraphDiagramStyle {
     func makeVertex(configuration: VertexConfiguration) -> some View {
         configuration.label
             .padding(10)
-            .background(.tint.opacity(configuration.isSelected ? 0.3 : 0.1), in: Capsule())
+            .background(configuration.resolvedTint.opacity(configuration.isSelected ? 0.3 : 0.1))
     }
 }
 ```
@@ -216,6 +223,12 @@ An edge body receives the whole diagram’s coordinate space. Stroke `configurat
 ## Gallery
 
 The [SwiftUI examples](../Tests/GraphDiagramSnapshotTests/DiagramSnapshots.swift) render these images directly in the snapshot suite.
+
+### Right-to-left order tracking
+
+The diagram follows SwiftUI’s layout direction. In Arabic the first step appears on the right, with the arrows and shipping time aligned to the mirrored cards.
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.fulfillment.png" width="544" alt="Order tracking from right to left with the shipping step selected">
 
 ### Release checks
 

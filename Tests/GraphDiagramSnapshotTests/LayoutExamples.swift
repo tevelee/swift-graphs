@@ -5,6 +5,22 @@
 
     @available(macOS 13, *)
     extension DiagramSnapshots {
+        var fulfillment: some View {
+            Panel("Order tracking", subtitle: "Arabic · Shipped") {
+                let order = InlineGraph(edges: [("استلام الطلب", "تجهيز"), ("تجهيز", "شحن"), ("شحن", "تسليم")])
+                GraphDiagram(
+                    order,
+                    selection: .constant("شحن"),
+                    edge: { edge in
+                        if edge.destination == "شحن" { Text("يومان") }
+                    }
+                )
+                .graphDiagramStyle(.flowchart)
+                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.locale, Locale(identifier: "ar"))
+            }
+        }
+
         var hub: some View {
             Panel("Home network", subtitle: "Six devices connected to the router", dark: true) {
                 let devices = ["TV", "Speaker", "Laptop", "Tablet", "Camera", "Printer"]

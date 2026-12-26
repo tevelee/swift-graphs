@@ -107,6 +107,7 @@
             let diagram: GraphDiagram
             var style: Style
             @Environment(\.graphEdgeRouting) private var routing
+            @Environment(\.layoutDirection) private var direction
 
             var body: some View {
                 let vertices = diagram.data.vertices
@@ -121,12 +122,19 @@
                         ForEach(diagram.data.edges.indices, id: \.self) { index in
                             let edge = diagram.placement.routes[index]
                             if let source = anchors[edge.source], let destination = anchors[edge.destination] {
-                                edgeView(edge, descriptor: diagram.data.edges[index], from: proxy[source], to: proxy[destination])
+                                edgeView(edge, descriptor: diagram.data.edges[index], from: frame(source, in: proxy), to: frame(destination, in: proxy))
                             }
                         }
                     }
                 }
                 .transformPreference(VertexBounds.self) { $0 = [:] }
+            }
+
+            // Anchors resolve from the leading edge. Paths use a fixed top-left origin.
+            private func frame(_ anchor: Anchor<CGRect>, in proxy: GeometryProxy) -> CGRect {
+                var frame = proxy[anchor]
+                if direction == .rightToLeft { frame.origin.x = proxy.size.width - frame.maxX }
+                return frame
             }
 
             @ViewBuilder
