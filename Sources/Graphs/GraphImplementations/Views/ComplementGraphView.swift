@@ -269,6 +269,15 @@
         }
     }
 
+    extension ComplementGraphView: EdgeLookupGraph {
+        /// Returns the edge between two vertices that have none in the base graph.
+        /// - Complexity: O(V) lookups in the base graph.
+        @inlinable
+        public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+            firstEdgeInView(from: source, to: destination)
+        }
+    }
+
     extension ComplementGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
     extension ComplementGraphView: CustomStringConvertible {

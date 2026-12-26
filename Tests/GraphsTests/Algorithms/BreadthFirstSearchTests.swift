@@ -303,8 +303,7 @@ struct BreadthFirstSearchTests {
     // MARK: - Result Context API Coverage
 
     /// `predecessor(in:)`, `predecessorEdge()`, `vertices(in:)`, `edges(in:)` and `path(in:)` are
-    /// currentVertex-based convenience wrappers on `BFSResult`. They can only be called on
-    /// non-source elements (source has no predecessor), so we skip the first element.
+    /// currentVertex-based convenience wrappers on `BFSResult`. The source has no predecessor.
     @Test func bfsResultContextMethodsDuringIteration() {
         var graph = AdjacencyList()
         let a = graph.addVertex { $0.label = "A" }
@@ -315,22 +314,17 @@ struct BreadthFirstSearchTests {
 
         var pathLengths: [Int] = []
         var edgeLengths: [Int] = []
-        var pathSteps: [Int] = []
         for result in BreadthFirstSearchVisits(on: graph, from: a) {
             pathLengths.append(result.vertices(in: graph).count)
             edgeLengths.append(result.edges(in: graph).count)
-            pathSteps.append(result.path(in: graph).count)
-            if result.currentVertex != a {
-                // Safe to call on non-source vertices that have a predecessor
-                _ = result.predecessor(in: graph)
-                _ = result.predecessorEdge()
-            }
+            #expect(result.path(in: graph)?.edges == result.edges(in: graph))
+            #expect(result.predecessor(in: graph) == [b: a, c: b][result.currentVertex])
+            #expect(result.predecessorEdge() == result.edges(in: graph).last)
         }
 
         // a: path=[a] (1 vertex, 0 edges); b: path=[a,b] (2 vertices, 1 edge); c: path=[a,b,c] (3 vertices, 2 edges)
         #expect(pathLengths == [1, 2, 3], "path vertex counts grow along the chain")
         #expect(edgeLengths == [0, 1, 2], "path edge counts grow along the chain")
-        #expect(pathSteps == [0, 1, 2], "path(in:) step counts grow along the chain")
     }
 
     /// `hasPath(to:)` returns true for reachable vertices and false for unreachable ones.

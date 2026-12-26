@@ -10,15 +10,18 @@
         @usableFromInline
         let n: Int
 
-        /// Creates a directed wheel graph with `n` rim vertices (0..<n) and hub vertex `n`.
-        /// - Precondition: n >= 3 for a geometrically valid wheel
+        /// Creates a directed wheel with a spoke from the hub to each vertex on the rim.
+        ///
+        /// The rim vertices are `0 ..< spokeCount` and the hub is the vertex `spokeCount`, so the graph has one more vertex
+        /// than spokes. A wheel in the mathematical sense has at least three spokes.
+        /// - Precondition: `spokeCount` is at least 1.
         @inlinable
-        public init(n: Int) {
-            precondition(n >= 1, "WheelGraph requires at least 1 rim vertex")
-            self.n = n
+        public init(spokeCount: Int) {
+            precondition(spokeCount >= 1, "WheelGraph requires at least 1 spoke")
+            self.n = spokeCount
         }
 
-        /// The hub vertex index.
+        /// The vertex in the middle, with a spoke to every rim vertex.
         @inlinable
         public var hub: Int { n }
     }

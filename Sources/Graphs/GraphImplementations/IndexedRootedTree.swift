@@ -56,7 +56,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Returns whether the vertex lies in this tree. Expected O(1).
     @inlinable
-    public func contains(_ vertex: VertexDescriptor) -> Bool { preorderIndex(of: vertex) != nil }
+    public func contains(vertex: VertexDescriptor) -> Bool { preorderIndex(of: vertex) != nil }
 
     /// Returns the number of edges from the current root, or nil outside this tree. Expected O(1).
     @inlinable

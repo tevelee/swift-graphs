@@ -108,8 +108,11 @@
                     continue
                 }
 
-                // Open a color class only when needed. A finite palette can end here.
-                let color = Color(integerValue: count)
+                // Open a color class only when needed. The vertices left over stay uncolored if the palette ends here.
+                guard let color = Color(integerValue: count) else {
+                    proper = false
+                    break
+                }
                 count += 1
                 var deferred = 0
                 for position in pending.indices {

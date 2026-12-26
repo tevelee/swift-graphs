@@ -118,7 +118,7 @@
             demand: Value? = nil
         ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> { disabledTrait() }
 
-        public func minimumCut<Weight: Numeric & Comparable>(
+        public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumCutResult<VertexDescriptor, EdgeDescriptor, Weight>? { disabledTrait() }
     }
@@ -130,7 +130,7 @@
         Graph: IncidenceGraph & VertexListGraph,
         Graph.VertexDescriptor: Hashable,
         Graph.EdgeDescriptor: Hashable,
-        Value: Numeric & Comparable
+        Value: AdditiveArithmetic & Comparable
     {
         public func minimumCut(
             in graph: Graph,

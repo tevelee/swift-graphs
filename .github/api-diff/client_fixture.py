@@ -8,9 +8,10 @@ def client_log(trait):
         "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "hopMaps", "composedViews", "graphCapabilities",
         "memoizedRows", "boundRoutes", "savedGraphs", "visitProperties", "derivedProperties", "strategyEvents", "strategyNames",
         "openEvents", "neighborDirection", "storedCollections", "derivedGraphs", "planarGraphs", "hamiltonianConditions",
+        "searchRoutes", "vertexQueries", "minimumCuts", "costLiterals",
     ]
     if trait != "core":
         names.append("factoryReferences")
     if trait == "full":
-        names.extend(["tourFactories", "observedFlows", "scaleFreeGraphs"])
+        names.extend(["tourFactories", "observedFlows", "scaleFreeGraphs", "graphFamilies"])
     return "".join(f"Verified {name}()\n" for name in names) + f"{trait.title()} client passed"

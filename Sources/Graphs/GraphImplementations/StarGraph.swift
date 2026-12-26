@@ -9,17 +9,19 @@
         @usableFromInline
         let n: Int
 
-        /// Creates a directed star graph with `n` leaf vertices (0..<n) and hub vertex `n`.
-        /// Total vertices: n+1, total edges: n.
+        /// Creates a directed star with an edge from the hub to each leaf.
+        ///
+        /// The leaves are `0 ..< leafCount` and the hub is the vertex `leafCount`, so the graph has one more vertex than leaves.
+        /// - Precondition: `leafCount` is not negative.
         @inlinable
-        public init(n: Int) {
-            precondition(n >= 0, "StarGraph requires a non-negative leaf count")
-            self.n = n
+        public init(leafCount: Int) {
+            precondition(leafCount >= 0, "StarGraph requires a non-negative leaf count")
+            self.n = leafCount
         }
 
-        /// The hub (center) vertex index.
+        /// The vertex in the middle, with an edge to every leaf.
         @inlinable
-        public var center: Int { n }
+        public var hub: Int { n }
     }
 
     // MARK: - Graph
@@ -244,7 +246,7 @@
 
     extension StarGraph: RootedTree, TopologicallyOrderedGraph {
         /// The hub from which all edges point outward.
-        public var root: Int { center }
+        public var root: Int { hub }
 
         /// Places the hub before every leaf without allocating an array.
         public var topologicalOrder: ReversedCollection<Range<Int>> { vertices().reversed() }

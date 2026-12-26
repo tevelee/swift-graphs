@@ -26,7 +26,7 @@ func graphSequences() {
         precondition(paths.next()?.vertices == [0, 1, 2] && paths.next() == nil)
     #endif
     #if FULL
-        let ring = CycleGraph(n: 4)
+        let ring = CycleGraph(vertexCount: 4)
         var arcs = ring.edges().makeIterator()
         precondition(arcs.next() != nil && Array(ring.edges()).count == 4)
         precondition(Array(ring.adjacentVertices(of: 3)) == Array(ring.outgoingEdges(of: 3)).compactMap { ring.destination(of: $0) })

@@ -154,16 +154,18 @@
         public func satisfiesDirac() -> Bool { disabledTrait() }
         public func satisfiesOre() -> Bool { disabledTrait() }
         public func hasHamiltonianPath() -> Bool { disabledTrait() }
+        public func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool { disabledTrait() }
         public func hasHamiltonianPath(
-            using diracAlgorithm: some DiracPropertyAlgorithm<Self>,
-            oreAlgorithm: some OrePropertyAlgorithm<Self>,
-            pathAlgorithm: some HamiltonianPathAlgorithm<Self>
+            using pathAlgorithm: some HamiltonianPathAlgorithm<Self>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool { disabledTrait() }
         public func hasHamiltonianCycle() -> Bool { disabledTrait() }
+        public func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool { disabledTrait() }
         public func hasHamiltonianCycle(
-            using diracAlgorithm: some DiracPropertyAlgorithm<Self>,
-            oreAlgorithm: some OrePropertyAlgorithm<Self>,
-            cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>
+            using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>,
+            diracAlgorithm: some DiracPropertyAlgorithm<Self>,
+            oreAlgorithm: some OrePropertyAlgorithm<Self>
         ) -> Bool { disabledTrait() }
     }
 

@@ -16,6 +16,16 @@ public protocol VertexListGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     var vertexCount: Int { get }
 }
 
+extension VertexListGraph where VertexDescriptor: Equatable {
+    /// Returns whether the graph has the vertex.
+    /// - Complexity: The cost of obtaining the vertices and calling `contains(_:)` on that sequence.
+    ///   A hash table gives expected O(1) lookup. An array or a view without a membership shortcut can scan all V vertices.
+    @inlinable
+    public func contains(vertex: VertexDescriptor) -> Bool {
+        vertices().contains(vertex)
+    }
+}
+
 extension VertexListGraph where Vertices: Collection {
     /// Counts the listed vertices using the collection's `count`.
     /// - Complexity: The cost of obtaining the collection plus O(1) for

@@ -86,6 +86,13 @@
             #expect(phaseHashes <= 8 * vertices.count)
         }
 
+        @Test func durationsAreCutWeights() throws {
+            let links = WeightedGraph<String, Duration>(edges: [("api", "cache", .milliseconds(3)), ("cache", "store", .milliseconds(1))]).undirected()
+            let cut = try #require(links.minimumCut(using: .stoerWagner()))
+            #expect(cut.cutWeight == .milliseconds(1))
+            #expect(try #require(links.minimumCut(weight: .value)).cutWeight == .milliseconds(1))
+        }
+
         @Test func bothIncidencesIdentifyEachCutLinkWithoutReopeningRows() throws {
             let graph = Input()
             let cut = try #require(graph.minimumCut(weight: .uniform(1)))

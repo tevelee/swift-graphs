@@ -10,7 +10,7 @@
     ///   If a directed graph stores a connection as one edge each way, both of them count.
     public struct StoerWagner<
         Graph: EdgeListGraph & IncidenceGraph & VertexListGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >
     where
         Graph.VertexDescriptor: Hashable,
@@ -317,7 +317,7 @@
         ///   When using `withTaskCancellation`, the enclosing call throws
         ///   `CancellationError` on cancellation.
         @inlinable
-        public func minimumCut(on graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> MinimumCutResult<Vertex, Edge, Weight>? {
+        public func minimumCut(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MinimumCutResult<Vertex, Edge, Weight>? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
             let allVertices = Array(graph.vertices())

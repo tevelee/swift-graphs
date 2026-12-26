@@ -28,6 +28,19 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
 | `minCutEdges` and `isMinCutEdge(_:)` on a maximum flow | Use `cutEdges` and `isCutEdge(_:)`, as on a minimum cut. |
+| `CycleGraph(n:)`, `PathGraph(n:)` and `CompleteGraph(count:)` | Use `vertexCount:`. |
+| `StarGraph(n:)`, `WheelGraph(n:)` and `LadderGraph(n:)` | Use `leafCount:`, `spokeCount:` and `rungCount:`. The number stays the same. |
+| `CompleteBipartiteGraph(m:n:)` and `CompleteGraph(m:n:)` | Use `leftCount:` and `rightCount:`. |
+| `center` of a `StarGraph` | Renamed to `hub`, as on a `WheelGraph`. |
+| `isLeaf(vertex:)` at the root of a rooted tree | It checks for no children, like `isLeaf(_:)`. Use `degree(of:) == 1` if you need the number of edges. Other vertices and other graphs give the same answer as before. |
+| `contains(_:)` on an ``IndexedRootedTree`` or ``IndexedTree`` | Renamed to `contains(vertex:)`, which every graph that lists its vertices has. |
+| `makeVertexCollection(_:)` and `makeEdgeCollection(_:)` | Call the closure yourself. |
+| `minimumCut(on:observation:)` on a `StoerWagner` | Use `minimumCut(in:observation:)`, as on every other strategy, or `graph.minimumCut(using:)`. |
+| Generic code that multiplies the `Weight` of a ``MinimumCutAlgorithm`` or ``MinimumCutResult`` | Add `Weight: Numeric` to your function. A minimum cut only adds and compares weights. |
+| `hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)` and the same call for a path | Use `hasHamiltonianCycle(using: search)`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace a test. |
+| `visit.predecessorEdge()` and `visit.predecessor(in:)` stopped the program on the first visit | They return an optional, which is `nil` for the vertex where the search started. |
+| `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``Path``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |
+| `NamedColor(integerValue:)` and the same initializer on your own `RawRepresentable` palette | The result is `nil` for a number without a color. A palette that implements the initializer itself needs no change. |
 
 ### Read neighbors in the direction of the edges
 

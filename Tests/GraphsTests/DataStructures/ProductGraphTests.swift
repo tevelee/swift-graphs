@@ -541,8 +541,8 @@ struct ProductGraphTests {
         #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
             @Test func hypercubeVertexAndEdgeCount() {
                 // 3-dimensional hypercube Q₃ = K₂ □ K₂ □ K₂
-                // K₂ = CompleteGraph(count: 2): 2 vertices, 2 directed edges (0→1 and 1→0)
-                let k2 = CompleteGraph(count: 2)
+                // K₂ = CompleteGraph(vertexCount: 2): 2 vertices, 2 directed edges (0→1 and 1→0)
+                let k2 = CompleteGraph(vertexCount: 2)
                 // Each Cartesian step: vertexCount doubles, edgeCount = prev×2 + 2×prev
                 let q2 = k2.cartesianProduct(with: k2)  // 4 vertices, 8 edges
                 let q3 = q2.cartesianProduct(with: k2)  // 8 vertices, 24 edges

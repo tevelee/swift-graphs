@@ -89,12 +89,16 @@ extension BidirectionalGraph {
         inDegree(of: vertex) == 0
     }
 
-    /// Determines whether the specified vertex is a leaf (has degree 1).
+    /// Determines whether the specified vertex is a leaf.
+    ///
+    /// In a ``RootedForest``, which includes every rooted tree, a leaf is a vertex without children. The answer is the
+    /// same as that of ``RootedForest/isLeaf(_:)``. Other graphs have no root to tell a parent from a child, so a leaf
+    /// is a vertex with exactly one edge, in either direction.
     ///
     /// - Parameter vertex: The vertex to check
-    /// - Returns: `true` if the vertex has exactly one edge, `false` otherwise
+    /// - Returns: `true` if the vertex is a leaf, `false` otherwise
     @inlinable
     public func isLeaf(vertex: VertexDescriptor) -> Bool {
-        degree(of: vertex) == 1
+        self is any RootedForest ? isSink(vertex: vertex) : degree(of: vertex) == 1
     }
 }

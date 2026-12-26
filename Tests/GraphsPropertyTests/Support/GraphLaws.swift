@@ -51,10 +51,12 @@ enum GraphLaws {
         }
     }
 
-    /// `IncidenceGraph` and `VertexListGraph`: vertices are distinct and outgoing edges match `arcs`.
+    /// `IncidenceGraph` and `VertexListGraph`: vertices are distinct, membership holds for them and for none
+    /// of the vertices `outside` the graph, and outgoing edges match `arcs`.
     static func incidence<G: IncidenceGraph & VertexListGraph>(
         _ graph: G,
         vertices expected: [G.VertexDescriptor],
+        outside: [G.VertexDescriptor] = [],
         arcs: [Endpoints<G.VertexDescriptor>],
         _ name: String,
         sourceLocation: SourceLocation = #_sourceLocation
@@ -66,6 +68,8 @@ enum GraphLaws {
         check(distinct, "\(name): vertices() repeats a vertex", sourceLocation)
         check(sameVertices, "\(name): vertices() \(listed) ≠ \(expected)", sourceLocation)
         check(counted, "\(name): vertexCount \(graph.vertexCount) ≠ \(listed.count)", sourceLocation)
+        let members = expected.allSatisfy(graph.contains(vertex:)) && !outside.contains(where: graph.contains(vertex:))
+        check(members, "\(name): contains(vertex:) disagrees with vertices()", sourceLocation)
 
         var outgoing: [Endpoints<G.VertexDescriptor>] = []
         for vertex in listed {
@@ -125,7 +129,8 @@ enum GraphLaws {
                 arcs.lazy.filter { $0.source == vertex }.count
                 + (undirected ? 0 : arcs.lazy.filter { $0.destination == vertex }.count)
             check(graph.degree(of: vertex) == expected, "\(name): expected degree \(expected) at \(vertex)", sourceLocation)
-            check(graph.isLeaf(vertex: vertex) == (expected == 1), "\(name): wrong leaf status at \(vertex)", sourceLocation)
+            let leaf = graph is any RootedForest ? !arcs.contains { $0.source == vertex } : expected == 1
+            check(graph.isLeaf(vertex: vertex) == leaf, "\(name): wrong leaf status at \(vertex)", sourceLocation)
             for edge in edges {
                 let destination = graph.destination(of: edge)
                 guard let source = graph.source(of: edge) else {

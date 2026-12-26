@@ -292,6 +292,16 @@
         }
     }
 
+    // MARK: - EdgeLookupGraph
+
+    extension TensorProductGraph: EdgeLookupGraph {
+        /// Returns the first edge between the vertices in outgoing order.
+        @inlinable
+        public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+            firstEdgeInView(from: source, to: destination)
+        }
+    }
+
     // MARK: - EdgeListGraph
 
     extension TensorProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph & VertexListGraph {

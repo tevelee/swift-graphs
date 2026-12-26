@@ -199,6 +199,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 
+**Leaf**. In a **rooted forest**, a **vertex** without children. The root is a leaf only if it is alone in its tree. Any other graph has no root to tell parents from children, so a leaf is a vertex of **degree** one, as a dead-end street is on a map.
+
 **Binary incidence graph**. A graph with two independently optional outgoing **edge** positions per vertex, left and right. Position is independent of iteration order. Cycles and shared children are possible.
 
 **Binary tree**. A **rooted tree** with binary positions. A **binary forest** is a **rooted forest** with those positions, including any isolated vertices.

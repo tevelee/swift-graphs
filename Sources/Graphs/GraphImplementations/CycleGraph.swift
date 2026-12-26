@@ -8,12 +8,12 @@
         @usableFromInline
         let n: Int
 
-        /// Creates a directed cycle graph with `n` vertices (0..<n) and n edges.
-        /// - Precondition: n >= 1
+        /// Creates a directed cycle through the vertices `0 ..< vertexCount`, with as many edges as vertices.
+        /// - Precondition: `vertexCount` is at least 1.
         @inlinable
-        public init(n: Int) {
-            precondition(n >= 1, "CycleGraph requires at least 1 vertex")
-            self.n = n
+        public init(vertexCount: Int) {
+            precondition(vertexCount >= 1, "CycleGraph requires at least 1 vertex")
+            self.n = vertexCount
         }
     }
 

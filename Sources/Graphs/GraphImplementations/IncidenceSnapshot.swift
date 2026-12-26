@@ -58,6 +58,9 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
     @inlinable public func edges() -> FlattenSequence<[[Edge]]> { outgoing.values.elements.joined() }
 }
 
+/// Looks up an edge by scanning the edges that leave its source.
+extension IncidenceSnapshot: EdgeLookupGraph {}
+
 extension IncidenceSnapshot: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {

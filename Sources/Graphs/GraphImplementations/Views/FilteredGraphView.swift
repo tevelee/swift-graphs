@@ -104,6 +104,15 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
             Iterator(baseIterator: baseVertices?.makeIterator(), retained: retained, predicate: predicate)
         }
 
+        // `contains(_:)` asks for this shortcut before it filters every vertex, so a hashed base stays fast behind the view.
+        @inlinable
+        public func _customContainsEquatableElement(_ element: Base.VertexDescriptor) -> Bool? {
+            let cancellation = GraphCancellation(Base.self)
+            guard !cancellation.hasRunOut else { return false }
+            guard let contains = baseVertices?._customContainsEquatableElement(element) else { return nil }
+            return contains && !cancellation.hasRunOut && predicate(element) && !cancellation.hasRunOut
+        }
+
         public struct Iterator: IteratorProtocol {
             @usableFromInline var baseIterator: Base.Vertices.Iterator?
             @usableFromInline var retained: Replay<VertexDescriptor>?

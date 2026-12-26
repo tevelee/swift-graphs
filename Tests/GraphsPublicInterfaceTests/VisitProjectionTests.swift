@@ -7,7 +7,7 @@ struct VisitProjectionTests {
         let input = Chain()
         let snapshot = Snapshot()
         snapshot.incoming = [3: 3, 2: 2, 1: 1]
-        #expect(projection.read(snapshot, in: input) == (projection == .vertices ? [0, 1, 2, 3] : [1, 2, 3]))
+        #expect(projection.read(snapshot, in: input) == (projection == .edges ? [1, 2, 3] : [0, 1, 2, 3]))
         #expect(snapshot.reads <= 4)
         #expect(input.sources == [3, 2, 1])
     }
@@ -17,7 +17,7 @@ struct VisitProjectionTests {
         let visit = try #require(graph.search(from: nil, using: .bfs()).first { $0.currentVertex == 1 })
         #expect(visit.vertices(in: graph) == [nil, 1])
         #expect(visit.edges(in: graph) == [SimpleEdge(source: nil, destination: 1)])
-        #expect(visit.path(in: graph).map(\.vertex) == [1])
+        #expect(visit.path(in: graph)?.vertices == [nil, 1])
     }
 
     @Test func customVisitsDoNotRequireVertexEquality() {
@@ -40,7 +40,7 @@ struct VisitProjectionTests {
         let visit = Visit()
         #expect(visit.vertices(in: visit).map(\.id) == [0, 1])
         #expect(visit.edges(in: visit) == [1])
-        #expect(visit.path(in: visit).map(\.vertex.id) == [1])
+        #expect(visit.path(in: visit)?.vertices.map(\.id) == [0, 1])
     }
 
     // Bound a bad walk independently so a regression reports a failure
@@ -90,7 +90,7 @@ struct VisitProjectionTests {
                 #expect(snapshot.reads == 0)
                 #expect(input.sources.isEmpty)
             } else {
-                #expect(result == (projection == .vertices ? [0, 1, 2, 3] : [1, 2, 3]))
+                #expect(result == (projection == .edges ? [1, 2, 3] : [0, 1, 2, 3]))
                 #expect(input.sources == [3, 2, 1])
             }
         }.value
@@ -121,6 +121,10 @@ struct VisitProjectionTests {
         #expect(dfs.vertices(to: 0, in: input) == [0])
         #expect(bfs.vertices(to: 99, in: input).isEmpty)
         #expect(dfs.vertices(to: 99, in: input).isEmpty)
+        #expect(bfs.path(to: 0, in: input)?.vertices == [0])
+        #expect(dfs.path(to: 0, in: input)?.vertices == [0])
+        #expect(bfs.path(to: 99, in: input) == nil)
+        #expect(dfs.path(to: 99, in: input) == nil)
     }
 
     final class Chain: IncidenceGraph {
@@ -146,13 +150,13 @@ struct VisitProjectionTests {
     }
 
     enum Projection: CaseIterable {
-        case vertices, edges, arrivals
+        case vertices, edges, path
 
         func read(_ visit: some SearchTreeVisit<Int, Int>, in graph: some IncidenceGraph<Int, Int>) -> [Int] {
             switch self {
                 case .vertices: visit.vertices(in: graph)
                 case .edges: visit.edges(in: graph)
-                case .arrivals: visit.path(in: graph).map(\.vertex)
+                case .path: visit.path(in: graph)?.vertices ?? []
             }
         }
     }
@@ -169,12 +173,12 @@ struct VisitProjectionTests {
                 #expect(projection.read(visit, in: graph).isEmpty)
                 #expect(visit.vertices(to: 3, in: graph).isEmpty)
                 #expect(visit.edges(to: 3, in: graph).isEmpty)
-                #expect(visit.path(to: 3, in: graph).isEmpty)
+                #expect(visit.path(to: 3, in: graph) == nil)
                 return true
             }
             #expect(completed == nil)
             #expect(input.sources == (stop == 0 ? [] : Array((stop ... 3).reversed())))
-            #expect(projection.read(visit, in: input) == (projection == .vertices ? [0, 1, 2, 3] : [1, 2, 3]))
+            #expect(projection.read(visit, in: input) == (projection == .edges ? [1, 2, 3] : [0, 1, 2, 3]))
         }.value
     }
 

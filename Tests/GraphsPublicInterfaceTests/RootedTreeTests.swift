@@ -26,6 +26,26 @@ struct RootedTreeTests {
         #expect(root.parent(of: 1) == nil)
     }
 
+    @Test func bothSpellingsOfLeafAgreeInARootedTree() throws {
+        // Generic code cannot see that the graph has a root.
+        func leaves<G: BidirectionalGraph & VertexListGraph>(of graph: G) -> [Int] where G.VertexDescriptor == Int {
+            graph.vertices().filter { graph.isLeaf(vertex: $0) }
+        }
+        let chain = InlineGraph(edges: [(0, 1), (1, 2)])
+        let tree = try #require(chain.rooted(at: 0))
+        #expect(!tree.isLeaf(0) && !tree.isLeaf(vertex: 0))
+        #expect(leaves(of: tree) == [2])
+        #expect(leaves(of: tree.memoized()) == [2])
+        #expect(leaves(of: tree.filterVertices { $0 != 2 }) == [1])
+        let tip = try #require(tree.subtree(rootedAt: 2))
+        #expect(tip.isLeaf(2) && tip.isLeaf(vertex: 2))
+        #expect(leaves(of: tip) == [2])
+
+        // Without a root, both ends of the chain have one edge.
+        #expect(leaves(of: tree.undirected()) == [0, 2])
+        #expect(leaves(of: chain.indexingIncomingEdges()) == [0, 2])
+    }
+
     @Test func subtreeSharesDescriptorsButResetsDepthAndParent() throws {
         let chain = WeightedGraph<Int, Int> {
             (0, 1, 3)

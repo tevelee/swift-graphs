@@ -12,7 +12,8 @@ public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     /// - Parameters:
     ///   - graph: The graph to color.
     ///   - observation: An optional algorithm observation.
-    /// - Returns: A coloring with one assignment for each graph vertex.
+    /// - Returns: A coloring with one assignment for each graph vertex. A vertex stays uncolored if its color type
+    ///   has no color left for it. Such a coloring is not proper.
     func color(graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphColoring<Graph.VertexDescriptor, Color>
 
     /// Writes each vertex’s color to the supplied map.
@@ -23,11 +24,11 @@ public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     ) -> ColoringSummary
 }
 
-/// The number of colors assigned and whether every edge joins distinct colors.
+/// The number of colors assigned and whether the coloring is proper.
 public struct ColoringSummary: Sendable {
     /// The number of distinct colors assigned.
     public let colorCount: Int
-    /// Whether every edge joins two distinct colors.
+    /// Whether every vertex has a color and every edge joins two distinct colors.
     public let isProper: Bool
 
     /// Creates a summary of a coloring.
@@ -60,7 +61,7 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
     public let vertexColors: [Vertex: Color]
     /// The total number of colors used.
     public let colorCount: Int
-    /// Whether the coloring is proper (no adjacent vertices have the same color).
+    /// Whether every vertex has a color and no adjacent vertices share one.
     public let isProper: Bool
 
     // A dictionary iterates in a different order in every process. Listings follow this order instead.
@@ -152,10 +153,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 #endif
 
-/// A protocol for color types that can be represented as integers.
+/// A color type whose colors are numbered from zero, without gaps.
+///
+/// A type can have a color for every number, as `Int` does, or be a palette with a few colors, as ``NamedColor`` is.
 public protocol IntegerBasedColor: Hashable & Equatable {
-    /// Creates a color from an integer value.
-    init(integerValue value: Int)
+    /// Creates the color with the given number, or returns nil if the palette has no such color.
+    init?(integerValue value: Int)
     /// The integer representation of this color.
     var integerValue: Int { get }
 }
@@ -174,8 +177,8 @@ extension Int: IntegerBasedColor {
 
 extension IntegerBasedColor where Self: RawRepresentable, Self.RawValue == Int {
     @inlinable
-    public init(integerValue value: Int) {
-        self = Self(rawValue: value)!
+    public init?(integerValue value: Int) {
+        self.init(rawValue: value)
     }
 
     @inlinable
@@ -184,7 +187,10 @@ extension IntegerBasedColor where Self: RawRepresentable, Self.RawValue == Int {
     }
 }
 
-/// A named color enum for graph coloring.
+/// A palette of four named colors.
+///
+/// Four colors are enough for some graphs only. When a vertex already has neighbors in every color, it stays uncolored
+/// and the coloring's `isProper` is false.
 public enum NamedColor: Int, CaseIterable, IntegerBasedColor, Sendable {
     /// Red color.
     case red = 0

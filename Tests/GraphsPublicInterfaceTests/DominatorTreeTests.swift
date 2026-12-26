@@ -13,7 +13,7 @@
             #expect(tree.parent(of: 3) == 0)
             #expect(tree.parent(of: 4) == 3)
             #expect(tree.edge(from: 0, to: 3) != nil)
-            #expect(!tree.contains(9))
+            #expect(!tree.contains(vertex: 9))
             #expect(tree.subtree(rootedAt: 3)?.vertices() == [3, 4])
             #expect(tree.ancestorIndex().lowestCommonAncestor(of: 1, and: 4) == 0)
             let singleton = try #require(InlineGraph(vertices: [7]) { _ in [Int]() }.dominatorTree(from: 7))

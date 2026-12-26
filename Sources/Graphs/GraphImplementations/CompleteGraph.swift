@@ -34,24 +34,24 @@
     }
 
     extension CompleteGraph where Vertex == Int {
-        /// Creates Kₘ,ₙ with one edge from each of the first m vertices to each of the next n.
+        /// Creates a complete bipartite graph with an edge from each of the first `leftCount` vertices to each of the next `rightCount`.
         ///
-        /// Use `CompleteGraph(m: 3, n: 3).undirected()` to traverse the nine edges of K₃,₃
+        /// Use `CompleteGraph(leftCount: 3, rightCount: 3).undirected()` to traverse the nine edges of K₃,₃
         /// in either direction. For explicit partition access and O(1) storage, use
         /// ``CompleteBipartiteGraph`` directly.
         @inlinable
-        public init(m: Int, n: Int) {
-            let graph = CompleteBipartiteGraph(m: m, n: n)
+        public init(leftCount: Int, rightCount: Int) {
+            let graph = CompleteBipartiteGraph(leftCount: leftCount, rightCount: rightCount)
             self.verticesStore = Array(graph.vertices())
             self.sources = UniqueElements(graph.leftPartition()).orderedSet
             self.destinations = UniqueElements(graph.rightPartition()).orderedSet
             self.edgeCount = graph.edgeCount
         }
 
-        /// Creates a complete graph with integer vertices `0..<n`.
+        /// Creates a complete graph with the vertices `0 ..< vertexCount`.
         @inlinable
-        public init(count n: Int) {
-            self.init(vertices: 0 ..< n)
+        public init(vertexCount: Int) {
+            self.init(vertices: 0 ..< vertexCount)
         }
     }
 
@@ -70,6 +70,11 @@
 
         @inlinable
         public var vertexCount: Int { verticesStore.count }
+
+        /// Returns whether the graph has the vertex.
+        /// - Complexity: O(1) on average.
+        @inlinable
+        public func contains(vertex: Vertex) -> Bool { sources.contains(vertex) || destinations.contains(vertex) }
     }
 
     // MARK: - IncidenceGraph

@@ -138,13 +138,13 @@ struct MemoizedGraphTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
         @Test func verticesForwarded() {
-            let g = CompleteGraph(count: 4).memoized()
+            let g = CompleteGraph(vertexCount: 4).memoized()
             #expect(g.vertexCount == 4)
             #expect(Array(g.vertices()) == [0, 1, 2, 3])
         }
 
         @Test func edgesForwarded() {
-            let g = CompleteGraph(count: 3).memoized()
+            let g = CompleteGraph(vertexCount: 3).memoized()
             #expect(g.edgeCount == 6)
             #expect(Array(g.edges()).count == 6)
         }

@@ -11,17 +11,17 @@
         @usableFromInline
         let n: Int
 
-        /// Creates a directed complete bipartite graph K_{m,n}.
+        /// Creates a directed complete bipartite graph with an edge from every left vertex to every right vertex.
         ///
         /// - Parameters:
-        ///   - m: The number of left vertices (indices 0..<m).
-        ///   - n: The number of right vertices (indices m..<m+n).
+        ///   - leftCount: The number of left vertices, `0 ..< leftCount`.
+        ///   - rightCount: The number of right vertices, which follow the left ones.
         @inlinable
-        public init(m: Int, n: Int) {
-            precondition(m >= 0, "CompleteBipartiteGraph requires non-negative m")
-            precondition(n >= 0, "CompleteBipartiteGraph requires non-negative n")
-            self.m = m
-            self.n = n
+        public init(leftCount: Int, rightCount: Int) {
+            precondition(leftCount >= 0, "CompleteBipartiteGraph requires a non-negative left count")
+            precondition(rightCount >= 0, "CompleteBipartiteGraph requires a non-negative right count")
+            self.m = leftCount
+            self.n = rightCount
         }
     }
 

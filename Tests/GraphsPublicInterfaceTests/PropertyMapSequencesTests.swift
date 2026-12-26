@@ -9,6 +9,8 @@ import Testing
     #expect(list.filter(open) == [2])
     #expect(list.sorted(by: costs) == [3, 2, 1])
     #expect(list.min(by: costs) == 3)
+    #expect(list.max(by: costs) == 1)
+    #expect([Int]().max(by: costs) == nil)
     #expect(list.sum(of: costs) == 7)
     #expect([Int]().sum(of: costs) == 0)
 }

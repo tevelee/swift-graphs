@@ -15,5 +15,14 @@ func graphCapabilities() {
     precondition(places(network) == [0, 1] && roads(network) == 1 && arrivals(network) == 1)
     var list = AdjacencyList()
     precondition(grow(&list) != nil && list.vertexCount == 2)
+    var matrix = AdjacencyMatrix()
+    let places = (matrix.addVertex(), matrix.addVertex())
+    precondition(matrix.addEdge(from: places.0, to: places.1) != nil)
+    #if FULL
+        var shifts = BipartiteAdjacencyList()
+        let turns = (shifts.addVertex(), shifts.addVertex(to: .right))
+        shifts.addEdge(from: turns.0, to: turns.1)
+        precondition(shifts.vertexCount == 2 && shifts.edgeCount == 1)
+    #endif
     print("Verified \(#function)")
 }

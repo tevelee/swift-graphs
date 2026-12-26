@@ -3,7 +3,7 @@
     // snippet.show
     import Graphs
 
-    let utilities = CompleteGraph(m: 3, n: 3)
+    let utilities = CompleteGraph(leftCount: 3, rightCount: 3)
     print(utilities.vertexCount, utilities.edgeCount)  // 6 9
     print(utilities.isPlanar())  // false
 

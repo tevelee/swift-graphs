@@ -59,7 +59,6 @@ extension RootedForest {
 
     /// Returns whether a vertex has no children.
     /// The root of a single-vertex tree is a leaf. A root with one child is not.
-    /// On a bidirectional tree, `isLeaf(vertex:)` separately tests for degree one.
     @inlinable
     public func isLeaf(_ vertex: VertexDescriptor) -> Bool {
         isSink(vertex: vertex)

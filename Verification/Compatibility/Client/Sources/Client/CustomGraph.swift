@@ -49,7 +49,7 @@ private func route<Vertex, Edge>(
     _ visit: some SearchTreeVisit<Vertex, Edge>,
     in graph: some IncidenceGraph<Vertex, Edge>
 ) -> (vertices: [Vertex], edges: [Edge], arrivals: [(vertex: Vertex, edge: Edge)]) {
-    (visit.vertices(in: graph), visit.edges(in: graph), visit.path(in: graph))
+    (visit.vertices(in: graph), visit.edges(in: graph), arrivals(visit.path(in: graph)))
 }
 
 func customGraph() {

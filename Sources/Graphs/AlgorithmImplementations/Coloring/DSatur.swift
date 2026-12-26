@@ -118,7 +118,10 @@
                 }
 
                 guard !cancellation.hasRunOut else { break }
-                let color = state.unavailable.firstAvailableColor()
+                guard let color = state.unavailable.firstAvailableColor() else {
+                    proper = false
+                    continue
+                }
                 colors[vertex] = color
                 guard !cancellation.hasRunOut else { break }
                 count = max(count, color.integerValue + 1)

@@ -45,7 +45,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
 | [Workers and shifts](#assign-workers-to-shifts) | `BipartiteAdjacencyList` | `roster.maximumMatching(using: .hopcroftKarp())` |
-| [All links between two groups](#graph-families-and-bipartite-matching) | `CompleteGraph` | `CompleteGraph(m: 3, n: 3).isPlanar()` |
+| [All links between two groups](#graph-families-and-bipartite-matching) | `CompleteGraph` | `CompleteGraph(leftCount: 3, rightCount: 3).isPlanar()` |
 
 Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and check [which algorithms work with each representation](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#when-to-use-which-protocol).
 
@@ -539,25 +539,25 @@ if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
 ### Graph families and bipartite matching
 
-Can you connect each of three houses to all three utilities without crossing any lines? `CompleteGraph(m: 3, n: 3)` gives you K₃,₃. For algorithms that need to know the two partitions, use `CompleteBipartiteGraph`.
+Can you connect each of three houses to all three utilities without crossing any lines? `CompleteGraph(leftCount: 3, rightCount: 3)` gives you K₃,₃. For algorithms that need to know the two partitions, use `CompleteBipartiteGraph`.
 
 ```swift
 import Graphs
 
 // Graph families
-let complete = CompleteGraph(count: 5)
-let utilities = CompleteGraph(m: 3, n: 3)
-let line = PathGraph(n: 3)
-let ring = CycleGraph(n: 6)
-let star = StarGraph(n: 4)
-let wheel = WheelGraph(n: 5)
-let ladder = LadderGraph(n: 4)
+let complete = CompleteGraph(vertexCount: 5)
+let utilities = CompleteGraph(leftCount: 3, rightCount: 3)
+let line = PathGraph(vertexCount: 3)
+let ring = CycleGraph(vertexCount: 6)
+let star = StarGraph(leafCount: 4)
+let wheel = WheelGraph(spokeCount: 5)
+let ladder = LadderGraph(rungCount: 4)
 let cube = HypercubeGraph(dimension: 3)
 let petersen = PetersenGraph()
 print(utilities.vertexCount, utilities.edgeCount, utilities.isPlanar())  // 6 9 false
 
 // Matching across two partitions
-let shifts = CompleteBipartiteGraph(m: 3, n: 4)
+let shifts = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
 let staffed = shifts.maximumMatching(using: .hopcroftKarp())
 print(staffed.matchingSize)  // 3
 ```

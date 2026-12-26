@@ -12,7 +12,9 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Graphs return `UniqueElements` or an array in place of `OrderedSet`. The order, `contains(_:)` and `firstIndex(of:)` stay the same. Wrap a result in `OrderedSet` or `Set` for set algebra.
 - Graph products, `complement()` and `expanded(initialState:transition:)` moved from the core to the DerivedGraphs trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"`.
 - `VF2`, which used to be `VF2Isomorphism`, no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
-- Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
+- Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent. Welsh–Powell coloring still sends it.
+- On the first visit of a search, `predecessorEdge()` and `predecessor(in:)` return `nil`. They used to stop the program, and now return an optional on every visit.
+- `path(in:)` and `path(to:in:)` on a visit return a `Path`, like every other route, or `nil` if there is none. They used to return an array that left out the source.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Strategies are named after their factories. `.bfs()` makes a `BreadthFirstSearch` and `.dijkstra()` a `Dijkstra`. The sequence that a search returns adds `Visits`, so `Dijkstra` is now `DijkstraVisits` where you iterate over one. The migration guide lists every name.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
@@ -23,8 +25,12 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
+- Graph families say what they count. `CycleGraph(n: 5)` is now `CycleGraph(vertexCount: 5)`, `StarGraph` takes `leafCount:`, `WheelGraph` takes `spokeCount:`, `LadderGraph` takes `rungCount:`, and `CompleteBipartiteGraph` takes `leftCount:` and `rightCount:`. The `center` of a star is now its `hub`.
+- An indexed tree takes `contains(vertex:)`, like every other graph. It used to be `contains(_:)`.
+- `hasHamiltonianCycle(using:)` and `hasHamiltonianPath(using:)` take the search, as in `hasHamiltonianCycle(using: .backtracking())`. `using:` used to take Dirac's test, and all three strategies were required.
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
+- `makeVertexCollection(_:)` and `makeEdgeCollection(_:)` are gone. They only called the closure that you passed.
 - A spanning forest exists even when its total weight does not fit the weight type. Reading `totalWeight` then stops the program.
 - `erdosRenyi(edgeProbability:)` with a seeded generator returns another graph than before. The same generator state still repeats the graph.
 
@@ -45,7 +51,12 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Convert every value of a keyed graph with `mapEdgeValues(_:)` and `mapVertexValues(_:)`.
 - Remove everything that matches a condition with `removeEdges(where:)` and `removeVertices(where:)`. In an `AdjacencyList`, one call is much faster than a loop.
 - Make those calls fast in your own storage by implementing `remove(edges:)` in an `EdgeStorage` and `remove(vertices:)` in a `VertexStorage`.
-- Look up edges by their endpoints in an `InlineGraph` or `AdjacencyList` with `edge(from:to:)`. Every graph with that lookup and outgoing edges also has `edges(from:to:)` for parallel edges.
+- Look up edges by their endpoints with `edge(from:to:)` in every graph and view, such as `AdjacencyList`, `InlineGraph`, `BipartiteAdjacencyList`, snapshots, products and `undirected()`. `edges(from:to:)` returns all parallel edges.
+- Check whether a graph has a vertex with `contains(vertex:)`. Every graph that lists its vertices has it, not only `KeyedGraph` and trees.
+- Read the number in a `Cost` with `finiteValue`, and compare a cost of any number type with a literal, as in `graph.diameter(using: .bfs()) == 2`.
+- Find a minimum cut with any weight that adds and compares, such as `Duration`.
+- Find the element with the largest value in a property map with `max(by:)`.
+- Add a vertex to any graph without using the result. Only `AdjacencyList` used to allow that without a warning.
 - Connect the vertices of a `KeyedGraph` without passing an empty edge value.
 - Use the vertices that `addEdges(providing:edges:)` creates. The call now returns them.
 - Compare graphs with `==`. Compare paths, store them in a `Set` or use them as dictionary keys.
@@ -71,6 +82,9 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `maximumFlow` and `minimumCostFlow` use each edge of an undirected graph in either direction. They used to follow the direction in which the base graph stores the edge and could find too little flow.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
+- Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
+- Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
+- `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.

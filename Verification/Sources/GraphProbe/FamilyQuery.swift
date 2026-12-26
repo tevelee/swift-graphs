@@ -9,15 +9,15 @@ extension FamilyQuery {
 
     func observe() throws -> FamilyObservation {
         switch family {
-            case .path: return observe(PathGraph(n: size))
-            case .cycle: return observe(CycleGraph(n: size))
-            case .star: return observe(StarGraph(n: size))
-            case .wheel: return observe(WheelGraph(n: size))
-            case .ladder: return observe(LadderGraph(n: size))
-            case .complete: return observe(CompleteGraph(count: size))
+            case .path: return observe(PathGraph(vertexCount: size))
+            case .cycle: return observe(CycleGraph(vertexCount: size))
+            case .star: return observe(StarGraph(leafCount: size))
+            case .wheel: return observe(WheelGraph(spokeCount: size))
+            case .ladder: return observe(LadderGraph(rungCount: size))
+            case .complete: return observe(CompleteGraph(vertexCount: size))
             case .completeBipartite:
                 guard let right else { throw ProbeError.invalidInput }
-                return observe(CompleteBipartiteGraph(m: size, n: right))
+                return observe(CompleteBipartiteGraph(leftCount: size, rightCount: right))
             case .hypercube: return observe(HypercubeGraph(dimension: size))
             case .petersen: return observe(PetersenGraph())
         }

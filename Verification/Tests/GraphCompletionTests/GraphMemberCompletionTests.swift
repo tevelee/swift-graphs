@@ -18,8 +18,6 @@ struct GraphMemberCompletionTests {
             """
             costs(cost: CostDefinition<Graph, Value>) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             edgeMap(read: (G.EdgeDescriptor) -> Value) → ComputedPropertyMap<G.EdgeDescriptor, Value>
-            makeEdgeCollection(factory: () -> Collection) → Collection
-            makeVertexCollection(factory: () -> Collection) → Collection
             vertexMap(read: (G.VertexDescriptor) -> Value) → ComputedPropertyMap<G.VertexDescriptor, Value>
             withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
@@ -130,9 +128,11 @@ struct GraphMemberCompletionTests {
             hasEulerianPath() → Bool
             hasEulerianPath(using: ConnectedPropertyAlgorithm) → Bool
             hasHamiltonianCycle() → Bool
-            hasHamiltonianCycle(using: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm, cycleAlgorithm: HamiltonianCycleAlgorithm) → Bool
+            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm) → Bool
+            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
             hasHamiltonianPath() → Bool
-            hasHamiltonianPath(using: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm, pathAlgorithm: HamiltonianPathAlgorithm) → Bool
+            hasHamiltonianPath(using: HamiltonianPathAlgorithm) → Bool
+            hasHamiltonianPath(using: HamiltonianPathAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
             hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
             incomingEdges(of: Int) → [KeyedEdge<Int>]
@@ -164,10 +164,8 @@ struct GraphMemberCompletionTests {
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → Path<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → Path<Int, KeyedEdge<Int>>?
             longestPath(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → Path<Int, KeyedEdge<Int>>?
-            makeEdgeCollection(factory: () -> Collection) → Collection
             makeEdgeMap(default: Value) → DictionaryPropertyMap<KeyedEdge<Int>, Value>
             makeEdgePropertyMap() → DictionaryPropertyMap<KeyedEdge<Int>, EdgePropertyValues>
-            makeVertexCollection(factory: () -> Collection) → Collection
             makeVertexMap(default: Value) → DictionaryPropertyMap<Int, Value>
             makeVertexPropertyMap() → DictionaryPropertyMap<Int, VertexPropertyValues>
             mapEdgeValues(transform: (UInt) throws -> NewValue) rethrows → KeyedGraph<Int, Void, NewValue>
@@ -187,8 +185,8 @@ struct GraphMemberCompletionTests {
             minimumCostFlow(from: Hashable, to: Hashable, using: MinimumCostFlowAlgorithm) → MinimumCostFlowResult<Hashable, Hashable, Comparable & SignedNumeric>
             minimumCostFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
             minimumCostFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, unitCost: CostDefinition<WeightedGraph<Int, UInt>, Comparable & SignedNumeric>, demand: (Comparable & SignedNumeric)?) → MinimumCostFlowResult<Int, KeyedEdge<Int>, Comparable & SignedNumeric>
-            minimumCut(using: MinimumCutAlgorithm) → MinimumCutResult<Hashable, Hashable, Comparable & Numeric>?
-            minimumCut(weight: CostDefinition<WeightedGraph<Int, UInt>, Comparable & Numeric>) → MinimumCutResult<Int, KeyedEdge<Int>, Comparable & Numeric>?
+            minimumCut(using: MinimumCutAlgorithm) → MinimumCutResult<Hashable, Hashable, AdditiveArithmetic & Comparable>?
+            minimumCut(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MinimumCutResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>?
             minimumSpanningForest(using: MinimumSpanningForestAlgorithm) → MinimumSpanningForest<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             minimumSpanningForest(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MinimumSpanningForest<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             minimumSpanningTree(using: MinimumSpanningTreeAlgorithm) → MinimumSpanningTree<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>?
@@ -481,6 +479,7 @@ struct GraphMemberCompletionTests {
             makeIterator() → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Iterator
             makeIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Event>?) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Iterator
             map(values: PropertyMap) → [PropertyMap.Value]
+            max(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit?
             min(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit?
             observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>
             observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>

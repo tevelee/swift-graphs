@@ -60,9 +60,9 @@ struct CapabilityMatrixTests {
             indexed(BipartiteAdjacencyList())
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
-            indexed(CompleteGraph(count: 3))
-            indexed(CompleteGraph(m: 3, n: 3))
-            indexed(CompleteBipartiteGraph(m: 3, n: 3))
+            indexed(CompleteGraph(vertexCount: 3))
+            indexed(CompleteGraph(leftCount: 3, rightCount: 3))
+            indexed(CompleteBipartiteGraph(leftCount: 3, rightCount: 3))
         #endif
     }
 }

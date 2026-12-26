@@ -145,13 +145,6 @@ struct Built {
     }
 }
 
-extension Cost {
-    var finiteValue: Weight? {
-        if case .finite(let value) = self { return value }
-        return nil
-    }
-}
-
 // MARK: - Reference calculations over the edge list
 
 extension GraphSpec {

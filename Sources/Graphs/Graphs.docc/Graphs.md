@@ -52,7 +52,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 
 On-demand generator graphs for standard graph-theory structures:
 
-- ``CompleteGraph`` - Complete graph Kₙ with `CompleteGraph(count: n)`, or K₃,₃ with `CompleteGraph(m: 3, n: 3)`
+- ``CompleteGraph`` - Complete graph Kₙ with `CompleteGraph(vertexCount: n)`, or K₃,₃ with `CompleteGraph(leftCount: 3, rightCount: 3)`
 - ``PathGraph`` - Directed path P_n: 0→1→2→…→(n-1)
 - ``CycleGraph`` - Directed cycle C_n
 - ``StarGraph`` - Hub-and-spokes S_n (hub vertex `n`, leaves `0..<n`)

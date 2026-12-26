@@ -277,7 +277,7 @@ Use `spanningTreeEdges(using:)` to consume one accepted edge at a time.
 public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
     associatedtype Graph: IncidenceGraph & VertexListGraph
     where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
-    associatedtype Weight: Numeric & Comparable
+    associatedtype Weight: AdditiveArithmetic & Comparable
     associatedtype Event
 
     func minimumCut(

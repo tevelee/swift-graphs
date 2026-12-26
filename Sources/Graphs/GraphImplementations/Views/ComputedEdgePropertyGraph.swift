@@ -116,6 +116,7 @@ extension ComputedEdgePropertyGraph: EdgeMutableGraph where Base: EdgeMutableGra
 }
 
 extension ComputedEdgePropertyGraph: VertexMutableGraph where Base: VertexMutableGraph {
+    @discardableResult
     @inlinable
     public mutating func addVertex() -> VertexDescriptor {
         base.addVertex()

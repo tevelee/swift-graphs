@@ -361,7 +361,8 @@ conditionCalls=(
     '_ = graph.satisfiesOre()'
     '_ = graph.satisfiesOre(using: .standard())'
     '_ = graph.hasHamiltonianCycle()'
-    '_ = graph.hasHamiltonianPath(using: .standard(), oreAlgorithm: .standard(), pathAlgorithm: .backtracking())'
+    '_ = graph.hasHamiltonianPath(using: .backtracking())'
+    '_ = graph.hasHamiltonianCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Advanced" trait' \

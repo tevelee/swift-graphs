@@ -129,7 +129,7 @@ struct SearchTreeTests {
                 let valid =
                     bfs.vertexCount == wanted.count && dfs.vertexCount == wanted.count
                     && wanted.allSatisfy { v in
-                        bfs.depth(of: v) == costs[source][v] && dfs.contains(v)
+                        bfs.depth(of: v) == costs[source][v] && dfs.contains(vertex: v)
                     }
                 try #require(valid, "mask \(mask), source \(source)")
             }

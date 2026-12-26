@@ -7,18 +7,18 @@ struct BipartiteViewTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
         @Test func completeBipartiteGraphsPreserveTheirDeclaredIsolates() {
-            let rightOnly = CompleteBipartiteGraph(m: 0, n: 3)
+            let rightOnly = CompleteBipartiteGraph(leftCount: 0, rightCount: 3)
             #expect(Array(rightOnly.allVertices()) == [0, 1, 2])
             #expect(rightOnly.leftPartition().isEmpty)
             #expect(rightOnly.rightPartition() == 0 ..< 3)
             #expect(rightOnly.partition(of: 0) == .right)
             #expect(rightOnly.partition(of: -1) == nil)
             #expect(rightOnly.partition(of: 3) == nil)
-            let leftOnly = CompleteBipartiteGraph(m: 3, n: 0)
+            let leftOnly = CompleteBipartiteGraph(leftCount: 3, rightCount: 0)
             #expect(leftOnly.leftPartition() == 0 ..< 3)
             #expect(leftOnly.rightPartition().isEmpty)
             #expect(Array(leftOnly.allVertices()) == [0, 1, 2])
-            let graph = CompleteBipartiteGraph(m: 2, n: 3)
+            let graph = CompleteBipartiteGraph(leftCount: 2, rightCount: 3)
             #expect(graph.partition(of: 1) == .left)
             #expect(graph.partition(of: 2) == .right)
             #expect(Array(graph.allVertices()) == Array(graph.vertices()))

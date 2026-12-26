@@ -2,7 +2,7 @@ import Benchmark
 import Graphs
 
 func registerTopologicalSortBenchmarks() {
-    registerPropagation("path-16384", depth: 16_383) { PathGraph(n: 16_384) }
+    registerPropagation("path-16384", depth: 16_383) { PathGraph(vertexCount: 16_384) }
     registerPropagation("diamonds-4096", depth: 8192) { diamonds(4096).acyclicView()! }
 
     Benchmark("TopologicalSort/Kahn/DAG-10k-d8") { benchmark in

@@ -15,6 +15,27 @@ import Testing
     #expect(graph.traverse(from: 0, using: ordered).vertices == [3, 1, 0])
 }
 
+/// The first visit of a search is the source, which no edge leads to.
+@Test func everySearchStartsWithAVisitWithoutAPredecessor() throws {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+    func check(_ visits: some Sequence<some SearchTreeVisit<Int, SimpleEdge<Int>>>) {
+        var arrivals: [Int: SimpleEdge<Int>?] = [:]
+        for visit in visits {
+            arrivals[visit.currentVertex] = .some(visit.predecessorEdge())
+            #expect(visit.predecessor(in: graph) == visit.predecessorEdge()?.source)
+            #expect(visit.path(in: graph)?.edges.last == visit.predecessorEdge())
+            #expect(visit.path(in: graph)?.vertices == visit.vertices(in: graph))
+        }
+        #expect(arrivals == [0: nil, 1: SimpleEdge(source: 0, destination: 1), 2: SimpleEdge(source: 1, destination: 2)])
+    }
+    check(graph.search(from: 0, using: .bfs()))
+    check(graph.search(from: 0, using: .dfs()))
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        check(graph.search(from: 0, using: .dijkstra(weight: .unit)))
+        check(graph.search(from: 0, using: .aStar(weight: .unit, heuristic: .uniform(0))))
+    #endif
+}
+
 @Test func searchTreeSnapshotsShareCurrentPathQueries() throws {
     let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
     func route(_ snapshot: some SearchTreeVisit<Int, SimpleEdge<Int>>) -> [Int] {
@@ -32,7 +53,8 @@ import Testing
     #expect(labels[dfs.predecessorEdgeProperty] == dfs.predecessorEdge(of: dfs.currentVertex))
     #expect(dfs.hasPath(to: 0))
     #expect(!dfs.hasPath(to: 99))
-    #expect(dfs.edges(in: graph) == dfs.path(in: graph).map(\.edge))
+    #expect(dfs.edges(in: graph) == dfs.path(in: graph)?.edges)
+    #expect(dfs.vertices(in: graph) == dfs.path(in: graph)?.vertices)
     #expect(dfs.predecessor(in: graph) == 1)
     #expect(dfs.predecessorEdge() == dfs.edges(in: graph).last)
     #expect(dfs.predecessorEdge(of: 0) == nil)

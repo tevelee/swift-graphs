@@ -135,7 +135,25 @@ drawing, which need the Planarity trait after 0.12.0.
 [Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
 implements the Dirac and Ore protocols and runs the strategy directly in every
 configuration. The Full client also checks the built-in conditions, which need
-the Advanced trait after 0.12.0.
+the Advanced trait after 0.12.0, and passes a search to `hasHamiltonianCycle(using:)`
+and `hasHamiltonianPath(using:)`.
+
+[Search routes](Client/Sources/Client/SearchRoutes.swift) reads how a search
+reached a vertex. An optional variable accepts the predecessor of both releases.
+Two overloads read the route, one for the pairs of 0.12.0 and one for a `Path`.
+
+[Vertex queries](Client/Sources/Client/VertexQueries.swift) asks an indexed tree
+whether it contains a vertex and whether one is a leaf. It also makes
+a color from a number, with a built-in palette and with one of its own.
+
+[Minimum cuts](Client/Sources/Client/MinimumCuts.swift) runs a client's own
+strategy in every configuration. The Full client compares it with Stoer–Wagner.
+
+[Cost literals](Client/Sources/Client/CostLiterals.swift) adds and compares
+costs with literals, and checks that a plain sum of numbers stays a number.
+
+[Graph families](Client/Sources/Client/GraphFamilies.swift) builds every family
+that says what it counts and checks the size of each.
 
 [Scale-free graphs](Client/Sources/Client/ScaleFreeGraphs.swift) uses the default
 density, which is the same under the old and the new parameter name. Each
@@ -198,6 +216,11 @@ Event enums are now nonexhaustive. `openEvents()` lists every current case of on
 event and ends with `@unknown default`, which compiles with both releases.
 It also observes the pairs that VF2 tries, because the edge event that VF2 never
 sent is gone.
+
+A visit without a predecessor and a palette without a color now answer `nil`
+instead of stopping the program. `searchRoutes()` and `vertexQueries()` read both
+through optionals. The renames of `contains(_:)` on indexed trees and of the numbers that describe a graph family are listed in
+[ReleasedNames.swift](Client/Sources/Client/ReleasedNames.swift).
 
 `adjacentVertices(of:)` now follows the direction of the edges on lists, matrices
 and keyed graphs. `neighborDirection()` reads the same answers from both releases

@@ -16,6 +16,47 @@
             #expect(colors[3] == nil)
         }
 
+        /// A clique of five needs five colors, one more than the palette has.
+        @Test func aPaletteThatRunsOutLeavesTheRestUncolored() {
+            func check<G: IncidenceGraph & VertexListGraph>(
+                _ graph: G,
+                _ algorithm: some ColoringAlgorithm<G, NamedColor>
+            ) where G.VertexDescriptor: Hashable {
+                let coloring = graph.colorGraph(using: algorithm)
+                #expect(!coloring.isProper)
+                #expect(coloring.colorCount == 4)
+                #expect(coloring.vertexColors.count == 4)
+                #expect(Set(coloring.vertexColors.values) == Set(NamedColor.allCases))
+
+                var colors = DictionaryPropertyMap<G.VertexDescriptor, NamedColor?>(defaultValue: .red)
+                let summary = graph.colorGraph(storingIn: &colors, using: algorithm)
+                #expect(!summary.isProper && summary.colorCount == 4)
+                #expect(graph.vertices().filter { colors[$0] == nil }.count == 1)
+            }
+            let clique = InlineGraph(edges: (0 ..< 5).flatMap { a in (0 ..< a).map { b in (a, b) } })
+            check(clique, GreedyColoring())
+            check(clique, DSatur())
+            check(clique, WelshPowell())
+
+            var stored = AdjacencyList()
+            let vertices = (0 ..< 5).map { _ in stored.addVertex() }
+            for (index, vertex) in vertices.enumerated() {
+                for earlier in vertices[..<index] { stored.addEdge(from: vertex, to: earlier) }
+            }
+            check(stored, SequentialColoring(using: SmallestLastVertexOrdering()))
+
+            var colors = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, NamedColor?>(defaultValue: nil)
+            #expect(!stored.colorGraph(storingIn: &colors).isProper)
+        }
+
+        /// The palette covers a later vertex even though an earlier one found no color.
+        @Test func aVertexWithoutAColorDoesNotStopTheOthers() {
+            let graph = InlineGraph(edges: (0 ..< 5).flatMap { a in (0 ..< a).map { b in (a, b) } } + [(4, 5)])
+            let coloring = graph.colorGraph(using: GreedyColoring<InlineGraph<Int, SimpleEdge<Int>>, NamedColor>())
+            #expect(!coloring.isProper)
+            #expect(coloring.vertexColors.count == 5)
+        }
+
         @Test func coloringStrategiesReplaceStaleColorsAndReportSelfLoops() {
             var graph = AdjacencyList()
             let a = graph.addVertex()

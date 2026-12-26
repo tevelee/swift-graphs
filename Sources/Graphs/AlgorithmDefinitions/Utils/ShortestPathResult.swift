@@ -76,6 +76,22 @@ extension IncidenceGraph {
     }
 }
 
+extension Path {
+    /// Collects the edges of a route while `vertices` walks it from the destination and passes each arrival to its argument.
+    /// A route without any vertex was broken or interrupted.
+    @inline(__always) @inlinable
+    init?(vertices walk: ((Vertex, Edge) -> Vertex) -> [Vertex]) {
+        var edges: [Edge] = []
+        let vertices = walk { vertex, edge in
+            edges.append(edge)
+            return vertex
+        }
+        guard let source = vertices.first, let destination = vertices.last else { return nil }
+        edges.reverse()
+        self.init(source: source, destination: destination, vertices: vertices, edges: edges)
+    }
+}
+
 extension ShortestPathResult where Vertex: Hashable {
     /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
     /// Distances to vertices the search has yet to settle can still improve.

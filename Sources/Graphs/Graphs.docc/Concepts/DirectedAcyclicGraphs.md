@@ -93,12 +93,12 @@ after changing topology or membership.
 
 ## Supply an order from the structure itself
 
-With GraphFamilies enabled, a `PathGraph` provides `0 ..< n` directly.
+With GraphFamilies enabled, a `PathGraph` provides `0 ..< vertexCount` directly.
 A `StarGraph` numbers its leaves first and its hub last. Its reversed range
 puts the hub first and all its children afterward.
 
 ```swift
-let star = StarGraph(n: 3)
+let star = StarGraph(leafCount: 3)
 print(Array(star.vertices()))         // [0, 1, 2, 3]
 print(Array(star.topologicalOrder))   // [3, 2, 1, 0]
 print(star.root)                      // 3
@@ -119,15 +119,9 @@ Every child's height is then available when its parent is visited. A leaf
 has no children and keeps the initial height of zero. To list just the
 leaves, use `tree.vertices().filter { tree.isLeaf($0) }`.
 
-On a bidirectional tree, the label distinguishes two questions. For a
-non-root vertex, the single parent edge makes both tests equivalent.
-At the root, they differ.
-
-| Root | `tree.isLeaf(root)` checks for no children | `tree.isLeaf(vertex: root)` checks for degree one |
-| --- | --- | --- |
-| No children | true | false |
-| One child | false | true |
-| Multiple children | false | false |
+A root is a leaf only if it has no children. `isLeaf(vertex:)`, which every
+bidirectional graph has, gives the same answer on a rooted tree. A graph without a
+root cannot tell a parent from a child, so there it checks for exactly one edge.
 
 ```swift
 func height<T: RootedTree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.VertexDescriptor: Hashable {

@@ -1266,7 +1266,7 @@ if let cut = result {
 - **Time Complexity:** O(V³)
 - **Space Complexity:** O(V²)
 - **Strategy:** Maximum adjacency ordering with vertex contraction
-- **Supports:** Any `Numeric & Comparable` weight (integers and floating-point)
+- **Supports:** Any `AdditiveArithmetic & Comparable` weight, such as an integer, a floating-point number or a `Duration`
 - **Optimal:** Yes (exact solution)
 
 **Use when:**
@@ -1290,6 +1290,8 @@ Assign colors to vertices so adjacent vertices differ.
 ```swift
 let coloring = graph.colorGraph(using: .greedy())
 ```
+
+The colors are numbers starting at zero. To use a palette, name its type, as in `GreedyColoring<Network, NamedColor>()`. If a vertex already has neighbors in every color of the palette, it stays uncolored and `isProper` is false.
 
 Greedy coloring depends on which vertex goes first. On a bidirectional graph, choose an ordering strategy or supply a comparison. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
 
@@ -1795,14 +1797,10 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
-The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the fallback, supply `cycleAlgorithm:` or `pathAlgorithm:` alongside the two checks.
+The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
 
 ```swift
-let hasTour = graph.hasHamiltonianCycle(
-    using: .standard(),
-    oreAlgorithm: .standard(),
-    cycleAlgorithm: .backtracking().orderingCandidates(by: .degreeBased)
-)
+let hasTour = graph.hasHamiltonianCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
 ```
 
 ## Path Enumeration

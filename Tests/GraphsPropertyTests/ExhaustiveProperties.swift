@@ -125,6 +125,7 @@ struct ExhaustiveRepresentationChecks {
                 GraphLaws.bidirectional(built.graph.reversed(), arcs: reversed, "reversed")
                 GraphLaws.incidence(built.graph.undirected(), vertices: built.vertices, arcs: arcs + reversed, "undirected")
                 GraphLaws.bidirectional(built.graph.undirected(), arcs: arcs + reversed, "undirected", undirected: true)
+                GraphLaws.lookup(built.graph.undirected(), arcs: arcs + reversed, "undirected")
             }
             return broken.first
         }

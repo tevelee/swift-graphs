@@ -292,6 +292,7 @@ struct Routes: IncidenceGraph {
 
 Supply your own count when constructing the collection is expensive or when
 you return only a `Sequence`. A single-pass sequence can be consumed by counting.
+With `Equatable` vertices, a graph that lists them also answers `contains(vertex:)`.
 The default `degree(of:)` sums both directions on directed graphs and counts
 outgoing incidences once on symmetric undirected graphs.
 
@@ -553,7 +554,7 @@ if let pairs = graph.bipartiteView() {
 
 ### Complete Graphs
 
-For the GraphFamilies trait, `CompleteGraph(count: 5)` produces K₅ with 20 directed edges. Keep one orientation per pair before calling `undirected()` to obtain the 10 edges of simple undirected K₅. In contrast, `CompleteGraph(m: 3, n: 3)` already emits just one edge per cross-partition pair.
+For the GraphFamilies trait, `CompleteGraph(vertexCount: 5)` produces K₅ with 20 directed edges. Keep one orientation per pair before calling `undirected()` to obtain the 10 edges of simple undirected K₅. In contrast, `CompleteGraph(leftCount: 3, rightCount: 3)` already emits just one edge per cross-partition pair.
 
 ## Properties and Property Maps
 

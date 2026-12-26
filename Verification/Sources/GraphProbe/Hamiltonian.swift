@@ -19,10 +19,10 @@ extension WalkQueries {
             hasPath: query("path") { $0.hasHamiltonianPath() },
             hasCycle: query("cycle") { $0.hasHamiltonianCycle() },
             heuristicPath: query("heuristic path decision") {
-                $0.hasHamiltonianPath(using: .standard(), oreAlgorithm: .standard(), pathAlgorithm: .heuristic())
+                $0.hasHamiltonianPath(using: .heuristic())
             },
             heuristicCycle: query("heuristic cycle decision") {
-                $0.hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: .heuristic())
+                $0.hasHamiltonianCycle(using: .heuristic())
             },
             backtracking: walks("backtracking", using: BacktrackingHamiltonianPath<G>()),
             heuristic: walks("heuristic", using: HeuristicHamiltonianPath<G>()),

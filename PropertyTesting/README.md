@@ -111,7 +111,7 @@ The suite includes generated properties, [checker tests](../Tests/GraphsProperty
 
 `Support/GraphLaws.swift` holds one generic law checker per protocol. Each takes a graph and the edge list it should represent:
 
-- `IncidenceGraph`: the vertices are distinct and complete, every outgoing edge starts at its vertex, `outDegree` counts them, and the outgoing edges are exactly the expected arcs.
+- `IncidenceGraph`: the vertices are distinct and complete, `contains(vertex:)` holds for exactly those, every outgoing edge starts at its vertex, `outDegree` counts them, and the outgoing edges are exactly the expected arcs.
 - `EdgeListGraph`: `edges()` lists each expected arc once.
 - `BidirectionalGraph`: the same for incoming edges and `inDegree`, and `degree` is their sum.
 - `EdgeLookupGraph`: `edge(from:to:)` finds an edge exactly for the pairs that have one.

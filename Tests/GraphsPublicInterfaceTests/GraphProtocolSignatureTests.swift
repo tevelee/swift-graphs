@@ -37,7 +37,7 @@ struct GraphProtocolSignatureTests {
     @Test func mutableAndPropertyGraphs() throws {
         func addPlace(to graph: inout some VertexMutableGraph<Place, Link>) -> Place { graph.addVertex() }
         func connect(_ a: Place, _ b: Place, in graph: inout some EdgeMutableGraph<Place, Link>) -> Link? { graph.addEdge(from: a, to: b) }
-        func grow(_ graph: inout some MutableGraph<Place, Link>) { _ = graph.addVertex() }
+        func grow(_ graph: inout some MutableGraph<Place, Link>) { graph.addVertex() }
         func rename(_ place: Place, in graph: inout some MutableVertexPropertyGraph<Place, Link>) { graph[place][Name.self] = "Home" }
         func price(_ link: Link, in graph: inout some MutableEdgePropertyGraph<Place, Link>) { graph[link][Length.self] = 3 }
         func reset(_ place: Place, in graph: inout some MutablePropertyGraph<Place, Link>) { graph[place][Name.self] = "" }

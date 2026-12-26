@@ -26,6 +26,7 @@ func hamiltonianConditions() {
         precondition(triangle.satisfiesDirac(using: .standard()) && triangle.satisfiesOre(using: .standard()))
         precondition(triangle.satisfiesDirac(using: CompleteCondition()))
         precondition(triangle.hasHamiltonianCycle() && triangle.hasHamiltonianPath())
+        precondition(triangle.hasHamiltonianCycle(using: .backtracking()) && triangle.hasHamiltonianPath(using: .backtracking()))
     #endif
     print("Verified \(#function)")
 }

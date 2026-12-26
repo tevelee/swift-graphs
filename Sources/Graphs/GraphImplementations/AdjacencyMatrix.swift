@@ -208,6 +208,7 @@ extension AdjacencyMatrix: MutableGraph {
         rows[i].removeEdge(to: destination)
     }
 
+    @discardableResult
     @inlinable
     public mutating func addVertex() -> Vertex {
         let v = Vertex(_id: nextVertexId)

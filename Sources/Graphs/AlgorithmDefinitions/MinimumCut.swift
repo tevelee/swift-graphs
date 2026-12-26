@@ -8,7 +8,7 @@ public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
     /// The weight type for edge costs.
-    associatedtype Weight: Numeric & Comparable
+    associatedtype Weight: AdditiveArithmetic & Comparable
     /// The event type published by the algorithm.
     associatedtype Event
 
@@ -22,7 +22,7 @@ public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
 }
 
 /// Represents the result of a global minimum cut computation.
-public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Numeric & Comparable> {
+public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: AdditiveArithmetic & Comparable> {
     /// The total weight of the cut (sum of edge weights crossing the partition).
     public let cutWeight: Weight
 
@@ -108,7 +108,7 @@ extension IncidenceGraph {
     /// - Parameter algorithm: The minimum cut algorithm to use
     /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
     @inlinable
-    public func minimumCut<Weight: Numeric & Comparable>(
+    public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
         using algorithm: some MinimumCutAlgorithm<Self, Weight>
     ) -> MinimumCutResult<VertexDescriptor, EdgeDescriptor, Weight>? {
         algorithm.minimumCut(in: self, observation: nil)
@@ -124,7 +124,7 @@ extension IncidenceGraph {
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
         @inlinable
-        public func minimumCut<Weight: Numeric & Comparable>(
+        public func minimumCut<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> MinimumCutResult<VertexDescriptor, EdgeDescriptor, Weight>? {
             minimumCut(using: .stoerWagner(weight: weight))

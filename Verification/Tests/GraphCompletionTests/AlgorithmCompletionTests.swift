@@ -408,7 +408,7 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             stoerWagner() → MinimumCutAlgorithm
-            stoerWagner(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, Comparable & Numeric>) → MinimumCutAlgorithm
+            stoerWagner(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumCutAlgorithm
             """
         }
     }

@@ -1891,5 +1891,250 @@
       "struct EdmondsKarp has removed conformance to MaxFlowAlgorithm",
       "struct FordFulkerson has removed conformance to MaxFlowAlgorithm"
     ]
+  },
+  {
+    "client": "searchRoutes",
+    "traits": ["core", "default", "full"],
+    "reason": "The first visit of a search has no predecessor and no way to say so, so predecessorEdge() and predecessor(in:) stopped the program. A route was a list of pairs that left out its source.",
+    "migration": "Unwrap the predecessor, which is nil for the vertex where the search started. Read vertices, edges or steps of the path. To compile with both releases, assign the predecessor to an optional and give each kind of route its own overload.",
+    "edits": [
+      ["BreadthFirstSearchVisits.Visit", "func path(to destination: BreadthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> [(vertex: BreadthFirstSearchVisits<Graph>.Visit.Vertex, edge: BreadthFirstSearchVisits<Graph>.Visit.Edge)]", "func path(to destination: BreadthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Path<BreadthFirstSearchVisits<Graph>.Visit.Vertex, BreadthFirstSearchVisits<Graph>.Visit.Edge>?"],
+      ["DepthFirstSearchVisits.Visit", "func path(to destination: DepthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> [(vertex: DepthFirstSearchVisits<Graph>.Visit.Vertex, edge: DepthFirstSearchVisits<Graph>.Visit.Edge)]", "func path(to destination: DepthFirstSearchVisits<Graph>.Visit.Vertex, in graph: some IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Path<DepthFirstSearchVisits<Graph>.Visit.Vertex, DepthFirstSearchVisits<Graph>.Visit.Edge>?"],
+      ["SearchTreeVisit", "func path(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> [(vertex: Self.Vertex, edge: Self.Edge)]", "func path(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> Path<Self.Vertex, Self.Edge>?"],
+      ["SearchTreeVisit", "func predecessor(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> Self.Vertex", "func predecessor(in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> Self.Vertex?"],
+      ["SearchTreeVisit", "func predecessorEdge() -> Self.Edge", "func predecessorEdge() -> Self.Edge?"]
+    ],
+    "warnings": [
+      "func SearchTreeVisit.path(in:) has return type change from [(vertex: Self.Vertex, edge: Self.Edge)] to Graphs.Path<Self.Vertex, Self.Edge>?",
+      "func SearchTreeVisit.predecessor(in:) has return type change from Self.Vertex to Self.Vertex?",
+      "func SearchTreeVisit.predecessorEdge() has return type change from Self.Edge to Self.Edge?"
+    ]
+  },
+  {
+    "client": "vertexQueries",
+    "traits": ["core", "default", "full"],
+    "reason": "Every graph that lists its vertices has contains(vertex:). Indexed trees spelled it without a label.",
+    "migration": "Replace contains(_:) with contains(vertex:) on an indexed tree.",
+    "edits": [
+      ["IndexedRootedTree", "", "func contains(vertex: IndexedRootedTree<Base>.VertexDescriptor) -> Bool"],
+      ["IndexedRootedTree", "func contains(_ vertex: IndexedRootedTree<Base>.VertexDescriptor) -> Bool", ""],
+      ["IndexedTree", "", "func contains(vertex: IndexedTree<Base>.VertexDescriptor) -> Bool"],
+      ["IndexedTree", "func contains(_ vertex: IndexedTree<Base>.VertexDescriptor) -> Bool", ""]
+    ],
+    "warnings": [
+      "func IndexedRootedTree.contains(_:) has been renamed to func contains(vertex:)",
+      "func IndexedTree.contains(_:) has been renamed to func contains(vertex:)"
+    ]
+  },
+  {
+    "client": "vertexQueries",
+    "traits": ["core", "default", "full"],
+    "reason": "A palette with a fixed number of colors, such as NamedColor, stopped the program when a coloring needed more.",
+    "migration": "Expect nil when the palette has no color for the number. A palette that always has one keeps its initializer.",
+    "edits": [
+      ["IntegerBasedColor", "", "init?(integerValue value: Int)"],
+      ["IntegerBasedColor", "", "init?(integerValue value: Int) where Self : RawRepresentable, Self.RawValue == Int // default implementation"],
+      ["IntegerBasedColor", "init(integerValue value: Int)", ""],
+      ["IntegerBasedColor", "init(integerValue value: Int) where Self : RawRepresentable, Self.RawValue == Int // default implementation", ""]
+    ],
+    "warnings": [
+      "constructor IntegerBasedColor.init(integerValue:) has return type change from Self to Self?"
+    ]
+  },
+  {
+    "client": "vertexQueries",
+    "traits": ["core", "default", "full"],
+    "reason": "makeVertexCollection(_:) and makeEdgeCollection(_:) returned what the closure returned and used nothing of the graph.",
+    "migration": "Call the closure directly.",
+    "edits": [
+      ["Graph", "func makeEdgeCollection<T>(_ factory: () -> T) -> T where T : Collection, Self.EdgeDescriptor == T.Element", ""],
+      ["Graph", "func makeVertexCollection<T>(_ factory: () -> T) -> T where T : Collection, Self.VertexDescriptor == T.Element", ""]
+    ],
+    "warnings": [
+      "func Graph.makeEdgeCollection(_:) has been removed",
+      "func Graph.makeVertexCollection(_:) has been removed"
+    ]
+  },
+  {
+    "client": "minimumCuts",
+    "traits": ["core", "default"],
+    "reason": "A minimum cut adds and compares weights and never multiplies them, so Numeric only ruled out weights such as Duration. StoerWagner also ran through a second method with another label.",
+    "migration": "Existing calls compile as before. Generic code that multiplies the weight of any MinimumCutAlgorithm must ask for Numeric itself. Replace minimumCut(on:observation:) with minimumCut(in:observation:).",
+    "edits": [
+      ["DisabledAlgorithm", "extension DisabledAlgorithm : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Numeric", ""],
+      ["DisabledAlgorithm", "extension DisabledAlgorithm : MinimumCutAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Numeric", "extension DisabledAlgorithm : MinimumCutAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable"],
+      ["DisabledAlgorithm", "func minimumCut(in graph: Graph, observation: AlgorithmObservation<Never>?) -> MinimumCutResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : Comparable, Value : Numeric", "func minimumCut(in graph: Graph, observation: AlgorithmObservation<Never>?) -> MinimumCutResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>? where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Value : AdditiveArithmetic, Value : Comparable"]
+    ],
+    "warnings": [
+      "func DisabledAlgorithm.minimumCut(in:observation:) has generic signature change from <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.Comparable, Value : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Value where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Value : Swift.AdditiveArithmetic, Value : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "minimumCuts",
+    "traits": ["core", "default", "full"],
+    "reason": "A minimum cut adds and compares weights and never multiplies them, so Numeric only ruled out weights such as Duration. StoerWagner also ran through a second method with another label.",
+    "migration": "Existing calls compile as before. Generic code that multiplies the weight of any MinimumCutAlgorithm must ask for Numeric itself. Replace minimumCut(on:observation:) with minimumCut(in:observation:).",
+    "edits": [
+      ["Graphs", "struct MinimumCutResult<Vertex, Edge, Weight> where Vertex : Hashable, Edge : Hashable, Weight : Comparable, Weight : Numeric", "struct MinimumCutResult<Vertex, Edge, Weight> where Vertex : Hashable, Edge : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"],
+      ["MinimumCutAlgorithm", "associatedtype Weight : Comparable, Numeric", "associatedtype Weight : AdditiveArithmetic, Comparable"],
+      ["MinimumCutResult", "extension MinimumCutResult : Swift.Equatable where Edge : Hashable, Vertex : Hashable, Weight : Comparable, Weight : Numeric", "extension MinimumCutResult : Swift.Equatable where Edge : Hashable, Vertex : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"],
+      ["MinimumCutResult", "extension MinimumCutResult : Swift.Sendable where Edge : Hashable, Edge : Sendable, Vertex : Hashable, Vertex : Sendable, Weight : Comparable, Weight : Numeric, Weight : Sendable", "extension MinimumCutResult : Swift.Sendable where Edge : Hashable, Edge : Sendable, Vertex : Hashable, Vertex : Sendable, Weight : AdditiveArithmetic, Weight : Comparable, Weight : Sendable"],
+      ["MinimumCutResult", "extension MinimumCutResult : Swift.SendableMetatype where Edge : Hashable, Edge : Sendable, Vertex : Hashable, Vertex : Sendable, Weight : Comparable, Weight : Numeric, Weight : Sendable", "extension MinimumCutResult : Swift.SendableMetatype where Edge : Hashable, Edge : Sendable, Vertex : Hashable, Vertex : Sendable, Weight : AdditiveArithmetic, Weight : Comparable, Weight : Sendable"]
+    ],
+    "warnings": [
+      "accessor MinimumCutResult.cutEdges.Get() has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "accessor MinimumCutResult.cutWeight.Get() has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "accessor MinimumCutResult.partitionA.Get() has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "accessor MinimumCutResult.partitionB.Get() has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "constructor MinimumCutResult.init(cutWeight:partitionA:partitionB:cutEdges:) has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "func MinimumCutResult.==(_:_:) has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "func MinimumCutResult.isCutEdge(_:) has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>",
+      "protocol MinimumCutAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Weight : Swift.Comparable, Self.Weight : Swift.Numeric, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Weight : Swift.AdditiveArithmetic, Self.Weight : Swift.Comparable, Self.Graph.EdgeDescriptor : Swift.Hashable, Self.Graph.VertexDescriptor : Swift.Hashable>",
+      "struct MinimumCutResult has generic signature change from <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.Comparable, Weight : Swift.Numeric> to <Vertex, Edge, Weight where Vertex : Swift.Hashable, Edge : Swift.Hashable, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable>"
+    ]
+  },
+  {
+    "client": "minimumCuts",
+    "traits": ["full"],
+    "reason": "A minimum cut adds and compares weights and never multiplies them, so Numeric only ruled out weights such as Duration. StoerWagner also ran through a second method with another label.",
+    "migration": "Existing calls compile as before. Generic code that multiplies the weight of any MinimumCutAlgorithm must ask for Numeric itself. Replace minimumCut(on:observation:) with minimumCut(in:observation:).",
+    "edits": [
+      ["Graphs", "struct StoerWagner<Graph, Weight> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : Comparable, Weight : Numeric, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable", "struct StoerWagner<Graph, Weight> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"],
+      ["IncidenceGraph", "func minimumCut<Weight>(weight: CostDefinition<Self, Weight>) -> MinimumCutResult<Self.VertexDescriptor, Self.EdgeDescriptor, Weight>? where Weight : Comparable, Weight : Numeric, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable", "func minimumCut<Weight>(weight: CostDefinition<Self, Weight>) -> MinimumCutResult<Self.VertexDescriptor, Self.EdgeDescriptor, Weight>? where Weight : AdditiveArithmetic, Weight : Comparable, Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"],
+      ["MinimumCutAlgorithm", "static func stoerWagner<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == StoerWagner<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : Comparable, Weight : Numeric, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable", "static func stoerWagner<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == StoerWagner<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable"],
+      ["StoerWagner", "extension StoerWagner : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Weight : Comparable, Weight : Numeric", "extension StoerWagner : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"],
+      ["StoerWagner", "extension StoerWagner : MinimumCutAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Weight : Comparable, Weight : Numeric", "extension StoerWagner : MinimumCutAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"],
+      ["StoerWagner", "func minimumCut(on graph: Graph, observation: AlgorithmObservation<StoerWagner<Graph, Weight>.Event>? = nil) -> MinimumCutResult<StoerWagner<Graph, Weight>.Vertex, StoerWagner<Graph, Weight>.Edge, Weight>?", ""]
+    ],
+    "warnings": [
+      "accessor StoerWagner.EventCases.minimumCutImproved.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.EventCases.phaseCompleted.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.EventCases.phaseStarted.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.EventCases.vertexAdded.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.EventCases.verticesMerged.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.PhaseCompletion.cutWeight.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.PhaseCompletion.phase.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.VertexAddition.vertex.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.VertexAddition.weight.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.VertexMerge.removed.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor StoerWagner.VertexMerge.retained.Get() has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum StoerWagner.Event has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum StoerWagner.EventCases has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.minimumCut(weight:) has generic signature change from <Self, Weight where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable> to <Self, Weight where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.EdgeDescriptor : Swift.Hashable, Self.VertexDescriptor : Swift.Hashable>",
+      "func MinimumCutAlgorithm.stoerWagner(weight:) has generic signature change from <Self, Graph, Weight where Self == Graphs.StoerWagner<Graph, Weight>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.StoerWagner<Graph, Weight>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func StoerWagner.minimumCut(in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func StoerWagner.minimumCut(on:observation:) has been removed",
+      "struct StoerWagner has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct StoerWagner.PhaseCompletion has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct StoerWagner.VertexAddition has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct StoerWagner.VertexMerge has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias StoerWagner.Edge has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias StoerWagner.Graph has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias StoerWagner.Vertex has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias StoerWagner.Weight has generic signature change from <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.Comparable, Weight : Swift.Numeric, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Hashable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "costLiterals",
+    "traits": ["core", "default", "full"],
+    "reason": "Only UInt and Double costs accepted a literal. Costs of every number type do now. Adding a weight is disfavored, so that a sum of plain numbers never becomes a cost.",
+    "migration": "Existing calls compile as before.",
+    "edits": [
+      ["Cost", "extension Cost : Swift.ExpressibleByFloatLiteral where Weight == Double", "extension Cost : Swift.ExpressibleByFloatLiteral where Weight : ExpressibleByFloatLiteral"],
+      ["Cost", "extension Cost : Swift.ExpressibleByIntegerLiteral where Weight == UInt", "extension Cost : Swift.ExpressibleByIntegerLiteral where Weight : ExpressibleByIntegerLiteral"],
+      ["Cost", "init(floatLiteral value: Weight) where Weight == Double", "init(floatLiteral value: Weight.FloatLiteralType) where Weight : ExpressibleByFloatLiteral"],
+      ["Cost", "init(integerLiteral value: Weight) where Weight == UInt", "init(integerLiteral value: Weight.IntegerLiteralType) where Weight : ExpressibleByIntegerLiteral"],
+      ["Cost", "static func + (lhs: Cost<Weight>, rhs: Weight) -> Cost<Weight> where Weight : AdditiveArithmetic", "@_disfavoredOverload static func + (lhs: Cost<Weight>, rhs: Weight) -> Cost<Weight> where Weight : AdditiveArithmetic"]
+    ],
+    "warnings": [
+      "constructor Cost.init(floatLiteral:) has generic signature change from <Weight where Weight == Swift.Double> to <Weight where Weight : Swift.ExpressibleByFloatLiteral>",
+      "constructor Cost.init(floatLiteral:) has parameter 0 type change from Weight to Weight.FloatLiteralType",
+      "constructor Cost.init(integerLiteral:) has generic signature change from <Weight where Weight == Swift.UInt> to <Weight where Weight : Swift.ExpressibleByIntegerLiteral>",
+      "constructor Cost.init(integerLiteral:) has parameter 0 type change from Weight to Weight.IntegerLiteralType",
+      "typealias Cost.FloatLiteralType has generic signature change from <Weight where Weight == Swift.Double> to <Weight where Weight : Swift.ExpressibleByFloatLiteral>",
+      "typealias Cost.FloatLiteralType has underlying type change from Swift.Double to Weight.FloatLiteralType",
+      "typealias Cost.IntegerLiteralType has generic signature change from <Weight where Weight == Swift.UInt> to <Weight where Weight : Swift.ExpressibleByIntegerLiteral>",
+      "typealias Cost.IntegerLiteralType has underlying type change from Swift.UInt to Weight.IntegerLiteralType"
+    ]
+  },
+  {
+    "client": "graphCapabilities",
+    "traits": ["core", "default", "full"],
+    "reason": "Only AdjacencyList allowed a caller to add a vertex and ignore the result.",
+    "migration": "Existing calls compile as before.",
+    "edits": [
+      ["AdjacencyMatrix", "mutating func addVertex() -> AdjacencyMatrix.Vertex", "@discardableResult mutating func addVertex() -> AdjacencyMatrix.Vertex"],
+      ["ComputedEdgePropertyGraph", "mutating func addVertex() -> ComputedEdgePropertyGraph<Base, Property>.VertexDescriptor where Base : VertexMutableGraph", "@discardableResult mutating func addVertex() -> ComputedEdgePropertyGraph<Base, Property>.VertexDescriptor where Base : VertexMutableGraph"],
+      ["ComputedVertexPropertyGraph", "mutating func addVertex() -> ComputedVertexPropertyGraph<Base, Property>.VertexDescriptor where Base : VertexMutableGraph", "@discardableResult mutating func addVertex() -> ComputedVertexPropertyGraph<Base, Property>.VertexDescriptor where Base : VertexMutableGraph"],
+      ["MutableBipartiteGraph", "mutating func addVertex(to partition: BipartitePartition) -> Self.VertexDescriptor", "@discardableResult mutating func addVertex(to partition: BipartitePartition) -> Self.VertexDescriptor"],
+      ["VertexMutableGraph", "mutating func addVertex() -> Self.VertexDescriptor", "@discardableResult mutating func addVertex() -> Self.VertexDescriptor"]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "graphCapabilities",
+    "traits": ["full"],
+    "reason": "Only AdjacencyList allowed a caller to add a vertex and ignore the result.",
+    "migration": "Existing calls compile as before.",
+    "edits": [
+      ["StorageBackedBipartiteAdjacencyList", "mutating func addVertex() -> StorageBackedBipartiteAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor", "@discardableResult mutating func addVertex() -> StorageBackedBipartiteAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor"],
+      ["StorageBackedBipartiteAdjacencyList", "mutating func addVertex(to partition: BipartitePartition) -> StorageBackedBipartiteAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor", "@discardableResult mutating func addVertex(to partition: BipartitePartition) -> StorageBackedBipartiteAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>.VertexDescriptor"]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "hamiltonianConditions",
+    "traits": ["full"],
+    "reason": "using: names the strategy that finds the answer everywhere else. Here it took the test of Dirac, and a caller had to pass all three strategies to choose the search.",
+    "migration": "Pass the search as hasHamiltonianCycle(using: .backtracking()). Add diracAlgorithm: and oreAlgorithm: to replace the two tests.",
+    "edits": [
+      ["IncidenceGraph", "", "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"],
+      ["IncidenceGraph", "", "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"],
+      ["IncidenceGraph", "", "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"],
+      ["IncidenceGraph", "", "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable"],
+      ["IncidenceGraph", "func hasHamiltonianCycle(using diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>, cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable", ""],
+      ["IncidenceGraph", "func hasHamiltonianPath(using diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>, pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable", ""]
+    ],
+    "warnings": [
+      "func IncidenceGraph.hasHamiltonianCycle(using:oreAlgorithm:cycleAlgorithm:) has been renamed to func hasHamiltonianCycle(using:diracAlgorithm:oreAlgorithm:)",
+      "func IncidenceGraph.hasHamiltonianPath(using:oreAlgorithm:pathAlgorithm:) has been renamed to func hasHamiltonianPath(using:diracAlgorithm:oreAlgorithm:)"
+    ]
+  },
+  {
+    "client": "graphFamilies",
+    "traits": ["full"],
+    "reason": "n counted the vertices of a cycle, the leaves of a star, the spokes of a wheel and the rungs of a ladder.",
+    "migration": "Replace n: with vertexCount:, leafCount:, spokeCount: or rungCount:, count: with vertexCount:, and m:n: with leftCount:rightCount:. The numbers stay the same. The center of a star is its hub.",
+    "edits": [
+      ["CompleteBipartiteGraph", "", "init(leftCount: Int, rightCount: Int)"],
+      ["CompleteBipartiteGraph", "init(m: Int, n: Int)", ""],
+      ["CompleteGraph", "", "init(leftCount: Int, rightCount: Int) where Vertex == Int"],
+      ["CompleteGraph", "", "init(vertexCount: Int) where Vertex == Int"],
+      ["CompleteGraph", "init(count n: Int) where Vertex == Int", ""],
+      ["CompleteGraph", "init(m: Int, n: Int) where Vertex == Int", ""],
+      ["CycleGraph", "", "init(vertexCount: Int)"],
+      ["CycleGraph", "init(n: Int)", ""],
+      ["LadderGraph", "", "init(rungCount: Int)"],
+      ["LadderGraph", "init(n: Int)", ""],
+      ["PathGraph", "", "init(vertexCount: Int)"],
+      ["PathGraph", "init(n: Int)", ""],
+      ["StarGraph", "", "init(leafCount: Int)"],
+      ["StarGraph", "", "var hub: Int { get }"],
+      ["StarGraph", "init(n: Int)", ""],
+      ["StarGraph", "var center: Int { get }", ""],
+      ["WheelGraph", "", "init(spokeCount: Int)"],
+      ["WheelGraph", "init(n: Int)", ""]
+    ],
+    "warnings": [
+      "constructor CompleteBipartiteGraph.init(m:n:) has been removed",
+      "constructor CompleteGraph.init(count:) has been removed",
+      "constructor CompleteGraph.init(m:n:) has been removed",
+      "constructor CycleGraph.init(n:) has been removed",
+      "constructor LadderGraph.init(n:) has been removed",
+      "constructor PathGraph.init(n:) has been removed",
+      "constructor StarGraph.init(n:) has been removed",
+      "constructor WheelGraph.init(n:) has been removed",
+      "var StarGraph.center has been removed"
+    ]
   }
 ]

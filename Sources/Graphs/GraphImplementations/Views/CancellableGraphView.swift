@@ -29,6 +29,14 @@ public struct CancellableGraphView<Base: Graph>: Graph {
             Iterator(Task.isCancelled ? nil : source?.makeIterator())
         }
 
+        // `contains(_:)` asks for this shortcut before it reads the elements, so a hashed base stays fast behind the view.
+        @inlinable
+        public func _customContainsEquatableElement(_ element: Source.Element) -> Bool? {
+            guard !Task.isCancelled, let source else { return false }
+            guard let contains = source._customContainsEquatableElement(element) else { return nil }
+            return contains && !Task.isCancelled
+        }
+
         /// Stops before a cancelled read and discards an element if producing it cancelled the task.
         public struct Iterator: IteratorProtocol {
             @usableFromInline var source: Source.Iterator?

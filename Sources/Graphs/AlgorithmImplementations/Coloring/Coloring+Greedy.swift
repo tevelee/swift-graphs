@@ -31,11 +31,15 @@
     }
 
     extension Set where Element: IntegerBasedColor {
+        /// The lowest color outside the set, or nil if the palette has run out.
         @inlinable
-        func firstAvailableColor() -> Element {
+        func firstAvailableColor() -> Element? {
             var index = 0
-            while contains(Element(integerValue: index)) { index += 1 }
-            return Element(integerValue: index)
+            while let color = Element(integerValue: index) {
+                guard contains(color) else { return color }
+                index += 1
+            }
+            return nil
         }
     }
 
@@ -64,7 +68,8 @@
         /// Greedily assigns the lowest available color to each vertex, replacing prior assignments.
         ///
         /// Both endpoints of a directed edge conflict. A self-loop makes the coloring improper.
-        /// Only graph vertices are written. Colors are numbered starting at zero.
+        /// Only graph vertices are written. Colors are numbered starting at zero. A vertex stays uncolored, and the
+        /// coloring is improper, if the color type has no color left for it.
         @inlinable
         public func colorGraph<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
@@ -116,7 +121,10 @@
                     }
                 }
                 guard !cancellation.hasRunOut else { break }
-                let color = unavailable.firstAvailableColor()
+                guard let color = unavailable.firstAvailableColor() else {
+                    proper = false
+                    continue
+                }
                 colors[vertex] = color
                 guard !cancellation.hasRunOut else { break }
                 assigned(vertex, color)

@@ -620,11 +620,11 @@ extension BreadthFirstSearchVisits.Visit {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The path to the destination, or an empty array if no valid route is available.
+    /// - Returns: The path to the destination, or nil if no valid route is available.
     @inlinable
-    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
+    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
         withChain(to: destination, in: graph) { root, predecessor in
-            graph.predecessorPath(from: root, to: destination, same: ==, predecessor: predecessor) { ($0, $1) }
+            Path { graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor, transform: $0) }
         }
     }
 }
