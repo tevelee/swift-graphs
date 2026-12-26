@@ -38,6 +38,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Graph copies and `weakNeighborIndex()` read each distinct vertex once. Repeating a vertex in the listing no longer duplicates its edges in a copy.
 - GraphML imports reject unrelated XML documents before adding vertices or edges.
 - With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
+- JSON imports preserve byte order marks inside UTF-16 and UTF-32 strings and reject incomplete code units.
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
 - On a filtered undirected view, `weakNeighbors(of:)`, `isIsolated(vertex:)` and `coloring(storingIn:)` keep one-way connections even when the underlying rows can only be read once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
