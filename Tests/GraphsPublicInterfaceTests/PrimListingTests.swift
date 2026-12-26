@@ -3,7 +3,7 @@
     import Testing
 
     struct PrimListingTests {
-        private final class Input: IncidenceGraph, VertexListGraph {
+        private final class Input: UndirectedIncidenceGraph, VertexListGraph {
             // Two components with edges, then a singleton. The vertex cursor is shared with the count.
             private var next = 0
             private(set) var openings = 0
@@ -27,14 +27,16 @@
             }
             func source(of edge: Int) -> Int? { edge }
             func destination(of edge: Int) -> Int? { edge ^ 1 }
+            func edgeIdentity(of edge: Int) -> Int { edge / 2 }
         }
 
-        private struct Parallel: IncidenceGraph, VertexListGraph {
+        private struct Parallel: UndirectedIncidenceGraph, VertexListGraph {
             var vertexCount: Int { 2 }
             func vertices() -> AnyIterator<Int> { AnyIterator((0 ..< 2).makeIterator()) }
             func outgoingEdges(of vertex: Int) -> Range<Int> { vertex == 0 ? 0 ..< 100 : 100 ..< 200 }
             func source(of edge: Int) -> Int? { edge < 100 ? 0 : 1 }
             func destination(of edge: Int) -> Int? { edge < 100 ? 1 : 0 }
+            func edgeIdentity(of edge: Int) -> Int { edge % 100 }
         }
 
         @Test func exhaustedFrontierDoesNotDrainTheHeap() {

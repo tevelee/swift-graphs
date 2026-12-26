@@ -64,7 +64,8 @@ struct OrderingCustomizationTests {
             #expect(forest.edges().map(\.destination) == [2, 2])
             #expect(merged.edges().map(\.destination) == [2, 2])
             let stream = graph.spanningTreeEdges(using: .prim(weight: cost).breakingTies(by: prefer).startingAt(0))
-            #expect(stream.map(\.destination) == [2, 1])
+            // After 0 → 2, the edge 1 → 2 comes before 0 → 1 because it has the later destination.
+            #expect(stream.map(\.destination) == [2, 2])
             let tree = try #require(graph.minimumSpanningTree(using: .prim(weight: cost).startingAt(0).breakingTies(by: prefer)))
             #expect(tree.edges() == Array(stream) && tree.totalWeight == 8)
         }

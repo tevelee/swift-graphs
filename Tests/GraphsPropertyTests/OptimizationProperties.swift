@@ -28,6 +28,14 @@
                     #expect(weight == spec.minimumForestWeight, "\(name) weight is minimal")
                     #expect(forest.totalWeight == Double(weight), "\(name) reported weight")
                 }
+                for (name, forest) in [
+                    ("Kruskal", built.graph.minimumSpanningForest(using: .kruskal(weight: built.weight))),
+                    ("Prim", built.graph.minimumSpanningForest(using: .prim(weight: built.weight))),
+                    ("Borůvka", built.graph.minimumSpanningForest(using: .boruvka(weight: built.weight))),
+                ] {
+                    #expect(forest.edgeCount == spec.vertexCount - components, "\(name) edge count without the undirected view")
+                    #expect(forest.totalWeight == Double(spec.minimumForestWeight), "\(name) weight without the undirected view")
+                }
             }
         }
 
