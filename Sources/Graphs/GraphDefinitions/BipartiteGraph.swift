@@ -51,7 +51,9 @@ extension BipartiteGraph {
     /// - Returns: A sequence containing all vertices from both partitions
     @inlinable
     public func allVertices() -> some Sequence<VertexDescriptor> {
-        JoinedSequences(leftPartition(), rightPartition())
+        // The partitions can be buffered before the task is cancelled.
+        let cancellation = GraphCancellation(Self.self)
+        return JoinedSequences(leftPartition(), rightPartition()).lazy.prefix { _ in !cancellation.hasRunOut }
     }
 }
 

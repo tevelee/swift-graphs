@@ -96,14 +96,33 @@ extension EdgeLookupTests {
     func cancellingAnIndexedLookupDiscardsItsAnswer(alreadyCancelled: Bool) async {
         await Task {
             let index = Index()
+            var answers: [Int?] = []
             let finished: Void? = try? index.withTaskCancellation { graph in
                 if alreadyCancelled { withUnsafeCurrentTask { $0?.cancel() } }
-                #expect(lookup(graph) == nil)
-                #expect(lookup(graph) == nil)
+                answers.append(lookup(graph))
+                answers.append(lookup(graph))
             }
             #expect(finished == nil)
+            #expect(answers == [nil, nil])
             #expect(index.reads == (alreadyCancelled ? 0 : 1))
             #expect(lookup(index) == 7)
+        }.value
+    }
+
+    @Test(arguments: [0, 1, 2, 3, 4])
+    func cancellingAnAllMatchesLookupDiscardsThePrefix(stop: Int) async {
+        await Task {
+            let rows = FilteredLookupTests.Rows()
+            rows.cancelAt = stop
+            let finished: Void? = try? rows.withTaskCancellation { graph in
+                let ordered = graph.orderingOutgoingEdges(by: <)
+                #expect(ordered.edges(from: 0, to: 2).isEmpty)
+                #expect(ordered.edges(from: 0, to: 2).isEmpty)
+            }
+            #expect(finished == nil)
+            #expect(rows.destinations == Array(0 ... stop))
+            #expect(rows.opened == [0])
+            #expect(rows.orderingOutgoingEdges(by: <).edges(from: 0, to: 2) == [2, 3, 4])
         }.value
     }
 

@@ -35,9 +35,6 @@ func rowListingBinding<Strategy, Vertex>(for strategy: Strategy, of _: Vertex.Ty
 }
 
 @usableFromInline
-func streamsRows<Strategy>(_ strategy: Strategy) -> Bool { strategy is any StreamingRowStrategy }
-
-@usableFromInline
 struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
     let graph: G
     let strategy: Strategy

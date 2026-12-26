@@ -41,7 +41,7 @@
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>?
         ) throws -> PageRankConvergence {
-            let index = graph.centralityIndex()
+            let index = graph.vertexIndex()
             let vertices = index.descriptors
             let cancellation = GraphCancellation(Graph.self)
             var distribution: [Double] = []

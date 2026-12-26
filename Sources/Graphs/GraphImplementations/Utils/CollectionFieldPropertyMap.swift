@@ -13,12 +13,22 @@ public struct CollectionFieldPropertyMap<Base: MutableCollection, Key, Value>: M
         self.index = index
     }
 
-    /// Accesses the field of the element addressed by `key`.
-    @inlinable
-    public subscript(key: Key) -> Value {
-        get { base[index(key)][keyPath: field] }
-        set { base[index(key)][keyPath: field] = newValue }
-    }
+    #if compiler(>=6.2)
+        /// Accesses the field of the element addressed by `key`.
+        @inlinable
+        public subscript(key: Key) -> Value {
+            set { base[index(key)][keyPath: field] = newValue }
+            _read { yield base[index(key)][keyPath: field] }
+            _modify { yield &base[index(key)][keyPath: field] }
+        }
+    #else
+        /// Accesses the field of the element addressed by `key`.
+        @inlinable
+        public subscript(key: Key) -> Value {
+            get { base[index(key)][keyPath: field] }
+            set { base[index(key)][keyPath: field] = newValue }
+        }
+    #endif
 }
 
 extension MutableCollection {
