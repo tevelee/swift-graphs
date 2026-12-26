@@ -42,6 +42,26 @@
             }
         }
 
+        enum Annotations: String, CaseIterable {
+            case tideTimes, captionSides, borderCrossing, modelLayers, soundStage, serverRooms, warehouse, foldedWorkflow, bikeLoop
+        }
+
+        @Test(arguments: Annotations.allCases)
+        func annotations(_ scenario: Annotations) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .tideTimes: try compare(tideTimes, named: scenario.rawValue)
+                case .captionSides: try compare(captionSides, named: scenario.rawValue)
+                case .borderCrossing: try compare(borderCrossing, named: scenario.rawValue)
+                case .modelLayers: try compare(modelLayers, named: scenario.rawValue)
+                case .soundStage: try compare(soundStage, named: scenario.rawValue)
+                case .serverRooms: try compare(serverRooms, named: scenario.rawValue)
+                case .warehouse: try compare(warehouse, named: scenario.rawValue)
+                case .foldedWorkflow: try compare(foldedWorkflow, named: scenario.rawValue)
+                case .bikeLoop: try compare(bikeLoop, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
