@@ -63,6 +63,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Observe color assignments with `.observing(.colorAssigned) { assignment in … }` across all four coloring strategies. Custom event types can adopt `ColorAssignedEvent`.
 - Check `CentralityResult.isComplete` before ranking vertices. Strategies can return `.incomplete` when they cannot compute every score.
 - Guide A* by SIMD coordinates on every platform, with `.euclideanDistance(to:of:)` or `.manhattanDistance(to:of:)`. Both used to need an Apple platform.
+- A custom `MaximalCliqueSequenceAlgorithm` can implement just `maximalCliques(in:)`. The same strategy now works with `cliques(using:)` by collecting its stream.
 - Call `stronglyConnectedComponents()` without a strategy on graphs that list only outgoing edges.
 - Read the earliest edge value with `roads[from: "SF", to: "LA"]`, replace or insert with `updateFirstEdge(from:to:value:)` and remove every parallel edge with `removeEdges(from:to:)`.
 - Write a small `InlineGraph` or `WeightedGraph` as a dictionary literal.
