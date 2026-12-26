@@ -131,6 +131,19 @@
             }
         }
 
+        @Test func equivalentCutsMayListTheSameRoadInEitherDirection() throws {
+            let roads = ParallelRoads(listed: [true, false])
+            let cut = try #require(roads.minimumCut(weight: .uniform(1)))
+            for edges in [[false, true], [true, true], [false, false]] {
+                let copy = MinimumCutResult(in: roads, cutWeight: 2, partitionA: cut.partitionA, partitionB: cut.partitionB, cutEdges: edges)
+                #expect(copy == cut)
+                #expect(copy.isCutEdge(false) && copy.isCutEdge(true))
+            }
+            // Listing each incidence as a separate edge gives the same membership but twice as many edges.
+            let separate = MinimumCutResult(cutWeight: 2, partitionA: cut.partitionA, partitionB: cut.partitionB, cutEdges: [false, true, false, true])
+            #expect(separate != cut)
+        }
+
         @Test func twoRoadsCannotCertifyThreeUnitsOfFlow() {
             let three = ParallelRoads(listed: [false, false, false])
             let flow = three.maximumFlow(from: false, to: true, capacity: .uniform(1))
