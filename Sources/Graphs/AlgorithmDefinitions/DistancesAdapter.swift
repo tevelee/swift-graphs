@@ -46,6 +46,12 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
 
 extension DistanceProjection: Sendable where Base: Sendable {}
 
+extension DistanceProjection: StreamingRowStrategy where Base: StreamingRowStrategy {
+    func sharingIncidences() -> Self {
+        .init(base: base.sharingIncidences())
+    }
+}
+
 extension DistanceProjection: RowListingStrategy where Base: RowListingStrategy {
     func sharingListing(_ vertices: [Base.RowVertex]) -> Self {
         .init(base: base.sharingListing(vertices))
@@ -54,6 +60,8 @@ extension DistanceProjection: RowListingStrategy where Base: RowListingStrategy 
 
 extension SingleSourceShortestPathAlgorithm {
     /// Uses an existing single-source strategy with `shortestDistances(from:storingIn:using:)`.
+    /// When the strategy can read sources one at a time, `distanceRows(using:)`
+    /// keeps that behavior through the projection.
     @inlinable
     public func distancesOnly() -> DistanceProjection<Self> { .init(base: self) }
 }
@@ -67,7 +75,9 @@ extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorit
         storingIn emptyMap: Map,
         observation: AlgorithmObservation<Event>?
     ) -> Map {
-        distancesOnly().shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
+        var result = emptyMap
+        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
+        return result
     }
 
     /// Writes settled costs into the map. Returns `false` if the search stopped early.

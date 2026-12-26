@@ -206,7 +206,9 @@ extension CancellableGraphView: BipartiteGraph where Base: BipartiteGraph {
     public func rightPartition() -> Elements<Base.PartitionVertices> { Elements(base.rightPartition()) }
 
     @inlinable
-    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
+        indexedValue(base.partition(of: vertex), or: nil)
+    }
 }
 
 extension CancellableGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {

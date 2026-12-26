@@ -30,6 +30,11 @@ struct StoredValueWeightTests {
         #expect(visits == streets.search(from: "A", using: .dijkstra(weight: .nonnegative(.value))).map(\.currentVertex))
         #expect(streets.search(from: "A", using: .dijkstra().withinCost(1)).map(\.currentVertex) == ["A", "C"])
 
+        let dijkstra = streets.search(fromAnyOf: ["A", "B"], using: .dijkstra())
+        let uniform = streets.search(fromAnyOf: ["A", "B"], using: .uniformCostSearch())
+        #expect(dijkstra.first { $0.currentVertex == "D" }?.settledDistance == 1)
+        #expect(uniform.first { $0.currentVertex == "D" }?.settledDistance == 1)
+
         let row = streets.shortestPaths(from: "A", using: .dijkstra())
         #expect(row.distance(to: "D") == .finite(4))
         #expect(streets.shortestPaths(from: "A", using: .uniformCostSearch()).distance(to: "B") == .finite(UInt(3)))
@@ -51,6 +56,11 @@ struct StoredValueWeightTests {
         #expect(buckets?.vertices == [0, 1, 2])
         #expect(graph.shortestPath(from: 0, until: goal, using: .zeroOneBFS())?.vertices == buckets?.vertices)
         #expect(graph.shortestDistance(from: 0, to: 2, using: .zeroOneBFS()) == 1)
+
+        let dial = graph.search(fromAnyOf: [0, 3], using: .dial(maximumEdgeWeight: 1))
+        let binary = graph.search(fromAnyOf: [0, 3], using: .zeroOneBFS())
+        #expect(dial.first { $0.currentVertex == 1 }?.settledDistance == 0)
+        #expect(binary.first { $0.currentVertex == 1 }?.settledDistance == 0)
         #expect(graph.shortestDistance(from: 0, to: 2, using: .dijkstra(weight: .nonnegative(.value))) == 1)
     }
 

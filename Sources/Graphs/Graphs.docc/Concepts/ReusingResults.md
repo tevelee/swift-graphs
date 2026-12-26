@@ -128,7 +128,7 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | Query | One element | Work before the first result |
 | --- | --- | --- |
 | `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
-| `shortestPathSequence(from:to:using:)` with `recordingAllPredecessors()` | One tied route | Finish the optimal level, including zero-cost ties |
+| `shortestPathSequence(from:to:)` or `shortestPathSequence(from:to:weight:)` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
 | `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
 | `weakComponentSequence()` | One weak component | Index incoming edges and explore the first component |

@@ -24,6 +24,19 @@
             #expect(degree == 4)
         }
 
+        @Test func nonpositiveDimensionsDescribeAnEmptyGrid() throws {
+            let origin = GridGraph.Vertex(x: 0, y: 0)
+            for (width, height) in [(-2, 3), (2, -3), (-2, -3), (Int.min, Int.max), (Int.max, Int.min), (0, 3), (2, 0)] {
+                let grid = GridGraph(width: width, height: height)
+                #expect(Array(grid.vertices()).isEmpty)
+                try #require(grid.vertexCount == 0)
+                #expect(!grid.vertices().contains(origin))
+                #expect(!grid.contains(vertex: origin))
+                #expect(grid.induced(by: [origin]).vertices().isEmpty)
+                #expect(grid.vertexMap(repeating: 0).cells.isEmpty)
+            }
+        }
+
         @Test func outsideCellsHaveNoIncidenceEvenAtIntegerLimits() {
             let grid = GridGraph(width: 1, height: 1, allowedDirections: .all)
             let origin = GridGraph.Vertex(x: 0, y: 0)

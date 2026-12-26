@@ -76,9 +76,20 @@ import Graphs
 let numbers = [1, 2, 3]
 ' '
 let costs = DictionaryPropertyMap([1: 4, 2: 2], defaultValue: 0)
+let included = DictionaryPropertyMap([1: true], defaultValue: false)
 let _: [Int] = numbers.map(costs)
 let _: [Int] = numbers.map { $0 + 1 }
-' '_ = numbers.map { $0.missingProperty }'
+let _: [Int] = numbers.filter(included)
+let _: [Int] = numbers.filter { $0 > 0 }
+let _: Int? = numbers.min(by: costs)
+let _: Int? = numbers.min { $0 < $1 }
+let _: Int? = numbers.max(by: costs)
+let _: Int? = numbers.max { $0 < $1 }
+' \
+    '_ = numbers.map { $0.missingProperty }' \
+    '_ = numbers.filter { $0.missingProperty }' \
+    '_ = numbers.min { $0.missingProperty < $1 }' \
+    '_ = numbers.max { $0.missingProperty < $1 }'
 
 check_client '
 import Graphs
@@ -152,14 +163,18 @@ func label(_ event: Event) -> String {
 flags=("${callerFlags[@]}")
 
 # Explicit strategies can supply their own domain. The built-ins still need the vertex list.
-check_client '
+lazyClient='
 import Graphs
 let routes = LazyIncidenceGraph { (v: Int) in v == 0 ? [1] : [] }
-' '
-_ = routes.withVertices([0, 1]).isConnected()
-_ = routes.withVertices([0, 1]).bipartition(using: .bfs())
-' \
-    '_ = routes.isConnected()' \
+'
+expected_diagnostic="Supply all vertices with 'withVertices(_:)'" check_client "$lazyClient" '
+let listed = routes.withVertices([0, 1])
+_ = listed.isConnected()
+_ = listed.isCyclic()
+_ = listed.isBipartite()
+' '_ = routes.isConnected()' '_ = routes.isCyclic()' '_ = routes.isBipartite()'
+
+check_client "$lazyClient" '_ = routes.withVertices([0, 1]).bipartition(using: .bfs())' \
     '_ = routes.isConnected(using: .dfs())' \
     '_ = routes.isCyclic(using: .dfs())' \
     '_ = routes.isBipartite(using: .bfs())' \
@@ -235,7 +250,7 @@ else
 fi
 
 # Only configured strategies can supply an omitted goal.
-check_client '
+expected_diagnostic="Specify a destination or set a goal" check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1)])
 ' '
@@ -256,10 +271,10 @@ swift - "${CHECK_CORE_TRAITS:-0}" <<'SWIFT' | swiftc -typecheck "${flags[@]}" -
 print("import Graphs")
 print("typealias G = WeightedGraph<Int, UInt>")
 
-func operations(_ distance: String) -> [String] {
+func operations(_ distance: String, graph: String = "G") -> [String] {
     [
-        "SearchAlgorithm<G>", "ShortestPathAlgorithm<G>", "ShortestDistanceAlgorithm<G, \(distance)>",
-        "ShortestDistancesAlgorithm<G, \(distance)>", "SingleSourceShortestPathAlgorithm<G, \(distance)>",
+        "SearchAlgorithm<\(graph)>", "ShortestPathAlgorithm<\(graph)>", "ShortestDistanceAlgorithm<\(graph), \(distance)>",
+        "ShortestDistancesAlgorithm<\(graph), \(distance)>", "SingleSourceShortestPathAlgorithm<\(graph), \(distance)>",
     ]
 }
 
@@ -279,7 +294,15 @@ let integer = operations("Int")
 check("hops", integer + ["TraversalAlgorithm<G>", "ShortestPathCountAlgorithm<G>"], ["bfs()"])
 if CommandLine.arguments.last != "1" {
     let weighted = operations("UInt")
-    check("weighted", weighted, ["dijkstra(weight: .value)", "uniformCostSearch(weight: .value)"])
+    check("weighted", weighted, ["dijkstra()", "dijkstra(weight: .value)", "uniformCostSearch()", "uniformCostSearch(weight: .value)"])
+    print("typealias Binary = WeightedGraph<Int, Int>")
+    check("stored", operations("Int", graph: "Binary"), ["dial(maximumEdgeWeight: 1)", "zeroOneBFS()"])
+    // Unapplied references still select the factory taking an explicit weight.
+    print("let dijkstra = Dijkstra<G, UInt>.dijkstra")
+    print("let uniform = UniformCostSearch<G, UInt>.uniformCostSearch")
+    print("let dial = Dial<Binary>.dial")
+    print("let binary = Dial<Binary>.zeroOneBFS")
+    print("_ = (dijkstra(.value), uniform(.value), dial(1, .value), binary(.value))")
     check("integer", integer, ["dial(maximumEdgeWeight: 1, weight: .uniform(1))", "zeroOneBFS(weight: .uniform(1))"])
     check("informed", Array(weighted.prefix(3)), [
         "aStar(weight: .value, heuristic: .uniform(0))",
@@ -328,6 +351,15 @@ _ = ContractionHierarchySnapshot<Int, UInt>.EncodedShortcut.self
         '_ = UniformCostSearchVisits<Network, UInt>.PriorityItem.self' \
         '_ = Yen<Network, UInt>.PriorityItem.self' \
         '_ = ContractionHierarchy<Network, UInt>.Shortcut.self'
+
+    # SourceKit also suggests single-source strategies for a multi-source search.
+    expected_diagnostic='MultiSourceSearchAlgorithm' check_client '
+import Graphs
+let routes = WeightedGraph<Int, UInt> { (0, 1, 1) }
+' '
+_ = routes.search(from: 0, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))
+_ = routes.search(fromAnyOf: [0, 1], using: .dijkstra())
+' '_ = routes.search(fromAnyOf: [0, 1], using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
 
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
@@ -378,16 +410,21 @@ let dag = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 2, 100)]).acyclicVi
     )
 
     # Sharing a constructor does not make the strategy its own adapter.
-    check_client '
+    adapterClient='
 import Graphs
 let graph = InlineGraph(edges: [(0, 1)])
-' '
-_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())
+'
+    expected_diagnostic="Append '.allPairs()'" check_client "$adapterClient" \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())' \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))'
+    expected_diagnostic="Append '.traversal()'" check_client "$adapterClient" \
+        '
+_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal())
 _ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .examined))
-_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
 ' \
-        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))' \
-        '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))' \
+        '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))'
+    expected_diagnostic="Append '.recordingAllPredecessors()'" check_client "$adapterClient" \
+        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())' \
         '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
 fi
 
@@ -440,6 +477,7 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+_ = graph.shortestPathSequence(from: 0, to: 1)
 func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
     _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
 }
@@ -452,6 +490,7 @@ func search<G: IncidenceGraph, Cost>(
 ' \
         '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
+        '_ = graph.shortestPathSequence(from: 0, to: 1, weight: .unit)' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
