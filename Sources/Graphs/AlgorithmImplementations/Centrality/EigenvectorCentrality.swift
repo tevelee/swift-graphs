@@ -200,22 +200,21 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
-            let interrupted = CentralityResult<Graph.VertexDescriptor>(values: [:])
-            guard !cancellation.hasRunOut else { return interrupted }
+            guard !cancellation.hasRunOut else { return .incomplete }
             let index = graph.centralityIndex()
             let vertices = index.descriptors
-            guard !cancellation.hasRunOut else { return interrupted }
+            guard !cancellation.hasRunOut else { return .incomplete }
             var scores = Array(repeating: 1.0, count: vertices.count)
             func values(_ vector: [Double]) -> [Graph.VertexDescriptor: Double] {
                 Dictionary(uniqueKeysWithValues: zip(vertices, vector))
             }
             guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores), vertices: vertices) }
             observation?.receive(.iterationStarted(0))
-            guard let (rows, weights, safeSteps) = incomingRows(index), !cancellation.hasRunOut else { return interrupted }
+            guard let (rows, weights, safeSteps) = incomingRows(index), !cancellation.hasRunOut else { return .incomplete }
             var next = Array(repeating: 0.0, count: vertices.count)
             var power = EigenvectorIteration(safeSteps: safeSteps)
             for iteration in 0 ..< maxIterations {
-                guard !cancellation.hasRunOut else { return interrupted }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 if iteration > 0 { observation?.receive(.iterationStarted(iteration)) }
                 guard
                     power.advance(
@@ -225,19 +224,19 @@
                         into: &next,
                         cancellation: cancellation
                     ), !cancellation.hasRunOut
-                else { return interrupted }
+                else { return .incomplete }
                 var maxDiff = 0.0
                 for i in next.indices { maxDiff = max(maxDiff, abs(next[i] - scores[i])) }
-                guard !cancellation.hasRunOut else { return interrupted }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 swap(&scores, &next)
                 let converged = maxDiff < tolerance
                 if let observation {
                     let snapshot = IterationSnapshot(iteration: iteration, values: values(scores))
-                    guard !cancellation.hasRunOut else { return interrupted }
+                    guard !cancellation.hasRunOut else { return .incomplete }
                     observation.receive(.iterationFinished(snapshot))
-                    guard !cancellation.hasRunOut else { return interrupted }
+                    guard !cancellation.hasRunOut else { return .incomplete }
                     if converged { observation.receive(.converged(snapshot)) }
-                    guard !cancellation.hasRunOut else { return interrupted }
+                    guard !cancellation.hasRunOut else { return .incomplete }
                     if converged || iteration == maxIterations - 1 { return CentralityResult(values: snapshot.values, vertices: vertices) }
                 }
                 if converged { break }

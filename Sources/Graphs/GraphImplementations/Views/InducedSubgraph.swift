@@ -33,14 +33,14 @@ where Base.VertexDescriptor: Hashable {
 
     /// Whether a vertex belongs to the selection, in expected O(1) time.
     @inlinable
-    public func contains(vertex: VertexDescriptor) -> Bool { selected.contains(vertex) }
+    public func contains(vertex: VertexDescriptor) -> Bool { indexedValue(selected.contains(vertex), or: false) }
 
     /// The distinct selected vertices in first-occurrence order.
     @inlinable
-    public func vertices() -> [VertexDescriptor] { selected.elements }
+    public func vertices() -> [VertexDescriptor] { hasRunOut ? [] : selected.elements }
 
     /// The number of selected vertices, including isolates.
-    @inlinable public var vertexCount: Int { selected.count }
+    @inlinable public var vertexCount: Int { hasRunOut ? 0 : selected.count }
 
     /// The outgoing incidences whose destinations also belong to the selection.
     @inlinable
@@ -94,8 +94,9 @@ where Base.VertexDescriptor: Hashable {
                 if let edge = state.row?.next() {
                     guard !cancellation.hasRunOut else { return nil }
                     guard let other = endpoint(edge) else { continue }
-                    guard !cancellation.hasRunOut else { return nil }
-                    if !contains(vertex: other) { return edge }
+                    // An interrupted membership check cannot establish a crossing.
+                    guard let inside = cancellation.checkedRead(selected.contains(other)) else { return nil }
+                    if !inside { return edge }
                 } else {
                     guard !cancellation.hasRunOut, let vertex = state.vertices.next() else { return nil }
                     let edges = rows(vertex)

@@ -19,6 +19,7 @@ struct TreeRerootingTests {
             #expect(tree.distanceSums(as: UInt.self) == [root: 1, leaf: 1])
             leaf.cancel = true
             #expect(tree.distanceSums(as: UInt.self).isEmpty)
+            #expect(!tree.undirectedEccentricities().isComplete)
             #expect(Task.isCancelled)
         }.value
     }
@@ -199,6 +200,7 @@ struct TreeRerootingTests {
         #expect(orders[13] == [13, 6, 3, 7, 14, 15, 12])
         #expect(orders[7] == [7, 3, 6, 12, 13, 14, 15])
         let distances = branch.undirectedEccentricities()
+        #expect(distances.isComplete)
         #expect(distances.radius == .finite(2))
         #expect(distances.diameter == .finite(4))
         let singleton = try #require(branch.subtree(rootedAt: 14))
@@ -254,6 +256,7 @@ struct TreeRerootingTests {
             let longest = forest.rerootedValues(initial: { _ in 0 }, combining: max, across: { $0 + forest[$1] })
             #expect(longest == [0: 5, 1: 3, 2: 5, 3: 0])
             let tree = try #require(roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(1)))
+            #expect(tree.eccentricities().isComplete)
             #expect(tree.eccentricities().diameter == .finite(2))
             #expect(tree.eccentricities().radius == .finite(1))
             #expect(tree.distanceSums() == [0: 3, 1: 2, 2: 3])

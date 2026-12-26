@@ -52,12 +52,12 @@
         enum Measure: CaseIterable {
             case degree, closeness, betweenness
 
-            func scores<G: IncidenceGraph & VertexListGraph>(_ graph: G, step: @escaping () -> Void) -> [Int: Double]
+            func scores<G: IncidenceGraph & VertexListGraph>(_ graph: G, step: @escaping () -> Void) -> CentralityResult<Int>
             where G.VertexDescriptor == Int {
                 switch self {
-                    case .degree: graph.centrality(using: .degree().observing { _ in step() }).values
-                    case .closeness: graph.centrality(using: .closeness().observing { _ in step() }).values
-                    case .betweenness: graph.centrality(using: .betweenness().observing { _ in step() }).values
+                    case .degree: graph.centrality(using: .degree().observing { _ in step() })
+                    case .closeness: graph.centrality(using: .closeness().observing { _ in step() })
+                    case .betweenness: graph.centrality(using: .betweenness().observing { _ in step() })
                 }
             }
         }
@@ -72,13 +72,16 @@
                         events += 1
                         if events == stop { withUnsafeCurrentTask { $0?.cancel() } }
                     }
-                    #expect(scores.isEmpty)
+                    #expect(!scores.isComplete)
+                    #expect(scores.values.isEmpty)
                     return true
                 }
                 #expect(completed == nil)
                 #expect(events == stop)
                 if measure == .degree { #expect(input.degrees.count == stop / 2) }
-                #expect(measure.scores(Input()) {}.count == 4)
+                let complete = measure.scores(Input()) {}
+                #expect(complete.isComplete)
+                #expect(complete.values.count == 4)
             }.value
         }
 
@@ -91,7 +94,8 @@
                 var events = 0
                 let completed = try? input.withTaskCancellation { graph in
                     let scores = measure.scores(graph) { events += 1 }
-                    #expect(scores.isEmpty)
+                    #expect(!scores.isComplete)
+                    #expect(scores.values.isEmpty)
                     return true
                 }
                 #expect(completed == nil && events == 0)
@@ -106,7 +110,8 @@
                 var events = 0
                 let completed = try? input.withTaskCancellation { graph in
                     let scores = Measure.degree.scores(graph) { events += 1 }
-                    #expect(scores.isEmpty)
+                    #expect(!scores.isComplete)
+                    #expect(scores.values.isEmpty)
                     return true
                 }
                 #expect(completed == nil && input.degrees == [0] && events == 1)
@@ -119,6 +124,7 @@
                 input.cancelSource = true
                 let completed = try? input.withTaskCancellation { graph in
                     let scores = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors()))
+                    #expect(!scores.isComplete)
                     #expect(scores.values.isEmpty)
                     return true
                 }
