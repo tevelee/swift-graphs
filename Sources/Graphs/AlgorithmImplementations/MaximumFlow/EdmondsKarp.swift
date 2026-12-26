@@ -217,6 +217,13 @@
         }
     }
 
+    extension EdmondsKarp.EdgeExamination: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension EdmondsKarp.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension EdmondsKarp.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension EdmondsKarp.PathSearch: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension EdmondsKarp.LevelAssignment: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension EdmondsKarp.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

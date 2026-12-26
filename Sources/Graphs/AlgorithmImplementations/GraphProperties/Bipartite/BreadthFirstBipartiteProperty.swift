@@ -141,6 +141,10 @@ public struct BreadthFirstBipartiteProperty<Graph: IncidenceGraph & VertexListGr
     }
 }
 
+extension BreadthFirstBipartiteProperty.ColorAssignment: Sendable where Graph.VertexDescriptor: Sendable {}
+extension BreadthFirstBipartiteProperty.ColorConflict: Sendable where Graph.VertexDescriptor: Sendable {}
+extension BreadthFirstBipartiteProperty.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
 extension BreadthFirstBipartiteProperty.Event: VertexExaminedEvent, EdgeExaminedEvent {
     @inlinable
     public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
