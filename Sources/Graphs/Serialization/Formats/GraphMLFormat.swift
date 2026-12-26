@@ -25,6 +25,7 @@
 
     /// A serialization format for GraphML (XML-based).
     ///
+    /// The reader accepts a `graphml` root in the GraphML namespace or with no namespace.
     /// This format allows graphs to be represented in a standardized XML format,
     /// supporting complex graph structures and custom data. Values that the graph itself stores,
     /// such as the weights of a ``WeightedGraph``, are saved under a key named `value`.
@@ -199,7 +200,14 @@
             qualifiedName qName: String?,
             attributes attributeDict: [String: String]
         ) {
-            hasRoot = true
+            if !hasRoot {
+                hasRoot = true
+                guard elementName == "graphml", Self.isGraphML(namespaceURI) else {
+                    error = .invalidFormat("Expected a graphml root element in the GraphML namespace or with no namespace")
+                    parser.delegate = nil
+                    return
+                }
+            }
             var element = Element.other
             defer { if readsProperties { openElements.append(element) } }
             guard Self.isGraphML(namespaceURI) else { return }
