@@ -100,6 +100,20 @@
             }
         }
 
+        enum Clusters: String, CaseIterable {
+            case systemMap, nestedStudio, expandableOrders
+        }
+
+        @Test(arguments: Clusters.allCases)
+        func clusters(_ scenario: Clusters) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .systemMap: try compare(systemMap, named: scenario.rawValue)
+                case .nestedStudio: try compare(nestedStudio, named: scenario.rawValue)
+                case .expandableOrders: try compare(expandableOrders, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
