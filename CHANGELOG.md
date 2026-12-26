@@ -85,7 +85,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
-- `@VertexField` and `@EdgeField` now identify the field missing a type or default, flag conflicting accessors and offer a fix-it to replace `let` with `var`. Each declaration gets one macro diagnostic.
+- `@VertexField` and `@EdgeField` now offer fix-its to switch field kinds, replace `let` with `var`, add a type for simple literals, give optional fields a `nil` default or remove the macro from a computed property. Trailing comments on defaults no longer break the generated property key.
 - Multi-source search now accepts `.dijkstra()`, `.uniformCostSearch()`, `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with the graph’s stored edge weights.
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
