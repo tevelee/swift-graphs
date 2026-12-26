@@ -478,7 +478,7 @@ struct GraphMemberCompletionTests {
             grouped(by: PropertyMap) → [Hashable : [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit]]
             makeIterator() → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Iterator
             makeIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Event>?) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>.Iterator
-            map(values: PropertyMap) → [PropertyMap.Value]
+            map(values: PropertyMap) → [Value]
             max(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit?
             min(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Visit?
             observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, Void, UInt>.Payload>>>

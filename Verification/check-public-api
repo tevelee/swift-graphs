@@ -70,6 +70,16 @@ _ = grid.shortestPath(from: start, to: end, using: .bfs())
     exit "$failed"
 fi
 
+# An invalid ordinary closure must diagnose its missing member, even with Graphs imported.
+expected_diagnostic="has no member 'missingProperty'" check_client '
+import Graphs
+let numbers = [1, 2, 3]
+' '
+let costs = DictionaryPropertyMap([1: 4, 2: 2], defaultValue: 0)
+let _: [Int] = numbers.map(costs)
+let _: [Int] = numbers.map { $0 + 1 }
+' '_ = numbers.map { $0.missingProperty }'
+
 check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 2)])
