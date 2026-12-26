@@ -134,6 +134,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Custom coloring strategies that return `GraphColoring(vertexColors:vertices:isProper:)` now clear stale colors for listed but uncolored vertices in a reused property map.
 - A `GridGraph` with a nonpositive width or height has zero vertices. Checking membership and creating a vertex map now work on these empty grids.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
+- `isIsolated(vertex:)` no longer checks the entire graph for symmetry. Interrupted degree reads no longer classify a vertex as isolated, a source or a sink.
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - `CliqueDetectionResult` counts a vertex once per clique, even when a custom strategy repeats it. Equality accounts for how many times each clique occurs.
 - `communities()` joins whole communities when that improves the modularity, as the Louvain method does. It used to stop after moving single vertices and returned many small groups, such as 3,325 instead of 67 in a network with 100 planted ones.

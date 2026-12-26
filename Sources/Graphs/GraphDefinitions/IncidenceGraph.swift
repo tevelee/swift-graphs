@@ -127,7 +127,7 @@ extension IncidenceGraph {
     /// - Returns: `true` if the vertex has no outgoing edges, `false` otherwise
     @inlinable
     public func isSink(vertex: VertexDescriptor) -> Bool {
-        outDegree(of: vertex) == 0
+        GraphCancellation(Self.self).readCount(outDegree(of: vertex)) == 0
     }
 }
 
