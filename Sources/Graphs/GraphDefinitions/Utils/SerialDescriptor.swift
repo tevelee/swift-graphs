@@ -15,6 +15,20 @@ extension Array where Element: SerialDescriptor {
         position(ofSerialNumber: element.serialNumber) { $0.serialNumber }
     }
 
+    /// The position at which a descriptor keeps the list in the order of creation.
+    /// - Complexity: O(1) after the last descriptor, otherwise O(log n).
+    @inlinable
+    func serialInsertionPosition(of element: Element) -> Int {
+        guard let last, element.serialNumber < last.serialNumber else { return count }
+        var low = 0
+        var high = count - 1
+        while low < high {
+            let middle = (low + high) / 2
+            if self[middle].serialNumber < element.serialNumber { low = middle + 1 } else { high = middle }
+        }
+        return low
+    }
+
     /// The positions of several descriptors in ascending order, each once. Absent descriptors have none.
     @inlinable
     func serialPositions(of elements: [Element]) -> [Int] {
