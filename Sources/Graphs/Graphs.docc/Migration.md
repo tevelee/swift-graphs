@@ -26,6 +26,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
 | `chromaticNumber` on a coloring | Use `colorCount`. It is the number of colors in this coloring, which can exceed the graph’s chromatic number. |
+| `result.isClique(vertices)` | Use `result.contains(clique: vertices)` to check for a complete group in the saved result. |
 | `maximalCliqueSize` | Renamed to `maximumCliqueSize`. It is the size of a largest clique. |
 | `depth()` on a visit as a `UInt`, and `UInt` limits in `withinHops(_:)`, `withinDepth(_:)`, `iterativelyDeepeningDFS(maxDepth:)` and `indexed(throughDepth:)` | Hops and depths are `Int`. Remove conversions such as `UInt(limit)`, and return an `Int` from `depth()` in a ``BreadthFirstVisit`` of your own. A negative limit stops the program. |
 | `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |

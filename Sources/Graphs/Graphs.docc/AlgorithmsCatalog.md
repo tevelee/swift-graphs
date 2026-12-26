@@ -2030,7 +2030,7 @@ By default either edge direction connects two members. For a mutual-follow group
 
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
-For a saved result, `cliques(containing:)` selects groups that include a member. The test `isClique(_:)` compares a set against the complete stored cliques. A proper subset of a stored clique can therefore return `false`.
+For a saved result, `cliques(containing:)` selects groups that include a member. Use `result.contains(clique: [a, b])` to look for an exact match. If the result contains only the triangle `[a, b, c]`, the pair forms a clique in the graph but the lookup returns `false`. A size or membership filter can also exclude a maximal clique.
 
 **Characteristics:**
 - **Time Complexity:** O(3^(V/3))

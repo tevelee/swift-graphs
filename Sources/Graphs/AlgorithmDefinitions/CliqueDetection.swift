@@ -97,9 +97,12 @@ public struct CliqueDetectionResult<Vertex: Hashable> {
         cliques.filter { $0.count == size }
     }
 
-    /// Returns whether a set of vertices forms a clique.
+    /// Returns whether the result includes exactly this set of vertices as a maximal clique.
+    ///
+    /// A proper subset can be a clique in the graph and still be absent here.
+    /// A strategy can also omit maximal cliques that fail its size or membership filters.
     @inlinable
-    public func isClique(_ vertices: Set<Vertex>) -> Bool {
+    public func contains(clique vertices: Set<Vertex>) -> Bool {
         // Building a set takes longer than any of these checks, so only a matching clique gets that far.
         cliques.contains { $0.count >= vertices.count && $0.allSatisfy(vertices.contains) && Set($0) == vertices }
     }

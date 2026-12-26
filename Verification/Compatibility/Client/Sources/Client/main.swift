@@ -111,6 +111,11 @@ func graphProperties() {
     precondition(coloring.colorCount == 2)
     let groups = CliqueDetectionResult(cliques: [["a", "b", "c"], ["b", "d"]])
     precondition(groups.maximumCliques.first?.count == 3)
+    #if RELEASED_0_12_0
+        precondition(groups.isClique(["d", "b"]) && !groups.isClique(["a", "b"]))
+    #else
+        precondition(groups.contains(clique: ["d", "b"]) && !groups.contains(clique: ["a", "b"]))
+    #endif
     let roads = WeightedGraph<Int, Int> { (0, 1, 2) }
     let forest = MinimumSpanningForest(in: roads, vertices: [0, 1], edges: Array(roads.edges()), totalWeight: 2)!
     precondition(forest.totalWeight == 2)
