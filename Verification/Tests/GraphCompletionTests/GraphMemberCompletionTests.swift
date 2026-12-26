@@ -266,6 +266,8 @@ struct GraphMemberCompletionTests {
             shortestPathCount(from: Int, to: Int, as: Numeric.Type) → Numeric?
             shortestPathRows(using: SingleSourceShortestPathAlgorithm) → Sequence<SingleSourceShortestPaths<WeightedGraph<Int, UInt>.VertexDescriptor, WeightedGraph<Int, UInt>.EdgeDescriptor, AdditiveArithmetic & Comparable>>
             shortestPathSequence(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathSequenceAlgorithm) → AlgorithmResults<GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>, ShortestPathSequenceAlgorithm.Event>
+            shortestPathSequence(from: Int, to: Int) → AlgorithmResults<GraphPath<Int, KeyedEdge<Int>>, BreadthFirstSearch<WeightedGraph<Int, UInt>>.Event>
+            shortestPathSequence(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → AlgorithmResults<GraphPath<Int, KeyedEdge<Int>>, BacktrackingDijkstra<WeightedGraph<Int, UInt>, NonnegativeWeight>.Event>
             shortestPaths(from: Hashable, using: SingleSourceAllShortestPathsAlgorithm) → ShortestPathsWithAllPredecessors<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPaths(from: Hashable, using: SingleSourceShortestPathAlgorithm) → SingleSourceShortestPaths<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor, AdditiveArithmetic & Comparable>
             shortestPaths(from: Int) → SingleSourceShortestPaths<Int, KeyedEdge<Int>, Int>
@@ -477,13 +479,13 @@ struct GraphMemberCompletionTests {
         } matches: {
             """
             configuring(update: (DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>) -> DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>
-            filter(included: PropertyMap) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]
+            filter(included: any PropertyMap<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit, Bool>) → [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]
             grouped(by: PropertyMap) → [Hashable : [DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit]]
             makeIterator() → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Iterator
             makeIterator(observation: AlgorithmObservation<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Event>?) → ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>.Iterator
             map(values: PropertyMap) → [Value]
-            max(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
-            min(by: PropertyMap) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
+            max(by: any PropertyMap<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit, Comparable>) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
+            min(by: any PropertyMap<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit, Comparable>) → DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Visit?
             observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Payload>, receivePayload: (Payload) -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
             observing(eventCase: AlgorithmEventCase<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event, Void>, receiveEvent: () -> Void) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
             observing(observation: AlgorithmObservation<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Event>) → ObservedAlgorithm<ObservedAlgorithm<DijkstraVisits<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>>>
