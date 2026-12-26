@@ -553,7 +553,17 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Floating-point sums can change when two subpaths are grouped. At the end, Floyd-Warshall adds up the cost of each route again in travel order, then takes cheaper edges until none is left. If that does not settle a row, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
-For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs. Check each row’s `isComplete` before treating missing destinations as unreachable.
+For row-by-row processing, `shortestPathRows(using:)` runs one search per requested source. Check `row.status` before using its distances. A search that detects a reachable negative cycle can finish with `isComplete == true`. Other sources may still have valid routes.
+
+```swift
+let roads = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 0, -2), (2, 3, 2)])
+for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
+    guard row.status == .complete else { continue }
+    if let cost = row.distance(to: 3) { print(cost) } // Sources 2 and 3 print 2 and 0.
+}
+```
+
+If you only need costs, `distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
 ### Johnson's Algorithm
 
@@ -987,6 +997,8 @@ print(result.cutVertices)  // Set of articulation points
 print(result.bridges)      // Array of bridge edges
 ```
 
+When writing a strategy, use `ArticulationPointsResult(in: graph, cutVertices: cuts, bridges: bridges)`. Supply one descriptor per bridge. On an undirected graph, callers can then test either orientation with `isBridge(_:)`.
+
 **Characteristics:**
 - **Time Complexity:** O(V + E)
 - **Space Complexity:** O(V)
@@ -1261,6 +1273,8 @@ if let cut = result {
     }
 }
 ```
+
+A custom strategy can return `MinimumCutResult(in: graph, cutWeight: weight, partitionA: left, partitionB: right, cutEdges: crossing)`. On an undirected graph, keep one entry per crossing edge. Both orientations then pass `isCutEdge(_:)`.
 
 **Characteristics:**
 - **Time Complexity:** O(V³)
@@ -2030,7 +2044,7 @@ By default either edge direction connects two members. For a mutual-follow group
 
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `cliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
-For a saved result, `cliques(containing:)` selects groups that include a member. The test `isClique(_:)` compares a set against the complete stored cliques. A proper subset of a stored clique can therefore return `false`.
+For a saved result, `cliques(containing:)` selects groups that include a member. Use `result.contains(clique: [a, b])` to look for an exact match. If the result contains only the triangle `[a, b, c]`, the pair forms a clique in the graph but the lookup returns `false`. A size or membership filter can also exclude a maximal clique.
 
 **Characteristics:**
 - **Time Complexity:** O(3^(V/3))
@@ -2092,6 +2106,8 @@ Use `communityIndex(for:)` and `areInSameCommunity(_:_:)` on the result. To trea
 Uses the **Analysis** trait.
 
 Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. Tied vertices keep the order of the graph, so every run gives the same ranking. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
+
+Check `result.isComplete` before using a centrality ranking. A complete result has one score per vertex. An empty graph gives a complete, empty ranking. If a strategy cannot compute all scores, it returns `.incomplete` and discards partial rankings. An iterative strategy can produce a complete ranking at its iteration limit. To check PageRank convergence, use `centrality(storingIn:using:)`.
 
 ### Degree Centrality
 
@@ -2218,7 +2234,7 @@ Closeness is the reciprocal of the mean distance to the other vertices. A missin
 
 Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches, or call `roads.diameter(weight: .value)` for one of them. Empty graphs have neither. With `weight:` alone, the searches use Dijkstra. Pass `using: .bfs()` to count hops, or another strategy for negative weights.
 
-A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. A budget that lets the search finish gives the same results as an unlimited search.
+A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. Check `reach.isComplete` to distinguish an interrupted search from a complete result for an empty graph. A vertex that cannot reach every destination still contributes an infinite eccentricity to a complete result.
 
 ### Eigenvector Centrality
 

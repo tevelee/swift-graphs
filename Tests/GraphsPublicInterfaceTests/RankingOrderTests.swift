@@ -9,6 +9,7 @@
         private let ring = WeightedGraph<String, UInt>(edges: names.indices.map { (names[$0], names[($0 + 1) % names.count], 1) })
 
         private func expectGraphOrder(_ result: CentralityResult<String>, sourceLocation: SourceLocation = #_sourceLocation) {
+            #expect(result.isComplete, sourceLocation: sourceLocation)
             #expect(Set(result.values.values).count == 1, "Every vertex should have the same score", sourceLocation: sourceLocation)
             #expect(result.verticesByCentrality() == Self.names, sourceLocation: sourceLocation)
             #expect(result.mostCentralVertex() == Self.names.first, sourceLocation: sourceLocation)
