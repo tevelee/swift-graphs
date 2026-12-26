@@ -63,8 +63,9 @@ Choose the route separately with `.graphEdgeRouting(.direct)`, `.graphEdgeRoutin
 
 ## Choose a layout
 
-With `.automatic`, the default, a single cycle of three or more vertices follows its edges around a circle. A hub with at least five spokes sits at the center. A graph with no edges uses a grid. Other graphs use layers. Set the layout explicitly when editing a graph if you want to keep the same arrangement as connections change.
+With `.automatic`, the default, a single cycle of three or more vertices follows its edges around a circle. An undirected path follows its connections in one row, starting with the first endpoint in the vertex list. A hub with at least five spokes sits at the center. A graph with no edges uses a grid. Other graphs use layers. Set the layout explicitly when editing a graph if you want to keep the same arrangement as connections change.
 
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.trainLine.png" width="462" alt="Four stations on a line, even with edges stored in different directions">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.rotation.png" width="292" alt="Equipment checks arranged in cycle order">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.hub.png" width="332" alt="Router at the center of six devices">
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.library.png" width="317" alt="Nine standalone courses in a grid">

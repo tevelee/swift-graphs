@@ -5,6 +5,15 @@
 
     @available(macOS 13, *)
     extension DiagramSnapshots {
+        var trainLine: some View {
+            Panel("Airport express", subtitle: "Trains run in both directions") {
+                let rail = InlineGraph(edges: [("Union", "Central"), ("Park", "Central"), ("Park", "Airport")])
+                GraphDiagram(rail.indexingIncomingEdges().undirected(), selection: .constant("Park"))
+                    .graphDiagramStyle(.compact)
+                    .tint(.teal)
+            }
+        }
+
         var fulfillment: some View {
             Panel("Order tracking", subtitle: "Arabic · Shipped") {
                 let order = InlineGraph(edges: [("استلام الطلب", "تجهيز"), ("تجهيز", "شحن"), ("شحن", "تسليم")])

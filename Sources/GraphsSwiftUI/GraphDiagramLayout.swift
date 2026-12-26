@@ -33,33 +33,45 @@
         public static func layered(axis: Axis = .horizontal, spacing: CGFloat = 64, siblingSpacing: CGFloat = 20) -> Self {
             Self { vertices, edges, _ in
                 let groups = layers(count: vertices.count, edges: edges)
-                var ranks = Array(repeating: 0, count: vertices.count)
-                for (rank, layer) in groups.enumerated() {
-                    for index in layer { ranks[index] = rank }
-                }
-                var routes = edges
-                for (index, edge) in edges.enumerated() where abs(ranks[edge.source] - ranks[edge.destination]) > 1 {
-                    routes[index].bypass = axis
-                }
-                return DiagramPlacement(routes: routes, axis: axis) { sizes in
-                    func along(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.width : size.height }
-                    func across(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.height : size.width }
-                    var centers = Array(repeating: CGPoint.zero, count: sizes.count)
-                    var origin: CGFloat = 0
-                    for layer in groups {
-                        let depth = layer.map { along(sizes[$0]) }.max() ?? 0
-                        let span = layer.reduce(CGFloat.zero) { $0 + across(sizes[$1]) } + CGFloat(layer.count - 1) * siblingSpacing
-                        var offset = -span / 2
-                        for index in layer {
-                            let x = origin + depth / 2
-                            let y = offset + across(sizes[index]) / 2
-                            centers[index] = axis == .horizontal ? CGPoint(x: x, y: y) : CGPoint(x: y, y: x)
-                            offset += across(sizes[index]) + siblingSpacing
-                        }
-                        origin += depth + spacing
+                return .layered(groups, edges: edges, axis: axis, spacing: spacing, siblingSpacing: siblingSpacing)
+            }
+        }
+    }
+
+    extension DiagramPlacement {
+        static func layered(
+            _ groups: [[Int]],
+            edges: [DiagramConnection],
+            axis: Axis,
+            spacing: CGFloat,
+            siblingSpacing: CGFloat = 0
+        ) -> Self {
+            var ranks = Array(repeating: 0, count: groups.reduce(0) { $0 + $1.count })
+            for (rank, layer) in groups.enumerated() {
+                for index in layer { ranks[index] = rank }
+            }
+            var routes = edges
+            for (index, edge) in edges.enumerated() where abs(ranks[edge.source] - ranks[edge.destination]) > 1 {
+                routes[index].bypass = axis
+            }
+            return DiagramPlacement(routes: routes, axis: axis) { sizes in
+                func along(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.width : size.height }
+                func across(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.height : size.width }
+                var centers = Array(repeating: CGPoint.zero, count: sizes.count)
+                var origin: CGFloat = 0
+                for layer in groups {
+                    let depth = layer.map { along(sizes[$0]) }.max() ?? 0
+                    let span = layer.reduce(CGFloat.zero) { $0 + across(sizes[$1]) } + CGFloat(layer.count - 1) * siblingSpacing
+                    var offset = -span / 2
+                    for index in layer {
+                        let x = origin + depth / 2
+                        let y = offset + across(sizes[index]) / 2
+                        centers[index] = axis == .horizontal ? CGPoint(x: x, y: y) : CGPoint(x: y, y: x)
+                        offset += across(sizes[index]) + siblingSpacing
                     }
-                    return centers
+                    origin += depth + spacing
                 }
+                return centers
             }
         }
     }

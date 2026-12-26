@@ -5,6 +5,16 @@
     import Testing
 
     struct DiagramLayoutTests {
+        @Test func automaticTracesUndirectedPathsFromTheFirstEndpoint() {
+            let graph = InlineGraph(vertices: [2, 0, 3, 1], edges: [(0, 1), (2, 1), (2, 3)])
+            let data = DiagramData(graph.indexingIncomingEdges().undirected())
+            let positions = data.placement(.automatic).positions(Array(repeating: CGSize(width: 56, height: 24), count: 4))
+            let order = positions.indices.sorted { positions[$0].x < positions[$1].x }
+            #expect(order.map { data.vertices[$0] } == [0, 1, 2, 3])
+            #expect(Set(positions.map(\.y)).count == 1)
+            #expect(data.placement(.automatic).routes.allSatisfy { $0.bypass == nil })
+        }
+
         @Test func automaticFollowsTheCycleInsteadOfInsertionOrder() {
             let ring = InlineGraph(vertices: [0, 1, 2, 3], edges: [(0, 2), (2, 1), (1, 3), (3, 0)])
             let positions = DiagramData(ring).placement(.automatic).positions(Array(repeating: CGSize(width: 20, height: 20), count: 4))

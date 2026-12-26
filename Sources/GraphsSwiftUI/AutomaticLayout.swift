@@ -2,15 +2,21 @@
     import SwiftUI
 
     extension GraphDiagramLayout {
-        /// Follows a simple cycle around a ring, centers a hub with at least five
-        /// spokes, or arranges an edgeless collection in a grid. Other graphs use layers.
+        /// Follows a simple cycle around a ring or an undirected path along a row.
+        /// Centers a hub with at least five spokes and places isolated collections
+        /// in a grid. Other graphs use layers.
         public static var automatic: Self {
             Self { vertices, edges, directed in
                 let count = vertices.count
                 if edges.isEmpty {
                     return Self.grid(columns: Int(ceil(sqrt(Double(count))))).prepare(vertices, edges, directed)
                 }
-                if count >= 3, edges.count == count, let order = cycleOrder(edges, directed: directed) {
+                if count >= 3, edges.count == count || (!directed && edges.count == count - 1),
+                    let order = pathOrCycleOrder(edges, count: count, directed: directed)
+                {
+                    if edges.count < count {
+                        return .layered(order.map { [$0] }, edges: edges, axis: .horizontal, spacing: 64)
+                    }
                     return .ring(order, around: nil, edges: edges, spacing: 24)
                 }
                 if count >= 6, edges.count == count - 1, let hub = hubIndex(edges, count: count) {
@@ -101,25 +107,35 @@
         }
     }
 
-    // Only recognize a single cycle visiting every vertex. In particular, a
-    // directed diamond also has four edges and four vertices.
-    private func cycleOrder(_ edges: [DiagramConnection], directed: Bool) -> [Int]? {
-        var next = Array(repeating: [Int](), count: edges.count)
+    // Visit every vertex to rule out disconnected cycles and paths with a separate cycle.
+    private func pathOrCycleOrder(_ edges: [DiagramConnection], count: Int, directed: Bool) -> [Int]? {
+        var next = Array(repeating: [Int](), count: count)
         for edge in edges {
             next[edge.source].append(edge.destination)
             if !directed { next[edge.destination].append(edge.source) }
         }
-        guard next.allSatisfy({ $0.count == (directed ? 1 : 2) }) else { return nil }
+        let isCycle = edges.count == count
+        let start: Int
+        if isCycle {
+            guard next.allSatisfy({ $0.count == (directed ? 1 : 2) }) else { return nil }
+            start = 0
+        } else {
+            guard let endpoint = next.firstIndex(where: { $0.count == 1 }),
+                next.allSatisfy({ $0.count <= 2 })
+            else { return nil }
+            start = endpoint
+        }
         var seen = Array(repeating: false, count: next.count)
         var order: [Int] = []
-        var vertex = 0
+        var vertex = start
         while !seen[vertex] {
             seen[vertex] = true
-            guard let following = next[vertex].first(where: { $0 != order.last }) else { return nil }
+            let following = next[vertex].first { $0 != order.last }
             order.append(vertex)
+            guard let following else { break }
             vertex = following
         }
-        return vertex == 0 && order.count == next.count ? order : nil
+        return order.count == count && (!isCycle || vertex == start) ? order : nil
     }
 
     private func hubIndex(_ edges: [DiagramConnection], count: Int) -> Int? {
