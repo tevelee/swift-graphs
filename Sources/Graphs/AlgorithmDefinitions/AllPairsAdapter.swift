@@ -26,7 +26,6 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
         var negativeCycle = false
         let result = AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>.collecting(
             rows,
-            fillUnreachable: streamsRows(base),
             cancellation: GraphCancellation(Graph.self)
         ) { source, row in
             negativeCycle = row.hasNegativeCycle
@@ -39,7 +38,10 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
 
 extension RepeatedSingleSource: Sendable where Base: Sendable {}
 extension SingleSourceShortestPathAlgorithm {
-    /// Adapts a strategy for `shortestPathsForAllPairs(using:)`. Storage can grow quadratically.
+    /// Adapts a strategy for `shortestPathsForAllPairs(using:)`.
+    /// The table stores a distance for every pair of listed vertices, using
+    /// `.infinite` for destinations omitted from a complete row. This takes O(V²)
+    /// space. Use `shortestPathRows(using:)` to read individual rows instead.
     @inlinable
     public func allPairs() -> RepeatedSingleSource<Self> { .init(base: self) }
 }
