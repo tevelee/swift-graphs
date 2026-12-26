@@ -79,6 +79,27 @@
             }
         }
 
+        enum Specialized: String, CaseIterable {
+            case pastryTree, fileOutline, radioHops, researchNetwork, climbingPartners, tutoring, farmSuppliers, serviceTiers, studioLanes, flightTimeline
+        }
+
+        @Test(arguments: Specialized.allCases)
+        func specialized(_ scenario: Specialized) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .pastryTree: try compare(pastryTree, named: scenario.rawValue)
+                case .fileOutline: try compare(fileOutline, named: scenario.rawValue)
+                case .radioHops: try compare(radioHops, named: scenario.rawValue)
+                case .researchNetwork: try compare(researchNetwork, named: scenario.rawValue)
+                case .climbingPartners: try compare(climbingPartners, named: scenario.rawValue)
+                case .tutoring: try compare(tutoring, named: scenario.rawValue)
+                case .farmSuppliers: try compare(farmSuppliers, named: scenario.rawValue)
+                case .serviceTiers: try compare(serviceTiers, named: scenario.rawValue)
+                case .studioLanes: try compare(studioLanes, named: scenario.rawValue)
+                case .flightTimeline: try compare(flightTimeline, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment
