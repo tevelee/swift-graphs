@@ -111,6 +111,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - `communities()` joins whole communities when that improves the modularity, as the Louvain method does. It used to stop after moving single vertices and returned many small groups, such as 3,325 instead of 67 in a network with 100 planted ones.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
+- Inside `withTaskCancellation`, an interrupted vertex lookup now returns `false`. An induced subgraph also stops listing vertices and discards a crossing if checking its endpoint cancels the task.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.
 - Memoized graphs no longer crash or return outdated edges when hashing a vertex changes the cache.
