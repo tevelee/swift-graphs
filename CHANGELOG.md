@@ -44,6 +44,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
+- Bipartite views call the partition closure once per distinct vertex. `verifyBipartition(left:right:)` accepts repeated vertices in the graph listing while still rejecting duplicate assignments.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
 - Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.
 - Louvain joins whole communities when that improves modularity. Coloring respects assignment order and leaves vertices uncolored when a palette runs out.
