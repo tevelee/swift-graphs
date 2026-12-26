@@ -6,6 +6,7 @@ struct SinglePassEulerianTests {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
         let arcs: [(Int, Int)]
+        var listing = [3, 1, 0, 2]
         var listings = 0
         var listed: [Int] = []
         var outgoing: [Int] = []
@@ -15,7 +16,7 @@ struct SinglePassEulerianTests {
         init(_ arcs: [(Int, Int)]) { self.arcs = arcs }
         func vertices() -> some Collection<Int> {
             listings += 1
-            return (listings == 1 ? [3, 1, 0, 2] : []).lazy.map { vertex in
+            return (listings == 1 ? listing : []).lazy.map { vertex in
                 self.listed.append(vertex)
                 return vertex
             }
@@ -119,6 +120,37 @@ struct SinglePassEulerianTests {
         #expect(!input.hasEulerianPath())
         #expect(input.listed == [3])
         #expect(input.outgoing == [3])
+    }
+
+    @Test func repeatedVerticesDoNotReopenSinglePassRows() {
+        let graph = Self.trail
+        graph.listing = [3, 1, 1, 0, 2, 0, 3]
+        #expect(graph.hasEulerianPath())
+        #expect(graph.outgoing == [3, 1, 0, 2])
+        #expect(graph.incoming == graph.outgoing)
+    }
+
+    private struct RepeatedListing: BidirectionalGraph, VertexListGraph {
+        let closed: Bool
+        func vertices() -> [Int] { [2, 0, 2, 1, 0] }
+        func outgoingEdges(of vertex: Int) -> [Int] { closed || vertex != 2 ? [vertex] : [] }
+        func incomingEdges(of vertex: Int) -> [Int] { closed || vertex != 0 ? [(vertex + 2) % 3] : [] }
+        func source(of edge: Int) -> Int? { edge }
+        func destination(of edge: Int) -> Int? { (edge + 1) % 3 }
+    }
+
+    @Test func repeatedVerticesDoNotChangeEulerianEndpointsOrEdgeCounts() {
+        let cycle = RepeatedListing(closed: true)
+        let path = RepeatedListing(closed: false)
+        #expect(cycle.hasEulerianCycle())
+        #expect(cycle.hasEulerianCycle(using: .dfs()))
+        #expect(path.hasEulerianPath())
+        #expect(path.hasEulerianPath(using: .bfs()))
+        #expect(!path.hasEulerianCycle())
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+            #expect(cycle.eulerianCycle()?.vertices == [2, 0, 1, 2])
+            #expect(path.eulerianPath()?.vertices == [0, 1, 2])
+        #endif
     }
 
     @Test func eligibilityAndTraversalShareIncidences() {

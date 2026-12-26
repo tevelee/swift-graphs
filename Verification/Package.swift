@@ -44,6 +44,12 @@ if completionTests == "1" || completionsOnly {
     package.dependencies.append(
         .package(url: "https://github.com/tevelee/swift-completion-testing.git", from: "0.3.0")
     )
+    package.dependencies.append(
+        .package(url: "https://github.com/pointfreeco/swift-compilation-testing", from: "0.1.0")
+    )
+    var settings: [SwiftSetting] = []
+    if profile == "core" { settings.append(.define("CORE_COMPLETIONS")) }
+    if profile == "full" { settings.append(.define("FULL_COMPLETIONS")) }
     package.targets.append(
         .testTarget(
             name: "GraphCompletionTests",
@@ -52,7 +58,35 @@ if completionTests == "1" || completionsOnly {
                 .product(name: "CompletionTesting", package: "swift-completion-testing"),
             ],
             exclude: profile == "full" ? [] : ["AlgorithmCompletionTests.swift", "GraphMemberCompletionTests.swift"],
-            swiftSettings: profile == "core" ? [.define("CORE_COMPLETIONS")] : []
+            swiftSettings: settings
         )
     )
+    package.targets.append(
+        .testTarget(
+            name: "GraphCompilationTests",
+            dependencies: [
+                .product(name: "Graphs", package: "swift-graphs"),
+                .product(name: "CompilationTesting", package: "swift-compilation-testing"),
+                .product(name: "CompletionTesting", package: "swift-completion-testing"),
+            ],
+            swiftSettings: settings
+        )
+    )
+
+    if profile == "full" {
+        package.dependencies.append(
+            .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7")
+        )
+        if completionsOnly { package.targets.append(.target(name: "VerificationEngine")) }
+        package.targets.append(
+            .testTarget(
+                name: "GraphSnapshotTests",
+                dependencies: [
+                    "VerificationEngine",
+                    .product(name: "Graphs", package: "swift-graphs"),
+                    .product(name: "InlineSnapshotTesting", package: "swift-snapshot-testing"),
+                ]
+            )
+        )
+    }
 }
