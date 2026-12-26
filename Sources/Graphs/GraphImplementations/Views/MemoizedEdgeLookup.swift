@@ -156,7 +156,7 @@ struct MemoizedEdgeLookup {
     }
 }
 
-extension FilteredGraphView where VertexDescriptor: Hashable {
+extension FilteredGraphView {
     @usableFromInline func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
         var checked = FilteredGraphView<CancellableGraphView<Base>>(
             base: CancellableGraphView(base: base),
@@ -168,7 +168,9 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
         checked.retainedEndpoints = retainedEndpoints
         return checked
     }
+}
 
+extension FilteredGraphView where VertexDescriptor: Hashable {
     @inlinable func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
         IncidenceLookup { [self] index, destination, cancellation, accepts in
             if index.complete {
