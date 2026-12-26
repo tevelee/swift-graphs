@@ -20,6 +20,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
+| Check only `isComplete` or empty all-pairs distances | Check `status` for `.complete`, `.incomplete` or `.negativeCycle`. A reachable negative cycle invalidates a single-source row. Any negative cycle invalidates a full table. |
 | `KeyedGraph<Key, Void, Weight>`, `graph[key] = ()` | Use `WeightedGraph<Key, Weight>` and `graph.addVertex(key)`. Replace absent edge values with `NoValue` too. Both values must support coding to save a keyed graph. |
 | `.dijkstra()` with signed values | Use `.dijkstra(weight: .nonnegative(.value))` for known nonnegative values or `.bellmanFord()` when negative weights are possible. The same constraint applies to related strategies. |
 | Concrete view methods for `costFromBase(_:)` | Existing calls keep working. In generic code, constrain `View: EdgeProjectingGraph` and pass a `CostDefinition<View.BaseGraph, Cost>` to `view.costFromBase(cost)`. |

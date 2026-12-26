@@ -541,7 +541,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 **Characteristics:**
 - **Time Complexity:** O(E + V³), plus O(VA) per corrected row for A distinct ordered endpoint pairs
 - **Space Complexity:** O(V²)
-- **Requirements:** No negative cycle
+- **Negative cycles:** A negative cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
 - **Computes:** Shortest paths between all pairs
 - **Optimal:** Yes
 
@@ -568,7 +568,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 **Characteristics:**
 - **Time Complexity:** O(V² + VE log(E + 1))
 - **Space Complexity:** O(V² + E)
-- **Requirements:** No negative cycle
+- **Negative cycles:** A negative cycle anywhere in the graph returns an empty table with `status == .negativeCycle`.
 - **Uses:** Bellman-Ford + Dijkstra internally
 - **Optimal:** Yes
 
@@ -579,7 +579,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 Johnson reads each outgoing row and each incidence weight once. It emits
 `vertexExamined` and `edgeExamined` as it reads them. A negative cycle
-produces `negativeCycleDetected` and an empty table. Otherwise, each
+produces `negativeCycleDetected` and an empty table with `status == .negativeCycle`. Otherwise, each
 reduced cost that fits in the weight type produces `edgeReweighted`.
 Wider integer costs remain available to the search. Each source row then
 has a `dijkstraStarted` and a `dijkstraCompleted` event.
