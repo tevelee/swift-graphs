@@ -46,59 +46,62 @@
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-            let vertices = graph.centralityIndex().descriptors.elements
+            let index = graph.centralityIndex()
+            let vertices = index.descriptors.elements
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let prepared = rowListingBinding(for: search, of: Vertex.self)?(vertices) ?? search
-            var scores = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
-            for source in vertices {
+            // Allocate once for the whole run. Only the search result uses descriptor keys.
+            let count = vertices.count
+            var scores = Array(repeating: 0.0, count: count)
+            var pathCounts = Array(repeating: ShortestPathCount(0), count: count)
+            var predecessors = Array(repeating: [Int](), count: count)
+            var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)
+            var order: [Int] = []
+            for (i, source) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 let row = prepared.shortestPaths(from: source, in: graph, observation: observation)
                 guard !cancellation.hasRunOut, row.isComplete, row.source == source, row.distances[source] == .finite(.zero),
-                    row.predecessors[source, default: []].isEmpty,
-                    accumulate(row, in: graph, into: &scores)
+                    row.predecessors[source, default: []].isEmpty
                 else { return CentralityResult(values: [:]) }
-            }
-            // Small graphs still need valid rows, but have no intermediate vertices to normalize.
-            guard vertices.count > 2 else { return CentralityResult(values: scores, vertices: vertices) }
-            return betweennessScores(scores, vertices: vertices, normalized: normalized, isDirected: isDirected)
-        }
 
-        @inlinable
-        func accumulate(
-            _ row: ShortestPathsWithAllPredecessors<Vertex, Graph.EdgeDescriptor, Search.Weight>,
-            in graph: Graph,
-            into scores: inout [Vertex: Double]
-        ) -> Bool {
-            let cancellation = GraphCancellation(Graph.self)
-            let reachable = row.distances.filter { $0.key != row.source && $0.value != .infinite }
-            let order = reachable.sorted { $0.value < $1.value }.map(\.key)
-            var counts = DictionaryPropertyMap<Vertex, ShortestPathCount>(defaultValue: ShortestPathCount(0))
-            counts[row.source] = ShortestPathCount(1)
-            var predecessors: [Vertex: [Vertex]] = [:]
-            for vertex in order {
-                guard let edges = row.predecessors[vertex], !edges.isEmpty,
-                    let distance = reachable[vertex], scores[vertex] != nil
-                else { return false }
-                for edge in edges {
-                    guard !cancellation.hasRunOut, graph.destination(of: edge) == vertex,
-                        !cancellation.hasRunOut, let parent = graph.source(of: edge), !cancellation.hasRunOut,
-                        let previous = row.distances[parent], previous < distance
-                    else { return false }
-                    let count = counts[parent]
-                    counts[vertex].add(count)
-                    predecessors[vertex, default: []].append(parent)
+                pathCounts[i] = ShortestPathCount(1)
+                order.removeAll(keepingCapacity: true)
+                let reachable = row.distances.lazy.filter { $0.value != .infinite && $0.key != source }
+                for (vertex, distance) in reachable.sorted(by: { $0.value < $1.value }) {
+                    guard let position = index[vertex], let edges = row.predecessors[vertex], !edges.isEmpty else { return CentralityResult(values: [:]) }
+                    order.append(position)
+                    for edge in edges {
+                        guard !cancellation.hasRunOut, graph.destination(of: edge) == vertex,
+                            !cancellation.hasRunOut, let parent = graph.source(of: edge), !cancellation.hasRunOut,
+                            let previous = row.distances[parent], previous < distance, let predecessor = index[parent]
+                        else { return CentralityResult(values: [:]) }
+                        let paths = pathCounts[predecessor]
+                        pathCounts[position].add(paths)
+                        predecessors[position].append(predecessor)
+                    }
+                }
+                accumulateDependencies(
+                    cancellation: cancellation,
+                    order: order,
+                    predecessors: { predecessors[$0] },
+                    pathCounts: { pathCounts[$0] },
+                    dependencies: &dependencies,
+                    addScore: { scores[$0] += $1 }
+                )
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                // The source receives dependencies but is outside the distance order.
+                dependencies[i] = 0
+                pathCounts[i] = ShortestPathCount(0)
+                for vertex in order {
+                    dependencies[vertex] = 0
+                    pathCounts[vertex] = ShortestPathCount(0)
+                    predecessors[vertex].removeAll(keepingCapacity: true)
                 }
             }
-            var dependencies = DictionaryPropertyMap<Vertex, Double>(defaultValue: 0)
-            accumulateDependencies(
-                cancellation: cancellation,
-                order: order,
-                predecessors: { predecessors[$0, default: []] },
-                pathCounts: { counts[$0] },
-                dependencies: &dependencies,
-                addScore: { scores[$0, default: 0] += $1 }
-            )
-            return !cancellation.hasRunOut
+            let values = Dictionary(uniqueKeysWithValues: zip(vertices, scores))
+            // Small graphs still need valid rows, but have no intermediate vertices to normalize.
+            guard vertices.count > 2 else { return CentralityResult(values: values, vertices: vertices) }
+            return betweennessScores(values, vertices: vertices, normalized: normalized, isDirected: isDirected)
         }
     }
 
