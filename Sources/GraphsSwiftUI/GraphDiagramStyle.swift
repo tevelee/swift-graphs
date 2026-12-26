@@ -1,0 +1,121 @@
+#if canImport(SwiftUI)
+    import SwiftUI
+
+    /// The label and selection state of a single vertex.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    public struct GraphDiagramVertexConfiguration {
+        /// The view supplied by the diagram's vertex builder.
+        public let label: AnyView
+        /// Whether this vertex matches the selection binding.
+        public let isSelected: Bool
+    }
+
+    /// One connection, expressed in the diagram's local coordinates.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    public struct GraphDiagramEdgeConfiguration {
+        /// The view supplied by the diagram's edge builder.
+        public let label: AnyView
+        /// The measured frame of the source vertex.
+        public let source: CGRect
+        /// The measured frame of the destination vertex.
+        public let destination: CGRect
+        /// The connection between vertex boundaries, including any curvature.
+        public let path: Path
+        /// A filled arrow shape for a directed edge, or nil for an undirected edge.
+        public let arrowhead: Path?
+        /// A position for the label halfway along the curve's parameter range.
+        public let midpoint: CGPoint
+        /// Whether either endpoint matches the selection binding.
+        public let isIncidentToSelection: Bool
+    }
+
+    /// A reusable appearance for diagrams in a view hierarchy.
+    ///
+    /// Implement either method to replace just that part of the automatic style.
+    /// The vertex body is measured at its ideal size. Each edge body receives
+    /// the entire diagram as its proposed size, behind the vertices.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    @MainActor
+    public protocol GraphDiagramStyle: DynamicProperty {
+        /// The input to the vertex builder.
+        typealias VertexConfiguration = GraphDiagramVertexConfiguration
+        /// The input to the edge builder.
+        typealias EdgeConfiguration = GraphDiagramEdgeConfiguration
+
+        /// The view displayed for one vertex.
+        associatedtype VertexBody: View
+        /// The view displayed for one edge.
+        associatedtype EdgeBody: View
+
+        /// Builds the vertex around its label.
+        @ViewBuilder func makeVertex(configuration: VertexConfiguration) -> VertexBody
+        /// Draws an edge and positions its label.
+        @ViewBuilder func makeEdge(configuration: EdgeConfiguration) -> EdgeBody
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension GraphDiagramStyle {
+        /// Uses the default rounded vertex treatment.
+        public func makeVertex(configuration: VertexConfiguration) -> some View {
+            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            return configuration.label
+                .font(.body.weight(.medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(.tint.opacity(configuration.isSelected ? 0.16 : 0.04), in: shape)
+                .background(.background, in: shape)
+                .overlay {
+                    shape.strokeBorder(.tint.opacity(configuration.isSelected ? 1 : 0.45), lineWidth: configuration.isSelected ? 2 : 1)
+                }
+        }
+
+        /// Draws the proposed route and centers the label on it.
+        public func makeEdge(configuration: EdgeConfiguration) -> some View {
+            let color = configuration.isIncidentToSelection ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
+            return ZStack(alignment: .topLeading) {
+                configuration.path.stroke(color, lineWidth: configuration.isIncidentToSelection ? 2 : 1.5)
+                configuration.arrowhead?.fill(color)
+                configuration.label
+                    .font(.caption)
+                    .fixedSize()
+                    .position(configuration.midpoint)
+            }
+        }
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension GraphDiagramStyle where Self == AutomaticGraphDiagramStyle {
+        /// The default diagram appearance.
+        public static var automatic: AutomaticGraphDiagramStyle {
+            AutomaticGraphDiagramStyle()
+        }
+    }
+
+    /// A diagram with rounded vertices and arrows for directed edges.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    public struct AutomaticGraphDiagramStyle: GraphDiagramStyle {
+        /// Creates the default style.
+        public nonisolated init() {}
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    private enum DiagramStyleKey: EnvironmentKey {
+        static var defaultValue: any GraphDiagramStyle { AutomaticGraphDiagramStyle() }
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension EnvironmentValues {
+        var graphDiagramStyle: any GraphDiagramStyle {
+            get { self[DiagramStyleKey.self] }
+            set { self[DiagramStyleKey.self] = newValue }
+        }
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension View {
+        /// Sets the appearance for every graph diagram in this view.
+        public func graphDiagramStyle(_ style: some GraphDiagramStyle) -> some View {
+            environment(\.graphDiagramStyle, style)
+        }
+    }
+#endif

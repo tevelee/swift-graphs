@@ -46,7 +46,8 @@ let package = Package(
         .library(
             name: "Graphs",
             targets: ["Graphs"]
-        )
+        ),
+        .library(name: "GraphsSwiftUI", targets: ["GraphsSwiftUI"])
     ],
     traits: [
         .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity", "Planarity", "DerivedGraphs"]),
@@ -85,6 +86,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.0"),
     ],
     targets: [
+        .target(name: "GraphsSwiftUI", dependencies: ["Graphs"]),
+        .testTarget(name: "GraphsSwiftUITests", dependencies: ["GraphsSwiftUI", "Graphs"]),
         .target(
             name: "Graphs",
             dependencies: [
