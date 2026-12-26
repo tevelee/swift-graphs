@@ -34,6 +34,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- Graph copies and `weakNeighborIndex()` read each distinct vertex once. Repeating a vertex in the listing no longer duplicates its edges in a copy.
 - With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
