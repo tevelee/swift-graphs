@@ -31,6 +31,7 @@ class APIDiffTests(unittest.TestCase):
                 (sources / "Graphs.swift").write_text("""
                     public struct Grid<T: Equatable> {
                         public func cost() -> Int { 1 }
+                        @discardableResult public func visit() -> Bool { true }
                         #if !Pathfinding
                         public func coreOnly() {}
                         #endif
@@ -47,7 +48,10 @@ class APIDiffTests(unittest.TestCase):
                     private func helper() {}
                 """)
             source = pr / "Sources/Graphs/Graphs.swift"
+            export = "#if compiler(>=6.3)\n@export(implementation)\n#endif\n"
             source.write_text(source.read_text().replace("-> Int", "-> Double")
+                              .replace("public func cost", export + "public func cost")
+                              .replace("@discardableResult public", export + "@discardableResult public")
                               .replace("public func coreOnly", "private func coreOnly")
                               .replace("public var distance", "private var distance")
                               .replace("private func helper", "private func changed") + """
@@ -73,6 +77,7 @@ class APIDiffTests(unittest.TestCase):
                 edits, warnings, _ = results[name]
                 problems = check(trait, edits, warnings, [], set())
                 self.assertTrue(any("func cost()" in issue for issue in problems))
+                self.assertFalse(any("func visit()" in issue for issue in problems), problems)
                 self.assertEqual(any("var distance" in issue for issue in problems), trait == "full")
                 self.assertEqual(any("coreOnly()" in issue for issue in problems), trait == "core")
             report = render({name: results[name] for name, _ in TRAITS.values()})
