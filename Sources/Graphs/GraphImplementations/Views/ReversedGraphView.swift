@@ -107,12 +107,3 @@ extension ReversedGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
 }
 
 extension ReversedGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
-
-extension ReversedGraphView {
-    /// Adapts a base-graph cost for use on this view.
-    /// The cost sees the original source and destination of the edge.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-}

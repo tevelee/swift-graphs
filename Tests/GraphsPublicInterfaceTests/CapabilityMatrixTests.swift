@@ -52,7 +52,7 @@ struct CapabilityMatrixTests {
         finite(InlineGraph(edges: [(0, 1)]))
         indexed(AdjacencyList())
         indexed(AdjacencyMatrix())
-        indexed(KeyedGraph<String, Void, Int>())
+        indexed(KeyedGraph<String, NoValue, Int>())
         #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
             indexed(GridGraph(width: 2, height: 2))
         #endif

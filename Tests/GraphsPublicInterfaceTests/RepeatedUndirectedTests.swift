@@ -72,7 +72,7 @@ struct RepeatedUndirectedTests {
     @Test func walkingAllRowsDoesNotRecheckEveryPairAtEachVertex() {
         var roads = Roads()
         let count = 32
-        for vertex in 0 ... count { roads[vertex] = () }
+        for vertex in 0 ... count { roads.addVertex(vertex) }
         for vertex in 1 ... count { roads.addEdge(from: 0, to: vertex, value: vertex) }
         var checks = 0
         let view = roads.undirected().filterEdges { _ in
@@ -87,8 +87,8 @@ struct RepeatedUndirectedTests {
     @Test func allOrientationsOfParallelReciprocalAndLoopEdges() {
         let pairs = [(0, 1), (0, 1), (1, 0), (1, 1)]
         var roads = Roads()
-        roads[0] = ()
-        roads[1] = ()
+        roads.addVertex(0)
+        roads.addVertex(1)
         for (index, pair) in pairs.enumerated() {
             roads.addEdge(from: pair.0, to: pair.1, value: index)
         }

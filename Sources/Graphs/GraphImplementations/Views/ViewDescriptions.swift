@@ -11,7 +11,7 @@ extension IncidenceGraph where Self: VertexListGraph {
 
 extension IncidenceGraph where Self: VertexListGraph & EdgeValuedGraph {
     fileprivate func valuedText() -> String {
-        Payload.self == Void.self ? adjacencyText() : adjacencyText { "\(self[$0])" }
+        Payload.self == Void.self || Payload.self == NoValue.self ? adjacencyText() : adjacencyText { "\(self[$0])" }
     }
 }
 

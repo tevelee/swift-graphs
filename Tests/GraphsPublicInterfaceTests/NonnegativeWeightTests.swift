@@ -12,13 +12,13 @@
     }
 
     struct NonnegativeWeightTests {
-        private typealias Network = KeyedGraph<String, Void, Int>
+        private typealias Network = KeyedGraph<String, NoValue, Int>
 
         private static func network(_ edges: [(String, String, Int)]) -> Network {
             var graph = Network()
             for (source, destination, weight) in edges {
-                graph[source] = ()
-                graph[destination] = ()
+                graph.addVertex(source)
+                graph.addVertex(destination)
                 graph.addEdge(from: source, to: destination, value: weight)
             }
             return graph
@@ -250,8 +250,8 @@
             }
             for round in 0 ..< 300 {
                 // Every edge leads to a later vertex, so a negative weight never forms a negative cycle.
-                var graph = KeyedGraph<Int, Void, Double>()
-                for vertex in 0 ..< 8 { graph[vertex] = () }
+                var graph = KeyedGraph<Int, NoValue, Double>()
+                for vertex in 0 ..< 8 { graph.addVertex(vertex) }
                 for source in 0 ..< 8 {
                     for destination in (source + 1) ..< 9 where destination < 8 && random(below: 10) < 6 {
                         graph.addEdge(from: source, to: destination, value: Double(random(below: 90)) / 10 - 3)

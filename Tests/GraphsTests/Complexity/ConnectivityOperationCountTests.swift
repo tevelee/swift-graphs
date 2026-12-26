@@ -106,7 +106,7 @@ import Testing
         @Test(arguments: [2, 64], [false, true])
         func weakTraversalsCheckSymmetryOnce(size: Int, split: Bool) {
             var graph = WeightedGraph<Int, Int>()
-            for vertex in 0 ... size { graph[vertex] = () }
+            for vertex in 0 ... size { graph.addVertex(vertex) }
             for vertex in 1 ... size { graph.addEdge(from: 0, to: vertex, value: vertex) }
             let last = Array(graph.edges()).last
             var checks = 0

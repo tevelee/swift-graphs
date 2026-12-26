@@ -39,6 +39,25 @@
 
         // MARK: - Edge enumeration
 
+        @Test func edgeCountMatchesEnumerationForEveryDirectionSet() {
+            let directions = GridDirection.allCases
+            for mask in 0 ..< (1 << directions.count) {
+                let allowed = UniqueElements(directions.indices.compactMap { mask & (1 << $0) == 0 ? nil : directions[$0] })
+                for (width, height) in [(0, 3), (2, 0), (1, 1), (1, 4), (3, 1), (4, 3)] {
+                    let grid = GridGraph(width: width, height: height, allowedDirections: allowed)
+                    let listed = grid.edges().reduce(0) { count, _ in count + 1 }
+                    #expect(grid.edgeCount == listed)
+                }
+            }
+        }
+
+        @Test func edgeCountHandlesLongSingleRowsWithoutCountingCells() {
+            let row = GridGraph(width: .max, height: 1, allowedDirections: [.right, .upLeft])
+            #expect(row.edgeCount == Int.max - 1)
+            let empty = GridGraph(width: .min, height: 1, allowedDirections: .all)
+            #expect(empty.edgeCount == 0)
+        }
+
         @Test func edgeCount_orthogonal3x3() {
             // 3×3 orthogonal grid: 12 horizontal + 12 vertical directed edges = 24
             let g = GridGraph(width: 3, height: 3, allowedDirections: .orthogonal)

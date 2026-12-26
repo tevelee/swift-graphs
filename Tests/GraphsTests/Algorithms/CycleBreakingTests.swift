@@ -31,7 +31,7 @@
         }
 
         @Test func aFilterRemovesTheCuts() throws {
-            let modules = KeyedGraph<Int, Void, Int>(edges: [(1, 2, 10), (2, 3, 20), (3, 1, 30), (3, 4, 40)])
+            let modules = KeyedGraph<Int, NoValue, Int>(edges: [(1, 2, 10), (2, 3, 20), (3, 1, 30), (3, 4, 40)])
             let cut = Set(modules.edgesBreakingCycles())
             let clean = modules.filterEdges { !cut.contains($0) }
             #expect(cut.count == 1)

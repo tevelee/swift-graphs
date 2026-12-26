@@ -1,20 +1,6 @@
 import OrderedCollections
 
-extension KeyedGraph: Equatable where VertexValue == Void, EdgeValue: Equatable {
-    /// Returns whether two graphs have the same vertices, and the same edges with equal values.
-    ///
-    /// The order in which vertices and edges were added does not matter, and neither do the edge descriptors.
-    /// Parallel edges count separately.
-    /// - Complexity: Expected O(V + E), plus the square of the number of parallel edges between any two vertices.
-    @inlinable
-    public static func == (one: Self, two: Self) -> Bool {
-        one.matches(two) { _, _ in true }
-    }
-}
-
-// `Void` cannot conform to `Equatable`, and a type can have only one conditional conformance. The one above serves `WeightedGraph`,
-// so a graph with vertex values has the operators alone.
-extension KeyedGraph where VertexValue: Equatable, EdgeValue: Equatable {
+extension KeyedGraph: Equatable where VertexValue: Equatable, EdgeValue: Equatable {
     /// Returns whether two graphs have the same vertices and edges, all with equal values.
     ///
     /// The order in which vertices and edges were added does not matter, and neither do the edge descriptors.
@@ -23,12 +9,6 @@ extension KeyedGraph where VertexValue: Equatable, EdgeValue: Equatable {
     @inlinable
     public static func == (one: Self, two: Self) -> Bool {
         one.matches(two, vertexValues: ==)
-    }
-
-    /// Returns whether two graphs differ in a vertex, an edge or a value.
-    @inlinable
-    public static func != (one: Self, two: Self) -> Bool {
-        !(one == two)
     }
 }
 

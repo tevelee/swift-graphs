@@ -5,12 +5,18 @@ private struct ArrayEdgeStore: EdgeStorage {
     typealias Vertex = OrderedVertexStorage.Vertex
     typealias Edge = Int
     private var rows: [(edge: Edge, source: Vertex, destination: Vertex)] = []
+    final class Reads {
+        var endpoints = 0
+        var listings = 0
+    }
+
+    let reads = Reads()
     private var retired: [Edge] = []
 
-    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
+    mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
         let edge = retired.popLast() ?? rows.count
         rows.append((edge, source, destination))
-        return edge
+        return EdgeInsertion(edge: edge)
     }
 
     mutating func remove(edge: Edge) {
@@ -19,11 +25,15 @@ private struct ArrayEdgeStore: EdgeStorage {
     }
 
     func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
-        rows.first { $0.edge == edge }.map { ($0.source, $0.destination) }
+        reads.endpoints += 1
+        return rows.first { $0.edge == edge }.map { ($0.source, $0.destination) }
     }
 
     var edgeCount: Int { rows.count }
-    func edges() -> [Edge] { rows.map(\.edge) }
+    func edges() -> [Edge] {
+        reads.listings += 1
+        return rows.map(\.edge)
+    }
     func outgoingEdges(of vertex: Vertex) -> [Edge] { rows.filter { $0.source == vertex }.map(\.edge) }
     func incomingEdges(of vertex: Vertex) -> ArraySlice<Edge> { rows.filter { $0.destination == vertex }.map(\.edge)[...] }
     func outDegree(of vertex: Vertex) -> Int { outgoingEdges(of: vertex).count }
@@ -31,6 +41,17 @@ private struct ArrayEdgeStore: EdgeStorage {
 }
 
 struct EdgeStorageCompositionTests {
+    @Test func insertingParallelEdgesNeedsNoLookupOfPriorEdges() {
+        let storage = ArrayEdgeStore()
+        var graph = AdjacencyList.with(edges: storage)
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        for _ in 0 ..< 1_000 { graph.addEdge(from: a, to: b) }
+        #expect(graph.edgeCount == 1_000)
+        #expect(storage.reads.listings == 0)
+        #expect(storage.reads.endpoints == 0)
+    }
+
     @Test func genericClientsCanReturnEachIncidenceSequenceWithoutConvertingIt() {
         func outgoing<S: EdgeStorage>(_ store: S, at vertex: S.Vertex) -> S.OutgoingEdges {
             store.outgoingEdges(of: vertex)

@@ -27,6 +27,16 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     public let distances: [Vertex: [Vertex: Cost<Weight>]]
     /// The incoming edge for each reached, non-source vertex, grouped by source.
     public let predecessors: [Vertex: [Vertex: Edge?]]
+    /// A negative cycle anywhere in the graph invalidates the entire table.
+    public let status: ShortestPathStatus
+
+    /// Creates an empty table with an explicit outcome, including a successful empty graph.
+    @inlinable
+    public init(status: ShortestPathStatus) {
+        self.status = status
+        distances = [:]
+        predecessors = [:]
+    }
 
     /// Creates a new all-pairs shortest paths result.
     ///
@@ -35,6 +45,7 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     ///   - predecessors: The predecessors for reconstructing paths.
     @inlinable
     public init(distances: [Vertex: [Vertex: Cost<Weight>]], predecessors: [Vertex: [Vertex: Edge?]]) {
+        status = .complete
         self.distances = distances
         self.predecessors = predecessors
     }
@@ -87,7 +98,7 @@ extension AllPairsShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable
 
 extension AllPairsShortestPaths {
     @inlinable
-    static var empty: Self { .init(distances: [:], predecessors: [:]) }
+    static var empty: Self { .init(status: .incomplete) }
 
     /// One source's distances and the edges that realize them.
     @usableFromInline
