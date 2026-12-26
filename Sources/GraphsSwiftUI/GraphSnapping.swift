@@ -56,6 +56,7 @@
             }
         }
 
+        @available(macOS 13, iOS 16, watchOS 9, *)
         private struct DragContext<Vertex: Hashable>: ViewModifier {
             let enabled: Bool
             @State private var frames: [Vertex: CGRect] = [:]
@@ -64,7 +65,13 @@
                 if enabled {
                     content
                         .environment(\.graphDragFrames, frames)
-                        .onPreferenceChange(VertexFrames<Vertex>.self) { frames = $0 }
+                        // Xcode 16.2 makes onPreferenceChange sendable. Observe the
+                        // preference in the view so vertex keys can stay on the main actor.
+                        .backgroundPreferenceValue(VertexFrames<Vertex>.self) { measured in
+                            Color.clear
+                                .allowsHitTesting(false)
+                                .observeDiagramValue(measured) { frames = $0 }
+                        }
                         .transformPreference(VertexFrames<Vertex>.self) { $0 = [:] }
                 } else {
                     content
