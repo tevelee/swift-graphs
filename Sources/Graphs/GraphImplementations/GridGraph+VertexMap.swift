@@ -10,11 +10,20 @@
                 cells = Array(repeating: value, count: grid.vertexCount)
             }
 
-            /// Accesses a vertex within the grid's bounds.
-            @inlinable public subscript(vertex: Vertex) -> Value {
-                get { cells[index(of: vertex)] }
-                set { cells[index(of: vertex)] = newValue }
-            }
+            #if compiler(>=6.2)
+                /// Accesses a vertex within the grid's bounds.
+                @inlinable public subscript(vertex: Vertex) -> Value {
+                    set { cells[index(of: vertex)] = newValue }
+                    _read { yield cells[index(of: vertex)] }
+                    _modify { yield &cells[index(of: vertex)] }
+                }
+            #else
+                /// Accesses a vertex within the grid's bounds.
+                @inlinable public subscript(vertex: Vertex) -> Value {
+                    get { cells[index(of: vertex)] }
+                    set { cells[index(of: vertex)] = newValue }
+                }
+            #endif
 
             @inlinable func index(of vertex: Vertex) -> Int {
                 precondition((0 ..< width).contains(vertex.x))

@@ -162,6 +162,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - `distanceRows(using:)` reads one source per request when you apply `distancesOnly()` to BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS. It used to read the whole vertex list before returning the first row.
 - Betweenness centrality reuses storage for path counts and dependencies across sources when you supply a search with `recordingAllPredecessors()`.
+- On Swift 6.2 and later, appending to a collection through a dictionary property map, a grid vertex map or a collection field map can reuse the stored buffer.
 - Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - `vertexIndex()` and `edgeIndex()` keep expected constant-time lookups after removals leave gaps in descriptor numbers.
