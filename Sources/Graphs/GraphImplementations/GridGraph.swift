@@ -74,6 +74,8 @@
 
         /// Creates a new grid graph.
         ///
+        /// A nonpositive width or height describes an empty grid.
+        ///
         /// - Parameters:
         ///   - width: The width of the grid
         ///   - height: The height of the grid
@@ -128,7 +130,7 @@
             // `contains(_:)` asks for this shortcut before it visits every cell.
             @inlinable
             public func _customContainsEquatableElement(_ element: GridGraph.Vertex) -> Bool? {
-                (0 ..< width).contains(element.x) && (0 ..< height).contains(element.y)
+                element.isInside(width: width, height: height)
             }
 
             public struct Iterator: IteratorProtocol {
@@ -165,7 +167,10 @@
         public func vertices() -> Vertices { .init(width: width, height: height) }
 
         @inlinable
-        public var vertexCount: Int { width * height }
+        public var vertexCount: Int {
+            guard width > 0, height > 0 else { return 0 }
+            return width * height
+        }
     }
 
     extension GridGraph: IncidenceGraph {
