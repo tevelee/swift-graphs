@@ -26,6 +26,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Planarity checks, embeddings and drawings moved from the core to the Planarity trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"Planarity"`.
 - Scale-free graphs take `edgesPerVertex:` in place of `averageDegree:`. The same number gives the same graph.
 - A spanning forest exists even when its total weight does not fit the weight type. Reading `totalWeight` then stops the program.
+- `erdosRenyi(edgeProbability:)` with a seeded generator returns another graph than before. The same generator state still repeats the graph.
 
 ### Added
 
@@ -103,6 +104,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Comparing two clique results and calling `isClique(_:)` take much less time.
 - Reading DOT, GraphML and JSON takes less time.
 - Hamiltonian searches give up on a path as soon as it cuts off a vertex. Finding out that a 5×5 grid has no Hamiltonian cycle takes 0.15 s instead of 12 s.
+- `erdosRenyi(edgeProbability:)` draws one random number per edge instead of one per pair of vertices. With the default generator on Linux, a graph of 4,000 vertices with 4 edges for each takes 18 ms instead of 3.6 s.
 
 ## [0.12.0](https://github.com/tevelee/swift-graphs/releases/tag/0.12.0) - 2026-12-19 — Binary trees, reusable search goals and graph indexes
 
