@@ -23,6 +23,26 @@ struct DictionaryMapTests {
         #expect(labels.isEmpty)
     }
 
+    @Test func genericRemovalErasesEntriesWithoutBuildingFallbackValues() {
+        var evaluations = 0
+        func fallback() -> String?? {
+            evaluations += 1
+            return .some("fallback")
+        }
+        func clear(_ map: inout some MutablePropertyMap<Int, String??>) {
+            for key in [1, 2, 3] {
+                map.removeValue(forKey: key, defaultValue: fallback())
+            }
+        }
+
+        var labels: [Int: String?] = [1: "open", 2: nil, 4: "closed"]
+        let snapshot = labels.propertyMap
+        clear(&labels.propertyMap)
+        #expect(labels == [4: "closed"])
+        #expect(evaluations == 0)
+        #expect(snapshot[1] == "open" && snapshot[2] == .some(nil))
+    }
+
     @Test func writesSurviveThrowingOutOfAnInoutOperation() {
         enum Stop: Error { case done }
         func edit(_ map: inout some MutablePropertyMap<String, Int?>) throws {

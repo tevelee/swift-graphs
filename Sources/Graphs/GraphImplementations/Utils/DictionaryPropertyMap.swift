@@ -122,6 +122,12 @@ public struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
         self.values = values
     }
 
+    /// Removes the dictionary entry without evaluating the fallback, even if the stored value is nil.
+    @inlinable
+    public mutating func removeValue(forKey key: Key, defaultValue: @autoclosure () -> Element?) {
+        values.removeValue(forKey: key)
+    }
+
     /// Reads, sets or removes the dictionary entry at this key.
     @inlinable
     public subscript(key: Key) -> Element? {
