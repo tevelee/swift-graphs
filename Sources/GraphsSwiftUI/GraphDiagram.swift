@@ -232,11 +232,12 @@
                         GeometryReader { geometry in
                             let proxy = resolve(anchors, in: geometry).0
                             ForEach(diagram.overlays.indices, id: \.self) { diagram.overlays[$0](proxy) }
-                            diagram.interaction.overlay(proxy, in: space)
+                            diagram.interaction.overlay(proxy, in: space, edgeIDs: diagram.data.edgeIDs)
                         }
                     }
                 }
                 .transformPreference(Bounds.self) { $0 = [:] }
+                .modifier(diagram.interaction.dragContext())
                 .coordinateSpace(name: space)
                 .environment(\.diagramReader, nil)
             }

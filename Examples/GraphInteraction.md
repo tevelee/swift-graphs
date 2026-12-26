@@ -93,7 +93,9 @@ struct Studio: View {
 
 Offsets are measured from each vertex's current layout position in unscaled points. Positive values move right and down. Missing entries start at zero. The diagram previews a drag locally and commits the cumulative offset on release. Pinning prevents drags and preserves any existing offset. A different layout can still move the underlying position. Offsets leave the diagram's ideal size unchanged, so leave space around the diagram for edits.
 
-Use `onVertexDrag` to observe a drag or implement a custom gesture response. For example, snap to a 10-point grid after the diagram commits the offset.
+Use `snapToGrid()` and `vertexAlignmentGuides()` to align vertex centers during a drag. [Editing a diagram](GraphEditing.md) also covers reconnecting edges and undoing changes.
+
+Use `onVertexDrag` to observe a drag or implement a custom gesture response. This example rounds the offset from each vertex’s original position to a multiple of 10 points after the drag ends.
 
 ```swift
 struct GridEditor: View {

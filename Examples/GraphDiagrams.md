@@ -31,6 +31,7 @@ The diagram reads a finite graph that conforms to `VertexListGraph`, `EdgeListGr
 | Place captions along a route and avoid overlaps | [Edge labels](GraphEdgeLabels.md) |
 | Highlight a route or color connected components | [Highlights and property maps](GraphHighlights.md) |
 | Tap, drag, select, connect, pan and zoom | [Interaction and geometry](GraphInteraction.md) |
+| Snap, reconnect and undo graph edits | [Editing](GraphEditing.md) |
 | Animate insertions, removals and layout changes | [Transitions](GraphTransitions.md) |
 
 ## Choose an appearance

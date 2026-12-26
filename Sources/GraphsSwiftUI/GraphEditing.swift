@@ -3,6 +3,14 @@
     import SwiftUI
 
     #if !os(tvOS)
+        /// Which end of an edge the user is moving.
+        public enum GraphEdgeEndpoint: Sendable {
+            /// The vertex the edge leaves.
+            case source
+            /// The vertex the edge enters.
+            case destination
+        }
+
         @available(macOS 13, iOS 16, watchOS 9, *)
         extension GraphDiagram {
             /// Lets people drag vertices relative to the chosen layout.
@@ -38,6 +46,16 @@
                 result.interaction.connection = action
                 return result
             }
+
+            /// Adds handles at both ends of each edge, or just the selected edge
+            /// when using `edgeSelection(_:)`. Dropping a handle over a vertex
+            /// reports the edge, the end being moved and the proposed new vertex.
+            /// The caller validates the edit and updates the graph.
+            public func onReconnectEdge(perform action: @escaping (Edge, GraphEdgeEndpoint, Vertex) -> Void) -> Self {
+                var result = self
+                result.interaction.reconnection = action
+                return result
+            }
         }
     #endif
 
@@ -51,7 +69,12 @@
             let interaction: GraphInteraction
             let vertex: Vertex
             let space: Namespace.ID
-            @GestureState private var translation: CGSize = .zero
+            #if !os(tvOS)
+                @GestureState private var preview = DragPreview()
+                @Environment(\.graphDragFrames) private var measurements
+
+                private var frames: [Vertex: CGRect] { measurements as? [Vertex: CGRect] ?? [:] }
+            #endif
             @Environment(\.layoutDirection) private var direction
 
             func body(content: Content) -> some View {
@@ -59,18 +82,39 @@
                     if interaction.offsets != nil || interaction.dragChanged != nil {
                         let origin = interaction.offsets?.wrappedValue[vertex] ?? .zero
                         let sign: CGFloat = direction == .rightToLeft ? -1 : 1
-                        let positioned = content.offset(x: sign * (origin.width + translation.width), y: origin.height + translation.height)
+                        let positioned =
+                            content
+                            .offset(x: sign * (origin.width + preview.translation.width), y: origin.height + preview.translation.height)
+                            .background {
+                                if interaction.usesSnapping {
+                                    GeometryReader { proxy in
+                                        Color.clear.preference(key: VertexFrames<Vertex>.self, value: [vertex: proxy.frame(in: .named(space))])
+                                    }
+                                }
+                            }
+                            .overlay {
+                                if !preview.guides.isEmpty, let frame = frames[vertex] {
+                                    preview.guides.offsetBy(dx: -frame.minX, dy: -frame.minY)
+                                        .stroke(.tint, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                                        .environment(\.layoutDirection, .leftToRight)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                         if interaction.pinned.contains(vertex) {
                             positioned
                         } else {
                             positioned.highPriorityGesture(
                                 DragGesture(minimumDistance: 5, coordinateSpace: .named(space))
-                                    .updating($translation) { value, state, _ in
-                                        if interaction.offsets != nil { state = value.translation }
+                                    .updating($preview) { value, state, _ in
+                                        if interaction.offsets != nil {
+                                            state = interaction.preview(vertex, by: value.translation, frames: frames)
+                                        }
                                     }
                                     .onChanged { interaction.dragChanged?(vertex, $0) }
                                     .onEnded { value in
-                                        interaction.move(vertex, by: value.translation)
+                                        let final = interaction.preview(vertex, by: value.translation, frames: frames)
+                                        interaction.move(vertex, by: final.translation)
                                         interaction.dragEnded?(vertex, value)
                                     }
                             )
@@ -86,7 +130,7 @@
 
         var hasOverlay: Bool {
             #if !os(tvOS)
-                connection != nil
+                connection != nil || reconnection != nil
             #else
                 false
             #endif
@@ -102,13 +146,26 @@
         }
 
         @ViewBuilder
-        func overlay(_ proxy: GraphDiagramProxy<Vertex, Edge>, in space: Namespace.ID) -> some View {
+        func overlay(_ proxy: GraphDiagramProxy<Vertex, Edge>, in space: Namespace.ID, edgeIDs: [DiagramEdgeID<Vertex>]) -> some View {
             #if !os(tvOS)
-                if hasOverlay {
+                if connection != nil {
                     ForEach(proxy.vertices, id: \.self) { vertex in
                         if let frame = proxy.frame(of: vertex) {
-                            Handle(interaction: self, proxy: proxy, space: space, vertex: vertex, origin: CGPoint(x: frame.maxX, y: frame.minY))
-
+                            let origin = CGPoint(x: frame.maxX, y: frame.minY)
+                            Handle(proxy: proxy, space: space, origin: origin, anchor: origin) { connect(vertex, to: $0) }
+                        }
+                    }
+                }
+                if reconnection != nil {
+                    ForEach(Array(edgeIDs.enumerated()), id: \.element) { index, _ in
+                        let edge = proxy.edges[index]
+                        if let path = proxy.path(at: index), let ends = handles(for: edge, path: path) {
+                            Handle(proxy: proxy, space: space, origin: ends.source, anchor: ends.destination) {
+                                reconnect(edge, endpoint: .source, to: $0)
+                            }
+                            Handle(proxy: proxy, space: space, origin: ends.destination, anchor: ends.source) {
+                                reconnect(edge, endpoint: .destination, to: $0)
+                            }
                         }
                     }
                 }
@@ -119,6 +176,7 @@
             func move(_ vertex: Vertex, by translation: CGSize) {
                 guard let offsets, !pinned.contains(vertex) else { return }
                 let origin = offsets.wrappedValue[vertex] ?? .zero
+                guard translation != .zero else { return }
                 offsets.wrappedValue[vertex] = CGSize(width: origin.width + translation.width, height: origin.height + translation.height)
             }
 
@@ -129,6 +187,21 @@
             func connect(_ vertex: Vertex, to destination: Vertex?) {
                 guard let destination, destination != vertex else { return }
                 connection?(vertex, destination)
+            }
+
+            func reconnect(_ edge: Edge, endpoint: GraphEdgeEndpoint, to vertex: Vertex?) {
+                guard let vertex else { return }
+                reconnection?(edge, endpoint, vertex)
+            }
+
+            func handles(for edge: Edge, path: Path) -> (source: CGPoint, destination: CGPoint)? {
+                guard edgeSelected?(edge) != false, let destination = path.currentPoint else { return nil }
+                var source: CGPoint?
+                path.forEach { element in
+                    if case .move(let point) = element { source = point }
+                }
+                guard let source else { return nil }
+                return (source, destination)
             }
 
             private struct Marquee: View {
@@ -166,11 +239,11 @@
             }
 
             private struct Handle: View {
-                let interaction: GraphInteraction
                 let proxy: GraphDiagramProxy<Vertex, Edge>
                 let space: Namespace.ID
-                let vertex: Vertex
                 let origin: CGPoint
+                let anchor: CGPoint
+                let drop: (Vertex?) -> Void
                 @GestureState private var location: CGPoint?
                 @Environment(\.layoutDirection) private var direction
 
@@ -178,27 +251,35 @@
                     ZStack {
                         if let location {
                             Path { path in
-                                path.move(to: origin)
+                                path.move(to: anchor)
                                 path.addLine(to: location)
                             }
                             .stroke(.tint, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
                             .allowsHitTesting(false)
                         }
-                        Circle()
-                            .fill(.tint)
-                            .overlay { Circle().strokeBorder(.background, lineWidth: 2) }
-                            .frame(width: 14, height: 14)
-                            .padding(6)
-                            .contentShape(Circle())
-                            .gesture(
-                                DragGesture(minimumDistance: 3, coordinateSpace: .named(space))
-                                    .updating($location) { value, state, _ in state = proxy.leading(value.location, direction: direction) }
-                                    .onEnded { value in
-                                        let point = proxy.leading(value.location, direction: direction)
-                                        interaction.connect(vertex, to: proxy.vertex(at: point))
-                                    }
-                            )
-                            .position(origin)
+                        Group {
+                            if origin == anchor {
+                                Circle().fill(.tint)
+                                    .overlay { Circle().strokeBorder(.background, lineWidth: 2) }
+                                    .frame(width: 14, height: 14)
+                            } else {
+                                // Keep the edge direction visible inside the handle.
+                                Circle().stroke(.background, lineWidth: 4)
+                                    .overlay { Circle().stroke(.tint, lineWidth: 2) }
+                                    .frame(width: 18, height: 18)
+                            }
+                        }
+                        .frame(width: 26, height: 26)
+                        .contentShape(Circle())
+                        .gesture(
+                            DragGesture(minimumDistance: 3, coordinateSpace: .named(space))
+                                .updating($location) { value, state, _ in state = proxy.leading(value.location, direction: direction) }
+                                .onEnded { value in
+                                    let point = proxy.leading(value.location, direction: direction)
+                                    drop(proxy.vertex(at: point))
+                                }
+                        )
+                        .position(origin)
                     }
                 }
             }

@@ -210,6 +210,20 @@
             }
         }
 
+        enum Editing: String, CaseIterable {
+            case lightingGrid, mixingDesk, deliveryHistory
+        }
+
+        @Test(arguments: Editing.allCases)
+        func editing(_ scenario: Editing) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .lightingGrid: try compare(lightingGrid, named: scenario.rawValue)
+                case .mixingDesk: try compare(mixingDesk, named: scenario.rawValue)
+                case .deliveryHistory: try compare(deliveryHistory, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment

@@ -96,6 +96,9 @@
             var dragChanged: ((Vertex, DragGesture.Value) -> Void)?
             var dragEnded: ((Vertex, DragGesture.Value) -> Void)?
             var connection: ((Vertex, Vertex) -> Void)?
+            var reconnection: ((Edge, GraphEdgeEndpoint, Vertex) -> Void)?
+            var gridSpacing: CGFloat?
+            var alignmentTolerance: CGFloat?
         #endif
 
         func isSelected(_ vertex: Vertex) -> Bool {
