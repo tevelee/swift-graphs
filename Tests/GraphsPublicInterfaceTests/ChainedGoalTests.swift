@@ -17,6 +17,29 @@ struct ChainedGoalTests {
         #expect(graph.shortestPath(from: 0, using: .bfs().until { _ in false }) == nil)
     }
 
+    @Test func explicitDestinationsOverrideTheGoalWhenStreamingTiedRoutes() {
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
+        var starts = 0
+        var checks = 0
+        let routes = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().recordingAllPredecessors()
+            .observing(.vertexExamined) { if $0 == 0 { starts += 1 } }
+            .until { vertex in
+                checks += 1
+                return vertex == 1
+            }
+        var seen: [Int] = []
+        let paths = graph.shortestPathSequence(from: 0, to: 3, using: routes)
+            .observing(.vertexExamined) { seen.append($0) }
+        #expect(starts == 0 && seen.isEmpty)
+        let expected = [[0, 1, 3], [0, 2, 3]]
+        #expect(paths.map(\.vertices) == expected)
+        #expect(starts == 1 && seen.first == 0)
+        #expect(paths.map(\.vertices) == expected)
+        #expect(starts == 2 && checks == 0)
+        #expect(graph.allShortestPaths(from: 0, using: routes).map(\.vertices) == [[0, 1]])
+        #expect(checks > 0)
+    }
+
     @Test func aGenericClientCanAttachAGoalToACustomDistanceStrategy() {
         struct Stop { let id: Int }
         typealias Network = LazyIncidenceGraph<Stop, SimpleEdge<Stop>, [SimpleEdge<Stop>]>
@@ -85,6 +108,12 @@ struct ChainedGoalTests {
                 (0, 3, 2)
             }
             let routes = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors().until { $0 != 0 })
+            let explicit = graph.shortestPathSequence(
+                from: 0,
+                to: 3,
+                using: .dijkstra(weight: .value).recordingAllPredecessors().until { $0 != 0 }
+            )
+            #expect(explicit.map(\.vertices) == [[0, 3]])
             #expect(Set(routes.map(\.vertices)) == [[0, 1], [0, 1, 2]])
         }
     #endif

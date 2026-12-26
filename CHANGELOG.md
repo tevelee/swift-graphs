@@ -56,6 +56,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
 - Leave out the weight to use the stored edge value. Dijkstra and related strategies require a `NonnegativeWeight` such as `UInt` or `Nonnegative<Int>`. Validate signed weights with `Nonnegative(exactly:)`.
+- Reuse a strategy with a default goal in `shortestPathSequence(from:to:using:)`. The explicit destination takes precedence over `.until`.
 - Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
 - Read `isComplete` on `Eccentricities` to tell an empty graph from an interrupted search.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.

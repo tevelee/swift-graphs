@@ -158,3 +158,16 @@ extension WithGoal: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm wh
         base.allShortestPaths(from: source, until: condition, in: graph, observation: observation)
     }
 }
+
+extension WithGoal: ShortestPathSequenceAlgorithm
+where Base: AllShortestPathsUntilAlgorithm & ShortestPathSequenceAlgorithm, Base.Graph == Graph {
+    /// Streams tied routes to the explicit destination, ignoring the default goal.
+    @inlinable
+    public func shortestPathSequence(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        in graph: Graph
+    ) -> AlgorithmResults<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
+        base.shortestPathSequence(from: source, to: destination, in: graph)
+    }
+}

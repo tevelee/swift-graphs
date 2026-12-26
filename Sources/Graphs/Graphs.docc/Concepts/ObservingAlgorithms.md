@@ -202,7 +202,16 @@ let trip = roads.shortestPath(from: "Bridge", using: nearby)      // Bridge → 
 
 Calling `nearby.until { … }` returns a strategy with a new goal and leaves
 `nearby` unchanged. An explicit `to:` or `until:` argument on the graph
-takes precedence for that call.
+takes precedence for that call. For example, the same strategy can collect
+every cheapest route to the nearest stop and stream routes to a specific stop.
+
+```swift
+let stops = Dijkstra<WeightedGraph<String, UInt>, UInt>(weight: .value)
+    .recordingAllPredecessors()
+    .until { $0 == "Depot" || $0 == "Station" }
+let nearest = roads.allShortestPaths(from: "Market", using: stops)
+let toDepot = roads.shortestPathSequence(from: "Market", to: "Depot", using: stops)
+```
 
 ### Break ties consistently
 
