@@ -10,6 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 
