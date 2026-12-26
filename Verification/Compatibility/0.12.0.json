@@ -1,5 +1,30 @@
 [
   {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Checked topological distances must be selected independently of the expected dictionary type.",
+    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass.",
+    "edits": [
+      [
+        "TopologicallyOrderedGraph",
+        "func longestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TopologicallyOrderedGraph",
+        "func shortestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func TopologicallyOrderedGraph.longestDistances(from:weight:) has been renamed to func checkedLongestDistances(from:weight:)",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has been renamed to func checkedShortestDistances(from:weight:)"
+    ]
+  },
+  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",

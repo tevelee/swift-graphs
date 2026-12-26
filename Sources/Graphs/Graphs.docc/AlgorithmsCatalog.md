@@ -1558,7 +1558,7 @@ shared vertices.
 | Propagate labels with a custom recurrence | `propagated(initial:along:combining:)` | Core |
 | Send labels from caller-owned storage | `propagate(storingIn:along:combining:)` | Core |
 | Count paths to all destinations | `pathCounts(from:as:)` | Connectivity |
-| Find signed minimum and maximum costs | `shortestDistances(from:weight:)`, `longestDistances(from:weight:)` | Connectivity |
+| Find signed minimum and maximum costs | `checkedShortestDistances(from:weight:)`, `checkedLongestDistances(from:weight:)` | Connectivity |
 | Write signed minimum costs into a map | `shortestDistances(from:storingIn:using:)` with `.dag(weight:)` | Connectivity |
 | Keep all optimal routes, including ties | `longestPathSubgraph(from:to:weight:)` | Connectivity |
 

@@ -120,8 +120,8 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.acyclicView()
     if let dag = graph.acyclicView() {
         _ = dag.pathCounts(from: a)
-        _ = dag.shortestDistances(from: a, weight: .uniform(-1))
-        _ = dag.longestDistances(from: a, weight: .uniform(1))
+        _ = dag.checkedShortestDistances(from: a, weight: .uniform(-1))
+        _ = dag.checkedLongestDistances(from: a, weight: .uniform(1))
         _ = dag.shortestDistances(from: a, using: .dag(weight: .uniform(-1)))
         _ = dag.longestPathSubgraph(from: a, to: b, weight: .uniform(1))
     }

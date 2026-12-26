@@ -195,7 +195,7 @@ struct DAGOperationCountTests {
 
             let other = Ordered(family.make(size: size).graph)
             var costs: [Int] = []
-            let distances = other.shortestDistances(
+            let distances = other.checkedShortestDistances(
                 from: 0,
                 weight: .init { edge, _ in
                     costs.append(edge)

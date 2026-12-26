@@ -54,7 +54,7 @@
         ///   a nonfinite floating-point sum.
         /// - Complexity: O(V + E) expected time and O(V) space.
         @inlinable
-        public func shortestDistances<Weight: AdditiveArithmetic & Comparable>(
+        public func checkedShortestDistances<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> [VertexDescriptor: Weight]? {
@@ -73,7 +73,7 @@
         ///   a nonfinite floating-point sum.
         /// - Complexity: O(V + E) expected time and O(V) space.
         @inlinable
-        public func longestDistances<Weight: AdditiveArithmetic & Comparable>(
+        public func checkedLongestDistances<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> [VertexDescriptor: Weight]? {
