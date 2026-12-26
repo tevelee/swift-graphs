@@ -5,7 +5,14 @@ import PackageDescription
 let completionTests = ProcessInfo.processInfo.environment["GRAPHS_COMPLETION_TESTS"]
 // SwiftPM's test filter limits execution but still builds unrelated targets.
 let completionsOnly = completionTests == "only"
-let graphs = Package.Dependency.package(name: "swift-graphs", path: "..", traits: ["Full"])
+let profile = completionsOnly ? ProcessInfo.processInfo.environment["GRAPHS_COMPLETION_PROFILE"] ?? "full" : "full"
+let graphs: Package.Dependency
+switch profile {
+case "core": graphs = .package(name: "swift-graphs", path: "..", traits: [])
+case "default": graphs = .package(name: "swift-graphs", path: "..")
+case "full": graphs = .package(name: "swift-graphs", path: "..", traits: ["Full"])
+default: fatalError("Unknown completion profile \(profile)")
+}
 
 let package = Package(
     name: "GraphVerification",
@@ -43,7 +50,9 @@ if completionTests == "1" || completionsOnly {
             dependencies: [
                 .product(name: "Graphs", package: "swift-graphs"),
                 .product(name: "CompletionTesting", package: "swift-completion-testing"),
-            ]
+            ],
+            exclude: profile == "full" ? [] : ["AlgorithmCompletionTests.swift", "GraphMemberCompletionTests.swift"],
+            swiftSettings: profile == "core" ? [.define("CORE_COMPLETIONS")] : []
         )
     )
 }

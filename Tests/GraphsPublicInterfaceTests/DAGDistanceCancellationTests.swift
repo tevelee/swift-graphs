@@ -65,7 +65,7 @@ import Testing
             try await Task {
                 let input = Ordered()
                 let graph = try input.withTaskCancellation { $0 }
-                let row = graph.longestDistances(
+                let row = graph.checkedLongestDistances(
                     from: input.start,
                     weight: .init { _, _ in
                         withUnsafeCurrentTask { $0?.cancel() }

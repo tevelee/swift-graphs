@@ -58,8 +58,8 @@ import Testing
         // a simple route can only go directly to the target or via the other stop.
         let edges = [(0, 2), (0, 3), (1, 2), (1, 3), (2, 3), (3, 2)]
         for code in 0 ..< 729 {
-            var graph = KeyedGraph<Int, Void, Int>()
-            for vertex in 0 ..< 4 { graph[vertex] = () }
+            var graph = KeyedGraph<Int, NoValue, Int>()
+            for vertex in 0 ..< 4 { graph.addVertex(vertex) }
             var digits = code
             var costs = Array(repeating: Array(repeating: 3, count: 4), count: 4)
             for (source, target) in edges {

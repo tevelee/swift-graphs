@@ -163,11 +163,11 @@
             from source: VertexDescriptor,
             as type: Count.Type = Int.self
         ) -> [VertexDescriptor: Count]? { disabledTrait() }
-        public func shortestDistances<W: AdditiveArithmetic & Comparable>(
+        public func checkedShortestDistances<W: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, W>
         ) -> [VertexDescriptor: W]? { disabledTrait() }
-        public func longestDistances<W: AdditiveArithmetic & Comparable>(
+        public func checkedLongestDistances<W: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, W>
         ) -> [VertexDescriptor: W]? { disabledTrait() }

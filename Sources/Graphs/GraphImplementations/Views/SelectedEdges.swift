@@ -31,11 +31,6 @@ public struct SelectedEdges<Base: IncidenceGraph>: IncidenceGraph {
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { view.destination(of: edge) }
 
-    /// Adapts a cost that needs the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension SelectedEdges: SelectedEndpoints {

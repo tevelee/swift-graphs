@@ -9,7 +9,7 @@
         ("A", "C", 9)
     }.undirected()
     let forest = roads.minimumSpanningForest(weight: .value)
-    print(forest.treeCount, forest.totalWeight)  // 2 5
+    if let weight = forest.totalWeight { print(forest.treeCount, weight) }  // 2 5
     let trip = forest.path(from: "C", to: "A")!
     print(trip.vertices)  // ["C", "B", "A"]
     print(trip.edges.map { roads[$0] })  // [2, 3]

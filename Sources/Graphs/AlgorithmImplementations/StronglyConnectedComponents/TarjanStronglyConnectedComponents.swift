@@ -182,7 +182,9 @@
             mutating func next(
                 onRoot: (Vertex) -> Void,
                 onCandidate: (Vertex, Edge) -> Void,
-                onUnassigned: (Vertex, Edge, Vertex) -> Void = { _, _, _ in }
+                onDescent: (Edge) -> Void = { _ in },
+                onReturn: (Vertex, Vertex, Bool) -> Void = { _, _, _ in },
+                onInternalEdge: (Vertex, Edge, Vertex) -> Void = { _, _, _ in }
             ) -> [Vertex]? {
                 while !cancellation.hasRunOut {
                     if frames.isEmpty {
@@ -203,7 +205,7 @@
                         guard !cancellation.hasRunOut else { return nil }
                         guard let visit else {
                             onCandidate(frames[current].vertex, edge)
-                            onUnassigned(frames[current].vertex, edge, destination)
+                            onDescent(edge)
                             guard !cancellation.hasRunOut else { return nil }
                             discover(destination)
                             continue
@@ -223,7 +225,7 @@
                                 continue
                         }
                         // An assigned target is in a different component and cannot close a cycle.
-                        onUnassigned(frames[current].vertex, edge, destination)
+                        onInternalEdge(frames[current].vertex, edge, destination)
                         frames[current].lowLink = Swift.min(frames[current].lowLink, destinationIndex)
                         continue
                     }
@@ -234,6 +236,7 @@
                     observation?.receive(.vertexFinished(frame.vertex))
                     guard !cancellation.hasRunOut else { return nil }
                     if let parent = frames.indices.last {
+                        onReturn(frames[parent].vertex, frame.vertex, frame.lowLink < frame.index)
                         frames[parent].lowLink = Swift.min(frames[parent].lowLink, frame.lowLink)
                     }
                     if frame.index == frame.lowLink { return finishComponent(root: frame.vertex, at: frame.index) }
@@ -273,6 +276,63 @@
         public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
             guard case .edgeExamined(let edge) = event else { return nil }
             return edge
+        }
+    }
+
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @inlinable
+        func cycleBreakingEdges<Weight: NonnegativeWeight>(weight: CostDefinition<Self, Weight>) -> [EdgeDescriptor] {
+            let cancellation = GraphCancellation(Self.self)
+            // Capture rows while Tarjan consumes them. Search order may differ from listing order.
+            guard var traversal = TarjanRun<Self>.Components(graph: self, observation: nil) else { return [] }
+            var order: [VertexDescriptor] = []
+            // A tree edge can close a cycle only if its child stays on the SCC stack.
+            // Keep it just until the child returns, before scanning the next sibling.
+            var pending: [EdgeDescriptor] = []
+            var rows: [VertexDescriptor: [(EdgeDescriptor, VertexDescriptor)]] = [:]
+            var groups: [[VertexDescriptor]] = []
+            while let group = traversal.next(
+                onRoot: { order.append($0) },
+                onCandidate: { _, _ in },
+                onDescent: { pending.append($0) },
+                onReturn: { source, target, sameComponent in
+                    let edge = pending.removeLast()
+                    if sameComponent { rows[source, default: []].append((edge, target)) }
+                },
+                onInternalEdge: { rows[$0, default: []].append(($1, $2)) }
+            ) {
+                groups.append(group)
+            }
+            guard !cancellation.hasRunOut else { return [] }
+            let components = StronglyConnectedComponentsResult(components: groups, cancellation: cancellation)
+            // Number the vertices within their component. An edge between two components is never on a cycle.
+            var numbers: [VertexDescriptor: Int] = [:]
+            for component in components.components where component.count > 1 {
+                for (number, vertex) in component.enumerated() { numbers[vertex] = number }
+            }
+            var inside: [(edge: EdgeDescriptor, component: Int, source: Int, destination: Int)] = []
+            // The result has no cost, so sums that do not fit the weight type must not stop it.
+            var cutters: [Int: CycleCutter<RelaxationDistance<Weight.Distance>>] = [:]
+            for vertex in order {
+                guard !cancellation.hasRunOut, let component = components.vertexToComponent[vertex] else { return [] }
+                let source = numbers[vertex] ?? 0
+                for (edge, target) in rows.removeValue(forKey: vertex) ?? [] {
+                    guard !cancellation.hasRunOut else { return [] }
+                    guard components.vertexToComponent[target] == component else { continue }
+                    let destination = numbers[target] ?? 0
+                    inside.append((edge, component, source, destination))
+                    guard source != destination else { continue }
+                    let size = components.components[component].count
+                    cutters[component, default: CycleCutter(vertexCount: size)]
+                        .add(from: source, to: destination, weight: RelaxationDistance(weight.costToExplore(edge, self).distance))
+                }
+            }
+            let cuts = cutters.mapValues { (cutter: $0, links: $0.cut(cancellation)) }
+            guard !cancellation.hasRunOut else { return [] }
+            return inside.filter { edge in
+                guard edge.source != edge.destination, let (cutter, links) = cuts[edge.component] else { return true }
+                return links.contains(cutter.link(from: edge.source, to: edge.destination))
+            }.map(\.edge)
         }
     }
 #endif

@@ -196,8 +196,8 @@
         }
 
         @Test func reverseCuthillMcKeeOnlyReportsTheOrderingPassAcrossComponents() {
-            var graph = KeyedGraph<Int, Void, Int>()
-            for vertex in 0 ..< 8 { graph[vertex] = () }
+            var graph = KeyedGraph<Int, NoValue, Int>()
+            for vertex in 0 ..< 8 { graph.addVertex(vertex) }
             // The first component starts its exploration at 0. Both 3 and 4
             // have minimum degree, and the search reaches 3 first.
             for (a, b) in [(0, 1), (0, 2), (1, 3), (2, 4), (5, 5), (6, 7)] {

@@ -42,49 +42,7 @@
         @inlinable
         public func edgesBreakingCycles<Weight: NonnegativeWeight>(weight: CostDefinition<Self, Weight>) -> [EdgeDescriptor] {
             precondition(!isUndirected, "This finds directed cycles. For an undirected graph, keep the edges of a 'minimumSpanningForest(weight:)'.")
-            let cancellation = GraphCancellation(Self.self)
-            // Capture rows while Tarjan consumes them. Search order may differ from listing order.
-            guard var traversal = TarjanRun<Self>.Components(graph: self, observation: nil) else { return [] }
-            var order: [VertexDescriptor] = []
-            var rows: [VertexDescriptor: [(EdgeDescriptor, VertexDescriptor)]] = [:]
-            var groups: [[VertexDescriptor]] = []
-            while let group = traversal.next(
-                onRoot: { order.append($0) },
-                onCandidate: { _, _ in },
-                onUnassigned: { rows[$0, default: []].append(($1, $2)) }
-            ) {
-                groups.append(group)
-            }
-            guard !cancellation.hasRunOut else { return [] }
-            let components = StronglyConnectedComponentsResult(components: groups, cancellation: cancellation)
-            // Number the vertices within their component. An edge between two components is never on a cycle.
-            var numbers: [VertexDescriptor: Int] = [:]
-            for component in components.components where component.count > 1 {
-                for (number, vertex) in component.enumerated() { numbers[vertex] = number }
-            }
-            var inside: [(edge: EdgeDescriptor, component: Int, source: Int, destination: Int)] = []
-            // The result has no cost, so sums that do not fit the weight type must not stop it.
-            var cutters: [Int: CycleCutter<RelaxationDistance<Weight.Distance>>] = [:]
-            for vertex in order {
-                guard !cancellation.hasRunOut, let component = components.vertexToComponent[vertex] else { return [] }
-                let source = numbers[vertex] ?? 0
-                for (edge, target) in rows.removeValue(forKey: vertex) ?? [] {
-                    guard !cancellation.hasRunOut else { return [] }
-                    guard components.vertexToComponent[target] == component else { continue }
-                    let destination = numbers[target] ?? 0
-                    inside.append((edge, component, source, destination))
-                    guard source != destination else { continue }
-                    let size = components.components[component].count
-                    cutters[component, default: CycleCutter(vertexCount: size)]
-                        .add(from: source, to: destination, weight: RelaxationDistance(weight.costToExplore(edge, self).distance))
-                }
-            }
-            let cuts = cutters.mapValues { (cutter: $0, links: $0.cut(cancellation)) }
-            guard !cancellation.hasRunOut else { return [] }
-            return inside.filter { edge in
-                guard edge.source != edge.destination, let (cutter, links) = cuts[edge.component] else { return true }
-                return links.contains(cutter.link(from: edge.source, to: edge.destination))
-            }.map(\.edge)
+            return cycleBreakingEdges(weight: weight)
         }
     }
 #endif

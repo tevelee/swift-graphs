@@ -3,13 +3,13 @@
     import Testing
 
     struct BidirectionalSearchTests {
-        private typealias Network = KeyedGraph<String, Void, Int>
+        private typealias Network = KeyedGraph<String, NoValue, Int>
 
         private func network(_ edges: [(String, String, Int)]) -> Network {
             var graph = Network()
             for (source, destination, weight) in edges {
-                graph[source] = ()
-                graph[destination] = ()
+                graph.addVertex(source)
+                graph.addVertex(destination)
                 graph.addEdge(from: source, to: destination, value: weight)
             }
             return graph
@@ -70,7 +70,7 @@
             for round in 0 ..< 3_000 {
                 var graph = Network()
                 let names = (0 ..< 9).map(String.init)
-                for name in names { graph[name] = () }
+                for name in names { graph.addVertex(name) }
                 for source in names {
                     for destination in names where random.next() % 10 < 3 {
                         graph.addEdge(from: source, to: destination, value: Int(random.next() % 8))

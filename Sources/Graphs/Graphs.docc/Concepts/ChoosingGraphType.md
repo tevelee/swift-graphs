@@ -55,7 +55,7 @@ If your app already defines `Vertex`, qualify the row as `Graphs.Vertex("Island"
 
 ## When each edge carries one value
 
-``WeightedGraph`` is shorthand for `KeyedGraph<Key, Void, Weight>`. Supply a tuple per directed edge. The endpoints create their own vertices, both here and in a later `addEdge(from:to:value:)`. List isolated vertices separately.
+``WeightedGraph`` is shorthand for `KeyedGraph<Key, NoValue, Weight>`. Supply a tuple per directed edge. The endpoints create their own vertices, both here and in a later `addEdge(from:to:value:)`. List isolated vertices separately.
 
 ```swift
 let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
@@ -85,7 +85,7 @@ Read or change a value by naming its two endpoints. With a default, this totals 
 
 @Snippet(path: "Graphs/Snippets/CountTrips")
 
-Among parallel edges, a pair of endpoints stands for the earliest one, and assigning `nil` removes them all. Use `edges(from:to:)` for each edge’s own descriptor.
+Among parallel edges, a pair of endpoints stands for the earliest one, and `updateFirstEdge(from:to:value:)` replaces its value or inserts an edge. Call `removeEdges(from:to:)` to remove them all. Use `edges(from:to:)` for each edge’s own descriptor.
 
 Convert every weight at once with `mapEdgeValues`. The edges keep their descriptors, so you can find a route by one measure and read it by another:
 
@@ -97,7 +97,7 @@ On a graph with vertex records, `mapVertexValues` does the same for the records.
 
 ## When records change
 
-Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` for either one when you need only identity. Edges without a value need just `addEdge(from:to:)`. Each parallel edge has a distinct descriptor.
+Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `NoValue` for either one when you need only identity. Edges without a value need just `addEdge(from:to:)`. Each parallel edge has a distinct descriptor.
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
 

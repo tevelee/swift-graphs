@@ -3,8 +3,8 @@
     extension ShortestPathAlgorithm {
         public static func idaStar<G, W: NonnegativeWeight>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>) -> Self
         where Self == DisabledAlgorithm<G, W> { disabledTrait() }
-        public static func idaStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>) -> Self
-        where Self == DisabledAlgorithm<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
+        public static func idaStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>) -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.Payload: NonnegativeWeight { disabledTrait() }
         #if GRAPHS_GRID_GRAPH
             public static func jumpPointSearch(blocked: Set<GridGraph.Vertex> = []) -> Self where Self == DisabledGridRoute { disabledTrait() }
             public static func jumpPointSearch(blocked: @escaping (GridGraph.Vertex) -> Bool) -> Self
@@ -90,11 +90,11 @@
 
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm
-    where Graph: IncidenceGraph & EdgeValuedGraph, Graph.Payload: AdditiveArithmetic & Comparable, Value == Nonnegative<Graph.Payload> {
-        public static func dStarLite(heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Graph.Payload)? = nil) -> Self { disabledTrait() }
-        public static func lpaStar(heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Graph.Payload)? = nil) -> Self { disabledTrait() }
-        public static func araStar(heuristic: Heuristic<Graph, Graph.Payload>, initialInflation: Int = 3) -> Self { disabledTrait() }
-        public static func anytimeAStar(heuristic: Heuristic<Graph, Graph.Payload>, initialInflation: Int = 3) -> Self { disabledTrait() }
+    where Graph: IncidenceGraph & EdgeValuedGraph, Graph.Payload: NonnegativeWeight, Value == Graph.Payload {
+        public static func dStarLite(heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Graph.Payload.Distance)? = nil) -> Self { disabledTrait() }
+        public static func lpaStar(heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Graph.Payload.Distance)? = nil) -> Self { disabledTrait() }
+        public static func araStar(heuristic: Heuristic<Graph, Graph.Payload.Distance>, initialInflation: Int = 3) -> Self { disabledTrait() }
+        public static func anytimeAStar(heuristic: Heuristic<Graph, Graph.Payload.Distance>, initialInflation: Int = 3) -> Self { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")

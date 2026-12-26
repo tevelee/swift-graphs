@@ -112,13 +112,14 @@ extension ConnectedComponentsResult {
 extension ConnectedComponentsResult: Equatable where Vertex: Equatable {
     @inlinable
     public static func == (lhs: ConnectedComponentsResult<Vertex>, rhs: ConnectedComponentsResult<Vertex>) -> Bool {
-        lhs.vertexToComponent == rhs.vertexToComponent
+        lhs.componentCount == rhs.componentCount && lhs.vertexToComponent == rhs.vertexToComponent
     }
 }
 
 extension ConnectedComponentsResult: Hashable where Vertex: Hashable {
     @inlinable
     public func hash(into hasher: inout Hasher) {
+        hasher.combine(componentCount)
         hasher.combine(vertexToComponent)
     }
 }

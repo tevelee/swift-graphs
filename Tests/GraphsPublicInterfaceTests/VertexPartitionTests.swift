@@ -21,9 +21,39 @@ import Testing
 @Test func partitionUsesTheLastAssignmentAcrossEmptyGroups() {
     let groups = [[], [3, 5], [], [7, 3], []]
     let partition = VertexPartition(groups: groups)
-    #expect(partition.groups == groups)
+    #expect(partition.groups == [[], [5], [], [7, 3], []])
     #expect(partition.vertexToGroup == [3: 3, 5: 1, 7: 3])
     #expect(partition.group(containing: 3) == [7, 3])
+}
+
+@Test func repeatedVerticesBelongOnlyToTheirLastGroup() {
+    let partition = VertexPartition(groups: [[0, 1], [1, 2, 1], [3, 3]])
+    #expect(partition.groups == [[0], [2, 1], [3]])
+    for (index, group) in partition.groups.enumerated() {
+        for member in group {
+            #expect(partition.groupIndex(for: member) == index)
+            #expect(partition.group(containing: member) == group)
+        }
+    }
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
+    let quotient = graph.quotient(by: partition)
+    #expect(quotient[0] == [0] && quotient[1] == [2, 1] && quotient[2] == [3])
+    #expect(quotient.edgeCount == 2)
+}
+
+@Test func resultEqualityIncludesEmptyGroupsAndIgnoresMemberOrder() {
+    func check<Result: Hashable>(_ make: ([[Int]]) -> Result) {
+        let first = make([[1, 2]])
+        let reordered = make([[2, 1]])
+        let extra = make([[1, 2], []])
+        #expect(first == reordered)
+        #expect(first != extra)
+        #expect(Set([first, reordered, extra]).count == 2)
+        #expect(make([]) != make([[]]))
+    }
+    check { ConnectedComponentsResult(components: $0) }
+    check { StronglyConnectedComponentsResult(components: $0) }
+    check { CommunityDetectionResult(communities: $0, modularity: 0.25) }
 }
 
 @Test func quotientKeepsCrossingEdgesAndIsolatedGroups() throws {

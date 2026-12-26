@@ -47,10 +47,10 @@ struct ViewDescriptionTests {
     @Test func graphsWithoutEdgeValuesListTheirRows() {
         let links = InlineGraph(edges: [("A", "B"), ("A", "C")])
         #expect("\(links.filterVertices { $0 != "B" })" == "A → C\nC")
-        var modules = KeyedGraph<String, Int, Void>()
+        var modules = KeyedGraph<String, Int, NoValue>()
         modules["App"] = 1
         modules["Core"] = 4
-        modules.addEdge(from: "App", to: "Core", value: ())
+        modules.addEdge(from: "App", to: "Core", value: NoValue())
         #expect("\(modules.reversed())" == "App\nCore → App")
     }
 

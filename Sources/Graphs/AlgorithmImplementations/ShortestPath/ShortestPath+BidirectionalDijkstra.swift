@@ -11,16 +11,16 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph & EdgeValuedGraph>() -> Self
         where
-            Self == BidirectionalDijkstra<Graph, Nonnegative<Graph.Payload>>,
+            Self == BidirectionalDijkstra<Graph, Graph.Payload>,
             Graph.VertexDescriptor: Hashable,
-            Graph.Payload: AdditiveArithmetic & Comparable
+            Graph.Payload: NonnegativeWeight
         {
-            .init(weight: .nonnegative(.value))
+            .init(weight: .value)
         }
     }
 

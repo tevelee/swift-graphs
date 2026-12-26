@@ -23,12 +23,12 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
-        where Self == AStar<Graph, Nonnegative<Graph.Payload>, Graph.Payload, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: aStarPriority)
+        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self
+        where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
         /// Orders the frontier with a caller-provided total score and returns the travel cost to the goal.
@@ -42,14 +42,14 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
             heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
-        ) -> Self where Self == AStar<Graph, Nonnegative<Graph.Payload>, HScore, FScore>, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
+        ) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
     }
 
@@ -71,14 +71,14 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: IncidenceGraph & EdgeValuedGraph, HScore, FScore>(
             heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
-        ) -> Self where Self == AStar<Graph, Nonnegative<Graph.Payload>, HScore, FScore>, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            calculateTotalCost: @escaping (Graph.Payload.Distance, HScore) -> FScore
+        ) -> Self where Self == AStar<Graph, Graph.Payload, HScore, FScore>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
         /// Creates an A* shortest path algorithm with simple addition for cost calculation.
@@ -96,12 +96,12 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func aStar<Graph: IncidenceGraph & EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
-        where Self == AStar<Graph, Nonnegative<Graph.Payload>, Graph.Payload, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: aStarPriority)
+        public static func aStar<Graph: IncidenceGraph & EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload.Distance>) -> Self
+        where Self == AStar<Graph, Graph.Payload, Graph.Payload.Distance, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
     }
 
@@ -122,7 +122,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
-            return result.shortestPath(to: result.currentVertex, in: graph)
+            return result.recordedPath(to: result.currentVertex, in: graph)
         }
 
         @inlinable

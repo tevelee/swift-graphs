@@ -43,11 +43,6 @@ where Base.VertexDescriptor: Hashable {
         indexedValue(incoming[vertex] ?? [], or: [])
     }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {

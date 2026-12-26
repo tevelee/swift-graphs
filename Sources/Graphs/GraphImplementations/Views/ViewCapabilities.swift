@@ -297,14 +297,6 @@ extension UndirectedGraphView: BipartiteGraph where Base: BipartiteGraph {
 
 // MARK: - Costs and property maps
 
-extension MemoizedGraph {
-    /// Adapts a cost of the underlying graph without caching its values.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-}
-
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
     extension FilteredGraphView where Base == GridGraph {
         /// Returns a property map indexed by the original grid coordinates.

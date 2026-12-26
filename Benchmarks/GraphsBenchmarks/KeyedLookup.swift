@@ -4,8 +4,8 @@ import Graphs
 func registerKeyedLookupBenchmarks() {
     // Hold query count fixed. Each destination has just one incoming edge.
     for width in [8, 256, 4_096] {
-        var graph = KeyedGraph<Int, Void, Int>()
-        for vertex in 0 ... width { graph[vertex] = () }
+        var graph = KeyedGraph<Int, NoValue, Int>()
+        for vertex in 0 ... width { graph.addVertex(vertex) }
         for destination in 1 ... width { graph.addEdge(from: 0, to: destination, value: destination) }
         let hub = graph
         let destinations = (0 ..< 8_192).map { 1 + $0 % width }
@@ -23,8 +23,8 @@ func registerKeyedLookupBenchmarks() {
     }
 
     // An early outgoing match can be the last edge in a shorter incoming row.
-    var graph = KeyedGraph<Int, Void, Int>()
-    for vertex in 0 ... 3 { graph[vertex] = () }
+    var graph = KeyedGraph<Int, NoValue, Int>()
+    for vertex in 0 ... 3 { graph.addVertex(vertex) }
     for i in 0 ..< 4_080 { graph.addEdge(from: 2, to: 1, value: i) }
     for i in 0 ..< 8 { graph.addEdge(from: 0, to: 3, value: i) }
     graph.addEdge(from: 0, to: 1, value: 0)
