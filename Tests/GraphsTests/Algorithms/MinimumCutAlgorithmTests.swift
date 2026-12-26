@@ -49,6 +49,54 @@
             #expect(compared > 20)
         }
 
+        /// Sparse graphs find the next vertex with a heap and dense graphs with a scan. Both take the most tightly connected vertex,
+        /// and the one listed first on a tie.
+        @Test(arguments: [(150, 170), (150, 400), (40, 300), (12, 0)])
+        func everyPhaseAddsTheMostTightlyConnectedVertex(count: Int, edges: Int) throws {
+            for negative in [false, true] {
+                let arcs = (0 ..< edges).map { _ in
+                    (Int.random(in: 0 ..< count), Int.random(in: 0 ..< count), Int.random(in: negative ? -2 ... 5 : 0 ... 5))
+                }
+                var weights = Array(repeating: Array(repeating: 0, count: count), count: count)
+                for (source, destination, weight) in arcs where source != destination {
+                    weights[source][destination] += weight
+                    weights[destination][source] += weight
+                }
+                var active = Array(0 ..< count)
+                var waiting: [Int: Int] = [:]
+                var cuts: [Int] = []
+                let graph = WeightedGraph(vertices: Array(0 ..< count), edges: arcs).undirected()
+                let algorithm = StoerWagner<UndirectedGraphView<WeightedGraph<Int, Int>>, Int>(weight: .value)
+                let cut = try #require(
+                    graph.minimumCut(
+                        using: algorithm.observing { event in
+                            switch event {
+                                case .phaseStarted:
+                                    waiting = Dictionary(uniqueKeysWithValues: active.map { ($0, 0) })
+                                case .vertexAdded(let addition):
+                                    let next = waiting.min { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+                                    #expect(addition.vertex == next?.key)
+                                    #expect(addition.weight == next?.value)
+                                    waiting[addition.vertex] = nil
+                                    for vertex in waiting.keys { waiting[vertex]! += weights[addition.vertex][vertex] }
+                                case .phaseCompleted(let phase):
+                                    cuts.append(phase.cutWeight)
+                                case .verticesMerged(let merge):
+                                    active.removeAll { $0 == merge.removed }
+                                    for vertex in active where vertex != merge.retained {
+                                        weights[merge.retained][vertex] += weights[merge.removed][vertex]
+                                        weights[vertex][merge.retained] += weights[merge.removed][vertex]
+                                    }
+                                default: break
+                            }
+                        }
+                    )
+                )
+                #expect(cuts.count == count - 1)
+                #expect(cut.cutWeight == cuts.min())
+            }
+        }
+
         /// Each phase started from an arbitrary set member and broke connectivity ties in dictionary order,
         /// so among equally light cuts the one returned changed from call to call. On the separate edges
         /// 0–1 and 2–3, partitionA was {0, 1} on some calls and {2, 3} on others.
