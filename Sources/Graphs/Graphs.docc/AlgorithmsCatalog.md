@@ -1086,6 +1086,8 @@ let residual = flow.residualGraph(in: graph)
 
 `minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
 
+Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
+
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
@@ -1178,7 +1180,7 @@ keeps the original descriptor because it undoes flow on that edge.
 
 Uses the **Optimization** trait.
 
-Find the cheapest way to route flow through a network, given per-edge capacities and unit costs.
+Find the cheapest way to route flow through a network, given per-edge capacities and unit costs. In an undirected graph, flow can use an edge either way at the same cost.
 
 ### Successive Shortest Paths
 
