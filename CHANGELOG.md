@@ -41,7 +41,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
-- A graph complement lists each missing ordered pair once, even when the vertex listing repeats.
+- A graph complement lists each missing ordered pair once, even when the vertex listing repeats. Printing the complement reads the listing once.
 - Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.
 - Louvain joins whole communities when that improves modularity. Coloring respects assignment order and leaves vertices uncolored when a palette runs out.
 - Local edits to computed properties persist, including assignments of `nil`. Removing a key through a dictionary property map no longer evaluates its fallback.

@@ -231,6 +231,18 @@
             check { AnyIterator(listing.makeIterator()) }
         }
 
+        @Test func descriptionReadsOneListingForAllRows() {
+            let input = Stream(3)
+            #expect(input.complement().description == "0 → 2\n1 → 0\n2 → 0, 1")
+            #expect(input.listings == 1 && input.pulls == 3 && input.lookups == 6)
+
+            let repeated = Repeated(AnyIterator([2, 1, 2, 0, 1].makeIterator()))
+            #expect(repeated.complement().description == "2 → 0\n1 → 2, 0\n0 → 2, 1")
+            #expect(repeated.lookups == 6)
+            #expect(Stream(2).complement().description == "0\n1 → 0")
+            #expect(Stream(0).complement().description == "(empty)")
+        }
+
         @Test func aRepeatedPrefixDoesNotForceTheRestOfTheListing() {
             var pulled: [Int] = []
             let listing = [2, 2, 0, 1, 1].lazy.map { vertex in

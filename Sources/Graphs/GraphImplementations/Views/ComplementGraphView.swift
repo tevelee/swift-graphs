@@ -311,7 +311,16 @@
 
     extension ComplementGraphView: CustomStringConvertible {
         /// One line per vertex with the vertices it is not connected to, such as `A → D`.
-        public var description: String { viewText() }
+        public var description: String {
+            // Asking for outgoingEdges inside a traversal of vertices would consume
+            // the same cursor twice when the base supplies a single-pass listing.
+            let listed = OrderedSet(cancellation.elements(vertices()))
+            return adjacencyText(for: cancellation.elements(listed)) { source in
+                cancellation.elements(listed).compactMap { destination in
+                    missingEdge(from: source, to: destination).map { "\($0.destination)" }
+                }
+            }
+        }
     }
 
     // MARK: - Convenience Methods for Creating ComplementGraphView
