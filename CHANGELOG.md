@@ -106,6 +106,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Performance
 
+- Betweenness centrality reuses storage for path counts and dependencies across sources when you supply a search with `recordingAllPredecessors()`.
 - Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
