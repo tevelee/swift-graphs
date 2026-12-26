@@ -30,7 +30,8 @@ extension PropertyField {
         providingPeersOf declaration: some DeclSyntaxProtocol,
         in context: some MacroExpansionContext
     ) throws -> [DeclSyntax] {
-        let (key, type, value) = try field(declaration)
+        // The accessor expansion reports invalid declarations once for both roles.
+        guard let (key, type, value) = try? field(declaration) else { return [] }
         return ["private enum \(raw: key): Graphs.\(raw: kind) { static let defaultValue: \(type) = \(value) }"]
     }
 
