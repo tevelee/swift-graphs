@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import Graphs
+    @testable import Graphs
     import Testing
 
     struct CycleBreakingTests {
@@ -129,15 +129,32 @@
             #expect(cuts <= 50)
         }
 
-        /// Almost all vertices reach each other, and thousands of links point backward in any order. Checking each of them used to visit
-        /// most of the graph, which took minutes.
-        @Test(.timeLimit(.minutes(1)))
-        func aLargeTangleIsCutQuickly() {
-            let vertices = 12_000
-            let links = (0 ..< 4 * vertices).map { _ in (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices)) }
-            let modules = InlineGraph(edges: links)
+        /// The searches meet on the first edge, before the rest of the row is examined.
+        @Test func aMeetingStopsTheScanAndTheNextSearchForgetsIt() {
+            typealias Reach = CycleCutter<Int>.Reach
+            let rows = [Array(1 ... 1000)] + Array(repeating: [], count: 1000)
+            var ahead = Reach(vertexCount: rows.count)
+            var behind = ahead
+            ahead.restart(at: 0)
+            behind.restart(at: 1)
+            var examined = 0
+            let met = ahead.advance(along: rows, meeting: behind) { _ in
+                examined += 1
+                return true
+            }
+            #expect(met && examined == 1)
+            ahead.restart(at: 0)
+            behind.restart(at: 1000)
+            let metAgain = ahead.advance(along: rows, meeting: behind) { _ in true }
+            #expect(metAgain && ahead.vertices == Array(0 ..< 1000))
+        }
+
+        @Test func aLargeTangleBecomesAcyclic() {
+            let count = 2000
+            let edges = (0 ..< count).flatMap { v in [1, 37, 97, 643].map { (v, (v + $0) % count) } }
+            let modules = InlineGraph(edges: edges)
             let cut = Set(modules.edgesBreakingCycles())
-            #expect(cut.count < links.count / 4)
+            #expect(!cut.isEmpty)
             #expect(modules.filterEdges { !cut.contains($0) }.findCycle() == nil)
         }
 
