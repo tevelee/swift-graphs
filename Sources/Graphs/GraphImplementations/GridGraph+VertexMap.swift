@@ -5,9 +5,9 @@
             @usableFromInline let width: Int
             @usableFromInline var cells: [Value]
 
-            @inlinable init(width: Int, height: Int, repeating value: Value) {
-                self.width = width
-                cells = Array(repeating: value, count: width * height)
+            @inlinable init(grid: GridGraph, repeating value: Value) {
+                width = grid.width
+                cells = Array(repeating: value, count: grid.vertexCount)
             }
 
             #if compiler(>=6.2)
@@ -33,7 +33,7 @@
 
         /// Creates a vertex property map with the same dimensions as this grid.
         @inlinable public func vertexMap<Value>(repeating value: Value) -> VertexMap<Value> {
-            VertexMap(width: width, height: height, repeating: value)
+            VertexMap(grid: self, repeating: value)
         }
     }
 

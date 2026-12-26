@@ -122,7 +122,8 @@ extension LazyIncidenceGraph {
     /// AdjacencyList that implements VertexListGraph for use with algorithms
     /// like Floyd-Warshall that require vertex enumeration. The list holds each vertex the
     /// traversal visits and each outgoing edge between two of them, once, whichever edges the
-    /// traversal itself reports.
+    /// traversal itself reports. Discovery and copying share the first collection
+    /// the provider returns for each vertex. These collections are retained during materialization.
     ///
     /// - Parameters:
     ///   - source: The starting vertex for traversal to discover the graph structure
@@ -133,7 +134,15 @@ extension LazyIncidenceGraph {
         from source: Vertex,
         using traversalAlgorithm: some TraversalAlgorithm<Self>
     ) -> AdjacencyList where Vertex: Hashable, Edge: EdgeProtocol<Vertex> {
-        let result = traverse(from: source, using: traversalAlgorithm)
+        // Preserve the traversal's graph type while sharing rows with the copy pass.
+        var rows: [Vertex: Edges] = [:]
+        let input = Self { vertex in
+            if let row = rows[vertex] { return row }
+            let row = outgoingEdges(of: vertex)
+            rows[vertex] = row
+            return row
+        }
+        let result = input.traverse(from: source, using: traversalAlgorithm)
 
         var graph = AdjacencyList()
 
@@ -147,7 +156,7 @@ extension LazyIncidenceGraph {
         // Traversals differ in which edges they report, so take each outgoing edge between discovered vertices.
         for vertex in uniqueVertices {
             guard let mappedSource = vertexMapping[vertex] else { continue }
-            for edge in outgoingEdges(of: vertex) {
+            for edge in input.outgoingEdges(of: vertex) {
                 guard let destinationVertex = self.destination(of: edge), let mappedDestination = vertexMapping[destinationVertex]
                 else { continue }
                 graph.addEdge(from: mappedSource, to: mappedDestination)
@@ -159,6 +168,7 @@ extension LazyIncidenceGraph {
 
     /// Materializes the reachable graph into an adjacency list using breadth-first traversal.
     ///
+    /// The edge provider runs once for each reachable vertex.
     /// The new list assigns its own vertex and edge descriptors. Use `snapshot(reachableFrom:)`
     /// to keep the original descriptors when both descriptor types are hashable.
     ///

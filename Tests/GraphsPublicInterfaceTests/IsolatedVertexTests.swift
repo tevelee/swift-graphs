@@ -30,6 +30,17 @@ struct IsolatedVertexTests {
         #expect(Array(graph.edges()) == [SimpleEdge(source: 1, destination: 2), SimpleEdge(source: 2, destination: 3)])
     }
 
+    @Test func infersVerticesFromTheEdgesAlone() {
+        let line = InlineGraph(edges: zip(0 ..< 3, 1 ... 3))
+        #expect(Array(line.vertices()) == [0, 1, 2, 3])
+        #expect(line.edges().map(\.destination) == [1, 2, 3])
+
+        let ride = Ride(source: "A", destination: "B", minutes: 4)
+        let graph = InlineGraph(edges: AnyIterator([ride, ride].makeIterator()))
+        #expect(Array(graph.vertices()) == ["A", "B"])
+        #expect(Array(graph.edges()) == [ride, ride])
+    }
+
     @Test func repeatedVerticesCountOnce() {
         let none: [(String, String)] = []
         let graph = InlineGraph(vertices: ["A", "A", "B"], edges: none)
