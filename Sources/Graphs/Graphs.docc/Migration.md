@@ -20,7 +20,6 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
-| `visit.shortestPath(to:in:)` | Use `visit.recordedPath(to:in:)` for the recorded route, `visit.path(in:)` for the current vertex or `search.settledPaths().path(to:)` for a settled route. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
@@ -46,6 +45,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `hasHamiltonianCycle(using: .standard(), oreAlgorithm: .standard(), cycleAlgorithm: search)` and the same call for a path | Use `hasHamiltonianCycle(using: search)`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace a test. |
 | `visit.predecessorEdge()` and `visit.predecessor(in:)` stopped the program on the first visit | They return an optional, which is `nil` for the vertex where the search started. |
 | `visit.path(in:)` and `visit.path(to:in:)` returned an array of `(vertex:edge:)` pairs | They return an optional ``GraphPath``. Its `vertices` start with the source, which the array left out, and its `edges` are the same. |
+| `visit.shortestPath(to:in:)` | Use `visit.recordedPath(to:in:)` for the recorded route, `visit.path(in:)` for the current vertex or `search.settledPaths().path(to:)` for a settled route. |
 | `NamedColor(integerValue:)` and the same initializer on your own `RawRepresentable` palette | The result is `nil` for a number without a color. A palette that implements the initializer itself needs no change. |
 
 ### Read neighbors in the direction of the edges

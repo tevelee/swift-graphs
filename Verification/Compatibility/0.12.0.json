@@ -1,25 +1,5 @@
 [
   {
-    "client": "searchRoutes",
-    "traits": [
-      "core",
-      "default",
-      "full"
-    ],
-    "reason": "A route from an intermediate weighted visit can improve before settlement.",
-    "migration": "Read the visit snapshot with recordedPath(to:in:) or query settledPaths() for the final route.",
-    "edits": [
-      [
-        "ShortestPathResult",
-        "func shortestPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Hashable",
-        ""
-      ]
-    ],
-    "warnings": [
-      "func ShortestPathResult.shortestPath(to:in:) has been removed"
-    ]
-  },
-  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
@@ -1818,6 +1798,26 @@
       "typealias CSREdgeStorage.IncomingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.CSREdgeStorage<Vertex>.Edge> to Graphs.UniqueElements<Graphs.CSREdgeStorage<Vertex>.Edge>",
       "typealias CSREdgeStorage.OutgoingEdges has underlying type change from OrderedCollections.OrderedSet<Graphs.CSREdgeStorage<Vertex>.Edge> to Graphs.CSREdgeStorage<Vertex>.Row",
       "var GridGraph.allowedDirections has declared type change from OrderedCollections.OrderedSet<Graphs.GridDirection> to Graphs.UniqueElements<Graphs.GridDirection>"
+    ]
+  },
+  {
+    "client": "searchRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A route from an intermediate weighted visit can improve before settlement.",
+    "migration": "Read the visit snapshot with recordedPath(to:in:) or query settledPaths() for the final route.",
+    "edits": [
+      [
+        "ShortestPathResult",
+        "func shortestPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestPathResult.shortestPath(to:in:) has been removed"
     ]
   },
   {
