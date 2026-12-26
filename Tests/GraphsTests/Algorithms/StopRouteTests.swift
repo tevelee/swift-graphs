@@ -153,18 +153,32 @@
             var stops: [Int]
         }
 
-        /// Some stops may be out of reach, unless a cycle through all vertices joins the random edges.
         private func randomExample(stops: Int, vertices: Int, edges: Int, addingCycle: Bool = false) -> Example {
+            var generator = SystemRandomNumberGenerator()
+            return randomExample(stops: stops, vertices: vertices, edges: edges, addingCycle: addingCycle, using: &generator)
+        }
+
+        /// Some stops may be out of reach, unless a cycle through all vertices joins the random edges.
+        private func randomExample(
+            stops: Int,
+            vertices: Int,
+            edges: Int,
+            addingCycle: Bool = false,
+            using generator: inout some RandomNumberGenerator
+        ) -> Example {
             var pairs = (0 ..< edges).map { _ in
-                (Int.random(in: 0 ..< vertices), Int.random(in: 0 ..< vertices), UInt.random(in: 0 ... 20))
+                (
+                    Int.random(in: 0 ..< vertices, using: &generator), Int.random(in: 0 ..< vertices, using: &generator),
+                    UInt.random(in: 0 ... 20, using: &generator)
+                )
             }
             if addingCycle {
-                pairs += (0 ..< vertices).map { ($0, ($0 + 1) % vertices, UInt.random(in: 0 ... 20)) }
+                pairs += (0 ..< vertices).map { ($0, ($0 + 1) % vertices, UInt.random(in: 0 ... 20, using: &generator)) }
             }
             return Example(
                 graph: WeightedGraph(vertices: Array(0 ..< vertices), edges: pairs),
-                end: [nil, 0, 1].randomElement()!,
-                stops: Array((2 ..< vertices).shuffled().prefix(stops))
+                end: [nil, 0, 1].randomElement(using: &generator)!,
+                stops: Array((2 ..< vertices).shuffled(using: &generator).prefix(stops))
             )
         }
 
@@ -255,9 +269,18 @@
 
         /// 2-opt can miss a route when each leg has a limit, but it finds nearly all of them and never exceeds the limit.
         @Test func twoOptFindsMostRoutesWithLimitedLegs() {
+            struct Generator: RandomNumberGenerator {
+                var state: UInt64 = 884
+                mutating func next() -> UInt64 {
+                    state = state &* 6_364_136_223_846_793_005 &+ 1
+                    return state
+                }
+            }
+            var generator = Generator()
             var (possible, found) = (0, 0)
             for round in 0 ..< 400 {
-                let example = randomExample(stops: 2 + round % 7, vertices: 14, edges: Int.random(in: 30 ... 90))
+                let edges = Int.random(in: 30 ... 90, using: &generator)
+                let example = randomExample(stops: 2 + round % 7, vertices: 14, edges: edges, using: &generator)
                 let limited = Dijkstra<WeightedGraph<Int, UInt>, UInt>(weight: .value).withinCost(15)
                 let exact = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .heldKarp(using: limited))
                 let quick = example.graph.shortestRoute(from: 0, to: example.end, visiting: example.stops, using: .twoOpt(using: limited))
