@@ -135,7 +135,7 @@ For repeated searches, `memoized()` caches each row on first use. Use `memoized(
 
 - **GridGraph trait.** ``GridGraph`` computes neighbors from coordinates. `GridGraph.cells(in: ["..#", ".", "#.."]) { $0 == "." }` excludes walls and missing cells in short rows. Compute nonuniform costs with an edge cost closure.
 - **BipartiteGraph trait.** ``BipartiteAdjacencyList`` rejects edges within the same partition. When you already have a graph, `bipartiteView()` validates it and preserves descriptors. The Optimization trait adds matching to either representation.
-- **GraphFamilies trait.** `CompleteGraph(count: 5)` generates every ordered pair of distinct vertices. `CompleteGraph(m: 3, n: 3)` generates the nine left-to-right edges of K₃,₃. Use `CompleteBipartiteGraph(m: 3, n: 3)` for declared partitions and O(1) storage. Both generate edges on demand.
+- **GraphFamilies trait.** `CompleteGraph(vertexCount: 5)` generates every ordered pair of distinct vertices. `CompleteGraph(leftCount: 3, rightCount: 3)` generates the nine left-to-right edges of K₃,₃. Use `CompleteBipartiteGraph(leftCount: 3, rightCount: 3)` for declared partitions and O(1) storage. Both generate edges on demand.
 
 ## See Also
 

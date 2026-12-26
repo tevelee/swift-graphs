@@ -83,44 +83,44 @@
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct CompleteGraph<Vertex: Hashable> {
         public init(vertices: some Sequence<Vertex>) {}
-        public init(count n: Int) where Vertex == Int {}
-        public init(m: Int, n: Int) where Vertex == Int {}
+        public init(vertexCount: Int) where Vertex == Int {}
+        public init(leftCount: Int, rightCount: Int) where Vertex == Int {}
     }
 
     /// A graph with an edge from every left vertex to every right vertex.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct CompleteBipartiteGraph {
-        public init(m: Int, n: Int) {}
+        public init(leftCount: Int, rightCount: Int) {}
     }
 
     /// A single cycle.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct CycleGraph {
-        public init(n: Int) {}
+        public init(vertexCount: Int) {}
     }
 
     /// A single path.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct PathGraph {
-        public init(n: Int) {}
+        public init(vertexCount: Int) {}
     }
 
-    /// A center connected to every other vertex.
+    /// A hub connected to every other vertex.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct StarGraph {
-        public init(n: Int) {}
+        public init(leafCount: Int) {}
     }
 
-    /// A cycle with a center connected to every other vertex.
+    /// A cycle with a hub connected to every other vertex.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct WheelGraph {
-        public init(n: Int) {}
+        public init(spokeCount: Int) {}
     }
 
     /// Two paths with a rung between each pair of their vertices.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct LadderGraph {
-        public init(n: Int) {}
+        public init(rungCount: Int) {}
     }
 
     /// The corners and sides of a cube in any number of dimensions.

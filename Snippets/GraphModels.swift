@@ -4,19 +4,19 @@
     import Graphs
 
     // Graph families
-    let complete = CompleteGraph(count: 5)
-    let utilities = CompleteGraph(m: 3, n: 3)
-    let line = PathGraph(n: 3)
-    let ring = CycleGraph(n: 6)
-    let star = StarGraph(n: 4)
-    let wheel = WheelGraph(n: 5)
-    let ladder = LadderGraph(n: 4)
+    let complete = CompleteGraph(vertexCount: 5)
+    let utilities = CompleteGraph(leftCount: 3, rightCount: 3)
+    let line = PathGraph(vertexCount: 3)
+    let ring = CycleGraph(vertexCount: 6)
+    let star = StarGraph(leafCount: 4)
+    let wheel = WheelGraph(spokeCount: 5)
+    let ladder = LadderGraph(rungCount: 4)
     let cube = HypercubeGraph(dimension: 3)
     let petersen = PetersenGraph()
     print(utilities.vertexCount, utilities.edgeCount, utilities.isPlanar())  // 6 9 false
 
     // Matching across two partitions
-    let shifts = CompleteBipartiteGraph(m: 3, n: 4)
+    let shifts = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
     let staffed = shifts.maximumMatching(using: .hopcroftKarp())
     print(staffed.matchingSize)  // 3
 

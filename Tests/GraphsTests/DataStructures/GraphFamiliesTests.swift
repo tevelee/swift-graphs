@@ -8,20 +8,20 @@
 
     struct PathGraphTests {
         @Test func vertexAndEdgeCounts() {
-            let g = PathGraph(n: 5)
+            let g = PathGraph(vertexCount: 5)
             #expect(g.vertexCount == 5)
             #expect(g.edgeCount == 4)
         }
 
         @Test func singleVertex() {
-            let g = PathGraph(n: 1)
+            let g = PathGraph(vertexCount: 1)
             #expect(g.vertexCount == 1)
             #expect(g.edgeCount == 0)
             #expect(Array(g.edges()).isEmpty)
         }
 
         @Test func edgesAreCorrect() {
-            let g = PathGraph(n: 4)
+            let g = PathGraph(vertexCount: 4)
             let edgeList = Array(g.edges())
             #expect(edgeList.count == 3)
             #expect(edgeList[0] == SimpleEdge(source: 0, destination: 1))
@@ -30,19 +30,19 @@
         }
 
         @Test func outgoingEdges() {
-            let g = PathGraph(n: 5)
+            let g = PathGraph(vertexCount: 5)
             #expect(Array(g.outgoingEdges(of: 0)) == [SimpleEdge(source: 0, destination: 1)])
             #expect(Array(g.outgoingEdges(of: 4)).isEmpty)
         }
 
         @Test func incomingEdges() {
-            let g = PathGraph(n: 5)
+            let g = PathGraph(vertexCount: 5)
             #expect(Array(g.incomingEdges(of: 0)).isEmpty)
             #expect(Array(g.incomingEdges(of: 3)) == [SimpleEdge(source: 2, destination: 3)])
         }
 
         @Test func edgeLookup() {
-            let g = PathGraph(n: 5)
+            let g = PathGraph(vertexCount: 5)
             #expect(g.edge(from: 1, to: 2) != nil)
             #expect(g.edge(from: 2, to: 1) == nil)  // no reverse edge
             #expect(g.edge(from: 0, to: 2) == nil)  // not adjacent
@@ -50,7 +50,7 @@
         }
 
         @Test func degrees() {
-            let g = PathGraph(n: 5)
+            let g = PathGraph(vertexCount: 5)
             #expect(g.outDegree(of: 0) == 1)
             #expect(g.outDegree(of: 4) == 0)
             #expect(g.inDegree(of: 0) == 0)
@@ -58,7 +58,7 @@
         }
 
         @Test func vertices() {
-            let g = PathGraph(n: 5)
+            let g = PathGraph(vertexCount: 5)
             #expect(Array(g.vertices()) == [0, 1, 2, 3, 4])
         }
     }
@@ -67,20 +67,20 @@
 
     struct CycleGraphTests {
         @Test func vertexAndEdgeCounts() {
-            let g = CycleGraph(n: 5)
+            let g = CycleGraph(vertexCount: 5)
             #expect(g.vertexCount == 5)
             #expect(g.edgeCount == 5)
         }
 
         @Test func wrapsAround() {
-            let g = CycleGraph(n: 4)
+            let g = CycleGraph(vertexCount: 4)
             let edgeList = Array(g.edges())
             #expect(edgeList.count == 4)
             #expect(edgeList[3] == SimpleEdge(source: 3, destination: 0))
         }
 
         @Test func edgesAreCorrect() {
-            let g = CycleGraph(n: 3)
+            let g = CycleGraph(vertexCount: 3)
             let edgeList = Array(g.edges())
             #expect(edgeList.count == 3)
             #expect(edgeList[0] == SimpleEdge(source: 0, destination: 1))
@@ -89,14 +89,14 @@
         }
 
         @Test func edgeLookup() {
-            let g = CycleGraph(n: 5)
+            let g = CycleGraph(vertexCount: 5)
             #expect(g.edge(from: 4, to: 0) != nil)  // wrap-around edge
             #expect(g.edge(from: 0, to: 4) == nil)  // reverse not present
             #expect(g.edge(from: 0, to: 2) == nil)  // skip not present
         }
 
         @Test func degrees() {
-            let g = CycleGraph(n: 5)
+            let g = CycleGraph(vertexCount: 5)
             for v in 0 ..< 5 {
                 #expect(g.outDegree(of: v) == 1)
                 #expect(g.inDegree(of: v) == 1)
@@ -104,7 +104,7 @@
         }
 
         @Test func singleVertex() {
-            let g = CycleGraph(n: 1)
+            let g = CycleGraph(vertexCount: 1)
             let edgeList = Array(g.edges())
             #expect(edgeList.count == 1)
             // Self-loop: 0→0
@@ -116,19 +116,19 @@
 
     struct StarGraphTests {
         @Test func vertexAndEdgeCounts() {
-            let g = StarGraph(n: 5)
+            let g = StarGraph(leafCount: 5)
             #expect(g.vertexCount == 6)  // 5 leaves + 1 hub
             #expect(g.edgeCount == 5)
         }
 
         @Test func hubIndex() {
-            let g = StarGraph(n: 4)
-            #expect(g.center == 4)
+            let g = StarGraph(leafCount: 4)
+            #expect(g.hub == 4)
         }
 
         @Test func hubHasAllOutgoing() {
-            let g = StarGraph(n: 4)
-            let outgoing = Array(g.outgoingEdges(of: g.center))
+            let g = StarGraph(leafCount: 4)
+            let outgoing = Array(g.outgoingEdges(of: g.hub))
             #expect(outgoing.count == 4)
             for i in 0 ..< 4 {
                 #expect(outgoing[i] == SimpleEdge(source: 4, destination: i))
@@ -136,14 +136,14 @@
         }
 
         @Test func leavesHaveNoOutgoing() {
-            let g = StarGraph(n: 4)
+            let g = StarGraph(leafCount: 4)
             for leaf in 0 ..< 4 {
                 #expect(Array(g.outgoingEdges(of: leaf)).isEmpty)
             }
         }
 
         @Test func leavesHaveOneIncoming() {
-            let g = StarGraph(n: 4)
+            let g = StarGraph(leafCount: 4)
             for leaf in 0 ..< 4 {
                 let incoming = Array(g.incomingEdges(of: leaf))
                 #expect(incoming.count == 1)
@@ -152,26 +152,26 @@
         }
 
         @Test func hubHasNoIncoming() {
-            let g = StarGraph(n: 4)
-            #expect(Array(g.incomingEdges(of: g.center)).isEmpty)
+            let g = StarGraph(leafCount: 4)
+            #expect(Array(g.incomingEdges(of: g.hub)).isEmpty)
         }
 
         @Test func edgeLookup() {
-            let g = StarGraph(n: 5)
-            #expect(g.edge(from: g.center, to: 0) != nil)
-            #expect(g.edge(from: g.center, to: 4) != nil)
-            #expect(g.edge(from: 0, to: g.center) == nil)
-            #expect(g.edge(from: g.center, to: 5) == nil)  // hub to itself
+            let g = StarGraph(leafCount: 5)
+            #expect(g.edge(from: g.hub, to: 0) != nil)
+            #expect(g.edge(from: g.hub, to: 4) != nil)
+            #expect(g.edge(from: 0, to: g.hub) == nil)
+            #expect(g.edge(from: g.hub, to: 5) == nil)  // hub to itself
         }
 
         @Test func degrees() {
-            let g = StarGraph(n: 5)
-            #expect(g.outDegree(of: g.center) == 5)
+            let g = StarGraph(leafCount: 5)
+            #expect(g.outDegree(of: g.hub) == 5)
             for leaf in 0 ..< 5 {
                 #expect(g.outDegree(of: leaf) == 0)
                 #expect(g.inDegree(of: leaf) == 1)
             }
-            #expect(g.inDegree(of: g.center) == 0)
+            #expect(g.inDegree(of: g.hub) == 0)
         }
     }
 
@@ -179,38 +179,38 @@
 
     struct WheelGraphTests {
         @Test func vertexAndEdgeCounts() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             #expect(g.vertexCount == 6)  // 5 rim + 1 hub
             #expect(g.edgeCount == 10)  // 5 spokes + 5 cycle
         }
 
         @Test func hubIndex() {
-            let g = WheelGraph(n: 4)
+            let g = WheelGraph(spokeCount: 4)
             #expect(g.hub == 4)
         }
 
         @Test func hubHasNSpokes() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             let outgoing = Array(g.outgoingEdges(of: g.hub))
             #expect(outgoing.count == 5)
         }
 
         @Test func rimVertexHasOneCycleEdge() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             let outgoing = Array(g.outgoingEdges(of: 0))
             #expect(outgoing.count == 1)
             #expect(outgoing[0] == SimpleEdge(source: 0, destination: 1))
         }
 
         @Test func rimWrapAround() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             let outgoing = Array(g.outgoingEdges(of: 4))
             #expect(outgoing.count == 1)
             #expect(outgoing[0] == SimpleEdge(source: 4, destination: 0))
         }
 
         @Test func rimVertexHasTwoIncoming() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             for v in 0 ..< 5 {
                 let incoming = Array(g.incomingEdges(of: v))
                 #expect(incoming.count == 2)
@@ -218,12 +218,12 @@
         }
 
         @Test func hubHasNoIncoming() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             #expect(Array(g.incomingEdges(of: g.hub)).isEmpty)
         }
 
         @Test func edgeLookup() {
-            let g = WheelGraph(n: 5)
+            let g = WheelGraph(spokeCount: 5)
             #expect(g.edge(from: g.hub, to: 3) != nil)  // spoke
             #expect(g.edge(from: 2, to: 3) != nil)  // cycle edge
             #expect(g.edge(from: 3, to: 2) == nil)  // reverse not present
@@ -231,7 +231,7 @@
         }
 
         @Test func edgeListCount() {
-            let g = WheelGraph(n: 6)
+            let g = WheelGraph(spokeCount: 6)
             #expect(Array(g.edges()).count == g.edgeCount)
         }
     }
@@ -240,35 +240,35 @@
 
     struct LadderGraphTests {
         @Test func vertexAndEdgeCounts() {
-            let g = LadderGraph(n: 4)
+            let g = LadderGraph(rungCount: 4)
             #expect(g.vertexCount == 8)
             #expect(g.edgeCount == 10)  // 3*4-2 = 10
         }
 
         @Test func edgeCountFormula() {
             for n in 1 ... 6 {
-                let g = LadderGraph(n: n)
+                let g = LadderGraph(rungCount: n)
                 let counted = Array(g.edges()).count
                 #expect(counted == g.edgeCount)
             }
         }
 
         @Test func topPathEdges() {
-            let g = LadderGraph(n: 3)
+            let g = LadderGraph(rungCount: 3)
             // Top: 0→1, 1→2
             #expect(g.edge(from: 0, to: 1) != nil)
             #expect(g.edge(from: 1, to: 2) != nil)
         }
 
         @Test func bottomPathEdges() {
-            let g = LadderGraph(n: 3)
+            let g = LadderGraph(rungCount: 3)
             // Bottom: 3→4, 4→5
             #expect(g.edge(from: 3, to: 4) != nil)
             #expect(g.edge(from: 4, to: 5) != nil)
         }
 
         @Test func rungEdges() {
-            let g = LadderGraph(n: 3)
+            let g = LadderGraph(rungCount: 3)
             // Rungs: 0→3, 1→4, 2→5
             #expect(g.edge(from: 0, to: 3) != nil)
             #expect(g.edge(from: 1, to: 4) != nil)
@@ -276,13 +276,13 @@
         }
 
         @Test func noReverseEdges() {
-            let g = LadderGraph(n: 3)
+            let g = LadderGraph(rungCount: 3)
             #expect(g.edge(from: 1, to: 0) == nil)
             #expect(g.edge(from: 3, to: 0) == nil)
         }
 
         @Test func outDegrees() {
-            let g = LadderGraph(n: 4)
+            let g = LadderGraph(rungCount: 4)
             // Top rail: first 3 have degree 2 (path + rung), last has degree 1 (rung only)
             #expect(g.outDegree(of: 0) == 2)
             #expect(g.outDegree(of: 3) == 1)
@@ -365,13 +365,13 @@
 
     struct CompleteBipartiteGraphTests {
         @Test func vertexAndEdgeCounts() {
-            let g = CompleteBipartiteGraph(m: 3, n: 4)
+            let g = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
             #expect(g.vertexCount == 7)
             #expect(g.edgeCount == 12)
         }
 
         @Test func allEdgesFromLeftToRight() {
-            let g = CompleteBipartiteGraph(m: 3, n: 4)
+            let g = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
             let edgeList = Array(g.edges())
             #expect(edgeList.count == 12)
             for edge in edgeList {
@@ -382,28 +382,28 @@
         }
 
         @Test func leftOutDegree() {
-            let g = CompleteBipartiteGraph(m: 3, n: 4)
+            let g = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
             for left in 0 ..< 3 {
                 #expect(g.outDegree(of: left) == 4)
             }
         }
 
         @Test func rightOutDegree() {
-            let g = CompleteBipartiteGraph(m: 3, n: 4)
+            let g = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
             for right in 3 ..< 7 {
                 #expect(g.outDegree(of: right) == 0)
             }
         }
 
         @Test func rightInDegree() {
-            let g = CompleteBipartiteGraph(m: 3, n: 4)
+            let g = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
             for right in 3 ..< 7 {
                 #expect(g.inDegree(of: right) == 3)
             }
         }
 
         @Test func edgeLookup() {
-            let g = CompleteBipartiteGraph(m: 2, n: 3)
+            let g = CompleteBipartiteGraph(leftCount: 2, rightCount: 3)
             #expect(g.edge(from: 0, to: 2) != nil)
             #expect(g.edge(from: 1, to: 4) != nil)
             #expect(g.edge(from: 2, to: 0) == nil)  // right to left not present
@@ -411,14 +411,14 @@
         }
 
         @Test func rightVerticesAreIndexedAfterLeft() {
-            let g = CompleteBipartiteGraph(m: 3, n: 4)
+            let g = CompleteBipartiteGraph(leftCount: 3, rightCount: 4)
             // Right vertices are m..<m+n
             let rightVertices = Array(g.incomingEdges(of: 3)).map(\.destination)
             #expect(rightVertices.allSatisfy { $0 == 3 })
         }
 
         @Test func edgeCountK22() {
-            let g = CompleteBipartiteGraph(m: 2, n: 2)
+            let g = CompleteBipartiteGraph(leftCount: 2, rightCount: 2)
             #expect(g.edgeCount == 4)
             #expect(Array(g.edges()).count == 4)
         }
@@ -528,26 +528,26 @@
         }
 
         @Test(arguments: 1 ... 5) func path(n: Int) {
-            check(PathGraph(n: n), vertexCount: n, edges: (0 ..< n - 1).map { ($0, $0 + 1) })
+            check(PathGraph(vertexCount: n), vertexCount: n, edges: (0 ..< n - 1).map { ($0, $0 + 1) })
         }
 
         @Test(arguments: 1 ... 5) func cycle(n: Int) {
-            check(CycleGraph(n: n), vertexCount: n, edges: (0 ..< n).map { ($0, ($0 + 1) % n) })
+            check(CycleGraph(vertexCount: n), vertexCount: n, edges: (0 ..< n).map { ($0, ($0 + 1) % n) })
         }
 
         @Test(arguments: 1 ... 5) func wheel(n: Int) {
             let spokes = (0 ..< n).map { (n, $0) }
             let rim = (0 ..< n).map { ($0, ($0 + 1) % n) }
-            check(WheelGraph(n: n), vertexCount: n + 1, edges: spokes + rim)
+            check(WheelGraph(spokeCount: n), vertexCount: n + 1, edges: spokes + rim)
         }
 
         @Test(arguments: 0 ... 4) func star(n: Int) {
-            check(StarGraph(n: n), vertexCount: n + 1, edges: (0 ..< n).map { (n, $0) })
+            check(StarGraph(leafCount: n), vertexCount: n + 1, edges: (0 ..< n).map { (n, $0) })
         }
 
         @Test(arguments: 0 ... 3, 0 ... 3) func completeBipartite(m: Int, n: Int) {
             let edges = (0 ..< m).flatMap { left in (0 ..< n).map { (left, m + $0) } }
-            check(CompleteBipartiteGraph(m: m, n: n), vertexCount: m + n, edges: edges)
+            check(CompleteBipartiteGraph(leftCount: m, rightCount: n), vertexCount: m + n, edges: edges)
         }
 
         @Test(arguments: 1 ... 5) func ladder(n: Int) {
@@ -556,7 +556,7 @@
                 edges.append((i, i + 1))
                 edges.append((n + i, n + i + 1))
             }
-            check(LadderGraph(n: n), vertexCount: 2 * n, edges: edges)
+            check(LadderGraph(rungCount: n), vertexCount: 2 * n, edges: edges)
         }
 
         @Test(arguments: 0 ... 4) func hypercube(dimension: Int) {

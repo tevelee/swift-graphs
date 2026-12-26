@@ -6,9 +6,9 @@ struct ForestCapabilityTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
         @Test func anEmptyPathCanBeAForestWithoutInventingARoot() {
-            let empty = PathGraph(n: 0)
+            let empty = PathGraph(vertexCount: 0)
             #expect(empty.treeCount == 0 && Array(empty.roots()).isEmpty)
-            let path = PathGraph(n: 4)
+            let path = PathGraph(vertexCount: 4)
             #expect(Array(path.roots()) == [0] && path.heights()[0] == 3)
         }
     #endif

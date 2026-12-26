@@ -15,10 +15,10 @@
         }
 
         @Test func eachStoredOrientationIsAnEdge() {
-            let pair = CompleteGraph(count: 2)
+            let pair = CompleteGraph(vertexCount: 2)
             #expect(!pair.undirected().isTree())
             #expect(pair.filterEdges { $0.source < $0.destination }.undirected().isTree())
-            #expect(PathGraph(n: 2).undirected().isTree())
+            #expect(PathGraph(vertexCount: 2).undirected().isTree())
         }
     }
 #endif

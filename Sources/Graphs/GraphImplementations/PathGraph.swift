@@ -8,11 +8,12 @@
         @usableFromInline
         let n: Int
 
-        /// Creates a directed path graph with `n` vertices (0..<n) and n-1 edges.
+        /// Creates a directed path through the vertices `0 ..< vertexCount`, with one edge fewer than vertices.
+        /// - Precondition: `vertexCount` is not negative.
         @inlinable
-        public init(n: Int) {
-            precondition(n >= 0, "PathGraph requires a non-negative vertex count")
-            self.n = n
+        public init(vertexCount: Int) {
+            precondition(vertexCount >= 0, "PathGraph requires a non-negative vertex count")
+            self.n = vertexCount
         }
     }
 

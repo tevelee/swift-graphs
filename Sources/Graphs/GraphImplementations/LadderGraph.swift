@@ -13,12 +13,15 @@
         @usableFromInline
         let n: Int
 
-        /// Creates a directed ladder graph with `n` vertices per rail (2n total vertices).
-        /// - Precondition: n >= 1
+        /// Creates a directed ladder with two rails and a rung between each pair of their vertices.
+        ///
+        /// The top rail is `0 ..< rungCount`. Each rung leads to the vertex `rungCount` higher, on the bottom rail, so the
+        /// graph has twice as many vertices as rungs.
+        /// - Precondition: `rungCount` is at least 1.
         @inlinable
-        public init(n: Int) {
-            precondition(n >= 1, "LadderGraph requires at least 1 vertex per rail")
-            self.n = n
+        public init(rungCount: Int) {
+            precondition(rungCount >= 1, "LadderGraph requires at least 1 rung")
+            self.n = rungCount
         }
     }
 

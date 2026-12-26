@@ -78,23 +78,23 @@ struct TreeCapabilityTests {
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
     extension TreeCapabilityTests {
         @Test func graphFamiliesSupplyOrdersWithoutSorting() {
-            let star = StarGraph(n: 3)
-            #expect(star.root == star.center)
+            let star = StarGraph(leafCount: 3)
+            #expect(star.root == star.hub)
             #expect(Array(star.reversed().topologicalOrder) == [0, 1, 2, 3])
             #expect(star.parent(of: 1) == 3)
             #expect(star.parent(of: 3) == nil)
             #expect(Array(star.topologicalOrder) == [3, 2, 1, 0])
-            let singleton = StarGraph(n: 0)
+            let singleton = StarGraph(leafCount: 0)
             #expect(Array(singleton.topologicalOrder) == [0])
             #expect(singleton.isLeaf(singleton.root))
             #expect(!singleton.isPendant(vertex: singleton.root))
-            let pair = StarGraph(n: 1)
+            let pair = StarGraph(leafCount: 1)
             #expect(!pair.isLeaf(pair.root))
             #expect(pair.isPendant(vertex: pair.root))
             #expect(pair.vertices().filter { pair.isLeaf($0) } == [0])
             #expect(Array(singleton.children(of: singleton.root)).isEmpty)
-            #expect(PathGraph(n: 0).topologicalOrder.isEmpty)
-            #expect(Array(PathGraph(n: 4).reversed().topologicalOrder) == [3, 2, 1, 0])
+            #expect(PathGraph(vertexCount: 0).topologicalOrder.isEmpty)
+            #expect(Array(PathGraph(vertexCount: 4).reversed().topologicalOrder) == [3, 2, 1, 0])
         }
     }
 #endif

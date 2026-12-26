@@ -79,6 +79,9 @@
     #endif
 
     #if FULL
+        extension CycleGraph {
+            init(vertexCount: Int) { self.init(n: vertexCount) }
+        }
         typealias LPAStar<Graph: BidirectionalGraph, EdgeWeight: NonnegativeWeight> = LifelongPlanningAStar<Graph, EdgeWeight>
         where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
         typealias ARAStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = AnytimeRepairingAStar<Graph, EdgeWeight>

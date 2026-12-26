@@ -233,20 +233,20 @@ struct RepresentationProperties {
         @Test func familiesMatchTheirDefinitions() {
             for n in 0 ... 6 {
                 let pairs = (0 ..< n).flatMap { u in (0 ..< n).filter { $0 != u }.map { (u, $0) } }
-                check(CompleteGraph(count: n), "CompleteGraph(\(n))", vertices: 0 ..< n, arcs: pairs)
+                check(CompleteGraph(vertexCount: n), "CompleteGraph(\(n))", vertices: 0 ..< n, arcs: pairs)
             }
             for n in 1 ... 7 {
-                check(CycleGraph(n: n), "CycleGraph(\(n))", vertices: 0 ..< n, arcs: (0 ..< n).map { ($0, ($0 + 1) % n) })
+                check(CycleGraph(vertexCount: n), "CycleGraph(\(n))", vertices: 0 ..< n, arcs: (0 ..< n).map { ($0, ($0 + 1) % n) })
             }
             for n in 1 ... 7 {
-                check(PathGraph(n: n), "PathGraph(\(n))", vertices: 0 ..< n, arcs: (0 ..< n - 1).map { ($0, $0 + 1) })
+                check(PathGraph(vertexCount: n), "PathGraph(\(n))", vertices: 0 ..< n, arcs: (0 ..< n - 1).map { ($0, $0 + 1) })
             }
             for n in 0 ... 6 {
-                check(StarGraph(n: n), "StarGraph(\(n))", vertices: 0 ..< n + 1, arcs: (0 ..< n).map { (n, $0) })
+                check(StarGraph(leafCount: n), "StarGraph(\(n))", vertices: 0 ..< n + 1, arcs: (0 ..< n).map { (n, $0) })
             }
             for n in 3 ... 7 {
                 let rim = (0 ..< n).map { ($0, ($0 + 1) % n) }
-                check(WheelGraph(n: n), "WheelGraph(\(n))", vertices: 0 ..< n + 1, arcs: rim + (0 ..< n).map { (n, $0) })
+                check(WheelGraph(spokeCount: n), "WheelGraph(\(n))", vertices: 0 ..< n + 1, arcs: rim + (0 ..< n).map { (n, $0) })
             }
             for d in 0 ... 4 {
                 let arcs = (0 ..< 1 << d).flatMap { u in (0 ..< d).filter { u & (1 << $0) == 0 }.map { (u, u | (1 << $0)) } }
@@ -256,12 +256,12 @@ struct RepresentationProperties {
                 let paths = (0 ..< n - 1).flatMap { i -> [(Int, Int)] in
                     [(i, i + 1), (n + i, n + i + 1)]
                 }
-                check(LadderGraph(n: n), "LadderGraph(\(n))", vertices: 0 ..< 2 * n, arcs: paths + (0 ..< n).map { ($0, n + $0) })
+                check(LadderGraph(rungCount: n), "LadderGraph(\(n))", vertices: 0 ..< 2 * n, arcs: paths + (0 ..< n).map { ($0, n + $0) })
             }
             for m in 0 ... 3 {
                 for n in 0 ... 3 {
                     let arcs = (0 ..< m).flatMap { u in (m ..< m + n).map { (u, $0) } }
-                    check(CompleteBipartiteGraph(m: m, n: n), "CompleteBipartiteGraph(\(m), \(n))", vertices: 0 ..< m + n, arcs: arcs)
+                    check(CompleteBipartiteGraph(leftCount: m, rightCount: n), "CompleteBipartiteGraph(\(m), \(n))", vertices: 0 ..< m + n, arcs: arcs)
                 }
             }
             let outer = (0 ..< 5).map { ($0, ($0 + 1) % 5) }

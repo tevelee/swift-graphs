@@ -93,12 +93,12 @@ after changing topology or membership.
 
 ## Supply an order from the structure itself
 
-With GraphFamilies enabled, a `PathGraph` provides `0 ..< n` directly.
+With GraphFamilies enabled, a `PathGraph` provides `0 ..< vertexCount` directly.
 A `StarGraph` numbers its leaves first and its hub last. Its reversed range
 puts the hub first and all its children afterward.
 
 ```swift
-let star = StarGraph(n: 3)
+let star = StarGraph(leafCount: 3)
 print(Array(star.vertices()))         // [0, 1, 2, 3]
 print(Array(star.topologicalOrder))   // [3, 2, 1, 0]
 print(star.root)                      // 3

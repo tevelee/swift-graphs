@@ -4,7 +4,7 @@
 
     struct CompleteGraphInterfaceTests {
         @Test func utilityGraph() {
-            let graph = CompleteGraph(m: 3, n: 3)
+            let graph = CompleteGraph(leftCount: 3, rightCount: 3)
             #expect(graph.vertexCount == 6)
             #expect(graph.edgeCount == 9)
             #expect(Array(graph.undirected().successors(of: 4)).sorted() == [0, 1, 2])
@@ -15,8 +15,8 @@
 
         @Test func rectangularAndEmptyPartitions() {
             for (m, n) in [(0, 0), (0, 2), (3, 0), (2, 4), (3, 3)] {
-                let graph: CompleteGraph<Int> = CompleteGraph(m: m, n: n)
-                let reference = CompleteBipartiteGraph(m: m, n: n)
+                let graph: CompleteGraph<Int> = CompleteGraph(leftCount: m, rightCount: n)
+                let reference = CompleteBipartiteGraph(leftCount: m, rightCount: n)
                 #expect(graph.vertices() == Array(reference.vertices()))
                 #expect(Array(graph.edges()) == Array(reference.edges()))
                 #expect(graph.edgeCount == reference.edgeCount)

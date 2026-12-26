@@ -289,7 +289,7 @@ extension EdgeSemanticsTests {
         expectOneWay(InlineGraph(edges: [("A", "B")]), from: "A", to: "B")
         expectOneWay(WeightedGraph<String, UInt> { ("A", "B", 1) }, from: "A", to: "B")
         #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
-            expectOneWay(PathGraph(n: 2), from: 0, to: 1)
+            expectOneWay(PathGraph(vertexCount: 2), from: 0, to: 1)
         #endif
 
         let bothWays = WeightedGraph<String, UInt> { ("A", "B", 1) }.undirected().memoized()
