@@ -213,11 +213,12 @@
     public struct GraphDiagramReader<G: VertexListGraph & EdgeListGraph & IncidenceGraph, Content: View>: View
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Equatable {
         private typealias State = DiagramReaderState<G.VertexDescriptor, G.EdgeDescriptor>
-        @StateObject private var state = State()
+        @StateObject private var state: State
         private let content: (GraphDiagram<G>.Proxy) -> Content
 
         /// Infers the descriptor types from the graph.
         public init(_ graph: G, @ViewBuilder content: @escaping (GraphDiagram<G>.Proxy) -> Content) {
+            _state = StateObject(wrappedValue: State())
             self.content = content
         }
 

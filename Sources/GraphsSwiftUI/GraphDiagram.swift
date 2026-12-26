@@ -21,7 +21,7 @@
         private let data: DiagramData<Vertex, Edge>
         private let placement: GraphDiagramPlacement
         var highlights = GraphHighlights<Vertex, Edge>()
-        var interaction = GraphInteraction<Vertex, Edge>()
+        var interaction: GraphInteraction<Vertex, Edge>
         var overlays: [(Proxy) -> AnyView] = []
         var backgrounds: [(Proxy) -> AnyView] = []
         var zoom: ClosedRange<CGFloat>?
@@ -86,6 +86,7 @@
             let data = DiagramData(graph)
             self.data = data
             self.placement = data.placement(layout)
+            self.interaction = GraphInteraction()
             self.interaction.vertexSelection = selection
             self.vertex = { AnyView(vertex($0)) }
             self.hasEdgeLabel = EdgeLabel.self != EmptyView.self
