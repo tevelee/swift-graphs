@@ -65,6 +65,19 @@
   {
     "client": "hopMaps",
     "traits": ["core", "default", "full"],
+    "reason": "Constraining the key and value together lets Swift diagnose a missing member inside an ordinary map closure when Graphs is imported.",
+    "migration": "Keep calling keys.map(values). A saved reference can still take the concrete property map and return an array of its values.",
+    "edits": [
+      ["Sequence", "@_disfavoredOverload func map<M>(_ values: M) -> [M.Value] where M : PropertyMap, Self.Element == M.Key", "@_disfavoredOverload func map<Value>(_ values: some PropertyMap) -> [Value]"]
+    ],
+    "warnings": [
+      "func Sequence.map(_:) has generic signature change from <Self, M where Self : Swift.Sequence, M : Graphs.PropertyMap, Self.Element == M.Key> to <Self, Value where Self : Swift.Sequence>",
+      "func Sequence.map(_:) has return type change from [M.Value] to [Value]"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": ["core", "default", "full"],
     "reason": "The hop-count searches that take a map by value now consume it, so a fresh map is filled in place instead of being copied.",
     "migration": "Keep existing calls. The argument label is unchanged, and Swift copies a map that the caller uses again.",
     "edits": [

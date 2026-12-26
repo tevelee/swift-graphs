@@ -15,6 +15,14 @@ import Testing
     #expect([Int]().sum(of: costs) == 0)
 }
 
+@Test func projectsThroughGenericPropertyMaps() {
+    func project<M: PropertyMap>(_ keys: [M.Key], through values: M) -> [M.Value] {
+        keys.map(values)
+    }
+    let costs = DictionaryPropertyMap([1: 4, 2: 2], defaultValue: 0)
+    #expect(project([2, 3, 1], through: costs) == [2, 0, 4])
+}
+
 @Test func concatenatesKeyPathMapsFromDifferentElementTypes() {
     // GraphProbe builds its worker registry from four different catalogs in one expression.
     struct Entry<Kind> { let id: Int }

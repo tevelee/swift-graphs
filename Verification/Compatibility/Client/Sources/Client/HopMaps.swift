@@ -13,8 +13,9 @@ func hopMaps() {
     let empty = Hops(defaultValue: nil)
     let single = graph.unweightedDistances(from: 0, storingIn: empty)
     let several = graph.unweightedDistances(fromAnyOf: [0, 3], storingIn: empty)
-    precondition([0, 1, 2, 3].map { single[$0] } == [0, 1, 2, nil])
-    precondition([0, 1, 2, 3].map { several[$0] } == [0, 1, 1, 0])
+    let project: (Hops) -> [Int?] = [0, 1, 2, 3].map
+    precondition(project(single) == [0, 1, 2, nil])
+    precondition([0, 1, 2, 3].map(several) == [0, 1, 1, 0])
     precondition(graph.unweightedDistance(from: 0, to: 2, storingIn: empty) == 2)
     precondition([0, 1, 2, 3].allSatisfy { empty[$0] == nil })
 

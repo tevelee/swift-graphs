@@ -2,7 +2,7 @@ extension Sequence {
     /// Reads a value for each key in iteration order.
     @_disfavoredOverload  // Keep the standard map fast to resolve in chains of key-path projections.
     @inlinable
-    public func map<M: PropertyMap>(_ values: M) -> [M.Value] where M.Key == Element { map { values[$0] } }
+    public func map<Value>(_ values: some PropertyMap<Element, Value>) -> [Value] { map { values[$0] } }
     /// Retains elements marked true in the supplied map.
     @inlinable
     public func filter(_ included: some PropertyMap<Element, Bool>) -> [Element] { filter { included[$0] } }
