@@ -1,8 +1,8 @@
 import OrderedCollections
 
-/// An ordered collection that holds each element once, with constant-time membership checks.
+/// An ordered collection that holds each element once.
 ///
-/// Graphs return their vertices and edges in this type when they already keep them in a set.
+/// Graphs return their vertices and edges in this type when they keep them in a set or in descriptor order.
 /// Copies share storage until one changes, so a result stays valid after the graph is edited.
 ///
 /// ```swift
@@ -18,7 +18,7 @@ public struct UniqueElements<Element: Hashable> {
     enum Storage {
         case hashed(OrderedSet<Element>)
         /// Descriptors in the order of creation. Each is a ``SerialDescriptor``.
-        case serial([Element])
+        case serial([Element], position: @Sendable ([Element], Element) -> Int?)
     }
 
     @usableFromInline let storage: Storage
@@ -30,14 +30,14 @@ public struct UniqueElements<Element: Hashable> {
 
     @inlinable
     init(serial elements: [Element]) where Element: SerialDescriptor {
-        storage = .serial(elements)
+        storage = .serial(elements) { $0.serialPosition(of: $1) }
     }
 
     /// The elements as an array. Reading it copies nothing.
     @inlinable public var elements: [Element] {
         switch storage {
             case .hashed(let set): set.elements
-            case .serial(let elements): elements
+            case .serial(let elements, _): elements
         }
     }
 
@@ -46,7 +46,7 @@ public struct UniqueElements<Element: Hashable> {
     @inlinable var orderedSet: OrderedSet<Element> {
         switch storage {
             case .hashed(let set): set
-            case .serial(let elements): OrderedSet(uncheckedUniqueElements: elements)
+            case .serial(let elements, _): OrderedSet(uncheckedUniqueElements: elements)
         }
     }
 
@@ -58,25 +58,24 @@ public struct UniqueElements<Element: Hashable> {
     }
 
     /// Whether the collection holds the element.
-    /// - Complexity: O(1) expected time. In a list from an ``AdjacencyList``, O(log *k*) after *k* removals.
+    /// - Complexity: O(1) expected time for hashed storage. For sorted descriptors, O(log(k + 2)) after k removals.
     @inlinable
     public func contains(_ element: Element) -> Bool {
         firstIndex(of: element) != nil
     }
 
     /// The position of the element, or `nil` if it is absent.
-    /// - Complexity: O(1) expected time. In a list from an ``AdjacencyList``, O(log *k*) after *k* removals.
+    /// - Complexity: O(1) expected time for hashed storage. For sorted descriptors, O(log(k + 2)) after k removals.
     @inlinable
     public func firstIndex(of element: Element) -> Int? {
         switch storage {
             case .hashed(let set): set.firstIndex(of: element)
-            case .serial(let elements):
-                elements.position(ofSerialNumber: unsafeBitCast(element, to: Int.self)) { unsafeBitCast($0, to: Int.self) }
+            case .serial(let elements, let position): position(elements, element)
         }
     }
 
     /// The position of the element, or `nil` if it is absent. An element occurs at most once.
-    /// - Complexity: O(1) expected time. In a list from an ``AdjacencyList``, O(log *k*) after *k* removals.
+    /// - Complexity: O(1) expected time for hashed storage. For sorted descriptors, O(log(k + 2)) after k removals.
     @inlinable
     public func lastIndex(of element: Element) -> Int? {
         firstIndex(of: element)

@@ -187,7 +187,9 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     public init() {}
 }
 
-extension OrderedEdgeStorage.Edge: SerialDescriptor {}
+extension OrderedEdgeStorage.Edge: SerialDescriptor {
+    @inlinable var serialNumber: Int { _id }
+}
 
 extension OrderedEdgeStorage: Sendable where Vertex: Sendable {}
 extension OrderedEdgeStorage.Edge: Sendable {}

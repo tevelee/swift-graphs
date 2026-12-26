@@ -79,7 +79,9 @@ public struct OrderedVertexStorage: VertexStorage {
     public init() {}
 }
 
-extension OrderedVertexStorage.Vertex: SerialDescriptor {}
+extension OrderedVertexStorage.Vertex: SerialDescriptor {
+    @inlinable var serialNumber: Int { _id }
+}
 
 extension OrderedVertexStorage: Sendable {}
 extension OrderedVertexStorage.Vertex: Sendable {}

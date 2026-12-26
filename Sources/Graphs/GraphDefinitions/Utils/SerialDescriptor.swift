@@ -2,14 +2,9 @@
 ///
 /// Listed in the order of creation, such descriptors are sorted. They can be found without a hash table, which every
 /// removal would have to correct.
-///
-/// Only a structure whose single stored property is that number may conform, because ``UniqueElements`` reads the number
-/// without knowing the type.
 @usableFromInline
-protocol SerialDescriptor: Hashable {}
-
-extension SerialDescriptor {
-    @inlinable var serialNumber: Int { unsafeBitCast(self, to: Int.self) }
+protocol SerialDescriptor: Hashable, Sendable {
+    var serialNumber: Int { get }
 }
 
 extension Array where Element: SerialDescriptor {
