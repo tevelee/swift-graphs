@@ -114,6 +114,19 @@
             }
         }
 
+        enum Components: String, CaseIterable {
+            case nightBus, accessTree
+        }
+
+        @Test(arguments: Components.allCases)
+        func components(_ scenario: Components) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .nightBus: try compare(nightBus, named: scenario.rawValue)
+                case .accessTree: try compare(accessTree, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment

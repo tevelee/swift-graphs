@@ -35,6 +35,8 @@
         private var vertexColor: ((Vertex) -> Color?)?
         private var edgeColor: ((Edge) -> Color?)?
         @Environment(\.graphDiagramStyle) private var style
+        @Environment(\.graphVertexStyle) private var verticesStyle
+        @Environment(\.graphEdgeStyle) private var edgesStyle
 
         /// Displays the graph's vertex list and edge list in the given layout.
         ///
@@ -112,16 +114,19 @@
 
         /// The styled vertices and their connections.
         public var body: some View {
-            styled(style)
+            let vertex: any GraphVertexStyle = verticesStyle ?? style
+            let edge: any GraphEdgeStyle = edgesStyle ?? style
+            return styled(vertex, edge)
         }
 
-        private func styled<S: GraphDiagramStyle>(_ style: S) -> AnyView {
-            AnyView(Contents(diagram: self, style: style))
+        private func styled<V: GraphVertexStyle, E: GraphEdgeStyle>(_ vertex: V, _ edge: E) -> AnyView {
+            AnyView(Contents(diagram: self, vertexStyle: vertex, edgeStyle: edge))
         }
 
-        private struct Contents<Style: GraphDiagramStyle>: View {
+        private struct Contents<V: GraphVertexStyle, E: GraphEdgeStyle>: View {
             let diagram: GraphDiagram
-            var style: Style
+            var vertexStyle: V
+            var edgeStyle: E
             @Environment(\.graphEdgeRouting) private var routing
             @Environment(\.layoutDirection) private var direction
 
@@ -198,8 +203,8 @@
                         isLoop: edge.source == edge.destination,
                         bypass: edge.bypass,
                         axis: diagram.placement.axis,
-                        routing: routing ?? diagram.placement.routing ?? style.edgeRouting,
-                        outline: diagram.outline?(vertices[edge.source]) ?? AnyShape(style.vertexShape),
+                        routing: routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting,
+                        outline: diagram.outline?(vertices[edge.source]) ?? AnyShape(vertexStyle.vertexShape),
                         destinationOutline: diagram.outline?(vertices[edge.destination])
                     )
                 }
@@ -231,13 +236,13 @@
                     degree: degree,
                     tint: highlight ?? diagram.vertexColor?(vertex) ?? diagram.highlights.componentTint(for: vertex)
                 )
-                diagram.interaction.vertex(vertex) { style.makeVertex(configuration: configuration) }
+                diagram.interaction.vertex(vertex) { vertexStyle.makeVertex(configuration: configuration) }
                     .opacity(diagram.highlights.opacity(for: highlight))
             }
 
             private func edgeView(_ edge: GraphDiagramConnection, descriptor: Edge, from source: CGRect, to destination: CGRect, route: EdgeRoute) -> some View
             {
-                let resolvedRouting = routing ?? diagram.placement.routing ?? style.edgeRouting
+                let resolvedRouting = routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting
                 let vertices = diagram.data.vertices
                 let highlight = diagram.highlights.edge(descriptor)
                 let configuration = GraphDiagramEdgeConfiguration(
@@ -259,7 +264,7 @@
                     parallelIndex: edge.parallelIndex,
                     parallelCount: edge.parallelCount
                 )
-                return diagram.interaction.edge(descriptor, path: route.path) { style.makeEdge(configuration: configuration) }
+                return diagram.interaction.edge(descriptor, path: route.path) { edgeStyle.makeEdge(configuration: configuration) }
                     .opacity(diagram.highlights.opacity(for: highlight))
             }
         }

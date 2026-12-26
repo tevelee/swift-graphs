@@ -49,7 +49,8 @@
         public let arrowhead: Path?
         /// The label position on the shaft, excluding the arrowhead.
         public let midpoint: CGPoint
-        let pathMidpoint: CGPoint
+        /// The center of the full route, including the space under the arrow.
+        public let pathMidpoint: CGPoint
         /// Whether this edge is selected independently of its vertices.
         public let isSelected: Bool
         /// Whether either endpoint matches the selection binding.
@@ -68,6 +69,36 @@
         public let parallelCount: Int
     }
 
+    /// The appearance and outline of one vertex in a diagram.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    @MainActor
+    public protocol GraphVertexStyle: DynamicProperty {
+        /// The label and vertex state.
+        typealias VertexConfiguration = GraphDiagramVertexConfiguration
+        /// A convex outline centered on the label.
+        associatedtype VertexShape: Shape = Rectangle
+        /// The outline used for routing. The default is the vertex frame.
+        var vertexShape: VertexShape { get }
+        /// The view displayed for one vertex.
+        associatedtype VertexBody: View
+        /// Builds the vertex around its label.
+        @ViewBuilder func makeVertex(configuration: VertexConfiguration) -> VertexBody
+    }
+
+    /// The appearance, label and preferred routing of one edge.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    @MainActor
+    public protocol GraphEdgeStyle: DynamicProperty {
+        /// The route, label and edge state.
+        typealias EdgeConfiguration = GraphDiagramEdgeConfiguration
+        /// The preferred route for single edges. A layout or view can override it.
+        var edgeRouting: GraphEdgeRouting { get }
+        /// The view displayed for one edge.
+        associatedtype EdgeBody: View
+        /// Draws an edge and positions its label.
+        @ViewBuilder func makeEdge(configuration: EdgeConfiguration) -> EdgeBody
+    }
+
     /// A reusable appearance for diagrams in a view hierarchy.
     ///
     /// Implement either method to replace just that part of the automatic style.
@@ -75,41 +106,23 @@
     /// the entire diagram as its proposed size, behind the vertices.
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     @MainActor
-    public protocol GraphDiagramStyle: DynamicProperty {
-        /// The input to the vertex builder.
-        typealias VertexConfiguration = GraphDiagramVertexConfiguration
-        /// The input to the edge builder.
-        typealias EdgeConfiguration = GraphDiagramEdgeConfiguration
-
-        /// A convex outline centered on the label. Connections end at its boundary.
-        associatedtype VertexShape: Shape = Rectangle
-        /// The outline used for routing. The default is the vertex frame.
-        var vertexShape: VertexShape { get }
-        /// The preferred route for single edges. A view can override it with `graphEdgeRouting(_:)`.
-        var edgeRouting: GraphEdgeRouting { get }
-
-        /// The view displayed for one vertex.
-        associatedtype VertexBody: View
-        /// The view displayed for one edge.
-        associatedtype EdgeBody: View
-
-        /// Builds the vertex around its label.
-        @ViewBuilder func makeVertex(configuration: VertexConfiguration) -> VertexBody
-        /// Draws an edge and positions its label.
-        @ViewBuilder func makeEdge(configuration: EdgeConfiguration) -> EdgeBody
-    }
+    public protocol GraphDiagramStyle: GraphVertexStyle, GraphEdgeStyle {}
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
-    extension GraphDiagramStyle where VertexShape == Rectangle {
+    extension GraphVertexStyle where VertexShape == Rectangle {
         /// Uses the entire frame as the outline.
         public var vertexShape: Rectangle { Rectangle() }
     }
 
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
-    extension GraphDiagramStyle {
+    extension GraphEdgeStyle {
         /// Connects vertices directly.
         public var edgeRouting: GraphEdgeRouting { .direct }
 
+    }
+
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    extension GraphDiagramStyle {
         /// Uses the default rounded vertex treatment.
         public func makeVertex(configuration: VertexConfiguration) -> some View {
             let color = configuration.resolvedTint
