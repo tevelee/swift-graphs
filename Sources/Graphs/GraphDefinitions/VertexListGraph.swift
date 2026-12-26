@@ -18,8 +18,8 @@ public protocol VertexListGraph<VertexDescriptor, EdgeDescriptor>: Graph {
 
 extension VertexListGraph where VertexDescriptor: Equatable {
     /// Returns whether the graph has the vertex.
-    /// - Complexity: The cost of obtaining the vertices plus one search in them. The search takes constant time on average
-    ///   for the graphs that store or number their vertices. It can take O(n) for a graph product or a list of your own.
+    /// - Complexity: The cost of obtaining the vertices and calling `contains(_:)` on that sequence.
+    ///   A hash table gives expected O(1) lookup. An array or a view without a membership shortcut can scan all V vertices.
     @inlinable
     public func contains(vertex: VertexDescriptor) -> Bool {
         vertices().contains(vertex)
