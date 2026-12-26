@@ -20,7 +20,6 @@ Planarity used to be part of the core and is now a default trait. If your depend
 
 | Previous API | Replacement |
 | --- | --- |
-| Repeated vertices in `VertexPartition(groups:)` | Keep the input arrays separately if memberships overlap. The partition now keeps only each vertex’s last occurrence, preserving empty group positions. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
@@ -30,6 +29,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `visit.depth(of:)` on a BFS visit returned `.reachable(depth:)` or `.unreachable` | It returns an `Int`, or `nil` for a vertex that the search has not reached, like the same method on a DFS visit. In place of comparing two of them with `<`, supply a value for `nil`, as in `depth ?? .max`. |
 | `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
 | `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
+| Repeated vertices in `VertexPartition(groups:)` | Keep the input arrays separately if memberships overlap. The partition now keeps only each vertex’s last occurrence, preserving empty group positions. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | `Prim(edgeWeight: cost)`, and the same label on `Kruskal`, `Boruvka` and `StoerWagner` | Use `weight:`, as the factories do. |
