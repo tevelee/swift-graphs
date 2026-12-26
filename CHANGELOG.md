@@ -131,6 +131,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Bellman–Ford, SPFA, Johnson and Floyd–Warshall find routes when rounding makes a free cycle look negative. They could return no route at all.
 - Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
 - Custom coloring strategies that return `GraphColoring(vertexColors:vertices:isProper:)` now clear stale colors for listed but uncolored vertices in a reused property map.
+- A `GridGraph` with a nonpositive width or height has zero vertices. Checking membership and creating a vertex map now work on these empty grids.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
 - `CliqueDetectionResult` counts a vertex once per clique, even when a custom strategy repeats it. Equality accounts for how many times each clique occurs.
