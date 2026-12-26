@@ -9,7 +9,7 @@ struct FieldCompilationTests {
             import Graphs
             import GraphFields
             extension EdgePropertyValues {
-                @EdgeField var minutes: UInt = 1
+                @EdgeField public var minutes: UInt = 1
             }
             extension VertexPropertyValues {
                 @VertexField var city: String = ""
@@ -33,9 +33,8 @@ struct FieldCompilationTests {
             import GraphFields
             extension EdgePropertyValues {
                 @EdgeField var minutes: UInt
-                ˄
-                ╰─ error: Declare one property with an explicit type and default, such as var minutes: UInt = 1 (from macro 'EdgeField ')
                                ˄
+                               ╰─ error: Provide a default value for field 'minutes' of type 'UInt'. (from macro 'EdgeField ')
                                ╰─ error: extensions must not contain stored properties
             }
             """
@@ -57,10 +56,35 @@ struct FieldCompilationTests {
             import GraphFields
             extension VertexPropertyValues {
                 @VertexField var city = ""
-                ˄
-                ╰─ error: Declare one property with an explicit type and default, such as var minutes: UInt = 1 (from macro 'VertexField ')
                                  ˄
+                                 ╰─ error: Declare an explicit type for field 'city'. (from macro 'VertexField ')
                                  ╰─ error: extensions must not contain stored properties
+            }
+            """
+        }
+    }
+
+    @Test func immutableField() async {
+        await assertCompilation {
+            """
+            import Graphs
+            import GraphFields
+            extension EdgePropertyValues {
+                @EdgeField public let minutes: UInt = 1
+            }
+            """
+        } diagnostics: {
+            """
+            import Graphs
+            import GraphFields
+            extension EdgePropertyValues {
+                @EdgeField public let minutes: UInt = 1
+                                  ˄
+                                  ╰─ error: Field 'minutes' needs a setter. Declare it with 'var'. (from macro 'EdgeField ')
+                                  ╰─ note: Replace 'let' with 'var'
+                                  ╰─ fix-it: var
+                                      ˄
+                                      ╰─ error: extensions must not contain stored properties
             }
             """
         }
