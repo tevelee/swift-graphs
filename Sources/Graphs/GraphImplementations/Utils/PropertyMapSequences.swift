@@ -3,9 +3,17 @@ extension Sequence {
     @_disfavoredOverload  // Keep the standard map fast to resolve in chains of key-path projections.
     @inlinable
     public func map<Value>(_ values: some PropertyMap<Element, Value>) -> [Value] { map { values[$0] } }
+
+    // With an existential parameter Swift can rule out the map overload when a closure
+    // contains an error. Open each map once so the loop can specialize for its type.
     /// Retains elements marked true in the supplied map.
     @inlinable
-    public func filter(_ included: some PropertyMap<Element, Bool>) -> [Element] { filter { included[$0] } }
+    public func filter(_ included: any PropertyMap<Element, Bool>) -> [Element] {
+        func select(_ map: some PropertyMap<Element, Bool>) -> [Element] {
+            filter { map[$0] }
+        }
+        return select(included)
+    }
     /// Stably sorts elements by ascending property value. Use a stable map throughout the sort.
     @inlinable
     public func sorted<V: Comparable>(by values: some PropertyMap<Element, V>) -> [Element] {
@@ -13,13 +21,19 @@ extension Sequence {
     }
     /// Returns the first element with the smallest property value.
     @inlinable
-    public func min<V: Comparable>(by values: some PropertyMap<Element, V>) -> Element? {
-        self.min { values[$0] < values[$1] }
+    public func min<V: Comparable>(by values: any PropertyMap<Element, V>) -> Element? {
+        func extremum(_ map: some PropertyMap<Element, V>) -> Element? {
+            self.min { map[$0] < map[$1] }
+        }
+        return extremum(values)
     }
     /// Returns the first element with the largest property value.
     @inlinable
-    public func max<V: Comparable>(by values: some PropertyMap<Element, V>) -> Element? {
-        self.max { values[$0] < values[$1] }
+    public func max<V: Comparable>(by values: any PropertyMap<Element, V>) -> Element? {
+        func extremum(_ map: some PropertyMap<Element, V>) -> Element? {
+            self.max { map[$0] < map[$1] }
+        }
+        return extremum(values)
     }
     /// Adds property values in sequence order, starting at zero.
     @inlinable
