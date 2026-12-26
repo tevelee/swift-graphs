@@ -463,6 +463,106 @@
             #expect(graph.edgeCount == 6)
         }
 
+        /// Counts the numbers it hands out.
+        private struct CountingRandomNumberGenerator: RandomNumberGenerator {
+            var base: SeededRandomNumberGenerator
+            var draws = 0
+
+            mutating func next() -> UInt64 {
+                draws += 1
+                return base.next()
+            }
+        }
+
+        /// A gap of `n` pairs needs `n` misses in a row and then a hit. The draws include the smallest and the largest one.
+        @Test(arguments: [0.001, 0.04, 0.3, 0.5, 0.75, 0.999])
+        func edgeGapsFollowTheChanceOfMissesInARow(probability: Double) {
+            struct Constant: RandomNumberGenerator {
+                var value: UInt64
+                func next() -> UInt64 { value }
+            }
+            let pairs = 5000
+            let gaps = EdgeGaps(edgeProbability: probability, pairCount: pairs)
+            // Double.random keeps the lower 53 bits.
+            let values: [UInt64] = [1, (1 << 53) - 1] + (1 ..< 256).map { $0 << 45 }
+            for value in values {
+                var generator = Constant(value: value)
+                let draw = Double.random(in: 0 ..< 1, using: &generator)
+                var misses = 0
+                var chance = 1 - probability
+                while draw < chance, misses < pairs {
+                    misses += 1
+                    chance *= 1 - probability
+                }
+                let gap = gaps.next(using: &generator)
+                #expect(misses == pairs ? gap >= pairs : gap == misses, "draw \(draw)")
+            }
+        }
+
+        @Test func erdosRenyiJoinsEachPairWithTheSameChance() {
+            var generator = SeededRandomNumberGenerator(seed: 11)
+            var counts = Array(repeating: 0, count: 25)
+            for _ in 0 ..< 4000 {
+                var graph = AdjacencyList()
+                ErdosRenyi<AdjacencyList>(edgeProbability: 0.25).appendRandomGraph(into: &graph, vertexCount: 5, using: &generator)
+                let index = graph.vertexIndex()
+                for edge in graph.edges() { counts[index[graph.source(of: edge)!]! * 5 + index[graph.destination(of: edge)!]!] += 1 }
+            }
+            for source in 0 ..< 5 {
+                for destination in 0 ..< 5 {
+                    // Five standard deviations on each side of 1000.
+                    let expected = source < destination ? 860 ... 1140 : 0 ... 0
+                    #expect(expected.contains(counts[source * 5 + destination]), "\(source) to \(destination)")
+                }
+            }
+        }
+
+        @Test func sparseErdosRenyiDrawsOneNumberPerEdge() {
+            var generator = CountingRandomNumberGenerator(base: SeededRandomNumberGenerator(seed: 3))
+            var graph = AdjacencyList()
+            ErdosRenyi<AdjacencyList>(edgeProbability: 0.01).appendRandomGraph(into: &graph, vertexCount: 300, using: &generator)
+            #expect(graph.edgeCount > 300)
+            #expect(generator.draws <= graph.edgeCount + 1)
+        }
+
+        @Test(arguments: [0.02, 0.5, 0.98])
+        func observingErdosRenyiReportsEachPairOfTheSameGraph(probability: Double) {
+            let algorithm = ErdosRenyi<AdjacencyList>(edgeProbability: probability)
+            var plainGenerator = SeededRandomNumberGenerator(seed: 5)
+            var plain = AdjacencyList()
+            algorithm.appendRandomGraph(into: &plain, vertexCount: 20, using: &plainGenerator)
+
+            var examined: [[AdjacencyList.VertexDescriptor]] = []
+            var decided: [[AdjacencyList.VertexDescriptor]] = []
+            var added: [[AdjacencyList.VertexDescriptor]] = []
+            let observation = AlgorithmObservation<ErdosRenyi<AdjacencyList>.Event> { event in
+                switch event {
+                    case .vertexPairExamined(let first, let second):
+                        #expect(examined.count == decided.count)
+                        examined.append([first, second])
+                    case .edgeAdded(let source, let destination):
+                        decided.append([source, destination])
+                        added.append([source, destination])
+                    case .edgeSkipped(let source, let destination, _): decided.append([source, destination])
+                    default: break
+                }
+            }
+            var observedGenerator = SeededRandomNumberGenerator(seed: 5)
+            var observed = AdjacencyList()
+            algorithm.appendRandomGraph(into: &observed, vertexCount: 20, using: &observedGenerator, observation: observation)
+
+            let vertices = Array(observed.vertices())
+            let pairs = vertices.indices.flatMap { i in vertices[(i + 1)...].map { [vertices[i], $0] } }
+            #expect(examined == pairs)
+            #expect(decided == pairs)
+            func positions(_ graph: AdjacencyList) -> [[Int?]] {
+                let index = graph.vertexIndex()
+                return graph.vertices().map { graph.successors(of: $0).map { index[$0] } }
+            }
+            #expect(positions(plain) == positions(observed))
+            #expect(added.count == plain.edgeCount)
+        }
+
         /// A graph that accepts only one direction of each pair, based on insertion positions.
         private struct OrderedGraph: MutableGraph {
             typealias VertexDescriptor = AdjacencyList.VertexDescriptor
