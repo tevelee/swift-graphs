@@ -5,7 +5,9 @@
         let start: CGPoint
         let end: CGPoint
         let path: Path
+        let shaft: Path
         let midpoint: CGPoint
+        let shaftMidpoint: CGPoint
         let arrowhead: Path
 
         init(
@@ -18,7 +20,8 @@
             routing: GraphEdgeRouting = .direct,
             outline: some Shape = Rectangle()
         ) {
-            var line = Path()
+            // Build the visible curve and locate its label for either endpoint.
+            let append: (inout Path, CGPoint) -> CGPoint
             let control: CGPoint
             if isLoop {
                 let height = 40 + 36 * lane
@@ -27,9 +30,13 @@
                 end = boundary(of: source, toward: CGPoint(x: source.midX + source.width / 4, y: source.minY), outline: outline)
                 let left = CGPoint(x: source.midX - width, y: source.minY - height)
                 control = CGPoint(x: source.midX + width, y: left.y)
-                line.move(to: start)
-                line.addCurve(to: end, control1: left, control2: control)
-                midpoint = CGPoint(x: source.midX, y: (start.y + end.y + 6 * left.y) / 8)
+                append = { [start] line, endpoint in
+                    line.addCurve(to: endpoint, control1: left, control2: control)
+                    return CGPoint(
+                        x: (start.x + endpoint.x + 3 * (left.x + control.x)) / 8,
+                        y: (start.y + endpoint.y + 6 * left.y) / 8
+                    )
+                }
             } else if routing != .direct, lane == 0, bypass == nil,
                 let direction = separatedAxis(source, destination, preferred: axis)
             {
@@ -48,12 +55,24 @@
                     control = CGPoint(x: end.x, y: first.y)
                 }
                 if routing == .orthogonal {
-                    line.addLines([start, first, control, end])
+                    append = { line, endpoint in
+                        line.addLine(to: first)
+                        line.addLine(to: control)
+                        line.addLine(to: endpoint)
+                        return CGPoint(x: (first.x + control.x) / 2, y: (first.y + control.y) / 2)
+                    }
                 } else {
-                    line.move(to: start)
-                    line.addCurve(to: end, control1: first, control2: control)
+                    append = { [start] line, endpoint in
+                        // Balance the handles across the available span so a
+                        // steep curve eases into the arrow from either direction.
+                        let dx = direction == .horizontal ? (endpoint.x - start.x) * 2 / 3 : 0
+                        let dy = direction == .vertical ? (endpoint.y - start.y) * 2 / 3 : 0
+                        let a = CGPoint(x: start.x + dx, y: start.y + dy)
+                        let b = CGPoint(x: endpoint.x - dx, y: endpoint.y - dy)
+                        line.addCurve(to: endpoint, control1: a, control2: b)
+                        return CGPoint(x: (start.x + endpoint.x) / 2, y: (start.y + endpoint.y) / 2)
+                    }
                 }
-                midpoint = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
             } else {
                 let dx = destination.midX - source.midX
                 let dy = destination.midY - source.midY
@@ -80,17 +99,30 @@
                     start = boundary(of: source, toward: control, outline: outline)
                     end = boundary(of: destination, toward: control, outline: outline)
                 }
-                line.move(to: start)
-                line.addQuadCurve(to: end, control: control)
-                midpoint = CGPoint(x: (start.x + end.x + 2 * control.x) / 4, y: (start.y + end.y + 2 * control.y) / 4)
+                append = { [start] line, endpoint in
+                    line.addQuadCurve(to: endpoint, control: control)
+                    return CGPoint(x: (start.x + endpoint.x + 2 * control.x) / 4, y: (start.y + endpoint.y + 2 * control.y) / 4)
+                }
             }
+            // Keep the final control point on the axis of the arrow. Ending
+            // the stroke at the base prevents it from showing through the fill.
+            let dx = end.x - control.x
+            let dy = end.y - control.y
+            // Leave room for the incoming tangent even on very short edges.
+            let scale = min(2 / 3, 8 / max(hypot(dx, dy), 1))
+            let base = CGPoint(x: end.x - dx * scale, y: end.y - dy * scale)
+            var line = Path()
+            line.move(to: start)
+            var stem = line
+            midpoint = append(&line, end)
+            shaftMidpoint = append(&stem, base)
             path = line
-            let angle = atan2(end.y - control.y, end.x - control.x)
+            shaft = stem
+
             var arrow = Path()
             arrow.move(to: end)
-            for offset in [-0.46, 0.46] as [CGFloat] {
-                arrow.addLine(to: CGPoint(x: end.x - 9 * cos(angle + offset), y: end.y - 9 * sin(angle + offset)))
-            }
+            arrow.addLine(to: CGPoint(x: base.x - dy * scale / 2, y: base.y + dx * scale / 2))
+            arrow.addLine(to: CGPoint(x: base.x + dy * scale / 2, y: base.y - dx * scale / 2))
             arrow.closeSubpath()
             arrowhead = arrow
         }

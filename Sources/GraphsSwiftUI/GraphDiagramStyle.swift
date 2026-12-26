@@ -42,10 +42,14 @@
         public let destination: CGRect
         /// The connection between vertex boundaries, including any curvature.
         public let path: Path
+        /// The connection ending at the base of the arrowhead. For undirected
+        /// edges this is the full path.
+        public let shaft: Path
         /// A filled arrow shape for a directed edge, or nil for an undirected edge.
         public let arrowhead: Path?
-        /// A position for the label halfway along the curve's parameter range.
+        /// The label position on the shaft, excluding the arrowhead.
         public let midpoint: CGPoint
+        let pathMidpoint: CGPoint
         /// Whether either endpoint matches the selection binding.
         public let isIncidentToSelection: Bool
         /// A color supplied by `edgeTint(_:)`, or nil for the style's usual color.
@@ -141,7 +145,7 @@
             showsArrowhead: Bool = true
         ) -> some View {
             let line = ZStack(alignment: .topLeading) {
-                path.stroke(content, style: style)
+                (showsArrowhead ? shaft : path).stroke(content, style: style)
                 if showsArrowhead { arrowhead?.fill(content) }
             }
             if hasLabel {
@@ -152,7 +156,7 @@
                         .fixedSize()
                         // Cut the stroke out behind the label, even on a gradient.
                         .background { Rectangle().padding(-2).blendMode(.destinationOut) }
-                        .position(midpoint)
+                        .position(showsArrowhead ? midpoint : pathMidpoint)
                 }
                 .compositingGroup()
             } else {

@@ -287,7 +287,7 @@ struct StationStyle: GraphDiagramStyle {
 
 The edge configuration also reports `isDirected`, `isLoop` and the zero-based `parallelIndex` among `parallelCount` connections in either direction. A bidirectional timetable can give the outbound service and the return service different labels.
 
-An edge body receives the whole diagram’s coordinate space. Stroke `configuration.path`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.midpoint`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
+An edge body receives the whole diagram’s coordinate space. Stroke `configuration.shaft`, fill the optional `configuration.arrowhead` and position `configuration.label` at `configuration.midpoint`. The shaft meets the center of the arrowhead’s base. For a line without an arrow, use `configuration.path` or pass `showsArrowhead: false` to `configuration.stroke`. To draw a different route, use the measured `source` and `destination` frames. The [example styles](../Tests/GraphDiagramSnapshotTests/ExampleStyles.swift) use both approaches.
 
 ## Gallery
 
