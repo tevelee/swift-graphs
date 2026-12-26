@@ -42,6 +42,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `.largestDegreeFirst()` uses the same degree for every occurrence of a vertex, even when its rows are single-pass.
 - JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
 - Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
+- `GraphDiagram` displays a repeated vertex once instead of crashing. Parallel edges still appear separately.
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
 - Bipartite views call the partition closure once per distinct vertex. `verifyBipartition(left:right:)` accepts repeated vertices in the graph listing while still rejecting duplicate assignments.
