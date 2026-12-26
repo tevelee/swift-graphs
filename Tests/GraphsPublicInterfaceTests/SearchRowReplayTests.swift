@@ -45,8 +45,7 @@ struct SearchRowReplayTests {
         func outDegree(of vertex: Int) -> Int { edges.filter { $0.0 == vertex }.count }
     }
 
-    private func check<A>(_ strategy: A)
-    where A: SingleSourceShortestPathAlgorithm & ShortestDistancesAlgorithm, A.Graph == Input, A.Distance == Int, A.Weight == Int {
+    private func checkSparseRows(_ strategy: some ShortestDistancesAlgorithm<Input, Int>) {
         let sparse = Input()
         var iterator = sparse.distanceRows(using: strategy).makeIterator()
         #expect(sparse.listings == 0)
@@ -55,6 +54,15 @@ struct SearchRowReplayTests {
         #expect(iterator.next()?.distances == [1: 0, 2: 1, 3: 1, 0: 2])
         #expect(sparse.sources == [0, 1])
         #expect(sparse.opened.sorted() == [0, 1, 2, 3])
+        #expect(sparse.listings == 1)
+        #expect(sparse.pulled.sorted() == Array(sparse.edges.indices))
+    }
+
+    private func check<A>(_ strategy: A)
+    where A: SingleSourceShortestPathAlgorithm & ShortestDistancesAlgorithm, A.Graph == Input, A.Distance == Int, A.Weight == Int {
+        checkSparseRows(strategy)
+        checkSparseRows(strategy.distancesOnly())
+        checkSparseRows(strategy.observing { _ in }.distancesOnly().observing { _ in })
 
         let saved = Input()
         let paths = Array(saved.shortestPathRows(using: strategy))
