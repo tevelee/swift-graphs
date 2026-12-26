@@ -56,6 +56,43 @@
         }
     }
 
+    /// Finds the vertices that would stay where they are if ``Louvain`` scored them again.
+    ///
+    /// A vertex gets the same scores until a community that it touches gains or loses a vertex.
+    @usableFromInline
+    struct LouvainSettledVertices {
+        @usableFromInline var changes = 0
+        /// The number of changes up to the last one of each community.
+        @usableFromInline var changed: [Int]
+        /// The number of changes before each vertex was last scored.
+        @usableFromInline var scored: [Int]
+
+        @usableFromInline
+        init(count: Int) {
+            changed = Array(repeating: 0, count: count)
+            scored = Array(repeating: -1, count: count)
+        }
+
+        @usableFromInline
+        func contains(_ vertex: Int, links: ArraySlice<(vertex: Int, strength: Double)>, membership: [Int]) -> Bool {
+            let scored = scored[vertex]
+            guard changed[membership[vertex]] <= scored else { return false }
+            return links.allSatisfy { changed[membership[$0.vertex]] <= scored }
+        }
+
+        @usableFromInline
+        mutating func recordChange(of first: Int, and second: Int) {
+            changes += 1
+            changed[first] = changes
+            changed[second] = changes
+        }
+
+        @usableFromInline
+        mutating func recordScore(of vertex: Int, isRepeatable: Bool) {
+            scored[vertex] = isRepeatable ? changes : -1
+        }
+    }
+
     /// One run of ``Louvain`` over a graph.
     @usableFromInline
     struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
@@ -109,19 +146,21 @@
             } else {
                 visits = Array(vertices.indices)
             }
-            var outgoing = Array(repeating: [(Int, Double)](), count: vertices.count)
-            var incoming = outgoing
+            var outgoing: [(vertex: Int, strength: Double)] = []
+            var starts = [0]
+            starts.reserveCapacity(vertices.count + 1)
             var largest = 0.0
             func collect<Rows: IncidenceGraph<Vertex, Edge>>(_ rows: Rows) {
-                for (v, vertex) in vertices.enumerated() {
+                for vertex in vertices {
                     guard !cancellation.hasRunOut else { return }
                     rows.forEachDestination(from: vertex, cancellation: cancellation) { edge, end in
                         guard let w = index[end] else { return }
                         let value = strength?.strength(of: edge, in: graph) ?? 1
                         guard value > 0 else { return }
                         largest = max(largest, value)
-                        outgoing[v].append((w, value))
+                        outgoing.append((w, value))
                     }
+                    starts.append(outgoing.count)
                 }
             }
             if let rows = prepared?.rows { collect(rows) } else { collect(graph) }
@@ -136,16 +175,26 @@
             var inStrength = outStrength
             for v in vertices.indices {
                 guard !cancellation.hasRunOut else { return .init(communities: []) }
-                for i in outgoing[v].indices {
-                    let (w, raw) = outgoing[v][i]
+                for i in starts[v] ..< starts[v + 1] {
+                    let (w, raw) = outgoing[i]
                     let value = raw / scale
-                    outgoing[v][i].1 = value
-                    incoming[w].append((v, value))
+                    outgoing[i].strength = value
                     outStrength[v] += value
                     inStrength[w] += value
                 }
             }
-            return optimize(vertices: vertices, visits: visits, outgoing: (outgoing, outStrength), incoming: (incoming, inStrength), observation: observation)
+            guard
+                let level = Level(
+                    visits: visits,
+                    names: Array(vertices.indices),
+                    outgoing: outgoing,
+                    starts: starts,
+                    outStrength: outStrength,
+                    inStrength: inStrength,
+                    cancellation: cancellation
+                )
+            else { return .init(communities: []) }
+            return optimize(vertices: vertices, initial: level, observation: observation)
         }
 
         // FastTwoSum takes the larger magnitude first.
@@ -181,23 +230,59 @@
         /// later a community that the previous level found.
         @usableFromInline
         struct Level {
-            @usableFromInline var visits: [Int]
-            @usableFromInline var outgoing: (rows: [[(Int, Double)]], strength: [Double])
-            @usableFromInline var incoming: (rows: [[(Int, Double)]], strength: [Double])
+            @usableFromInline let visits: [Int]
             /// The community in which each unit starts, as events number it.
-            @usableFromInline var names: [Int]
+            @usableFromInline let names: [Int]
+            @usableFromInline let outStrength: [Double]
+            @usableFromInline let inStrength: [Double]
+            @usableFromInline let links: [(vertex: Int, strength: Double)]
+            @usableFromInline let rows: [(start: Int, incoming: Int, end: Int)]
 
-            @inlinable
-            init(
+            @usableFromInline
+            init?(
                 visits: [Int],
-                outgoing: (rows: [[(Int, Double)]], strength: [Double]),
-                incoming: (rows: [[(Int, Double)]], strength: [Double]),
-                names: [Int]
+                names: [Int],
+                outgoing: [(vertex: Int, strength: Double)],
+                starts: [Int],
+                outStrength: [Double],
+                inStrength: [Double],
+                cancellation: GraphCancellation
             ) {
                 self.visits = visits
-                self.outgoing = outgoing
-                self.incoming = incoming
                 self.names = names
+                self.outStrength = outStrength
+                self.inStrength = inStrength
+                var inDegree = Array(repeating: 0, count: names.count)
+                for edge in outgoing {
+                    guard !cancellation.hasRunOut else { return nil }
+                    inDegree[edge.vertex] += 1
+                }
+                // Local moves follow links in both directions, so keep them next to each other.
+                var links: [(vertex: Int, strength: Double)] = Array(repeating: (0, 0), count: 2 * outgoing.count)
+                var rows: [(start: Int, incoming: Int, end: Int)] = []
+                rows.reserveCapacity(names.count)
+                for v in names.indices {
+                    let start = rows.last?.end ?? 0
+                    let incoming = start + starts[v + 1] - starts[v]
+                    rows.append((start, incoming, incoming + inDegree[v]))
+                }
+                var next = rows.map(\.incoming)
+                for v in names.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    for (offset, i) in (starts[v] ..< starts[v + 1]).enumerated() {
+                        let (w, value) = outgoing[i]
+                        links[rows[v].start + offset] = (w, value)
+                        links[next[w]] = (v, value)
+                        next[w] += 1
+                    }
+                }
+                self.links = links
+                self.rows = rows
+            }
+
+            @usableFromInline
+            func outgoingEdges(of v: Int) -> ArraySlice<(vertex: Int, strength: Double)> {
+                links[rows[v].start ..< rows[v].incoming]
             }
         }
 
@@ -227,17 +312,19 @@
                 visits.append(unit)
             }
 
-            var outgoing = (rows: Array(repeating: [(Int, Double)](), count: names.count), strength: Array(repeating: 0.0, count: names.count))
-            var incoming = outgoing
+            var outgoing: [(vertex: Int, strength: Double)] = []
+            var starts = [0]
+            var outStrength = Array(repeating: 0.0, count: names.count)
+            var inStrength = outStrength
             var links = [Double?](repeating: nil, count: names.count)
             var ends: [Int] = []
             var isLinked = false
             for unit in names.indices {
                 guard !cancellation.hasRunOut else { return nil }
                 for v in members[unit] {
-                    outgoing.strength[unit] += level.outgoing.strength[v]
-                    incoming.strength[unit] += level.incoming.strength[v]
-                    for (w, value) in level.outgoing.rows[v] {
+                    outStrength[unit] += level.outStrength[v]
+                    inStrength[unit] += level.inStrength[v]
+                    for (w, value) in level.outgoingEdges(of: v) {
                         let end = units[membership[w]]
                         if links[end] == nil { ends.append(end) }
                         links[end] = (links[end] ?? 0) + value
@@ -247,13 +334,23 @@
                     guard let value = links[end] else { continue }
                     links[end] = nil
                     if end != unit { isLinked = true }
-                    outgoing.rows[unit].append((end, value))
-                    incoming.rows[end].append((unit, value))
+                    outgoing.append((end, value))
                 }
+                starts.append(outgoing.count)
                 ends.removeAll(keepingCapacity: true)
             }
-            guard isLinked else { return nil }
-            return (Level(visits: visits, outgoing: outgoing, incoming: incoming, names: names), units)
+            guard isLinked,
+                let merged = Level(
+                    visits: visits,
+                    names: names,
+                    outgoing: outgoing,
+                    starts: starts,
+                    outStrength: outStrength,
+                    inStrength: inStrength,
+                    cancellation: cancellation
+                )
+            else { return nil }
+            return (merged, units)
         }
 
         // All graph and strength reads are complete. Poll cancellation during the
@@ -261,14 +358,12 @@
         @inlinable
         func optimize(
             vertices: [Vertex],
-            visits: [Int],
-            outgoing: (rows: [[(Int, Double)]], strength: [Double]),
-            incoming: (rows: [[(Int, Double)]], strength: [Double]),
+            initial: Level,
             observation: AlgorithmObservation<Event>?
         ) -> CommunityDetectionResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
-            var level = Level(visits: visits, outgoing: outgoing, incoming: incoming, names: Array(vertices.indices))
-            var progress = Progress(total: outgoing.strength.reduce(0, +))
+            var level = initial
+            var progress = Progress(total: initial.outStrength.reduce(0, +))
             // The unit that holds each vertex, and the vertices of each unit for reporting its moves.
             var units = level.names
             var members = observation == nil ? [] : level.names.map { [$0] }
@@ -319,10 +414,11 @@
             observation: AlgorithmObservation<Event>?,
             reportMove: (_ unit: Int, _ community: Int) -> Void
         ) -> [Int]? {
-            let (outgoing, incoming, m) = (level.outgoing, level.incoming, progress.total)
-            var membership = Array(outgoing.strength.indices)
-            var outVolume = outgoing.strength
-            var inVolume = incoming.strength
+            let m = progress.total
+            var membership = Array(level.names.indices)
+            var outVolume = level.outStrength
+            var inVolume = level.inStrength
+            var settled = LouvainSettledVertices(count: membership.count)
             // A community has the position of the unit that starts it. Reset only the
             // slots used by this unit, including links that scaled down to zero.
             var links = [Double?](repeating: nil, count: membership.count)
@@ -336,18 +432,18 @@
                 for v in level.visits {
                     guard !cancellation.hasRunOut else { return nil }
                     let home = membership[v]
-                    let outDegree = outgoing.strength[v]
-                    let inDegree = incoming.strength[v]
+                    let bounds = level.rows[v]
+                    let row = level.links[bounds.start ..< bounds.end]
+                    if settled.contains(v, links: row, membership: membership) { continue }
+                    let outDegree = level.outStrength[v]
+                    let inDegree = level.inStrength[v]
                     // Self-loops are internal both before and after a move.
-                    func accumulate(_ row: [(Int, Double)]) {
-                        for (w, value) in row where w != v {
-                            let community = membership[w]
-                            if links[community] == nil { candidates.append(community) }
-                            links[community] = (links[community] ?? 0) + value
-                        }
+                    for (w, value) in row where w != v {
+                        let community = membership[w]
+                        if links[community] == nil { candidates.append(community) }
+                        links[community] = (links[community] ?? 0) + value
                     }
-                    accumulate(outgoing.rows[v])
-                    accumulate(incoming.rows[v])
+                    let previousVolume = (outVolume[home], inVolume[home])
                     outVolume[home] -= outDegree
                     inVolume[home] -= inDegree
 
@@ -378,8 +474,12 @@
                         }
                     }
                     candidates.removeAll(keepingCapacity: true)
+                    let volume = (outVolume[best], inVolume[best])
                     outVolume[best] += outDegree
                     inVolume[best] += inDegree
+                    if best != home || previousVolume != (outVolume[home], inVolume[home]) { settled.recordChange(of: home, and: best) }
+                    // Rounding can leave a different volume when the vertex is taken out again.
+                    settled.recordScore(of: v, isRepeatable: (outVolume[best] - outDegree, inVolume[best] - inDegree) == volume)
                     if best != home {
                         guard !cancellation.hasRunOut else { return nil }
                         membership[v] = best
@@ -419,7 +519,7 @@
             var expectedError = 0.0
             for v in membership.indices {
                 guard !cancellation.hasRunOut else { return nil }
-                for (w, value) in level.outgoing.rows[v] where membership[w] == membership[v] { internalArcs += value }
+                for (w, value) in level.outgoingEdges(of: v) where membership[w] == membership[v] { internalArcs += value }
                 let product = outVolume[v] * inVolume[v]
                 let sum = expectedNumerator + product
                 if strength != nil {

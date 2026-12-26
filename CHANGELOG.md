@@ -101,6 +101,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Performance
 
+- Louvain skips unchanged neighborhoods on later passes at each level of community detection.
 - Swift can specialize far more algorithms and views for the graph types in your app.
 - Following the edges of a default `AdjacencyList` takes less than half the time.
 - Reading and changing the properties of a vertex or edge takes about half the time. So does Dijkstra's algorithm when its weights are properties.
