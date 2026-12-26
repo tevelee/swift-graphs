@@ -748,13 +748,22 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
 
     func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         let view = sharingPairedRows(at: vertex)
-        return .init(lookup: needsLookup ? view.matchingEdge(at: vertex) : nil) { incoming, cancellation in
-            if cancellation.enabled && !view.cancellation.enabled {
-                let checked = view.checkedView()
+        return IncidenceReader(
+            lookup: needsLookup ? view.matchingEdge(at: vertex) : nil,
+            read: view.filteredProjection(at: vertex)
+        ).streaming(view, at: vertex)
+    }
+}
+
+extension FilteredGraphView where Base: BidirectionalGraph {
+    func filteredProjection(at vertex: VertexDescriptor) -> ReadIncidences<EdgeDescriptor> {
+        return { incoming, cancellation in
+            if cancellation.enabled && !self.cancellation.enabled {
+                let checked = checkedView()
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
-            return incoming ? Array(view.incomingEdges(of: vertex)) : view.outgoingEdges(of: vertex).collected()
-        }.streaming(view, at: vertex)
+            return incoming ? Array(incomingEdges(of: vertex)) : outgoingEdges(of: vertex).collected()
+        }
     }
 }
 

@@ -23,6 +23,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Queries take their names from their results, such as `coloring()` and `cliques()`. Strategy types match their factories, and names ending in `Algorithm` identify protocols.
 - `Path` is now `GraphPath`. Search visits return optional paths that include the source. Hop counts and depths use `Int`.
 - `adjacentVertices(of:)` follows outgoing edges and lists a neighbor once per parallel edge. Filtered, reversed and undirected views follow the same rule. Use `weakNeighbors(of:)` for distinct neighbors in both directions.
+- JSON, DOT and GraphML exports now throw if two vertices share a serialized identifier or an edge names an undeclared vertex.
 - Adding an edge to a `WeightedGraph` creates missing endpoints. Use `NoValue` for absent keyed data and `addVertex(_:)` for isolated keys.
 - `LazyIncidenceGraph` accepts sequences of neighbors and edges, including `graph.successors` and filtered rows. Generic functions that index rows or call `materialize(from:using:)` may need to spell out `Edges: Collection`.
 - Use `.infinite` for an unreachable distance and `nil` for a missing entry. Check `isComplete` on distance rows, centrality rankings and eccentricity results. On saved shortest paths, `status` distinguishes an interruption from a negative cycle.
@@ -35,15 +36,27 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 ### Fixed
 
+- Graph copies and `weakNeighborIndex()` read each distinct vertex once. Repeating a vertex in the listing no longer duplicates its edges in a copy.
+- GraphML imports reject unrelated XML documents before adding vertices or edges.
 - With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
+- JSON imports preserve byte order marks inside UTF-16 and UTF-32 strings and reject incomplete code units.
 - Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
+- On a filtered undirected view, `weakNeighbors(of:)`, `isIsolated(vertex:)` and `coloring(storingIn:)` keep one-way connections even when the underlying rows can only be read once.
 - Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
+- `.largestDegreeFirst()` uses the same degree for every occurrence of a vertex, even when its rows are single-pass.
 - JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
+- Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
+- `GraphDiagram` displays a repeated vertex once instead of crashing. Parallel edges still appear separately.
 - Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
+- `GraphClusterProjection` groups each vertex once. Looking up a hidden member or summary leaves single-pass rows available to visible vertices.
 - An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
+- Bipartite views call the partition closure once per distinct vertex. `verifyBipartition(left:right:)` accepts repeated vertices in the graph listing while still rejecting duplicate assignments.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
+- A graph complement lists each missing ordered pair once, even when the vertex listing repeats. Printing the complement reads the listing once.
 - Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.
 - Louvain joins whole communities when that improves modularity. Coloring respects assignment order and leaves vertices uncolored when a palette runs out.
+- Coloring assigns each hashable vertex once, even when it appears several times in a listing or ordering.
+- GraphML keeps vertex and edge properties separate when they share a name. Stored values respect declared key names, and exports reject conflicting properties.
 - Local edits to computed properties persist, including assignments of `nil`. Removing a key through a dictionary property map no longer evaluates its fallback.
 - `@VertexField` and `@EdgeField` offer fix-its at the declaration. Compiler messages suggest missing search goals and explain when a lazy graph needs a vertex list.
 

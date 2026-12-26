@@ -25,6 +25,7 @@
 
     /// A serialization format for GraphML (XML-based).
     ///
+    /// The reader accepts a `graphml` root in the GraphML namespace or with no namespace.
     /// This format allows graphs to be represented in a standardized XML format,
     /// supporting complex graph structures and custom data. Values that the graph itself stores,
     /// such as the weights of a ``WeightedGraph``, are saved under a key named `value`.
@@ -44,7 +45,7 @@
 
         public func serialize(_ graph: G) throws -> Data {
             var keys = GraphMLKeys()
-            let stored = try storedData(of: graph, keys: &keys)
+            let stored = try storedData(StoredValues(of: graph), keys: &keys)
             return try render(graph, keys: keys, vertexData: stored.vertex, edgeData: stored.edge)
         }
 
@@ -53,7 +54,7 @@
 
         /// Writers for the values that `graph` itself stores, with their keys added to `keys`.
         private func storedData(
-            of graph: G,
+            _ stored: StoredValues<G>,
             keys: inout GraphMLKeys
         ) throws -> (vertex: DataWriter<G.VertexDescriptor>?, edge: DataWriter<G.EdgeDescriptor>?) {
             func writer<Element>(_ value: ((Element) -> Any)?, domain: String) throws -> DataWriter<Element>? {
@@ -61,7 +62,6 @@
                 let key = try keys.add(storedValueName, domain: domain)
                 return { try Self.appendData(value($0), key: key, to: &$1) }
             }
-            let stored = StoredValues(of: graph)
             return try (writer(stored.vertex, domain: "node"), writer(stored.edge, domain: "edge"))
         }
 
@@ -89,21 +89,18 @@
             xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
 
             // Vertices
+            var ids = SerializedVertexIDs()
             for vertex in graph.vertices() {
-                let id = try escaped(vertex.serializedIdentifier, inAttribute: true)
+                let id = try escaped(ids.declare(vertex), inAttribute: true)
                 xml.append("    <node id=\"\(id)\"")
                 try Self.close("node", with: vertexData, of: vertex, in: &xml)
             }
 
             // Edges
             for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
-                let sourceId = try escaped(source.serializedIdentifier, inAttribute: true)
-                let targetId = try escaped(destination.serializedIdentifier, inAttribute: true)
+                let endpoints = try ids.endpoints(of: edge, in: graph)
+                let sourceId = try escaped(endpoints.source, inAttribute: true)
+                let targetId = try escaped(endpoints.target, inAttribute: true)
                 xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\"")
                 try Self.close("edge", with: edgeData, of: edge, in: &xml)
             }
@@ -200,7 +197,14 @@
             qualifiedName qName: String?,
             attributes attributeDict: [String: String]
         ) {
-            hasRoot = true
+            if !hasRoot {
+                hasRoot = true
+                guard elementName == "graphml", Self.isGraphML(namespaceURI) else {
+                    error = .invalidFormat("Expected a graphml root element in the GraphML namespace or with no namespace")
+                    parser.delegate = nil
+                    return
+                }
+            }
             var element = Element.other
             defer { if readsProperties { openElements.append(element) } }
             guard Self.isGraphML(namespaceURI) else { return }
@@ -337,6 +341,8 @@
             guard matches.count < 2 else {
                 throw SerializationError.invalidFormat("Several GraphML keys are named '\(storedValueName)'")
             }
+            // A key id of "value" can designate an unrelated property such as a label.
+            if matches.isEmpty, declaredKeys.contains(storedValueName) { return { _ in nil } }
             let id = matches.keys.first ?? storedValueName
             let defaultValue = matches.values.first?.defaultValue
             return { values in (values[id] ?? defaultValue).map(SerializedValue.text) }
@@ -481,18 +487,19 @@
     }
 
     extension GraphMLFormat: PropertySerializationFormat where G: PropertyGraph, G: IncidenceGraph {
-        /// Writes a separate key for each requested property, even when names coincide.
-        /// For round trips, choose distinct names within each domain because the reader
-        /// matches properties by name.
+        /// Writes a separate key for each property that applies to the selected domain.
+        /// Read properties sharing a name in the order they were written. A graph
+        /// that stores vertex or edge values reserves `value` in that domain.
         public func serialize(
             _ graph: G,
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
             var keys = GraphMLKeys()
-            let vertexKeys = try keys.add(vertexProperties, domain: "node") { $0 as? any VertexProperty.Type }
-            let edgeKeys = try keys.add(edgeProperties, domain: "edge") { $0 as? any EdgeProperty.Type }
-            let stored = try storedData(of: graph, keys: &keys)
+            let values = StoredValues(of: graph)
+            let vertexKeys = try keys.add(vertexProperties, domain: "node", reservesValue: values.vertex != nil) { $0 as? any VertexProperty.Type }
+            let edgeKeys = try keys.add(edgeProperties, domain: "edge", reservesValue: values.edge != nil) { $0 as? any EdgeProperty.Type }
+            let stored = try storedData(values, keys: &keys)
             return try render(
                 graph,
                 keys: keys,
@@ -559,12 +566,21 @@
         mutating func add<Property>(
             _ types: [any GraphProperty.Type],
             domain: String,
+            reservesValue: Bool,
             select: (any GraphProperty.Type) -> Property?
         ) throws -> [(String, Property)] {
             var keys: [(String, Property)] = []
             for type in types {
-                let id = try add(type.serializedName, domain: domain)
-                if let property = select(type) { keys.append((id, property)) }
+                guard let property = select(type) else {
+                    count += 1
+                    continue
+                }
+                let name = type.serializedName
+                if reservesValue, name == storedValueName {
+                    throw SerializationError.invalidFormat("duplicate \(domain) property name '\(name)'")
+                }
+                let id = try add(name, domain: domain)
+                keys.append((id, property))
             }
             return keys
         }

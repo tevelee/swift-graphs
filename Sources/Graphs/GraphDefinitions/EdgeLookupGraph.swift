@@ -25,11 +25,14 @@ extension EdgeLookupGraph where Self: IncidenceGraph, VertexDescriptor: Equatabl
     }
 
     /// Returns every edge from source to destination, in the order of the outgoing row.
+    /// Filtered and induced views skip the row when either endpoint is excluded.
     /// Within `withTaskCancellation`, an interrupted lookup discards any matches and returns an empty array.
     /// - Complexity: One outgoing row lookup and one destination check per edge in that row.
     @inlinable
     public func edges(from source: VertexDescriptor, to destination: VertexDescriptor) -> [EdgeDescriptor] {
         let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return [] }
+        if let matches = filteredMatches(from: source, to: destination) { return matches }
         var matches: [EdgeDescriptor] = []
         forEachDestination(from: source, cancellation: cancellation) { edge, vertex in
             if vertex == destination { matches.append(edge) }
