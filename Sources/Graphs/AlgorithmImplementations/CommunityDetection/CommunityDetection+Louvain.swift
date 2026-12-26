@@ -2,6 +2,8 @@
     /// Louvain algorithm for community detection.
     ///
     /// This algorithm moves vertices between neighboring communities to improve resolution-adjusted modularity.
+    /// When no single move helps, each community becomes one unit that can join another as a whole. This repeats until
+    /// no two communities gain from joining.
     /// Directed graphs use in-degree and out-degree. An undirected view gives the usual undirected modularity.
     ///
     /// - Complexity: O(n log n) in typical cases
@@ -23,7 +25,8 @@
 
         @usableFromInline var order: LouvainCommunityDetectionRun<Graph>.Ordering?
 
-        /// Visits vertices in this order on every local-move pass. Result groups retain graph order.
+        /// Visits vertices in this order on every local-move pass. Whole communities move in the order of their
+        /// first visited vertices. Result groups retain graph order.
         ///
         /// Built-in strategies share the vertex listing and incidence rows with the move pass.
         /// Custom strategies receive the original graph and must support repeatable reads.

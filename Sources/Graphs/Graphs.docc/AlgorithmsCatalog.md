@@ -2057,6 +2057,8 @@ Identify densely connected groups.
 let communities = graph.communities(using: .louvain())
 ```
 
+Louvain first moves single vertices between neighboring groups. Once that stops helping, whole groups join, and this repeats until no two groups gain from it. Groups never split again, so a single vertex can end up in a group that it would now leave. An observer sees each vertex of a joining group in a `vertexMoved` event.
+
 The default resolution is 1. Use `.louvain(resolution: 1.5)` or `.louvain().withResolution(1.5)` to adjust it. Higher values tend to favor smaller communities. Compare the returned partitions to see which groups split.
 
 For a bidirectional graph, choose which vertices get the first chance to move. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.

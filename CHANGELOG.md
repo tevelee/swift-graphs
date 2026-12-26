@@ -89,6 +89,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Adding a literal to a `Cost<UInt>`, as in `cost + 2`, compiles with every Swift version. Swift 6.2 and earlier called it ambiguous.
 - Coloring with a small palette such as `NamedColor` no longer crashes when the colors run out. The vertices left over stay uncolored, and `isProper` is `false`.
 - `isLeaf(vertex:)` on a rooted tree checks for no children, like `isLeaf(_:)`. It used to call a root with one child a leaf, and the only vertex of a tree not a leaf.
+- `communities()` joins whole communities when that improves the modularity, as the Louvain method does. It used to stop after moving single vertices and returned many small groups, such as 3,325 instead of 67 in a network with 100 planted ones.
 - Rankings and color groups list tied vertices in graph order. The order used to change from run to run.
 - Searches and views stop cleanly when their task is cancelled. Some returned partial results.
 - The events of a Hamiltonian search add up to the path that it returns. A start that led nowhere never left the path.

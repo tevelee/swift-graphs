@@ -924,8 +924,9 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 These undirected graphs have 4,096 vertices except for the complete graph,
 which has 320. Compare the isolates with the hub to measure the cost of
 returning many singleton communities versus one large group. The path and
-the ring with eight parallel links per step both produce consecutive pairs
-in the supplied vertex order. The complete graph exercises dense rows.
+the ring with eight parallel links per step both produce groups of 64
+consecutive vertices. They form as pairs that join again and again, which
+measures moving whole communities. The complete graph exercises dense rows.
 
 Three cases use the same 512 disjoint cliques of eight vertices. Compare
 `cliques` with `weightedCliques` to measure weighted scoring at unit strength

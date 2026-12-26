@@ -188,6 +188,60 @@
             #expect(score == 6.0 / 8 - 34.0 / 64)
         }
 
+        /// The friendships of 34 members of a karate club, which Zachary recorded in 1977. The best known partition
+        /// has four groups and a modularity of 0.4198.
+        @Test func karateClubHasFourGroups() {
+            let friends: [(Int, [Int])] = [
+                (0, [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 17, 19, 21, 31]),
+                (1, [2, 3, 7, 13, 17, 19, 21, 30]),
+                (2, [3, 7, 8, 9, 13, 27, 28, 32]),
+                (3, [7, 12, 13]),
+                (4, [6, 10]),
+                (5, [6, 10, 16]),
+                (6, [16]),
+                (8, [30, 32, 33]),
+                (9, [33]),
+                (13, [33]),
+                (14, [32, 33]),
+                (15, [32, 33]),
+                (18, [32, 33]),
+                (19, [33]),
+                (20, [32, 33]),
+                (22, [32, 33]),
+                (23, [25, 27, 29, 32, 33]),
+                (24, [25, 27, 31]),
+                (25, [31]),
+                (26, [29, 33]),
+                (27, [33]),
+                (28, [31, 33]),
+                (29, [32, 33]),
+                (30, [32, 33]),
+                (31, [32, 33]),
+                (32, [33]),
+            ]
+            var graph = AdjacencyList()
+            let members = (0 ..< 34).map { _ in graph.addVertex() }
+            for (member, others) in friends {
+                for other in others { graph.addEdge(from: members[member], to: members[other]) }
+            }
+            #expect(graph.edgeCount == 78)
+            let result = graph.undirected().communities()
+            #expect(result.communityCount == 4)
+            #expect(result.modularity > 0.418)
+            // The instructor and the administrator ended up on opposite sides.
+            #expect(!result.areInSameCommunity(members[0], members[33]))
+        }
+
+        /// Single moves pair up the vertices of a path. Longer groups only form when whole communities join.
+        @Test func longPathsFormLongGroups() {
+            func path(_ count: Int) -> [Arc] { (1 ..< count).flatMap { [($0 - 1, $0), ($0, $0 - 1)] } }
+            // Three groups of four are best. Their volumes are 7, 8 and 7 of 22.
+            let score = checkPhases(12, arcs: path(12), resolution: 1)
+            #expect(abs(score - (9.0 / 11 - 162.0 / 484)) < 1e-14)
+            // The best partition of 40 vertices reaches 0.7045. Pairs reach 0.4625.
+            #expect(checkPhases(40, arcs: path(40), resolution: 1) > 0.69)
+        }
+
         @Test func composedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
             let v = (0 ..< 6).map { _ in graph.addVertex() }

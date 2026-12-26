@@ -32,18 +32,19 @@ private struct Objective {
         total == 0 ? 0 : Double(score(labels)) / Double(2 * total * total)
     }
 
-    func improvements(for vertex: Int, in labels: [Int]) -> [Int] {
+    /// The best communities for these vertices to join together, or none if they should stay.
+    func improvements(for unit: [Int], in labels: [Int]) -> [Int] {
         var neighbors: Set<Int> = []
         for edge in input.edges where edge.weight > 0 {
-            if edge.source == vertex { neighbors.insert(labels[edge.target]) }
-            if edge.target == vertex { neighbors.insert(labels[edge.source]) }
+            if unit.contains(edge.source) { neighbors.insert(labels[edge.target]) }
+            if unit.contains(edge.target) { neighbors.insert(labels[edge.source]) }
         }
         let current = score(labels)
         var best = current
         var choices: [Int] = []
         for target in neighbors.sorted() {
             var next = labels
-            next[vertex] = target
+            for vertex in unit { next[vertex] = target }
             let candidate = score(next)
             if candidate > best {
                 choices = [target]
@@ -73,25 +74,31 @@ func checkWeightedCommunities(_ input: Input, _ strategy: String, _ result: Weig
     var events = result.events[...]
     var labels = input.order
     var phase = 0
+    // Single vertices move first. Once they settle, each community moves as one unit.
+    var units = visits.map { [$0] }
     while true {
         try require(events.first == .start(phase), "missing community phase", phase, events.first)
         events.removeFirst()
         let previous = labels
-        for vertex in visits {
-            let choices = objective.improvements(for: vertex, in: labels)
+        for unit in units {
+            let choices = objective.improvements(for: unit, in: labels)
             func witness(_ target: Int? = nil) -> [String: JSON] {
-                var details = ["phase": json(phase), "vertex": json(vertex), "labels": json(labels), "score before": json(objective.score(labels))]
+                var details = ["phase": json(phase), "vertices": json(unit), "labels": json(labels), "score before": json(objective.score(labels))]
                 if let target, input.vertices.contains(target) {
                     var proposed = labels
-                    proposed[vertex] = target
+                    for vertex in unit { proposed[vertex] = target }
                     details["score after"] = json(objective.score(proposed))
                 }
                 return details
             }
-            if case .move(vertex, let target) = events.first {
+            if case .move(unit[0], let target) = events.first {
                 try require(choices.contains(target), "non-improving or suboptimal community move", choices, target, witness(target))
-                labels[vertex] = target
-                events.removeFirst()
+                for vertex in unit {
+                    let move = WeightedCommunities.Event.move(vertex: vertex, community: target)
+                    try require(events.first == move, "community split while joining another", move, events.first, witness(target))
+                    labels[vertex] = target
+                    events.removeFirst()
+                }
             } else {
                 try require(choices.isEmpty, "missed improving community move", choices, events.first, witness())
             }
@@ -105,7 +112,15 @@ func checkWeightedCommunities(_ input: Input, _ strategy: String, _ result: Weig
         }
         try require(completed, "incorrect community iteration", WeightedCommunities.Event.finish(phase: phase, modularity: score), events.first)
         events.removeFirst()
-        if previous == labels { break }
+        if previous == labels {
+            let communities = Dictionary(grouping: listing) { labels[$0] }
+            let isLinked = input.edges.contains { $0.weight > 0 && labels[$0.source] != labels[$0.target] }
+            guard communities.count < units.count, isLinked else { break }
+            var remaining = communities
+            units = units.compactMap { remaining.removeValue(forKey: labels[$0[0]]) }
+            phase += 1
+            continue
+        }
         let improved: Bool
         if case .improvement(let value) = events.first {
             improved = approximately(value, score)

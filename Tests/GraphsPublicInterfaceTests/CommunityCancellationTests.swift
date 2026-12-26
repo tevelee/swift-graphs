@@ -53,6 +53,32 @@
             }.value
         }
 
+        /// Whole communities join after the single moves, and each of their vertices reports a move.
+        @Test func stopAtAnyEventWhileCommunitiesJoin() async {
+            let path = InlineGraph(vertices: Array(0 ..< 12)) { v in [v - 1, v + 1].filter { (0 ..< 12).contains($0) } }
+            func events(stop: Int) async -> Int {
+                await Task {
+                    var count = 0
+                    let result = try? path.withTaskCancellation { graph in
+                        let partial = graph.communities(
+                            using: .louvain().observing { _ in
+                                count += 1
+                                if count == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                            }
+                        )
+                        #expect(partial.communityCount == (count < stop ? 3 : 0))
+                        return partial
+                    }
+                    #expect((result == nil) == (count >= stop))
+                    return count
+                }.value
+            }
+            let total = await events(stop: .max)
+            for stop in 1 ... total {
+                #expect(await events(stop: stop) == stop)
+            }
+        }
+
         @Test(arguments: ["before", "order", "strength", "phase", "move", "iteration", "improvement", "converged"])
         func stopAtTheCancellingCallback(stop: String) async {
             await Task {

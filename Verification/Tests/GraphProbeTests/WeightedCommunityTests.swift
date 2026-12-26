@@ -65,6 +65,45 @@ struct WeightedCommunityTests {
     }
 
     @Test
+    func checksCommunitiesThatJoinAsAWhole() throws {
+        // Neighbors along the path pair up first. Then two pairs join, and the order of the vertices is reversed.
+        let input = Input(
+            count: 8,
+            edges: (1 ..< 8).map { Arc(source: $0 - 1, target: $0, weight: 1) },
+            order: (0 ..< 8).reversed(),
+            source: nil,
+            target: nil,
+            parameter: 2
+        )
+        let registry = try ScenarioRegistry(graphScenarios())
+        let scenario = try #require(registry["weightedCommunities/sorted"])
+        let worker = try graphWorkers().operation(scenario.workerOperation)
+        let request = try JSON(encoding: input)
+        let result = try JSONDecoder().decode(WeightedCommunities.self, from: worker.response(encoded(request)))
+        #expect(try scenario.violation(request, json(result)) == nil)
+
+        // Find two neighbors that move to the same community in a row after single moves settled.
+        let settled = try #require(
+            result.events.indices.dropFirst().first { i in
+                guard case .finish = result.events[i - 1], case .start = result.events[i] else { return false }
+                return true
+            }
+        )
+        let joining = result.events[settled...].filter { if case .move = $0 { true } else { false } }
+        #expect(joining.count >= 2)
+        let first = try #require(result.events[settled...].firstIndex { if case .move = $0 { true } else { false } })
+
+        var split = result
+        split.events.remove(at: first + 1)
+        #expect(try scenario.violation(request, json(split))?.rule == "community split while joining another")
+
+        // The method must not stop once single moves no longer help.
+        var early = result
+        early.events.removeSubrange(settled...)
+        #expect(try scenario.violation(request, json(early))?.rule == "missing community phase")
+    }
+
+    @Test
     func rejectsAnImprovementWhenAnotherMoveIsBetter() throws {
         let input = Input(
             count: 3,
