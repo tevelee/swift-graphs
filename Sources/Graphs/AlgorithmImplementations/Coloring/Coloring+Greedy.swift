@@ -77,7 +77,13 @@
             greedyColor(
                 in: GraphCancellation(Self.self).collected(vertices()),
                 storingIn: &colors,
-                neighbors: { coloringNeighbors(of: $0) { _ in } },
+                neighbors: { vertex in
+                    if Self.self is any UndirectedIncidenceGraph.Type {
+                        var conflicts: [VertexDescriptor] = []
+                        if visitPairedNeighbors(of: vertex, { conflicts.append($0) }) { return conflicts }
+                    }
+                    return coloringNeighbors(of: vertex) { _ in }
+                },
                 assigned: { _, _ in }
             )
         }
