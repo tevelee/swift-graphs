@@ -37,13 +37,12 @@ struct RowCancellationTests {
         func shortestDistances<Map: MutablePropertyMap<Int, Int?>>(
             from source: Int,
             in graph: Graph,
-            storingIn emptyMap: Map,
+            storingIn row: inout Map,
             observation: AlgorithmObservation<Never>?
-        ) -> Map {
+        ) -> Bool {
             start(source)
-            var row = emptyMap
             row[source] = 0
-            return row
+            return true
         }
 
         func shortestPaths(

@@ -41,7 +41,7 @@ private func registerSpanning<Strategy: MinimumSpanningForestAlgorithm<BenchGrap
                 guard let tree else { preconditionFailure("Expected a spanning tree") }
                 precondition(tree.vertexCount == vertices.count && tree.edgeCount == vertices.count - 1)
                 let expected = forestWeight + Double(componentCount - 1) * bridgeWeight
-                precondition(abs(tree.totalWeight - expected) < 1e-6)
+                precondition(abs(tree.totalWeight! - expected) < 1e-6)
             } else {
                 precondition(tree == nil)
             }
@@ -60,6 +60,6 @@ private func registerSpanning<Strategy: MinimumSpanningForestAlgorithm<BenchGrap
         benchmark.stopMeasurement()
         guard let forest else { preconditionFailure("Expected a spanning forest") }
         precondition(forest.vertexCount == vertices.count && forest.edgeCount == vertices.count - componentCount)
-        precondition(abs(forest.totalWeight - forestWeight) < 1e-6)
+        precondition(abs(forest.totalWeight! - forestWeight) < 1e-6)
     }
 }

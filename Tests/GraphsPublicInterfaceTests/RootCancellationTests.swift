@@ -149,10 +149,10 @@ extension RootCancellationTests {
         func shortestDistances<Map: MutablePropertyMap<Int, Int?>>(
             from source: Int,
             in graph: Network,
-            storingIn emptyMap: Map,
+            storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
-        ) -> Map {
-            base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
+        ) -> Bool {
+            base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
         }
     }
 

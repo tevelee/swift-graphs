@@ -21,6 +21,9 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | Previous API | Replacement |
 | --- | --- |
 | Assigning a value or `nil` to `graph[from: a, to: b]` in development versions | Use `graph.updateFirstEdge(from: a, to: b, value: value)` or `graph.removeEdges(from: a, to: b)`. The defaulted subscript remains writable. |
+| A distance strategy returning a new map | Implement the `inout` form of `shortestDistances(from:in:storingIn:observation:)`. Return `true` for a complete, valid row and `false` otherwise. |
+| `let cost: Cost<Int> = nil` | Use `.infinite`. For a `Cost<Int>?`, `nil` still means the entry is missing. |
+| An `EdgeStorage` that implements only `addEdge(from:to:)` | Implement `addEdgeWithChanges(from:to:)` instead. Return `EdgeInsertion(edge: edge)`, including `removedEdges:` with the old endpoints if any edge was displaced. |
 | `Kosaraju(on: graph).stronglyConnectedComponents()` and the other `Engine(on: graph)` types | Query the graph and select the strategy: `graph.stronglyConnectedComponents(using: .kosaraju())`. |
 | `addEdge(from:to:value:)` on a `WeightedGraph` returned `nil` when an endpoint was missing | The edge is added together with its missing endpoints, and the result is no longer optional. Check `contains(vertex:)` first if a new vertex would be a mistake. |
 | `averageDegree:` in `.barabasiAlbert` and `randomScaleFreeGraph` | Renamed to `edgesPerVertex:` and now an `Int`. The same number gives the same graph. The average degree was always about twice this number. |
@@ -99,8 +102,7 @@ declare `vertexSkipped`. They color every vertex and never sent it.
 
 ### Read the total of a spanning forest
 
-A spanning forest now exists even when its total does not fit the weight type. Reading `totalWeight`
-stops the program in that case, so use a wider weight type if the sum can overflow.
+A spanning forest now exists even when its total does not fit the weight type. The `totalWeight` of a tree or forest is optional. Unwrap it before doing arithmetic. Choose a wider weight type if you need a total that does not fit.
 
 ### Update explicit type references
 
@@ -234,7 +236,7 @@ It returns nil for empty or disconnected coverage.
 
 ```swift
 let forest = roads.minimumSpanningForest(weight: .value)
-print(forest.treeCount, forest.totalWeight)
+if let weight = forest.totalWeight { print(forest.treeCount, weight) }
 if let tree = roads.minimumSpanningTree(weight: .value) {
     let hierarchy = tree.rooted(at: depot)
 }

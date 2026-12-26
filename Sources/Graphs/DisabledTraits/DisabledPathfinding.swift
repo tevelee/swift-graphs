@@ -500,9 +500,9 @@
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
-            storingIn emptyMap: Map,
+            storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
-        ) -> Map { disabledTrait() }
+        ) -> Bool { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
