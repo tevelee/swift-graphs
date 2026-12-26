@@ -41,6 +41,21 @@ public struct VertexOrdering<Vertex: Hashable> {
         self.vertexPositions = Dictionary(zip(orderedVertices, orderedVertices.indices), uniquingKeysWith: { first, _ in first })
     }
 
+    @inlinable
+    init(orderedVertices: [Vertex], cancellation: GraphCancellation) {
+        let entries = zip(orderedVertices, orderedVertices.indices)
+        // Hashing a vertex can cancel even after the strategy finished ordering it.
+        var positions = [Vertex: Int](minimumCapacity: orderedVertices.count)
+        positions.merge(cancellation.elements(entries), uniquingKeysWith: { first, _ in first })
+        if cancellation.hasRunOut {
+            self.orderedVertices = []
+            self.vertexPositions = [:]
+        } else {
+            self.orderedVertices = orderedVertices
+            self.vertexPositions = positions
+        }
+    }
+
     /// Get the position of a vertex in the ordering.
     ///
     /// - Parameter vertex: The vertex to look up
@@ -71,12 +86,18 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     /// Order the vertices of this graph using the specified algorithm.
     ///
     /// - Parameter algorithm: The ordering algorithm to use
-    /// - Returns: A vertex ordering containing the ordered vertices
+    /// - Returns: A vertex ordering containing the ordered vertices, or an empty ordering
+    ///   if task cancellation interrupts the query on a cancellation-aware graph.
     @inlinable
     public func vertexOrder<Algorithm: VertexOrderingAlgorithm>(
         using algorithm: Algorithm
     ) -> VertexOrdering<VertexDescriptor> where Algorithm.Graph == Self {
-        VertexOrdering(orderedVertices: orderedVertices(using: algorithm))
+        let cancellation = GraphCancellation(Self.self)
+        guard cancellation.enabled else { return VertexOrdering(orderedVertices: orderedVertices(using: algorithm)) }
+        guard let vertices = cancellation.checkedRead(orderedVertices(using: algorithm)) else {
+            return VertexOrdering(orderedVertices: [])
+        }
+        return VertexOrdering(orderedVertices: vertices, cancellation: cancellation)
     }
 
     /// Skip the position index when only the sequence of vertices is needed.
@@ -93,7 +114,8 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         /// Orders vertices using Smallest Last Vertex Ordering as the default.
         /// This is particularly effective for graph coloring algorithms.
         ///
-        /// - Returns: A vertex ordering containing the ordered vertices
+        /// - Returns: A vertex ordering containing the ordered vertices, or an empty ordering
+        ///   if task cancellation interrupts the query on a cancellation-aware graph.
         @inlinable
         public func vertexOrder() -> VertexOrdering<VertexDescriptor> {
             vertexOrder(using: .smallestLastVertex())
