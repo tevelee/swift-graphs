@@ -107,6 +107,23 @@ extension EdgeLookupTests {
         }.value
     }
 
+    @Test(arguments: [0, 1, 2, 3, 4])
+    func cancellingAnAllMatchesLookupDiscardsThePrefix(stop: Int) async {
+        await Task {
+            let rows = FilteredLookupTests.Rows()
+            rows.cancelAt = stop
+            let finished: Void? = try? rows.withTaskCancellation { graph in
+                let ordered = graph.orderingOutgoingEdges(by: <)
+                #expect(ordered.edges(from: 0, to: 2).isEmpty)
+                #expect(ordered.edges(from: 0, to: 2).isEmpty)
+            }
+            #expect(finished == nil)
+            #expect(rows.destinations == Array(0 ... stop))
+            #expect(rows.opened == [0])
+            #expect(rows.orderingOutgoingEdges(by: <).edges(from: 0, to: 2) == [2, 3, 4])
+        }.value
+    }
+
     @Test(arguments: [0, 1, 2])
     func cancellingADestinationStopsTheBufferedScan(stop: Int) async {
         await Task {
