@@ -233,7 +233,7 @@
             ) {
                 self.graph = graph
                 self.observation = observation
-                let vertices: [Vertex] = cancellation.hasRunOut ? [] : Array(graph.vertices())
+                let vertices: [Vertex] = cancellation.hasRunOut ? [] : graph.vertexIndex().descriptors.elements
                 self.vertices = vertices
                 var scanned = 0
                 var degrees = DictionaryPropertyMap<Vertex, Int>(Dictionary(minimumCapacity: vertices.count), defaultValue: 0)

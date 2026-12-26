@@ -102,6 +102,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Borůvka's algorithm reports each edge once, as either added or skipped. It used to report some edges of the tree as skipped too.
 - Prim's algorithm finds the minimum spanning tree of a directed graph, such as a `WeightedGraph`, like Kruskal and Borůvka. It used to follow each edge in one direction only and could return a heavier tree or `nil`.
 - `.dag(weight:)` and `longestPath(weight:)` return `nil` when the total does not fit the number type, like every other route search. They used to return a route without a usable cost.
+- Topological sorts and generations schedule each vertex once. Repeating a vertex in the listing could produce duplicate jobs or a false cycle.
 - The Hungarian algorithm finds the assignment even when a sum along the way does not fit the number type. It used to stop the program.
 - `maximumFlow` and `minimumCostFlow` use each edge of an undirected graph in either direction. They used to follow the direction in which the base graph stores the edge and could find too little flow.
 - Bidirectional Dijkstra, contraction hierarchies, Johnson and Floyd–Warshall add up costs in travel order, so rounding no longer changes the cost of a route.

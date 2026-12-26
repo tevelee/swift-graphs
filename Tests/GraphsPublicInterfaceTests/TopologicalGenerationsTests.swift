@@ -3,6 +3,29 @@
     import Testing
 
     struct TopologicalGenerationsTests {
+        @Test func repeatedListingsScheduleEachJobOnce() throws {
+            var expanded: [Int] = []
+            let graph = LazyIncidenceGraph { (source: Int) -> [Int] in
+                expanded.append(source)
+                return [[1, 1], [2], [], []][source]
+            }.withVertices([2, 0, 1, 1, 3, 2, 3])
+            let expected = [[0, 3], [1], [2]]
+            let fifo = graph.topologicalSort(using: .kahn())
+            #expect(fifo.sortedVertices == [0, 3, 1, 2])
+            #expect(fifo.generations(in: graph) == expected)
+            #expect(expanded == [2, 0, 1, 3])
+            #expect(Array(graph.readyGenerations()) == expected)
+            #expect(graph.topologicalGenerations(using: .kahn().prioritizing(by: >)) == expected)
+            #expect(graph.topologicalGenerations(using: .dfs()) == expected)
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2, 3])
+            #expect(order.generations(in: graph) == expected)
+            #expect(graph.acyclicView()?.topologicalOrder == fifo.sortedVertices)
+            #expect(throws: VerificationError.invalidOrder) {
+                try TopologicalSortResult(sortedVertices: [0, 1, 1, 2, 3]).verify(in: graph)
+            }
+            try order.verify(in: graph)
+        }
+
         @Test func independentWorkSharesAGeneration() {
             var builds = KeyedGraph<String, Int, Int>(vertices: 0 ..< 5) { ["Log", "Core", "Net", "UI", "App"][$0] }
             for (first, then) in [("Log", "Core"), ("Log", "Net"), ("Core", "Net"), ("Core", "UI"), ("Net", "App"), ("UI", "App")] {

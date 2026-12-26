@@ -209,8 +209,10 @@
             }
 
             result.scannedIncidences = scanned
+            // DFS finishes each vertex once, even if the root listing repeats it.
+            let listing = vertices.count == order.count ? vertices : UniqueElements(vertices).elements
             result.generationPlan = generationPlan(
-                for: vertices,
+                for: listing,
                 finished: finished,
                 crossTargets: crossTargets,
                 forest: forest,
