@@ -6,7 +6,7 @@
     ///
     /// The algorithm draws how many pairs to pass over until the next edge, so a sparse graph takes few random numbers.
     ///
-    /// - Complexity: O(V + E log V) where V is the number of vertices and E the number of edges added. O(V²) if each pair
+    /// - Complexity: O(V + E log V) where V counts vertices and E counts attempted edge insertions. O(V²) if each pair
     ///   has its own probability or the events are observed, because each pair is then examined.
     public struct ErdosRenyi<
         Graph: MutableGraph
@@ -145,19 +145,22 @@
             using generator: inout RNG,
             observation: AlgorithmObservation<Event>?
         ) {
-            let gaps = EdgeGaps(edgeProbability: chance, pairCount: vertices.count * (vertices.count - 1) / 2)
+            guard vertices.count > 1 else { return }
+            let count = UInt64(vertices.count)
+            let pairs = count.multipliedReportingOverflow(by: count - 1)
+            let gaps = EdgeGaps(edgeProbability: chance, pairCount: pairs.overflow ? .max : pairs.partialValue / 2)
             var gap = gaps.next(using: &generator)
             for i in vertices.indices {
                 var j = i + 1
                 while j < vertices.count {
-                    let next = j + min(gap, vertices.count - j)
+                    let next = j + Int(min(gap, UInt64(vertices.count - j)))
                     if let observation {
                         for passed in j ..< next {
                             observation.receive(.vertexPairExamined(vertices[i], vertices[passed]))
                             observation.receive(.edgeSkipped(source: vertices[i], destination: vertices[passed], reason: "Probability check failed"))
                         }
                     }
-                    gap -= next - j
+                    gap -= UInt64(next - j)
                     guard next < vertices.count else { break }
                     observation?.receive(.vertexPairExamined(vertices[i], vertices[next]))
                     addEdge(from: vertices[i], to: vertices[next], into: &graph, observation: observation)
@@ -205,27 +208,27 @@
         @usableFromInline
         var chances: [Double] = []
 
-        @inlinable
-        init(edgeProbability: Double, pairCount: Int) {
+        @usableFromInline
+        init(edgeProbability: Double, pairCount: UInt64) {
             var chance = edgeProbability > 0 ? max(0, 1 - edgeProbability) : 1
-            var length = 1
-            while length <= pairCount {
+            var remaining = pairCount
+            while remaining > 0 {
                 chances.append(chance)
                 chance *= chance
-                length *= 2
+                remaining >>= 1
             }
         }
 
         /// Returns a gap that ends at the next edge, or one at least as long as the pair count if no edge follows.
         @inlinable
-        func next<RNG: RandomNumberGenerator>(using generator: inout RNG) -> Int {
+        func next<RNG: RandomNumberGenerator>(using generator: inout RNG) -> UInt64 {
             let draw = Double.random(in: 0 ..< 1, using: &generator)
             var step = 0
             while step < chances.count, draw < chances[step] { step += 1 }
             guard step > 0 else { return 0 }
             // The longest gap that the draw allows starts with this power of two. Add the smaller ones that fit.
             var chance = chances[step - 1]
-            var gap = 1 << (step - 1)
+            var gap = UInt64(1) << (step - 1)
             for smaller in (0 ..< step - 1).reversed() where draw < chance * chances[smaller] {
                 chance *= chances[smaller]
                 gap += 1 << smaller

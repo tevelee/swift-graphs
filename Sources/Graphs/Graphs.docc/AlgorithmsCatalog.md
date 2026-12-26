@@ -1954,7 +1954,7 @@ let sample = AdjacencyList.randomGraph(
 - **Each edge:** Independent probability
 - **Simple:** Easy to analyze
 - **Properties:** Predictable average degree
-- **Time:** O(V + E log V), or O(V²) if you observe events or use `independentEdges`
+- **Time:** O(V + E log V) for E attempted edge insertions, or O(V²) if you observe events or use `independentEdges`
 
 **Use when:**
 - Testing algorithms

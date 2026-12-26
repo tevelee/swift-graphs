@@ -481,14 +481,14 @@
                 var value: UInt64
                 func next() -> UInt64 { value }
             }
-            let pairs = 5000
+            let pairs: UInt64 = 5000
             let gaps = EdgeGaps(edgeProbability: probability, pairCount: pairs)
             // Double.random keeps the lower 53 bits.
             let values: [UInt64] = [1, (1 << 53) - 1] + (1 ..< 256).map { $0 << 45 }
             for value in values {
                 var generator = Constant(value: value)
                 let draw = Double.random(in: 0 ..< 1, using: &generator)
-                var misses = 0
+                var misses: UInt64 = 0
                 var chance = 1 - probability
                 while draw < chance, misses < pairs {
                     misses += 1
@@ -515,6 +515,16 @@
                     #expect(expected.contains(counts[source * 5 + destination]), "\(source) to \(destination)")
                 }
             }
+        }
+
+        @Test func anEmptyGraphNeedsNoDrawAndLongGapsFit() {
+            var generator = CountingRandomNumberGenerator(base: SeededRandomNumberGenerator(seed: 3))
+            var graph = AdjacencyList()
+            ErdosRenyi<AdjacencyList>(edgeProbability: 0.5).appendRandomGraph(into: &graph, vertexCount: 1, using: &generator)
+            #expect(generator.draws == 0)
+            let gaps = EdgeGaps(edgeProbability: 0, pairCount: .max)
+            let gap = gaps.next(using: &generator)
+            #expect(gap == UInt64.max)
         }
 
         @Test func sparseErdosRenyiDrawsOneNumberPerEdge() {
