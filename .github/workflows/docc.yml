@@ -123,6 +123,10 @@ jobs:
             --hosting-base-path swift-graphs \
             --warnings-as-errors
 
+      - name: Build the diagram product for the README example
+        if: runner.os == 'macOS'
+        run: GENERATING_DOCS=1 swift build --target GraphsSwiftUI
+
       - name: Check standalone Swift listings as rendered in DocC and the README
         run: |
           Verification/test-rendered-examples
