@@ -208,10 +208,12 @@ where
 public struct ComputedEdgeProperties<Base: EdgeProperties, Property: EdgeProperty>: EdgeProperties {
     /// The stored properties.
     public var base: Base
-    /// Computes the property on each read.
+    /// The calculation used by the subscript until this copy receives a value for the key.
     public let compute: () -> Property.Value
 
     @usableFromInline var inherited: (any EdgeProperties)?
+    // A stored value already in the base must not shadow the computation.
+    @usableFromInline var overridesComputedValue = false
 
     /// Combines stored properties with a computed one.
     @inlinable
@@ -223,7 +225,7 @@ public struct ComputedEdgeProperties<Base: EdgeProperties, Property: EdgePropert
     @inlinable
     public subscript<P: EdgeProperty>(property: P.Type) -> P.Value {
         get {
-            if property == Property.self, let value = compute() as? P.Value {
+            if !overridesComputedValue, property == Property.self, let value = compute() as? P.Value {
                 return value
             }
             if let inherited, let overrides = base as? EdgePropertyValues {
@@ -233,6 +235,7 @@ public struct ComputedEdgeProperties<Base: EdgeProperties, Property: EdgePropert
         }
         set {
             base[property] = newValue
+            if property == Property.self { overridesComputedValue = true }
         }
     }
 }

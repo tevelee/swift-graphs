@@ -51,6 +51,25 @@ import Testing
         }
     #endif
 
+    @Test func repeatedVerticesCountOnceAsSourcesAndDestinations() {
+        let ring = LazyIncidenceGraph { (vertex: Int) in [(vertex + 1) % 3] }
+        let graph = ring.withVertices([2, 0, 2, 1, 0])
+        var examined: [Int] = []
+        let metrics = graph.eccentricities(using: .bfs().observing(.vertexExamined) { examined.append($0) })
+
+        #expect(metrics.values == [0: .finite(2), 1: .finite(2), 2: .finite(2)])
+        #expect(metrics.radius == .finite(2))
+        #expect(metrics.diameter == .finite(2))
+        #expect(examined == [2, 0, 1, 0, 1, 2, 1, 2, 0])
+        #expect(graph.eccentricity(of: 2, using: .bfs()) == .finite(2))
+        #expect(graph.eccentricity(of: 3, using: .bfs()) == nil)
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            #expect(graph.eccentricity(of: 0, weight: .uniform(UInt(2))) == .finite(4))
+            #expect(graph.diameter(weight: .uniform(UInt(2))) == .finite(4))
+        #endif
+    }
+
     @Test func eccentricitiesListFilteredVerticesOnce() {
         let count = 100
         var checks = 0

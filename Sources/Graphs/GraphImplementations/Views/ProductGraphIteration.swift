@@ -41,6 +41,20 @@
 
         @inlinable func makeIterator() -> Iterator { Iterator(pairs: self) }
 
+        // A vertex belongs to the product exactly when both coordinates belong
+        // to their factors. Explicit edge inputs can contain an arbitrary subset.
+        @inlinable
+        func containsPair(_ vertex: Pair<Left, Right>, cancellation: GraphCancellation) -> Bool? {
+            guard case .factors(let left, let right) = self else { return nil }
+            guard !left.isEmpty, !right.isEmpty else { return false }
+            if !cancellation.enabled {
+                return left.contains(vertex.first) && right.contains(vertex.second)
+            }
+            return cancellation.elements(left).contains(vertex.first)
+                && cancellation.elements(right).contains(vertex.second)
+                && !cancellation.hasRunOut
+        }
+
         @usableFromInline
         struct Iterator: IteratorProtocol {
             @usableFromInline let pairs: ProductVertexPairs

@@ -38,6 +38,31 @@ struct DescriptorIndexTests {
         #expect(reads == 3)
     }
 
+    @Test func removedVerticesAndEdgesLeaveNoHolesInTheIndex() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let c = graph.addVertex()
+        graph.addEdge(from: a, to: c)
+        graph.addEdge(from: b, to: c)
+        graph.addEdge(from: c, to: a)
+        let before = graph.edges()
+        let first = before[0]
+        let deleted = before[1]
+        let last = before[2]
+        graph.remove(vertex: b)
+
+        let vertices = graph.vertexIndex()
+        let edges = graph.edgeIndex()
+        #expect(vertices.descriptors == [a, c])
+        #expect(vertices[a] == 0 && vertices[b] == nil && vertices[c] == 1)
+        #expect(edges.descriptors == [first, last])
+        #expect(edges[first] == 0 && edges[deleted] == nil && edges[last] == 1)
+        var loads = edges.map(repeating: 0)
+        loads[last] = 4
+        #expect(loads[first] == 0 && loads[last] == 4)
+    }
+
     @Test func equalDescriptorsShareASlotButGroupingPreservesOccurrences() {
         let graph = InlineGraph(edges: [(7, 8), (7, 8), (8, 9)])
         let index = graph.edgeIndex()
