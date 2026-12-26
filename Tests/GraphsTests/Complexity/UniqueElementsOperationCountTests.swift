@@ -1,5 +1,6 @@
-import Graphs
 import Testing
+
+@testable import Graphs
 
 struct UniqueElementsOperationCountTests {
     private final class Counter {
@@ -50,6 +51,16 @@ struct UniqueElementsOperationCountTests {
         let listed = graph.vertices()
         let copy = Array(listed)
         #expect(copy.withUnsafeBufferPointer(\.baseAddress) == listed.withContiguousStorageIfAvailable(\.baseAddress))
+    }
+
+    @Test func serialLookupUsesTheIdentifierIndependentlyOfLayout() {
+        struct Ticket: SerialDescriptor {
+            let category = "rail"
+            let serialNumber: Int
+        }
+        let tickets = UniqueElements(serial: [Ticket(serialNumber: 3), Ticket(serialNumber: 5)])
+        #expect(tickets.firstIndex(of: Ticket(serialNumber: 5)) == 1)
+        #expect(!tickets.contains(Ticket(serialNumber: 4)))
     }
 
     @Test func genericLookupsUseTheHashTable() {

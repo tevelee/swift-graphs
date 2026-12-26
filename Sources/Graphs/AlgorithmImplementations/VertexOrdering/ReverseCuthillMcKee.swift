@@ -85,7 +85,7 @@
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return [] }
-            let vertices = UniqueElements(graph.vertices()).storage
+            let vertices = UniqueElements(graph.vertices())
             var neighbors: [Int] = []
             var rows: [Range<Int>] = []
             rows.reserveCapacity(vertices.count)

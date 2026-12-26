@@ -1,8 +1,10 @@
 /// A protocol for maximum flow algorithms.
 ///
-/// The built-in algorithms assign capacity to each directed edge in `edges()`. An undirected
-/// view lists only one representative of each road. Model independent capacities in opposite
-/// directions with two directed edges. Each flow and capacity total must fit in `Flow`.
+/// The built-in algorithms assign capacity to each edge in `edges()`. Flow follows the direction
+/// of a directed edge. In an undirected graph, it can use an edge either way, up to its capacity.
+/// The edge has a descriptor for each direction, and the one that points along the flow reports it.
+/// Model independent capacities in opposite directions with two directed edges. Each flow and
+/// capacity total must fit in `Flow`.
 public protocol MaximumFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & EdgeListGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
@@ -44,10 +46,16 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     /// The total flow for each distinct descriptor. Repeated occurrences of the same
     /// descriptor contribute to one entry. Use distinct descriptors, as in `AdjacencyList`
     /// or `KeyedGraph`, to address parallel edges independently.
+    ///
+    /// An undirected edge has one entry for each direction. At most one of them is above zero.
     public let edgeFlows: [Edge: Flow]
 
     /// The total residual capacity for each distinct descriptor, summed across occurrences.
     public let residualCapacities: [Edge: Flow]
+
+    // A generic EdgeListGraph caller can only see the stored orientation. Retain the
+    // oriented descriptors from the residual network for undirected inputs.
+    @usableFromInline var orientedEdges: [Edge]?
 
     /// The minimum cut edges (edges that are saturated in the maximum flow).
     public let cutEdges: [Edge]
@@ -235,8 +243,7 @@ extension MaximumFlowAlgorithm {
         let result = maximumFlow(from: source, to: sink, in: graph, observation: observation)
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return .zero }
-        for edge in graph.edges() {
-            guard !cancellation.hasRunOut else { return .zero }
+        result.forEachFlowEdge(in: graph) { edge in
             flows[edge] = result.flow(through: edge)
         }
         return cancellation.hasRunOut ? .zero : result.flowValue

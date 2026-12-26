@@ -85,7 +85,7 @@ where Base.VertexDescriptor: Hashable {
     public init?(in graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
         let cancellation = GraphCancellation(Base.self)
         guard !cancellation.hasRunOut else { return nil }
-        let covered = UniqueElements(vertices).storage
+        let covered = UniqueElements(vertices)
         var components = DisjointSetForest(count: covered.count)
         for edge in edges {
             guard !cancellation.hasRunOut,
