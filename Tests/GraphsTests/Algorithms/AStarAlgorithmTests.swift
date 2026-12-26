@@ -171,7 +171,7 @@
     struct AStarContextTests {
 
         /// `predecessor(in:)`, `predecessorEdge()`, `vertices(in:)`, `edges(in:)` and `path(in:)` are
-        /// currentVertex-based convenience wrappers on `AStarVisits.Visit`. Only safe on non-source elements.
+        /// currentVertex-based convenience wrappers on `AStarVisits.Visit`.
         @Test func aStarResultContextMethodsDuringIteration() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
@@ -185,11 +185,9 @@
             for result in AStarVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +) {
                 pathLengths.append(result.vertices(in: graph).count)
                 edgeLengths.append(result.edges(in: graph).count)
-                _ = result.path(in: graph)
-                if result.currentVertex != a {
-                    _ = result.predecessor(in: graph)
-                    _ = result.predecessorEdge()
-                }
+                #expect(result.path(in: graph)?.edges == result.edges(in: graph))
+                #expect(result.predecessor(in: graph) == [b: a, c: b][result.currentVertex])
+                #expect(result.predecessorEdge() == result.edges(in: graph).last)
             }
 
             // a: 1 vertex / 0 edges; b: 2 vertices / 1 edge; c: 3 vertices / 2 edges

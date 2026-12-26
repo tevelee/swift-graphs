@@ -13,6 +13,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Graph products, `complement()` and `expanded(initialState:transition:)` moved from the core to the DerivedGraphs trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"`.
 - `VF2`, which used to be `VF2Isomorphism`, no longer declares `edgeExamined`, which it never sent. Observe `mappingTried` for each pair of vertices that it compares.
 - Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent because they color every vertex. Welsh–Powell coloring still sends it.
+- On the first visit of a search, `predecessorEdge()` and `predecessor(in:)` return `nil`. They used to stop the program, and now return an optional on every visit.
+- `path(in:)` and `path(to:in:)` on a visit return a `Path`, like every other route, or `nil` if there is none. They used to return an array that left out the source.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Strategies are named after their factories. `.bfs()` makes a `BreadthFirstSearch` and `.dijkstra()` a `Dijkstra`. The sequence that a search returns adds `Visits`, so `Dijkstra` is now `DijkstraVisits` where you iterate over one. The migration guide lists every name.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.

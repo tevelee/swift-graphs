@@ -2,8 +2,9 @@
 /// visit. Only a SettledVisit promises a final distance.
 ///
 /// Predecessors must form a finite chain ending at the source. When vertices
-/// support equality, route queries return an empty array for cycles, broken
-/// links or a chain ending at a different root.
+/// support equality, route queries find no route for cycles, broken links or a
+/// chain ending at a different root. ``path(in:)`` then returns nil, and
+/// ``vertices(in:)`` and ``edges(in:)`` return an empty array.
 public protocol SearchTreeVisit<Vertex, Edge> {
     /// Vertex descriptor of the searched graph.
     associatedtype Vertex
@@ -35,16 +36,14 @@ extension SearchTreeVisit {
         return comparison(type)
     }
 
-    /// Parent of the current vertex. Use predecessor(of:in:) if the vertex may be a root.
-    /// - Precondition: The current vertex has a predecessor.
-    @inlinable public func predecessor(in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex {
-        predecessor(of: currentVertex, in: graph).unwrap(orReport: "The current vertex has no predecessor")
+    /// Parent of the current vertex, or nil at the start of the search.
+    @inlinable public func predecessor(in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex? {
+        predecessor(of: currentVertex, in: graph)
     }
 
-    /// Incoming tree edge. Use predecessorEdge(of:) if the vertex may be a root.
-    /// - Precondition: The current vertex has a predecessor.
-    @inlinable public func predecessorEdge() -> Edge {
-        predecessorEdge(of: currentVertex).unwrap(orReport: "The current vertex has no predecessor edge")
+    /// Tree edge that leads to the current vertex, or nil at the start of the search.
+    @inlinable public func predecessorEdge() -> Edge? {
+        predecessorEdge(of: currentVertex)
     }
 
     // A custom visit can compute either endpoint on demand. Use one snapshot
@@ -79,9 +78,10 @@ extension SearchTreeVisit {
         projectRoute(in: graph) { _, edge in edge }
     }
 
-    /// Arrivals on the route to the current vertex.
-    @inlinable public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        projectRoute(in: graph) { ($0, $1) }
+    /// Route from the source to the current vertex, or nil if the visit has no valid route.
+    /// The first visit of a search has a path with one vertex and no edges.
+    @inlinable public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+        Path(steps: projectRoute(in: graph, includingRoot: { (vertex: $0, edge: nil) }) { (vertex: $0, edge: $1) })
     }
 }
 

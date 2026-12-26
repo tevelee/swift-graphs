@@ -13,7 +13,7 @@ struct BreadthFirstTreeSelectionTests {
     }
 
     enum Projection: CaseIterable {
-        case vertices, edges, arrivals
+        case vertices, edges, path
     }
 
     @Test(arguments: Projection.allCases, [false, true])
@@ -38,7 +38,7 @@ struct BreadthFirstTreeSelectionTests {
                 switch projection {
                     case .vertices: snapshot.vertices(to: destination, in: view)
                     case .edges: snapshot.edges(to: destination, in: view).map(\.destination)
-                    case .arrivals: snapshot.path(to: destination, in: view).map(\.vertex)
+                    case .path: snapshot.path(to: destination, in: view)?.vertices ?? []
                 }
             }
 
@@ -50,7 +50,7 @@ struct BreadthFirstTreeSelectionTests {
             let budget = hashes
             hashes = 0
             let root = otherRoot ? first : second
-            let expected = (projection == .vertices ? [root] : []) + (otherRoot ? [end] : [])
+            let expected = (projection == .edges ? [] : [root]) + (otherRoot ? [end] : [])
             #expect(read() == expected)
             #expect(hashes <= budget)
 

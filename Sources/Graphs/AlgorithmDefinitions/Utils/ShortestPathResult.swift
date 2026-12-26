@@ -76,6 +76,15 @@ extension IncidenceGraph {
     }
 }
 
+extension Path {
+    /// Joins the steps of a route. The first step has no edge. A route without any step was broken or interrupted.
+    @inlinable
+    init?(steps: [(vertex: Vertex, edge: Edge?)]) {
+        guard let first = steps.first, let last = steps.last else { return nil }
+        self.init(source: first.vertex, destination: last.vertex, vertices: steps.map(\.vertex), edges: steps.compactMap(\.edge))
+    }
+}
+
 extension ShortestPathResult where Vertex: Hashable {
     /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
     /// Distances to vertices the search has yet to settle can still improve.

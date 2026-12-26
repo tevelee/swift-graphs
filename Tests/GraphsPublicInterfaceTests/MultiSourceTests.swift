@@ -123,7 +123,7 @@ import Testing
     #expect(retained?.vertices(to: 0, in: graph) == [0])
     #expect(retained?.vertices(to: 1, in: graph) == [0, 1])
     #expect(retained?.edges(to: 1, in: graph).map(\.source) == [0])
-    #expect(retained?.path(to: 1, in: graph).map(\.vertex) == [1])
+    #expect(retained?.path(to: 1, in: graph)?.vertices == [0, 1])
     #expect(retained?.vertices(in: graph) == [2])
     #expect(retained?.hasPath(to: 3) == false)
 }

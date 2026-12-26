@@ -24,6 +24,6 @@ import Testing
     #expect(snapshot.edges(to: 2, in: graph).map(\.source) == [0, 1])
     #expect(reads == [2, 1, 0])
     reads.removeAll()
-    #expect(snapshot.path(to: 2, in: graph).map(\.vertex) == [1, 2])
+    #expect(snapshot.path(to: 2, in: graph)?.vertices == [0, 1, 2])
     #expect(reads == [2, 1, 0])
 }

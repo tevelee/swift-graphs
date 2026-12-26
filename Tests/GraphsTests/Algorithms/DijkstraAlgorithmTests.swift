@@ -34,7 +34,7 @@
 
         /// `predecessor(in:)`, `predecessorEdge()`, `vertices(in:)`, `edges(in:)` and `path(in:)`
         /// are currentVertex-based convenience methods on `DijkstraVisits.Visit`. They delegate to the
-        /// explicit-vertex overloads using `currentVertex`. Only safe to call on non-source elements.
+        /// explicit-vertex overloads using `currentVertex`.
         @Test func dijkstraResultContextMethodsDuringIteration() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
@@ -48,11 +48,9 @@
             for result in DijkstraVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight))) {
                 pathLengths.append(result.vertices(in: graph).count)
                 edgeLengths.append(result.edges(in: graph).count)
-                _ = result.path(in: graph)
-                if result.currentVertex != a {
-                    _ = result.predecessor(in: graph)
-                    _ = result.predecessorEdge()
-                }
+                #expect(result.path(in: graph)?.edges == result.edges(in: graph))
+                #expect(result.predecessor(in: graph) == [b: a, c: b][result.currentVertex])
+                #expect(result.predecessorEdge() == result.edges(in: graph).last)
             }
 
             // a: 1 vertex / 0 edges; b: 2 vertices / 1 edge; c: 3 vertices / 2 edges

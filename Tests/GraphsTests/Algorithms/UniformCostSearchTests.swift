@@ -182,13 +182,14 @@
 
             #expect(eResult != nil)
 
-            let path = eResult?.path(in: graph) ?? []
+            let path = eResult?.path(in: graph)
             let pathVertices = eResult?.vertices(in: graph) ?? []
             let pathEdges = eResult?.edges(in: graph) ?? []
 
             #expect(pathVertices == [a, b, d, e])  // Optimal path: a->b->d->e
             #expect(pathEdges.count == 3)
-            #expect(path.count == 3)
+            #expect(path?.vertices == pathVertices)
+            #expect(path?.edges == pathEdges)
 
             // Verify the path costs
             let totalCost = pathEdges.reduce(0) { total, edge in
