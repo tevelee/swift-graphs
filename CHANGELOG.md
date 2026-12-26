@@ -4,15 +4,37 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+Swift Graphs 0.13 adds interactive SwiftUI diagrams, lazy shortest paths and routes through required stops. You can now ask for the fastest route that visits every customer and returns to the depot.
+
+```swift
+import Graphs
+
+let streets = WeightedGraph<String, UInt> {
+    ("Depot", "Bakery", 7)
+    ("Depot", "Park", 6)
+    ("Bakery", "Park", 5)
+    ("Park", "Bakery", 4)
+    ("Bakery", "Depot", 7)
+    ("Park", "Depot", 6)
+}
+let round = streets.shortestRoute(from: "Depot", to: "Depot", visiting: ["Bakery", "Park"], weight: .value)
+print(round?.stops ?? [])  // ["Depot", "Park", "Bakery", "Depot"]
+print(round?.cost ?? 0)    // 17
+```
+
+**Upgrading from 0.12**
+
+Rename `Path` to `GraphPath`. If you relied on `adjacentVertices(of:)` to include incoming edges, switch to `weakNeighbors(of:)`. See the [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#update-from-012) for the other API changes and the traits you need when you opt out of the defaults.
+
 ### Added
 
-- Display and edit graphs in SwiftUI with the optional [GraphsSwiftUI](https://github.com/tevelee/swift-graphs/blob/main/Examples/GraphDiagrams.md) product. Start with automatic layout, customize vertices and edges, or try selection, zoom and undo in [DiagramStudio](https://github.com/tevelee/swift-graphs/blob/main/Examples/README.md#explore-diagrams-on-macos).
+- Display and edit graphs with the optional [GraphsSwiftUI](https://github.com/tevelee/swift-graphs/blob/main/Examples/GraphDiagrams.md) product. Start with `GraphDiagram(streets)`, customize vertices and edges, or try selection, zoom and undo in [DiagramStudio](https://github.com/tevelee/swift-graphs/blob/main/Examples/README.md#explore-diagrams-on-macos).
 - Stream equally short paths with `shortestPathSequence(from:to:)`. Pass `weight:` to minimize cost, or omit it to minimize hops. Use `allShortestPaths(from:until:)` to find every minimum-hop route to the nearest matching vertices.
-- Plan a route through required stops with `shortestRoute(from:to:visiting:weight:)`. By default, the search finds the optimal order for up to 12 stops and uses a two-opt heuristic for longer lists.
+- Plan a route with `shortestRoute(from:to:visiting:weight:)`. The default strategy finds the optimal order for up to 12 distinct stops and uses a two-opt heuristic for longer lists. Omit the destination to let the algorithm choose the last stop.
 - Build an `InlineGraph` or `WeightedGraph` from a dictionary literal, a graph view or single-pass sequences. You can also transform, compare and serialize keyed graphs.
 - Look up edges by their endpoints across graphs and views. On a keyed graph, update the first matching edge or remove all matches.
-- Check reachability with `hasPath(from:to:)`, find edges that break all cycles with `edgesBreakingCycles()`, and read the minimum cut from a maximum flow.
-- Share the residual graph from a maximum flow across tasks when its vertices, edges and capacities are `Sendable`.
+- Check reachability with `hasPath(from:to:)`. On a directed graph, use `edgesBreakingCycles()` to find edges whose removal breaks every cycle.
+- Read `minimumCut` from a maximum flow without rerunning the algorithm. Share the residual graph across tasks when its vertices, edges and capacities are `Sendable`.
 - Share saved shortest paths bound to their original graph across tasks when both are `Sendable`.
 - Use stored edge weights for single-source and multi-source searches, reuse costs across graph views and write results directly into dictionary property maps.
 - Share `GraphFormatter`, `JSONFormat` and `GraphMLFormat` between tasks, even when each task works with its own non-Sendable graph.
@@ -20,48 +42,37 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
-The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#update-from-012) lists the API renames and shows how to update code written for 0.12.
-
 - Queries take their names from their results, such as `coloring()` and `cliques()`. Strategy types match their factories, and names ending in `Algorithm` identify protocols.
 - `Path` is now `GraphPath`. Search visits return optional paths that include the source. Hop counts and depths use `Int`.
-- `adjacentVertices(of:)` follows outgoing edges and lists a neighbor once per parallel edge. Filtered, reversed and undirected views follow the same rule. Use `weakNeighbors(of:)` for distinct neighbors in both directions.
-- JSON, DOT and GraphML exports now throw if two vertices share a serialized identifier or an edge names an undeclared vertex.
-- Adding an edge to a `WeightedGraph` creates missing endpoints. Use `NoValue` for absent keyed data and `addVertex(_:)` for isolated keys.
-- `LazyIncidenceGraph` accepts sequences of neighbors and edges, including `graph.successors` and filtered rows. Generic functions that index rows or call `materialize(from:using:)` may need to spell out `Edges: Collection`.
+- `adjacentVertices(of:)` follows outgoing edges and lists a neighbor once per parallel edge. Use `weakNeighbors(of:)` for distinct neighbors in both directions.
+- Dijkstra and related shortcuts require a `NonnegativeWeight` such as `UInt`. For signed values you know are nonnegative, use `.nonnegative(…)`. Use Bellman–Ford when weights can be negative.
 - Use `.infinite` for an unreachable distance and `nil` for a missing entry. Check `isComplete` on distance rows, centrality rankings and eccentricity results. On saved shortest paths, `status` distinguishes an interruption from a negative cycle.
-- Dijkstra and related shortcuts require a `NonnegativeWeight` such as `UInt`. Use Bellman–Ford when weights can be negative.
 - Spanning trees and forests remain available when the sum of their weights overflows. Their `totalWeight` is now optional.
+- Adding an edge to a `WeightedGraph` creates missing endpoints. Use `NoValue` for absent keyed data and `addVertex(_:)` for isolated keys.
+- `LazyIncidenceGraph` accepts sequences of neighbors and edges, including `graph.successors` and filtered rows. Generic functions that index rows or call `materialize(from:using:)` may need to specify `Edges: Collection`.
 - Graph queries return `UniqueElements` or arrays in place of `OrderedSet`. Wrap the result in a set for set algebra.
-- `SerializationError.localizedDescription` now explains the failure. DOT and GraphML report malformed text for a supported value type as `.invalidFormat`.
+- JSON, DOT and GraphML exports throw if two vertices share a serialized identifier or an edge names an undeclared vertex. `SerializationError.localizedDescription` explains the failure. DOT and GraphML report malformed text for a supported value type as `.invalidFormat`.
 - Handle future event cases with `@unknown default` when switching over algorithm events.
 - Custom edge stores must report displaced edges. Custom distance strategies must write into the supplied map and report whether the row is complete.
 - On Swift 6.2 and later, graph products, complements and state expansion use the default `DerivedGraphs` trait. Planarity also has its own default trait. Dirac’s and Ore’s tests require the opt-in `Advanced` trait.
 
 ### Fixed
 
-- Graph copies and `weakNeighborIndex()` read each distinct vertex once. Repeating a vertex in the listing no longer duplicates its edges in a copy.
-- GraphML imports reject unrelated XML documents before adding vertices or edges.
-- With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
-- JSON imports preserve byte order marks inside UTF-16 and UTF-32 strings and reject incomplete code units.
-- Copying, materializing or exporting a graph now retains edges even when the input can be read only once.
-- On a filtered undirected view, `weakNeighbors(of:)`, `isIsolated(vertex:)` and `coloring(storingIn:)` keep one-way connections even when the underlying rows can only be read once.
-- Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts.
-- `.largestDegreeFirst()` uses the same degree for every occurrence of a vertex, even when its rows are single-pass.
-- JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
-- Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a single-pass row.
-- `GraphDiagram` displays a repeated vertex once instead of crashing. Parallel edges still appear separately.
-- Fixed a Swift 6 isolation error in `GraphsSwiftUI` that prevented Xcode 16.2 from compiling vertex snapping.
-- `GraphClusterProjection` groups each vertex once. Looking up a hidden member or summary leaves single-pass rows available to visible vertices.
-- An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer now calls the same point-to-point search as passing `nil`.
+- Graph copies and `weakNeighborIndex()` read each distinct vertex once. Copying, materializing or exporting a graph preserves edges from single-pass inputs.
+- Filtered and induced views skip hidden endpoints in `edges(from:to:)` without consuming a row. On filtered undirected views, `weakNeighbors(of:)`, `isIsolated(vertex:)` and `coloring(storingIn:)` retain one-way connections.
+- Repeated vertices no longer inflate incoming edge counts, distort graph diameter or cause false cycles in topological sorts. A complement lists each missing ordered pair once and reads the vertex listing once when printed.
 - Bipartite views call the partition closure once per distinct vertex. `verifyBipartition(left:right:)` accepts repeated vertices in the graph listing while still rejecting duplicate assignments.
+- Coloring respects assignment order, colors each hashable vertex at most once and leaves vertices uncolored when a palette runs out. `.largestDegreeFirst()` uses the same degree for every occurrence of a vertex, even with single-pass rows.
+- Louvain joins whole communities when that improves modularity.
+- An explicit destination takes precedence over a strategy’s default search goal. Omitting the observer calls the same point-to-point search as passing `nil`.
 - Weighted searches handle decimal rounding more reliably, including cycles whose total cost is zero.
-- A graph complement lists each missing ordered pair once, even when the vertex listing repeats. Printing the complement reads the listing once.
-- Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees now account for incoming edges on directed graphs.
-- Louvain joins whole communities when that improves modularity. Coloring respects assignment order and leaves vertices uncolored when a palette runs out.
-- Coloring assigns each hashable vertex once, even when it appears several times in a listing or ordering.
-- GraphML keeps vertex and edge properties separate when they share a name. Stored values respect declared key names, and exports reject conflicting properties.
+- With `withTaskCancellation`, interrupted searches and graph views stop reading edges sooner. Indexes and vertex orders discard partial results.
+- Flows use undirected edges in either direction and count parallel edges separately. Minimum cuts and Prim’s spanning trees account for incoming edges on directed graphs.
 - Local edits to computed properties persist, including assignments of `nil`. Removing a key through a dictionary property map no longer evaluates its fallback.
-- GraphML imports on Apple platforms preserve byte order marks in identifiers, property values and defaults.
+- `GraphDiagram` displays each vertex once and keeps parallel edges separate. Vertex snapping compiles on Xcode 16.2. `GraphClusterProjection` groups each vertex once and preserves visible rows when looking up hidden members or summaries.
+- JSON, DOT and GraphML preserve keyed vertex values through filtered and reversed views. Imports roll back if the destination would merge or replace edges.
+- JSON imports preserve byte order marks inside UTF-16 and UTF-32 strings and reject incomplete code units. GraphML imports on Apple platforms preserve byte order marks in identifiers, property values and defaults.
+- GraphML imports reject unrelated XML documents before adding vertices or edges. Vertex and edge properties stay separate, stored values respect declared key names and exports reject conflicting properties.
 - `@VertexField` and `@EdgeField` offer fix-its at the declaration. Compiler messages suggest missing search goals and explain when a lazy graph needs a vertex list.
 
 ### Performance
