@@ -1,5 +1,69 @@
 [
   {
+    "client": "customGraph",
+    "traits": [
+      "core"
+    ],
+    "reason": "The in-place distance operation reports completion and is the sole required implementation.",
+    "migration": "Implement shortestDistances with an inout map and return true only for a complete and valid row.",
+    "edits": [
+      [
+        "DisabledAlgorithm",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Never>?) -> Map where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Value?, Graph : IncidenceGraph",
+        "func shortestDistances<Map>(from source: Graph.VertexDescriptor, in graph: Graph, storingIn distances: inout Map, observation: AlgorithmObservation<Never>?) -> Bool where Map : MutablePropertyMap, Graph.VertexDescriptor == Map.Key, Map.Value == Value?, Graph : IncidenceGraph"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@discardableResult func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn distances: inout Map, observation: AlgorithmObservation<Self.Event>?) -> Bool where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func DisabledAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to InOut",
+      "func DisabledAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Map to Swift.Bool",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to InOut",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from InOut to Default",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Map to Swift.Bool",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Swift.Bool to Map"
+    ]
+  },
+  {
+    "client": "customGraph",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "The in-place distance operation reports completion and is the sole required implementation.",
+    "migration": "Implement shortestDistances with an inout map and return true only for a complete and valid row.",
+    "edits": [
+      [
+        "ShortestDistancesAlgorithm",
+        "@discardableResult func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn distances: inout Map, observation: AlgorithmObservation<Self.Event>?) -> Bool where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance? // default implementation",
+        ""
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "func shortestDistances<Map>(from source: Self.Graph.VertexDescriptor, in graph: Self.Graph, storingIn emptyMap: Map, observation: AlgorithmObservation<Self.Event>?) -> Map where Map : MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has generic signature change from <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Self : Graphs.SingleSourceShortestPathAlgorithm, Map : Graphs.MutablePropertyMap, Self.Distance == Self.Weight, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?> to <Self, Map where Self : Graphs.ShortestDistancesAlgorithm, Map : Graphs.MutablePropertyMap, Map.Key == Self.Graph.VertexDescriptor, Map.Value == Self.Distance?>",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from Default to InOut",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has parameter 2 changing from InOut to Default",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Map to Swift.Bool",
+      "func ShortestDistancesAlgorithm.shortestDistances(from:in:storingIn:observation:) has return type change from Swift.Bool to Map"
+    ]
+  },
+  {
     "client": "graphProperties",
     "traits": ["core", "default", "full"],
     "reason": "chromaticNumber counted the colors of one coloring, not the fewest a graph needs, and colorCount already gave the same number. maximalCliqueSize is the size of a largest clique, so it is now maximumCliqueSize.",
