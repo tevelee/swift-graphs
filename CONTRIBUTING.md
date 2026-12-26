@@ -149,7 +149,12 @@ CHECK_CORE_TRAITS=1 Verification/check-public-api -I "$(Verification/modules-pat
 ```
 
 Mark public generic functions `@inlinable`, so that clients can specialize them for their own types.
-After a build with all traits, `Verification/check-specialization` names new ones that are not.
+For a thin forwarding overload, consider `@export(implementation)` on Swift 6.3 and newer with an `@inlinable` fallback.
+The caller then supplies the implementation, so keep algorithm bodies and protocol witnesses in the library.
+Internal helpers already marked `@inline(__always)` can also avoid an unused out-of-line copy this way.
+Keep the inlining decision separate and test the hot path, including reversed views and cache hits.
+Measure both the [client build and the resulting executable](Benchmarks/README.md#client-compilation) before changing this boundary.
+After a build with all traits, `Verification/check-specialization` names new functions that hide their bodies.
 [Unspecialized.txt](Verification/Unspecialized.txt) lists those that stay out of line: the text formats and `Codable` conformances, where building and parsing text takes most of the time.
 
 An `@inlinable` function can only use declarations that are public or `@usableFromInline`. Expose as few as you can.

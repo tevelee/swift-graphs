@@ -21,21 +21,6 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     @usableFromInline typealias Inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>
     @usableFromInline var inputs: Inputs?
 
-    // A replay still belongs to the task reading it.
-    @usableFromInline
-    struct Replay<Value> {
-        @usableFromInline var iterator: IndexingIterator<[Value]>
-        @usableFromInline let cancellation = GraphCancellation(Base.self)
-
-        @inlinable init(_ values: [Value]) {
-            iterator = values.makeIterator()
-        }
-
-        @inlinable mutating func next() -> Value? {
-            cancellation.hasRunOut ? nil : iterator.next()
-        }
-    }
-
     /// The graph being filtered.
     public let base: Base
     /// Whether the view keeps a vertex.
@@ -83,7 +68,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
         @usableFromInline
         let baseVertices: Base.Vertices?
         @usableFromInline
-        var retained: Replay<VertexDescriptor>?
+        var retained: IndexingIterator<[VertexDescriptor]>?
         @usableFromInline
         let predicate: (Base.VertexDescriptor) -> Bool
 
@@ -94,7 +79,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
         }
         @inlinable
         init(retained: [VertexDescriptor], predicate: @escaping (VertexDescriptor) -> Bool) {
-            self.retained = Replay(retained)
+            self.retained = retained.makeIterator()
             baseVertices = nil
             self.predicate = predicate
         }
@@ -115,12 +100,12 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
 
         public struct Iterator: IteratorProtocol {
             @usableFromInline var baseIterator: Base.Vertices.Iterator?
-            @usableFromInline var retained: Replay<VertexDescriptor>?
+            @usableFromInline var retained: IndexingIterator<[VertexDescriptor]>?
             @usableFromInline let predicate: (Base.VertexDescriptor) -> Bool
             @usableFromInline let cancellation = GraphCancellation(Base.self)
 
             @inlinable
-            init(baseIterator: Base.Vertices.Iterator?, retained: Replay<VertexDescriptor>?, predicate: @escaping (VertexDescriptor) -> Bool) {
+            init(baseIterator: Base.Vertices.Iterator?, retained: IndexingIterator<[VertexDescriptor]>?, predicate: @escaping (VertexDescriptor) -> Bool) {
                 self.baseIterator = baseIterator
                 self.retained = retained
                 self.predicate = predicate
@@ -187,13 +172,13 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected.map { Replay($0) }, selection: selection)
+            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected?.makeIterator(), selection: selection)
         }
 
         public struct Iterator: IteratorProtocol {
             @usableFromInline var baseIterator: Base.Edges.Iterator?
             @usableFromInline let predicate: (EdgeDescriptor) -> Bool
-            @usableFromInline var projected: Replay<EdgeDescriptor>?
+            @usableFromInline var projected: IndexingIterator<[EdgeDescriptor]>?
             @usableFromInline var selection: Inputs.Selection?
             @usableFromInline let cancellation = GraphCancellation(Base.self)
 
@@ -201,7 +186,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
             init(
                 baseIterator: Base.Edges.Iterator?,
                 predicate: @escaping (EdgeDescriptor) -> Bool,
-                projected: Replay<EdgeDescriptor>?,
+                projected: IndexingIterator<[EdgeDescriptor]>?,
                 selection: Inputs.Selection?
             ) {
                 self.baseIterator = baseIterator
@@ -330,7 +315,12 @@ extension FilteredGraphView: IncidenceGraph {
             Iterator(self)
         }
 
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         static func accepts(
             _ edge: EdgeDescriptor,
             in base: Base,

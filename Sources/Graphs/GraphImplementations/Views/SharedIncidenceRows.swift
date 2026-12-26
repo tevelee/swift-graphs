@@ -395,7 +395,12 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
 
     @inlinable var row: [Edge] { storage.header.row }
 
-    @inlinable @inline(__always)
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    @inline(__always)
     func firstMatch(
         at target: Vertex,
         cancellation: GraphCancellation,
@@ -417,7 +422,12 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
         return search(target, excluding: match, cancellation: GraphCancellation(enabled: false), endpoint: endpoint)
     }
 
-    @inlinable @inline(__always)
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    @inline(__always)
     func search(_ target: Vertex, excluding match: Int, cancellation: GraphCancellation, endpoint: (Edge) -> Vertex?) -> Edge? {
         return storage.withUnsafeMutablePointers { cache, elements in
             let inline = cache.pointee.row.count <= Self.inlineLimit

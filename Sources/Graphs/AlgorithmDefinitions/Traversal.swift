@@ -5,7 +5,11 @@ extension IncidenceGraph {
     ///   - source: The starting vertex for the traversal
     ///   - algorithm: The traversal algorithm to use
     /// - Returns: A result containing the vertices and edges visited during traversal
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func traverse(
         from source: VertexDescriptor,
         using algorithm: some TraversalAlgorithm<Self>
@@ -30,7 +34,11 @@ extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
     ///
     /// - Parameter source: The starting vertex for the traversal
     /// - Returns: A result containing the vertices and edges visited during traversal
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func traverse(from source: VertexDescriptor) -> TraversalResult<VertexDescriptor, EdgeDescriptor> {
         traverse(from: source, using: .dfs())
     }
@@ -102,7 +110,11 @@ extension ObservedAlgorithm: TraversalAlgorithm where Base: TraversalAlgorithm {
 
 extension TraversalAlgorithm {
     /// Traverses a graph without observing algorithm events.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func traverse(
         from source: Graph.VertexDescriptor,
         in graph: Graph

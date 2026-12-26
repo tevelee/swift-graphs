@@ -25,13 +25,23 @@ extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equata
         return firstCandidate(from: source) { vertex, _ in vertex == destination }
     }
 
-    @inlinable @inline(__always)
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    @inline(__always)
     func includesEndpoints(_ source: VertexDescriptor, _ destination: VertexDescriptor) -> Bool {
         !cancellation.hasRunOut && includeVertex(source) && !cancellation.hasRunOut
             && includeVertex(destination) && !cancellation.hasRunOut
     }
 
-    @inlinable @inline(__always)
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    @inline(__always)
     func firstCandidate(
         from source: VertexDescriptor,
         matching accepts: (VertexDescriptor, EdgeDescriptor) -> Bool

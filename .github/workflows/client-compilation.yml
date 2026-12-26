@@ -7,6 +7,10 @@ on:
         description: Published tag to compare with the selected revision
         type: string
         required: true
+      core_consumers:
+        description: Also measure import, two-hop and graph view clients with no traits
+        type: boolean
+        default: false
       build_stats:
         description: Record per-module Swift frontend work during builds
         type: boolean
@@ -34,6 +38,7 @@ jobs:
           xcode-version: "26.4"
       - name: Measure both revisions on the same runner
         env:
+          CORE_CONSUMERS: ${{ inputs.core_consumers }}
           BUILD_STATS: ${{ inputs.build_stats }}
         run: |
           mkdir results
@@ -51,6 +56,14 @@ jobs:
               python3 -B head/Benchmarks/Compilation/measure.py "${flags[@]}" base head
             done
           done
+          if [[ "$CORE_CONSUMERS" == true ]]; then
+            for fixture in import-only route views; do
+              flags=(-c release --core --output "results/core-$fixture.json")
+              if [[ "$BUILD_STATS" == true ]]; then flags+=(--build-stats); fi
+              if [[ "$fixture" != route ]]; then flags+=("--$fixture"); fi
+              python3 -B head/Benchmarks/Compilation/measure.py "${flags[@]}" base head
+            done
+          fi
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

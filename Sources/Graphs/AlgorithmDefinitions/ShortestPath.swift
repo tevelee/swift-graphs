@@ -9,7 +9,11 @@ extension IncidenceGraph {
     ///   - destination: The target vertex
     ///   - algorithm: The shortest path algorithm to use
     /// - Returns: The shortest path, or `nil` if no path exists
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
@@ -49,7 +53,11 @@ extension IncidenceGraph {
         ///   - destination: The target vertex
         ///   - weight: The cost definition for edge weights
         /// - Returns: The shortest path, or `nil` if no path exists
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestPath<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
@@ -103,7 +111,11 @@ extension ObservedAlgorithm: ShortestPathAlgorithm where Base: ShortestPathAlgor
 
 extension ShortestPathAlgorithm {
     /// Finds a shortest path without observing algorithm events.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
@@ -119,7 +131,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Both endpoints must belong to this graph. Each edge counts as one step, even
     /// if it carries a weight. Pass `weight:` to minimize a cost instead.
     /// See <doc:GraphConcepts> for checking external IDs before a search.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(from: source, to: destination, using: .bfs())
     }

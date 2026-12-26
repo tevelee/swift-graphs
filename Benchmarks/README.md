@@ -143,6 +143,97 @@ planning or recompilation. Compare the later edits separately.
 Keep the machine idle and check the resolved dependency versions before comparing
 revisions. Shared compiler caches can stay warm between builds.
 
+### Consumer size and graph views
+
+Measure the same Release client against two checkouts. Start with an import,
+then add the two-hop query, then exercise the [graph views](Compilation/Views.swift).
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --core --import-only --output import.json /path/to/baseline .
+python3 Benchmarks/Compilation/measure.py -c release --core --output route.json /path/to/baseline .
+python3 Benchmarks/Compilation/measure.py -c release --core --views --build-stats --output views.json /path/to/baseline .
+```
+
+On macOS and Linux, each Release run records `executable_bytes` for the
+last edit. `linked` is the SwiftPM executable. `stripped` measures a copy
+after `strip -S -x` on macOS or `strip --strip-unneeded` on Linux. `text`
+is the machine code in `__text` or `.text`, read with `size`. Install the
+platform's binary utilities before running. Compare sizes on the same
+platform, with the same toolchain, dependencies, flags and fixture. A
+shipping app can already link some of the dependencies.
+
+`--import-only` still prints the edited station. `--views` runs the final
+executable again with deterministic hashing. It builds 128 rows of 129
+edges, including a parallel link, and checks each result outside the
+timed interval. Cold queries include cache creation. A counted row
+provider checks that cold lookups read one row per source and warm lookups
+never reopen a row. After one warm-up, `view_nanoseconds` retains nine
+samples per query in rotating order. Compare medians across alternating
+runs. Repeat apparent regressions on an idle machine before drawing
+conclusions. Use the complexity tests to check how many rows a query reads.
+
+To measure the cost of using several graph types with the same vertex and
+edge descriptors, run the [memoized views client](Compilation/MemoizedViews.swift)
+separately.
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --core --memoized-views --build-stats --output memoized.json /path/to/baseline .
+```
+
+A keyed graph and its reversed, filtered, induced, ordered and computed
+property views each have their own cache. Compare `frontend_instructions`
+for the client and the stripped executable size. The runtime samples cover
+constructing a fresh cache and reading its first outgoing row,
+eviction with room for 16 of 64 vertices, repeated reads of populated rows
+and a full refill after invalidation. Every query checks its degree sum.
+
+### Reducing the size of a standalone executable
+
+Traits select which features Swift compiles. A standalone command-line
+tool can also let the linker remove public symbols that nobody calls.
+Try this in the **executable package** when all Swift clients of those
+symbols are linked into the same executable.
+
+```sh
+swift build -c release -Xswiftc -Xfrontend -Xswiftc -internalize-at-link
+```
+
+On macOS, if the executable needs **no** exported symbols, try the Apple
+linker's stricter setting as well.
+
+```sh
+swift build -c release -Xswiftc -Xfrontend -Xswiftc -internalize-at-link \
+  -Xlinker -no_exported_symbols
+```
+
+Both commands affect the whole build, including dependencies. Keep these
+flags out of reusable packages. Skip them for libraries, plug-in hosts,
+or programs whose symbols other images look up at runtime. Missing exports
+can surface only when a client loads or calls them.
+
+Compare with a plain `swift build -c release` on the same toolchain.
+After each build, run the executable's integration tests and measure a
+stripped copy of the binary. On macOS, substitute your product name below.
+
+```sh
+copy=$(mktemp)
+cp "$(swift build -c release --show-bin-path)/MyTool" "$copy"
+strip -S -x "$copy"
+wc -c "$copy"
+rm "$copy"
+```
+
+For example, the [two-hop client](Compilation/Core.swift) with no traits
+using Apple Swift 6.3.3 on arm64 macOS measured 4.66 MB stripped,
+2.92 MB with internalization and 2.35 MB with both options.
+Your results depend on the code and dependencies you link.
+
+This targets shipped size. Swift still compiles the enabled algorithms.
+The frontend option is toolchain-specific. Check
+`swiftc -frontend -help-hidden` when upgrading Swift.
+
+### Optional client fixtures
+
 For the same client with all optional capabilities, add `--full`. Use
 `--generic` to append [a generic route query](Compilation/Generic.swift)
 that infers the strategy and cost from the graph and checks its answer against
@@ -200,7 +291,8 @@ compares a stable version tag from the selected revision's history with
 that revision on one runner. Select `build_stats` to collect the per-module
 counts in the workflow. The artifact
 contains the commit IDs and four reports for ordinary and generic clients with
-default and full traits. Start with the two later edits and check for library
+default and full traits. Select `core_consumers` to include the import, route and
+view reports with empty traits. Start with the two later edits and check for library
 rebuilds before investigating differences.
 
 ## Planarity and embedding

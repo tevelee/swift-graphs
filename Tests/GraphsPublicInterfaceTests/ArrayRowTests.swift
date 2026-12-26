@@ -36,6 +36,28 @@ struct ArrayRowTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func lookupAndTraversalKeepTheFirstParallelEdgeAcrossReversal(reversed: Bool) {
+        let input = Input(edges: [(1, 0), (1, 2), (1, 0), (2, 1)])
+        let visible = input.filterEdges { $0 != 1 }
+        if reversed {
+            let cache = visible.reversed().memoized(capacity: 1)
+            #expect(cache.edge(from: 0, to: 1) == 0)
+            #expect(cache.incomingEdges(of: 1) == [0, 2])
+            #expect(cache.edge(from: 0, to: 1) == 0)
+            #expect(cache.outgoingEdges(of: 1) == [3])
+        } else {
+            let cache = visible.memoized(capacity: 1)
+            #expect(cache.edge(from: 1, to: 0) == 0)
+            #expect(cache.outgoingEdges(of: 1) == [0, 2])
+            #expect(cache.edge(from: 1, to: 0) == 0)
+            #expect(cache.incomingEdges(of: 1) == [3])
+        }
+        #expect(input.outgoing == [1])
+        #expect(input.incoming == [1])
+        #expect(!input.reopened)
+    }
+
     @Test func aFilteredLookupLeavesTheOriginalEdgesForTraversal() {
         let input = Input()
         let graph = input.filterEdges { $0 != 2 }.memoized()

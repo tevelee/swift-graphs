@@ -3,7 +3,11 @@ import DequeModule
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns the minimum number of edges from the source to the destination, or nil if it is unreachable.
     /// Both endpoints must be vertices of the graph. A vertex is zero edges from itself.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func unweightedDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int? {
         unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
     }
@@ -12,7 +16,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ///
     /// The source has distance zero. Vertices outside its reachable component have no entry.
     /// - Complexity: O(V + E) time and O(V) space over the reachable vertices and edges.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func unweightedDistances(from source: VertexDescriptor) -> [VertexDescriptor: Int] {
         unweightedDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
     }
@@ -20,7 +28,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
     ///
     /// Each distinct source has distance zero. An empty source sequence produces an empty dictionary.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func unweightedDistances(fromAnyOf sources: some Sequence<VertexDescriptor>) -> [VertexDescriptor: Int] {
         unweightedDistances(fromAnyOf: sources, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
     }
@@ -42,7 +54,11 @@ extension IncidenceGraph {
 
     /// Returns the distance to the destination and records the depths discovered before stopping.
     /// The map must initially contain nil at every vertex, including the source.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
@@ -65,7 +81,11 @@ extension IncidenceGraph {
     }
 
     /// Writes the minimum edge count for each reachable vertex into an initially nil map.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
         from source: VertexDescriptor,
         storingIn distances: inout Map

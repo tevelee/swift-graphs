@@ -6,7 +6,11 @@ extension IncidenceGraph {
     ///   - condition: A closure that determines when to stop searching
     ///   - algorithm: The shortest path algorithm to use
     /// - Returns: The shortest path to a closest vertex satisfying the condition, or `nil` if none exists
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(
         from source: VertexDescriptor,
         until condition: @escaping (VertexDescriptor) -> Bool,
@@ -28,7 +32,11 @@ extension IncidenceGraph {
         ///   - condition: A closure that determines when to stop searching
         ///   - weight: The cost definition for edge weights
         /// - Returns: The shortest path to the first vertex satisfying the condition, or `nil` if none exists
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestPath<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
@@ -99,7 +107,11 @@ where Base: ShortestPathUntilAlgorithm {
 
 extension ShortestPathUntilAlgorithm {
     /// Finds a shortest path to a matching vertex without observing algorithm events.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
@@ -111,7 +123,11 @@ extension ShortestPathUntilAlgorithm {
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns a path with the fewest edges to the first goal in breadth-first order, or nil if none is reachable.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPath(from source: VertexDescriptor, until isGoal: @escaping (VertexDescriptor) -> Bool) -> GraphPath<VertexDescriptor, EdgeDescriptor>?
     {
         shortestPath(from: source, until: isGoal, using: .bfs())

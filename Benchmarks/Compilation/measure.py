@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
+import shutil
 import statistics
 import subprocess
 import tempfile
@@ -14,7 +16,10 @@ import time
 BUILD_ENV = {"SWIFT_DETERMINISTIC_HASHING": "1"}
 
 
-def fixture(generic, *, core=False):
+def fixture(generic, *, core=False, import_only=False):
+    if import_only:
+        return 'import Graphs\nprint("Paris")\n'
+
     source = Path(__file__).with_name("Core.swift" if core else "main.swift").read_text()
     if generic:
         source += Path(__file__).with_name("Generic.swift").read_text()
@@ -97,7 +102,39 @@ let package = Package(
     subprocess.run(["swift", "package", "resolve"], cwd=directory, check=True)
 
 
-def measure(directory, configuration, client, build_stats=False):
+def text_bytes(sections):
+    match = re.search(r"^\s*(?:Section __text:|\.text)\s+(\d+)", sections, re.MULTILINE)
+    if not match:
+        raise ValueError("No text section in size output")
+    return int(match[1])
+
+
+def executable_sizes(binary):
+    darwin = platform.system() == "Darwin"
+    with tempfile.TemporaryDirectory() as root:
+        copy = Path(root) / "Client"
+        shutil.copyfile(binary, copy)
+        flags = ["-S", "-x"] if darwin else ["--strip-unneeded"]
+        subprocess.check_call(["strip", *flags, str(copy)])
+        sections = subprocess.check_output(["size", "-m" if darwin else "-A", str(copy)], text=True)
+        return dict(linked=binary.stat().st_size, stripped=copy.stat().st_size, text=text_bytes(sections))
+
+
+def view_timings(binary, station):
+    output = subprocess.check_output([binary, "--time-views"], env={**os.environ, **BUILD_ENV}, text=True)
+    first, *rows = output.splitlines()
+    if first != station:
+        raise RuntimeError(f"Expected {station}, got {first}")
+    samples = {}
+    for row in rows:
+        name, elapsed = row.split()
+        samples.setdefault(name, []).append(int(elapsed))
+    if not samples or any(len(values) != 9 for values in samples.values()):
+        raise RuntimeError("Incomplete view timings")
+    return samples
+
+
+def measure(directory, configuration, client, build_stats=False, *, views=False):
     source = directory / "Sources/Client/main.swift"
     build = ["swift", "build", "--disable-automatic-resolution", "-c", configuration]
     subprocess.run(["swift", "package", "clean"], cwd=directory, check=True)
@@ -108,6 +145,7 @@ def measure(directory, configuration, client, build_stats=False):
         # Keep the compiler flags identical across edits to preserve incremental builds.
         stats = Path(tempfile.mkdtemp(dir=directory))
         build.extend(["-Xswiftc", "-stats-output-dir", "-Xswiftc", str(stats)])
+    binary = directory / ".build" / configuration / "Client"
     samples = []
     rebuilds = []
     for city in ["Paris", "Vienna", "Prague", "Budapest"]:
@@ -124,12 +162,16 @@ def measure(directory, configuration, client, build_stats=False):
         if len(samples) > 1 and recompiled:
             rebuilds.append(len(samples) - 1)
             print(f"  SwiftPM recompiled Graphs on edit {len(samples) - 1}", flush=True)
-        client_run = subprocess.run([directory / ".build" / configuration / "Client"],
+        client_run = subprocess.run([binary],
                                     check=True, stdout=subprocess.PIPE, text=True)
         station = client_run.stdout.strip()
         if station != city:
             raise RuntimeError(f"Expected client built for {city}, got {station!r} in {directory}")
     result = dict(build_seconds=samples, graphs_rebuilt_on_edits=rebuilds, **probe(directory, configuration))
+    if configuration == "release" and platform.system() in ("Darwin", "Linux"):
+        result["executable_bytes"] = executable_sizes(binary)
+    if views:
+        result["view_nanoseconds"] = view_timings(binary, station)
     if build_stats:
         result["build_frontends"] = reports
     return result
@@ -144,6 +186,10 @@ def main():
                         help="Disable default traits and use only unweighted routes")
     traits.add_argument("--pathfinding-only", dest="trait", action="store_const", const="Pathfinding")
     traits.add_argument("--full", dest="trait", action="store_const", const="Full")
+    parser.add_argument("--import-only", action="store_true", help="Import Graphs without making any graph calls")
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument("--memoized-views", action="store_true", help="Compare cache operations across six graph types")
+    views.add_argument("--views", action="store_true", help="Exercise and time graph views in a Release client")
     parser.add_argument("--generic", action="store_true", help="Also compile a generic routing client")
     parser.add_argument("--products", action="store_true", help="Also compile mixed tensor and strong product rows")
     parser.add_argument("--build-stats", action="store_true", help="Collect per-module frontend work during builds")
@@ -151,6 +197,11 @@ def main():
     parser.add_argument("--output", type=Path, help="Write raw measurements to JSON")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
+    time_views = args.views or args.memoized_views
+    if args.import_only and (args.generic or args.products or args.ranking or time_views):
+        parser.error("--import-only cannot be combined with a query fixture")
+    if time_views and args.c != "release":
+        parser.error("timing graph views requires -c release")
     if args.ranking and args.trait != "Full":
         parser.error("--ranking requires --full to enable Analysis alongside Pathfinding")
     if args.runs < 1:
@@ -161,9 +212,13 @@ def main():
 
     version = subprocess.check_output(["swift", "--version"], text=True).strip()
     print(version)
-    client = fixture(args.generic, core=args.trait == "core")
+    client = fixture(args.generic, core=args.trait == "core", import_only=args.import_only)
+    if time_views:
+        filename = "MemoizedViews.swift" if args.memoized_views else "Views.swift"
+        client += "\n" + Path(__file__).with_name(filename).read_text()
     report = dict(compiler=version, traits=args.trait or "default", generic=args.generic,
-                  configuration=args.c, build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
+                  configuration=args.c, import_only=args.import_only, views=args.views, memoized_views=args.memoized_views,
+                  build_stats=args.build_stats, build_environment=BUILD_ENV, checkouts=[])
     report["products"] = args.products
     if args.products:
         directory = Path(__file__).parent
@@ -185,7 +240,7 @@ def main():
         for run in range(args.runs):
             for directory in (reversed(clients) if run % 2 else clients):
                 checkout, samples = clients[directory]
-                timings = measure(directory, args.c, client, args.build_stats)
+                timings = measure(directory, args.c, client, args.build_stats, views=time_views)
                 samples.append(timings)
                 print(checkout, *(f"{value:.3f}" for value in timings["build_seconds"]), flush=True)
                 print({k: v for k, v in timings.items() if k != "build_seconds"}, flush=True)

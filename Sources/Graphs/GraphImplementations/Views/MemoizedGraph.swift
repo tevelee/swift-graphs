@@ -100,7 +100,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // A lookup can come directly from this graph or through a new
         // snapshot. Both advance the same endpoint prefix and recency order.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func lookupEndpoints(at vertex: Base.VertexDescriptor, incoming isIncoming: Bool) -> RowEndpoints<Base.VertexDescriptor, Base.EdgeDescriptor>? {
             // Hashing or comparing a vertex can change the cache. Read a snapshot
             // and release it before installing endpoints in the live dictionary.
@@ -161,7 +166,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
         // A key can cancel the task during a hit or while storing a complete
         // row. Suppress the result for this caller without losing the row.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func readRow<Value>(or empty: Value, _ read: (UInt) -> Value) -> Value {
             guard !cancellation.hasRunOut else { return empty }
             let value = read(revision)
@@ -171,7 +181,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // A vertex hash or comparison can invalidate this cache or evict
         // a row. Finish the read from a snapshot. Only refresh a vertex
         // that is still in the recency order after the key callbacks.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func retained<Value>(_ rows: [Base.VertexDescriptor: Value], at vertex: Base.VertexDescriptor) -> Value? {
             guard let capacity, capacity > 1 else { return rows[vertex] }
             let version = rowVersion
@@ -198,7 +213,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // Move the dictionary out before a write so invalidate() has no
         // overlapping access. A clear gives the live dictionary to the next
         // revision, including any replacement installed by the callback.
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func store<Value>(
             _ value: Value?,
             at vertex: Base.VertexDescriptor,
@@ -259,7 +279,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return expired
         }
 
-        @inlinable @inline(__always)
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        @inline(__always)
         func remove<Value>(
             _ vertex: Base.VertexDescriptor,
             revision: UInt,
@@ -429,28 +454,42 @@ extension MemoizedGraph: IncidenceGraph {
     public func outgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         cache.readRow(or: []) { revision in
             if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
-            return loadOutgoingEdges(of: vertex, revision: revision)
+            if revision != cache.revision { return Self(base).outgoingEdges(of: vertex) }
+            return loadRow(at: vertex, incoming: false, revision: revision) {
+                cache.cancellation.enabled && cache.projectsAdjacency ? checkedOutgoingRow(of: vertex) : Array(base.outgoingEdges(of: vertex))
+            }
         }
     }
 
+    // Both directions use the same cursor and eviction rules. Only a
+    // missing projection needs the concrete graph's own row producer.
     @inlinable
-    func loadOutgoingEdges(of vertex: Base.VertexDescriptor, revision: UInt) -> [Base.EdgeDescriptor] {
-        if revision != cache.revision { return Self(base).outgoingEdges(of: vertex) }
-        let reader = pendingProjection(at: vertex, incoming: false)
-        let projected: OutgoingEdges? = cache.readBinary?(self, vertex) ?? reader?(false, cache.cancellation)
-        let edges: OutgoingEdges =
-            projected ?? cache.oppositeRow(at: vertex, fromIncoming: true)
-            ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: false) : nil)
-            ?? (cache.cancellation.enabled && cache.projectsAdjacency ? checkedOutgoingRow(of: vertex) : Array(base.outgoingEdges(of: vertex)))
+    func loadRow(
+        at vertex: VertexDescriptor,
+        incoming: Bool,
+        revision: UInt,
+        fallback: () -> [EdgeDescriptor]
+    ) -> [EdgeDescriptor] {
+        let reader = pendingProjection(at: vertex, incoming: incoming)
+        let binary = incoming ? nil : cache.readBinary?(self, vertex)
+        let projected = binary ?? reader?(incoming, cache.cancellation)
+        let edges: [EdgeDescriptor] =
+            projected ?? cache.oppositeRow(at: vertex, fromIncoming: !incoming)
+            ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: incoming) : nil)
+            ?? fallback()
         guard !cache.cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []
         }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
-            cache.store(.plain(edges), at: vertex, in: \.outgoing, revision: revision)
+            if incoming {
+                cache.store(.plain(edges), at: vertex, in: \.incoming, revision: revision)
+            } else {
+                cache.store(.plain(edges), at: vertex, in: \.outgoing, revision: revision)
+            }
             if let reader {
-                let keep = cache.keepsListing || (cache.capture == .paired && !cache.hasRow(cache.incoming, at: vertex))
+                let keep = cache.keepsListing || (cache.capture == .paired && !cache.hasRow(incoming ? cache.outgoing : cache.incoming, at: vertex))
                 cache.store(keep ? reader : nil, at: vertex, in: \.pending, revision: revision)
             }
         }
@@ -482,34 +521,11 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
     public func incomingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         cache.readRow(or: []) { revision in
             if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
-            return loadIncomingEdges(of: vertex, revision: revision)
+            // A key callback may have cleared the cache. An interrupted read
+            // must not install its cursor in the replacement cache.
+            if revision != cache.revision { return Self(base).incomingEdges(of: vertex) }
+            return loadRow(at: vertex, incoming: true, revision: revision) { Array(base.incomingEdges(of: vertex)) }
         }
-    }
-
-    @inlinable
-    func loadIncomingEdges(of vertex: Base.VertexDescriptor, revision: UInt) -> [Base.EdgeDescriptor] {
-        // A key callback may have cleared the cache. An interrupted read
-        // must not install its cursor in the replacement cache.
-        if revision != cache.revision { return Self(base).incomingEdges(of: vertex) }
-        let reader = pendingProjection(at: vertex, incoming: true)
-        let projected: IncomingEdges? = reader?(true, cache.cancellation)
-        let edges: IncomingEdges =
-            projected ?? cache.oppositeRow(at: vertex, fromIncoming: false)
-            ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: true) : nil)
-            ?? Array(base.incomingEdges(of: vertex))
-        guard !cache.cancellation.hasRunOut else {
-            cache.retainInput(reader, at: vertex, revision: revision)
-            return []
-        }
-        if revision == cache.revision && cache.capacity != 0 {
-            cache.touch(vertex)
-            cache.store(.plain(edges), at: vertex, in: \.incoming, revision: revision)
-            if let reader {
-                let keep = cache.keepsListing || (cache.capture == .paired && !cache.hasRow(cache.outgoing, at: vertex))
-                cache.store(keep ? reader : nil, at: vertex, in: \.pending, revision: revision)
-            }
-        }
-        return edges
     }
 
     @inlinable
@@ -635,7 +651,12 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         return rowEdge(at: source, matching: destination, using: lookup, incoming: false)
     }
 
-    @inlinable @inline(__always)
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    @inline(__always)
     func rowEdge(at vertex: VertexDescriptor, matching target: VertexDescriptor, using lookup: MemoizedEdgeLookup, incoming: Bool) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
         guard !cancellation.hasRunOut else { return nil }

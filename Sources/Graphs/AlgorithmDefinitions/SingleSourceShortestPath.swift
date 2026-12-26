@@ -131,7 +131,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ///   - source: The source vertex to compute shortest paths from.
     ///   - algorithm: The algorithm to use for computing shortest paths.
     /// - Returns: The shortest paths from the source to all reachable vertices.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         using algorithm: some SingleSourceShortestPathAlgorithm<Self, Weight>
@@ -143,7 +147,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ///
     /// Each edge counts as one step, even if it carries a weight. Pass `weight:` to minimize a cost instead.
     /// Use `unweightedDistances(from:)` for the numbers of edges alone.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPaths(from source: VertexDescriptor) -> SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, Int> {
         shortestPaths(from: source, using: .bfs())
     }
@@ -153,7 +161,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         ///
         /// Mark weights of a signed type with ``CostDefinition/nonnegative(_:)``. For negative weights, pass a strategy such as
         /// `.bellmanFord(weight:)` to `shortestPaths(from:using:)`.
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
@@ -179,7 +191,11 @@ where Base: SingleSourceShortestPathAlgorithm {
 
 extension SingleSourceShortestPathAlgorithm {
     /// Computes single-source shortest paths without observing algorithm events.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestPaths(
         from source: Graph.VertexDescriptor,
         in graph: Graph

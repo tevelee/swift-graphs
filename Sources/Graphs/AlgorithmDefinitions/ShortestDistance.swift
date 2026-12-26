@@ -16,7 +16,11 @@ public protocol ShortestDistanceAlgorithm<Graph, Distance>: AlgorithmObserving {
 
 extension IncidenceGraph {
     /// Returns the minimum cost to any reachable vertex satisfying the predicate.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestDistance<Distance>(
         from source: VertexDescriptor,
         until isGoal: (VertexDescriptor) -> Bool,
@@ -30,7 +34,11 @@ extension IncidenceGraph where VertexDescriptor: Equatable {
     /// Returns the minimum cost to the destination, or nil if it is unreachable.
     ///
     /// Both endpoints must belong to this graph. See <doc:GraphConcepts> for checking external IDs.
-    @inlinable
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
     public func shortestDistance<Distance>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
@@ -72,7 +80,11 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
         /// Returns the minimum cost to the destination using Dijkstra, or nil if no distance was settled.
         ///
         /// Both endpoints must belong to this graph. See <doc:GraphConcepts> for checking external IDs.
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestDistance<W: NonnegativeWeight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
@@ -82,7 +94,11 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
         }
 
         /// Returns the minimum cost to the nearest vertex satisfying the predicate using Dijkstra, or nil if none was settled.
-        @inlinable
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
         public func shortestDistance<W: NonnegativeWeight>(
             from source: VertexDescriptor,
             until isGoal: (VertexDescriptor) -> Bool,
