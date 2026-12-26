@@ -108,6 +108,35 @@ where Base.VertexDescriptor: Hashable {
     }
 }
 
+// These listings can answer repeated membership queries without consuming a
+// cursor or scanning the vertices. A filtered view may instead hold a replay.
+private protocol IndexedVertexListing {}
+
+extension UniqueElements: IndexedVertexListing {}
+extension Range: IndexedVertexListing where Bound == Int {}
+extension FilteredGraphView.Vertices: IndexedVertexListing where Base.Vertices: IndexedVertexListing {}
+extension CancellableGraphView.Elements: IndexedVertexListing where Source: IndexedVertexListing {}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    extension GridGraph.Vertices: IndexedVertexListing {}
+#endif
+
+@usableFromInline
+func indexedIntersection<Listing: Sequence, Vertex: Hashable>(
+    _ listing: Listing,
+    with candidates: OrderedSet<Vertex>,
+    cancellation: GraphCancellation
+) -> OrderedSet<Vertex>? {
+    guard listing is any IndexedVertexListing || listing is Set<Vertex> else { return nil }
+    var kept: OrderedSet<Vertex> = []
+    for vertex in candidates {
+        guard !cancellation.hasRunOut else { return [] }
+        guard let candidate = vertex as? Listing.Element, let present = listing._customContainsEquatableElement(candidate) else { return nil }
+        if present, !cancellation.hasRunOut { kept.append(vertex) }
+    }
+    return kept
+}
+
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Selects distinct vertices in first-occurrence order and all internal edges.
     ///
@@ -115,8 +144,9 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// this graph. For a graph without a list, supply only valid descriptors.
     /// The input is consumed once. No incidence rows are needed for construction.
     ///
-    /// - Complexity: For k inputs, expected O(k) time and space plus at most
-    ///   one pass over the base vertex list. Stops scanning once all are found.
+    /// - Complexity: For k inputs, expected O(k) time and space plus one membership
+    ///   lookup per distinct candidate on indexed listings. Other listings need at
+    ///   most one pass, stopping once all candidates are found.
     @inlinable
     public func induced(by vertices: some Sequence<VertexDescriptor>) -> InducedSubgraph<Self> {
         let cancellation = GraphCancellation(Self.self)
@@ -125,8 +155,13 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             // Open the existential so generic incidence-only callers also
             // respect an existing selection on the immediate base.
             func intersect<G: VertexListGraph>(_ graph: G) {
+                let listing = graph.vertices()
+                if let kept = indexedIntersection(listing, with: selected, cancellation: cancellation) {
+                    selected = kept
+                    return
+                }
                 var missing = Set(selected)
-                for vertex in graph.vertices() {
+                for vertex in listing {
                     if cancellation.hasRunOut { return }
                     if let descriptor = vertex as? VertexDescriptor {
                         missing.remove(descriptor)
