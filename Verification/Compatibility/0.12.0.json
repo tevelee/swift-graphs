@@ -2,6 +2,70 @@
   {
     "client": "graphSequences",
     "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "LazyIncidenceGraph can consume a sequence of neighbors or edges directly. A custom traversal still needs a collection so the copy can replay the rows.",
+    "migration": "Keep existing collection providers. Write Edges: Collection in generic code that indexes a row or supplies a custom traversal to materialize. Use outDegree(of:) and materialize(from:) for finite sequences.",
+    "edits": [
+      [
+        "Graphs",
+        "struct LazyIncidenceGraph<Vertex, Edge, Edges> where Vertex == Edge.Vertex, Edge : EdgeProtocol, Edge == Edges.Element, Edges : Collection",
+        "struct LazyIncidenceGraph<Vertex, Edge, Edges> where Vertex == Edge.Vertex, Edge : EdgeProtocol, Edge == Edges.Element, Edges : Sequence"
+      ],
+      [
+        "LazyIncidenceGraph",
+        "extension LazyIncidenceGraph : Graph where Edge : EdgeProtocol, Edge == Edges.Element, Edges : Collection, Vertex == Edge.Vertex",
+        ""
+      ],
+      [
+        "LazyIncidenceGraph",
+        "extension LazyIncidenceGraph : IncidenceGraph where Edge : EdgeProtocol, Edge == Edges.Element, Edges : Collection, Vertex == Edge.Vertex",
+        "extension LazyIncidenceGraph : IncidenceGraph where Edge : EdgeProtocol, Edge == Edges.Element, Edges : Sequence, Vertex == Edge.Vertex"
+      ],
+      [
+        "LazyIncidenceGraph",
+        "init<Neighbors>(neighbors: @escaping (LazyIncidenceGraph<Vertex, Edge, Edges>.VertexDescriptor) -> Neighbors) where Vertex == Neighbors.Element, Edge == SimpleEdge<Vertex>, Edges == LazyMapSequence<Neighbors, SimpleEdge<Vertex>>, Neighbors : Collection",
+        "init<Neighbors>(neighbors: @escaping (LazyIncidenceGraph<Vertex, Edge, Edges>.VertexDescriptor) -> Neighbors) where Vertex == Neighbors.Element, Edge == SimpleEdge<Vertex>, Edges == LazyMapSequence<Neighbors, SimpleEdge<Vertex>>, Neighbors : Sequence"
+      ],
+      [
+        "LazyIncidenceGraph",
+        "func materialize(from source: Vertex, using traversalAlgorithm: some TraversalAlgorithm<LazyIncidenceGraph<Vertex, Edge, Edges>>) -> AdjacencyList where Vertex : Hashable",
+        "func materialize(from source: Vertex, using traversalAlgorithm: some TraversalAlgorithm<LazyIncidenceGraph<Vertex, Edge, Edges>>) -> AdjacencyList where Vertex : Hashable, Edges : Collection"
+      ]
+    ],
+    "warnings": [
+      "accessor LazyIncidenceGraph.WithVertices.base.Get() has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "accessor LazyIncidenceGraph.WithVertices.vertexCount.Get() has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "accessor LazyIncidenceGraph.edgeProvider.Get() has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "constructor LazyIncidenceGraph.init(edges:) has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "constructor LazyIncidenceGraph.init(neighbors:) has generic signature change from <Vertex, Edge, Edges, Neighbors where Vertex == Neighbors.Element, Edge == Graphs.SimpleEdge<Vertex>, Edges == Swift.LazyMapSequence<Neighbors, Graphs.SimpleEdge<Vertex>>, Neighbors : Swift.Collection> to <Vertex, Edge, Edges, Neighbors where Vertex == Neighbors.Element, Edge == Graphs.SimpleEdge<Vertex>, Edges == Swift.LazyMapSequence<Neighbors, Graphs.SimpleEdge<Vertex>>, Neighbors : Swift.Sequence>",
+      "func LazyIncidenceGraph.WithVertices.destination(of:) has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "func LazyIncidenceGraph.WithVertices.outDegree(of:) has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "func LazyIncidenceGraph.WithVertices.outgoingEdges(of:) has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "func LazyIncidenceGraph.WithVertices.source(of:) has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "func LazyIncidenceGraph.WithVertices.vertices() has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "func LazyIncidenceGraph.destination(of:) has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "func LazyIncidenceGraph.materialize(from:) has generic signature change from <Vertex, Edge, Edges where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "func LazyIncidenceGraph.outDegree(of:) has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "func LazyIncidenceGraph.outgoingEdges(of:) has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "func LazyIncidenceGraph.source(of:) has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "func LazyIncidenceGraph.withVertices(_:) has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "struct LazyIncidenceGraph has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "struct LazyIncidenceGraph.WithVertices has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "typealias LazyIncidenceGraph.EdgeDescriptor has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "typealias LazyIncidenceGraph.OutgoingEdges has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "typealias LazyIncidenceGraph.VertexDescriptor has generic signature change from <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection> to <Vertex, Edge, Edges where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence>",
+      "typealias LazyIncidenceGraph.WithVertices.EdgeDescriptor has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "typealias LazyIncidenceGraph.WithVertices.OutgoingEdges has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "typealias LazyIncidenceGraph.WithVertices.VertexDescriptor has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>",
+      "typealias LazyIncidenceGraph.WithVertices.Vertices has generic signature change from <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Collection, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element> to <Vertex, Edge, Edges, Vertices where Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge == Edges.Element, Edges : Swift.Sequence, Vertices : Swift.Collection, Edge.Vertex == Vertices.Element>"
+    ]
+  },
+  {
+    "client": "graphSequences",
+    "traits": [
       "core"
     ],
     "reason": "The DFS stack frame has no public construction or consumer.",

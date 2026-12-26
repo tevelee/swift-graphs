@@ -11,6 +11,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Custom edge stores now implement `addEdgeWithChanges(from:to:)` and inherit `addEdge(from:to:)`. Inserting an edge no longer defaults to scanning the entire store.
 - Write `.infinite` for an infinite `Cost`. In a distance lookup, `nil` means the entry is missing.
 - A custom `ShortestDistancesAlgorithm` implements the in-place operation and reports whether it finished. Map-returning queries use that operation automatically.
+- `LazyIncidenceGraph` accepts sequences of neighbors and edges, including `graph.successors` and filtered rows. Generic functions that index rows or call `materialize(from:using:)` may need to spell out `Edges: Collection`.
 - Use `NoValue` for absent keyed values and `addVertex(_:)` for isolated keys. Keyed graphs conform to `Equatable` and support coding when their keys and values do.
 - Queue entries, the DFS stack frame and contraction hierarchy shortcuts are now internal. Public visits, events and encoded shortcuts are unchanged.
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
