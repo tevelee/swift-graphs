@@ -2093,6 +2093,8 @@ Uses the **Analysis** trait.
 
 Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. Tied vertices keep the order of the graph, so every run gives the same ranking. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
 
+Check `result.isComplete` before using a centrality ranking. A complete result has one score per vertex. An empty graph gives a complete, empty ranking. If a strategy cannot compute all scores, it returns `.incomplete` and discards partial rankings. An iterative strategy can produce a complete ranking at its iteration limit. To check PageRank convergence, use `centrality(storingIn:using:)`.
+
 ### Degree Centrality
 
 **Best for:** Simple importance measure based on connections

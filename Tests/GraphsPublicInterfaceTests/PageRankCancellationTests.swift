@@ -28,6 +28,27 @@
             InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
         }
 
+        @Test func aFullVectorAtTheIterationLimitIsComplete() {
+            let result = Self.cycle().centrality(using: .pageRank(maxIterations: 0))
+            #expect(result.isComplete)
+            #expect(result.values.count == 3)
+        }
+
+        @Test func cancellingCollectedPageRankInvalidatesTheResult() async {
+            await Task {
+                _ = try? Self.cycle().withTaskCancellation { graph in
+                    let result = graph.centrality(
+                        using: .pageRank().observing { _ in
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                    #expect(!result.isComplete)
+                    #expect(result.values.isEmpty)
+                }
+                #expect(Task.isCancelled)
+            }.value
+        }
+
         @Test(arguments: [1, 2, 3])
         func cancellationAtAnyIterationEventLeavesScoresUntouched(stop: Int) async {
             await Task {
@@ -45,6 +66,20 @@
                 #expect(result == nil)
                 #expect(events == stop)
                 #expect(scores.writes == 0)
+            }.value
+        }
+
+        @Test func cancellingCollectedPersonalizedPageRankDiscardsTheRanking() async {
+            await Task {
+                let weights = Scores()
+                weights.cancelOnRead = true
+                _ = try? Self.cycle().withTaskCancellation { graph in
+                    let result = try graph.centrality(using: .pageRank(personalization: weights))
+                    #expect(!result.isComplete)
+                    #expect(result.values.isEmpty)
+                }
+                #expect(weights.reads == 1)
+                #expect(Task.isCancelled)
             }.value
         }
 

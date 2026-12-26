@@ -201,6 +201,7 @@
                 defaultValue: 0
             )
             _ = compute(index: index, storingIn: &scores, observation: observation)
+            guard !graph.hasRunOut else { return .incomplete }
             return CentralityResult(values: scores.values, vertices: index.descriptors)
         }
 
