@@ -18,7 +18,7 @@ public protocol CentralityAlgorithm<Graph>: AlgorithmObserving {
     /// - Parameters:
     ///   - graph: The graph to compute centrality for.
     ///   - observation: An optional algorithm observation.
-    /// - Returns: The centrality values for all vertices.
+    /// - Returns: Scores for all vertices, or `.incomplete` if the strategy cannot supply them.
     func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor>
 }
 
@@ -36,6 +36,22 @@ extension ObservedAlgorithm: CentralityAlgorithm where Base: CentralityAlgorithm
 /// Contains both raw and normalized centrality values for all vertices in the graph.
 /// Normalized values are scaled to the range [0, 1] for easier comparison.
 public struct CentralityResult<Vertex: Hashable> {
+    /// Whether the strategy produced scores for the whole graph, including an empty graph.
+    ///
+    /// An iterative strategy can supply all scores at its iteration limit. For PageRank
+    /// convergence, use `centrality(storingIn:using:)` and inspect the returned `converged` flag.
+    public let isComplete: Bool
+
+    /// A result for a strategy that could not compute all scores. It contains no partial rankings.
+    public static var incomplete: Self { Self() }
+
+    private init() {
+        isComplete = false
+        values = [:]
+        normalizedValues = [:]
+        vertices = []
+    }
+
     /// The raw centrality values for each vertex.
     public let values: [Vertex: Double]
 
@@ -63,6 +79,7 @@ public struct CentralityResult<Vertex: Hashable> {
     ///   - vertices: Every vertex with a value, once each, usually in the order of the graph.
     @inlinable
     public init(values: [Vertex: Double], vertices: some Sequence<Vertex>) {
+        self.isComplete = true
         self.values = values
         self.vertices = Array(vertices)
 

@@ -79,7 +79,8 @@
                     case .harmonic: scores[source] = total
                 }
             }
-            return CentralityResult(values: complete ? scores : [:], vertices: vertices)
+            guard complete else { return .incomplete }
+            return CentralityResult(values: scores, vertices: vertices)
         }
     }
 

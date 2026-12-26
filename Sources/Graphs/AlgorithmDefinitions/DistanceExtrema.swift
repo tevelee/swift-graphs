@@ -13,7 +13,7 @@
         }
 
         /// Computes one row at a time. Read both radius and diameter from this result to share the searches.
-        /// If any row is incomplete, the result has no values and both extrema are nil.
+        /// Check `isComplete` to distinguish an empty graph from an incomplete search. Both have nil extrema.
         @inlinable
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable {
@@ -22,7 +22,7 @@
             let complete = strategy.forEachDistanceRow(from: listed, in: self, observation: nil) { source, row in
                 values[source] = maximumDistance(in: row, vertexCount: listed.count)
             }
-            return .init(values: complete ? values : [:])
+            return .init(values: values, isComplete: complete)
         }
 
         @inlinable
@@ -55,7 +55,7 @@
             }
 
             /// Computes one row at a time using Dijkstra. Read both radius and diameter from this result to share the searches.
-            /// If any row is incomplete, the result has no values and both extrema are nil.
+            /// Check `isComplete` to distinguish an empty graph from an incomplete search. Both have nil extrema.
             @inlinable
             public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
                 eccentricities(using: .dijkstra(weight: weight))
