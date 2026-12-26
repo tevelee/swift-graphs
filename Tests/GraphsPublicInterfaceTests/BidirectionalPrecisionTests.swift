@@ -21,7 +21,7 @@
             let path = graph.shortestPath(
                 from: 0,
                 to: 5,
-                using: .bidirectionalDijkstra().observing { event in
+                using: .bidirectionalDijkstra(weight: .nonnegative(.value)).observing { event in
                     switch event {
                         case .vertexExamined(let visit) where visit.direction == .forward: visited.append(visit.vertex)
                         case .meetingFound(let meeting): meetings.append((meeting.vertex, meeting.distance))
@@ -32,7 +32,7 @@
             #expect(visited == Array(0 ... 5))
             #expect(meetings.last?.vertex == 5)
             #expect(meetings.last?.distance == .finite(prefix))
-            let optimum = graph.shortestPath(from: 0, to: 5, using: .dijkstra())
+            let optimum = graph.shortestPath(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(.value)))
             #expect(optimum?.vertices == Array(0 ... 5))
             #expect(path?.vertices == optimum?.vertices)
             #expect(path?.edges.reduce(0.0) { $0 + graph[$1] } == prefix)
@@ -50,7 +50,7 @@
             let path = graph.shortestPath(
                 from: 0,
                 to: 4,
-                using: .bidirectionalDijkstra().observing {
+                using: .bidirectionalDijkstra(weight: .nonnegative(.value)).observing {
                     if case .meetingFound(let meeting) = $0 { meetings.append((meeting.vertex, meeting.distance)) }
                 }
             )
@@ -73,7 +73,7 @@
                             (2, 3, c)
                             (0, 3, expected.nextUp)
                         }
-                        let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalDijkstra())
+                        let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalDijkstra(weight: .nonnegative(.value)))
                         let total = path?.edges.reduce(Float(0)) { $0 + graph[$1] }
                         #expect(total == expected, "Weights \(a), \(b), \(c)")
                         #expect(path?.vertices == [0, 1, 2, 3])
@@ -100,9 +100,9 @@
             // is cheapest depends on the order of the additions.
             let graph = grid(side: 6) { source, destination in 1 + Double((source * 7 + destination * 3) % 10) * .ulpOfOne }
             for source in graph.vertices() {
-                let distances = graph.shortestPaths(from: source, using: .dijkstra())
+                let distances = graph.shortestPaths(from: source, using: .dijkstra(weight: .nonnegative(.value)))
                 for destination in graph.vertices() {
-                    let path = graph.shortestPath(from: source, to: destination, using: .bidirectionalDijkstra())
+                    let path = graph.shortestPath(from: source, to: destination, using: .bidirectionalDijkstra(weight: .nonnegative(.value)))
                     let total = path?.edges.reduce(0.0) { $0 + graph[$1] }
                     #expect(total.map(Cost.finite) == distances.distance(to: destination), "\(source) → \(destination)")
                 }
@@ -118,14 +118,14 @@
             let path = graph.shortestPath(
                 from: source,
                 to: destination,
-                using: .bidirectionalDijkstra().observing(.vertexExamined) {
+                using: .bidirectionalDijkstra(weight: .nonnegative(.value)).observing(.vertexExamined) {
                     if $0.direction == .forward { visits.forward += 1 } else { visits.backward += 1 }
                 }
             )
             let expected = graph.shortestPath(
                 from: source,
                 to: destination,
-                using: .dijkstra().observing(.vertexExamined) { _ in visits.dijkstra += 1 }
+                using: .dijkstra(weight: .nonnegative(.value)).observing(.vertexExamined) { _ in visits.dijkstra += 1 }
             )
             func total(_ path: GraphPath<Int, KeyedEdge<Int>>?) -> Double? { path?.edges.reduce(0.0) { $0 + graph[$1] } }
             #expect(total(path) == total(expected))

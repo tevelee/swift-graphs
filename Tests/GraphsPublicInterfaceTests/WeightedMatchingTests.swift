@@ -12,10 +12,10 @@
     }
 
     struct WeightedMatchingTests {
-        private func shifts() throws -> BipartiteGraphView<KeyedGraph<String, Void, Int>> {
-            var graph = KeyedGraph<String, Void, Int>()
-            for person in ["Ada", "Ben", "Cleo"] { graph[person] = () }
-            for shift in ["early", "late", "night"] { graph[shift] = () }
+        private func shifts() throws -> BipartiteGraphView<KeyedGraph<String, NoValue, Int>> {
+            var graph = KeyedGraph<String, NoValue, Int>()
+            for person in ["Ada", "Ben", "Cleo"] { graph.addVertex(person) }
+            for shift in ["early", "late", "night"] { graph.addVertex(shift) }
             for (person, shift, cost) in [
                 ("Ada", "early", 1), ("Ada", "late", 2), ("Ada", "night", 9),
                 ("Ben", "early", 1), ("Ben", "late", 8), ("Ben", "night", 9),
@@ -44,8 +44,8 @@
         }
 
         @Test func theCheaperPersonCanReplaceTheFirstMatch() throws {
-            var graph = KeyedGraph<String, Void, Int>()
-            for vertex in ["Ada", "Ben", "night"] { graph[vertex] = () }
+            var graph = KeyedGraph<String, NoValue, Int>()
+            for vertex in ["Ada", "Ben", "night"] { graph.addVertex(vertex) }
             graph.addEdge(from: "Ada", to: "night", value: 5)
             graph.addEdge(from: "Ben", to: "night", value: 3)
             let shifts = try #require(BipartiteGraphView(graph))
@@ -58,9 +58,9 @@
         }
 
         @Test func scoresAreComparedWithoutNegatingTheSmallestInteger() throws {
-            var graph = KeyedGraph<Int, Void, Int>()
-            graph[0] = ()
-            graph[1] = ()
+            var graph = KeyedGraph<Int, NoValue, Int>()
+            graph.addVertex(0)
+            graph.addVertex(1)
             graph.addEdge(from: 0, to: 1, value: Int.min)
             graph.addEdge(from: 0, to: 1, value: Int.max)
             let view = try #require(BipartiteGraphView(graph))
@@ -70,9 +70,9 @@
         }
 
         @Test func theCheapestParallelEdgeIsUsed() throws {
-            var graph = KeyedGraph<String, Void, Int>()
-            graph["a"] = ()
-            graph["b"] = ()
+            var graph = KeyedGraph<String, NoValue, Int>()
+            graph.addVertex("a")
+            graph.addVertex("b")
             for cost in [5, 2, 7] { graph.addEdge(from: "a", to: "b", value: cost) }
             let view = try #require(BipartiteGraphView(graph))
             let cheapest = view.maximumMatching(using: .hungarian(minimizing: view.costFromBase(.value { $0 })))
@@ -95,8 +95,8 @@
         }
 
         @Test func exchangesPreservePathOrderAndLeaveTheNextSearchIndependent() throws {
-            var graph = KeyedGraph<String, Void, Int>()
-            for vertex in ["A", "B", "C", "D", "X", "Y", "Z"] { graph[vertex] = () }
+            var graph = KeyedGraph<String, NoValue, Int>()
+            for vertex in ["A", "B", "C", "D", "X", "Y", "Z"] { graph.addVertex(vertex) }
             for (person, job, cost) in [
                 ("A", "X", 5), ("A", "Y", 8), ("B", "X", 6),
                 ("C", "X", 1), ("D", "Y", 2), ("D", "Z", 9),
@@ -171,9 +171,9 @@
 
         /// Rounding can leave a reduced cost slightly below zero. A chain of near ties would expose a search that loops.
         @Test func floatingPointCostsFinishWithTheBestTotal() throws {
-            var graph = KeyedGraph<Int, Void, Double>()
+            var graph = KeyedGraph<Int, NoValue, Double>()
             let count = 40
-            for vertex in 0 ..< 2 * count { graph[vertex] = () }
+            for vertex in 0 ..< 2 * count { graph.addVertex(vertex) }
             for person in 0 ..< count {
                 for job in 0 ..< count {
                     let tenths = (person * 7 + job * 13) % 10

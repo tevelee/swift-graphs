@@ -17,5 +17,10 @@ func searchRoutes() {
     let peak = trails.search(from: "hut", using: .dfs()).first { $0.currentVertex == "peak" }!
     precondition(arrivals(peak.path(in: trails)).map(\.vertex) == ["lake", "peak"])
     precondition(arrivals(peak.path(to: "lake", in: trails)).map(\.edge) == [SimpleEdge(source: "hut", destination: "lake")])
+    #if !CORE && !RELEASED_0_12_0
+        let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+        let first = roads.search(from: 0, using: .dijkstra(weight: .value)).first { _ in true }!
+        precondition(first.recordedPath(to: 1, in: roads)?.vertices == [0, 1])
+    #endif
     print("Verified \(#function)")
 }

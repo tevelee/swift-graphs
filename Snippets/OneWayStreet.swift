@@ -3,9 +3,9 @@
     // snippet.show
     import Graphs
 
-    var roads = KeyedGraph<String, Void, Void>()
-    roads["A"] = ()
-    roads["B"] = ()
+    var roads = KeyedGraph<String, NoValue, NoValue>()
+    roads.addVertex("A")
+    roads.addVertex("B")
     roads.addEdge(from: "A", to: "B")
 
     let trail = roads.undirected()

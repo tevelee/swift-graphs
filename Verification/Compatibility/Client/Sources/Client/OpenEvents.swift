@@ -2,6 +2,15 @@ import Graphs
 
 /// Switches over every current event and leaves room for later ones.
 func openEvents() {
+    // A new Cost case would break clients that switch exhaustively.
+    func distance(_ cost: Cost<Int>) -> Int? {
+        switch cost {
+            case .finite(let value): return value
+            case .infinite: return nil
+        }
+    }
+    precondition(distance(.finite(2)) == 2 && distance(.infinite) == nil)
+
     typealias Network = InlineGraph<Int, SimpleEdge<Int>>
     func label(_ event: BreadthFirstSearch<Network>.Event) -> String {
         switch event {

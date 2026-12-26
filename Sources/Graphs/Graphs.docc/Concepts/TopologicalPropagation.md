@@ -18,7 +18,7 @@ compose in <doc:DirectedAcyclicGraphs>.
 | Question | Operation on an ordered graph | Result |
 | --- | --- | --- |
 | How many routes reach each vertex? | `pathCounts(from:)` | A count per vertex, including zero for an unreachable one |
-| How little or how much can a route cost? | `shortestDistances(from:weight:)` or `longestDistances(from:weight:)` | A signed cost for each reachable vertex |
+| How little or how much can a route cost? | `checkedShortestDistances(from:weight:)` or `checkedLongestDistances(from:weight:)` | A signed cost for each reachable vertex |
 | Which steps belong to at least one longest route? | `longestPathSubgraph(from:to:weight:)` | A graph containing all the ties |
 | What if my label is a set, a date or a vector? | `propagated(initial:along:combining:)` | A label per vertex, including isolates |
 | How do I use my own storage? | `propagate(storingIn:along:combining:)` | In-place updates and a completion flag |

@@ -25,8 +25,8 @@ func registerStorageBenchmarks() {
     for neighbors in [1, 4_096] {
         for incoming in [false, true] {
             Benchmark("Storage/KeyedGraph/removeVertex/neighbors=\(neighbors),incoming=\(incoming)") { benchmark in
-                var graph = KeyedGraph<Int, Void, Int>()
-                for vertex in 0 ... neighbors { graph[vertex] = () }
+                var graph = KeyedGraph<Int, NoValue, Int>()
+                for vertex in 0 ... neighbors { graph.addVertex(vertex) }
                 for value in 0 ..< 4_096 {
                     let neighbor = 1 + value % neighbors
                     graph.addEdge(from: incoming ? neighbor : 0, to: incoming ? 0 : neighbor, value: value)
@@ -123,8 +123,8 @@ func registerStorageBenchmarks() {
 
     for count in [1_024, 8_192] {
         Benchmark("Storage/KeyedGraph/appendEdgeValue/count=\(count)") { benchmark in
-            var graph = KeyedGraph<Int, Void, [Int]>()
-            graph[0] = ()
+            var graph = KeyedGraph<Int, NoValue, [Int]>()
+            graph.addVertex(0)
             let edge = graph.addEdge(from: 0, to: 0, value: [])!
             benchmark.startMeasurement()
             for index in 0 ..< count { graph[edge].append(index) }

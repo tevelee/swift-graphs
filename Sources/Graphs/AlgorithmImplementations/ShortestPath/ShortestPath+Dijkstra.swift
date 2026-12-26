@@ -8,12 +8,12 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value))
+        where Self == Dijkstra<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value)
         }
     }
 
@@ -30,12 +30,12 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
-        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value))
+        where Self == Dijkstra<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value)
         }
     }
 
@@ -56,7 +56,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
-            return result.shortestPath(to: result.currentVertex, in: graph)
+            return result.recordedPath(to: result.currentVertex, in: graph)
         }
 
         @inlinable
@@ -96,16 +96,16 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
-        public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Dijkstra<G, Nonnegative<G.Payload>>
+        public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Dijkstra<G, G.Payload>
         where
-            Self == RepeatedSingleSource<Dijkstra<G, Nonnegative<G.Payload>>>,
+            Self == RepeatedSingleSource<Dijkstra<G, G.Payload>>,
             G.VertexDescriptor: Hashable,
-            G.Payload: AdditiveArithmetic & Comparable
+            G.Payload: NonnegativeWeight
         {
-            .init(weight: .nonnegative(.value))
+            .init(weight: .value)
         }
     }
 
@@ -119,12 +119,12 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
-        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value))
+        where Self == Dijkstra<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value)
         }
     }
 
@@ -174,12 +174,12 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
-        where Self == Dijkstra<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value))
+        where Self == Dijkstra<Graph, Graph.Payload>, Graph.Payload: NonnegativeWeight {
+            .init(weight: .value)
         }
     }
 

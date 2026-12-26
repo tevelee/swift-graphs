@@ -143,7 +143,7 @@
             let text = #"<graphml><graph>\#(nodes)<edge source="0" target="999"/></graph></graphml>"#
             #expect(text.utf8.count > 20_000_000)
 
-            var graph = KeyedGraph<Int, String, Void>()
+            var graph = KeyedGraph<Int, String, NoValue>()
             try GraphFormatter().read(text, using: .graphML(), into: &graph)
             #expect(Array(graph.vertices()) == Array(0 ..< 1_000))
             #expect(graph.vertices().allSatisfy { graph[$0] == label + label })
@@ -251,7 +251,7 @@
             // In Swift 6.0, Foundation cannot convert Latin-1 text with a line break.
             let latin1 = Data(text.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
             let data = try encoding == .isoLatin1 ? latin1 : #require(text.data(using: encoding))
-            var graph = KeyedGraph<String, Void, Void>()
+            var graph = KeyedGraph<String, NoValue, NoValue>()
             try GraphFormatter().read(data, using: .graphML(), into: &graph)
             #expect(Array(graph.vertices()) == ["é", "b"])
             #expect(graph.edges().map { [$0.source, $0.destination] } == [["é", "b"]])
@@ -276,7 +276,7 @@
             /// An entity that the file defines itself can be part of an id.
             @Test func graphMLReadsDeclaredEntities() throws {
                 let text = #"<!DOCTYPE graphml [<!ENTITY name "a">]><graphml><graph><node id="&name;"/></graph></graphml>"#
-                var graph = KeyedGraph<String, Void, Void>()
+                var graph = KeyedGraph<String, NoValue, NoValue>()
                 try GraphFormatter().read(text, using: .graphML(), into: &graph)
                 #expect(Array(graph.vertices()) == ["a"])
             }

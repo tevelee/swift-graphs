@@ -79,7 +79,7 @@ func registerLazyResultsBenchmarks() {
             let graph = InlineGraph(vertices: Array(0 ..< 128)) { v in [(v + 1) % 128] }
             mode.measure(
                 b,
-                eager: graph.vertices().map { (source: $0, distances: graph.shortestDistances(from: $0, using: .bfs())) },
+                eager: graph.vertices().map { DistanceRow(source: $0, distances: graph.shortestDistances(from: $0, using: .bfs()), isComplete: true) },
                 stream: graph.distanceRows(using: .bfs())
             )
         }

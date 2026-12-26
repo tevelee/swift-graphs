@@ -83,13 +83,6 @@ extension OrderedIncidences: UndirectedIncidenceGraph where Base: UndirectedInci
     public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 extension OrderedIncidences: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
-extension OrderedIncidences {
-    /// Reads a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {
-        cost.lifted { $0.base }
-    }
-}
 extension IncidenceGraph {
     /// Sorts a row of d incidences in O(d log d) time per access. Chain `memoized()` to reuse sorted rows.
     @inlinable

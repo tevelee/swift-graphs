@@ -1,7 +1,25 @@
-/// A keyed graph with values only on its edges.
-public typealias WeightedGraph<Key: Hashable, Weight> = KeyedGraph<Key, Void, Weight>
+/// Marks a keyed vertex or edge that carries no stored value.
+public struct NoValue: Hashable, Codable, Sendable {
+    /// Creates the unique empty value.
+    public init() {}
 
-extension KeyedGraph where VertexValue == Void {
+    // A cast alone would also match Optional<NoValue>, which has a real stored value.
+    @inlinable
+    static func instance<Value>(for type: Value.Type) -> Value? {
+        type == NoValue.self ? NoValue() as? Value : nil
+    }
+}
+
+/// A keyed graph with values only on its edges.
+public typealias WeightedGraph<Key: Hashable, Weight> = KeyedGraph<Key, NoValue, Weight>
+
+extension KeyedGraph where VertexValue == NoValue {
+    /// Inserts a key if it is missing, preserving any incident edges.
+    @inlinable
+    public mutating func addVertex(_ key: Key) {
+        _ = index(of: key, addingWith: NoValue())
+    }
+
     /// Declares optional vertices first, then creates missing endpoints in encounter order.
     /// Each tuple adds a distinct directed edge, including repeated endpoint pairs.
     ///
@@ -27,12 +45,12 @@ extension KeyedGraph where VertexValue == Void {
     @inlinable
     public init(vertices: [Key] = [], edges: some Sequence<(Key, Key, EdgeValue)>) {
         self.init()
-        for vertex in vertices { self[vertex] = () }
+        for vertex in vertices { self.addVertex(vertex) }
         for (source, destination, value) in edges { addEdge(from: source, to: destination, value: value) }
     }
 }
 
-extension KeyedGraph where VertexValue == Void {
+extension KeyedGraph where VertexValue == NoValue {
     /// Adds an edge, together with any endpoint the graph does not have yet.
     ///
     /// ```swift
@@ -44,8 +62,8 @@ extension KeyedGraph where VertexValue == Void {
     @discardableResult
     @inlinable
     public mutating func addEdge(from source: Key, to destination: Key, value: EdgeValue) -> KeyedEdge<Key> {
-        let sourceIndex = index(of: source, addingWith: ())
-        let destinationIndex = index(of: destination, addingWith: ())
+        let sourceIndex = index(of: source, addingWith: NoValue())
+        let destinationIndex = index(of: destination, addingWith: NoValue())
         return appendEdge(from: source, at: sourceIndex, to: destination, at: destinationIndex, value: value)
     }
 }

@@ -193,7 +193,7 @@
             let cancellation = GraphCancellation(Graph.self)
             guard let (rows, arcs) = capture(graph, indices: indices, cancellation: cancellation, observation: observation) else { return .empty }
             guard let offsets = reweight(arcs, vertexCount: vertices.count, cancellation: cancellation, observation: observation) else {
-                return .init(distances: [:], predecessors: [:])
+                return cancellation.hasRunOut ? .empty : .init(status: .negativeCycle)
             }
             var unreachable = [Vertex: Cost<Weight>](minimumCapacity: vertices.count)
             for vertex in vertices {
@@ -223,7 +223,8 @@
                 return (distances, predecessors)
             }
 
-            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, source in
+            var negativeCycle = false
+            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, cancellation: cancellation) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
                 guard !cancellation.hasRunOut else { return nil }
@@ -269,13 +270,17 @@
                         vertices: vertices,
                         along: arcs,
                         cancellation: cancellation,
-                        negativeCycle: { observation?.receive(.negativeCycleDetected) }
+                        negativeCycle: {
+                            negativeCycle = true
+                            observation?.receive(.negativeCycleDetected)
+                        }
                     )
                     : materialize(from: source, labels: best)
                 guard let row, !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
                 return cancellation.hasRunOut ? nil : row
             }
+            return negativeCycle ? .init(status: .negativeCycle) : result
         }
     }
 

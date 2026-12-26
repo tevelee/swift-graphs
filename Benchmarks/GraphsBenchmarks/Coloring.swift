@@ -27,7 +27,7 @@ func registerColoringBenchmarks() {
         let output = indexed ? "indexed" : "result"
         Benchmark("Coloring/DSatur/clique-160/\(output)") { benchmark in
             var graph = WeightedGraph<Int, Int>()
-            for i in 0 ..< 160 { graph[i] = () }
+            for i in 0 ..< 160 { graph.addVertex(i) }
             for i in 0 ..< 160 {
                 for j in (i + 1) ..< 160 { graph.addEdge(from: i, to: j, value: 1) }
             }

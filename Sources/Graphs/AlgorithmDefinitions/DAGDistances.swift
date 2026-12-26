@@ -1,5 +1,17 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            /// The old spelling could silently choose Dijkstra when the caller expected a checked row.
+            @inlinable
+            @available(*, deprecated, message: "Use checkedShortestDistances for a complete row or pass .dijkstra(weight:) explicitly.")
+            public func shortestDistances<W: NonnegativeWeight & AdditiveArithmetic & Comparable>(
+                from source: VertexDescriptor,
+                weight: CostDefinition<Self, W>
+            ) -> [VertexDescriptor: W.Distance] {
+                shortestDistances(from: source, using: .dijkstra(weight: weight))
+            }
+        #endif
+
         /// Counts paths from the source to every listed vertex using the supplied order.
         ///
         /// The empty path counts once at the source. Unreachable vertices get zero.
@@ -54,7 +66,7 @@
         ///   a nonfinite floating-point sum.
         /// - Complexity: O(V + E) expected time and O(V) space.
         @inlinable
-        public func shortestDistances<Weight: AdditiveArithmetic & Comparable>(
+        public func checkedShortestDistances<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> [VertexDescriptor: Weight]? {
@@ -73,7 +85,7 @@
         ///   a nonfinite floating-point sum.
         /// - Complexity: O(V + E) expected time and O(V) space.
         @inlinable
-        public func longestDistances<Weight: AdditiveArithmetic & Comparable>(
+        public func checkedLongestDistances<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> [VertexDescriptor: Weight]? {

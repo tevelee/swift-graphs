@@ -186,7 +186,8 @@
             last: [Int?],
             arcs: [Arc],
             cancellation: GraphCancellation,
-            observation: AlgorithmObservation<Event>?
+            observation: AlgorithmObservation<Event>?,
+            negativeCycle: () -> Void
         ) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
             guard !cancellation.hasRunOut else { return nil }
             func report(_ j: Int, _ cost: Cost<Weight>) {
@@ -197,10 +198,16 @@
 
             var last = last
             let canRound = Weight.self is any FloatingPoint.Type
+            // A rounded diagonal can be negative even for a zero-cost cycle.
+            // Floating-point rows use the checked relaxation fallback below.
+            if !canRound, let diagonal = distances[i], diagonal < .zero {
+                negativeCycle()
+                return nil
+            }
             guard let labels = canRound ? settled(from: i, last: &last, arcs: arcs, cancellation: cancellation) : distances else {
                 guard !cancellation.hasRunOut else { return nil }
                 return AllPairsShortestPaths<Vertex, Edge, Weight>
-                    .recomputedRow(from: i, vertices: vertices, along: arcs, cancellation: cancellation, emit: report)
+                    .recomputedRow(from: i, vertices: vertices, along: arcs, cancellation: cancellation, negativeCycle: negativeCycle, emit: report)
             }
 
             var predecessors: [Vertex: Edge?] = [:]
@@ -297,22 +304,26 @@
                 }
             }
 
-            for (i, source) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return .empty }
-                distances[i][i] = Distance(.zero)
-                observation?.receive(.vertexExamined(source))
-                guard !cancellation.hasRunOut else { return .empty }
-                for edge in graph.outgoingEdges(of: source) {
-                    guard !cancellation.hasRunOut else { return .empty }
-                    guard let destination = graph.destination(of: edge), !cancellation.hasRunOut, let j = indices[destination] else { continue }
-                    guard !cancellation.hasRunOut else { return .empty }
-                    observation?.receive(.edgeExamined(edge))
-                    guard !cancellation.hasRunOut else { return .empty }
-                    let cost = edgeWeight.costToExplore(edge, graph)
-                    guard !cancellation.hasRunOut else { return .empty }
-                    improve(i, j, Distance(cost), via: store(i, j, edge, cost))
+            func initializeRows() -> Bool {
+                for (i, source) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return false }
+                    distances[i][i] = Distance(.zero)
+                    observation?.receive(.vertexExamined(source))
+                    guard !cancellation.hasRunOut else { return false }
+                    for edge in graph.outgoingEdges(of: source) {
+                        guard !cancellation.hasRunOut else { return false }
+                        guard let destination = graph.destination(of: edge), !cancellation.hasRunOut, let j = indices[destination] else { continue }
+                        guard !cancellation.hasRunOut else { return false }
+                        observation?.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return false }
+                        let cost = edgeWeight.costToExplore(edge, graph)
+                        guard !cancellation.hasRunOut else { return false }
+                        improve(i, j, Distance(cost), via: store(i, j, edge, cost))
+                    }
                 }
+                return !cancellation.hasRunOut
             }
+            guard initializeRows() else { return .empty }
 
             // Observers and custom arithmetic can cancel synchronously. With only
             // built-in arithmetic, bound external cancellation latency to 64 columns.
@@ -340,6 +351,11 @@
                 guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.vertexExamined(intermediate))
                 guard !cancellation.hasRunOut, let destinations = columns(in: distances[k], diagonal: k) else { return .empty }
+                // Reusing a negative pivot can double the number of integer wraps
+                // on each pass. Rounded diagonals still need the row repair below.
+                if Weight.self is any FixedWidthInteger.Type, let pivot = distances[k][k], pivot < .zero {
+                    return .init(status: .negativeCycle)
+                }
                 var suffixes = (distances: distances[k], last: last[k])
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
@@ -366,9 +382,20 @@
                 observation?.receive(.intermediateVertexCompleted(k))
             }
 
-            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, _ in
-                row(from: i, vertices: vertices, distances: distances[i], last: last[i], arcs: arcs, cancellation: cancellation, observation: observation)
+            var negativeCycle = false
+            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, cancellation: cancellation) { i, _ in
+                return row(
+                    from: i,
+                    vertices: vertices,
+                    distances: distances[i],
+                    last: last[i],
+                    arcs: arcs,
+                    cancellation: cancellation,
+                    observation: observation,
+                    negativeCycle: { negativeCycle = true }
+                )
             }
+            return negativeCycle ? .init(status: .negativeCycle) : result
         }
     }
 #endif

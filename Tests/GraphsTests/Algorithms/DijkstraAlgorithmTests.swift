@@ -26,7 +26,7 @@
 
             let res = DijkstraVisits(on: graph, from: a, weight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(res?.distance(to: b) == 2.0)
-            #expect(res?.shortestPath(to: b, in: graph)?.vertices == [a, b])
+            #expect(res?.recordedPath(to: b, in: graph)?.vertices == [a, b])
             #expect(graph[e].weight == 2)
         }
 

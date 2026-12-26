@@ -1,7 +1,7 @@
 import Graphs
 
 struct Module { var version: Int }
-var modules = KeyedGraph<String, Module, Void>()
+var modules = KeyedGraph<String, Module, NoValue>()
 modules["App"] = Module(version: 1)
 modules["Core"] = Module(version: 4)
 modules.addEdge(from: "App", to: "Core")

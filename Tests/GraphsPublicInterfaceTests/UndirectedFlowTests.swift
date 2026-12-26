@@ -147,9 +147,9 @@
         }
 
         @Test func cheapestFlowUsesRoadsEitherWay() throws {
-            typealias Tolls = KeyedGraph<String, Void, (capacity: Int, price: Int)>
+            typealias Tolls = KeyedGraph<String, NoValue, (capacity: Int, price: Int)>
             var graph = Tolls()
-            for stop in ["A", "B", "C"] { graph[stop] = () }
+            for stop in ["A", "B", "C"] { graph.addVertex(stop) }
             graph.addEdge(from: "B", to: "A", value: (capacity: 2, price: 1))
             graph.addEdge(from: "C", to: "B", value: (capacity: 3, price: 1))
             graph.addEdge(from: "A", to: "C", value: (capacity: 4, price: 5))

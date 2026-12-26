@@ -22,11 +22,11 @@ extension MaximumFlowResult {
     public func residualGraph<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
         in graph: G
     )
-        -> KeyedGraph<Vertex, Void, ResidualArc>
+        -> KeyedGraph<Vertex, NoValue, ResidualArc>
     {
         let cancellation = GraphCancellation(G.self)
-        var result = KeyedGraph<Vertex, Void, ResidualArc>()
-        cancellation.forEach(graph.vertices()) { result[$0] = () }
+        var result = KeyedGraph<Vertex, NoValue, ResidualArc>()
+        cancellation.forEach(graph.vertices()) { result.addVertex($0) }
         var seen = Set<Edge>()
         func add(_ edge: Edge) {
             guard seen.insert(edge).inserted, let a = graph.source(of: edge), !cancellation.hasRunOut,
