@@ -38,6 +38,7 @@ Planarity used to be part of the core and is now a default trait. If your depend
 | `colorGraph()`, `findCliques()`, `detectCommunities()` and `orderVertices()` | Named after their results: `coloring()`, `cliques()`, `communities()` and `vertexOrder()`. The arguments and results are the same. |
 | `for (source, distances) in graph.distanceRows(using: strategy)` | Use `for row in graph.distanceRows(using: strategy)` and read `row.source`, `row.distances` and `row.isComplete`. |
 | `color(graph:)`, `findCliques(in:)`, `detectCommunities(in:)` and `orderVertices(in:)` in a strategy of your own | Rename them to `coloring(in:)`, `cliques(in:)`, `communities(in:)` and `vertexOrder(in:)`. |
+| Repeated vertices in `VertexPartition(groups:)` | Keep the input arrays separately if memberships overlap. The partition now keeps only each vertex’s last occurrence, preserving empty group positions. |
 | `Path` | Renamed to ``GraphPath``. Its members are the same. |
 | `cacheInOutEdges()` | Renamed to `indexed()`. It returns the same store. |
 | Topological `shortestDistances(from:weight:)` and `longestDistances(from:weight:)` | Call `checkedShortestDistances(from:weight:)` or `checkedLongestDistances(from:weight:)`. Update unsigned DAG calls too. The old unsigned spelling warns because Dijkstra can return a partial dictionary. To request that behavior explicitly, use `shortestDistances(from: source, using: .dijkstra(weight: weight))`. |
