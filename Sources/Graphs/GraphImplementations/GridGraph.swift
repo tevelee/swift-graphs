@@ -27,6 +27,9 @@
             }
 
             @inlinable
+            public func _rawHashValue(seed: Int) -> Int { descriptorHash(y, seed: descriptorHash(x, seed: seed)) }
+
+            @inlinable
             func isInside(width: Int, height: Int) -> Bool {
                 x >= 0 && x < width && y >= 0 && y < height
             }
@@ -49,6 +52,11 @@
             public init(source: Vertex, destination: Vertex) {
                 self.source = source
                 self.destination = destination
+            }
+
+            @inlinable
+            public func _rawHashValue(seed: Int) -> Int {
+                destination._rawHashValue(seed: source._rawHashValue(seed: seed))
             }
         }
 

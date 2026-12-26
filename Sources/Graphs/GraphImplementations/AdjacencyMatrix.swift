@@ -86,18 +86,24 @@ extension AdjacencyMatrix.Edge: SerialDescriptor {
 extension AdjacencyMatrix: Graph {
     /// A vertex in the adjacency matrix graph.
     public struct Vertex: Identifiable, Hashable, Sendable {
-        private let _id: Int
+        @usableFromInline
+        let _id: Int
         public var id: some Hashable { _id }
         @usableFromInline
         init(_id: Int) { self._id = _id }
+        @inlinable
+        public func _rawHashValue(seed: Int) -> Int { descriptorHash(_id, seed: seed) }
     }
 
     /// An edge in the adjacency matrix graph.
     public struct Edge: Identifiable, Hashable, Sendable {
-        private let _id: Int
+        @usableFromInline
+        let _id: Int
         public var id: some Hashable { _id }
         @usableFromInline
         init(_id: Int) { self._id = _id }
+        @inlinable
+        public func _rawHashValue(seed: Int) -> Int { descriptorHash(_id, seed: seed) }
     }
 
     public typealias VertexDescriptor = Vertex
