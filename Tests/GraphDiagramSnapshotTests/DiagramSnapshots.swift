@@ -142,6 +142,20 @@
             }
         }
 
+        enum Ports: String, CaseIterable {
+            case mixingConsole, trailPlan, arrowLegend
+        }
+
+        @Test(arguments: Ports.allCases)
+        func ports(_ scenario: Ports) throws {
+            guard #available(macOS 13, *) else { return }
+            switch scenario {
+                case .mixingConsole: try compare(mixingConsole, named: scenario.rawValue)
+                case .trailPlan: try compare(trailPlan, named: scenario.rawValue)
+                case .arrowLegend: try compare(arrowLegend, named: scenario.rawValue)
+            }
+        }
+
         enum Appearance: String, CaseIterable {
             case rowAlignment, spacingComparison, triage, menu, radio, agenda, hebrew
             case trainLine, fulfillment

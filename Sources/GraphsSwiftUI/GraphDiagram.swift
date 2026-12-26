@@ -26,6 +26,7 @@
         var backgrounds: [(Proxy) -> AnyView] = []
         var zoom: ClosedRange<CGFloat>?
         var pan = false
+        var ports: ((Edge) -> GraphEdgePorts?)?
         var labelPosition: ((Edge) -> GraphEdgeLabelPosition)?
         var vertexTransition: AnyTransition = .opacity
         var edgeTransition: AnyTransition = .opacity
@@ -128,6 +129,7 @@
             let diagram: GraphDiagram
             var vertexStyle: V
             var edgeStyle: E
+            @Environment(\.graphArrow) private var arrow
             @Environment(\.graphEdgeRouting) private var routing
             @Environment(\.layoutDirection) private var direction
 
@@ -151,6 +153,7 @@
                 guard diagram.hasEdgeLabel, let position = diagram.labelPosition else { return nil }
                 return EdgeLabelPlan(
                     positions: diagram.data.edges.map(position),
+                    terminals: diagram.data.edges.indices.map { terminals(at: $0) },
                     directed: diagram.data.isDirected,
                     outlines: diagram.data.vertices.map { diagram.outline?($0) ?? AnyShape(vertexStyle.vertexShape) },
                     routing: routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting
@@ -215,13 +218,20 @@
                 .environment(\.diagramReader, nil)
             }
 
+            private func terminals(at index: Int) -> EdgeTerminals {
+                EdgeTerminals(
+                    ports: diagram.ports?(diagram.data.edges[index]) ?? diagram.placement.ports,
+                    arrow: diagram.data.isDirected ? arrow : ArrowSettings(shape: .none)
+                )
+            }
+
             private func resolve(_ anchors: Bounds.Value, in geometry: GeometryProxy) -> (Proxy, [EdgeRoute?]) {
                 let vertices = diagram.data.vertices
                 var frames: [Vertex: CGRect] = [:]
                 for vertex in vertices {
                     if let anchor = anchors[.vertex(vertex)] { frames[vertex] = frame(anchor, in: geometry) }
                 }
-                let routes = diagram.placement.routes.map { edge -> EdgeRoute? in
+                let routes = diagram.placement.routes.enumerated().map { index, edge -> EdgeRoute? in
                     guard let source = frames[vertices[edge.source]], let destination = frames[vertices[edge.destination]] else { return nil }
                     return EdgeRoute(
                         source: source,
@@ -232,7 +242,8 @@
                         axis: diagram.placement.axis,
                         routing: routing ?? diagram.placement.routing ?? edgeStyle.edgeRouting,
                         outline: diagram.outline?(vertices[edge.source]) ?? AnyShape(vertexStyle.vertexShape),
-                        destinationOutline: diagram.outline?(vertices[edge.destination])
+                        destinationOutline: diagram.outline?(vertices[edge.destination]),
+                        terminals: terminals(at: index)
                     )
                 }
                 let proxy = Proxy(
@@ -285,7 +296,8 @@
                     destination: destination,
                     path: route.path,
                     shaft: diagram.data.isDirected ? route.shaft : route.path,
-                    arrowhead: diagram.data.isDirected ? route.arrowhead : nil,
+                    arrowhead: diagram.data.isDirected && arrow.shape != .none && arrow.size > 0 ? route.arrowhead : nil,
+                    isDirected: diagram.data.isDirected,
                     midpoint: diagram.data.isDirected ? route.shaftMidpoint : route.midpoint,
                     pathMidpoint: route.midpoint,
                     placedLabel: label,

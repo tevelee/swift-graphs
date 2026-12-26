@@ -45,8 +45,10 @@
         /// The connection ending at the base of the arrowhead. For undirected
         /// edges this is the full path.
         public let shaft: Path
-        /// A filled arrow shape for a directed edge, or nil for an undirected edge.
+        /// The filled decoration, or nil when no arrowhead is drawn.
         public let arrowhead: Path?
+        /// Whether the graph exposes a directed connection, even if the arrowhead is hidden.
+        public let isDirected: Bool
         /// The label position on the shaft, excluding the arrowhead.
         public let midpoint: CGPoint
         /// The center of the full route, including the space under the arrow.
@@ -66,8 +68,6 @@
         public let routing: GraphEdgeRouting
         /// Whether the edge returns to its source.
         public let isLoop: Bool
-        /// Whether the graph exposes a directed connection.
-        public var isDirected: Bool { arrowhead != nil }
         /// The zero-based position among connections of this pair in either direction.
         public let parallelIndex: Int
         /// The number of connections of this pair, including reciprocal edges.

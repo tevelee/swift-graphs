@@ -28,6 +28,8 @@
         public struct Options {
             /// Placement preferences, including overrides from chained modifiers.
             public internal(set) var configuration = GraphDiagramLayoutConfiguration()
+            /// Fixed ports to use when drawing the resulting placement.
+            public internal(set) var ports: GraphEdgePorts?
             var reverse = false
             /// The requested ordering, if any.
             public internal(set) var precedes: ((Vertex, Vertex) -> Bool)?

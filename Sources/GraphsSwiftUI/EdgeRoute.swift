@@ -19,16 +19,24 @@
             axis: Axis? = nil,
             routing: GraphEdgeRouting = .direct,
             outline: some Shape = Rectangle(),
-            destinationOutline: (any Shape)? = nil
+            destinationOutline: (any Shape)? = nil,
+            terminals: EdgeTerminals = EdgeTerminals()
         ) {
+            let target: CGPoint
             // Build the visible curve and locate its label for either endpoint.
             let append: (inout Path, CGPoint) -> CGPoint
             let control: CGPoint
             if isLoop {
                 let height = 40 + 36 * lane
                 let width = max(source.width * 0.6, 24) + lane * 10
-                start = boundary(of: source, toward: CGPoint(x: source.midX - source.width / 4, y: source.minY), outline: outline)
-                end = boundary(of: source, toward: CGPoint(x: source.midX + source.width / 4, y: source.minY), outline: outline)
+                start = terminals.start(
+                    in: source,
+                    fallback: boundary(of: source, toward: CGPoint(x: source.midX - source.width / 4, y: source.minY), outline: outline)
+                )
+                target = terminals.end(
+                    in: destination,
+                    fallback: boundary(of: source, toward: CGPoint(x: source.midX + source.width / 4, y: source.minY), outline: outline)
+                )
                 let left = CGPoint(x: source.midX - width, y: source.minY - height)
                 control = CGPoint(x: source.midX + width, y: left.y)
                 append = { [start] line, endpoint in
@@ -44,16 +52,16 @@
                 let first: CGPoint
                 if direction == .horizontal {
                     let forward = source.midX < destination.midX
-                    start = CGPoint(x: forward ? source.maxX : source.minX, y: source.midY)
-                    end = CGPoint(x: forward ? destination.minX : destination.maxX, y: destination.midY)
-                    first = CGPoint(x: (start.x + end.x) / 2, y: start.y)
-                    control = CGPoint(x: first.x, y: end.y)
+                    start = terminals.start(in: source, fallback: CGPoint(x: forward ? source.maxX : source.minX, y: source.midY))
+                    target = terminals.end(in: destination, fallback: CGPoint(x: forward ? destination.minX : destination.maxX, y: destination.midY))
+                    first = CGPoint(x: (start.x + target.x) / 2, y: start.y)
+                    control = CGPoint(x: first.x, y: target.y)
                 } else {
                     let forward = source.midY < destination.midY
-                    start = CGPoint(x: source.midX, y: forward ? source.maxY : source.minY)
-                    end = CGPoint(x: destination.midX, y: forward ? destination.minY : destination.maxY)
-                    first = CGPoint(x: start.x, y: (start.y + end.y) / 2)
-                    control = CGPoint(x: end.x, y: first.y)
+                    start = terminals.start(in: source, fallback: CGPoint(x: source.midX, y: forward ? source.maxY : source.minY))
+                    target = terminals.end(in: destination, fallback: CGPoint(x: destination.midX, y: forward ? destination.minY : destination.maxY))
+                    first = CGPoint(x: start.x, y: (start.y + target.y) / 2)
+                    control = CGPoint(x: target.x, y: first.y)
                 }
                 if routing == .orthogonal {
                     append = { line, endpoint in
@@ -81,27 +89,27 @@
                     let distance = 80 + abs(lane) * 56
                     if bypass == .horizontal {
                         let top = lane == 0 || lane * dx < 0
-                        start = CGPoint(x: source.midX, y: top ? source.minY : source.maxY)
-                        end = CGPoint(x: destination.midX, y: top ? destination.minY : destination.maxY)
-                        control = CGPoint(x: start.x + dx / 2, y: top ? min(start.y, end.y) - distance : max(start.y, end.y) + distance)
+                        start = terminals.start(in: source, fallback: CGPoint(x: source.midX, y: top ? source.minY : source.maxY))
+                        target = terminals.end(in: destination, fallback: CGPoint(x: destination.midX, y: top ? destination.minY : destination.maxY))
+                        control = CGPoint(x: start.x + dx / 2, y: top ? min(start.y, target.y) - distance : max(start.y, target.y) + distance)
                     } else {
                         let right = lane == 0 || lane * dy < 0
-                        start = CGPoint(x: right ? source.maxX : source.minX, y: source.midY)
-                        end = CGPoint(x: right ? destination.maxX : destination.minX, y: destination.midY)
-                        control = CGPoint(x: right ? max(start.x, end.x) + distance : min(start.x, end.x) - distance, y: start.y + dy / 2)
+                        start = terminals.start(in: source, fallback: CGPoint(x: right ? source.maxX : source.minX, y: source.midY))
+                        target = terminals.end(in: destination, fallback: CGPoint(x: right ? destination.maxX : destination.minX, y: destination.midY))
+                        control = CGPoint(x: right ? max(start.x, target.x) + distance : min(start.x, target.x) - distance, y: start.y + dy / 2)
                     }
                 } else {
                     // Start with the visible gap. The center-to-center midpoint
                     // can lie inside the wider of two unequal labels.
-                    let a = boundary(of: source, toward: CGPoint(x: destination.midX, y: destination.midY))
-                    let b = boundary(of: destination, toward: CGPoint(x: source.midX, y: source.midY))
+                    let a = terminals.start(in: source, fallback: boundary(of: source, toward: CGPoint(x: destination.midX, y: destination.midY)))
+                    let b = terminals.end(in: destination, fallback: boundary(of: destination, toward: CGPoint(x: source.midX, y: source.midY)))
                     let bend = 56 * lane / max(hypot(dx, dy), 1)
                     control = CGPoint(x: (a.x + b.x) / 2 - bend * dy, y: (a.y + b.y) / 2 + bend * dx)
-                    start = boundary(of: source, toward: control, outline: outline)
+                    start = terminals.start(in: source, fallback: boundary(of: source, toward: control, outline: outline))
                     if let destinationOutline {
-                        end = boundary(of: destination, toward: control, outline: destinationOutline)
+                        target = terminals.end(in: destination, fallback: boundary(of: destination, toward: control, outline: destinationOutline))
                     } else {
-                        end = boundary(of: destination, toward: control, outline: outline)
+                        target = terminals.end(in: destination, fallback: boundary(of: destination, toward: control, outline: outline))
                     }
                 }
                 append = { [start] line, endpoint in
@@ -111,25 +119,28 @@
             }
             // Keep the final control point on the axis of the arrow. Ending
             // the stroke at the base prevents it from showing through the fill.
-            let dx = end.x - control.x
-            let dy = end.y - control.y
-            // Leave room for the incoming tangent even on very short edges.
-            let scale = min(2 / 3, 8 / max(hypot(dx, dy), 1))
+            let arrow = terminals.arrow
+            let dx = target.x - control.x
+            let dy = target.y - control.y
+            let length = max(hypot(dx, dy), 1)
+            let gap = min(0.5, arrow.inset / length)
+            end = CGPoint(x: target.x - dx * gap, y: target.y - dy * gap)
+            let scale = min((1 - gap) * 2 / 3, arrow.size / length)
             let base = CGPoint(x: end.x - dx * scale, y: end.y - dy * scale)
+            let join: CGPoint
+            switch arrow.shape {
+                case .none, .open: join = end
+                case .chevron: join = CGPoint(x: base.x + dx * scale / 3, y: base.y + dy * scale / 3)
+                default: join = base
+            }
             var line = Path()
             line.move(to: start)
             var stem = line
             midpoint = append(&line, end)
-            shaftMidpoint = append(&stem, base)
+            shaftMidpoint = append(&stem, join)
             path = line
             shaft = stem
-
-            var arrow = Path()
-            arrow.move(to: end)
-            arrow.addLine(to: CGPoint(x: base.x - dy * scale / 2, y: base.y + dx * scale / 2))
-            arrow.addLine(to: CGPoint(x: base.x + dy * scale / 2, y: base.y - dx * scale / 2))
-            arrow.closeSubpath()
-            arrowhead = arrow
+            arrowhead = arrow.path(tip: end, base: base)
         }
     }
 

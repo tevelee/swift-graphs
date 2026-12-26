@@ -105,6 +105,8 @@
         public var axis: Axis?
         /// Preferred routing for the layout.
         public var routing: GraphEdgeRouting?
+        /// Optional connection points for the prepared layout.
+        public var ports: GraphEdgePorts?
         /// Returns centers in input order for the measured vertex sizes.
         public let positions: @Sendable ([CGSize]) -> [CGPoint]
 

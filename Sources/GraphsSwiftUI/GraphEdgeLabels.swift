@@ -93,12 +93,13 @@
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     struct EdgeLabelPlan {
         let positions: [GraphEdgeLabelPosition]
+        let terminals: [EdgeTerminals]
         let directed: Bool
         let outlines: [AnyShape]
         let routing: GraphEdgeRouting
 
         func resolve(_ placement: GraphDiagramPlacement, frames: [CGRect], sizes: [CGSize]) -> [EdgeLabelPlacement] {
-            let routes = placement.routes.map { edge in
+            let routes = placement.routes.enumerated().map { index, edge in
                 EdgeRoute(
                     source: frames[edge.source],
                     destination: frames[edge.destination],
@@ -108,7 +109,8 @@
                     axis: placement.axis,
                     routing: routing,
                     outline: outlines[edge.source],
-                    destinationOutline: outlines[edge.destination]
+                    destinationOutline: outlines[edge.destination],
+                    terminals: terminals[index]
                 )
             }
             return resolve(routes, frames: frames, sizes: sizes)

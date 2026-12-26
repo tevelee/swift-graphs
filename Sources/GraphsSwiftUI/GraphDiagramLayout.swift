@@ -34,7 +34,9 @@
                     }
                 }
                 placement.routing = original.routing
+                placement.ports = original.ports
             }
+            if let ports = options.ports { placement.ports = ports }
             return placement
         }
 
