@@ -113,97 +113,97 @@
             shortestPathsFromSource(source, listing: nil, observation: observation)
         }
 
+        @usableFromInline typealias Arc = (source: Int, edge: Edge, destination: Int)
+
         // Each row iterator owns its topology. Labels, weights and observations
         // still belong to the individual source search.
         @usableFromInline
         final class Listing {
             @usableFromInline let vertices: [Vertex]
-            @usableFromInline var arcs: [(Vertex, Edge, Vertex)]?
+            @usableFromInline var topology: (numbering: VertexNumbering<Vertex>, arcs: [Arc])?
 
             init(_ vertices: [Vertex]) { self.vertices = vertices }
         }
 
         @inlinable
         func shortestPathsFromSource(_ source: Vertex, listing: Listing?, observation: AlgorithmObservation<Event>?) -> Result {
-            var labels = RelaxationLabels<Vertex, Weight>()
-            var predecessors: [Vertex: Edge?] = [:]
-
-            let undirected = listing?.arcs == nil && graph.isUndirected
+            let cancellation = GraphCancellation(Graph.self)
+            var numbering = listing?.topology?.numbering ?? .init()
+            let isListed = listing?.topology != nil
+            let undirected = !isListed && graph.isUndirected
             var sources: [Vertex] = []
             func initialize(_ vertex: Vertex) {
                 if undirected { sources.append(vertex) }
                 observation?.receive(.vertexExamined(vertex))
-                labels.costs[vertex] = .infinite
+                if !isListed { numbering.insert(vertex) }
             }
-            let cancellation = GraphCancellation(Graph.self)
             if let listing {
-                cancellation.forEach(listing.vertices, initialize)
+                if !isListed || observation != nil { cancellation.forEach(listing.vertices, initialize) }
             } else {
                 cancellation.forEach(graph.vertices(), initialize)
             }
-            let vertexCount = labels.costs.count
-            labels.costs[source] = .finite(.zero)
+            let vertexCount = numbering.count
+            let start = CollectionOfOne(numbering.number(ofSource: source))
+            var labels = RelaxationLabels<Weight>(vertexCount: numbering.count, sources: start)
 
-            var edges: [(Vertex, Edge, Vertex)] = []
-            if let arcs = listing?.arcs {
-                edges = arcs
+            var arcs: [Arc] = []
+            if let topology = listing?.topology {
+                arcs = topology.arcs
             } else {
+                func add(_ edge: Edge, from: Vertex, to: Vertex) {
+                    arcs.append((numbering.number(of: from), edge, numbering.number(of: to)))
+                }
                 if undirected {
                     // A listed road has one representative. Each orientation can have its own cost.
                     cancellation.forEach(sources) { from in
                         cancellation.forEach(graph.outgoingEdges(of: from)) { edge in
-                            if let to = graph.destination(of: edge) { edges.append((from, edge, to)) }
+                            if let to = graph.destination(of: edge) { add(edge, from: from, to: to) }
                         }
                     }
                 } else {
                     cancellation.forEach(graph.edges()) { edge in
                         guard let from = graph.source(of: edge), !cancellation.hasRunOut, let to = graph.destination(of: edge) else { return }
-                        edges.append((from, edge, to))
+                        add(edge, from: from, to: to)
                     }
                 }
-                if !cancellation.hasRunOut { listing?.arcs = edges }
+                if !cancellation.hasRunOut { listing?.topology = (numbering, arcs) }
             }
             let outcome = labels.relax(
                 cancellation: cancellation,
                 vertexCount: vertexCount,
-                along: edges,
+                along: arcs,
                 weight: { edgeWeight.costToExplore($0, graph) },
                 examined: { observation?.receive(.edgeExamined($0)) },
-                relaxed: { edge, destination, cost in
-                    predecessors[destination] = edge
+                relaxed: { edge, cost in
                     if case .finite(let value) = cost { observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value))) }
                 },
                 unchanged: { observation?.receive(.edgeNotRelaxed($0)) },
-                passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) },
-                hasPredecessorCycle: {
-                    let cycle = RelaxationLabels<Vertex, Weight>.predecessorCycle(among: predecessors.keys, cancellation: cancellation) { vertex in
-                        predecessors[vertex, default: nil].flatMap(graph.source(of:))
-                    }
-                    return cycle != nil
-                }
+                passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) }
             )
             var cycle: Edge?
             switch outcome {
                 case .settled: break
-                case .negativeCycle(let edge): cycle = edge
+                case .negativeCycle(let arc): cycle = arcs[arc].edge
                 case .tangled:
-                    var arcs: [(source: Vertex, weight: Weight, destination: Vertex)] = []
-                    cancellation.forEach(edges) { from, edge, to in arcs.append((from, edgeWeight.costToExplore(edge, graph), to)) }
-                    switch labels.untangle(from: CollectionOfOne(source), along: arcs, cancellation: cancellation) {
-                        case .negativeCycle(let arc): cycle = edges[arc].1
+                    var weighed: [(source: Int, weight: Weight, destination: Int)] = []
+                    cancellation.forEach(arcs) { from, edge, to in weighed.append((from, edgeWeight.costToExplore(edge, graph), to)) }
+                    switch labels.untangle(from: start, along: weighed, cancellation: cancellation) {
+                        case .negativeCycle(let arc): cycle = arcs[arc].edge
                         case .arrivals(let arrivals):
-                            predecessors.removeAll(keepingCapacity: true)
                             cancellation.forEach(arrivals) { vertex, arc in
-                                predecessors[vertex] = edges[arc].1
-                                if case .finite(let value) = labels.costs[vertex] {
-                                    observation?.receive(.edgeRelaxed(.init(edge: edges[arc].1, newCost: value)))
+                                if case .finite(let value) = labels.cost(of: vertex) {
+                                    observation?.receive(.edgeRelaxed(.init(edge: arcs[arc].edge, newCost: value)))
                                 }
                             }
                         case nil: break
                     }
             }
             if let cycle { observation?.receive(.negativeCycleDetected(cycle)) }
-            return Result(distances: labels.costs, predecessors: predecessors, hasNegativeCycle: cycle != nil)
+            return Result(
+                distances: numbering.numbers.mapValues { labels.cost(of: $0) },
+                predecessors: labels.predecessors(of: numbering.vertices, cancellation: cancellation) { arcs[$0].edge },
+                hasNegativeCycle: cycle != nil
+            )
         }
     }
 
