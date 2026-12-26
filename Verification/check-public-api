@@ -336,6 +336,15 @@ _ = ContractionHierarchySnapshot<Int, UInt>.EncodedShortcut.self
         '_ = Yen<Network, UInt>.PriorityItem.self' \
         '_ = ContractionHierarchy<Network, UInt>.Shortcut.self'
 
+    # SourceKit also suggests single-source strategies for a multi-source search.
+    expected_diagnostic='MultiSourceSearchAlgorithm' check_client '
+import Graphs
+let routes = WeightedGraph<Int, UInt> { (0, 1, 1) }
+' '
+_ = routes.search(from: 0, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))
+_ = routes.search(fromAnyOf: [0, 1], using: .dijkstra())
+' '_ = routes.search(fromAnyOf: [0, 1], using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
+
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative." check_client '
 import Graphs
