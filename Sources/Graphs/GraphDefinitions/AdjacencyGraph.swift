@@ -36,6 +36,12 @@ extension BidirectionalGraph where VertexDescriptor: Hashable {
     /// Use the incidence sequences directly to distinguish parallel edges.
     @inlinable
     public func weakNeighbors(of vertex: VertexDescriptor) -> UniqueElements<VertexDescriptor> {
+        if Self.self is any UndirectedIncidenceGraph.Type {
+            var distinct: OrderedSet<VertexDescriptor> = []
+            if visitPairedNeighbors(of: vertex, { distinct.append($0) }) {
+                return hasRunOut ? [] : UniqueElements(distinct)
+            }
+        }
         var neighbors = OrderedSet(successors(of: vertex))
         guard !hasRunOut else { return [] }
         neighbors.formUnion(predecessors(of: vertex))

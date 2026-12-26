@@ -118,6 +118,9 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>?
         ) -> ColoringSummary where Rows.VertexDescriptor == Graph.VertexDescriptor, Rows.EdgeDescriptor == Graph.EdgeDescriptor {
+            // An ordering keeps repeated positions. Coloring uses the first position of each vertex.
+            let cancellation = GraphCancellation(Rows.self)
+            let order = cancellation.descriptorIndex(order).descriptors.elements
             // Incoming and outgoing rows of an undirected view can consume
             // the same inputs. Index outgoing incidences once, including when
             // a filter leaves only one direction of a conflict visible.
@@ -125,7 +128,6 @@
                 Rows.self is any UndirectedIncidenceGraph.Type
                 ? graph.coloringIndex(over: order, observed: observation != nil)
                 : nil
-            let cancellation = GraphCancellation(Rows.self)
             return graph.greedyColor(
                 in: order,
                 storingIn: &colors,
