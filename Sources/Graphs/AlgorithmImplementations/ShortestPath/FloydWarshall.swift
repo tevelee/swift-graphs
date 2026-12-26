@@ -186,7 +186,8 @@
             last: [Int?],
             arcs: [Arc],
             cancellation: GraphCancellation,
-            observation: AlgorithmObservation<Event>?
+            observation: AlgorithmObservation<Event>?,
+            negativeCycle: () -> Void
         ) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
             guard !cancellation.hasRunOut else { return nil }
             func report(_ j: Int, _ cost: Cost<Weight>) {
@@ -197,10 +198,16 @@
 
             var last = last
             let canRound = Weight.self is any FloatingPoint.Type
+            // A rounded diagonal can be negative even for a zero-cost cycle.
+            // Floating-point rows use the checked relaxation fallback below.
+            if !canRound, let diagonal = distances[i], diagonal < .zero {
+                negativeCycle()
+                return nil
+            }
             guard let labels = canRound ? settled(from: i, last: &last, arcs: arcs, cancellation: cancellation) : distances else {
                 guard !cancellation.hasRunOut else { return nil }
                 return AllPairsShortestPaths<Vertex, Edge, Weight>
-                    .recomputedRow(from: i, vertices: vertices, along: arcs, cancellation: cancellation, emit: report)
+                    .recomputedRow(from: i, vertices: vertices, along: arcs, cancellation: cancellation, negativeCycle: negativeCycle, emit: report)
             }
 
             var predecessors: [Vertex: Edge?] = [:]
@@ -366,9 +373,20 @@
                 observation?.receive(.intermediateVertexCompleted(k))
             }
 
-            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, _ in
-                row(from: i, vertices: vertices, distances: distances[i], last: last[i], arcs: arcs, cancellation: cancellation, observation: observation)
+            var negativeCycle = false
+            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, cancellation: cancellation) { i, _ in
+                return row(
+                    from: i,
+                    vertices: vertices,
+                    distances: distances[i],
+                    last: last[i],
+                    arcs: arcs,
+                    cancellation: cancellation,
+                    observation: observation,
+                    negativeCycle: { negativeCycle = true }
+                )
             }
+            return negativeCycle ? .init(status: .negativeCycle) : result
         }
     }
 #endif
