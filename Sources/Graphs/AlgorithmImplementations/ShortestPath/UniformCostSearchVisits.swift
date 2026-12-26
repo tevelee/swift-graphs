@@ -23,8 +23,6 @@
         public typealias Event = Dijkstra<Graph, EdgeWeight>.Event
         /// A finalized visit, suitable for incremental path queries.
         public typealias Visit = DijkstraVisits<Graph, EdgeWeight>.Visit
-        /// A vertex and its current cost.
-        public typealias PriorityItem = DijkstraVisits<Graph, EdgeWeight>.PriorityItem
 
         @usableFromInline
         let graph: Graph

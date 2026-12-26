@@ -45,6 +45,41 @@ struct VertexMembershipTests {
         #expect(tree.subtree(rootedAt: 2).map { members($0, of: [1, 2, 5]) } == [false, true, true])
     }
 
+    @Test func externalEndpointsAreCheckedAgainstTheSearchedView() {
+        let roads = InlineGraph(vertices: ["Island", "A", "B", "Closed"]) { city in
+            city == "A" ? ["B"] : []
+        }
+        let open = roads.filterVertices { $0 != "Closed" }
+        let index = open.vertexIndex()
+
+        func stops(from origin: String, to destination: String) -> [String]? {
+            guard index[origin] != nil, index[destination] != nil else { return nil }
+            return open.shortestPath(from: origin, to: destination)?.vertices
+        }
+
+        #expect(stops(from: "A", to: "B") == ["A", "B"])
+        #expect(stops(from: "Island", to: "Island") == ["Island"])
+        #expect(open.unweightedDistance(from: "Island", to: "Island") == 0)
+        #expect(open.shortestPathCount(from: "Island", to: "Island", as: Int.self) == 1)
+        #expect(stops(from: "Unknown", to: "Unknown") == nil)
+        #expect(stops(from: "Unknown", to: "B") == nil)
+        #expect(stops(from: "A", to: "Unknown") == nil)
+        #expect(roads.contains(vertex: "Closed"))
+        #expect(stops(from: "Closed", to: "Closed") == nil)
+    }
+
+    @Test func implicitSearchStartsAtTheSeed() {
+        var expanded: [Int] = []
+        let successors = LazyIncidenceGraph { (n: Int) -> [Int] in
+            expanded.append(n)
+            return n < Int.max ? [n + 1] : []
+        }
+        #expect(successors.shortestPath(from: 4, to: 4)?.vertices == [4])
+        #expect(expanded.isEmpty)
+        #expect(successors.shortestPath(from: 4, to: 6)?.vertices == [4, 5, 6])
+        #expect(expanded == [4, 5])
+    }
+
     @Test func aHashedGraphStaysFastBehindViews() throws {
         let counter = Stop.Counter()
         let stops = (0 ..< 1000).map { Stop(id: $0, counter: counter) }

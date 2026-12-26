@@ -156,7 +156,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
     }
 
     /// A frame in the DFS stack.
-    public struct DepthFirstFrame {
+    @usableFromInline struct DepthFirstFrame {
         /// The vertex in this frame.
         @usableFromInline
         let vertex: Vertex

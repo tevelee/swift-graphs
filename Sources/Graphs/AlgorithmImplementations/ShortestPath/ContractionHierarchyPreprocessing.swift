@@ -30,13 +30,13 @@
         ///
         /// Each shortcut represents a shortest path through a contracted vertex. The `via` property
         /// stores the bypassed vertex, enabling recursive path unpacking into original edges.
-        public struct Shortcut {
+        @usableFromInline struct Shortcut {
             /// The destination vertex of this shortcut.
-            public let target: Vertex
+            @usableFromInline let target: Vertex
             /// The total weight of the path this shortcut represents.
-            public let weight: Weight
+            @usableFromInline let weight: Weight
             /// The contracted vertex this shortcut bypasses (used for path unpacking).
-            public let via: Vertex
+            @usableFromInline let via: Vertex
 
             @inlinable
             init(target: Vertex, weight: Weight, via: Vertex) {

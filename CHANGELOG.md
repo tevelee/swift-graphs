@@ -12,6 +12,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Write `.infinite` for an infinite `Cost`. In a distance lookup, `nil` means the entry is missing.
 - A custom `ShortestDistancesAlgorithm` implements the in-place operation and reports whether it finished. Map-returning queries use that operation automatically.
 - Use `NoValue` for absent keyed values and `addVertex(_:)` for isolated keys. Keyed graphs conform to `Equatable` and support coding when their keys and values do.
+- Queue entries, the DFS stack frame and contraction hierarchy shortcuts are now internal. Public visits, events and encoded shortcuts are unchanged.
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
 - Graphs return `UniqueElements` or an array in place of `OrderedSet`. The order, `contains(_:)` and `firstIndex(of:)` stay the same. Wrap a result in `OrderedSet` or `Set` for set algebra.
 - Graph products, `complement()` and `expanded(initialState:transition:)` moved from the core to the DerivedGraphs trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"`.
@@ -33,6 +34,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `result.isClique(vertices)` is now `result.contains(clique: vertices)`. It looks for a whole maximal clique in the saved result.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
+- A partition keeps only the last occurrence of each vertex. Components and communities count empty groups when comparing and hashing results.
 - Queries are named after their results. `colorGraph()` is now `coloring()`, `findCliques()` is `cliques()`, `detectCommunities()` is `communities()` and `orderVertices()` is `vertexOrder()`. The requirements of their strategy protocols have the same names.
 - Hop counts and depths are `Int` everywhere. `withinHops(_:)`, `withinDepth(_:)`, `maxDepth:`, `throughDepth:` and the `depth()` of a visit used to take or return a `UInt`.
 - `depth(of:)` on a breadth-first visit returns `nil` for a vertex that the search has not reached. It used to return a type of its own with `.reachable(depth:)` and `.unreachable`.
@@ -86,6 +88,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
 - Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
+- `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.
