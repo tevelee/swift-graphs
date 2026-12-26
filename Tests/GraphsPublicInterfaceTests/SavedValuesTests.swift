@@ -26,6 +26,26 @@
             graph.vertices().map { "\($0)" } + graph.edges().map { "\($0.source) > \($0.destination): \(graph[$0])" }
         }
 
+        /// The file names an edge from one end only, so following it back takes `undirected()`.
+        @Test func undirectedFilesAreFollowedBothWaysThroughAView() throws {
+            let graphML = """
+                <graphml><key id="d0" for="edge" attr.name="value" attr.type="int"/>
+                <graph edgedefault="undirected"><node id="SF"/><node id="LA"/>
+                <edge source="SF" target="LA"><data key="d0">380</data></edge></graph></graphml>
+                """
+            var fromDOT = WeightedGraph<String, UInt>()
+            try formatter.read("graph { SF -- LA [value=380] }", using: .dot(), into: &fromDOT)
+            var fromGraphML = WeightedGraph<String, UInt>()
+            try formatter.read(graphML, using: .graphML(), into: &fromGraphML)
+            for graph in [fromDOT, fromGraphML] {
+                #expect(contents(of: graph) == ["SF", "LA", "SF > LA: 380"])
+                #expect(graph.outDegree(of: "LA") == 0)
+                #expect(graph.undirected().outDegree(of: "LA") == 1)
+                let text = try formatter.string(from: graph.undirected(), using: .dot(directed: false))
+                #expect(text.contains("SF -- LA"))
+            }
+        }
+
         // MARK: - Writing
 
         @Test func everyFormatWritesEdgeValues() throws {
