@@ -19,6 +19,14 @@ func hopMaps() {
     precondition(graph.unweightedDistance(from: 0, to: 2, storingIn: empty) == 2)
     precondition([0, 1, 2, 3].allSatisfy { empty[$0] == nil })
 
+    let keys = [0, 1, 2, 3]
+    let included = DictionaryPropertyMap([1: true, 3: true], defaultValue: false)
+    let costs = DictionaryPropertyMap([3: 1], defaultValue: 2)
+    let select: (DictionaryPropertyMap<Int, Bool>) -> [Int] = keys.filter
+    let minimum: (DictionaryPropertyMap<Int, Int>) -> Int? = keys.min(by:)
+    precondition(select(included) == [1, 3] && keys.filter(included) == [1, 3])
+    precondition(minimum(costs) == 3 && keys.min(by: costs) == 3)
+
     // A saved reference keeps its published function type.
     let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
     let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)

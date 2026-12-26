@@ -11,6 +11,9 @@ on:
       - "Verification/Undocumented.txt"
       - "Verification/Package.swift"
       - "Verification/Tests/GraphCompletionTests/**"
+      - "Verification/Tests/GraphCompilationTests/**"
+      - "Verification/Tests/GraphSnapshotTests/**"
+      - "Verification/Sources/VerificationEngine/Reporting.swift"
       - "Verification/check-public-api"
       - "Verification/modules-path"
       - "Verification/test-public-api"
@@ -79,7 +82,7 @@ jobs:
             fi
           }
           changed build '^(Sources/|Tests/|Verification/(check-(documentation|public-api|public-dependencies|specialization|strategy-families)|modules-path|test-public-api|Un(documented|specialized)\.txt)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
-          changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/GraphCompletionTests/))'
+          changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/Graph(Completion|Compilation|Snapshot)Tests/|Sources/VerificationEngine/Reporting\.swift$))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
@@ -151,7 +154,7 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends jq
-      - name: Check completion target selection
+      - name: Check verification target selection
         working-directory: Verification
         shell: bash
         run: |
@@ -160,9 +163,10 @@ jobs:
           GRAPHS_COMPLETION_TESTS=only swift package dump-package > "$RUNNER_TEMP/isolated.json"
           GRAPHS_COMPLETION_TESTS=1 swift package dump-package > "$RUNNER_TEMP/combined.json"
           jq -se '
-            (.[0].targets | map(.name) | contains(["GraphVerifier"]) and (contains(["GraphCompletionTests"]) | not)) and
-            (.[1].targets | map(.name) == ["GraphCompletionTests"]) and
-            ((.[2].targets | sort_by(.name)) == (.[0].targets + .[1].targets | sort_by(.name)))
+            (["GraphCompilationTests", "GraphCompletionTests", "GraphSnapshotTests"]) as $tests |
+            (.[0].targets | map(.name) | (index("GraphVerifier") != null) and (. - $tests == .)) and
+            (.[1].targets | map(.name) | sort == $tests + ["VerificationEngine"]) and
+            ((.[2].targets | sort_by(.name)) == (.[0].targets + (.[1].targets | map(select(.name != "VerificationEngine"))) | sort_by(.name)))
           ' "$RUNNER_TEMP/ordinary.json" "$RUNNER_TEMP/isolated.json" "$RUNNER_TEMP/combined.json"
       - run: Verification/check-algorithm-completions
 

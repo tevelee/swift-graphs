@@ -24,6 +24,21 @@
         func maximalCliques(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event>
     }
 
+    extension MaximalCliqueSequenceAlgorithm {
+        /// Collects the stream in discovery order, forwarding events to the caller.
+        /// Implement only `maximalCliques(in:)` unless the strategy can collect more efficiently.
+        /// A cancellation-aware graph discards the collected prefix on interruption.
+        @inlinable
+        public func cliques(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
+            let groups = cancellation.collected(maximalCliques(in: graph).makeIterator(observation: observation))
+            return cancellation.checkedRead(CliqueDetectionResult(cliques: groups)) ?? CliqueDetectionResult(cliques: [])
+        }
+    }
+
     extension ObservedAlgorithm: MaximalCliqueSequenceAlgorithm where Base: MaximalCliqueSequenceAlgorithm {
         /// Forwards strategy observers before sequence observers.
         @inlinable
