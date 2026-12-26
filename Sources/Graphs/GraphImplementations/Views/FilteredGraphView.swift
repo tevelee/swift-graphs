@@ -723,15 +723,6 @@ extension FilteredGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
 
 extension FilteredGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 
-extension FilteredGraphView {
-    /// Adapts a base-graph cost for use on this view.
-    /// The cost sees the base graph, including vertices and edges hidden by the filter.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-}
-
 extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {

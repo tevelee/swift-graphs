@@ -101,8 +101,8 @@
                         routes.map { route in route.reduce(0.0) { $0 + Double(spec.arcs[$1].weight) } }
                     }
                     #expect(dag.pathCounts(from: source) == expected.mapValues(\.count))
-                    #expect(dag.shortestDistances(from: source, weight: weight) == costs.compactMapValues { $0.min() })
-                    #expect(dag.longestDistances(from: source, weight: weight) == costs.compactMapValues { $0.max() })
+                    #expect(dag.checkedShortestDistances(from: source, weight: weight) == costs.compactMapValues { $0.min() })
+                    #expect(dag.checkedLongestDistances(from: source, weight: weight) == costs.compactMapValues { $0.max() })
                     for (target, routes) in expected {
                         let view = dag.longestPathSubgraph(from: source, to: target, weight: weight)
                         guard let totals = costs[target], let longest = totals.max() else {

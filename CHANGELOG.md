@@ -11,6 +11,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Custom edge stores now implement `addEdgeWithChanges(from:to:)` and inherit `addEdge(from:to:)`. Inserting an edge no longer defaults to scanning the entire store.
 - Write `.infinite` for an infinite `Cost`. In a distance lookup, `nil` means the entry is missing.
 - A custom `ShortestDistancesAlgorithm` implements the in-place operation and reports whether it finished. Map-returning queries use that operation automatically.
+- Use `NoValue` for absent keyed values and `addVertex(_:)` for isolated keys. Keyed graphs conform to `Equatable` and support coding when their keys and values do.
+- Queue entries, the DFS stack frame and contraction hierarchy shortcuts are now internal. Public visits, events and encoded shortcuts are unchanged.
 - `adjacentVertices(of:)` lists the destinations of outgoing edges on every graph. Adjacency lists, adjacency matrices and keyed graphs used to include the sources of incoming edges. Use `weakNeighbors(of:)` for both directions.
 - Graphs return `UniqueElements` or an array in place of `OrderedSet`. The order, `contains(_:)` and `firstIndex(of:)` stay the same. Wrap a result in `OrderedSet` or `Set` for set algebra.
 - Graph products, `complement()` and `expanded(initialState:transition:)` moved from the core to the DerivedGraphs trait, which is on by default. If your dependency lists its traits without `.defaults`, add `"DerivedGraphs"`.
@@ -18,16 +20,20 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Greedy, DSATUR and sequential vertex coloring no longer declare `vertexSkipped`, which they never sent. Welsh–Powell coloring still sends it.
 - On the first visit of a search, `predecessorEdge()` and `predecessor(in:)` return `nil`. They used to stop the program, and now return an optional on every visit.
 - `path(in:)` and `path(to:in:)` on a visit return a `GraphPath`, like every other route, or `nil` if there is none. They used to return an array that left out the source.
+- Read a weighted visit’s snapshot with `recordedPath(to:in:)`. The recorded route may improve on later visits.
 - Events can gain cases in any release. End a `switch` over an event with `default` or `@unknown default`.
 - Strategies are named after their factories. `.bfs()` makes a `BreadthFirstSearch` and `.dijkstra()` a `Dijkstra`. The sequence that a search returns adds `Visits`, so `Dijkstra` is now `DijkstraVisits` where you iterate over one. The migration guide lists every name.
 - Each algorithm has one public type. `BellmanFordShortestPath` is now `BellmanFord`, for example. Instead of running `Kosaraju(on: graph)`, query the graph with `graph.stronglyConnectedComponents(using: .kosaraju())`.
 - Only the library creates the sequences that a graph returns, their iterators and the values inside events. Call `graph.edges()` instead of creating `CycleGraph.Edges`, for example.
+- `distanceRows(using:)` returns a `DistanceRow` for each source. Check `isComplete` before using a row for analysis.
 - A type whose name ends in `Algorithm` is always a protocol. `GreedyColoringAlgorithm` is now `GreedyColoring`, for example. Factories such as `.greedy()` keep their names.
 - `satisfiesDirac()` and `satisfiesOre()` need the Advanced trait, which is off by default. Add `traits: [.defaults, "Advanced"]` to your dependency to keep them.
 - Adding an edge to a `WeightedGraph` also adds its missing endpoints. It used to do nothing and return `nil`.
+- Use `checkedShortestDistances(from:weight:)` and `checkedLongestDistances(from:weight:)` for complete topological rows. A result type annotation can no longer switch between the topological pass and Dijkstra.
 - The spanning tree and minimum cut strategies and the `Visits` sequences take `weight:` in place of `edgeWeight:`, as in `Kruskal(weight: .value)`.
 - `MaxFlowResult` is now `MaximumFlowResult`, its `minCutEdges` is `cutEdges`, `LifelongPlanningPlanner` is `LPAStarPlanner`, and `CacheInOutEdges` is `IndexedEdgeStorage`.
 - `chromaticNumber` is now `colorCount`, `maximalCliqueSize` is `maximumCliqueSize`, and `cacheInOutEdges()` is `indexed()`.
+- A partition keeps only the last occurrence of each vertex. Components and communities count empty groups when comparing and hashing results.
 - Queries are named after their results. `colorGraph()` is now `coloring()`, `findCliques()` is `cliques()`, `detectCommunities()` is `communities()` and `orderVertices()` is `vertexOrder()`. The requirements of their strategy protocols have the same names.
 - Hop counts and depths are `Int` everywhere. `withinHops(_:)`, `withinDepth(_:)`, `maxDepth:`, `throughDepth:` and the `depth()` of a visit used to take or return a `UInt`.
 - `depth(of:)` on a breadth-first visit returns `nil` for a vertex that the search has not reached. It used to return a type of its own with `.reachable(depth:)` and `.unreachable`.
@@ -44,10 +50,11 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Added
 
 - Build a path from a starting vertex and an ordered sequence of edges with `GraphPath(from:edges:in:)`. A disconnected step returns `nil`.
+- Reuse a base cost through any `EdgeProjectingGraph`, including views made with `withVertexProperty` and `withEdgeProperty`.
 - Find the best order for the stops on a route with `shortestRoute(from:to:visiting:weight:)`, or choose the algorithm with `.heldKarp(weight:)` and `.twoOpt(weight:)`. With a limit on each leg, two-opt can repair an initial order with missing legs. Use Held–Karp when you need to know whether a route exists.
 - Find the edges to cut so that no cycle remains with `edgesBreakingCycles(weight:)`.
 - Check whether one vertex can reach another with `hasPath(from:to:)`.
-- Leave out the weight to use the stored edge value, as in `.dijkstra()`.
+- Leave out the weight to use the stored edge value. Dijkstra and related strategies require a `NonnegativeWeight` such as `UInt` or `Nonnegative<Int>`. Validate signed weights with `Nonnegative(exactly:)`.
 - Spell out `.bfs()` and `.dfs()` as `.breadthFirst()` and `.depthFirst()` if you prefer.
 - Read `isComplete` on `Eccentricities` to tell an empty graph from an interrupted search.
 - Pass just a weight to `shortestPaths(from:)`, `shortestDistances(from:)`, their versions for several sources, `diameter`, `radius` and `eccentricity(of:)`.
@@ -80,6 +87,8 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 ### Fixed
 
 - Copying a graph with a single-pass vertex listing into an `InlineGraph` or `WeightedGraph` now keeps its edges.
+- Saved shortest paths report completion, interruption or a negative cycle through `status`. Negative cycles invalidate distance lookups and all-pairs tables.
+- `edgesBreakingCycles()` and its weighted overload find cycle-breaking edges on single-pass inputs by reading the vertex listing and each outgoing row once.
 - When you mistype a member in a `map` closure, Swift now points to the missing member. You can still pass a property map directly with `keys.map(values)`.
 - `GraphFormatter` saves the values of weighted and keyed graphs in JSON, DOT and GraphML. It used to drop them.
 - Reading JSON keeps a byte order mark (U+FEFF) at the start of a name or value. Without it, two names could become the same.

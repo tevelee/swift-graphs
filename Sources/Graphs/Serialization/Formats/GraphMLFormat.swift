@@ -394,8 +394,8 @@
         ) throws {
             let document = try GraphMLParserDelegate.parse(
                 data,
-                readsNodeProperties: VertexValue.self != Void.self,
-                readsEdgeProperties: EdgeValue.self != Void.self
+                readsNodeProperties: VertexValue.self != Void.self && VertexValue.self != NoValue.self,
+                readsEdgeProperties: EdgeValue.self != Void.self && EdgeValue.self != NoValue.self
             )
             let vertexValue = try document.storedValues(keys: document.nodeKeys)
             let edgeValue = try document.storedValues(keys: document.edgeKeys)

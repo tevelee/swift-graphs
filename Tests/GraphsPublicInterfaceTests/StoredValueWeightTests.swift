@@ -10,7 +10,7 @@ import Testing
 #endif
 struct StoredValueWeightTests {
     private func searches<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ streets: G)
-    where G.VertexDescriptor == String, G.Payload == Double {
+    where G.VertexDescriptor == String, G.Payload == UInt {
         let minutes = streets.shortestDistances(from: "A", using: .dijkstra(weight: .nonnegative(.value)))
         #expect(streets.shortestDistances(from: "A", using: .dijkstra()) == minutes)
         #expect(streets.shortestDistances(from: "A", using: .uniformCostSearch()) == minutes)
@@ -21,7 +21,7 @@ struct StoredValueWeightTests {
         #expect(route == ["A", "C", "B", "D"])
         #expect(streets.shortestPath(from: "A", until: goal, using: .uniformCostSearch())?.vertices == route)
         #expect(streets.shortestPath(from: "A", until: goal, using: .aStar(heuristic: .uniform(0)))?.vertices == route)
-        let total = streets.shortestPath(from: "A", until: goal, using: .aStar(heuristic: .uniform(0.0), calculateTotalCost: +))
+        let total = streets.shortestPath(from: "A", until: goal, using: .aStar(heuristic: .uniform(UInt.zero), calculateTotalCost: +))
         #expect(total?.vertices == route)
         #expect(streets.allShortestPaths(from: "A", until: goal, using: .backtrackingDijkstra()).map(\.vertices) == [route])
         #expect(streets.allShortestPaths(from: "A", until: goal, using: .dijkstra().recordingAllPredecessors()).map(\.vertices) == [route])
@@ -32,7 +32,7 @@ struct StoredValueWeightTests {
 
         let row = streets.shortestPaths(from: "A", using: .dijkstra())
         #expect(row.distance(to: "D") == .finite(4))
-        #expect(streets.shortestPaths(from: "A", using: .uniformCostSearch()).distance(to: "B") == .finite(3))
+        #expect(streets.shortestPaths(from: "A", using: .uniformCostSearch()).distance(to: "B") == .finite(UInt(3)))
         #expect(streets.shortestPathsForAllPairs(using: .dijkstra().allPairs()).distance(from: "A", to: "D") == row.distance(to: "D"))
     }
 
@@ -51,16 +51,27 @@ struct StoredValueWeightTests {
         #expect(buckets?.vertices == [0, 1, 2])
         #expect(graph.shortestPath(from: 0, until: goal, using: .zeroOneBFS())?.vertices == buckets?.vertices)
         #expect(graph.shortestDistance(from: 0, to: 2, using: .zeroOneBFS()) == 1)
-        #expect(graph.shortestDistance(from: 0, to: 2, using: .dijkstra()) == 1)
+        #expect(graph.shortestDistance(from: 0, to: 2, using: .dijkstra(weight: .nonnegative(.value))) == 1)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-        private static let streets = WeightedGraph<String, Double> {
+        private static let streets = WeightedGraph<String, UInt> {
             ("A", "B", 4)
             ("A", "C", 1)
             ("C", "B", 2)
             ("B", "D", 1)
             ("C", "D", 5)
+        }
+
+        @Test func validatedWeightsPreserveTheirDistanceType() throws {
+            #expect(Nonnegative(exactly: -1) == nil)
+            #expect(Nonnegative(exactly: Double.nan) == nil)
+            #expect(Nonnegative(exactly: 0)?.value == 0)
+            let weight = try #require(Nonnegative(exactly: 3))
+            let graph = WeightedGraph(edges: [(0, 1, weight), (1, 2, weight)])
+            let distance: Int? = graph.shortestDistance(from: 0, to: 2, using: .dijkstra())
+            #expect(distance == 6)
+            #expect(graph.shortestPath(from: 0, to: 2, using: .aStar(heuristic: .uniform(0)))?.vertices == [0, 1, 2])
         }
 
         @Test func searchStrategiesReadTheStoredValue() {
@@ -99,9 +110,9 @@ struct StoredValueWeightTests {
 
         @Test func allPairsStrategiesReadTheStoredValue() {
             let streets = Self.streets
-            #expect(streets.shortestPathsForAllPairs(using: .floydWarshall()).distance(from: "A", to: "D") == .finite(4))
-            #expect(streets.shortestPathsForAllPairs(using: .johnson()).distance(from: "C", to: "D") == .finite(3))
-            #expect(streets.shortestPathsForAllPairs(using: .bellmanFord().allPairs()).distance(from: "A", to: "B") == .finite(3))
+            #expect(streets.shortestPathsForAllPairs(using: .floydWarshall()).distance(from: "A", to: "D") == .finite(UInt(4)))
+            #expect(streets.shortestPathsForAllPairs(using: .johnson()).distance(from: "C", to: "D") == .finite(UInt(3)))
+            #expect(streets.shortestPathsForAllPairs(using: .bellmanFord().allPairs()).distance(from: "A", to: "B") == .finite(UInt(3)))
         }
 
         @Test func negativeValuesReachStrategiesThatAcceptThem() {
@@ -132,7 +143,7 @@ struct StoredValueWeightTests {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     @Test func planningStrategiesReadTheStoredValue() {
-        let streets = WeightedGraph<String, Double> {
+        let streets = WeightedGraph<String, UInt> {
             ("A", "B", 4)
             ("A", "C", 1)
             ("C", "B", 2)
@@ -146,15 +157,15 @@ struct StoredValueWeightTests {
         let moving = streets.planner(from: "A", to: "D", using: .dStarLite())
         #expect(moving.path()?.vertices == route)
         #expect(moving.distance() == 4)
-        let blocks = WeightedGraph<String, Int> {
+        let blocks = WeightedGraph<String, UInt> {
             ("A", "B", 4)
             ("A", "C", 1)
             ("C", "B", 2)
             ("B", "D", 1)
             ("C", "D", 5)
         }
-        #expect(blocks.pathSolutions(from: "A", to: "D", using: .anytimeAStar(heuristic: .uniform(0))).map(\.cost).last == 4)
-        #expect(blocks.pathSolutions(from: "A", to: "D", using: .araStar(heuristic: .uniform(0))).map(\.cost).last == 4)
+        #expect(blocks.pathSolutions(from: "A", to: "D", using: .anytimeAStar(heuristic: .uniform(0))).map(\.cost).last == UInt(4))
+        #expect(blocks.pathSolutions(from: "A", to: "D", using: .araStar(heuristic: .uniform(0))).map(\.cost).last == UInt(4))
     }
 #endif
 

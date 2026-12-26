@@ -1,5 +1,455 @@
 [
   {
+    "client": "graphSequences",
+    "traits": [
+      "core"
+    ],
+    "reason": "The DFS stack frame has no public construction or consumer.",
+    "migration": "Observe depth-first visits or events instead of naming a frame.",
+    "edits": [
+      [
+        "DepthFirstSearchVisits",
+        "struct DepthFirstFrame",
+        ""
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "graphSequences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Queue entries, traversal frames and preprocessing shortcuts are implementation details.",
+    "migration": "Use public visits and events, Yen candidates and the encoded contraction hierarchy snapshot.",
+    "edits": [
+      [
+        "AStarVisits",
+        "struct PriorityItem",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.Comparable where EdgeWeight : NonnegativeWeight, FScore : Comparable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.Equatable where EdgeWeight : NonnegativeWeight, FScore : Comparable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.Sendable where EdgeWeight : NonnegativeWeight, FScore : Comparable, FScore : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "extension AStarVisits.PriorityItem : Swift.SendableMetatype where EdgeWeight : NonnegativeWeight, FScore : Comparable, FScore : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable, HScore : AdditiveArithmetic",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "static func < (lhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem, rhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "static func == (lhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem, rhs: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "let totalCost: FScore",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "let vertex: AStarVisits<Graph, EdgeWeight, HScore, FScore>.PriorityItem.Vertex",
+        ""
+      ],
+      [
+        "AStarVisits.PriorityItem",
+        "typealias Vertex = Graph.VertexDescriptor",
+        ""
+      ],
+      [
+        "ContractionHierarchy",
+        "struct Shortcut",
+        ""
+      ],
+      [
+        "ContractionHierarchy.Shortcut",
+        "let target: ContractionHierarchy<G, EdgeWeight>.Vertex",
+        ""
+      ],
+      [
+        "ContractionHierarchy.Shortcut",
+        "let via: ContractionHierarchy<G, EdgeWeight>.Vertex",
+        ""
+      ],
+      [
+        "ContractionHierarchy.Shortcut",
+        "let weight: ContractionHierarchy<G, EdgeWeight>.Weight",
+        ""
+      ],
+      [
+        "DepthFirstSearchVisits",
+        "struct DepthFirstFrame",
+        ""
+      ],
+      [
+        "DijkstraVisits",
+        "struct PriorityItem",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.Comparable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.Equatable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.Sendable where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "extension DijkstraVisits.PriorityItem : Swift.SendableMetatype where EdgeWeight : NonnegativeWeight, EdgeWeight.Distance : Sendable, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Graph.VertexDescriptor : Sendable",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "static func < (lhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem, rhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "static func == (lhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem, rhs: DijkstraVisits<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "let cost: Cost<DijkstraVisits<Graph, EdgeWeight>.Weight>",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "let vertex: DijkstraVisits<Graph, EdgeWeight>.PriorityItem.Vertex",
+        ""
+      ],
+      [
+        "DijkstraVisits.PriorityItem",
+        "typealias Vertex = Graph.VertexDescriptor",
+        ""
+      ],
+      [
+        "UniformCostSearchVisits",
+        "typealias PriorityItem = DijkstraVisits<Graph, EdgeWeight>.PriorityItem",
+        ""
+      ],
+      [
+        "Yen",
+        "struct PriorityItem",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "extension Yen.PriorityItem : Swift.Comparable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "extension Yen.PriorityItem : Swift.Equatable where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "static func < (lhs: Yen<Graph, EdgeWeight>.PriorityItem, rhs: Yen<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "static func == (lhs: Yen<Graph, EdgeWeight>.PriorityItem, rhs: Yen<Graph, EdgeWeight>.PriorityItem) -> Bool",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "let cost: Cost<Yen<Graph, EdgeWeight>.Weight>",
+        ""
+      ],
+      [
+        "Yen.PriorityItem",
+        "let path: GraphPath<Yen<Graph, EdgeWeight>.Vertex, Yen<Graph, EdgeWeight>.Edge>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "struct ContractionHierarchy.Shortcut has been removed",
+      "struct Yen.PriorityItem has been removed"
+    ]
+  },
+  {
+    "client": "savedGraphs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "NoValue makes the absence of a stored value compatible with conditional equality and coding.",
+    "migration": "Keep WeightedGraph, replace Void in keyed graphs with NoValue and use addVertex(_:) for isolated vertices.",
+    "edits": [
+      [
+        "Graphs",
+        "typealias WeightedGraph<Key, Weight> = KeyedGraph<Key, Void, Weight> where Key : Hashable",
+        "typealias WeightedGraph<Key, Weight> = KeyedGraph<Key, NoValue, Weight> where Key : Hashable"
+      ],
+      [
+        "KeyedGraph",
+        "init(vertices: [Key] = [], @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) where VertexValue == ()",
+        ""
+      ],
+      [
+        "MaximumFlowResult",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, Void, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, NoValue, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph"
+      ]
+    ],
+    "warnings": [
+      "constructor KeyedGraph.init(vertices:edges:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Hashable, VertexValue == ()> to <Key, VertexValue, EdgeValue where Key : Swift.Hashable, VertexValue == Graphs.NoValue>",
+      "typealias WeightedGraph has underlying type change from Graphs.KeyedGraph<Key, Swift.Void, Weight> to Graphs.KeyedGraph<Key, Graphs.NoValue, Weight>"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Views inherit costFromBase from EdgeProjectingGraph so identity and translated edges share one implementation.",
+    "migration": "Continue using view.costFromBase(cost) or constrain generic views to EdgeProjectingGraph.",
+    "edits": [
+      [
+        "BipartiteGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<BipartiteGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "CancellableGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<CancellableGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "DAGView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<DAGView<Base>, Cost>",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<FilteredGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "ForestIndex",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ForestIndex<Base, Component>, Cost>",
+        ""
+      ],
+      [
+        "IncomingEdgeIndex",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<IncomingEdgeIndex<Base>, C>",
+        ""
+      ],
+      [
+        "IndexedRootedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedRootedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "IndexedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<InducedSubgraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MemoizedGraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MemoizedGraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningForest",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningForest<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningTree<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<OrderedIncidences<Base>, C>",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ReversedGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<SelectedEdges<Base>, Cost>",
+        ""
+      ],
+      [
+        "StateExpandedGraphView",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<StateExpandedGraphView<Base, State>, C>",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<UndirectedGraphView<Base>, Cost>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BipartiteGraphView.costFromBase(_:) has been removed",
+      "func CancellableGraphView.costFromBase(_:) has been removed",
+      "func DAGView.costFromBase(_:) has been removed",
+      "func FilteredGraphView.costFromBase(_:) has been removed",
+      "func ForestIndex.costFromBase(_:) has been removed",
+      "func IncomingEdgeIndex.costFromBase(_:) has been removed",
+      "func IndexedRootedTree.costFromBase(_:) has been removed",
+      "func IndexedTree.costFromBase(_:) has been removed",
+      "func InducedSubgraph.costFromBase(_:) has been removed",
+      "func MemoizedGraph.costFromBase(_:) has been removed",
+      "func MinimumSpanningForest.costFromBase(_:) has been removed",
+      "func MinimumSpanningTree.costFromBase(_:) has been removed",
+      "func OrderedIncidences.costFromBase(_:) has been removed",
+      "func ReversedGraphView.costFromBase(_:) has been removed",
+      "func SelectedEdges.costFromBase(_:) has been removed",
+      "func StateExpandedGraphView.costFromBase(_:) has been removed",
+      "func UndirectedGraphView.costFromBase(_:) has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core"
+    ],
+    "reason": "Views inherit costFromBase from EdgeProjectingGraph so identity and translated edges share one implementation.",
+    "migration": "Continue using view.costFromBase(cost) or constrain generic views to EdgeProjectingGraph.",
+    "edits": [
+      [
+        "BipartiteGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<BipartiteGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "CancellableGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<CancellableGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "DAGView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<DAGView<Base>, Cost>",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<FilteredGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "ForestIndex",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ForestIndex<Base, Component>, Cost>",
+        ""
+      ],
+      [
+        "IncomingEdgeIndex",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<IncomingEdgeIndex<Base>, C>",
+        ""
+      ],
+      [
+        "IndexedRootedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedRootedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "IndexedTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<IndexedTree<Base>, Cost>",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<InducedSubgraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MemoizedGraph",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MemoizedGraph<Base>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningForest",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningForest<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "MinimumSpanningTree",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<MinimumSpanningTree<Base, Weight>, Cost>",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<OrderedIncidences<Base>, C>",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<ReversedGraphView<Base>, Cost>",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<SelectedEdges<Base>, Cost>",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<UndirectedGraphView<Base>, Cost>",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func BipartiteGraphView.costFromBase(_:) has been removed",
+      "func CancellableGraphView.costFromBase(_:) has been removed",
+      "func DAGView.costFromBase(_:) has been removed",
+      "func FilteredGraphView.costFromBase(_:) has been removed",
+      "func ForestIndex.costFromBase(_:) has been removed",
+      "func IncomingEdgeIndex.costFromBase(_:) has been removed",
+      "func IndexedRootedTree.costFromBase(_:) has been removed",
+      "func IndexedTree.costFromBase(_:) has been removed",
+      "func InducedSubgraph.costFromBase(_:) has been removed",
+      "func MemoizedGraph.costFromBase(_:) has been removed",
+      "func MinimumSpanningForest.costFromBase(_:) has been removed",
+      "func MinimumSpanningTree.costFromBase(_:) has been removed",
+      "func OrderedIncidences.costFromBase(_:) has been removed",
+      "func ReversedGraphView.costFromBase(_:) has been removed",
+      "func SelectedEdges.costFromBase(_:) has been removed",
+      "func UndirectedGraphView.costFromBase(_:) has been removed"
+    ]
+  },
+  {
     "client": "customGraph",
     "traits": [
       "core"
@@ -246,22 +696,6 @@
     ],
     "warnings": [
       "func MutablePropertyGraph.addEdges(providing:edges:) has return type change from () to [V : Self.VertexDescriptor]"
-      ]
-    },
-  {
-    "client": "savedGraphs",
-    "traits": ["core", "default", "full"],
-    "reason": "KeyedGraph is Codable when its keys and edge values are, so a graph without vertex values can be saved. Before, the vertex values had to be Codable too.",
-    "migration": "Keep existing calls. Vertex values that are not Codable now throw while coding instead of failing to compile. A client that declared its own Codable conformance for WeightedGraph should remove it.",
-    "edits": [
-      ["KeyedGraph", "extension KeyedGraph : Swift.Decodable where EdgeValue : Decodable, Key : Decodable, Key : Hashable, VertexValue : Decodable", "extension KeyedGraph : Swift.Decodable where EdgeValue : Decodable, Key : Decodable, Key : Hashable, VertexValue : Copyable, VertexValue : Escapable"],
-      ["KeyedGraph", "extension KeyedGraph : Swift.Encodable where EdgeValue : Encodable, Key : Encodable, Key : Hashable, VertexValue : Encodable", "extension KeyedGraph : Swift.Encodable where EdgeValue : Encodable, Key : Encodable, Key : Hashable, VertexValue : Copyable, VertexValue : Escapable"],
-      ["KeyedGraph", "init(from decoder: any Decoder) throws where EdgeValue : Decodable, Key : Decodable, VertexValue : Decodable", "init(from decoder: any Decoder) throws where EdgeValue : Decodable, Key : Decodable"],
-      ["KeyedGraph", "func encode(to encoder: any Encoder) throws where EdgeValue : Encodable, Key : Encodable, VertexValue : Encodable", "func encode(to encoder: any Encoder) throws where EdgeValue : Encodable, Key : Encodable"]
-    ],
-    "warnings": [
-      "constructor KeyedGraph.init(from:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, VertexValue : Swift.Decodable, EdgeValue : Swift.Decodable> to <Key, VertexValue, EdgeValue where Key : Swift.Decodable, Key : Swift.Hashable, EdgeValue : Swift.Decodable>",
-      "func KeyedGraph.encode(to:) has generic signature change from <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, VertexValue : Swift.Encodable, EdgeValue : Swift.Encodable> to <Key, VertexValue, EdgeValue where Key : Swift.Encodable, Key : Swift.Hashable, EdgeValue : Swift.Encodable>"
       ]
     },
   {
@@ -1577,8 +2011,7 @@
       "constructor TensorProductGraph.OutgoingEdges.init(vertex:leftOutgoing:rightOutgoing:left:right:) has been removed",
       "constructor TensorProductGraph.Vertices.Iterator.init(leftVertices:rightVertices:) has been removed",
       "constructor TensorProductGraph.Vertices.init(leftVertices:rightVertices:) has been removed",
-      "constructor Yen.Candidate.init(path:cost:) has been removed",
-      "constructor Yen.PriorityItem.init(path:cost:) has been removed"
+      "constructor Yen.Candidate.init(path:cost:) has been removed"
     ]
   },
   {
@@ -1930,6 +2363,26 @@
   },
   {
     "client": "searchRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A route from an intermediate weighted visit can improve before settlement.",
+    "migration": "Read the visit snapshot with recordedPath(to:in:) or query settledPaths() for the final route.",
+    "edits": [
+      [
+        "ShortestPathResult",
+        "func shortestPath(to destination: Self.Vertex, in graph: some IncidenceGraph<Self.Vertex, Self.Edge>) -> GraphPath<Self.Vertex, Self.Edge>? where Self.Vertex : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func ShortestPathResult.shortestPath(to:in:) has been removed"
+    ]
+  },
+  {
+    "client": "searchRoutes",
     "traits": ["core", "default", "full"],
     "reason": "SwiftUI has a Path too. A file that imports both could not use either name without its module.",
     "migration": "Replace Path with GraphPath where code spells out the type.",
@@ -1951,6 +2404,32 @@
     "warnings": [
       "constructor StorageBackedAdjacencyList.init() has generic signature change from <VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore where VertexStore == Graphs.OrderedVertexStorage, EdgeStore == Graphs.CacheInOutEdges<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>, VertexPropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, EdgePropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>.Edge, Graphs.EdgePropertyValues>> to <VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore where VertexStore == Graphs.OrderedVertexStorage, EdgeStore : Graphs.DefaultInitializableEdgeStorage, VertexPropertyStore == Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, EdgePropertyStore == Graphs.DictionaryPropertyMap<EdgeStore.Edge, Graphs.EdgePropertyValues>, EdgeStore.Vertex == Graphs.OrderedVertexStorage.Vertex>",
       "typealias AdjacencyList has underlying type change from Graphs.StorageBackedAdjacencyList<Graphs.OrderedVertexStorage, Graphs.CacheInOutEdges<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>, Graphs.DictionaryPropertyMap<Graphs.OrderedVertexStorage.Vertex, Graphs.VertexPropertyValues>, Graphs.DictionaryPropertyMap<Graphs.OrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>.Edge, Graphs.EdgePropertyValues>> to Graphs.AdjacencyListWithEdges<Graphs.IndexedOrderedEdgeStorage<Graphs.OrderedVertexStorage.Vertex>>"
+    ]
+  },
+  {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Checked topological distances must be selected independently of the expected dictionary type.",
+    "migration": "Use checkedShortestDistances(from:weight:) or checkedLongestDistances(from:weight:) for the complete topological pass. The deprecated unsigned shortcut warns callers to select Dijkstra explicitly for a partial row.",
+    "edits": [
+      [
+        "TopologicallyOrderedGraph",
+        "func longestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "TopologicallyOrderedGraph",
+        "func shortestDistances<Weight>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, Weight>) -> [Self.VertexDescriptor : Weight]? where Weight : AdditiveArithmetic, Weight : Comparable, Self.VertexDescriptor : Hashable",
+        "func shortestDistances<W>(from source: Self.VertexDescriptor, weight: CostDefinition<Self, W>) -> [Self.VertexDescriptor : W.Distance] where W : NonnegativeWeight, W : AdditiveArithmetic, W : Comparable, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func TopologicallyOrderedGraph.longestDistances(from:weight:) has been renamed to func checkedLongestDistances(from:weight:)",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has generic signature change from <Self, Weight where Self : Graphs.TopologicallyOrderedGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable> to <Self, W where Self : Graphs.TopologicallyOrderedGraph, W : Graphs.NonnegativeWeight, W : Swift.AdditiveArithmetic, W : Swift.Comparable, Self.VertexDescriptor : Swift.Hashable>",
+      "func TopologicallyOrderedGraph.shortestDistances(from:weight:) has return type change from [Self.VertexDescriptor : Weight]? to [Self.VertexDescriptor : W.Distance]"
     ]
   },
   {
@@ -2288,6 +2767,24 @@
       "constructor WheelGraph.init(n:) has been removed",
       "var StarGraph.center has been removed"
     ]
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance rows preserve the completion report of each strategy without building predecessor paths.",
+    "migration": "Read source, distances and isComplete from each DistanceRow instead of destructuring a tuple.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<(source: Self.VertexDescriptor, distances: Dictionary<Self.VertexDescriptor, D>)>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func distanceRows<D>(using strategy: some ShortestDistancesAlgorithm) -> some Sequence<DistanceRow<Self.VertexDescriptor, D>>\n where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
   },
   {
     "client": "searchRoutes",

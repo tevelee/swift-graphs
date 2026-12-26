@@ -25,6 +25,16 @@ public protocol SingleSourceShortestPathAlgorithm<Graph, Weight>: AlgorithmObser
     ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>
 }
 
+/// The outcome of a saved shortest-path search.
+public enum ShortestPathStatus: Hashable, Sendable {
+    /// The search finished under its traversal rules.
+    case complete
+    /// The search stopped early. A saved single-source row can still contain settled distances.
+    case incomplete
+    /// A negative cycle invalidated the result.
+    case negativeCycle
+}
+
 /// A result containing shortest paths from a single source vertex.
 public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
     /// The source of this search, if supplied when the result was constructed.
@@ -38,6 +48,13 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     public let predecessors: [Vertex: Edge?]
     /// Whether a negative cycle was detected.
     public let hasNegativeCycle: Bool
+
+    /// A reachable negative cycle takes precedence over completion.
+    @inlinable
+    public var status: ShortestPathStatus {
+        if hasNegativeCycle { return .negativeCycle }
+        return isComplete ? .complete : .incomplete
+    }
 
     /// Creates a new single-source shortest paths result.
     ///
@@ -64,11 +81,11 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     /// Gets the distance from the source to a vertex.
     ///
     /// - Parameter vertex: The destination vertex.
-    /// - Returns: The recorded cost, or `nil` if the vertex is missing. On an incomplete row,
+    /// - Returns: The recorded cost, or `nil` for a missing vertex or a negative cycle. On an incomplete row,
     ///   `.infinite` means the vertex has no settled distance and may still be reachable.
     @inlinable
     public func distance(to vertex: Vertex) -> Cost<Weight>? {
-        distances[vertex]
+        hasNegativeCycle ? nil : distances[vertex]
     }
 
     /// Reconstructs a path from the saved source using the original graph and its edge descriptors.

@@ -33,11 +33,11 @@
         public let weight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for Yen's algorithm.
-        public struct PriorityItem {
+        @usableFromInline struct PriorityItem {
             /// The path.
-            public let path: GraphPath<Vertex, Edge>
+            @usableFromInline let path: GraphPath<Vertex, Edge>
             /// The cost of the path.
-            public let cost: Cost<Weight>
+            @usableFromInline let cost: Cost<Weight>
 
             /// Creates a new priority item.
             @inlinable
@@ -145,12 +145,12 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
         @_disfavoredOverload
         @inlinable
         public static func yen<G: IncidenceGraph & EdgeValuedGraph>() -> Self
-        where Self == Yen<G, Nonnegative<G.Payload>>, G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
-            .init(weight: .nonnegative(.value))
+        where Self == Yen<G, G.Payload>, G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable, G.Payload: NonnegativeWeight {
+            .init(weight: .value)
         }
     }
 
@@ -304,14 +304,14 @@
 
     extension Yen.PriorityItem: Equatable {
         @inlinable
-        public static func == (lhs: Self, rhs: Self) -> Bool {
+        static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cost == rhs.cost
         }
     }
 
     extension Yen.PriorityItem: Comparable {
         @inlinable
-        public static func < (lhs: Self, rhs: Self) -> Bool {
+        static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.cost < rhs.cost
         }
     }

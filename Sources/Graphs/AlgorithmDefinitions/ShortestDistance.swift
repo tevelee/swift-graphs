@@ -28,6 +28,8 @@ extension IncidenceGraph {
 
 extension IncidenceGraph where VertexDescriptor: Equatable {
     /// Returns the minimum cost to the destination, or nil if it is unreachable.
+    ///
+    /// Both endpoints must belong to this graph. See <doc:GraphConcepts> for checking external IDs.
     @inlinable
     public func shortestDistance<Distance>(
         from source: VertexDescriptor,
@@ -68,6 +70,8 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Returns the minimum cost to the destination using Dijkstra, or nil if no distance was settled.
+        ///
+        /// Both endpoints must belong to this graph. See <doc:GraphConcepts> for checking external IDs.
         @inlinable
         public func shortestDistance<W: NonnegativeWeight>(
             from source: VertexDescriptor,

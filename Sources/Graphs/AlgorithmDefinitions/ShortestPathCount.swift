@@ -31,6 +31,8 @@ extension ObservedAlgorithm: ShortestPathCountAlgorithm where Base: ShortestPath
 extension IncidenceGraph {
     /// Counts shortest paths with the supplied strategy. BFS returns nil if the
     /// requested fixed-width integer type cannot represent the destination's count.
+    ///
+    /// Both endpoints must belong to this graph. See <doc:GraphConcepts> for checking external IDs.
     @inlinable
     public func shortestPathCount<Count: Numeric>(
         from source: VertexDescriptor,
@@ -46,6 +48,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Counts minimum-hop paths using BFS. Parallel edges count separately.
     /// Returns zero if unreachable and nil if the search is incomplete or the
     /// result exceeds the requested fixed-width integer type.
+    ///
+    /// Both endpoints must belong to this graph. See <doc:GraphConcepts> for checking external IDs.
     @inlinable
     public func shortestPathCount<Count: Numeric>(
         from source: VertexDescriptor,

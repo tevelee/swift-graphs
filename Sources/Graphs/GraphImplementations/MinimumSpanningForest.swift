@@ -200,12 +200,6 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
-
     /// Whether this incidence belongs to the forest. Either direction of a symmetric link matches.
     @inlinable public func contains(edge: EdgeDescriptor) -> Bool where EdgeDescriptor: Equatable {
         endpoints(of: edge) != nil
@@ -292,11 +286,6 @@ where Base.VertexDescriptor: Hashable {
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { forest.inDegree(of: vertex) }
 
-    /// Adapts a cost defined on the original graph.
-    @inlinable
-    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        cost.lifted { $0.base }
-    }
 }
 
 extension MinimumSpanningForest: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {

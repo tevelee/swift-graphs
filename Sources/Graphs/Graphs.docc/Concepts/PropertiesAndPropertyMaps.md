@@ -109,7 +109,7 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
 When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
-Strategies that need nonnegative weights mark the value with `.nonnegative(.value)`, whether it is signed or unsigned. Every strategy that takes `weight:` or `capacity:` has this form.
+For Dijkstra and related strategies the value must conform to ``NonnegativeWeight``. Store unsigned numbers or validate signed values with `Nonnegative(exactly:)` at ingestion. If negative values are possible, choose `.bellmanFord()`.
 Graph-level helpers keep the label, because `shortestPath(from:to:)` without it counts steps.
 The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
 To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
@@ -826,7 +826,7 @@ let miles = restored.edges().map { restored[$0] }  // [380]
 ```
 
 - JSON stores each value as `value` beside the endpoints. DOT uses an attribute named `value`, and GraphML a key with that name.
-- A value of type `Void` is left out. A missing value is `nil` for an optional type. For any other type it throws an error that names the vertex or edge.
+- A value of type `NoValue` is left out. A missing value is `nil` for an optional type. For any other type it throws an error that names the vertex or edge.
 - JSON needs values that are `Encodable` and throws for others, such as an infinite `Double`. DOT and GraphML write the description of a value, so use JSON to restore structured values.
 - Keys are created from the identifiers in the file. `String` and `Int` work. Make your own key type ``SerializableDescriptor`` to save it and `LosslessStringConvertible` to read it, with a `description` that equals its `serializedIdentifier`.
 - Reading into a graph with contents adds to them. A vertex that is already there keeps its edges and takes the value in the file. If reading throws, the graph is unchanged.
