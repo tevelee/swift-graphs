@@ -51,6 +51,7 @@ The [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/
 - Projected distance rows load one source at a time. Selecting a few vertices from an indexed graph no longer requires scanning every vertex.
 - Property maps and adjacency matrices can reuse collection storage during in-place edits on Swift 6.2 and later. Sorting reads each property once per element.
 - Shortest paths, centrality, minimum cuts, cycle breaking and isomorphism checks are faster on large or sparse graphs. Breaking cycles on a graph with 32,000 vertices and 128,000 edges took 3 seconds, down from 40.
+- Builds with disabled traits keep the compiler messages that explain how to enable them and link fewer unused functions.
 - Swift 6.3 clients can ship smaller executables. The [benchmark guide](https://github.com/tevelee/swift-graphs/blob/main/Benchmarks/README.md#reducing-the-size-of-a-standalone-executable) explains how to measure the difference.
 
 ## [0.12.0](https://github.com/tevelee/swift-graphs/releases/tag/0.12.0) - 2026-12-19 — Binary trees, reusable search goals and graph indexes

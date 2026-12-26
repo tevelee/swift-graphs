@@ -11,12 +11,15 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension DominatorsAlgorithm {
+        @_alwaysEmitIntoClient
         public static func iterative<G>() -> Self where Self == DisabledAlgorithm<G, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func dominatorForest(from entries: some Sequence<VertexDescriptor>) -> DominatorForest<VertexDescriptor>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func dominatorTree(from entry: VertexDescriptor) -> DominatorTree<VertexDescriptor>? { disabledTrait() }
     }
 
@@ -48,26 +51,35 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ConnectedComponentsAlgorithm {
+        @_alwaysEmitIntoClient
         public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func depthFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func unionFind<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension StronglyConnectedComponentsAlgorithm {
+        @_alwaysEmitIntoClient
         public static func kosaraju<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func tarjan<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension TopologicalSortAlgorithm {
+        @_alwaysEmitIntoClient
         public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func depthFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func kahn<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ArticulationPointsAlgorithm {
+        @_alwaysEmitIntoClient
         public static func tarjan<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
@@ -75,21 +87,35 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func acyclicView() -> DAGView<Self>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func findCycle() -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func edgesBreakingCycles() -> [EdgeDescriptor] { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func edgesBreakingCycles<Weight: NonnegativeWeight>(weight: CostDefinition<Self, Weight>) -> [EdgeDescriptor] { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func condensation(
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
         ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
@@ -97,19 +123,24 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func articulationPoints() -> ArticulationPointsResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func transitiveReduction(using algorithm: some TopologicalSortAlgorithm<Self>) -> FilteredGraphView<Self>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func transitiveReduction() -> FilteredGraphView<Self>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
+        @_alwaysEmitIntoClient
         public func pathCount<Count: Numeric>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
@@ -119,6 +150,7 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }
 #endif
@@ -135,42 +167,52 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ShortestPathAlgorithm {
+        @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
         where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension LongestPathAlgorithm {
+        @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
         where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ShortestDistancesAlgorithm {
+        @_alwaysEmitIntoClient
         public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func dag<G: TopologicallyOrderedGraph & EdgeValuedGraph>() -> Self
         where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func pathCounts<Count: FixedWidthInteger>(
             from source: VertexDescriptor,
             as type: Count.Type = Int.self
         ) -> [VertexDescriptor: Count]? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func checkedShortestDistances<W: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, W>
         ) -> [VertexDescriptor: W]? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func checkedLongestDistances<W: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             weight: CostDefinition<Self, W>
         ) -> [VertexDescriptor: W]? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func longestPathSubgraph<W: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,

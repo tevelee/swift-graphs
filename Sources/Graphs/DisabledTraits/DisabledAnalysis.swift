@@ -7,25 +7,34 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension CentralityAlgorithm {
+        @_alwaysEmitIntoClient
         public static func betweenness<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
             using search: Search,
             normalized: Bool = true,
             isDirected: Bool = true
         ) -> Self where Self == DisabledAlgorithm<Search.Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func closeness<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func harmonic<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self where Self == DisabledAlgorithm<A.Graph, Never> {
             disabledTrait()
         }
+        @_alwaysEmitIntoClient
         public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self where Self == DisabledAlgorithm<A.Graph, Never> {
             disabledTrait()
         }
+        @_alwaysEmitIntoClient
         public static func degree<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func eigenvector<Graph>(
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
         ) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func pageRank<Graph>(
             dampingFactor: Double = 0.85,
             maxIterations: Int = 100,
@@ -35,13 +44,19 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+        @_alwaysEmitIntoClient
         public func unnormalized() -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func weighted(by strength: CostDefinition<Graph, Double>) -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func converging(to tolerance: Double) -> Self { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func personalized<Weights: PropertyMap<Graph.VertexDescriptor, Double>>(by weights: Weights) -> PersonalizedPageRank<Graph, Weights> {
             disabledTrait()
         }
+        @_alwaysEmitIntoClient
         public func withResolution(_ resolution: Double) -> Self where Graph: EdgeListGraph { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: EdgeListGraph & BidirectionalGraph {
             disabledTrait()
         }
@@ -49,6 +64,7 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm: PageRankAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+        @_alwaysEmitIntoClient
         public func centrality(
             in graph: Graph,
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
@@ -77,12 +93,14 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension PersonalizedPageRankAlgorithm {
+        @_alwaysEmitIntoClient
         public static func pageRank<G>(
             dampingFactor: Double = 0.85,
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
         ) -> DisabledAlgorithm<G, Never> where Self == PersonalizedPageRank<G, DictionaryPropertyMap<G.VertexDescriptor, Double>> { disabledTrait() }
 
+        @_alwaysEmitIntoClient
         public static func pageRank<G, Weights>(
             personalization weights: Weights,
             dampingFactor: Double = 0.85,
@@ -100,11 +118,15 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension ColoringAlgorithm where Color == Int {
+        @_alwaysEmitIntoClient
         public static func dsatur<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func greedy<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func sequential<Graph>(
             orderUsing orderingAlgorithm: some VertexOrderingAlgorithm<Graph>
         ) -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func welshPowell<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
     }
 
@@ -124,16 +146,21 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension CommunityDetectionAlgorithm {
+        @_alwaysEmitIntoClient
         public static func louvain<Graph>(resolution: Double = 1.0) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension VertexOrderingAlgorithm {
+        @_alwaysEmitIntoClient
         public static func largestDegreeFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func sorted<G: BidirectionalGraph & VertexListGraph>(
             by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool
         ) -> Self where Self == DisabledAlgorithm<G, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func reverseCuthillMcKee<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func smallestLastVertex<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
@@ -141,32 +168,44 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             disabledTrait()
         }
+        @_alwaysEmitIntoClient
         public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func eccentricities<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Eccentricities<VertexDescriptor, W.Distance> {
             disabledTrait()
         }
+        @_alwaysEmitIntoClient
         public func eccentricity<W: NonnegativeWeight>(of source: VertexDescriptor, weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
             disabledTrait()
         }
+        @_alwaysEmitIntoClient
         public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func centrality() -> CentralityResult<VertexDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public func coloring() -> GraphColoring<VertexDescriptor, Int> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func communities() -> CommunityDetectionResult<VertexDescriptor> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
         public func vertexOrder() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
     }
 #endif
