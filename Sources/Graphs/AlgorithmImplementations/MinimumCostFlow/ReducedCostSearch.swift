@@ -24,30 +24,6 @@
             @inlinable static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
         }
 
-        /// When reduced costs can take over from a search that allows negative costs.
-        @usableFromInline
-        enum Start {
-            case now, afterFirstSearch, never
-
-            @inlinable
-            init(costs: [Value], cancellation: GraphCancellation) {
-                // Potentials are differences between sums of costs, so none of these may leave the finite range.
-                func staysFinite<Number: FloatingPoint>(_ type: Number.Type) -> Bool {
-                    costs.reduce(Number.zero) { total, cost in total + abs(cost as? Number ?? .nan) * 8 }.isFinite
-                }
-                guard !cancellation.hasRunOut else {
-                    self = .never
-                    return
-                }
-                let isExact = Value.self is any FixedWidthInteger.Type
-                guard isExact || (Value.self as? any FloatingPoint.Type).map({ staysFinite($0) }) ?? false else {
-                    self = .never
-                    return
-                }
-                self = costs.contains { $0 < .zero } ? .afterFirstSearch : .now
-            }
-        }
-
         @usableFromInline let costs: [Distance]
         @usableFromInline var potentials: [Distance]
         @usableFromInline var parents: [Int]
@@ -68,10 +44,15 @@
             labels = Array(repeating: (0, .zero, false), count: vertexCount)
         }
 
+        @inlinable
+        func extending(_ distance: Distance, along arc: Int) -> Distance {
+            arc.isMultiple(of: 2) ? distance + costs[arc / 2] : distance - costs[arc / 2]
+        }
+
         /// The cost of a path in the order of its arcs.
         @inlinable
         func cost(of path: [Int]) -> Distance {
-            path.reduce(.zero) { $1.isMultiple(of: 2) ? $0 + costs[$1 / 2] : $0 - costs[$1 / 2] }
+            path.reduce(.zero, extending)
         }
 
         @inlinable
@@ -106,9 +87,8 @@
                     let isLabeled = labels[next].search == searches
                     guard !isLabeled || !labels[next].isSettled else { continue }
                     let start = potentials[vertex]
-                    let end = arc.isMultiple(of: 2) ? start + costs[arc / 2] : start - costs[arc / 2]
-                    // Only rounding can take a reduced cost below zero.
-                    let candidate = max(distance, distance + (end - potentials[next]))
+                    let end = extending(start, along: arc)
+                    let candidate = distance + (end - potentials[next])
                     guard !isLabeled || candidate < labels[next].distance else { continue }
                     labels[next] = (searches, candidate, false)
                     parents[next] = arc

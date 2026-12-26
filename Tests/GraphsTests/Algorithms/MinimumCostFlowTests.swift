@@ -439,6 +439,20 @@
         }
 
         // MARK: - Reduced costs
+        /// The first shipment costs -32. Its large negative unit cost must not erase the difference
+        /// between the remaining routes when the search shifts the cost at the sink.
+        @Test func aLargePotentialDoesNotHideTheCheaperRoute() {
+            let tiny = 0x1p-50
+            let graph = WeightedGraph<String, Double>(edges: [
+                ("s", "t", -0x1p55), ("s", "t", 2), ("s", "a", 1), ("a", "t", 0),
+            ])
+            let capacity = CostDefinition<WeightedGraph<String, Double>, Double> { edge, graph in
+                graph[edge] < 0 ? tiny : 1
+            }
+            let result = graph.minimumCostFlow(from: "s", to: "t", capacity: capacity, unitCost: .value, demand: 1 + tiny)
+            #expect(result.isFeasible)
+            #expect(result.totalCost == -31)
+        }
 
         /// No arc with residual capacity may cost less than the rise in potential along it. Otherwise a later search
         /// could miss the cheapest path. After the last search this also proves that the flow is optimal.
