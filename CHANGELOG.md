@@ -17,6 +17,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
+- Find the shortest route from any start to any matching destination with `shortestPath(fromAnyOf:until:)`. Add `weight:` to minimize cost or use `shortestDistance(fromAnyOf:until:weight:)` for the cost alone. Both queries accept `using:` to select a strategy.
 - Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
