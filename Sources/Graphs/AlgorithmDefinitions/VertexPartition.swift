@@ -138,9 +138,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var visited = Set<VertexDescriptor>(minimumCapacity: component.count)
         var roots = vertices().makeIterator()
         while !cancellation.hasRunOut, let vertex = roots.next() {
-            guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut,
-                visited.insert(vertex).inserted, !cancellation.hasRunOut
-            else { continue }
+            guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut else { continue }
+            guard visited.insert(vertex).inserted, !cancellation.hasRunOut else { continue }
             var row = outgoing(vertex).makeIterator()
             while !cancellation.hasRunOut, let edge = row.next() {
                 guard !cancellation.hasRunOut, let end = destination(of: edge), !cancellation.hasRunOut,
