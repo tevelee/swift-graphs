@@ -4,8 +4,8 @@
     /// A preprocessing structure for fast repeated shortest-path queries using Contraction Hierarchies.
     ///
     /// Build once with `prepare(graph:weight:vertexRank:)`, then query many times with
-    /// `shortestPath(from:to:)`. Preparation reads the vertex list and each outgoing row
-    /// once. Queries use the captured edges and costs. Rebuild when either changes.
+    /// `shortestPath(from:to:)`. Preparation reads the vertex list once and captures
+    /// each distinct vertex’s outgoing row once. Queries use the captured edges and costs. Rebuild when either changes.
     ///
     /// - Complexity: O(V + E + S) retained space for S shortcuts. Preparation time
     ///   depends on the contraction order and the witness searches it requires.
@@ -143,7 +143,7 @@
 
             @inlinable
             init(graph: G, weight: CostDefinition<G, EdgeWeight>, estimatedRows: Int = 0) {
-                vertices = cancellation.collected(graph.vertices())
+                vertices = graph.vertexIndex().descriptors.elements
                 // Reuse the snapshot's size hint without reading any graph row twice.
                 outgoing.reserveCapacity(estimatedRows)
                 incoming.reserveCapacity(estimatedRows)

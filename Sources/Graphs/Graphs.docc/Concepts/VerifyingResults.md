@@ -31,6 +31,10 @@ try path.verifyBipartition(left: [0, 2], right: [1])
 
 List each cycle vertex once. A single vertex proves an odd cycle only when it has a self-loop. A bipartition must include isolated vertices too.
 
+Cycle verification checks that every vertex is listed before opening any outgoing rows. A directed cycle needs an edge to the next vertex in each row. An odd cycle accepts either direction. In the triangle above, the rows for 0 and 1 already prove all three steps, so the verifier skips the row for 2. Each row is opened at most once.
+
+On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
+
 ## Explain a shortage
 
 With the Optimization trait, verifying a bipartite matching returns a minimum vertex cover. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.

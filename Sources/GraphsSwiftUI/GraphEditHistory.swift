@@ -54,4 +54,6 @@
             current = state
         }
     }
+
+    extension GraphEditHistory: Sendable where State: Sendable {}
 #endif
