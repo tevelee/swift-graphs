@@ -24,9 +24,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("-dump-sdk", diagnose.call_args.args)
 
     def test_only_exact_and_intact_baselines_are_reused(self):
-        def generate(package, directory, traits):
+        def generate(package, directory, traits, module):
             directory.mkdir()
-            (directory / "Graphs.symbols.json").write_text("{}")
+            (directory / f"{module}.symbols.json").write_text("{}")
             (directory / "Graphs@Swift.symbols.json").write_text("{}")
             (directory / "baseline.json").write_text("{}")
 
@@ -35,6 +35,7 @@ class SnapshotTests(unittest.TestCase):
             self.assertFalse(snapshots.valid(cache, "base-default"))
             snapshots.save(self.root, cache, "base-default", [])
             self.assertTrue(snapshots.valid(cache, "base-default"))
+            self.assertFalse(snapshots.valid(cache, "base-default", "GraphsSwiftUI"))
             self.assertFalse(snapshots.valid(cache, "base-full"))
             self.assertFalse(snapshots.valid(cache, "other-default"))
             (cache / "Graphs@Swift.symbols.json").unlink()
