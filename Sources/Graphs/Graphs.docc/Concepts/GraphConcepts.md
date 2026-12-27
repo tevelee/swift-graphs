@@ -335,8 +335,19 @@ struct Routes: IncidenceGraph {
 Supply your own count when constructing the collection is expensive or when
 you return only a `Sequence`. A single-pass sequence can be consumed by counting.
 With `Equatable` vertices, a graph that lists them also answers `contains(vertex:)`.
+With `Equatable` edge descriptors, a graph that lists edges answers `contains(edge:)`.
+Use it to check a particular parallel service. On a symmetric undirected graph,
+either direction identifies the same edge. If a filter separates the directions,
+only the retained incidence matches.
 The default `degree(of:)` sums both directions on directed graphs and counts
 outgoing incidences once on symmetric undirected graphs.
+
+A complement can answer incoming queries even if its base only lists vertices
+and looks up individual edges. For example, with the **DerivedGraphs** trait,
+`blocked.complement().predecessors(of: port)` lists each other vertex without
+a blocked route to the port. It checks at most one edge per distinct candidate
+and skips the port itself. Use `blocked.complement().reversed()` to continue
+the search backward.
 
 ### `AdjacencyGraph`: Direct Neighbor Access
 
@@ -348,22 +359,67 @@ for A and nothing for B. Parallel edges list their destination once each. In an
 undirected view each edge leaves both endpoints, and each lists the other.
 Use `predecessors(of:)` for the sources of incoming edges.
 
-A function that takes an `AdjacencyGraph` can also read a filtered, induced,
-reversed, undirected, ordered or mirrored view of that graph. For example,
+A function that takes an `AdjacencyGraph` can read filtered, induced,
+edge-selected, reversed, undirected, ordered and mirrored views. Each view
+derives neighbors from its own incidences, even when the underlying graph
+provides no direct neighbor query. For example,
 `roads.reversed().filterVertices { $0 != "Detour" }.adjacentVertices(of: "Port")`
 lists the cities with a direct route into Port, excluding Detour.
 A city with two such routes appears twice.
+
+Indexed trees, forests and minimum spanning results supply their own adjacency
+even if the original graph only supplies incidences. In a rooted tree,
+`adjacentVertices(of:)` lists the children. In an undirected tree it lists every
+neighbor joined by a tree edge. An isolated vertex has no neighbors.
 
 Use `weakNeighbors(of:)` on a bidirectional graph for distinct neighbors in both
 directions, with successors first. On a graph with a vertex list, `weakNeighborIndex()`
 indexes every vertex, including isolated vertices, in one scan. It orders neighbors by
 first encounter in the scan. Use the incidence sequences to count parallel edges.
 
+The **DerivedGraphs** trait also gives this interface to complements, graph
+products and state-expanded views. A neighbor in a product is a pair of vertices.
+In an expanded view it includes the state after the move. Reading just the first
+available move stops before evaluating later transitions.
+
+```swift
+let rooms = InlineGraph(edges: [("Hall", "Exit"), ("Hall", "Library")])
+let maze = rooms.expanded(initialState: false) { hasKey, step in
+    if step.destination == "Exit" && !hasKey { return nil }
+    return hasKey || step.destination == "Library"
+}
+let options = maze.adjacentVertices(of: maze.start(at: "Hall"))
+let first = options.prefix(1).map(\.vertex)  // ["Library"]
+```
+
 ### Mutation and properties
 
 Use ``VertexMutableGraph`` to add or remove vertices, ``EdgeMutableGraph``
 to add or remove edges, and ``MutableGraph`` for both. Insertion can fail,
 so unwrap the returned edge before using it.
+
+For the single value stored on a vertex or edge of a ``KeyedGraph``, use
+``VertexValuedGraph`` or ``EdgeValuedGraph``. For example, a departures board
+can list the names of the stations in a view without knowing its base graph.
+
+```swift
+func names<G: VertexValuedGraph & VertexListGraph>(_ graph: G) -> [String]
+where G.VertexPayload == String {
+    graph.vertices().map(graph.storedValue(of:))
+}
+
+var stations = KeyedGraph<Int, String, UInt>()
+stations[1] = "Central"
+stations[2] = "Harbor"
+stations[3] = "Museum"
+stations.addEdge(from: 1, to: 2, value: 7)
+let open = stations.filterVertices { $0 != 3 }.reversed()
+print(names(open))  // ["Central", "Harbor"]
+```
+
+Use `storedValue(of:)` with a vertex that belongs to the graph. It returns
+the stored value directly, even when the value is itself optional. For an
+arbitrary key, use `stations[key]` to check whether the station exists.
 
 Read vertex and edge properties through the two subscripts of ``PropertyGraph``.
 If you only read one kind of property, require just ``VertexPropertyGraph`` or

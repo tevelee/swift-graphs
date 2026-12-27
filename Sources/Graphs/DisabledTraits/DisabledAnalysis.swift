@@ -10,6 +10,11 @@
         @_alwaysEmitIntoClient
         public static func betweenness<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
+        public static func betweenness<Graph>(
+            normalized: Bool = true,
+            isDirected: Bool
+        ) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
             using search: Search,
             normalized: Bool = true,
@@ -195,6 +200,18 @@
         public func centrality() -> CentralityResult<VertexDescriptor> { disabledTrait() }
         @_alwaysEmitIntoClient
         public func coloring() -> GraphColoring<VertexDescriptor, Int> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func coloring<Color: IntegerBasedColor>(
+            storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
+        ) -> ColoringSummary { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension BidirectionalGraph where Self: VertexListGraph {
+        @_alwaysEmitIntoClient
+        public func coloring<Color: IntegerBasedColor>(
+            storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
+        ) -> ColoringSummary { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")

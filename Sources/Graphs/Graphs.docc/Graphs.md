@@ -245,6 +245,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``AdjacencyGraph``
 - ``MutableGraph``
 - ``PropertyGraph``
+- ``VertexValuedGraph``
+- ``EdgeValuedGraph``
 
 ### Algorithms
 

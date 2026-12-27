@@ -31,6 +31,23 @@ public protocol PageRankAlgorithm<Graph>: CentralityAlgorithm {
     ) -> PageRankConvergence
 }
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension PageRankAlgorithm {
+        /// Collects scores from the map-writing requirement without reading the graph again.
+        ///
+        /// The last score written for each vertex wins. Ties follow the order of the first
+        /// writes, so write in graph order to preserve it. A full score vector is complete
+        /// even at the iteration limit. Task cancellation on a cancellable graph returns
+        /// `.incomplete` and discards the scores.
+        @inlinable
+        public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
+            graph.collectPageRank { scores in
+                centrality(in: graph, storingIn: &scores, observation: observation)
+            }
+        }
+    }
+#endif
+
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
@@ -96,8 +113,18 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Computes personalized PageRank and returns raw and normalized scores.
     @inlinable
     public func centrality(using algorithm: some PersonalizedPageRankAlgorithm<Self>) throws -> CentralityResult<VertexDescriptor> {
+        try collectPageRank { scores in
+            try centrality(storingIn: &scores, using: algorithm)
+        }
+    }
+
+    @inlinable
+    func collectPageRank(
+        _ write: (inout KeyOrderRecorder<DictionaryPropertyMap<VertexDescriptor, Double>>) throws -> PageRankConvergence
+    ) rethrows -> CentralityResult<VertexDescriptor> {
+        guard !hasRunOut else { return .incomplete }
         var scores = KeyOrderRecorder(DictionaryPropertyMap<VertexDescriptor, Double>(defaultValue: 0))
-        _ = try centrality(storingIn: &scores, using: algorithm)
+        _ = try write(&scores)
         guard !hasRunOut else { return .incomplete }
         return CentralityResult(values: scores.base.values, vertices: scores.keys)
     }
