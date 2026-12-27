@@ -10,17 +10,56 @@ extension KeyedGraph: StoredIncidences {}
 /// These stores keep no rows and scan every edge for each incidence query.
 /// Both list a vertex's outgoing edges in the order of `edges()`.
 @usableFromInline
-protocol ScannedEdgeStorage: EdgeStorage {}
-extension OrderedEdgeStorage: ScannedEdgeStorage {}
+protocol ScannedEdgeStorage: EdgeStorage {
+    /// Stops at the first qualifying pair without allocating an edge listing.
+    func containsEndpoints(where predicate: (Vertex, Vertex) -> Bool) -> Bool
+}
+
+extension OrderedEdgeStorage: ScannedEdgeStorage {
+    @inlinable
+    func containsEndpoints(where predicate: (Vertex, Vertex) -> Bool) -> Bool {
+        _endpoints.contains { predicate($0.source, $0.destination) }
+    }
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
-    extension COOEdgeStorage: ScannedEdgeStorage {}
+    extension COOEdgeStorage: ScannedEdgeStorage {
+        @inlinable
+        func containsEndpoints(where predicate: (Vertex, Vertex) -> Bool) -> Bool {
+            for case let pair? in slots.records where predicate(pair.source, pair.destination) { return true }
+            return false
+        }
+    }
 #endif
 
-/// A pass that needs the outgoing edges of every vertex can group one edge listing instead of scanning it for each row.
+/// Only direct storage adapters can replace repeated row queries with a pass over the stored endpoints.
 @usableFromInline
 protocol ScannedIncidences: Graph where VertexDescriptor: Hashable {
+    associatedtype Store: ScannedEdgeStorage where Store.Vertex == VertexDescriptor, Store.Edge == EdgeDescriptor
+    var edgeStorage: Store { get }
+}
+
+extension StorageBackedAdjacencyList: ScannedIncidences where EdgeStore: ScannedEdgeStorage {}
+
+extension ScannedIncidences {
     /// The outgoing edges of each vertex that has any, in the order of `outgoingEdges(of:)`.
-    func groupedOutgoingEdges() -> [VertexDescriptor: [EdgeDescriptor]]
+    @inlinable
+    func groupedOutgoingEdges() -> [VertexDescriptor: [EdgeDescriptor]] { edgeStorage.groupedOutgoingEdges() }
+}
+
+@usableFromInline
+typealias EndpointScan<Vertex> = ((Vertex, Vertex) -> Bool) -> Bool
+
+extension Graph {
+    /// Open the storage conformance once, keeping the per-edge predicate typed.
+    @inlinable
+    var endpointScan: EndpointScan<VertexDescriptor>? {
+        func scan<G: ScannedIncidences>(_ graph: G) -> EndpointScan<VertexDescriptor>? {
+            graph.edgeStorage.containsEndpoints(where:) as? EndpointScan<VertexDescriptor>
+        }
+        guard let graph = self as? any ScannedIncidences else { return nil }
+        return scan(graph)
+    }
 }
 
 extension ScannedEdgeStorage {

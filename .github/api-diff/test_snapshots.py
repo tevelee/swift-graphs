@@ -14,6 +14,19 @@ class SnapshotTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
+    def test_macos_extraction_uses_the_selected_compiler_target(self):
+        triple = "x86_64-apple-macosx27.0"
+        sdk = self.root / "MacOSX.sdk"
+
+        def output(command, text):
+            if command == ["xcrun", "--show-sdk-path"]:
+                return str(sdk)
+            self.assertEqual(command, ["xcrun", "swiftc", "-print-target-info"])
+            return json.dumps({"target": {"triple": triple}})
+
+        with patch("api_diff.sys", platform="darwin"), patch("api_diff.subprocess.check_output", side_effect=output):
+            self.assertEqual(api_diff.target_flags(), ["-sdk", sdk.resolve(), "-target", triple])
+
     def test_existing_build_needs_no_swift_build(self):
         with patch("api_diff.subprocess.run") as run, patch("api_diff.target_flags", return_value=[]), \
                 patch("api_diff.modules", return_value=Path("Modules")), \
@@ -24,9 +37,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("-dump-sdk", diagnose.call_args.args)
 
     def test_only_exact_and_intact_baselines_are_reused(self):
-        def generate(package, directory, traits):
+        def generate(package, directory, traits, module):
             directory.mkdir()
-            (directory / "Graphs.symbols.json").write_text("{}")
+            (directory / f"{module}.symbols.json").write_text("{}")
             (directory / "Graphs@Swift.symbols.json").write_text("{}")
             (directory / "baseline.json").write_text("{}")
 
@@ -35,6 +48,7 @@ class SnapshotTests(unittest.TestCase):
             self.assertFalse(snapshots.valid(cache, "base-default"))
             snapshots.save(self.root, cache, "base-default", [])
             self.assertTrue(snapshots.valid(cache, "base-default"))
+            self.assertFalse(snapshots.valid(cache, "base-default", "GraphsSwiftUI"))
             self.assertFalse(snapshots.valid(cache, "base-full"))
             self.assertFalse(snapshots.valid(cache, "other-default"))
             (cache / "Graphs@Swift.symbols.json").unlink()

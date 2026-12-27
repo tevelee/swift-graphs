@@ -15,7 +15,19 @@
             capacity: CostDefinition<G, Flow>
         ) throws {
             let cancellation = GraphCancellation(G.self)
-            try cancellation.check()
+            try cancellation.checking {
+                try verifyFlow(in: graph, from: source, to: sink, capacity: capacity, cancellation: cancellation)
+            }
+        }
+
+        @inlinable
+        func verifyFlow<G: IncidenceGraph<Vertex, Edge> & VertexListGraph & EdgeListGraph>(
+            in graph: G,
+            from source: Vertex,
+            to sink: Vertex,
+            capacity: CostDefinition<G, Flow>,
+            cancellation: GraphCancellation
+        ) throws {
             let vertices = Set(graph.vertices())
             try cancellation.check()
             guard source != sink, vertices.contains(source), vertices.contains(sink) else { throw VerificationError.invalidTerminals }
@@ -66,7 +78,6 @@
                 guard let count = arcs[edge]?.crossings, count > 0 else { throw VerificationError.invalidCut }
                 arcs[edge]?.crossings -= 1
             }
-            try cancellation.check()
         }
 
         @usableFromInline typealias Arc = (source: Vertex, destination: Vertex, capacity: Flow, crossings: Int)

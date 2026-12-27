@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from client_fixture import client_log
-from release import COMPATIBILITY, CONFIGURATIONS, check, compare, completed_clients, main, renames_for, reviews_for
+from release import COMPATIBILITY, check, compare, completed_clients, main, renames_for, reviews_for
 
 
 class ReleaseTests(unittest.TestCase):
@@ -21,7 +21,36 @@ class ReleaseTests(unittest.TestCase):
     def problems(self, edits, warnings, trait="full"):
         return check(trait, edits, warnings, [self.group], {"paths"})
 
-    @patch("release.api_diff.compare")
+    def test_removed_diagram_method_is_not_hidden_by_the_same_graph_method(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base, pr = root / "base", root / "pr"
+            for package in (base, pr):
+                (package / "Sources/Graphs").mkdir(parents=True)
+                (package / "Sources/GraphsSwiftUI").mkdir()
+                (package / "Package.swift").write_text("""
+                    // swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", targets: [
+                        .target(name: "Graphs"),
+                        .target(name: "GraphsSwiftUI", dependencies: ["Graphs"])
+                    ])
+                """.lstrip())
+                original = "public struct Node { public func draw() {} }"
+                (package / "Sources/Graphs/Node.swift").write_text(original)
+                (package / "Sources/GraphsSwiftUI/Node.swift").write_text(
+                    original if package == base else "public struct Node {}")
+
+            # The fixture does not need Apple frameworks, so exercise the macOS path on Linux too.
+            with patch("release.sys") as host, patch.object(Path, "cwd", return_value=pr), \
+                    patch("release.CONFIGURATIONS", {"default": ("Default", [])}):
+                host.platform = "darwin"
+                edits, warnings, _ = compare(base, root / "cache", "fixture")["Default"]
+            self.assertIn(("GraphsSwiftUI.Node", "func draw()", ""), edits)
+            self.assertTrue(any("GraphsSwiftUI" in warning and "draw" in warning for warning in warnings))
+            self.assertTrue(check("default", edits, warnings, [], set()))
+
+    @patch("release.compare")
     def test_core_only_removal_fails_the_published_comparison(self, compare):
         removed = ("Graph", "func neighbors()", "")
         compare.return_value = {
@@ -38,28 +67,42 @@ class ReleaseTests(unittest.TestCase):
             args = ["release.py", "0.0.0", directory, "--client-results", directory, "--report", str(report)]
             with patch.object(sys, "argv", args), patch("sys.stdout", io.StringIO()), patch("sys.stderr", io.StringIO()):
                 self.assertEqual(main(), 1)
-            self.assertEqual(compare.call_args.kwargs["configurations"]["core"][1], ["--disable-default-traits"])
             results = json.loads(report.read_text())["traits"]
             self.assertEqual(set(results), {"core", "default", "full"})
             self.assertIn("neighbors()", results["core"]["problems"][0])
 
     @patch("release.api_diff.compare_snapshots", return_value=([], [], {}))
-    def test_saved_release_snapshots_are_rebuilt_only_for_another_key(self, _):
+    def test_only_the_requested_release_snapshots_are_rebuilt(self, _):
         built = []
 
-        def snapshot(package, directory, flags):
-            built.append(package.name)
+        def snapshot(package, directory, flags, module):
+            built.append((package.name, module, tuple(flags)))
             directory.mkdir()
-            for name in ("baseline.json", "Graphs.symbols.json"):
+            for name in ("baseline.json", f"{module}.symbols.json"):
                 (directory / name).write_text("{}")
 
-        with TemporaryDirectory() as directory, patch("release.api_diff.snapshot", side_effect=snapshot):
+        with TemporaryDirectory() as directory, patch("release.api_diff.snapshot", side_effect=snapshot), \
+                patch("release.sys") as host:
             published, baselines = Path(directory) / "published", Path(directory) / "saved/baselines"
-            for key, rebuilds in (("one", 3), ("one", 0), ("two", 3)):
+            candidate = Path.cwd().name
+            flags = [(), ("--disable-default-traits",), ("--enable-all-traits",)]
+
+            def verify(key, modules, rebuild):
                 built.clear()
                 self.assertEqual(set(compare(published, baselines, key)), {"Core", "Default", "All"})
-                self.assertEqual(built.count("published"), rebuilds)
-                self.assertEqual(len(built) - rebuilds, len(CONFIGURATIONS))
+                expected = [(candidate, module, config) for module in modules for config in flags]
+                expected.extend(("published", module, config) for module in rebuild for config in flags)
+                self.assertCountEqual(built, expected)
+
+            host.platform = "darwin"
+            verify("one", ["Graphs"], ["Graphs"])  # Before the first diagram release.
+            (published / "Sources/GraphsSwiftUI").mkdir(parents=True)
+            both = ["Graphs", "GraphsSwiftUI"]
+            verify("one", both, ["GraphsSwiftUI"])
+            verify("one", both, [])
+            verify("two", both, both)
+            host.platform = "linux"
+            verify("three", ["Graphs"], ["Graphs"])
 
     def test_review_must_name_real_configurations(self):
         for traits in ([], ["full", "defaultt"], "default"):
@@ -104,6 +147,31 @@ class ReleaseTests(unittest.TestCase):
                             self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
                         if len(edits) > 1 and any(old for _, old, _ in edits[:-1]):
                             self.assertTrue(check(trait, edits[:-1], warnings, reviews, clients))
+
+    def test_renames_require_nonempty_type_names(self):
+        for name in ("", ".Result", "Search.", "Search..Result", "   ", None):
+            for old, new in ((name, "BFS"), ("Search", name)):
+                with self.subTest(old=old, new=new), self.assertRaisesRegex(ValueError, "Invalid type rename"):
+                    renames_for([dict(self.group, renames={old: new})])
+
+    @patch("release.run_clients")
+    def test_invalid_renames_fail_before_building_clients(self, run_clients):
+        review = dict(self.group, renames={".Result": "Visit"})
+        with TemporaryDirectory() as directory:
+            args = ["release.py", "0.0.0", directory, "--report", str(Path(directory) / "report.json")]
+            with patch.object(sys, "argv", args), patch("release.reviews_for", return_value=[review]):
+                with self.assertRaisesRegex(ValueError, "Invalid type rename"):
+                    main()
+        run_clients.assert_not_called()
+
+    def test_a_type_has_one_destination_per_configuration(self):
+        first = dict(self.group, traits=["default", "full"], renames={"Search": "BFS"})
+        second = dict(self.group, traits=["core"], renames={"Search": "Visits"})
+        self.assertEqual(renames_for([first, second])["core"], {"Search": "Visits"})
+        self.assertEqual(renames_for([first, first]), renames_for([first]))
+        second["traits"].append("full")
+        with self.assertRaisesRegex(ValueError, "full.*Search.*BFS.*Visits"):
+            renames_for([first, second])
 
     def test_renames_apply_to_the_configurations_of_their_group(self):
         reviews = [dict(self.group, renames={"Search": "BFS"}), dict(self.group, traits=["core", "full"], renames={"Tour": "Path"})]

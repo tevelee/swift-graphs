@@ -6,15 +6,112 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
+- Pass indexed trees, forests and minimum spanning results to `AdjacencyGraph` clients. Neighbor queries follow the result’s outgoing edges.
+- Pass a diagram’s `GraphClusterProjection` to an `AdjacencyGraph` client to read the visible neighbors of a group summary or expanded member.
+- Use custom diagram layouts with clustered vertices when the original vertices and group keys are `Sendable`. A projection can cross tasks when its base graph is also `Sendable`, and an edit history can cross tasks when its state is `Sendable`.
+- Read stored values, properties and projected costs on the visible edges of a `GraphClusterProjection`. Routes through a collapsed group skip travel within the group.
+- Find the first visible edge between diagram vertices with `edge(from:to:)`. Clustered diagrams of bidirectional graphs also support `incomingEdges(of:)` and `reversed()` without building another index.
+- Indexed trees, spanning trees and their forests keep a bipartite graph’s declared partitions within the result. On these results, `maximumMatching()` defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
+- Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
+- Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
+- Pass filtered, induced, edge-selected, ordered, reversed, undirected and mirrored views to `AdjacencyGraph` clients even when the base graph only supplies incidences.
+- Find all parallel edges with `edges(from:to:)` on any incidence graph with equatable vertex descriptors. Matches follow outgoing edge order.
+- Use `addEdges(providing:edges:)` on graphs with writable vertex properties and mutable edges. Only batches that configure edges need writable edge properties.
+- `WeightedGraph` uses the declared key and weight types for array literals with optional values. You can also save its initializers as functions taking arrays of labeled triples.
+- `InlineGraph(vertices:edges:)` infers optional endpoints in pair literals and accepts typed initializer references with labeled pair arrays.
+- `InlineGraph.addEdge(_:)` accepts any `EdgeProtocol` value, including edges with closure payloads. Removing or finding an edge by value still requires equality.
+- Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
+- Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
+- Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
+- Read `distanceMap` and `predecessorMap` after `recordingAllPredecessors()`. The predecessor map keeps every optimal incoming edge in discovery order.
+- Share a saved distance or predecessor map across tasks when its vertex and label are `Sendable`. The map keeps just that table and the lookup cancellation policy.
+- Read `distanceMap` and `predecessorMap` directly from `BoundPaths` without keeping a separate copy of the saved search.
+- Find the closest matching vertex or its cost on `BoundPaths` with `closestVertex(where:)` and `shortestDistance(where:)`.
+- Filter destinations with `hasPath(to:)` on saved single-source paths, bound paths and results that record all optimal predecessors. Each check reads one distance.
+- Ask for one route to a closest matching vertex with `shortestPath(where:in:)` after recording all optimal predecessors. It reconstructs only the selected route.
+- Use `closestVertex(where:)` and `shortestDistance(where:)` on saved results that keep all optimal predecessors, without enumerating routes.
+- Read `center` and `periphery` from saved eccentricities to find every vertex attaining the radius or diameter.
+- Use `VertexPartition` as a read-only property map. `partition[vertex]` returns the group index or `nil` for an unassigned vertex.
+- Query one component’s size with `DisjointSets.componentSize(containing:)` without collecting all groups.
+- Save the current groups of an incremental network with `DisjointSets.partition()`, including isolated vertices in insertion order.
+- Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
+- Use minimum cuts, articulation point results and topological generations as dictionary keys when their values are `Hashable`. Cut keys count repeated edges and ignore edge order.
+- Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
+- Custom `PageRankAlgorithm` strategies can implement just the score writer. The default `centrality(in:observation:)` collects the ranking without rereading the graph.
+- Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
 - Check `complement.edges().contains(edge)` with at most one base edge lookup. Complement rows and lookups reuse indexed vertex membership through filters and cancellation views.
 - Traverse incoming edges of a complement with `predecessors(of:)` or `reversed()` without building an incoming edge index.
 - Use complements, graph products and state-expanded views with `AdjacencyGraph` clients. Neighbor queries keep outgoing order and parallel steps.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Observe proposed steps in depth-first simple path searches with `.observing` on the strategy or its lazy result.
+- Group destinations by saved distance with `Dictionary(grouping:by:)`. `Cost` is now `Hashable` when its weight is `Hashable`.
+- Read the selected edge with `FlowField.nextEdge(from:)` to distinguish parallel services that share a next stop.
+- Built-in graph families check edge membership from the endpoints without enumerating edges.
+- Check `contains(edge:)` on graphs that list equatable edge descriptors. Either direction matches a symmetric undirected edge.
+- Group vertices by their assigned color with `vertices.grouped(by: coloring)`. A saved `GraphColoring` is a read-only property map.
+- Read maximum and minimum-cost flow results as property maps. Use `edges.grouped(by: flow)` to group edge descriptors by the amount they carry.
+- On a `GridGraph`, both `grid.contains(edge:)` and `grid.edges().contains(edge)` take constant time.
+- Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
+- Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
+- Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
+- Read a saved bipartite or general matching as a partner map. `workers.map(matching)` lists shifts in roster order, with `nil` for unassigned workers.
+- Use `.betweenness(isDirected: false).unnormalized()` to count unordered pairs when each undirected edge is stored in both directions.
+- Use the same `AdjacencyGraph` client on a grid and its incidence snapshot. Both list neighbors in outgoing edge order.
+- Pass lazy incidence graphs, their `withVertices(_:)` views and lazy trees to `AdjacencyGraph` clients. Reading a prefix consumes only the requested neighbors.
+
+### Performance
+
+- `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
+- Verifying a bipartition, topological order or cycle on an unindexed ordered or COO adjacency list scans stored endpoints at most once.
+- Verifying a directed or odd cycle stops reading each outgoing row once it establishes the required steps. An odd cycle can skip a row when both adjacent steps are already known.
+- `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
+- Verifying a matching on a bipartite list with ordered or COO edge storage scans the edge list once, even when many vertices have no outgoing edges.
+- Copying a saved matching into a partner map now uses the stored pairs directly, avoiding a dictionary lookup for each matched vertex.
+
+### Changed
+
+- `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
 
 ### Fixed
 
+- On cancellation-aware binary graphs, `leftNeighbor(of:)` and `rightNeighbor(of:)` discard interrupted lookups. A subtree fold skips the interrupted child’s value.
+- On cancellation-aware forests, `parent(of:)` discards an interrupted source lookup and `ancestors(of:)` keeps only completed steps.
+- With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.
+- Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.
+- Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
+- Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
+- Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
+- The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
+- `MaximumFlowResult.saturatedEdges(in:)` includes reverse directions on undirected graphs for custom strategies, including repeated parallel edges.
+- A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
+- With task cancellation enabled, the default partner and edge flow map adapters skip the strategy when the task is already cancelled.
+- Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
+- Code that catches errors inside `withTaskCancellation` now gets `CancellationError` when a partition lookup is interrupted or a cycle check starts after cancellation.
+- Matching and maximum-flow verification throw `CancellationError` when a lookup is interrupted inside `withTaskCancellation`, even when the caller catches errors within the closure.
+- Inside `withTaskCancellation`, topological generation queries stop grouping jobs when a row read or vertex comparison interrupts the task. They discard the unfinished batches.
+- Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
+- With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.
+- With task cancellation enabled, eccentricity, radius and diameter queries stop if a distance comparison cancels the task.
+- With task cancellation enabled, closeness and harmonic centrality stop reading a saved distance row as soon as a lookup is interrupted.
+- Quotients and strong component condensations count each crossing edge once when the vertex list repeats a source. Parallel edges keep their multiplicity.
+- Betweenness and eigenvector centrality discard interrupted score writes. PageRank and eigenvector centrality stop building iteration snapshots as soon as a vertex hash cancels the task.
+- When hashing a vertex cancels a score write, degree centrality stops before its next event and closeness centrality discards the interrupted ranking.
+- Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
 - Complement lookups and outgoing rows stop before another comparison or hash when a vertex membership check cancels the task.
+- With task cancellation enabled, greedy coloring and DSatur stop searching a custom palette when constructing or comparing a color cancels the task. They keep completed assignments and skip the interrupted one.
+- Selecting edges by identity with `retainingEdges(_:)` ignores invalid descriptors, even when two matchings use the same pair index for different edges.
+- Iterating `GridGraph.edges()` skips rows with no possible moves, even when the entire grid has no edges.
+- Large cycle, wheel, ladder and complete bipartite graphs avoid integer overflow when reading neighbors. A ladder can report exactly `Int.max` edges.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
+- Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
+- Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
+- Dirac and Ore checks and Hamiltonian searches count each vertex once, even when it appears several times in the vertex list.
+- Normalized centrality scores stay in `0...1` when a reciprocal distance overflows. Raw scores and ranking are unchanged.
+- Depth-first simple path searches stop before further vertex checks when a row read or destination comparison cancels the task.
+- Searches that reuse outgoing edges skip the cache write when opening a row cancels the task.
+- Saving all shortest-path predecessors stops at an interrupted distance or row lookup before hashing another key.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 

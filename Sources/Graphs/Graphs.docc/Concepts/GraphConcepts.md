@@ -335,6 +335,10 @@ struct Routes: IncidenceGraph {
 Supply your own count when constructing the collection is expensive or when
 you return only a `Sequence`. A single-pass sequence can be consumed by counting.
 With `Equatable` vertices, a graph that lists them also answers `contains(vertex:)`.
+With `Equatable` edge descriptors, a graph that lists edges answers `contains(edge:)`.
+Use it to check a particular parallel service. On a symmetric undirected graph,
+either direction identifies the same edge. If a filter separates the directions,
+only the retained incidence matches.
 The default `degree(of:)` sums both directions on directed graphs and counts
 outgoing incidences once on symmetric undirected graphs.
 
@@ -355,11 +359,18 @@ for A and nothing for B. Parallel edges list their destination once each. In an
 undirected view each edge leaves both endpoints, and each lists the other.
 Use `predecessors(of:)` for the sources of incoming edges.
 
-A function that takes an `AdjacencyGraph` can also read a filtered, induced,
-reversed, undirected, ordered or mirrored view of that graph. For example,
+A function that takes an `AdjacencyGraph` can read filtered, induced,
+edge-selected, reversed, undirected, ordered and mirrored views. Each view
+derives neighbors from its own incidences, even when the underlying graph
+provides no direct neighbor query. For example,
 `roads.reversed().filterVertices { $0 != "Detour" }.adjacentVertices(of: "Port")`
 lists the cities with a direct route into Port, excluding Detour.
 A city with two such routes appears twice.
+
+Indexed trees, forests and minimum spanning results supply their own adjacency
+even if the original graph only supplies incidences. In a rooted tree,
+`adjacentVertices(of:)` lists the children. In an undirected tree it lists every
+neighbor joined by a tree edge. An isolated vertex has no neighbors.
 
 Use `weakNeighbors(of:)` on a bidirectional graph for distinct neighbors in both
 directions, with successors first. On a graph with a vertex list, `weakNeighborIndex()`
