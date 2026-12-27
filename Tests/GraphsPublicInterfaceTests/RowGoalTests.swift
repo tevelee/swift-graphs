@@ -54,6 +54,8 @@ struct RowGoalTests {
         #expect(partial.row.path(to: 1, in: graph)?.edges == [first])
         #expect(partial.row.closestVertex(where: goal) == 1)
         #expect(partial.row.shortestDistance(where: goal) == 5)
+        #expect(partial.row.bound(to: graph).closestVertex(where: goal) == 1)
+        #expect(partial.row.bound(to: graph).shortestDistance(where: goal) == 5)
         #expect(partial.row.bound(to: graph).shortestPath(where: goal)?.edges == [first])
         #expect(graph.shortestDistance(from: 0, until: goal, using: partial) == nil)
         #expect(graph.shortestPath(from: 0, until: goal, using: partial) == nil)
@@ -61,8 +63,56 @@ struct RowGoalTests {
         #expect(graph.shortestPath(from: 0, until: goal, using: complete)?.edges == [second])
     }
 
+    @Test func boundGoalQueriesOnlyReadFiniteLabels() {
+        final class CountingGraph: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            var reads = 0
+
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                reads += 1
+                return vertex == 0 ? [1, 2] : []
+            }
+
+            func source(of edge: Int) -> Int? {
+                reads += 1
+                return 0
+            }
+
+            func destination(of edge: Int) -> Int? {
+                reads += 1
+                return edge
+            }
+        }
+
+        let graph = CountingGraph()
+        let row = SingleSourceShortestPaths<Int, Int, Int>(
+            source: 0,
+            distances: [0: .finite(0), 1: .finite(2), 2: .finite(-1), 3: .infinite],
+            predecessors: [1: 1, 2: 2],
+            hasNegativeCycle: false
+        )
+        let routes = row.bound(to: graph)
+        var visited: [Int] = []
+        func accept(_ vertex: Int) -> Bool {
+            visited.append(vertex)
+            return true
+        }
+        #expect(routes.closestVertex(where: accept) == 2)
+        #expect(visited.sorted() == [0, 1, 2])
+        #expect(routes.shortestDistance { $0 != 0 } == -1)
+        #expect(routes.closestVertex { $0 == 3 } == nil)
+        #expect(routes.shortestDistance { $0 == 3 } == nil)
+        let invalid = SingleSourceShortestPaths<Int, Int, Int>(distances: row.distances, predecessors: [:], hasNegativeCycle: true)
+        visited = []
+        #expect(invalid.bound(to: graph).closestVertex(where: accept) == nil)
+        #expect(invalid.bound(to: graph).shortestDistance(where: accept) == nil)
+        #expect(visited.isEmpty)
+        #expect(graph.reads == 0)
+    }
+
     enum Query: CaseIterable, Sendable {
-        case path, distance, bound
+        case path, distance, bound, boundVertex, boundDistance
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             case bellmanFord, spfa
         #endif
@@ -98,6 +148,10 @@ struct RowGoalTests {
                             let strategy = SPFA<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
                             #expect(view.shortestDistance(from: 0, until: goal, using: strategy) == nil)
                     #endif
+                    case .boundVertex:
+                        #expect(row.bound(to: view).closestVertex(where: goal) == nil)
+                    case .boundDistance:
+                        #expect(row.bound(to: view).shortestDistance(where: goal) == nil)
                     case .bound:
                         #expect(row.bound(to: view).shortestPath(where: goal) == nil)
                 }
