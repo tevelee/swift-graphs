@@ -1,8 +1,31 @@
+// A settled search can return a temporary miss inside a synchronous callback.
+// Carry that restriction through map adapters even when a transform replaces
+// the miss with a non-optional value. Ordinary maps need no check.
+@usableFromInline
+protocol ConditionalMemoization {
+    var canMemoize: (() -> Bool)? { get }
+}
+
+extension PropertyMap {
+    @inlinable
+    var memoizationCheck: (() -> Bool)? {
+        (self as? any ConditionalMemoization)?.canMemoize
+    }
+
+    @inlinable
+    func memoizationCheck(including other: some PropertyMap) -> (() -> Bool)? {
+        guard let first = memoizationCheck else { return other.memoizationCheck }
+        guard let second = other.memoizationCheck else { return first }
+        return { first() && second() }
+    }
+}
+
 /// A shared read cache for stable inputs. Confine it to one execution context.
 /// Cached hits skip the base reader and its observers. Rebuild dependent maps after inputs change.
 /// A bounded cache keeps keys in order of last use. Updating that order takes expected amortized constant time.
 public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Base.Key: Hashable {
     @usableFromInline let base: Base
+    @usableFromInline let canMemoize: (() -> Bool)?
     @usableFromInline var cache: PropertyCache<Base.Key, Base.Value>
 
     // One slot per synchronous miss. Invalidating a pending key clears
@@ -13,9 +36,12 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
     init(_ base: Base, capacity: Int?) {
         cache = PropertyCache(capacity: capacity)
         self.base = base
+        canMemoize = base.memoizationCheck
     }
 
     /// Reads once per key until eviction or invalidation. Cancelled computations are never inserted.
+    /// A callback from an active settled search can use cached results, but misses
+    /// on maps derived from that search are retried outside the callback.
     @inlinable @inline(__always)
     public subscript(key: Base.Key) -> Base.Value {
         let version = cache.version
@@ -41,6 +67,9 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
 
     @inlinable @inline(never)
     func load(_ key: Base.Key, hash: Int, version: UInt) -> Base.Value {
+        // Hits remain available while the search advances. A nested miss
+        // must neither fill a pending entry nor evict a previously saved one.
+        if canMemoize?() == false { return base[key] }
         pending.append(.some(key))
         let value = base[key]
         let current = cache.version
@@ -86,6 +115,9 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
         withExtendedLifetime(previous) {}
     }
 }
+
+extension MemoizedPropertyMap: ConditionalMemoization {}
+
 extension PropertyMap where Key: Hashable {
     /// Shares repeated reads. Omit capacity to retain all keys, or pass zero to disable caching.
     /// For repeated algorithm queries, cache only completed results over a stable graph and costs.

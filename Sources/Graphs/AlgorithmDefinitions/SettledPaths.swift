@@ -201,6 +201,12 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     }
 }
 
+extension SettledPaths: ConditionalMemoization {
+    @usableFromInline var canMemoize: (() -> Bool)? {
+        { self.phase == .ready || self.phase == .finished }
+    }
+}
+
 extension AlgorithmObservationSequence where Element: SettledVisit {
     /// Shares one search across queries, for example `graph.search(from: a, using: .bfs()).settledPaths()`.
     /// Use a stable graph and traversal policy for the lifetime of the index.
@@ -255,9 +261,10 @@ extension SettledPaths where Search: SettledSearch {
 
     /// Projects destinations to paths, sharing this search across all reads.
     /// Each read reconstructs the path. Apply `memoized()` to retain requested paths.
+    /// Temporary misses inside search observers are never cached.
     @inlinable
     public func paths() -> ComputedPropertyMap<Key, GraphPath<Key, Edge>?> {
-        .init { self.path(to: $0) }
+        .init(canMemoize: canMemoize) { self.path(to: $0) }
     }
 }
 

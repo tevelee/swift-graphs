@@ -56,8 +56,15 @@ Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh 
 A synchronous observer can inspect earlier results on the same `routes`.
 During `vertexExamined`, the current vertex is still being processed. A nested
 query for it or a later vertex returns `nil` without advancing the search.
-Query again after the outer call returns. Check `hasReached(_:)` before using
-a memoized path inside the observer so the cache never saves a temporary miss.
+Query again after the outer call returns. With `routes.memoized()` or
+`routes.paths().memoized()`, the observer can use existing cache entries. New
+reads inside the observer leave the cache unchanged, so a temporary miss
+cannot hide a path that settles later.
+
+The built-in property map transforms carry this rule through to their results,
+even when a transform replaces `nil` with a fallback. If you wrap a search in
+your own computed reader, check `routes.hasReached(destination)` before asking
+that reader's cache for a path inside an observer.
 
 A nearest-source search saves all its roots before the first visit. If task
 cancellation interrupts that setup, create a new search with the full set of
