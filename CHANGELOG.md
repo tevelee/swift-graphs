@@ -22,6 +22,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
 - Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
+- Share a saved distance or predecessor map across tasks when its vertex and label are `Sendable`. The map keeps just that table and the lookup cancellation policy.
 - Read `distanceMap` and `predecessorMap` directly from `BoundPaths` without keeping a separate copy of the saved search.
 - Find the closest matching vertex or its cost on `BoundPaths` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Filter destinations with `hasPath(to:)` on saved single-source paths, bound paths and results that record all optimal predecessors. Each check reads one distance.

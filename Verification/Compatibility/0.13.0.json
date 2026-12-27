@@ -1,5 +1,33 @@
 [
   {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The two saved label getters expose a read-only SavedPathMap so clients can share one table across tasks when its vertex and label are Sendable.",
+    "migration": "Rebuild against the new getter signatures. Existing key paths, subscripts and generic PropertyMap calls keep their spelling.",
+    "edits": [
+      [
+        "SingleSourceShortestPaths",
+        "var distanceMap: some PropertyMap<Vertex, Optional<Cost<Weight>>> { get }",
+        "var distanceMap: SavedPathMap<Vertex, Cost<Weight>> { get }"
+      ],
+      [
+        "SingleSourceShortestPaths",
+        "var predecessorMap: some PropertyMap<Vertex, Optional<Edge>> { get }",
+        "var predecessorMap: SavedPathMap<Vertex, Edge> { get }"
+      ]
+    ],
+    "warnings": [
+      "accessor SingleSourceShortestPaths.distanceMap.Get() has return type change from some Graphs.PropertyMap<Vertex, Graphs.Cost<Weight>?> to Graphs.SavedPathMap<Vertex, Graphs.Cost<Weight>>",
+      "accessor SingleSourceShortestPaths.predecessorMap.Get() has return type change from some Graphs.PropertyMap<Vertex, Edge?> to Graphs.SavedPathMap<Vertex, Edge>",
+      "var SingleSourceShortestPaths.distanceMap has declared type change from some Graphs.PropertyMap<Vertex, Graphs.Cost<Weight>?> to Graphs.SavedPathMap<Vertex, Graphs.Cost<Weight>>",
+      "var SingleSourceShortestPaths.predecessorMap has declared type change from some Graphs.PropertyMap<Vertex, Edge?> to Graphs.SavedPathMap<Vertex, Edge>"
+    ]
+  },
+  {
     "client": "graphInputs",
     "traits": [
       "core",
