@@ -57,6 +57,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - An undirected grid checks either direction of an edge in constant time. Its edge listing recognizes only the stored direction.
 - Use `graph[key, default: 0] += 1` to update a vertex value in a `KeyedGraph`, adding the vertex on its first edit.
 - Use `LadderGraph`, `HypercubeGraph` and `CompleteBipartiteGraph` directly as `TopologicallyOrderedGraph`. With Connectivity and Pathfinding enabled, `shortestDistances(from:weight:)` on these graphs now gives the existing deprecation warning for ordered graphs. Use `shortestDistances(from: start, using: .dijkstra(weight: cost))` to keep the same results or `checkedShortestDistances(from:weight:)` for a checked row.
+- Write a maximum matching to a partner map with `maximumMatching(storingPartnersIn:)` on general graphs. It uses Edmonds’ blossom algorithm. Bipartite graphs keep Hopcroft–Karp as their default.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
 - Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.

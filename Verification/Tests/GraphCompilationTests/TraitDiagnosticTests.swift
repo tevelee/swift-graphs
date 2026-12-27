@@ -165,6 +165,8 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 _ = graph.maximumMatching()
+                var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                _ = graph.maximumMatching(storingPartnersIn: &partners)
             }
             """
         } diagnostics: {
@@ -176,6 +178,10 @@ struct TraitDiagnosticTests {
                     _ = graph.maximumMatching()
                               ˄
                               ╰─ error: 'maximumMatching()' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                    _ = graph.maximumMatching(storingPartnersIn: &partners)
+                              ˄
+                              ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
