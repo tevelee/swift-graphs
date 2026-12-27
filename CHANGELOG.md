@@ -7,7 +7,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Use `graph[key, default: 0] += 1` to update a vertex value in a `KeyedGraph`, adding the vertex on its first edit.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
 
 ### Fixed
 
