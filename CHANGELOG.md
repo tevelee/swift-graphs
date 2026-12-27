@@ -16,6 +16,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.
 - Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
