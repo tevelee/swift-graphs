@@ -26,14 +26,21 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
         var next = 0
         while next < outgoing.count, !cancellation.hasRunOut {
             let vertex = outgoing.keys[next]
-            next += 1
             var edges: [Edge] = []
             graph.forEachDestination(from: vertex, cancellation: cancellation) { edge, destination in
-                if outgoing[destination] == nil { outgoing[destination] = [] }
+                let discovered = outgoing.index(forKey: destination) != nil
+                guard !cancellation.hasRunOut else { return }
+                if !discovered {
+                    outgoing[destination] = []
+                    guard !cancellation.hasRunOut else { return }
+                }
                 edges.append(edge)
                 endpoints[edge] = (vertex, destination)
             }
-            outgoing[vertex] = edges
+            guard !cancellation.hasRunOut else { break }
+            // Appending discovered vertices preserves the current row's position.
+            outgoing.values[next] = edges
+            next += 1
             edgeCount += edges.count
         }
         if cancellation.hasRunOut {

@@ -176,6 +176,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, eccentricity, radius and diameter queries stop if a distance comparison cancels the task.
 - With task cancellation enabled, closeness and harmonic centrality stop reading a saved distance row as soon as a lookup is interrupted.
 - Quotients and strong component condensations count each crossing edge once when the vertex list repeats a source. Parallel edges keep their multiplicity.
+- With task cancellation enabled, `snapshot()` and `snapshot(reachableFrom:)` stop before the next index write when resolving a destination or indexing a descriptor cancels the task.
 - Betweenness and eigenvector centrality discard interrupted score writes. PageRank and eigenvector centrality stop building iteration snapshots as soon as a vertex hash cancels the task.
 - When hashing a vertex cancels a score write, degree centrality stops before its next event and closeness centrality discards the interrupted ranking.
 - Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
