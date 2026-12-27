@@ -99,12 +99,26 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         using algorithm: A
     ) -> A.Distance? where A.Graph == Self {
+        shortestDistance(fromAnyOf: sources, until: { $0 == destination }, using: algorithm)
+    }
+
+    /// Returns the minimum cost from any source to a vertex that satisfies the predicate.
+    ///
+    /// The search tests vertices in settlement order. An unobserved built-in search
+    /// stops before reading the matching vertex’s outgoing edges. An observer
+    /// receives the complete visit before the predicate runs.
+    /// Returns nil if the search ends before a match settles.
+    @inlinable
+    public func shortestDistance<A: MultiSourceSearchAlgorithm>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        until isGoal: (VertexDescriptor) -> Bool,
+        using algorithm: A
+    ) -> A.Distance? where A.Graph == Self {
         let visits = search(fromAnyOf: sources, using: algorithm)
         if let finish = visits.finish {
-            return visits.resolve(destination, includingPath: false, using: finish)?.distance
+            return visits.resolve(until: isGoal, includingPath: false, using: finish)?.distance
         }
-        let match = visits.first { $0.currentVertex == destination }
-        // Vertex equality runs after the iterator's final cancellation check.
+        let match = visits.first { isGoal($0.currentVertex) }
         return hasRunOut ? nil : match?.settledDistance
     }
 
@@ -116,11 +130,27 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         using algorithm: A
     ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
+        shortestPath(fromAnyOf: sources, until: { $0 == destination }, using: algorithm)
+    }
+
+    /// Returns a shortest path from any source to the first matching vertex to settle.
+    ///
+    /// The path starts at the winning source. An unobserved built-in search skips
+    /// the matching vertex’s outgoing edges. An observer receives the complete
+    /// visit before the predicate runs. Returns nil if no match settles.
+    @inlinable
+    public func shortestPath<A: MultiSourceSearchAlgorithm>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        until isGoal: (VertexDescriptor) -> Bool,
+        using algorithm: A
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
         let visits = search(fromAnyOf: sources, using: algorithm)
         if let finish = visits.finish {
-            return visits.resolve(destination, includingPath: true, using: finish)?.path
+            return visits.resolve(until: isGoal, includingPath: true, using: finish)?.path
         }
-        return visits.settledPaths().path(to: destination)
+        let paths = visits.settledPaths()
+        guard let match = paths.advance(until: isGoal) else { return nil }
+        return paths.path(to: match.vertex)
     }
 }
 
@@ -141,6 +171,20 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         shortestPath(fromAnyOf: sources, to: destination, using: .bfs())
     }
 
+    /// Returns a path with the fewest edges from any source to a matching vertex.
+    /// A matching source gives a path with zero edges. Returns nil if no match is reachable.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func shortestPath(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        until isGoal: (VertexDescriptor) -> Bool
+    ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+        shortestPath(fromAnyOf: sources, until: isGoal, using: .bfs())
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         /// Returns the cheapest path from any of the sources using Dijkstra, or nil if none reaches the destination.
         ///
@@ -156,6 +200,21 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             weight: CostDefinition<Self, Weight>
         ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
             shortestPath(fromAnyOf: sources, to: destination, using: .dijkstra(weight: weight))
+        }
+
+        /// Returns a cheapest path from any source to a matching vertex using Dijkstra.
+        /// The path identifies both the winning source and destination. Returns nil if no match settles.
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        public func shortestPath<Weight: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, Weight>
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? {
+            shortestPath(fromAnyOf: sources, until: isGoal, using: .dijkstra(weight: weight))
         }
     #endif
 }
@@ -193,13 +252,13 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     // A one-shot query can consume a seeded frontier and its own predecessor
     // table. Resumable searches and client-defined visits keep using next().
     @usableFromInline typealias Goal = (distance: Distance, path: GraphPath<Vertex, Edge>?)
-    @usableFromInline typealias Finish = (inout Base.Iterator, Vertex, Bool) -> Goal?
+    @usableFromInline typealias Finish = (inout Base.Iterator, (Vertex) -> Bool, Bool) -> Goal?
     @usableFromInline var finish: Finish?
 
     @inlinable
-    func resolve(_ destination: Vertex, includingPath: Bool, using finish: Finish) -> Goal? {
+    func resolve(until isGoal: (Vertex) -> Bool, includingPath: Bool, using finish: @escaping Finish) -> Goal? {
         guard !searchedGraph.hasRunOut, var iterator = setup?.start(nil), !searchedGraph.hasRunOut else { return nil }
-        let result = finish(&iterator, destination, includingPath)
+        let result = finish(&iterator, isGoal, includingPath)
         return searchedGraph.hasRunOut ? nil : result
     }
 

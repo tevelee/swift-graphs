@@ -71,6 +71,8 @@ public struct CentralityResult<Vertex: Hashable> {
 
     /// Creates a new centrality result whose tied vertices rank in an unspecified order.
     ///
+    /// A NaN score makes the entire result `.incomplete`. Infinite scores are valid.
+    ///
     /// - Parameter values: The centrality values for each vertex.
     @inlinable
     public init(values: [Vertex: Double]) {
@@ -79,24 +81,36 @@ public struct CentralityResult<Vertex: Hashable> {
 
     /// Creates a new centrality result that ranks tied vertices in the given order.
     ///
+    /// A NaN score makes the entire result `.incomplete`. Infinite scores are valid.
+    ///
     /// - Parameters:
     ///   - values: The centrality values for each vertex.
     ///   - vertices: Every vertex with a value, once each, usually in the order of the graph.
     @inlinable
     public init(values: [Vertex: Double], vertices: some Sequence<Vertex>) {
+        // A NaN cannot participate in the ordering used by either ranking query.
+        var minValue = Double.infinity
+        var maxValue = -Double.infinity
+        for score in values.values {
+            guard !score.isNaN else {
+                self = .incomplete
+                return
+            }
+            minValue = min(minValue, score)
+            maxValue = max(maxValue, score)
+        }
+
         self.isComplete = true
         self.values = values
         self.vertices = Array(vertices)
-
-        // Normalize values to [0, 1]
-        guard let maxValue = values.values.max() else {
-            self.maximumValue = nil
-            self.normalizedValues = [:]
+        self.maximumValue = values.isEmpty ? nil : maxValue
+        // An empty ranking or a single score level needs no scaling.
+        // In particular, avoid subtracting two equal infinities.
+        guard minValue < maxValue else {
+            self.normalizedValues = values.mapValues { _ in 0.0 }
             return
         }
 
-        self.maximumValue = maxValue
-        let minValue = values.values.min() ?? 0.0
         let range = maxValue - minValue
 
         if range.isInfinite, maxValue.isFinite, minValue.isFinite {
@@ -110,11 +124,8 @@ public struct CentralityResult<Vertex: Hashable> {
                 if score.isInfinite { return score > 0 ? 1 : 0 }
                 return finiteLevel
             }
-        } else if range > 0 {
-            self.normalizedValues = values.mapValues { ($0 - minValue) / range }
         } else {
-            // All values are equal, set normalized to 0.0
-            self.normalizedValues = values.mapValues { _ in 0.0 }
+            self.normalizedValues = values.mapValues { ($0 - minValue) / range }
         }
     }
 

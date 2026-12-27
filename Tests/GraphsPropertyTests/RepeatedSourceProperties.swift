@@ -5,6 +5,23 @@ import Testing
 
 @Suite(.replaySeed)
 struct RepeatedSourceProperties {
+    @Test func overlappingTraversalsRespectEachRootsHopLimit() async {
+        await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex.array(of: 0 ... 5)) { spec, picks in
+            let roots = picks.map { $0 % spec.vertexCount }
+            let rows = Set(roots).map { spec.hops(from: $0) }
+            let expected = Set(spec.vertices.filter { vertex in rows.contains { ($0[vertex] ?? .max) <= 2 } })
+            func check(_ traversal: some TraversalAlgorithm<SinglePassGraph>) {
+                let graph = SinglePassGraph(spec)
+                let reached = graph.reachableVertices(fromAnyOf: roots, using: traversal)
+                #expect(reached == expected, "roots \(roots), \(spec.debugDescription)")
+                #expect(!graph.reopened)
+            }
+            check(.bfs().withinHops(2))
+            check(.dfs().withinDepth(2, revisiting: .whenShallower))
+            check(.iterativelyDeepeningDFS(maxDepth: 2))
+        }
+    }
+
     @Test func streamedRowsProduceCompleteTables() async {
         await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
             let unit = GraphSpec(

@@ -154,8 +154,6 @@
             @usableFromInline
             let observation: AlgorithmObservation<Event>?
             @usableFromInline
-            let rows = SearchRows<Graph>.forReopening()
-            @usableFromInline
             var queue = Heap<PriorityItem>()
             @usableFromInline
             var openPriorities: [Vertex: FScore] = [:]
@@ -168,6 +166,7 @@
                 graph = search.graph
                 source = search.source
                 configuration = search.configuration
+                if configuration.rows == nil { configuration.rows = .forReopening() }
                 heuristic = search.heuristic
                 calculateTotalCost = search.calculateTotalCost
                 self.observation = observation
@@ -262,7 +261,7 @@
                         }
                     }
                 }
-                if let rows {
+                if let rows = configuration.rows {
                     scan(rows.edges(of: current, in: graph, cancellation: cancellation))
                 } else {
                     scan(graph.outgoingEdges(of: current))
