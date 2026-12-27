@@ -30,6 +30,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Traverse incoming edges of a complement with `predecessors(of:)` or `reversed()` without building an incoming edge index.
 - Use complements, graph products and state-expanded views with `AdjacencyGraph` clients. Neighbor queries keep outgoing order and parallel steps.
 - Observe proposed steps in depth-first simple path searches with `.observing` on the strategy or its lazy result.
+- Group destinations by saved distance with `Dictionary(grouping:by:)`. `Cost` is now `Hashable` when its weight is `Hashable`.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
 - Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
