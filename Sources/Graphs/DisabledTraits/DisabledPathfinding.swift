@@ -58,6 +58,30 @@
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct PathExtension<Vertex, Edge> {
+        public let from: Vertex
+        public let to: Vertex
+        public let previousEdge: Edge?
+        public let edge: Edge
+        public let depth: Int
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct DepthFirstAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
+        public init(maxLength: Int? = nil) { disabledTrait() }
+
+        public func allowingTraversal(_ rule: @escaping (PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool) -> Self {
+            disabledTrait()
+        }
+
+        public func allPaths(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph
+        ) -> EmptyCollection<GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>> { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: AllPathsAlgorithm where Graph: IncidenceGraph {
         public func allPaths(
             from source: Graph.VertexDescriptor,
@@ -70,6 +94,10 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension AllPathsAlgorithm {
+        @_alwaysEmitIntoClient
+        public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func depthFirst<G>(maxLength: Int? = nil) -> Self where Self == DepthFirstAllPaths<G>, Graph == G { disabledTrait() }
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -699,6 +727,13 @@
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> AlgorithmResults<GraphPath<VertexDescriptor, EdgeDescriptor>, Never> { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func allShortestPaths<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            until condition: @escaping (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, Weight>
+        ) -> [GraphPath<VertexDescriptor, EdgeDescriptor>] { disabledTrait() }
 
         @_alwaysEmitIntoClient
         public func allShortestPaths<Weight>(
