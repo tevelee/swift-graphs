@@ -57,6 +57,21 @@
             #expect(frames.values["missing"] == nil)
         }
 
+        @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+        @Test func partitionClustersSkipUnassignedVerticesWhenTheClosureIgnoresItsIndex() {
+            let frames = Frames()
+            let graph = InlineGraph(edges: [(1, 2)])
+            let partition = VertexPartition<Int>(groups: [])
+            let view = GraphDiagram(graph, layout: .layered(spacing: 40))
+                .graphClusters(by: partition) { _ in frames.region("partition") }
+                .graphClusters(by: graph.vertexMap { partition[$0] }) { _ in frames.region("map") }
+                .coordinateSpace(name: "diagram")
+                .padding(24)
+            _ = ImageRenderer(content: view).cgImage
+            #expect(frames.values["partition"] == nil)
+            #expect(frames.values["map"] != nil)
+        }
+
         @MainActor
         private final class Frames {
             var values: [String: CGRect] = [:]
