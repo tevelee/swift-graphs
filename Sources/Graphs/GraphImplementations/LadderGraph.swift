@@ -324,4 +324,8 @@
 
     extension LadderGraph: Sendable {}
 
+    extension LadderGraph: TopologicallyOrderedGraph {
+        /// Edges advance along a rail or cross from the top rail to the bottom rail.
+        public var topologicalOrder: Range<Int> { vertices() }
+    }
 #endif

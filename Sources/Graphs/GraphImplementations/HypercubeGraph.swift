@@ -277,4 +277,8 @@
 
     extension HypercubeGraph: Sendable {}
 
+    extension HypercubeGraph: TopologicallyOrderedGraph {
+        /// Each edge sets one previously unset bit, increasing the vertex number.
+        public var topologicalOrder: Range<Int> { vertices() }
+    }
 #endif

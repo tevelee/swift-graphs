@@ -291,4 +291,8 @@
 
     extension CompleteBipartiteGraph: Sendable {}
 
+    extension CompleteBipartiteGraph: TopologicallyOrderedGraph {
+        /// Every left vertex precedes every right vertex, including when either partition is empty.
+        public var topologicalOrder: Range<Int> { vertices() }
+    }
 #endif
