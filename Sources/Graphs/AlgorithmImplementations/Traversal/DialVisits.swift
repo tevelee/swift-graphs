@@ -120,6 +120,8 @@
         public func makeIterator() -> Iterator { makeIterator(observation: nil) }
     }
 
+    extension DialVisits.Visit: Sendable where G.VertexDescriptor: Sendable, G.EdgeDescriptor: Sendable {}
+
     extension Dial: SearchAlgorithm, ShortestPathAlgorithm, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// Starts a lazy search using the configured frontier.
