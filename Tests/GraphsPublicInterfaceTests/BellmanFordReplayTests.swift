@@ -10,9 +10,14 @@
             var target = 0
             var cancelAtSource = false
             var destinations = 0
-            func vertices() -> [Int] { [0, 1] }
+            var vertexList = [0, 1]
+            var opened: [Int] = []
+            func vertices() -> [Int] { vertexList }
             func edges() -> AnyIterator<Int> { listing }
-            func outgoingEdges(of vertex: Int) -> AnyIterator<Int> { vertex == 1 ? listing : AnyIterator { nil } }
+            func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+                opened.append(vertex)
+                return vertex == 1 ? listing : AnyIterator { nil }
+            }
             func incomingEdges(of vertex: Int) -> [Int] { vertex == target ? [0] : [] }
             func source(of edge: Int) -> Int? {
                 if cancelAtSource { withUnsafeCurrentTask { $0?.cancel() } }
@@ -30,6 +35,22 @@
             let rows = Array(Line().undirected().shortestPathRows(using: .bellmanFord(weight: .uniform(1))))
             #expect(rows.first?.distance(to: 1) == .finite(1))
             #expect(rows.last?.distance(to: 0) == .finite(1))
+        }
+
+        @Test func repeatedVerticesDoNotMultiplyIncidenceCosts() {
+            let line = Line()
+            line.vertexList = [0, 1, 0, 2]
+            var orientations: [Bool] = []
+            let weight = CostDefinition<UndirectedGraphView<Line>, Int>.edge { edge in
+                orientations.append(edge.flipped)
+                return edge.flipped ? 3 : 1
+            }
+            let rows = Array(line.undirected().shortestPathRows(using: .bellmanFord(weight: weight)))
+            #expect(rows.map(\.source) == line.vertexList)
+            #expect(rows.map { $0.distance(to: 1) } == [.finite(3), .finite(0), .finite(3), .infinite])
+            #expect(rows[1].distance(to: 0) == .finite(1))
+            #expect(line.opened == [0, 1, 2])
+            #expect(orientations == line.vertexList.flatMap { _ in [true, false] })
         }
 
         @Test func laterNegativeCycleInvalidatesTheTable() {

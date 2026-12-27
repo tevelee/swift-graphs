@@ -354,6 +354,11 @@ reversed, undirected, ordered or mirrored view of that graph. For example,
 lists the cities with a direct route into Port, excluding Detour.
 A city with two such routes appears twice.
 
+Indexed trees, forests and minimum spanning results supply their own adjacency
+even if the original graph only supplies incidences. In a rooted tree,
+`adjacentVertices(of:)` lists the children. In an undirected tree it lists every
+neighbor joined by a tree edge. An isolated vertex has no neighbors.
+
 Use `weakNeighbors(of:)` on a bidirectional graph for distinct neighbors in both
 directions, with successors first. On a graph with a vertex list, `weakNeighborIndex()`
 indexes every vertex, including isolated vertices, in one scan. It orders neighbors by
