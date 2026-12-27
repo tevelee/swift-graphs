@@ -14,7 +14,11 @@
     let stations = ["West", "East"]
     let fastest = roads.searchStrategy(.dijkstra())
 
-    // One destination
+    // Travel time from the closest station
+    let time = roads.shortestDistance(fromAnyOf: stations, to: "School", weight: .value)
+    precondition(time == 4)
+
+    // Which station to use
     let trip = roads.shortestPath(fromAnyOf: stations, to: "School", using: fastest)
     precondition(trip?.source == "East")
 
