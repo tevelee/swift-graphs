@@ -80,6 +80,28 @@ A later release can add events, so always end the switch with `default`. Use
 to tell you about new ones. In the Swift 6 language mode, recent compilers require one
 of the two.
 
+### Select a strategy-specific event
+
+Use the strategy’s `EventCases` when you need more detail than a shared
+selector provides. For example, with the Routing trait, `.vertexExamined`
+reports each stop as the timetable search settles it. The `settled` selector
+also gives you its earliest arrival time.
+
+```swift
+import Graphs
+
+typealias Line = WeightedGraph<String, Int>
+let line = Line(edges: [("Pier", "Park", 4), ("Park", "Museum", 3)])
+let settled = TimeDependentDijkstra<Line, Int>.EventCases.settled
+var arrivals: [String: Int] = [:]
+let trip = line.earliestArrival(
+    from: "Pier", to: "Museum",
+    using: .timeDependentDijkstra(departingAt: 10, arrival: { edge, time in time + line[edge] })
+        .observing(settled) { arrivals[$0.vertex] = $0.time }
+)
+precondition(arrivals["Park"] == 14 && trip?.time == 17)
+```
+
 ### Forward events to another task
 
 Observation runs synchronously. To process events in another task, yield them

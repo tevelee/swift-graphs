@@ -19,6 +19,12 @@
             }
         }
 
+        /// Typed selectors for paths in a directed acyclic graph.
+        public enum EventCases {
+            /// Selects edges considered in topological order.
+            public static var edgeExamined: AlgorithmEventCase<Event, G.EdgeDescriptor> { .edgeExamined }
+        }
+
         /// The cost assigned to each edge.
         public let weight: CostDefinition<G, Weight>
         @usableFromInline var rows: SearchRows<G>?
