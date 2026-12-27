@@ -52,6 +52,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Performance
 
 - `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
+- Verifying a bipartition, topological order or cycle on an unindexed ordered or COO adjacency list scans stored endpoints at most once.
 - Verifying a directed or odd cycle stops reading each outgoing row once it establishes the required steps. An odd cycle can skip a row when both adjacent steps are already known.
 - `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
 - Verifying a matching on a bipartite list with ordered or COO edge storage scans the edge list once, even when many vertices have no outgoing edges.

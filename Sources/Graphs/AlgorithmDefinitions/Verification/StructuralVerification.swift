@@ -23,7 +23,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Checks that the two sides together contain each vertex exactly once and every edge joins opposite sides.
     /// Repeating a vertex in the graph listing does not require another assignment.
     /// Includes isolated vertices and accepts either orientation of each edge.
-    /// - Complexity: O(V + E) expected time and O(V) space.
+    /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
+    ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
     @inlinable
     public func verifyBipartition(left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>) throws {
         let cancellation = GraphCancellation(Self.self)
@@ -39,6 +40,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         try record(left)
         let leftCount = positions.count
         try record(right)
+
+        if let valid = checkStoredEdges(positions, accepting: { ($0 < leftCount) != ($1 < leftCount) }) {
+            guard valid else { throw VerificationError.invalidPartition }
+            return
+        }
 
         // Counting a filtered view separately can exhaust its only vertex listing.
         var listing = VertexListing(count: positions.count)
@@ -67,7 +73,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// A single vertex requires a self-loop. A valid witness proves that no bipartition exists.
     /// Each cycle vertex supplies at most one outgoing row. Reading stops once
     /// both adjacent steps are known, even when another row established one of them.
-    /// - Complexity: O(V + E) expected time and O(V) space.
+    /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
+    ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
     @inlinable
     public func verifyOddCycle(_ vertices: [VertexDescriptor]) throws {
         try GraphCancellation(Self.self).check()
@@ -83,6 +90,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         for (index, vertex) in order.enumerated() {
             guard !cancellation.hasRunOut, rank.updateValue(index, forKey: vertex) == nil else { return false }
         }
+        if let valid = checkStoredEdges(rank, expectedIncidences: expectedIncidences, accepting: <) { return valid }
         var listing = VertexListing(count: order.count)
         var scanned = 0
         for vertex in vertices() {
@@ -98,6 +106,46 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         }
         if let expectedIncidences, scanned != expectedIncidences { return false }
         return !cancellation.hasRunOut && listing.isComplete
+    }
+
+    // Lists without an incidence index can check both positions directly.
+    // Validate the listing separately so isolated and repeated vertices still count.
+    @inlinable
+    func checkStoredEdges(
+        _ positions: [VertexDescriptor: Int],
+        expectedIncidences: Int? = nil,
+        accepting: (Int, Int) -> Bool
+    ) -> Bool? {
+        guard let scan = endpointScan else { return nil }
+        var listing = VertexListing(count: positions.count)
+        for vertex in vertices() {
+            guard let index = positions[vertex] else { return false }
+            _ = listing.record(index)
+        }
+        guard listing.isComplete else { return false }
+        var scanned = 0
+        let invalid = scan { source, destination in
+            guard let start = positions[source], let end = positions[destination] else { return true }
+            scanned += 1
+            return !accepting(start, end)
+        }
+        if let expectedIncidences, scanned != expectedIncidences { return false }
+        return !invalid
+    }
+
+    // A flat store can supply the steps in any order. Keep only the ones still needed.
+    @inlinable
+    func containsCycleSteps(_ cycle: [VertexDescriptor], ignoringDirection: Bool, scan: EndpointScan<VertexDescriptor>) -> Bool {
+        var missing = Set<SimpleEdge<VertexDescriptor>>(minimumCapacity: cycle.count)
+        for index in cycle.indices {
+            let next = index + 1 == cycle.count ? 0 : index + 1
+            missing.insert(SimpleEdge(source: cycle[index], destination: cycle[next]))
+        }
+        return scan { source, destination in
+            missing.remove(SimpleEdge(source: source, destination: destination))
+            if ignoringDirection { missing.remove(SimpleEdge(source: destination, destination: source)) }
+            return missing.isEmpty
+        }
     }
 
     @inlinable
@@ -119,6 +167,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         }
         try cancellation.check()
         guard unlisted.isEmpty else { throw VerificationError.invalidCycle }
+
+        if let scan = endpointScan {
+            guard containsCycleSteps(cycle, ignoringDirection: ignoringDirection, scan: scan) else { throw VerificationError.invalidCycle }
+            return
+        }
 
         // Slot i witnesses the step from cycle[i] to its successor, including the closing step.
         // An odd cycle can prove either adjacent step in this row, even on a directed graph.
@@ -160,7 +213,8 @@ extension TopologicalSortResult {
     /// Checks the complete order on success or the directed cycle on failure.
     /// A cyclic result makes no claim about the order of its other vertices.
     /// Each cycle row is read only until the edge to its successor is found.
-    /// - Complexity: O(V + E) expected time and O(V) space.
+    /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
+    ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
     @inlinable
     public func verify<G: IncidenceGraph & VertexListGraph>(in graph: G) throws where G.VertexDescriptor == Vertex {
         if hasCycle { return try graph.verifyCycle(cycleVertices, ignoringDirection: false) }
