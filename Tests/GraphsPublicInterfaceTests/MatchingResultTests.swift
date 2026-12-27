@@ -11,6 +11,32 @@ struct MatchingResultTests {
         }
     }
 
+    @Test func generalMembershipDistinguishesUnmatchedAndUnknownVertices() {
+        let pairs = GeneralMatchingResult<Int?, String>(vertices: [nil, 1, 2], pairs: [(nil, 1, "link")])
+        #expect(pairs.isMatched(nil) && pairs.isMatched(1))
+        #expect(!pairs.isUnmatched(nil) && !pairs.isUnmatched(1))
+        #expect(!pairs.isMatched(2) && pairs.isUnmatched(2))
+        #expect(!pairs.isMatched(3) && !pairs.isUnmatched(3))
+    }
+
+    @Test func checkingOneVertexDoesNotMaterializeTheMatchedSet() {
+        final class Key: Hashable {
+            var hashes = 0
+
+            static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+        let vertices = (0 ..< 128).map { _ in Key() }
+        let links = stride(from: 0, to: vertices.count, by: 2).map { (vertices[$0], vertices[$0 + 1], $0) }
+        let pairs = GeneralMatchingResult(vertices: vertices, pairs: links)
+        for vertex in vertices { vertex.hashes = 0 }
+        #expect(pairs.isMatched(vertices[0]))
+        #expect(vertices.dropFirst().allSatisfy { $0.hashes == 0 })
+    }
+
     private struct Pair: BipartiteGraph, IncidenceGraph {
         let left = Vertex()
         let right = Vertex()
