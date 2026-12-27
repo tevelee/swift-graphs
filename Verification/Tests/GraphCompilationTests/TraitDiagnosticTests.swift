@@ -3,6 +3,33 @@ import Testing
 
 @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
 struct TraitDiagnosticTests {
+    @Test func bestFirstTraversal() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.traverse(from: 0, using: .bestFirst(heuristic: .uniform(0)).observing(.vertexExamined) { _ in })
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.traverse(from: 0, using: .bestFirst(heuristic: .uniform(0)).observing(.vertexExamined) { _ in })
+                                                        ˄
+                                                        ╰─ error: 'bestFirst(heuristic:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func connectivity() async {
         await assertCompilation {
             """
@@ -30,6 +57,38 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func componentLabelsAndHierarchyQueries() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run(_ graph: AdjacencyList) {
+                var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
+                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                _ = graph.contractionHierarchy(weight: .unit)
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run(_ graph: AdjacencyList) {
+                    var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
+                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                              ˄
+                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: \
+                Enable the "Connectivity" trait of swift-graphs in Package.swift.
+                    _ = graph.contractionHierarchy(weight: .unit)
+                              ˄
+                              ╰─ error: 'contractionHierarchy(weight:vertexRank:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func derivedGraphs() async {
         await assertCompilation {
             """
@@ -48,6 +107,72 @@ struct TraitDiagnosticTests {
                     _ = graph.cartesianProduct(with: graph).edges()
                               ˄
                               ╰─ error: 'cartesianProduct(with:)' is unavailable: Enable the "DerivedGraphs" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func weightedTraversals() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed))
+                _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal())
+                _ = graph.traverse(from: 0, using: .aStar(heuristic: .uniform(UInt(0))).excluding([1]).traversal())
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                    _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed))
+                                                        ˄
+                                                        ╰─ error: 'dijkstra()' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal())
+                                                        ˄
+                                                        ╰─ error: 'uniformCostSearch(weight:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.traverse(from: 0, using: .aStar(heuristic: .uniform(UInt(0))).excluding([1]).traversal())
+                                                        ˄
+                                                        ╰─ error: 'aStar(heuristic:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func colorMap() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                var colors = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                _ = graph.coloring(storingIn: &colors)
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    var colors = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                    _ = graph.coloring(storingIn: &colors)
+                              ˄
+                              ╰─ error: 'coloring(storingIn:)' is unavailable: \
+                Enable the "Analysis" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -98,6 +223,86 @@ struct TraitDiagnosticTests {
                     _ = AdjacencyList.CSR()
                                       ˄
                                       ╰─ error: 'CSR' is unavailable: Enable the "SpecializedStorage" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func pathEnumeration() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
+                _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
+                _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
+                                                               ˄
+                                                               ╰─ error: 'dfs(maxLength:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
+                                                               ˄
+                                                               ╰─ error: 'depthFirst(maxLength:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
+                              ˄
+                              ╰─ error: 'allShortestPaths(from:until:weight:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func flowMapAndMatchingObjective() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
+                _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                guard let view = graph.bipartiteView() else { return }
+                _ = view.maximumMatching(
+                    using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { _ in }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
+                    _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                              ˄
+                              ╰─ error: 'maximumFlow(from:to:capacity:storingEdgeFlowsIn:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    guard let view = graph.bipartiteView() else { return }
+                    _ = view.maximumMatching(
+                             ˄
+                             ╰─ error: 'maximumMatching(using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { _ in }
+                                ˄
+                                ╰─ error: 'hungarian()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
                 }
                 """
             #else
@@ -165,6 +370,8 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 _ = graph.maximumMatching()
+                var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                _ = graph.maximumMatching(storingPartnersIn: &partners)
             }
             """
         } diagnostics: {
@@ -176,6 +383,10 @@ struct TraitDiagnosticTests {
                     _ = graph.maximumMatching()
                               ˄
                               ╰─ error: 'maximumMatching()' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                    _ = graph.maximumMatching(storingPartnersIn: &partners)
+                              ˄
+                              ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -209,6 +420,31 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func independentEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
+                                                                          ˄
+                                                                          ╰─ error: 'independentEdges' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func routing() async {
         await assertCompilation {
             """
@@ -228,6 +464,115 @@ struct TraitDiagnosticTests {
                                                                    ˄
                                                                    ╰─ error: 'timeDependentDijkstra(departingAt:arrival:)' is unavailable: \
                 Enable the "Routing" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func incrementalPlanners() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                let forward = graph.planner(
+                    from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in }
+                )
+                forward.moveGoal(to: 0)
+                _ = forward.distance()
+                let reverse = graph.planner(
+                    from: 0, to: 1, using: DStarLite(weight: .value)
+                )
+                reverse.moveStart(to: 1)
+                _ = reverse.path()?.vertices
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                    let forward = graph.planner(
+                                        ˄
+                                        ╰─ error: 'planner(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in }
+                                                ˄
+                                                ╰─ error: 'lpaStar(heuristic:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    forward.moveGoal(to: 0)
+                    _ = forward.distance()
+                    let reverse = graph.planner(
+                                        ˄
+                                        ╰─ error: 'planner(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: DStarLite(weight: .value)
+                                               ˄
+                                               ╰─ error: 'DStarLite' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    reverse.moveStart(to: 1)
+                    _ = reverse.path()?.vertices
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func routingResults() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                _ = graph.landmarks([0], weight: .value).heuristic(to: 1).estimatedCost(0, graph)
+                let solutions = graph.pathSolutions(
+                    from: 0, to: 1, using: .araStar(heuristic: .uniform(0))
+                )
+                _ = solutions.observing(.vertexExamined) { _ in }.map { $0.cost }
+                let routes = graph.paretoPaths(
+                    from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .value)
+                )
+                let _: [[UInt]] = routes.map { $0.costs }
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                    _ = graph.landmarks([0], weight: .value).heuristic(to: 1).estimatedCost(0, graph)
+                              ˄
+                              ╰─ error: 'landmarks(_:weight:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    let solutions = graph.pathSolutions(
+                                          ˄
+                                          ╰─ error: 'pathSolutions(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: .araStar(heuristic: .uniform(0))
+                                                ˄
+                                                ╰─ error: 'araStar(heuristic:initialInflation:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    _ = solutions.observing(.vertexExamined) { _ in }.map { $0.cost }
+                    let routes = graph.paretoPaths(
+                                       ˄
+                                       ╰─ error: 'paretoPaths(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .value)
+                                                ˄
+                                                ╰─ error: 'multiObjectiveDijkstra(minimizing:_:_:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    let _: [[UInt]] = routes.map { $0.costs }
                 }
                 """
             #else

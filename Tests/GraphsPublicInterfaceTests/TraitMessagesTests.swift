@@ -25,7 +25,36 @@ extension VertexPropertyValues {
 }
 
 @available(*, unavailable)
+private func weightedTraversals(graph: WeightedGraph<Int, UInt>) {
+    let estimate = Heuristic<WeightedGraph<Int, UInt>, UInt>.uniform(0)
+    _ = graph.traverse(from: 0, using: .aStar(weight: .value, heuristic: estimate).excluding([1]).traversal(edges: .examined))
+    _ = graph.traverse(from: 0, using: .aStar(heuristic: estimate).traversal(edges: .relaxed))
+    _ = graph.traverse(from: 0, using: .aStar(weight: .value, heuristic: estimate, calculateTotalCost: +).traversal())
+    _ = graph.traverse(from: 0, using: .aStar(heuristic: estimate, calculateTotalCost: +).traversal())
+    _ = graph.traverse(from: 0, using: .dijkstra(weight: .value).observing(.vertexExamined) { _ in }.traversal(edges: .relaxed))
+    _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed).observing(.edgeRelaxed) { _ in })
+    _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal().observing(.edgeExamined) { _ in })
+    _ = graph.traverse(from: 0, using: .uniformCostSearch().withinCost(2).stoppingAfterExpanding(2).traversal(edges: .relaxed))
+}
+
+@available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.traverse(from: a, using: .bestFirst(heuristic: .uniform(0)))
+    let strategy = BestFirstTraversal<Network, Int>(heuristic: .uniform(0))
+    _ = graph.traverse(
+        from: a,
+        using:
+            strategy
+            .observing(.vertexExamined) { (_: Vertex) in }
+            .observing(.edgeExamined) { (_: Network.EdgeDescriptor) in }
+            .observing(.edgeRelaxed) { (_: EdgeRelaxation<Network.EdgeDescriptor, UInt>) in }
+    )
+    _ = graph.traverse(
+        from: a,
+        using: .bestFirst(heuristic: strategy.heuristic).observing { event in
+            if case .vertexExamined(let vertex) = event { _ = vertex }
+        }
+    )
     _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
@@ -34,6 +63,13 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.searchTree(from: a, using: .uniformCostSearch(weight: .unit))
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .zeroOneBFS(weight: .uniform(1)))
+    _ = graph.allPaths(from: a, to: b, using: .dfs()).map(\.vertices)
+    _ = graph.allPaths(from: a, to: b, using: .depthFirst(maxLength: 3).allowingTraversal { $0.depth < 3 })
+    let simplePaths = DepthFirstAllPaths<Network>().allowingTraversal { step in
+        step.from != step.to && step.previousEdge != step.edge
+    }
+    _ = graph.allPaths(from: a, to: b, using: simplePaths)
+    _ = graph.allShortestPaths(from: a, until: { $0 == b }, weight: .unit)
     _ = graph.allPaths(from: a, to: b, using: .yen(weight: .unit))
     _ = graph.shortestPathSequence(from: a, to: b, weight: .unit)
     _ = graph.shortestPathSequence(from: a, to: b, using: .dijkstra(weight: .unit).recordingAllPredecessors())
@@ -89,6 +125,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPathsForAllPairs(using: .zeroOneBFS(weight: .uniform(1)).allPairs())
     _ = graph.allShortestPaths(from: a, to: b, using: .zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
     _ = graph.allShortestPaths(from: a, to: b, using: .uniformCostSearch(weight: .unit).recordingAllPredecessors())
+    _ = graph.contractionHierarchy(weight: .unit).shortestPath(from: a, to: b)
+    let hierarchy = graph.contractionHierarchy(weight: .uniform(UInt(1)), vertexRank: { _ in 0 })
+    let _: UInt? = hierarchy.shortestDistance(from: a, to: b)
+    _ = ContractionHierarchy.prepare(graph: graph, weight: .unit)
     _ = graph.shortestPathsForAllPairs(weight: .property(\.distance))
     _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.distance)))
     _ = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.distance)))
@@ -100,9 +140,21 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
 }
 
 @available(*, unavailable)
+private func labelComponents<G: BidirectionalGraph & VertexListGraph>(
+    graph: G,
+    labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) {
+    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+}
+
+@available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.strongComponentSequence()
     _ = graph.weakComponentSequence()
+    var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
+    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+    var indices = IndexedPropertyMap(count: 2, repeating: Int?.none)
+    _ = InlineGraph(edges: [(0, 1)]).labelWeaklyConnectedComponents(storingIn: &indices)
     _ = graph.readyGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))
@@ -153,6 +205,12 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = pairs.maximumMatching(using: .hopcroftKarp())
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
     _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(UInt(1))))
+    _ = pairs.maximumMatching(using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { (_: Vertex) in })
+    _ = pairs.maximumMatching(using: .hungarian().maximizing(.uniform(UInt(1))))
+    _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(1)).observing(.edgeExamined) { _ in })
+    _ = pairs.maximumMatching(using: Hungarian(cost: .uniform(1)))
+    var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: 0)
+    let _: Int = graph.maximumFlow(from: a, to: b, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
     _ = graph.maximumFlow(from: a, to: b, capacity: .property(\.distance))
     _ = graph.maximumFlow(from: a, to: b, using: .dinic(capacity: .property(\.distance)))
     _ = graph.maximumFlow(from: a, to: b, using: .edmondsKarp(capacity: .property(\.distance)))
@@ -170,6 +228,14 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = graph.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: a))
     _ = graph.minimumSpanningTree(using: .prim(weight: .uniform(1)).startingAt(a))
     _ = graph.spanningTreeEdges(using: .prim(weight: .uniform(1)).startingAt(a))
+}
+
+@available(*, unavailable)
+private func colorMap<G: BidirectionalGraph & VertexListGraph>(
+    graph: G,
+    colors: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) {
+    _ = graph.coloring(storingIn: &colors)
 }
 
 @available(*, unavailable)
@@ -206,6 +272,8 @@ private func analysis(graph: Network) throws {
     _ = try graph.centrality(using: profile.observing { _ in })
     _ = try graph.centrality(storingIn: &scores, using: .pageRank(personalization: weights).observing { _ in })
     _ = graph.coloring()
+    var colors = IndexedPropertyMap(count: 2, repeating: NamedColor?.none)
+    _ = InlineGraph(edges: [(0, 1)]).coloring(storingIn: &colors)
     _ = graph.coloring(using: .dsatur())
     _ = graph.coloring(using: .greedy())
     _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))
@@ -360,6 +428,53 @@ private func routing(graph: WeightedGraph<Int, UInt>) {
     _ = graph.landmarks(count: 2, weight: .value)
     _ = graph.landmarks([0], weight: .value)
     _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value))
+}
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    // An unavailable anytime strategy must not introduce another Distance on these wrappers.
+    private func observedDistances() {
+        typealias Graph = WeightedGraph<Int, UInt>
+        let _: ObservedAlgorithm<BreadthFirstSearch<Graph>>.Distance = Int.zero
+        #if GRAPHS_PATHFINDING
+            let _: ObservedAlgorithm<Dijkstra<Graph, UInt>>.Distance = UInt.zero
+        #endif
+    }
+#endif
+
+@available(*, unavailable)
+private func routingResults(graph: WeightedGraph<Int, UInt>) {
+    let index = graph.landmarks(count: 2, weight: .value)
+    let _: [Int] = index.landmarks
+    let _: UInt = graph.landmarks([0], weight: .value).heuristic(to: 1).maximum(with: .uniform(0)).estimatedCost(0, graph)
+    let solutions = graph.pathSolutions(from: 0, to: 1, using: .araStar(heuristic: .uniform(0)).observing(.vertexExamined) { _ in })
+    let _: [UInt] = solutions.map(\.cost)
+    let iterator = graph.pathSolutions(from: 0, to: 1, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))
+        .observing(.vertexExamined) { _ in }.makeIterator()
+    let _: Bool? = iterator.next()?.isOptimal
+    let routes = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .value).observing(.vertexExamined) { _ in })
+    let _: [[UInt]] = routes.map(\.costs)
+    let typed = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(initial: 0, extending: { total, _ in total + 1 }, dominates: <))
+    let _: [Int] = typed.observing(.vertexExamined) { _ in }.map(\.costs)
+}
+
+@available(*, unavailable)
+private func incrementalPlanners(graph: WeightedGraph<Int, UInt>, edge: WeightedGraph<Int, UInt>.EdgeDescriptor) {
+    let forward = graph.planner(from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in })
+    forward.moveGoal(to: 2)
+    forward.setCost(nil, for: edge)
+    forward.restoreCost(for: edge)
+    _ = forward.path()?.vertices
+    _ = forward.distance()
+
+    let reverse = graph.planner(from: 0, to: 1, using: .dStarLite().observing(.vertexExamined) { _ in })
+    reverse.moveStart(to: 2)
+    reverse.setCost(1, for: edge)
+    reverse.restoreCost(for: edge)
+    _ = reverse.path()?.edges
+    _ = reverse.distance()
+
+    _ = graph.planner(from: 0, to: 1, using: LPAStar(weight: .value))
+    _ = graph.planner(from: 0, to: 1, using: DStarLite(weight: .value))
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH

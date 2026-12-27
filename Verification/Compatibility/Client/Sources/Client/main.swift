@@ -244,6 +244,7 @@ costLiterals()
     tourFactories()
     observedFlows()
     scaleFreeGraphs()
+    randomModels()
     graphFamilies()
     print("Full client passed")
 #elseif CORE

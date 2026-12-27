@@ -57,11 +57,14 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
 
     /// Discards the cached value for one key, including a cached nil.
     /// An active read of this key can finish but cannot refill the cache.
+    /// If hashing or comparing keys triggers a nested refresh, the new entry survives this call.
     @inlinable
     public func invalidate(_ key: Base.Key) {
-        for index in pending.indices where pending[index] == .some(key) { pending[index] = nil }
+        // Comparing a pending key can refresh the cache. Identify the original
+        // entry first so that the removal below leaves a replacement alone.
         let version = cache.version
         let probe = cache.probe(key)
+        for index in pending.indices where pending[index] == .some(key) { pending[index] = nil }
         guard let hit = probe.entry else {
             // Hashing or comparing a missing key can invalidate it before
             // the outer read has registered a pending computation.

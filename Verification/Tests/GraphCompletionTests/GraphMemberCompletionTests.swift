@@ -179,6 +179,7 @@ struct GraphMemberCompletionTests {
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
             maximumMatching() → GeneralMatchingResult<Int, KeyedEdge<Int>>
+            maximumMatching(storingPartnersIn: &MutablePropertyMap) → Int
             maximumMatching(storingPartnersIn: &MutablePropertyMap, using: GeneralMatchingAlgorithm) → Int
             maximumMatching(using: GeneralMatchingAlgorithm) → GeneralMatchingResult<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>
             memoized() → MemoizedGraph<WeightedGraph<Int, UInt>>
@@ -285,6 +286,7 @@ struct GraphMemberCompletionTests {
             snapshot(reachableFrom: Sequence) → IncidenceSnapshot<Int, KeyedEdge<Int>>
             source(of: KeyedEdge<Int>) → Int?
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
+            storedValue(of: Int) → NoValue
             strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
@@ -530,6 +532,7 @@ struct GraphMemberCompletionTests {
             distanceMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>
             distances → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>]
             hasNegativeCycle → Bool
+            hasPath(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Bool
             isComplete → Bool
             path(from: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
             path(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?

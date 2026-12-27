@@ -88,6 +88,14 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
         hasNegativeCycle ? nil : distances[vertex]
     }
 
+    /// Whether a valid finite distance was saved, even if the row has no saved source.
+    /// On an incomplete row, false can also mean the search stopped before settling the vertex.
+    /// - Complexity: One distance lookup without following predecessor edges.
+    @inlinable
+    public func hasPath(to vertex: Vertex) -> Bool {
+        distance(to: vertex)?.finiteValue != nil
+    }
+
     /// Reconstructs a path from the saved source using the original graph and its edge descriptors.
     /// Returns nil for an unreachable destination, a negative cycle, or a result created without a source.
     @inlinable
@@ -240,16 +248,8 @@ extension SingleSourceShortestPaths {
         where matches: (Vertex) -> Bool,
         cancellation: GraphCancellation? = nil
     ) -> (vertex: Vertex, distance: Weight)? {
-        var best: (vertex: Vertex, distance: Weight)?
         guard !hasNegativeCycle else { return nil }
-        for (vertex, cost) in distances {
-            if cancellation?.hasRunOut == true { return nil }
-            guard case .finite(let distance) = cost, matches(vertex) else { continue }
-            if cancellation?.hasRunOut == true { return nil }
-            if let best, best.distance <= distance { continue }
-            best = (vertex, distance)
-        }
-        return cancellation?.hasRunOut == true ? nil : best
+        return distances.closestFiniteMatch(where: matches, cancellation: cancellation)
     }
 
     /// The least finite cost of reaching a matching vertex, if there is one.
@@ -264,5 +264,25 @@ extension SingleSourceShortestPaths {
         let cancellation = GraphCancellation(type(of: graph))
         guard let match = closestMatch(where: matches, cancellation: cancellation) else { return nil }
         return path(to: match.vertex, in: graph)
+    }
+}
+
+extension Dictionary {
+    // Goal selection depends only on the saved costs, regardless of how many predecessors were kept.
+    @inline(__always)
+    @inlinable
+    func closestFiniteMatch<Weight: Comparable>(
+        where matches: (Key) -> Bool,
+        cancellation: GraphCancellation? = nil
+    ) -> (vertex: Key, distance: Weight)? where Value == Cost<Weight> {
+        var best: (vertex: Key, distance: Weight)?
+        for (vertex, cost) in self {
+            if cancellation?.hasRunOut == true { return nil }
+            guard case .finite(let distance) = cost, matches(vertex) else { continue }
+            if cancellation?.hasRunOut == true { return nil }
+            if let best, best.distance <= distance { continue }
+            best = (vertex, distance)
+        }
+        return cancellation?.hasRunOut == true ? nil : best
     }
 }

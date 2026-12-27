@@ -83,6 +83,13 @@ public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: Add
 
 extension MinimumCostFlowResult: Sendable where Edge: Sendable, Value: Sendable {}
 
+extension MinimumCostFlowResult: PropertyMap {
+    /// The flow through this edge descriptor, or zero when absent, just like `flow(through:)`.
+    /// Use `edgeFlows[edge]` to distinguish a missing assignment from a recorded zero.
+    @inlinable
+    public subscript(edge: Edge) -> Value { flow(through: edge) }
+}
+
 extension ObservedAlgorithm: MinimumCostFlowAlgorithm where Base: MinimumCostFlowAlgorithm {
     public typealias Graph = Base.Graph
     public typealias Value = Base.Value

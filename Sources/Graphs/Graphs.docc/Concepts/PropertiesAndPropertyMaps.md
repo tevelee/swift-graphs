@@ -97,6 +97,8 @@ precondition(fares[end] == 2 && fares[isolated] == nil)
 Use a vertex map when a caller chooses the sources. The closure runs on each read and can call any existing graph operation. For a single origin, call that operation directly.
 
 ```swift
+import Graphs
+
 let routes = InlineGraph(edges: [(0, 1), (1, 2)])
 let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }
 let reachable = routes.vertexMap { routes.reachableVertices(from: $0) }
@@ -143,6 +145,8 @@ A return ticket costs twice the single fare, plus one airport fee. Use a closure
 
 `mapValues` transforms one value, `combining` reads two maps at the same key, and `pullback` lets a caller use a different key type. The transformations run on each read. For expensive inputs, `materialized(for:)` reads each distinct requested key once and returns a dictionary. Use `memoized()` instead when the keys arrive over time.
 
+Use `stops.min(by: total)` for the cheapest stop and `stops.max(by: total)` for the most expensive. Both keep the first stop in a tie and return `nil` for an empty sequence. Like `sorted(by:)`, each reads one fare per stop in input order, including repeated stops. Finding one extreme takes a single pass and constant extra space.
+
 Attach `observingReads` before memoization to measure cache misses. Attach it afterwards to see every read, including hits.
 
 ## Choosing storage for a map
@@ -159,6 +163,8 @@ and reuse it to allocate independent maps. Grouping by the result gives a
 reverse lookup from a hop count to all stops at that distance.
 
 ```swift
+import Graphs
+
 let lines = InlineGraph(edges: [("A", "B"), ("A", "C"), ("D", "C")])
 let stops = lines.vertexIndex()
 let hops = lines.unweightedDistances(from: "A", storingIn: stops.map(repeating: Int?.none))
@@ -192,6 +198,8 @@ For a distance query, start with an empty dictionary so every vertex reads
 as `nil`. The search writes only the stops it reaches.
 
 ```swift
+import Graphs
+
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
 var hops: [String: Int] = [:]
 routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
@@ -212,6 +220,8 @@ costs 1. The same `CostDefinition` factories work for weights, capacities, and
 unit costs in algorithms that accept those inputs.
 
 ```swift
+import Graphs
+
 let transit = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
 let tariffs = [SimpleEdge(source: 0, destination: 2): 9]
 let prices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .nonnegative(.map(tariffs, default: 1))))
@@ -245,6 +255,8 @@ To reuse a sparse distance map across independent searches, restore its `nil`
 default before each new search. Keeping capacity lets later searches reuse storage.
 
 ```swift
+import Graphs
+
 let network = InlineGraph(edges: [("depot", "junction"), ("terminal", "junction")])
 var distances = DictionaryPropertyMap<String, Int?>(defaultValue: nil)
 for origin in ["depot", "terminal"] {
@@ -269,6 +281,8 @@ precondition(distances["terminal"] == 0 && distances["junction"] == 1)
 For a stored edge value, keep using `.value` through a view. An undirected view reads the same value in either direction. A field reader such as `.value(\.minutes)` works the same way.
 
 ```swift
+import Graphs
+
 let trains = WeightedGraph<String, UInt> {
     ("Center", "Airport", 45)
     ("Center", "Junction", 10)
@@ -284,6 +298,8 @@ Chaining `filterVertices` and `filterEdges` keeps a single filtered view over th
 For a cost definition tied to the base graph, use `costFromBase`. For a road with a toll of 7, the return journey uses the same stored road descriptor.
 
 ```swift
+import Graphs
+
 var roads = AdjacencyList()
 let a = roads.addVertex()
 let b = roads.addVertex()
@@ -300,7 +316,7 @@ The adapted cost reads the base of the view passed at evaluation time. A departu
 ### Writing a field of an existing collection
 
 When the application already owns records, project a writable field of those
-records as the algorithm's map. Here `Stop.index` selects the station record
+records as the algorithm's map. Continuing the `DistanceMap` example, `Stop.index` selects the station record
 and `Station.hops` receives the result.
 
 ```swift
@@ -322,7 +338,7 @@ with any `MutableCollection`, including slices with nonzero start indices. Pass
 an error are visible in the collection when the closure throws.
 
 For records keyed by application ID, supply a factory for missing records.
-Reading a missing key uses a temporary default. Writing that key inserts a record.
+Reading a missing key uses a temporary default. Writing that key inserts a record. This example reuses `Station` and the depot network from above.
 
 ```swift
 var catalog = ["junction": Station(name: "Main junction")]
@@ -344,6 +360,8 @@ type. Given nonnegative edge costs and distances to a goal, this function
 returns every outgoing edge whose cost equals the decrease in distance.
 
 ```swift
+import Graphs
+
 func cheapestSteps<G: IncidenceGraph, Cost: Comparable & AdditiveArithmetic>(
     from vertex: G.VertexDescriptor, in graph: G,
     distanceToGoal: (G.VertexDescriptor) -> Cost?,
@@ -383,10 +401,16 @@ counts at its successors. DFS postorder visits those successors first. Each look
 the recurrence reads an earlier result or a seed value from the map.
 
 ```swift
+import Graphs
+
+let network = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)])
+let start = 0
+let outlet = 2
 let downstreamFirst = network.search(from: start, using: .dfs(order: .postorder))
 let paths = DictionaryPropertyMap(defaultValue: 0).tabulating(downstreamFirst) { vertex, pathsFrom in
     vertex == outlet ? 1 : network.successors(of: vertex).reduce(0) { $0 + pathsFrom($1) }
 }
+precondition(paths[start] == 2)
 ```
 
 Choose the order and storage independently. For a grid, `grid.vertexMap(repeating:)` stores
@@ -398,53 +422,46 @@ finish time, including those of jobs outside the update. If evaluation throws,
 earlier updates remain available.
 
 ```swift
+import Graphs
+
+let duration = [2, 5, 1]
+let dependencies = [[], [0], [0, 1]]
+var finishTimes = DictionaryPropertyMap([0: 2], defaultValue: 0)
+let affectedJobsInOrder = [1, 2]
 finishTimes.tabulate(affectedJobsInOrder) { job, finishOf in
     duration[job] + (dependencies[job].map(finishOf).max() ?? 0)
 }
+precondition(finishTimes[2] == 8)
 ```
 
 ## Custom Properties
 
-Extend property types with your own data using the type-safe property system:
-
 ### Defining Custom Properties (Recommended)
 
-Define property types that conform to `VertexProperty` or `EdgeProperty`:
+Define one key for each piece of data. A vertex without an explicit value
+returns the key's default. Add an accessor on `VertexPropertyValues` to use
+dot syntax and key paths. Both spellings read and write the same property.
 
 ```swift
-// Define a custom vertex property type
+import Graphs
+
 enum Population: VertexProperty {
     static let defaultValue = 0
 }
 
-enum IsCapital: VertexProperty {
-    static let defaultValue = false
-}
-
-// Extend VertexPropertyValues for convenient access
 extension VertexPropertyValues {
     var population: Int {
         get { self[Population.self] }
         set { self[Population.self] = newValue }
     }
-    
-    var isCapital: Bool {
-        get { self[IsCapital.self] }
-        set { self[IsCapital.self] = newValue }
-    }
 }
 
-// Use with full type safety
-graph[city].population = 883305
-graph[city].isCapital = true
-
-// Or access directly by type
-graph[city][Population.self] = 883305
-graph[city][IsCapital.self] = true
+var graph = AdjacencyList()
+let city = graph.addVertex()
+precondition(graph[city].population == 0)
+graph[city].population = 883_305
+precondition(graph[city][Population.self] == 883_305)
 ```
-
-**Pros:** Type-safe, compile-time checking, default values  
-**Cons:** Requires property type definition
 
 ### Edge Properties
 
@@ -490,21 +507,27 @@ respectively. Define keys for the fields you want to access through the graph.
 
 ## Computed Properties
 
-For properties that should be computed on-demand rather than stored, use graph wrappers:
+Use a computed property when the graph already has enough information to
+answer a query. For example, a station’s degree counts its incoming and outgoing links.
+The view evaluates the closure when you read the property.
 
 ```swift
-// Define a computed property type
+import Graphs
+
 enum Degree: VertexProperty {
     static let defaultValue = 0
 }
 
-// Wrap graph with computed property
+var graph = AdjacencyList()
+let vertex = graph.addVertex()
+let neighbor = graph.addVertex()
+graph.addEdge(from: vertex, to: neighbor)
+
 let graphWithDegree = graph.withVertexProperty(for: Degree.self) { vertex, graph in
     graph.degree(of: vertex)
 }
 
-// Access computed property
-print(graphWithDegree[vertex][Degree.self])  // Computed on access
+precondition(graphWithDegree[vertex][Degree.self] == 1)
 ```
 
 You can edit the graph through either computed property view. For example, a binary graph still supports `setRightNeighbor(of:to:)`, and a bipartite graph still supports `addVertex(to:)` and `move(vertex:to:)` when the base graph provides those operations. Read the property from the updated graph to see the effect of an edit.
@@ -520,142 +543,73 @@ print(local[Degree.self])                  // 0
 print(graphWithDegree[vertex][Degree.self]) // The degree in the graph
 ```
 
-### Use Cases for Computed Properties
-
-**1. Derived values:**
-
-```swift
-enum Centrality: VertexProperty {
-    static let defaultValue = 0.0
-}
-
-let graphWithCentrality = graph.withVertexProperty(for: Centrality.self) { vertex, graph in
-    Double(graph.degree(of: vertex)) / Double(graph.vertexCount - 1)
-}
-```
-
-**2. Expensive computations:**
-
-```swift
-enum PageRank: VertexProperty {
-    static let defaultValue = 0.0
-}
-
-let graphWithPageRank = graph.withVertexProperty(for: PageRank.self) { vertex, graph in
-    computePageRank(for: vertex, in: graph)
-}
-```
-
-**Note:** `ComputedVertexPropertyGraph` and `ComputedEdgePropertyGraph` are graph wrappers, not standalone property maps.
+Use `withEdgeProperty(for:)` to derive an edge property in the same way.
+For expensive graph-wide measures such as PageRank, compute the scores once
+and look them up in a map. See <doc:PropertiesAndPropertyMaps#Ranking-articles-for-a-particular-audience>.
 
 ## Property Access Patterns
 
-### Direct Access
+Use `vertices(satisfying:)` to select vertices by their properties. The
+predicate receives the property values. The sequence yields descriptors
+that you can use in other graph operations.
 
 ```swift
-// Read property
-let name = graph[vertex].label
+import Graphs
 
-// Write property
-graph[vertex].label = "Updated"
-```
-
-### Batch Access
-
-```swift
-// Update multiple properties
-for vertex in graph.vertices() {
-    graph[vertex].color = computeColor(vertex)
+enum IsCapital: VertexProperty {
+    static let defaultValue = false
 }
-```
 
-### Conditional Access
+var cities = AdjacencyList()
+let capital = cities.addVertex()
+_ = cities.addVertex()
+cities[capital][IsCapital.self] = true
 
-```swift
-// Access only if condition met
-for vertex in graph.vertices() where graph[vertex].population > 1_000_000 {
-    print("Large city: \(graph[vertex].label)")
+// Capture the selection before changing the property used by the predicate.
+let selected = Array(cities.vertices { $0[IsCapital.self] })
+precondition(selected == [capital])
+
+for city in selected {
+    cities[city][IsCapital.self] = false
 }
-```
-
-### Querying by Property
-
-```swift
-// Find vertices matching criteria
-let capitals = graph.vertices().filter { vertex in
-    graph[vertex].isCapital
-}
+precondition(Array(cities.vertices { $0[IsCapital.self] }).isEmpty)
 ```
 
 ## Advanced Patterns
 
 ### Multiple Property Sets
 
-Different properties for different purposes:
+Separate maps can share descriptors. Two renderings of the same network
+can use different labels without changing the graph or each other's labels.
 
 ```swift
-var graph = AdjacencyList()
+import Graphs
 
-// Visual properties
-var visualProps: [VertexID: VisualProperties] = [:]
-visualProps[v] = VisualProperties(color: .red, size: 10)
-
-// Semantic properties
-var semanticProps: [VertexID: SemanticProperties] = [:]
-semanticProps[v] = SemanticProperties(category: "Type A")
-
-// Algorithm workspace
-var algorithmProps: [VertexID: AlgorithmData] = [:]
-algorithmProps[v] = AlgorithmData(distance: .infinity)
-```
-
-**Use case:** Different views of same graph.
-
-### Computed Properties
-
-Properties can be computed from other properties:
-
-```swift
-enum DisplayLabel: VertexProperty {
-    static let defaultValue = ""
-}
-
-extension VertexPropertyValues {
-    var displayLabel: String {
-        get {
-            if !label.isEmpty {
-                return label
-            }
-            return "Vertex \(x), \(y)"  // Fallback computed from coordinates
-        }
-    }
-}
+let network = InlineGraph(edges: [("A", "B"), ("B", "C")])
+let labels = DictionaryPropertyMap(["A": "Airport", "B": "Bridge", "C": "Center"], defaultValue: "")
+let compact = labels.overriding(["A": "AIR"])
+let route = network.shortestPath(from: "A", to: "C", using: .bfs())
+precondition(route?.vertices.map { labels[$0] } == ["Airport", "Bridge", "Center"])
+precondition(route?.vertices.map { compact[$0] } == ["AIR", "Bridge", "Center"])
 ```
 
 ### Lazy Property Initialization
 
-Initialize properties only when needed:
+A vertex map computes its value on demand. Call `memoized()` to reuse it
+across queries. Here two destinations share one search from the depot.
 
 ```swift
-class LazyPropertyMap<Key: Hashable, Value> {
-    private var storage: [Key: Value] = [:]
-    private let factory: () -> Value
-    
-    subscript(key: Key) -> Value {
-        get {
-            if let existing = storage[key] {
-                return existing
-            }
-            let value = factory()
-            storage[key] = value
-            return value
-        }
-        set {
-            storage[key] = newValue
-        }
-    }
-}
+import Graphs
+
+let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
+let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }.memoized()
+precondition(hops["Depot"]["Park"] == 1)
+precondition(hops["Depot"]["School"] == 2)
 ```
+
+Each cached origin retains a distance map. Use `memoized(capacity:)` to
+limit the number of origins. See <doc:PropertiesAndPropertyMaps#Caching-repeated-reads>
+for the lifetime of a cached result.
 
 ## Property Maps for Algorithms
 
@@ -668,6 +622,8 @@ On a warehouse floor, a one-way connection still places its endpoints in the sam
 region. Every vertex receives a label, including isolated vertices.
 
 ```swift
+import Graphs
+
 let floor = GridGraph(width: 4, height: 3, allowedDirections: [.down])
 var zones = floor.vertexMap(repeating: Int?.none)
 let zoneCount = floor.labelWeaklyConnectedComponents(storingIn: &zones) // 4
@@ -680,10 +636,22 @@ A capacity map supplies the input. A separate writable edge map receives each pi
 final flow, including zero on unused pipes. Parallel pipes keep their own edge descriptors.
 
 ```swift
+import Graphs
+
+var pipes = AdjacencyList()
+let pump = pipes.addVertex()
+let tank = pipes.addVertex()
+guard let main = pipes.addEdge(from: pump, to: tank),
+      let backupPipe = pipes.addEdge(from: pump, to: tank) else {
+    preconditionFailure("Expected two parallel pipes")
+}
+let capacities = DictionaryPropertyMap([main: 5, backupPipe: 2], defaultValue: 0)
+var loads = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: 0)
 let total = pipes.maximumFlow(
     from: pump, to: tank, capacity: .map(capacities), storingEdgeFlowsIn: &loads
 )
 let backupLoad = loads[backupPipe]
+precondition(total == 7 && loads[main] == 5 && backupLoad == 2)
 ```
 
 ### Assigning colors to existing records
@@ -692,6 +660,8 @@ An exam scheduler can expose its optional slot field as a color map. Every edge 
 its endpoints conflict. A self-loop makes `plan.isProper` false.
 
 ```swift
+import Graphs
+
 struct Exam { var slot: Int? }
 let conflicts = InlineGraph(edges: [("Math", "Physics"), ("Physics", "Chemistry")])
 var exams: [String: Exam] = [:]
@@ -702,17 +672,37 @@ let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
 let mathSlot = exams["Math"]?.slot
 ```
 
+A saved `GraphColoring` is a read-only property map. To print a timetable in registration order within each slot, group the exam names by their assigned color. Uncolored exams and names outside the graph share the `nil` group.
+
+```swift
+let schedule = conflicts.coloring()
+let bySlot = ["Chemistry", "Math", "Physics"].grouped(by: schedule)
+let physicsSlot = bySlot[schedule["Physics"]]
+```
+
 ### Looking up both partners in a matching
 
-For a bipartite graph of workers and shifts, the same map answers both assignment
-queries. Unmatched workers and shifts read as `nil`.
+A saved ``MatchingResult`` or ``GeneralMatchingResult`` is a read-only partner map.
+For a bipartite graph of workers and shifts, use the same result to look up
+the worker for a shift and to list assignments in roster order.
+
+```swift
+let matching = eligibility.maximumMatching()
+let assignedWorker = matching[shift]
+let shiftsInRosterOrder = workers.map(matching)
+```
+
+An unmatched worker and a worker outside the graph both return `nil`.
+Use `matching.isUnmatched(worker)` to check whether the worker was in the
+graph and left without a shift.
+
+To write partners into your own storage, pass a mutable map instead.
 
 ```swift
 typealias Participant = BipartiteAdjacencyList.VertexDescriptor
 var partners = DictionaryPropertyMap<Participant, Participant?>(defaultValue: nil)
 let filled = eligibility.maximumMatching(storingPartnersIn: &partners)
 let assignedShift = partners[worker]
-let assignedWorker = partners[shift]
 ```
 
 Hopcroft–Karp uses the map while finding and replacing pairs. Inside
@@ -726,6 +716,8 @@ weights must be finite and nonnegative, with a positive total on a nonempty grap
 A writable map receives the raw probabilities. Both maps are independently optional.
 
 ```swift
+import Graphs
+
 let articles = InlineGraph(edges: [("Hardware", "Index"), ("Billing", "Index")])
 let readership = DictionaryPropertyMap(["Hardware": 4.0, "Billing": 1.0], defaultValue: 0)
 var scores = DictionaryPropertyMap<String, Double>(defaultValue: 0)
@@ -739,6 +731,19 @@ let personalized = try articles.centrality(using: .pageRank().personalized(by: r
 Both PageRank spellings read the same map. To tighten the tolerance for a particular audience, use `.pageRank().personalized(by: readership).converging(to: 1e-8)`. The map-writing call returns `status.iterations` and `status.converged`. Invalid weights throw `PageRankError.invalidPersonalization` before any scores are written.
 
 Inside `withTaskCancellation`, PageRank leaves the score map untouched if cancellation occurs while reading weights, indexing links or computing ranks. Cancellation during the final writes leaves the entries already written in place. Use the scores after the cancellation scope returns successfully.
+
+A saved `CentralityResult` is also a read-only property map. To favor pages with more outgoing links when restarting, pass degree scores directly to PageRank. A page with no outgoing links receives zero restart weight and can still receive visits through incoming links.
+
+```swift
+let links = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")])
+let degree = links.centrality(using: .degree().unnormalized())
+let rank = try links.centrality(using: .pageRank().personalized(by: degree))
+precondition(degree["A"] == 2 && rank["C"] > 0)
+```
+
+The subscript reads the score from `values` and returns zero for an unknown vertex. Use `values[vertex]` if you need to distinguish a missing vertex from a recorded zero. Check `isComplete` before reusing scores from an interruptible computation.
+
+When implementing `PageRankAlgorithm`, write each vertex’s score in `centrality(in:storingIn:observation:)` and return a `PageRankConvergence` report. The default `centrality(in:observation:)` collects those writes into a `CentralityResult` in one run. It keeps the last score for each vertex and breaks ties by first write, so write in graph order to preserve that order. A strategy that already holds the scores in graph order can supply its own result directly.
 
 ### Weight links separately from vertices
 
@@ -755,100 +760,137 @@ let rank = try links.centrality(
 
 The same strength definition works with `.eigenvector().weighted(by:)` on bidirectional graphs and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
 
-### Aggregate links between groups
+### Derive fares from group membership
 
-A quotient normally keeps every crossing edge. When a visualization only needs the total traffic between two groups, accumulate it as you build the quotient. Supply a fresh value type as the initial accumulator. Read the original edge’s data through its descriptor.
+A `VertexPartition` is a read-only property map from vertices to optional group indices. Use a saved result’s `partition` or assign the groups yourself. For example, a journey costs one unit per leg inside a known zone and four units per leg across zones or through an unassigned stop.
 
 ```swift
-let groups = network.communities()
-let traffic = network.quotient(by: groups.partition, initialEdgeValue: 0.0) { total, edge in
+let routes = InlineGraph(edges: [
+    ("Home", "East"), ("East", "Work"),
+    ("Home", "Park"), ("Park", "West"), ("West", "Work")
+])
+let zones = VertexPartition(groups: [["Home", "Park", "West", "Work"], ["East"]])
+let starts = zones.pullback(\SimpleEdge<String>.source)
+let ends = zones.pullback(\SimpleEdge<String>.destination)
+let fares = starts.combining(ends) { a, b in a != nil && a == b ? 1 : 4 }
+let cost = routes.shortestDistance(
+    from: "Home", to: "Work", using: .dijkstra(weight: .nonnegative(.map(fares)))
+)
+precondition(cost == 3)
+```
+
+The three legs through Park and West cost three units. The two legs through East cost eight. The maps read both endpoints from the same partition on demand.
+
+### Aggregate links between groups
+
+A quotient normally keeps every crossing edge. When a visualization only needs the total traffic between two groups, accumulate it as you build the quotient. Use a partition you already know or one from `network.communities().partition`. Supply a fresh value type as the initial accumulator. Read the original edge’s data through its descriptor.
+
+```swift
+import Graphs
+
+let network = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")])
+let messages = DictionaryPropertyMap([SimpleEdge(source: "A", destination: "C"): 4.0], defaultValue: 1.0)
+let groups = VertexPartition(groups: [["A", "B"], ["C"]])
+let traffic = network.quotient(by: groups, initialEdgeValue: 0.0) { total, edge in
     total += messages[edge]
 }
+precondition(traffic.edges().map { traffic[$0] } == [5.0])
 ```
 
 Read an aggregated edge’s value with `traffic[edge]`. For a partition into strongly connected components, `components.condensation(in:initialEdgeValue:accumulate:)` accepts the same reduction.
 
 ### Reading saved labels
 
-If you already computed `shortestPaths(from:using:)`, use `result.path(to: goal, in: graph)` for a route. To consume the labels individually, read `result.distanceMap[goal]` and `result.predecessorMap[goal]`. The predecessor is an edge, so parallel services remain distinguishable. See <doc:ReusingResults>.
+If you already computed `shortestPaths(from:using:)`, use `result.path(to: goal, in: graph)` for a route. To consume the labels individually, read `result.distanceMap[goal]` and `result.predecessorMap[goal]`. The ordinary search saves one incoming edge for a reached destination. With `recordingAllPredecessors()`, the same lookup returns every optimal incoming edge in discovery order, including parallel services.
+
+```swift
+let routes = graph.shortestPaths(from: start, using: .bfs().recordingAllPredecessors())
+let hops = routes.distanceMap[goal]
+let finalLegs = routes.predecessorMap[goal] ?? []
+```
+
+A completed search reports `.infinite` for a listed unreachable vertex. If the search stops before it can establish every tie, both maps are empty. See <doc:ReusingResults>.
 
 ## Performance Considerations
 
-### Memory Usage
+A `DictionaryPropertyMap` stores only the keys you write. Reading a missing
+key returns the default without allocating an entry. Use an indexed map
+when keys have dense indices and you expect to visit most of them.
 
-```swift
-// DictionaryPropertyMap stores explicitly written entries.
-var properties = DictionaryPropertyMap<Int, Properties>(defaultValue: .init())
-// Memory: O(# of modified vertices) - sparse storage
-```
-
-### Access Speed
-
-```swift
-// DictionaryPropertyMap: O(1) average
-let value = graph[vertex].label
-
-// Computed properties: O(computation cost)
-let degree = graphWithDegree[vertex][Degree.self]  // Recomputes each time
-```
-
-### Optimization Tips
-
-1. **Use DictionaryPropertyMap** - The default is efficient for most cases
-2. **Cache computed properties** - Store results if accessed frequently
-3. **Batch operations** - Update multiple properties together
-4. **Clean up temporary properties** - Remove algorithm workspace after use
+A computed property runs its closure on every read. If you need the same
+value several times during a step, keep it in a local variable. To keep
+results across steps, choose between materializing a known set of keys
+and memoizing queries as they arrive.
 
 ## Common Patterns
 
 ### Temporary Algorithm State
 
+A local map keeps search results separate from the graph. Use the graph's
+vertex descriptor as the key. An absent distance distinguishes an unreachable
+vertex from the origin, whose distance is zero.
+
 ```swift
-func runAlgorithm(on graph: AdjacencyList) {
-    // Temporary properties for algorithm
-    var visited: Set<VertexID> = []
-    var distances: [VertexID: Double] = [:]
-    
-    // Run algorithm using temporary state
-    // ...
-    
-    // State is discarded after function returns
-}
-// ✅ No permanent modification to graph
+import Graphs
+
+var graph = AdjacencyList()
+let start = graph.addVertex()
+let stop = graph.addVertex()
+let isolated = graph.addVertex()
+graph.addEdge(from: start, to: stop)
+
+var hops = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
+graph.unweightedDistances(from: start, storingIn: &hops)
+precondition(hops[start] == 0 && hops[stop] == 1 && hops[isolated] == nil)
 ```
 
 ### Saving Properties
 
-With the Serialization trait, `GraphFormatter` writes a graph as JSON, GraphML or DOT, and reads it back. List the properties to keep, in the same way for both:
+With the Serialization trait, `GraphFormatter` writes a graph as JSON, GraphML
+or DOT. Pass the same keys when writing and reading. Look up the restored
+values using descriptors from the new graph.
 
 ```swift
+import Graphs
+
+enum Name: VertexProperty { static let defaultValue = "" }
+enum Minutes: EdgeProperty { static let defaultValue = 0 }
+
+var graph = AdjacencyList()
+let start = graph.addVertex()
+let end = graph.addVertex()
+graph[start][Name.self] = "Depot"
+graph[end][Name.self] = "Park"
+if let edge = graph.addEdge(from: start, to: end) {
+    graph[edge][Minutes.self] = 8
+}
+
 let formatter = GraphFormatter()
 let text = try formatter.string(
-    from: graph,
-    using: .json(),
-    vertexProperties: [Label.self],
-    edgeProperties: [Weight.self]
+    from: graph, using: .json(),
+    vertexProperties: [Name.self], edgeProperties: [Minutes.self]
 )
 
 var copy = AdjacencyList()
 try formatter.read(
-    text,
-    using: .json(),
-    into: &copy,
-    vertexProperties: [Label.self],
-    edgeProperties: [Weight.self]
+    text, using: .json(), into: &copy,
+    vertexProperties: [Name.self], edgeProperties: [Minutes.self]
 )
+precondition(Set(copy.vertices().map { copy[$0][Name.self] }) == ["Depot", "Park"])
+precondition(copy.edges().map { copy[$0][Minutes.self] } == [8])
 ```
 
 - Only listed properties are saved. One that is missing from a file keeps its default value.
+- JSON, DOT and GraphML readers leave property storage untouched for a vertex or edge with no matching fields. When several fields match, the reader writes the updated properties together. A default declared in the file counts as a value.
 - JSON and GraphML check vertex IDs and edge endpoints before adding anything. If a requested property fails to decode, the JSON, GraphML and DOT readers remove the vertices and edges added by that read. The graph may still advance its descriptor counters.
 - The reading graph creates its own descriptors. Store an identifier as a property if you need to find a vertex again.
 - A property is saved under its type name. Conform it to ``SerializableProperty`` to declare another `name`, which also keeps files readable after you rename the type.
-- JSON and DOT require distinct names within the vertex list and within the edge list. A vertex property and an edge property can share a name. Listing the same property type twice saves it once.
+- When writing JSON or DOT, use distinct names within the vertex list and within the edge list. A vertex property and an edge property can share a name. Both readers and writers select each property type once per list and ignore types that do not apply. When reading, two different property types can use the same name to load the same field.
 - GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.
 - GraphML and DOT leave out optional properties without a value.
 - GraphML matches node and edge keys separately. You can pass the same list to `vertexProperties` and `edgeProperties`. Each list contributes only the properties that apply to that kind of element. If several keys share a name, pass all the matching properties in the order the file declares those keys, or omit that name. Asking for only some of them throws before any vertices are added.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
+- Use `.dot()` to keep parallel edges. With `.dot(strict: true)`, writing throws if the file would combine two edges. In a strict undirected file, `A -- B` and `B -- A` describe one edge. When reading a strict file, repeated statements update that edge’s attributes.
 - An undirected DOT or GraphML file gives each edge once, from the first vertex it names to the second. Use `undirected()` on the graph that you read to follow its edges both ways. When you save an undirected graph, pass `directed: false` to `.dot()` or `.graphML()`.
 
 ### Saving Keys and Stored Values
@@ -856,12 +898,15 @@ try formatter.read(
 A ``KeyedGraph`` keeps its values itself, and so does a ``WeightedGraph``. Every format saves them without a property list, and reading restores them under the same keys:
 
 ```swift
+import Graphs
+
 let routes = WeightedGraph<String, UInt> { ("SF", "LA", 380) }
 let text = try GraphFormatter().string(from: routes, using: .json())
 
 var restored = WeightedGraph<String, UInt>()
 try GraphFormatter().read(text, using: .json(), into: &restored)
 let miles = restored.edges().map { restored[$0] }  // [380]
+precondition(miles == [380])
 ```
 
 - JSON stores each value as `value` beside the endpoints. DOT uses an attribute named `value`, and GraphML a key named `value`. Both formats reserve that name where the graph stores a value. For example, a weighted graph can use `value` for a vertex property. Choose another name for an edge property, such as `travelTime`.
@@ -876,20 +921,34 @@ let miles = restored.edges().map { restored[$0] }  // [380]
 Use the original descriptors to look up a label or highlight the edges of a route. The closures return attribute names and plain string values. The DOT writer quotes and escapes the values for you.
 
 ```swift
-let highlighted = Set(route.edges)
+import Graphs
+
+let graph = WeightedGraph<String, UInt> {
+    ("A", "B", 2)
+    ("B", "C", 3)
+    ("A", "C", 8)
+}
+let names = DictionaryPropertyMap(["A": "Airport", "B": "Bridge", "C": "Center"], defaultValue: "")
+let route = graph.shortestPath(from: "A", to: "C", using: .dijkstra())
+let highlighted = Set(route?.edges ?? [])
 let text = try GraphFormatter().string(
     from: graph,
     using: .dot()
         .nodeAttributes { vertex in ["label": names[vertex]] }
         .edgeAttributes { edge in highlighted.contains(edge) ? ["color": "red"] : [:] }
 )
+precondition(text.contains("Airport") && text.contains("red"))
 ```
 
 Returning an empty dictionary leaves existing attributes alone. Per-item attributes override the file defaults and matching serialized property names. When several closures supply the same key, the last one wins. Use distinct names for styling and data you need to read back.
 
+DOT reserves `value` on nodes when the graph stores vertex values and on edges when it stores edge values. The writer throws if a default or a styling closure supplies that attribute in the reserved domain. For example, use `["label": String(routes[edge])]` to display a route’s weight. This keeps the stored weight available for reading back.
+
 ### Property Validation
 
 ```swift
+import Graphs
+
 enum Population: VertexProperty {
     static let defaultValue = 0
 }
@@ -907,11 +966,8 @@ extension VertexPropertyValues {
 
 ## Next Steps
 
-Now that you understand the property system:
-
-- Learn about <doc:GraphConcepts> - Core graph concepts
-- Explore <doc:PluggableArchitecture> - How property maps plug in
-- Study specific algorithms - How they use properties
+- Choose the capabilities your graph needs in <doc:GraphConcepts>.
+- See how algorithms accept property maps in <doc:PluggableArchitecture>.
 
 ## See Also
 

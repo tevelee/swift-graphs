@@ -135,6 +135,9 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph & 
     }
 }
 
+extension UnionFindCyclicProperty.RootPair: Sendable where Graph.VertexDescriptor: Sendable {}
+extension UnionFindCyclicProperty.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
 extension UnionFindCyclicProperty.Event: EdgeExaminedEvent {
     @inlinable
     public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {

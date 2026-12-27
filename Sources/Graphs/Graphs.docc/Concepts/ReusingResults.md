@@ -80,6 +80,13 @@ let trip = schedule.path(to: "Airport")
 let tree = schedule.tree()                   // Center, Junction and Airport
 ```
 
+To list reachable stops without rebuilding routes, filter by the saved finite distances. The same predicate works on `saved`, on the bound schedule and on a result that records all optimal predecessors. If the search stopped early, a stop it missed may still be reachable.
+
+```swift
+let stops = ["Junction", "Island", "Airport"]
+let reachable = stops.filter(schedule.hasPath(to:))  // ["Junction", "Airport"]
+```
+
 If a passenger can change trains at several stops, ask for the closest one or just its travel time. Each query scans the saved finite costs without following predecessor edges. On an incomplete row, a stop outside the saved results may be closer.
 
 ```swift

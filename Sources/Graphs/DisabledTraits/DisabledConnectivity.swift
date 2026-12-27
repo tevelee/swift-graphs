@@ -86,7 +86,19 @@
     // MARK: - Graphs
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension BidirectionalGraph where Self: VertexListGraph {
+        @_alwaysEmitIntoClient
+        public func labelWeaklyConnectedComponents(
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
+        ) -> Int { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func labelWeaklyConnectedComponents(
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
+        ) -> Int { disabledTrait() }
         @_alwaysEmitIntoClient
         public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         @_alwaysEmitIntoClient

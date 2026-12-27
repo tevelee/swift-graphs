@@ -1,25 +1,22 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING || GRAPHS_GRID_GRAPH
-    /// Progress of a route search or an incremental repair.
-    #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
-        @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    #endif
-    #if hasAttribute(nonexhaustive)
-        @nonexhaustive
-    #endif
-    public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
-        /// The search examined this vertex. A vertex may be examined more than once.
-        case vertexExamined(Vertex)
+/// Progress of a route search or an incremental repair.
+#if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+#endif
+#if hasAttribute(nonexhaustive)
+    @nonexhaustive
+#endif
+public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
+    /// The search examined this vertex. A vertex may be examined more than once.
+    case vertexExamined(Vertex)
 
-        /// Selects the examined vertex for an observation.
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Vertex? {
-            switch event {
-                case .vertexExamined(let vertex): return vertex
-            }
+    /// Selects the examined vertex for an observation.
+    @inlinable
+    public static func examinedVertex(from event: Self) -> Vertex? {
+        switch event {
+            case .vertexExamined(let vertex): return vertex
         }
     }
-
-#endif
+}
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension RouteSearchEvent: Sendable where Vertex: Sendable {}
@@ -208,7 +205,7 @@
                     improved: { edge, next, _ in parents[next] = edge },
                     unchanged: { _, _, _ in }
                 )
-                guard !cancellation.hasRunOut, let next = queue.next(in: labels) else { break }
+                guard let next = queue.next(in: labels, cancellation: cancellation) else { break }
                 vertex = next.vertex
             }
             return nil

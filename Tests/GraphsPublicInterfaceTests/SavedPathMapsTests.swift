@@ -89,3 +89,31 @@ private func sharedValue<Key: Sendable, Value: Sendable>(
     #expect(row.predecessorMap[1] == .some(nil))
     #expect(row.predecessorMap[2] == nil)
 }
+
+@Test func tiedMapsKeepParallelArrivalsAndUnreachableCosts() async {
+    var graph = KeyedGraph<Int, NoValue, String>()
+    for stop in 0 ... 2 { graph.addVertex(stop) }
+    let first = graph.addEdge(from: 0, to: 1, value: "Express")
+    let second = graph.addEdge(from: 0, to: 1, value: "Local")
+    let row = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+    let ordinary = graph.shortestPaths(from: 0)
+    for vertex in 0 ... 3 {
+        #expect(row.distanceMap[vertex] == ordinary.distanceMap[vertex])
+    }
+    #expect(await sharedValue(row.distanceMap, at: 1) == .finite(1))
+    #expect(row.distanceMap[2] == .infinite)
+    #expect(row.distanceMap[3] == nil)
+    #expect(await sharedValue(row.predecessorMap, at: 1) == [first, second])
+    #expect(row.predecessorMap[0] == nil)
+    #expect(row.predecessorMap[2] == nil)
+}
+
+@Test func interruptedTieCollectionLeavesBothMapsEmpty() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
+    let row = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterExpanding(2).recordingAllPredecessors())
+    #expect(!row.isComplete)
+    for vertex in 0 ... 3 {
+        #expect(row.distanceMap[vertex] == nil)
+        #expect(row.predecessorMap[vertex] == nil)
+    }
+}

@@ -1,49 +1,55 @@
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+extension IncrementalPathAlgorithm {
+    /// D* Lite estimates cost from the moving start to each vertex. Supply a nonnegative,
+    /// consistent lower bound, zero at identity, valid after all cost changes.
+    @inlinable
+    public static func dStarLite<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
+    where Self == DStarLite<G, W> {
+        .init(weight: weight, heuristic: heuristic)
+    }
+
+    /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+    @_disfavoredOverload
+    @inlinable
+    public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload.Distance)? = nil) -> Self
+    where Self == DStarLite<G, G.Payload>, G.Payload: NonnegativeWeight {
+        .init(weight: .value, heuristic: heuristic)
+    }
+}
+
+/// A reverse incremental search. Observers receive vertices whose distances are repaired.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+public struct DStarLite<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
+where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+    public typealias Graph = G
+    public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+    @usableFromInline let weight: CostDefinition<G, W>
+    @usableFromInline let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
+
+    /// Configures the original costs of traversable edges.
+    @inlinable
+    public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
+        self.weight = weight
+        self.heuristic = heuristic
+    }
+
+    /// Shares previously computed suffixes between starts and repairs only inconsistent labels.
+    @inlinable
+    public func planner(
+        from start: G.VertexDescriptor,
+        to goal: G.VertexDescriptor,
+        in graph: G,
+        observation: AlgorithmObservation<Event>?
+    ) -> DStarLitePlanner<G, W> {
+        DStarLitePlanner(start: start, goal: goal, graph: graph, weight: weight, heuristic: heuristic, observation: observation)
+    }
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
-    extension IncrementalPathAlgorithm {
-        /// D* Lite estimates cost from the moving start to each vertex. Supply a nonnegative,
-        /// consistent lower bound, zero at identity, valid after all cost changes.
-        @inlinable
-        public static func dStarLite<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
-        where Self == DStarLite<G, W> {
-            .init(weight: weight, heuristic: heuristic)
-        }
-
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
-        @inlinable
-        public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload.Distance)? = nil) -> Self
-        where Self == DStarLite<G, G.Payload>, G.Payload: NonnegativeWeight {
-            .init(weight: .value, heuristic: heuristic)
-        }
-    }
-
-    /// A reverse incremental search. Observers receive vertices whose distances are repaired.
-    public struct DStarLite<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
-    where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
-        public typealias Graph = G
-        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        @usableFromInline let weight: CostDefinition<G, W>
-        @usableFromInline let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
-
-        /// Configures the original costs of traversable edges.
-        @inlinable
-        public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
-            self.weight = weight
-            self.heuristic = heuristic
-        }
-
-        /// Shares previously computed suffixes between starts and repairs only inconsistent labels.
-        @inlinable
-        public func planner(
-            from start: G.VertexDescriptor,
-            to goal: G.VertexDescriptor,
-            in graph: G,
-            observation: AlgorithmObservation<Event>?
-        ) -> DStarLitePlanner<G, W> {
-            DStarLitePlanner(start: start, goal: goal, graph: graph, weight: weight, heuristic: heuristic, observation: observation)
-        }
-    }
-
     /// A single mutable planning session. Keep topology and base costs stable, use one
     /// execution context and do not call the planner from its observation callbacks.
     /// Hop counts break ties so
