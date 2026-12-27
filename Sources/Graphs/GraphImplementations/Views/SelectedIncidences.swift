@@ -43,6 +43,21 @@ protocol SelectedRowListing: IncidenceGraph, VertexListGraph, EdgeListGraph wher
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
 }
 
+extension SharedIncidenceRows where Vertex: Hashable {
+    // When reversal puts the listing on the incoming side, use the same
+    // reader for both. Defer any incoming sort until a caller needs the row.
+    static func incomingSelection<G: IncidenceGraph>(
+        for type: G.Type,
+        reader: @escaping (Vertex) -> IncidenceReader<Vertex, Edge>?
+    ) -> Read? where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        guard (type as? any SelectedRowListing.Type)?.capturesBothDirections == true else { return nil }
+        return memoizing { vertex, policy in
+            guard let input = reader(vertex), !policy.hasRunOut else { return [] }
+            return input(true, policy)
+        }
+    }
+}
+
 struct SelectionOrder<Vertex, Edge> {
     typealias Read = SharedIncidenceRows<Vertex, Edge>.Read
     let listing: Read

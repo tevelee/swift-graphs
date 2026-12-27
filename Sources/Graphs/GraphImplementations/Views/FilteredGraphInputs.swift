@@ -54,6 +54,19 @@ extension FilteredGraphInputs where Vertex: Hashable {
         }
     }
 
+    // On a reversed selection, enumeration and incoming traversal can share
+    // the same producer. Keep the reader that already owns it, including any
+    // ordering that applies only to traversal.
+    @usableFromInline
+    func retainIncoming(_ incoming: SharedIncidenceRows<Vertex, Edge>.Read?) {
+        guard let incoming, let row else { return }
+        paired = .init(
+            outgoing: { vertex, _ in row(vertex) ?? [].lazy.map(unchangedIncidence) },
+            incoming: incoming
+        )
+        self.row = nil
+    }
+
     @usableFromInline
     func retainListing(
         of vertices: [Vertex],

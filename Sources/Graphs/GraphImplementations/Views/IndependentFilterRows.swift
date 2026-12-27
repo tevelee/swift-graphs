@@ -12,9 +12,11 @@ extension IncomingFilter where Self: FilterInput, FilterBase: BidirectionalGraph
         result.remainingVertexRule = filter.remainingVertexRule
         // A saved selection or a symmetry check may already own the only
         // copy of both directions. Reverse the readers with the base.
+        if result.inputs == nil, filter.inputs?.paired != nil || filter.inputs?.prefix != nil {
+            result.inputs = .init()
+        }
         result.inputs?.paired = filter.inputs?.paired?.reversed()
         if let read = filter.inputs?.prefix {
-            if result.inputs == nil { result.inputs = .init() }
             result.inputs?.prefix = { vertex, incoming, policy in read(vertex, !incoming, policy) }
         }
         return result

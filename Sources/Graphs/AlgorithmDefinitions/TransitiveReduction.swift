@@ -176,8 +176,10 @@
         @usableFromInline
         func retainListing(in inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>, cancellation: GraphCancellation) -> Bool {
             guard let vertices = inputs.vertices else { return false }
+            let readers = cache.pending
+            inputs.retainIncoming(SharedIncidenceRows.incomingSelection(for: Base.self) { readers[$0] })
             return inputs.retainListing(of: vertices, cancellation: cancellation) { vertex in
-                guard let read = cache.pending[vertex]?.listing, !cancellation.hasRunOut else { return nil }
+                guard let read = readers[vertex]?.listing, !cancellation.hasRunOut else { return nil }
                 return read(cancellation)
             }
         }

@@ -24,6 +24,7 @@ final class SearchRows<G: IncidenceGraph> {
     @usableFromInline let vertices: [G.VertexDescriptor]
     @usableFromInline let prefix: (G, G.VertexDescriptor) -> IncidencePrefix<G.OutgoingEdges.Iterator>
 
+    @usableFromInline private(set) var selectionIncoming: SharedIncidenceRows<G.VertexDescriptor, G.EdgeDescriptor>.Read?
     @usableFromInline private(set) var listing: ((G.VertexDescriptor) -> LazyMapSequence<[G.EdgeDescriptor], G.EdgeDescriptor>)?
 
     @usableFromInline
@@ -64,6 +65,7 @@ final class SearchRows<G: IncidenceGraph> {
             listing = { vertex in
                 readers[vertex]?.listing?(cancellation) ?? (rows[vertex]?.values ?? []).lazy.map(unchangedIncidence)
             }
+            selectionIncoming = SharedIncidenceRows.incomingSelection(for: G.self) { readers[$0] }
         } else if G.OutgoingEdges.self == [G.EdgeDescriptor].self {
             prefix = { graph, vertex in cached(vertex, Prefix(edges: graph.outgoingEdges(of: vertex))) }
         } else {
@@ -185,6 +187,10 @@ extension SearchRows where G.VertexDescriptor: Hashable {
             rows.listing = paired.listing
         } else {
             rows = SearchRows([], preservingSelection: true)
+        }
+        if let input = rows.selectionIncoming {
+            let policy = GraphCancellation(G.self)
+            rows.incoming = { vertex, _ in policy.collected(input(vertex, policy)) }
         }
         if let read = originalRows(in: graph, sorted: false) {
             rows.listing = { read($0).lazy.map(unchangedIncidence) }
