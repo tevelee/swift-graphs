@@ -54,6 +54,21 @@ semantics. Checking the conformance alone is insufficient.
 
 ### Reading and changing data
 
+To display an edge’s stored value, accept an ``EdgeValuedGraph``. The two
+type arguments name the vertex and edge descriptors. The same label
+function works for roads that store travel times or route names.
+
+```swift
+func label(_ edge: KeyedEdge<String>, in graph: some EdgeValuedGraph<String, KeyedEdge<String>>) -> String {
+    String(describing: graph[edge])
+}
+
+let roads = WeightedGraph<String, Int>(edges: [("A", "B", 7)])
+if let road = roads.edge(from: "A", to: "B") {
+    print(label(road, in: roads.reversed()))  // 7
+}
+```
+
 ``VertexPropertyGraph`` and ``EdgePropertyGraph`` expose separate read
 subscripts. ``PropertyGraph`` combines them. A function reading a toll needs
 only the edge side. A function accepting a ``CostDefinition`` can also read a
@@ -82,9 +97,14 @@ map uses a stop's index to store distances. The stop type needs no
 A protocol requirement is a customization point. For example, a graph with
 collection-backed rows can inherit `outDegree(of:)` or supply a stored degree.
 A generic caller constrained to ``IncidenceGraph`` uses the implementation
-chosen by the conformance. The extension method `isSink(vertex:)` calls that
-requirement. Adding a same-named `isSink` method to a concrete type does
+chosen by the conformance. For a graph you implement, `isSink(vertex:)` calls
+that requirement. Adding a same-named `isSink` method to a concrete type does
 not change calls made through the generic constraint.
+
+On a ``LazyIncidenceGraph``, `isSink(vertex:)` can stop at the first neighbor
+even when the row has no end. On filtered views, `isSink(vertex:)` and
+`isSource(vertex:)` stop at the first visible edge. Proving that a row is
+empty still requires reaching its end.
 
 An extension can also restrict an operation to graphs with extra capabilities.
 The built-in connectivity checks need all vertices. An explicit strategy

@@ -26,6 +26,22 @@ extension VertexPropertyValues {
 
 @available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.traverse(from: a, using: .bestFirst(heuristic: .uniform(0)))
+    let strategy = BestFirstTraversal<Network, Int>(heuristic: .uniform(0))
+    _ = graph.traverse(
+        from: a,
+        using:
+            strategy
+            .observing(.vertexExamined) { (_: Vertex) in }
+            .observing(.edgeExamined) { (_: Network.EdgeDescriptor) in }
+            .observing(.edgeRelaxed) { (_: EdgeRelaxation<Network.EdgeDescriptor, UInt>) in }
+    )
+    _ = graph.traverse(
+        from: a,
+        using: .bestFirst(heuristic: strategy.heuristic).observing { event in
+            if case .vertexExamined(let vertex) = event { _ = vertex }
+        }
+    )
     _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
