@@ -301,7 +301,7 @@ extension OrderedIncidences: CancellableReads {
 extension MemoizedGraph: CancellableReads where Base: CancellableReads {
     fileprivate func checkingReads() -> Self {
         var copy = self
-        copy.checksRows = true
+        copy.checked = CheckedReads.checking(base)
         return copy
     }
 }
@@ -359,11 +359,6 @@ final class CheckedReads<Base> {
 extension CheckedReads: Sendable where Base: Sendable {}
 
 extension MemoizedGraph {
-    // A listing may filter several base edges before returning its first
-    // element. Keep the cache's readers on the original input for retry.
-    @usableFromInline
-    func checkedListingBase() -> Base { checkedInput(base) ?? base }
-
     @usableFromInline
     func checkedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
         let policy = GraphCancellation(enabled: true)

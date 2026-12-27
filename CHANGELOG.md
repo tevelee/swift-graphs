@@ -116,6 +116,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
 
 - For vertices that are `Equatable` without being `Hashable`, `edges(from:to:)` now skips hidden endpoints through reversal, computed properties and task cancellation. This leaves single-pass rows available for the next lookup.
+- Endpoint queries on a memoized filter inside `withTaskCancellation` return nil when a predicate cancels the task and skip the remaining predicates.
 - When a single-pass edge iterator cancels while producing an edge, retrying a memoized filter or sort now includes that edge and the rest of the row.
 - On an ordered graph, `edge(from:to:)` inside `withTaskCancellation` stops collecting, comparing and checking destinations on cancellation. A memoized lookup can retry a single-pass row.
 - Wrapping an existing filtered graph in `withTaskCancellation` now stops `edge(from:to:)` before it reads the next candidate. A memoized view can resume the same row on retry.

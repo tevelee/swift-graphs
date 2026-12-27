@@ -4,6 +4,40 @@ import Testing
 struct MemoizedReadCancellationTests {
     @MainActor
     @Test(arguments: [false, true], [false, true])
+    func cancellingAnEndpointStopsTheCachedFilter(destination: Bool, nested: Bool) async throws {
+        let input = ArrayRowTests.Input(edges: [(0, 1)])
+        var visited: [Int] = []
+        var interrupt = false
+        let cached = input.filterVertices { vertex in
+            visited.append(vertex)
+            if interrupt && vertex == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }.memoized(capacity: 1)
+        #expect(cached.outgoingEdges(of: 0) == [0])
+        let checked = try cached.withTaskCancellation { $0 }
+        let outer = try cached.filterEdges { _ in true }.withTaskCancellation { $0 }
+        func read() -> Int? {
+            if nested { return destination ? outer.destination(of: 0) : outer.source(of: 0) }
+            return destination ? checked.destination(of: 0) : checked.source(of: 0)
+        }
+
+        visited = []
+        interrupt = true
+        await Task { @MainActor in
+            #expect(read() == nil)
+            #expect(Task.isCancelled)
+            #expect(visited == [0])
+        }.value
+        interrupt = false
+        visited = []
+        #expect(read() == (destination ? 1 : 0))
+        #expect(visited == [0, 1])
+        #expect(Array(checked.outgoingEdges(of: 0)) == [0])
+        #expect(!input.reopened)
+    }
+
+    @MainActor
+    @Test(arguments: [false, true], [false, true])
     func cancellingAnExistingFilterLeavesItsRowForRetry(incoming: Bool, count: Bool) async throws {
         let input = ArrayRowTests.Input(edges: [(0, 0), (0, 0), (0, 0), (0, 0)])
         var visited: [Int] = []
