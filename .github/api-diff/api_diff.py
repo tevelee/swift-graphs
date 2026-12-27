@@ -308,7 +308,11 @@ def changes(before, after):
         removed, added = old - new, new - old
         # A signature edit can change the compiler identifier. Only pair
         # overloads if exactly one candidate remains on each side.
-        if len(removed) == len(added) == 1:
+        # Swift also reports conditional copies of a conformance inherited
+        # through refinements. If the unconditional conformance remains,
+        # two unrelated refinements can each contribute one of those copies.
+        inherited = key[1] == "conformance" and f"extension {key[0]} : {key[2]}" in old & new
+        if not inherited and len(removed) == len(added) == 1:
             result.append((key[0], removed.pop(), added.pop()))
         else:
             result.extend((key[0], text, "") for text in sorted(removed))
