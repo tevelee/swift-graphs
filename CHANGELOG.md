@@ -10,6 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Strict DOT exports throw if two edges would merge. Use `.dot()` to preserve parallel edges, or `.dot(directed: false)` to keep both directions as separate undirected edges.
 - DOT exports reject a default or per-item `value` attribute where the graph stores vertex or edge values. Use `label` to display a weight.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 
