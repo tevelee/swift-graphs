@@ -73,6 +73,7 @@ For a departures board that lists most destinations, compute a single result up 
 ```swift
 let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
 let schedule = saved.bound(to: trains)
+let origin = schedule.source                 // "Center"
 let time = schedule.distance(to: "Airport")  // .finite(25)
 let minutes = time?.finiteValue               // 25
 let trip = schedule.path(to: "Airport")
