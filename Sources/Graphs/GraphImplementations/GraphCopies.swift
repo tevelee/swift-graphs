@@ -35,6 +35,9 @@ extension KeyedGraph where VertexValue == NoValue {
     /// The copy reads the vertex listing once and visits each distinct vertex in first encounter order.
     /// It preserves outgoing edge order and parallel edges. An undirected edge becomes two directed ones.
     /// Edges without a destination are skipped. The copied edges have new descriptors.
+    ///
+    /// On a cancellation-aware view, if reading an edge value cancels the task,
+    /// the copy stops before inserting that edge.
     /// - Complexity: Expected O(V + E).
     @inlinable
     public init<Original: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(_ graph: Original)
@@ -52,6 +55,9 @@ extension KeyedGraph where VertexValue == NoValue {
     /// The copy reads the vertex listing once and visits each distinct vertex in first encounter order.
     /// It preserves outgoing edge order and parallel edges. An undirected edge becomes two directed ones.
     /// Edges without a destination are skipped. The copied edges have new descriptors.
+    ///
+    /// On a cancellation-aware view, if computing a weight cancels the task,
+    /// the copy stops before inserting that edge.
     /// - Complexity: Expected O(V + E).
     @inlinable
     public init<Original: IncidenceGraph & VertexListGraph>(_ graph: Original, weight: CostDefinition<Original, EdgeValue>)
@@ -70,6 +76,9 @@ extension KeyedGraph {
     /// isolates. It preserves outgoing edge order and parallel edges. Each incidence
     /// of an undirected edge becomes a directed edge. Edges without a destination
     /// are skipped. Look up edge descriptors again in the copy.
+    ///
+    /// On a cancellation-aware view, if reading a value cancels the task,
+    /// the copy stops before inserting that vertex or edge.
     /// - Complexity: Expected O(V + E) with constant-time value reads.
     @inlinable
     public init<Original: IncidenceGraph & VertexListGraph & VertexValuedGraph & EdgeValuedGraph>(copying graph: Original)
@@ -87,11 +96,13 @@ extension KeyedGraph {
         let vertices = graph.vertexIndex().descriptors.elements
         self.init(minimumVertexCapacity: vertices.count)
         cancellation.forEach(vertices) { key in
-            _ = index(of: key, addingWith: vertexValue(key))
+            guard let value = cancellation.checkedRead(vertexValue(key)) else { return }
+            _ = index(of: key, addingWith: value)
         }
         cancellation.forEach(vertices) { source in
             graph.forEachDestination(from: source, cancellation: cancellation) { edge, destination in
-                addEdge(from: source, to: destination, value: weight.costToExplore(edge, graph))
+                guard let value = cancellation.checkedRead(weight.costToExplore(edge, graph)) else { return }
+                addEdge(from: source, to: destination, value: value)
             }
         }
     }

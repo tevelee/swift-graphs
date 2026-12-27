@@ -107,6 +107,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - On a cancellation-aware graph, `shortestDistances(from:storingIn:using:)` and `recordDepths(in:)` now keep earlier BFS depths without writing a depth whose lookup was interrupted.
 
+- When reading a vertex value or computing an edge weight cancels a task on a cancellation-aware view, `KeyedGraph` and `WeightedGraph` copies now stop before inserting that vertex or edge.
 - Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.
 
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
