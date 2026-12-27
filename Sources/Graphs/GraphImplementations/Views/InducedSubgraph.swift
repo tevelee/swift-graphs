@@ -20,6 +20,7 @@ where Base.VertexDescriptor: Hashable {
     public let base: Base
     @usableFromInline let selected: OrderedSet<VertexDescriptor>
     @usableFromInline let selection = EndpointSelection<Base>()
+    @usableFromInline var rowCancellation = GraphCancellation(Base.self)
 
     @inlinable
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
@@ -54,10 +55,9 @@ where Base.VertexDescriptor: Hashable {
 
     @inlinable
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-        let cancellation = GraphCancellation(Base.self)
-        guard !cancellation.hasRunOut else { return nil }
+        guard !rowCancellation.hasRunOut else { return nil }
         return selection.resolve(edge, in: base) { vertex in
-            cancellation.checkedRead(selected.contains(vertex)) == true
+            rowCancellation.checkedRead(selected.contains(vertex)) == true
         }
     }
 
