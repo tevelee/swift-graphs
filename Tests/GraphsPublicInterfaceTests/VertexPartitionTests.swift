@@ -1,6 +1,29 @@
 import Graphs
 import Testing
 
+@Test func partitionLabelsWorkAsAReadOnlyPropertyMap() {
+    func labels(_ map: some PropertyMap<String, Int?>) -> [Int?] {
+        ["A", "B", "C", "outside"].map { map[$0] }
+    }
+    let partition = VertexPartition(groups: [["A", "B"], [], ["C", "B"]])
+    #expect(labels(partition) == [0, 2, 2, nil])
+    #expect(partition["B"] == partition.groupIndex(for: "B"))
+    #expect(partition["outside"] == nil)
+    #expect(partition.mapValues { $0 ?? -1 }["outside"] == -1)
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func routeFaresCanUseGroupLabelsAtBothEndpoints() {
+        let routes = InlineGraph(edges: [("Home", "East"), ("East", "Work"), ("Home", "Park"), ("Park", "West"), ("West", "Work")])
+        let zones = VertexPartition(groups: [["Home", "Park", "West", "Work"], ["East"]])
+        let starts = zones.pullback(\SimpleEdge<String>.source)
+        let ends = zones.pullback(\SimpleEdge<String>.destination)
+        let fares = starts.combining(ends) { a, b in a != nil && a == b ? 1 : 4 }
+        let cost = routes.shortestDistance(from: "Home", to: "Work", using: .dijkstra(weight: .nonnegative(.map(fares))))
+        #expect(cost == 3)
+    }
+#endif
+
 @Test func partitionsPreserveGroupOrderAndMembership() {
     let groups = [[0, 1], [], [2]]
     let weak = ConnectedComponentsResult(components: groups)
