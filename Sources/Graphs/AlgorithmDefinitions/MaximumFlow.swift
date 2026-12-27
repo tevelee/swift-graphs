@@ -246,7 +246,11 @@ extension MaximumFlowAlgorithm {
         maximumFlow(from: source, to: sink, in: graph, observation: nil)
     }
 
-    /// Adapts a result-producing algorithm to caller-owned storage.
+    /// Copies the strategy’s saved totals into caller-owned storage without rereading the graph.
+    ///
+    /// Supply one entry in `edgeFlows` for every distinct descriptor, including zero
+    /// for unused edges and both directions of an undirected link. The adapter writes
+    /// each entry once, in unspecified order.
     @inlinable
     public func maximumFlow(
         from source: Graph.VertexDescriptor,
@@ -258,8 +262,8 @@ extension MaximumFlowAlgorithm {
         let result = maximumFlow(from: source, to: sink, in: graph, observation: observation)
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return .zero }
-        result.forEachFlowEdge(in: graph) { edge in
-            flows[edge] = result.flow(through: edge)
+        cancellation.forEach(result.edgeFlows) { edge, amount in
+            flows[edge] = amount
         }
         return cancellation.hasRunOut ? .zero : result.flowValue
     }

@@ -11,6 +11,11 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         self.paths = paths
     }
 
+    /// The saved starting vertex, or nil if the result was constructed without a source.
+    /// The source remains available after an interrupted search or a negative cycle.
+    @inlinable
+    public var source: Base.VertexDescriptor? { paths.source }
+
     /// The outcome of the saved search, including any reachable negative cycle.
     @inlinable
     public var status: ShortestPathStatus { paths.status }
@@ -20,8 +25,11 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     public var isComplete: Bool { paths.isComplete }
 
     /// Looks up a saved distance without running another search.
+    /// Returns nil if the bound graph checks task cancellation and the lookup is interrupted.
     @inlinable
-    public func distance(to vertex: Base.VertexDescriptor) -> Cost<Weight>? { paths.distance(to: vertex) }
+    public func distance(to vertex: Base.VertexDescriptor) -> Cost<Weight>? {
+        graph.indexedValue(paths.distance(to: vertex), or: nil)
+    }
 
     /// Reconstructs a path in the captured graph.
     @inlinable
@@ -108,6 +116,22 @@ extension SingleSourceShortestPaths {
 }
 
 extension BoundPaths {
+    /// A closest finite match among the saved labels, with ties in any order.
+    /// On an incomplete row, an unrecorded vertex may be closer. A negative cycle invalidates all labels.
+    /// - Complexity: One scan of the saved labels, without reading the graph.
+    @inlinable
+    public func closestVertex(where matches: (Base.VertexDescriptor) -> Bool) -> Base.VertexDescriptor? {
+        paths.closestMatch(where: matches, cancellation: GraphCancellation(Base.self))?.vertex
+    }
+
+    /// The least finite cost of reaching a matching vertex among the saved labels.
+    /// Returns nil for a negative cycle or no finite match. An incomplete row may omit a cheaper match.
+    /// - Complexity: One scan of the saved labels, without reading the graph.
+    @inlinable
+    public func shortestDistance(where matches: (Base.VertexDescriptor) -> Bool) -> Weight? {
+        paths.closestMatch(where: matches, cancellation: GraphCancellation(Base.self))?.distance
+    }
+
     /// Reconstructs a path to a closest finite match without repeating the search.
     @inlinable
     public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
