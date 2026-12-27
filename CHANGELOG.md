@@ -16,6 +16,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Pass filtered, induced, edge-selected, ordered, reversed, undirected and mirrored views to `AdjacencyGraph` clients even when the base graph only supplies incidences.
 - Find all parallel edges with `edges(from:to:)` on any incidence graph with equatable vertex descriptors. Matches follow outgoing edge order.
 - Use `addEdges(providing:edges:)` on graphs with writable vertex properties and mutable edges. Only batches that configure edges need writable edge properties.
+- `WeightedGraph` uses the declared key and weight types for array literals with optional values. You can also save its initializers as functions taking arrays of labeled triples.
 - `InlineGraph(vertices:edges:)` infers optional endpoints in pair literals and accepts typed initializer references with labeled pair arrays.
 - `InlineGraph.addEdge(_:)` accepts any `EdgeProtocol` value, including edges with closure payloads. Removing or finding an edge by value still requires equality.
 - Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
