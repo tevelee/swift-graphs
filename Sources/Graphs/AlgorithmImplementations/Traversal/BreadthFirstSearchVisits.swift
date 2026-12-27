@@ -385,9 +385,11 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                     discoveries.vertices = active
                 }
                 guard !cancellation.hasRunOut else { return nil }
-                // The first dequeue of a vertex wins, even with separate trees per origin.
-                // A terminal query needs that origin's tree but no outgoing edges.
-                if !expandingGoal {
+                // Snapshot rules can expand a junction once per origin, but only
+                // the winning origin can yield a visit or test the goal.
+                let wins = discoveries.forest == nil || discoveries.forest?.winners[current] == origin
+                guard !cancellation.hasRunOut else { return nil }
+                if !expandingGoal && wins {
                     let matched = isGoal(current)
                     guard !cancellation.hasRunOut else { return nil }
                     if matched { return Visit(source: origin, currentVertex: current, discoveries: discoveries) }
@@ -397,8 +399,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                 if discoveries.forest != nil {
                     discoveries.forest?.rows[origin] = discoveries.vertices
                     guard !cancellation.hasRunOut else { return nil }
-                    guard discoveries.forest?.winners[current] == origin else { continue }
-                    guard !cancellation.hasRunOut else { return nil }
+                    guard wins else { continue }
                 }
                 if expandingGoal && isGoal(current) {
                     return cancellation.hasRunOut ? nil : Visit(source: origin, currentVertex: current, discoveries: discoveries)

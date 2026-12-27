@@ -250,6 +250,13 @@
 
         @_alwaysEmitIntoClient
         public func shortestDistance<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func shortestDistance<W: NonnegativeWeight>(
             from source: VertexDescriptor,
             until isGoal: (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, W>
