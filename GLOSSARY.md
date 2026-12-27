@@ -255,7 +255,11 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Radius**. The smallest **eccentricity** in a nonempty graph. A station that achieves the radius minimizes the worst travel time to any destination.
 
+**Center**. The set of all **vertices** whose **eccentricity** equals the **radius**.
+
 **Diameter**. The largest **eccentricity** in a nonempty graph. In a directed graph the diameter can be infinite even when the **radius** is finite.
+
+**Periphery**. The set of all **vertices** whose **eccentricity** equals the **diameter**.
 
 **Eulerian path**. A **path** that uses every **edge** exactly once and may revisit vertices. In an **undirected view**, the two **oriented incidences** count as one edge for this purpose.
 
