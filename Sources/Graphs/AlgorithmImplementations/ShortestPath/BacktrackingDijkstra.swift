@@ -72,6 +72,9 @@
         }
     }
 
+    extension BacktrackingDijkstra.FoundPath: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+    extension BacktrackingDijkstra.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     /// One run of ``BacktrackingDijkstra`` over a graph.
     @usableFromInline
     struct BacktrackingDijkstraRun<

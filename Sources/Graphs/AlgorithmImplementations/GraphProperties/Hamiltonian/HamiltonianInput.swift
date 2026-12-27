@@ -17,8 +17,8 @@
 
         @usableFromInline let graph: Graph
         @usableFromInline let cancellation = GraphCancellation(Graph.self)
-        @usableFromInline let listing: [Vertex]
-        @usableFromInline let vertices: Set<Vertex>
+        @usableFromInline let vertices: UniqueElements<Vertex>
+        @inlinable var listing: [Vertex] { vertices.elements }
         @usableFromInline let retainingRows: Bool
         @usableFromInline var rows: [Vertex: Row] = [:]
         @usableFromInline
@@ -34,8 +34,7 @@
         init(_ graph: Graph, retainingRows: Bool = true) {
             self.graph = graph
             self.retainingRows = retainingRows
-            listing = cancellation.collected(graph.vertices())
-            vertices = Set(listing)
+            vertices = graph.vertexIndex().descriptors
         }
 
         @inlinable

@@ -83,6 +83,73 @@ struct SinglePassVerificationTests {
     }
 
     @Test(arguments: [false, true])
+    func aCycleStopsAtTheLastRequiredIncidence(odd: Bool) throws {
+        var opened: [Int] = []
+        var consumed: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) -> AnyIterator<Int> in
+            opened.append(source)
+            var row = [[1, 2, 0], [2, 1], [0, 2]][source].makeIterator()
+            return AnyIterator {
+                guard let next = row.next() else { return nil }
+                consumed.append(next)
+                return next
+            }
+        }.withVertices([0, 0, 1, 2])
+
+        if odd {
+            try graph.verifyOddCycle([0, 1, 2])
+            #expect(opened == [0, 1])
+            #expect(consumed == [1, 2, 2])
+        } else {
+            let order = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
+            try order.verify(in: graph)
+            #expect(opened == [0, 1, 2])
+            #expect(consumed == [1, 2, 0])
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func aMissingStepStopsAtItsLastPossibleRow(odd: Bool) {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) in
+            opened.append(source)
+            return [source]
+        }.withVertices([0, 1, 2])
+
+        #expect(throws: VerificationError.invalidCycle) {
+            if odd {
+                try graph.verifyOddCycle([0, 1, 2])
+            } else {
+                let order = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
+                try order.verify(in: graph)
+            }
+        }
+        #expect(opened == (odd ? [0, 1] : [0]))
+    }
+
+    @Test func aLoopNeedsOnlyOneIncidence() throws {
+        var reads = 0
+        let graph = LazyIncidenceGraph { (vertex: Int) in
+            [vertex, vertex].lazy.map { next in
+                reads += 1
+                return next
+            }
+        }.withVertices([0])
+        try graph.verifyOddCycle([0])
+        #expect(reads == 1)
+    }
+
+    @Test func aCycleChecksMembershipBeforeOpeningRows() throws {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) in
+            opened.append(source)
+            return [(source + 1) % 3]
+        }.withVertices([0, 1, 1])
+        #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([0, 1, 2]) }
+        #expect(opened.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
     func interruptedMembershipCheckDoesNotRejectAValidCycle(odd: Bool) async {
         await Task {
             let input = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])

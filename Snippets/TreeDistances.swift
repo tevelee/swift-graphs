@@ -25,7 +25,9 @@ if let network = links.undirected().tree(), let tree = network.rooted(at: "A") {
 
     let hops = network.eccentricities()
     print(hops.radius!)  // 3
+    print(hops.center.sorted())  // ["A", "B"]
     print(hops.diameter!)  // 5
+    print(hops.periphery.sorted())  // ["F", "G"]
 
     let farthest = network.rerootedValues(
         initial: { _ in 0 },
@@ -37,6 +39,7 @@ if let network = links.undirected().tree(), let tree = network.rooted(at: "A") {
     print(farthest["B"]!)  // 10
     // snippet.hide
     precondition(hops.radius == .finite(3) && hops.diameter == .finite(5))
+    precondition(hops.center == ["A", "B"] && hops.periphery == ["F", "G"])
     precondition(farthest == ["A": 13, "B": 10, "C": 18, "D": 12, "E": 13, "F": 19, "G": 19])
     precondition(cable["B"] == 12 && cable["A"] == 21)
     precondition(tree.heights()["B"] == 2)
