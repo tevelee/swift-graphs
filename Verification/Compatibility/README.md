@@ -4,7 +4,9 @@ The **Source stability** CI check compares the proposed merge with the latest st
 
 ## Run locally
 
-From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. Declarations that require Apple’s `simd` module are compared only on macOS, which CI uses for pushes to `main`.
+From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison and the client run on macOS and Linux. On macOS, the release check also compares declarations that require Apple’s `simd` module and, for releases that include it, the `GraphsSwiftUI` library. CI runs this comparison on pushes to `main` and manual runs. The Linux PR comparison covers `Graphs`. Run the command below on macOS before merging a diagram API change.
+
+The release report prefixes diagram declarations and diagnostics with `GraphsSwiftUI`. For example, removing a method on `GraphsSwiftUI.GraphDiagram` requires its own review even if a type in `Graphs` has the same method.
 
 ```bash
 tag=$(gh api repos/tevelee/swift-graphs/releases/latest --jq .tag_name)
@@ -76,6 +78,10 @@ result into an indexed tree and a mutable predecessor graph. Both retain the
 original route's edges. Removing the intermediate stop from the copy leaves
 the tree and saved route intact. The same generic caller runs on the original
 graph and its task-cancellable view.
+
+The same client saves key paths to both shortest-path maps and reads the
+labels through a generic `PropertyMap` parameter. It checks a finite distance,
+a missing destination, the source and the final predecessor edge.
 
 [Memoized rows](Client/Sources/Client/MemoizedRows.swift) follows two
 parallel roads through a reversed directed view. The client opens a faster
@@ -188,8 +194,21 @@ types of both declarations stay the same.
 1. Reproduce the old spelling with a call in the external client. Run it against both packages. Preserve the client test when fixing an accidental break. The register cannot override a failed client.
 2. Check each affected declaration and overload. For an intentional incompatibility, document the old expression, its replacement and any behavior change in the [migration guide](../../Sources/Graphs/Graphs.docc/Migration.md).
 3. Add a narrowly scoped group to `<published-tag>.json` in this directory. Include a reason, migration instructions, the exercised client function and the applicable traits. Copy the exact `[owner, old declaration, new declaration]` entries and digester messages from the report. Include the replacement declaration when a factory moves. An empty old or new string means an addition or removal respectively.
-4. List a renamed type once under `renames`, as `"Old": "New"`. The comparison reads the release with the new names, so only other changes to the type still need entries. Write `"Old.Member": "New.Member"` for a nested type that moves or gets another name. Entries in `edits` use the new names on both sides. A name that the release does not declare is an error.
+4. List a renamed type once under `renames`, as `"Old": "New"`. The comparison reads the release with the new names, so only other changes to the type still need entries. Write `"Old.Member": "New.Member"` for a nested type that moves or gets another name. Entries in `edits` use the new names on both sides. A name that the release does not declare is an error. Each part of a name must be nonempty. Reviews that cover the same trait must agree on the new name for a type.
 5. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
+
+The `graphInputs()` client inserts parallel edges into an `InlineGraph`,
+checks membership and removes them by value. The 0.13.0 review allows
+the equality constraint to be lifted from insertion alone.
+
+The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
+overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
+client still uses the original calls in Core, default and Full. The register
+also covers the move of `edges(from:to:)` to `IncidenceGraph`. The
+`composedViews()` client checks the original generic call and the order of
+parallel edges on an ordered, memoized view. It also checks the neighbor order
+and associated sequence type of the seven views that now derive adjacency
+without requiring it on the base graph.
 
 The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. Each active review still requires every removal, replacement and diagnostic in its group.
 

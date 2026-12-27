@@ -67,26 +67,40 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     /// Retains selected edges and all vertices, including isolates. Edge identities
     /// let either orientation select an undirected edge even without hashable
-    /// descriptors. On an asymmetric view, selection also matches the source.
+    /// descriptors. Ignores descriptors whose source cannot be resolved on this
+    /// graph. On an asymmetric view, selection also matches the source.
     @_disfavoredOverload
     @inlinable
     public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> SelectedEdges<Self> {
+        retainingIdentities(of: edges, endpointsKnown: false)
+    }
+
+    @inlinable
+    func retainingIdentities(of edges: some Sequence<EdgeDescriptor>, endpointsKnown: Bool) -> SelectedEdges<Self> {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
         let probe = filterVertices { _ in true }
         let symmetric = probe.selectionIsSymmetric()
-        func key(for edge: EdgeDescriptor) -> SelectionKey<EdgeIdentity, VertexDescriptor> {
-            let identity = edgeIdentity(of: edge)
-            return SelectionKey(identity: identity, source: symmetric || cancellation.hasRunOut ? nil : source(of: edge))
+        // A matching numbers pairs locally. Validate supplied descriptors before
+        // accepting their identities, even when both directions share one key.
+        func key(for edge: EdgeDescriptor, validated: Bool) -> SelectionKey<EdgeIdentity, VertexDescriptor>? {
+            var start: VertexDescriptor?
+            if !validated || !symmetric {
+                guard let source = source(of: edge) else { return nil }
+                if !symmetric { start = source }
+            }
+            guard let identity = cancellation.checkedRead(edgeIdentity(of: edge)) else { return nil }
+            return SelectionKey(identity: identity, source: start)
         }
         var keys = Set<SelectionKey<EdgeIdentity, VertexDescriptor>>()
         for edge in cancellation.elements(edges) {
-            let key = key(for: edge)
-            guard !cancellation.hasRunOut else { break }
-            keys.insert(key)
+            if let key = key(for: edge, validated: endpointsKnown) { keys.insert(key) }
         }
         guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
-        return probe.selecting { keys.contains(key(for: $0)) }
+        return probe.selecting { edge in
+            guard let key = key(for: edge, validated: true) else { return false }
+            return keys.contains(key)
+        }
     }
 
     /// Retains selected edges and just their endpoints, ordered by first occurrence.
@@ -94,7 +108,7 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     @_disfavoredOverload
     @inlinable
     public func induced(byEdges edges: some Sequence<EdgeDescriptor>) -> InducedSubgraph<SelectedEdges<Self>> {
-        endpoints(of: edges, retaining: retainingEdges)
+        endpoints(of: edges) { retainingIdentities(of: $0, endpointsKnown: true) }
     }
 }
 

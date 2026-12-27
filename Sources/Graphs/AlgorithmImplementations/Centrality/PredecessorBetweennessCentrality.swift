@@ -98,10 +98,7 @@
                     predecessors[vertex].removeAll(keepingCapacity: true)
                 }
             }
-            let values = Dictionary(uniqueKeysWithValues: zip(vertices, scores))
-            // Small graphs still need valid rows, but have no intermediate vertices to normalize.
-            guard vertices.count > 2 else { return CentralityResult(values: values, vertices: vertices) }
-            return betweennessScores(values, vertices: vertices, normalized: normalized, isDirected: isDirected)
+            return betweennessScores(scores, index: index, normalized: normalized, isDirected: isDirected, cancellation: cancellation)
         }
     }
 
