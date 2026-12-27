@@ -64,6 +64,8 @@
         }
     }
 
+    extension BellmanFord.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Weight: Sendable {}
+
     /// One run of ``BellmanFord`` over a graph.
     @usableFromInline
     struct BellmanFordRun<
@@ -131,9 +133,7 @@
             var numbering = listing?.topology?.numbering ?? .init()
             let isListed = listing?.topology != nil
             let undirected = !isListed && graph.isUndirected
-            var sources: [Vertex] = []
             func initialize(_ vertex: Vertex) {
-                if undirected { sources.append(vertex) }
                 observation?.receive(.vertexExamined(vertex))
                 if !isListed { numbering.insert(vertex) }
             }
@@ -155,7 +155,8 @@
                 }
                 if undirected {
                     // A listed road has one representative. Each orientation can have its own cost.
-                    cancellation.forEach(sources) { from in
+                    // Read each distinct row once, excluding any unlisted query source.
+                    cancellation.forEach(numbering.vertices.prefix(vertexCount)) { from in
                         cancellation.forEach(graph.outgoingEdges(of: from)) { edge in
                             if let to = graph.destination(of: edge) { add(edge, from: from, to: to) }
                         }

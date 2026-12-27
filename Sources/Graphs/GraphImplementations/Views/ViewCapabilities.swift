@@ -185,6 +185,46 @@ extension SelectedEdges: AdjacencyGraph where Base: AdjacencyGraph {
     }
 }
 
+extension IndexedRootedTree: AdjacencyGraph {
+    /// Lists the visible children in outgoing edge order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension IndexedTree: AdjacencyGraph {
+    /// Lists the neighbors of this vertex within its component.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension ForestIndex: AdjacencyGraph {
+    /// Lists neighbors in the component’s outgoing edge order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension MinimumSpanningForest: AdjacencyGraph {
+    /// Lists the destinations of the selected outgoing incidences.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension MinimumSpanningTree: AdjacencyGraph {
+    /// Lists the neighbors reached by selected outgoing edges.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
 // MARK: - Binary positions
 
 extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
