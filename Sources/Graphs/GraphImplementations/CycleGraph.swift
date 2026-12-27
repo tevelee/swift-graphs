@@ -149,6 +149,12 @@
             @inlinable
             init(n: Int) { self.n = n }
 
+            /// Checks the endpoints without enumerating edges.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Int>) -> Bool? {
+                CycleGraph(vertexCount: n).edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(n: n) }
 

@@ -194,20 +194,21 @@
     extension CompleteGraph: EdgeListGraph {
         /// A sequence of all directed edges in row-major order.
         public struct Edges: Sequence {
-            @usableFromInline let sources: [Vertex]
-            @usableFromInline let destinations: [Vertex]
+            @usableFromInline let graph: CompleteGraph
 
             @inlinable
-            init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
+            init(graph: CompleteGraph) { self.graph = graph }
 
+            /// Checks the endpoints without enumerating edges.
             @inlinable
-            init(sources: [Vertex], destinations: [Vertex]) {
-                self.sources = sources
-                self.destinations = destinations
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Vertex>) -> Bool? {
+                graph.edge(from: element.source, to: element.destination) != nil
             }
 
             @inlinable
-            public func makeIterator() -> Iterator { Iterator(sources: sources, destinations: destinations) }
+            public func makeIterator() -> Iterator {
+                Iterator(sources: graph.sources.elements, destinations: graph.destinations.elements)
+            }
 
             public struct Iterator: IteratorProtocol {
                 @usableFromInline let sources: [Vertex]
@@ -246,7 +247,7 @@
         }
 
         @inlinable
-        public func edges() -> Edges { Edges(sources: sources.elements, destinations: destinations.elements) }
+        public func edges() -> Edges { Edges(graph: self) }
     }
 
     // MARK: - AdjacencyGraph

@@ -47,6 +47,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Observe proposed steps in depth-first simple path searches with `.observing` on the strategy or its lazy result.
 - Group destinations by saved distance with `Dictionary(grouping:by:)`. `Cost` is now `Hashable` when its weight is `Hashable`.
 - Read the selected edge with `FlowField.nextEdge(from:)` to distinguish parallel services that share a next stop.
+- Built-in graph families check edge membership from the endpoints without enumerating edges.
 - Check `contains(edge:)` on graphs that list equatable edge descriptors. Either direction matches a symmetric undirected edge.
 - Group vertices by their assigned color with `vertices.grouped(by: coloring)`. A saved `GraphColoring` is a read-only property map.
 - Read maximum and minimum-cost flow results as property maps. Use `edges.grouped(by: flow)` to group edge descriptors by the amount they carry.
