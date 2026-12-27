@@ -16,6 +16,14 @@ Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
 
+### Share saved shortest-path labels
+
+Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths. Both getters now return a read-only ``SavedPathMap`` in place of `some PropertyMap`. Generic helpers can keep accepting `PropertyMap`. Rebuild clients that use the previous getter signatures.
+
+### Insert a custom inline edge
+
+Keep existing `graph.addEdge(edge)` calls. Generic helpers that only insert edges into an `InlineGraph` can drop `Edge: Equatable`. Keep that constraint for `contains(edge:)` and `remove(edge:)`.
+
 ## Update from 0.12
 
 Code that only calls graph operations and picks strategies by their factory, as in `using: .dijkstra(weight: .value)`, often needs no change.

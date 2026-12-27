@@ -51,8 +51,8 @@ extension FilteredGraphView: EdgeLookupGraph, FilteredRowLookup where Base.Verte
     #endif
     @inline(__always)
     func includesEndpoints(_ source: VertexDescriptor, _ destination: VertexDescriptor) -> Bool {
-        !cancellation.hasRunOut && includeVertex(source) && !cancellation.hasRunOut
-            && includeVertex(destination) && !cancellation.hasRunOut
+        !cancellation.hasRunOut && includeEndpoint(source) && !cancellation.hasRunOut
+            && includeEndpoint(destination) && !cancellation.hasRunOut
     }
 
     #if compiler(>=6.3)
@@ -182,6 +182,46 @@ extension SelectedEdges: AdjacencyGraph {
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
         view.adjacentVertices(of: vertex)
+    }
+}
+
+extension IndexedRootedTree: AdjacencyGraph {
+    /// Lists the visible children in outgoing edge order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension IndexedTree: AdjacencyGraph {
+    /// Lists the neighbors of this vertex within its component.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension ForestIndex: AdjacencyGraph {
+    /// Lists neighbors in the component’s outgoing edge order.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension MinimumSpanningForest: AdjacencyGraph {
+    /// Lists the destinations of the selected outgoing incidences.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+}
+
+extension MinimumSpanningTree: AdjacencyGraph {
+    /// Lists the neighbors reached by selected outgoing edges.
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
     }
 }
 
@@ -337,7 +377,7 @@ extension FilteredGraphView: BipartiteGraph where Base: BipartiteGraph {
 
     /// Returns the declared partition of a visible vertex, or nil if it is absent.
     @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
-        guard let side = base.partition(of: vertex), indexedValue(includeVertex(vertex), or: false) else { return nil }
+        guard let side = base.partition(of: vertex), indexedValue(includeEndpoint(vertex), or: false) else { return nil }
         return side
     }
 }
