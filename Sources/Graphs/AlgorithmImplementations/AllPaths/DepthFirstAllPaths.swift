@@ -77,6 +77,11 @@
         }
     }
 
+    extension DepthFirstAllPaths: AlgorithmObserving {
+        /// A proposed step that passed the depth and cycle checks, before traversal rules run.
+        public typealias Event = PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>
+    }
+
     /// The simple paths between two vertices. The search advances as you read them.
     /// When outgoing edges may be single-pass, the iterator retains edges as it reads
     /// them so that distinct paths can share a suffix. This takes up to O(V + E) space.
@@ -211,6 +216,25 @@
                 pathVertices.removeAll()
                 return nil
             }
+        }
+    }
+
+    extension SimplePaths: AlgorithmObservationSequence {
+        /// The proposed step reported by the depth-first strategy.
+        public typealias Event = DepthFirstAllPaths<Graph>.Event
+
+        /// Reports each proposed step before applying any traversal rules.
+        /// Starting an iterator does not report a step until the caller requests a path.
+        @inlinable
+        public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
+            var iterator = makeIterator()
+            guard let observation else { return iterator }
+            let cancellation = iterator.cancellation
+            iterator.permits = { [permits] step in
+                observation.receive(step)
+                return !cancellation.hasRunOut && (permits?(step) ?? true)
+            }
+            return iterator
         }
     }
 #endif

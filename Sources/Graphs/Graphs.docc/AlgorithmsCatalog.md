@@ -1904,6 +1904,24 @@ let options = roads.allPaths(
 )
 ```
 
+To trace the search, attach `observing` to the strategy or the returned sequence.
+Each observer receives a `PathExtension` after the cycle and length checks and
+before the traversal rules. This includes steps a rule later rejects. Strategy
+observers run first. Reading just the first path leaves later branches unexplored.
+
+```swift
+let roads = InlineGraph(edges: [("A", "B"), ("B", "D"), ("A", "D")])
+var steps: [String] = []
+let routes = roads.allPaths(
+    from: "A", to: "D",
+    using: .dfs().observing { steps.append($0.to) }
+)
+var iterator = routes.makeIterator()
+precondition(steps.isEmpty)
+precondition(iterator.next()?.vertices == ["A", "B", "D"])
+precondition(steps == ["B", "D"])
+```
+
 **Characteristics:**
 - **Time Complexity:** O(V!) worst case (exponential — there can be exponentially many paths)
 - **Space Complexity:** O(V) per path, lazy sequence
