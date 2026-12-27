@@ -90,3 +90,55 @@ import Testing
     let crossing = try #require(quotient.edges(from: 0, to: 1).first)
     #expect(quotient[crossing] == [.init(source: 1, destination: 2)])
 }
+
+// Sources 0 and 1 belong to one strong component. Both appear twice in the
+// listing, while the two equal edges from 0 to 2 are genuine parallel links.
+private final class RepeatedSources: BidirectionalGraph, VertexListGraph {
+    var rows: [Int] = []
+    func vertices() -> [Int] { [1, 0, 1, 2, 0] }
+    func outgoingEdges(of vertex: Int) -> [Int] {
+        rows.append(vertex)
+        switch vertex {
+            case 0: return [0, 2, 2]
+            case 1: return [1, 3]
+            default: return []
+        }
+    }
+    func incomingEdges(of vertex: Int) -> [Int] {
+        switch vertex {
+            case 0: return [1]
+            case 1: return [0]
+            default: return [2, 2, 3]
+        }
+    }
+    func source(of edge: Int) -> Int? { edge % 2 }
+    func destination(of edge: Int) -> Int? { edge < 2 ? 1 - edge : 2 }
+}
+
+@Test func quotientVisitsEachAssignedSourceOnceAndKeepsParallelEdges() throws {
+    let graph = RepeatedSources()
+    let partition = VertexPartition(groups: [[0, 1], [], [2]])
+    let quotient = graph.quotient(by: partition)
+    let crossing = try #require(quotient.edges(from: 0, to: 2).first)
+    #expect(graph.rows == [1, 0, 2])
+    #expect(quotient[crossing] == [3, 2, 2])
+
+    let counts = RepeatedSources().quotient(by: partition, initialEdgeValue: 0) { count, _ in count += 1 }
+    let edge = try #require(counts.edges(from: 0, to: 2).first)
+    #expect(counts[edge] == 3)
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func condensationCountsEachOriginalCrossingOnce() throws {
+        let saved = StronglyConnectedComponentsResult(components: [[0, 1], [2]])
+        for graph in [
+            saved.condensation(in: RepeatedSources()),
+            RepeatedSources().condensation(using: .tarjan()),
+            RepeatedSources().condensation(using: .kosaraju()),
+        ] {
+            #expect(graph.edgeCount == 1)
+            let edge = try #require(graph.edges().first)
+            #expect(graph[edge] == [3, 2, 2])
+        }
+    }
+#endif
