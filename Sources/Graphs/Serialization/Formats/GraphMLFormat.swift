@@ -481,14 +481,16 @@
                 document,
                 to: &graph,
                 addedVertex: { graph, vertex, values in
-                    for field in nodes {
-                        if let value = field.value(in: values) { try graph[vertex].read(field.property, from: value) }
+                    let matches = nodes.lazy.compactMap { field in
+                        field.value(in: values).map { (field.property, $0) }
                     }
+                    try graph.readVertexProperties(matches, for: vertex)
                 },
                 addedEdge: { graph, edge, values in
-                    for field in edges {
-                        if let value = field.value(in: values) { try graph[edge].read(field.property, from: value) }
+                    let matches = edges.lazy.compactMap { field in
+                        field.value(in: values).map { (field.property, $0) }
                     }
+                    try graph.readEdgeProperties(matches, for: edge)
                 }
             )
         }

@@ -7,7 +7,7 @@
         /// - Parameters:
         ///   - directed: Whether the graph is directed (default: true)
         ///   - graphName: The name of the graph (default: "G")
-        ///   - strict: Whether to use strict mode (default: false)
+        ///   - strict: When true, throw if the file would merge edges with the same endpoints. Defaults to false.
         ///   - graphAttributes: Custom graph-level attributes (default: empty)
         ///   - defaultNodeAttributes: Default node attributes (default: empty)
         ///   - defaultEdgeAttributes: Default edge attributes (default: empty)
@@ -33,9 +33,14 @@
 
     /// A serialization format for Graphviz DOT files.
     ///
-    /// The DOT format is a plain text graph description language used by Graphviz.
-    /// It supports both directed and undirected graphs with various attributes.
-    /// Values that the graph itself stores, such as the weights of a ``WeightedGraph``, are saved in a `value` attribute.
+    /// The default format preserves parallel edges. With `strict: true`, writing throws
+    /// ``SerializationError/invalidFormat(_:)`` if two edges would become one. A strict undirected
+    /// file treats `A -- B` and `B -- A` as the same edge. A strict directed file keeps opposite edges distinct.
+    /// Strict mode tracks one pair of identifiers per edge during the same pass that writes the edges.
+    ///
+    /// Graphs that store vertex or edge values reserve the `value` attribute on those nodes or edges.
+    /// Supplying it as a default or per-item attribute there throws ``SerializationError/invalidFormat(_:)``.
+    /// For example, a ``WeightedGraph`` can use `value` on nodes but reserves it for edge weights.
     ///
     /// Example usage:
     /// ```swift
@@ -75,7 +80,8 @@
         private var vertexStyle: ((G.VertexDescriptor) -> [String: String])?
         private var edgeStyle: ((G.EdgeDescriptor) -> [String: String])?
 
-        /// Supplies per-node DOT attributes. Later attributes override properties and earlier values.
+        /// Supplies per-node DOT attributes. Later attributes override properties and earlier styles.
+        /// Use `label` to display a stored vertex value. Its `value` attribute is reserved.
         public func nodeAttributes(_ attributes: @escaping (G.VertexDescriptor) -> [String: String]) -> Self {
             var copy = self
             copy.vertexStyle = { [vertexStyle] vertex in
@@ -85,6 +91,7 @@
         }
 
         /// Supplies per-edge DOT attributes using the original descriptors. Values are escaped by the formatter.
+        /// Use `label` to display a stored edge value. Its `value` attribute is reserved.
         public func edgeAttributes(_ attributes: @escaping (G.EdgeDescriptor) -> [String: String]) -> Self {
             var copy = self
             copy.edgeStyle = { [edgeStyle] edge in
@@ -97,6 +104,12 @@
             try render(graph, vertexValues: { _ in [:] }, edgeValues: { _ in [:] })
         }
 
+        private func validate(_ attributes: [String: String], reservesValue: Bool, domain: String) throws {
+            if reservesValue, attributes[storedValueName] != nil {
+                throw SerializationError.invalidFormat("DOT attribute '\(storedValueName)' is reserved for stored \(domain) values")
+            }
+        }
+
         private func render(
             _ graph: G,
             vertexValues: (G.VertexDescriptor) -> [String: String],
@@ -104,6 +117,10 @@
         ) throws -> Data {
             var lines: [String] = []
             let stored = StoredValues(of: graph)
+
+            // A missing optional value would otherwise inherit the DOT default.
+            try validate(defaultNodeAttributes, reservesValue: stored.vertex != nil, domain: "vertex")
+            try validate(defaultEdgeAttributes, reservesValue: stored.edge != nil, domain: "edge")
 
             // Graph declaration
             let strictKeyword = strict ? "strict " : ""
@@ -135,7 +152,10 @@
                 let id = try Self.identifier(ids.declare(vertex))
                 var attributes = vertexValues(vertex)
                 if let value = stored.vertex?(vertex) { attributes[storedValueName] = serializedText(of: value) }
-                if let vertexStyle { attributes.merge(vertexStyle(vertex)) { _, value in value } }
+                if let style = vertexStyle?(vertex) {
+                    try validate(style, reservesValue: stored.vertex != nil, domain: "vertex")
+                    attributes.merge(style) { _, value in value }
+                }
 
                 if attributes.isEmpty {
                     lines.append("  \(id);")
@@ -146,14 +166,26 @@
             }
 
             // Edges
+            var strictEdges: Set<Pair<String, String>> = []
             for edge in graph.edges() {
                 let endpoints = try ids.endpoints(of: edge, in: graph)
 
                 let sourceId = Self.identifier(endpoints.source)
                 let destinationId = Self.identifier(endpoints.target)
+                if strict {
+                    let key = DOTDocument.strictEdgeKey(from: endpoints.source, to: endpoints.target, directed: directed)
+                    guard strictEdges.insert(key).inserted else {
+                        throw SerializationError.invalidFormat(
+                            "Strict DOT would merge \(sourceId) \(edgeOp) \(destinationId) with an earlier edge. Use strict: false to preserve both."
+                        )
+                    }
+                }
                 var attributes = edgeValues(edge)
                 if let value = stored.edge?(edge) { attributes[storedValueName] = serializedText(of: value) }
-                if let edgeStyle { attributes.merge(edgeStyle(edge)) { _, value in value } }
+                if let style = edgeStyle?(edge) {
+                    try validate(style, reservesValue: stored.edge != nil, domain: "edge")
+                    attributes.merge(style) { _, value in value }
+                }
 
                 if attributes.isEmpty {
                     lines.append("  \(sourceId) \(edgeOp) \(destinationId);")
@@ -325,11 +357,19 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
+            let vertices = NamedProperties(vertexProperties) { $0 as? any VertexProperty.Type }
+            let edges = NamedProperties(edgeProperties) { $0 as? any EdgeProperty.Type }
             try read(
                 data,
                 into: &graph,
-                vertexAttributes: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
-                edgeAttributes: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+                vertexAttributes: { graph, vertex, values in
+                    guard !vertices.fields.isEmpty, !values.isEmpty else { return }
+                    try graph.readVertexProperties(vertices.matches(in: values), for: vertex)
+                },
+                edgeAttributes: { graph, edge, values in
+                    guard !edges.fields.isEmpty, !values.isEmpty else { return }
+                    try graph.readEdgeProperties(edges.matches(in: values), for: edge)
+                }
             )
         }
     }

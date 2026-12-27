@@ -52,14 +52,44 @@
 
         // MARK: - Edge enumeration
 
-        @Test func edgeCountMatchesEnumerationForEveryDirectionSet() {
+        @Test func edgeIteratorSkipsRowsWithoutSources() throws {
+            // Check the cursor directly so a regression fails without scanning Int.max cells.
+            let up = GridGraph(width: .max, height: 2, allowedDirections: [.upLeft])
+            var edges = up.edges().makeIterator()
+            try #require(edges.currentY == 1)
+            #expect(edges.next() == GridGraph.Edge(source: .init(x: 1, y: 1), destination: .init(x: 0, y: 0)))
+
+            let down = GridGraph(width: 4, height: 2, allowedDirections: [.down])
+            var falling = down.edges().makeIterator()
+            for _ in 0 ..< 4 {
+                #expect(falling.next() != nil)
+            }
+            #expect(falling.next() == nil)
+            #expect(falling.currentY == 1)
+        }
+
+        @Test func emptyEdgeIteratorDoesNotAdvanceThroughCells() {
+            for grid in [
+                GridGraph(width: 5, height: 4, allowedDirections: []),
+                GridGraph(width: 5, height: 1, allowedDirections: [.up, .downRight]),
+                GridGraph(width: 1, height: 5, allowedDirections: [.left, .upRight]),
+            ] {
+                var edges = grid.edges().makeIterator()
+                let start = edges.currentY
+                #expect(edges.next() == nil)
+                #expect(edges.currentY == start)
+            }
+        }
+
+        @Test func edgeOrderAndCountMatchOutgoingRowsForEveryDirectionSet() {
             let directions = GridDirection.allCases
             for mask in 0 ..< (1 << directions.count) {
                 let allowed = UniqueElements(directions.indices.compactMap { mask & (1 << $0) == 0 ? nil : directions[$0] })
                 for (width, height) in [(0, 3), (2, 0), (1, 1), (1, 4), (3, 1), (4, 3)] {
                     let grid = GridGraph(width: width, height: height, allowedDirections: allowed)
-                    let listed = grid.edges().reduce(0) { count, _ in count + 1 }
-                    #expect(grid.edgeCount == listed)
+                    let expected = grid.vertices().flatMap(grid.outgoingEdges(of:))
+                    #expect(Array(grid.edges()) == expected)
+                    #expect(grid.edgeCount == expected.count)
                 }
             }
         }

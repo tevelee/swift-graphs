@@ -110,6 +110,28 @@ extension KeyedGraph {
         }
     }
 
+    /// Reads a vertex value with a fallback, or inserts that value before an in-place edit.
+    ///
+    /// Reading a missing key leaves the graph unchanged. Mutating through the
+    /// subscript adds a missing vertex at the end of the vertex list. An existing
+    /// vertex keeps its position and incident edges, and skips the default.
+    ///
+    /// ```swift
+    /// var stops = KeyedGraph<String, [Int], NoValue>()
+    /// stops["Dock", default: []].append(815)
+    /// ```
+    ///
+    /// If `VertexValue` is optional, a stored `nil` is a value. Use the
+    /// single-key subscript to remove a vertex by assigning `nil`.
+    ///
+    /// - Complexity: Expected O(1) to read and amortized expected O(1) to
+    ///   update with uniquely held storage, excluding the cost of the default.
+    @inlinable
+    public subscript(key: Key, default defaultValue: @autoclosure () -> VertexValue) -> VertexValue {
+        get { self[key] ?? defaultValue() }
+        _modify { yield &storage[key, default: Vertex(value: defaultValue())].value }
+    }
+
     /// The value stored on an edge.
     ///
     /// - Precondition: The edge belongs to the graph. Use ``contains(edge:)`` for a descriptor whose edge may have been removed.

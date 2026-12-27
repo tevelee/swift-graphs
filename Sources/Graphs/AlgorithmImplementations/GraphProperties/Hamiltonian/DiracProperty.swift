@@ -50,4 +50,6 @@
             }
         }
     }
+
+    extension DiracProperty.Event: Sendable where Graph.VertexDescriptor: Sendable {}
 #endif
