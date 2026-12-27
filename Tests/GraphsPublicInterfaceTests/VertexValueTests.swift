@@ -39,6 +39,27 @@ struct VertexValueTests {
         #expect(reads == 1)
     }
 
+    @Test func validatedViewsReadStoredValuesThroughBothComputedProperties() throws {
+        enum Fare: EdgeProperty { static let defaultValue = 0 }
+
+        var stops = KeyedGraph<Int, String?, UInt>()
+        stops[0] = "Depot"
+        stops[1] = .some(nil)
+        stops.addEdge(from: 0, to: 1, value: 7)
+        let routes =
+            stops
+            .withVertexProperty(for: Label.self) { _, _ in "Station" }
+            .withEdgeProperty(for: Fare.self) { _, _ in 3 }
+        let sides = try #require(routes.bipartiteView())
+        #expect(sides.storedValue(of: 0) == "Depot")
+        #expect(sides.storedValue(of: 1) == nil)
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+            let dag = try #require(sides.acyclicView())
+            #expect(values(dag) == ["Depot", nil])
+        #endif
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
         @Test func expandedVerticesShareTheValueAtTheirLocation() {
             var rooms = KeyedGraph<Int, String, NoValue>()
