@@ -10,13 +10,13 @@ public struct CancellableGraphView<Base: Graph>: Graph {
     public let base: Base
 
     // Keep base unchanged for callers that also need the plain graph.
-    @usableFromInline let filter: CheckedFilter<Base>?
-    @inlinable var readingBase: Base { filter?.value ?? base }
+    @usableFromInline let checked: CheckedReads<Base>?
+    @inlinable var readingBase: Base { checked?.value ?? base }
 
     @inlinable
     init(base: Base) {
         self.base = base
-        filter = CheckedFilter.checking(base)
+        checked = CheckedReads.checking(base)
     }
 
     /// A sequence that ends early once the current task is cancelled.
@@ -240,25 +240,40 @@ extension CancellableGraphView: TopologicallyOrderedGraph where Base: Topologica
     public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
 }
 
-// A single next() may reject arbitrarily many candidates. Install the
-// policy inside a filter without doubling the size of every checked view.
-private protocol FilterPredicates {
-    func checkingPredicates() -> Self
+// A single read can scan a filter or buffer and sort an entire row.
+// Apply the policy inside these views before asking for the first element.
+private protocol CancellableReads {
+    func checkingReads() -> Self
 }
 
-extension FilteredGraphView: FilterPredicates {}
+extension FilteredGraphView: CancellableReads {
+    fileprivate func checkingReads() -> Self { checkingPredicates() }
+}
 
+extension OrderedIncidences: CancellableReads {
+    fileprivate func checkingReads() -> Self {
+        // An earlier filter or sort can do work before collection sees any edge.
+        let input = checkedInput(base) ?? base
+        return Self(base: input, cancellation: GraphCancellation(enabled: true), sort: sort)
+    }
+}
+
+private func checkedInput<Base>(_ base: Base) -> Base? {
+    (base as? any CancellableReads)?.checkingReads() as? Base
+}
+
+// Box only the views that need their own policy. Other graph types
+// retain one copy of the original base.
 @usableFromInline
-final class CheckedFilter<Base> {
+final class CheckedReads<Base> {
     @usableFromInline let value: Base
 
     private init(_ value: Base) { self.value = value }
 
     @usableFromInline
-    static func checking(_ base: Base) -> CheckedFilter? {
-        guard let filter = base as? any FilterPredicates, let checked = filter.checkingPredicates() as? Base else { return nil }
-        return CheckedFilter(checked)
+    static func checking(_ base: Base) -> CheckedReads? {
+        checkedInput(base).map(CheckedReads.init)
     }
 }
 
-extension CheckedFilter: Sendable where Base: Sendable {}
+extension CheckedReads: Sendable where Base: Sendable {}
