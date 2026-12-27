@@ -79,26 +79,37 @@ extension IncidenceGraph {
         return result
     }
 
-    /// Stops as soon as the destination settles.
+    /// Returns the minimum cost from any source. Unobserved built-in searches
+    /// stop at settlement without requesting the destination's outgoing edges.
+    /// Observers still receive a complete visit for the destination.
     @inlinable
     public func shortestDistance<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor,
         using algorithm: A
     ) -> A.Distance? where A.Graph == Self {
-        let match = search(fromAnyOf: sources, using: algorithm).first { $0.currentVertex == destination }
+        let visits = search(fromAnyOf: sources, using: algorithm)
+        if let finish = visits.finish {
+            return visits.resolve(destination, includingPath: false, using: finish)?.distance
+        }
+        let match = visits.first { $0.currentVertex == destination }
         // Vertex equality runs after the iterator's final cancellation check.
         return hasRunOut ? nil : match?.settledDistance
     }
 
-    /// Reconstructs one shortest path from a nearest source.
+    /// Reconstructs one shortest path from a nearest source. Unobserved built-in
+    /// searches stop before expanding the destination, as for a single source.
     @inlinable
     public func shortestPath<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         to destination: VertexDescriptor,
         using algorithm: A
     ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
-        search(fromAnyOf: sources, using: algorithm).settledPaths().path(to: destination)
+        let visits = search(fromAnyOf: sources, using: algorithm)
+        if let finish = visits.finish {
+            return visits.resolve(destination, includingPath: true, using: finish)?.path
+        }
+        return visits.settledPaths().path(to: destination)
     }
 }
 
@@ -167,6 +178,19 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
             distance: (Base.Element) -> Distance,
             isComplete: (Base.Iterator?) -> Bool
         )?
+
+    // A one-shot query can consume a seeded frontier and its own predecessor
+    // table. Resumable searches and client-defined visits keep using next().
+    @usableFromInline typealias Goal = (distance: Distance, path: GraphPath<Vertex, Edge>?)
+    @usableFromInline typealias Finish = (inout Base.Iterator, Vertex, Bool) -> Goal?
+    @usableFromInline var finish: Finish?
+
+    @inlinable
+    func resolve(_ destination: Vertex, includingPath: Bool, using finish: Finish) -> Goal? {
+        guard !searchedGraph.hasRunOut, var iterator = setup?.start(nil), !searchedGraph.hasRunOut else { return nil }
+        let result = finish(&iterator, destination, includingPath)
+        return searchedGraph.hasRunOut ? nil : result
+    }
 
     @inlinable
     init(interruptedIn graph: Graph) {

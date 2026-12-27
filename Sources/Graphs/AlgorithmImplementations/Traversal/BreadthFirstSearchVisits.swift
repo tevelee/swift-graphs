@@ -377,7 +377,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         }
 
         @inlinable
-        mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Visit? {
+        mutating func advance(stoppingAt destination: Vertex? = nil, recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Visit? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.popFirst() {
                 let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
                 let cancellation = GraphCancellation(Graph.self)
@@ -387,6 +387,13 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                     discoveries.vertices = active
                 }
                 guard !cancellation.hasRunOut else { return nil }
+                // The first dequeue of a vertex wins, even with separate trees per origin.
+                // A terminal query needs that origin's tree but no outgoing edges.
+                if let destination {
+                    let matched = current == destination
+                    guard !cancellation.hasRunOut else { return nil }
+                    if matched { return Visit(source: origin, currentVertex: current, discoveries: discoveries) }
+                }
                 expand(current, from: origin, cancellation: cancellation, recordingTies: recordingTies, onNextLevelEdge: onNextLevelEdge)
                 guard !cancellation.hasRunOut else { return nil }
                 if discoveries.forest != nil {
@@ -395,7 +402,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                     guard discoveries.forest?.winners[current] == origin else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                 }
-                return Visit(source: origin, currentVertex: current, discoveries: discoveries)
+                if destination == nil { return Visit(source: origin, currentVertex: current, discoveries: discoveries) }
             }
             return nil
         }
