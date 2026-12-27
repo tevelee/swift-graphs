@@ -191,6 +191,10 @@ types of both declarations stay the same.
 4. List a renamed type once under `renames`, as `"Old": "New"`. The comparison reads the release with the new names, so only other changes to the type still need entries. Write `"Old.Member": "New.Member"` for a nested type that moves or gets another name. Entries in `edits` use the new names on both sides. A name that the release does not declare is an error.
 5. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
 
+The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
+overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
+client still uses the original calls in Core, default and Full.
+
 The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. Each active review still requires every removal, replacement and diagnostic in its group.
 
 The [0.12.0 register](0.12.0.json) covers the priority changes to the explicit

@@ -26,6 +26,15 @@ Maps made from property keys and key paths capture the graph value at creation. 
 An adjacency list creates its own vertex descriptors. When your data names each vertex, pass the property that stores the name. Each call creates one vertex per distinct name and returns them, so you can connect later edges to the same vertices.
 
 ```swift
+enum Name: VertexProperty { static let defaultValue = "" }
+
+extension VertexProperties {
+    var name: String {
+        get { self[Name.self] }
+        set { self[Name.self] = newValue }
+    }
+}
+
 var modules = AdjacencyList()
 let vertices = modules.addEdges(providing: \.name, edges: [("App", "Core"), ("App", "UI")])
 if let ui = vertices["UI"], let core = vertices["Core"] {
@@ -35,14 +44,14 @@ if let ui = vertices["UI"], let core = vertices["Core"] {
 
 A second call does not look up names from the first one. It creates a new vertex for every name it mentions. If the names are the identity of your vertices, use a ``KeyedGraph``.
 
+A batch of endpoint pairs only needs writable vertex properties and the ability to add edges. You can use it with a computed edge property. Include a third element in each tuple to configure stored edge properties on a graph that supports writing them.
+
 When the two groups are known up front, choose a partition and set the vertex properties together. This example uses the BipartiteGraph trait.
 
 ```swift
-enum Name: VertexProperty { static let defaultValue = "" }
-
 var shifts = BipartiteAdjacencyList()
-let worker = shifts.addVertex(to: .left) { $0[Name.self] = "Ana" }
-let shift = shifts.addVertex(to: .right) { $0[Name.self] = "Monday" }
+let worker = shifts.addVertex(to: .left) { $0.name = "Ana" }
+let shift = shifts.addVertex(to: .right) { $0.name = "Monday" }
 shifts.addEdge(from: worker, to: shift)
 ```
 
