@@ -14,6 +14,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
+- Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 
