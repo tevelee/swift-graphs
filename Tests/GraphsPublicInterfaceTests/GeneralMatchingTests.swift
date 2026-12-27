@@ -7,14 +7,11 @@
             let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 1), (3, 1), (4, 4)])
             var sizes: [Int] = []
             var blossoms = 0
+            typealias Cases = EdmondsBlossom<InlineGraph<Int, SimpleEdge<Int>>>.EventCases
             let result = graph.maximumMatching(
-                using: .blossom().observing { event in
-                    switch event {
-                        case .matchingAugmented(let size): sizes.append(size)
-                        case .blossomContracted: blossoms += 1
-                        case .vertexExamined: break
-                    }
-                }
+                using: .blossom()
+                    .observing(Cases.matchingAugmented) { sizes.append($0) }
+                    .observing(Cases.blossomContracted) { _ in blossoms += 1 }
             )
             #expect(blossoms > 0)
             #expect(sizes == [1, 2])
@@ -59,6 +56,7 @@
                         case .matchingAugmented(let count):
                             traces[copy].append("augmented")
                             pairs = count
+                        @unknown default: break
                     }
                 }
             )
