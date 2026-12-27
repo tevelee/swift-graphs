@@ -67,7 +67,9 @@ extension EdgeListGraph where EdgeDescriptor: Equatable {
     // descriptors. Other conformers can use arbitrary graph-local identities.
     @usableFromInline
     func containsPair(_ edge: EdgeDescriptor, in listing: Edges, cancellation: GraphCancellation) -> Bool? {
-        guard self is any PairedEdgeList, let incidence = edge as? any OrientedIncidence,
+        // The caller has checked symmetry, including any filter that could split the pair.
+        guard self is any PairedEdgeList || self is any PairedIncidenceSource,
+            let incidence = edge as? any OrientedIncidence,
             !cancellation.hasRunOut, let found = listing._customContainsEquatableElement(edge)
         else { return nil }
         guard !cancellation.hasRunOut else { return false }
