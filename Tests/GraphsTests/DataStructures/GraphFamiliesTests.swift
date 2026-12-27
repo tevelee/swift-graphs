@@ -527,6 +527,61 @@
             }
         }
 
+        @Test func cyclePredecessorsWrapOnlyAtZero() {
+            let cycle = CycleGraph(vertexCount: .max)
+            #expect(cycle.incomingEdges(of: 0).map(\.source) == [Int.max - 1])
+            #expect(cycle.incomingEdges(of: 1).map(\.source) == [0])
+            #expect(cycle.reversed().outgoingEdges(of: Int.max - 1).map(\.source) == [Int.max - 2])
+
+            let wheel = WheelGraph(spokeCount: Int.max - 1)
+            #expect(wheel.incomingEdges(of: 0).map(\.source) == [wheel.hub, wheel.hub - 1])
+            #expect(wheel.incomingEdges(of: wheel.hub - 1).map(\.source) == [wheel.hub, wheel.hub - 2])
+        }
+
+        @Test func wheelIteratorReachesTheRimWithoutDoublingTheSpokeCount() {
+            let n = Int.max / 2 + 1
+            var edges = WheelGraph(spokeCount: n).edges().makeIterator()
+            edges.spoke = n - 1
+            #expect(edges.next() == SimpleEdge(source: n, destination: n - 1))
+            #expect(edges.next() == SimpleEdge(source: 0, destination: 1))
+            edges.rim = n - 1
+            #expect(edges.next() == SimpleEdge(source: n - 1, destination: 0))
+            #expect(edges.next() == nil)
+        }
+
+        @Test func largestRepresentableLadderEdgeCountIncludesTheLastRung() {
+            let n = Int.max / 3 + 1
+            let ladder = LadderGraph(rungCount: n)
+            #expect(ladder.edgeCount == Int.max)
+            // Advance directly to the last rung without consuming the two rails.
+            var edges = ladder.edges().makeIterator()
+            edges.top = n - 1
+            edges.bottom = n - 1
+            edges.rung = n - 1
+            #expect(edges.next() == SimpleEdge(source: n - 1, destination: 2 * n - 1))
+            #expect(edges.next() == nil)
+        }
+
+        @Test func ladderOffsetsReachTheLastRepresentableVertex() {
+            let n = Int.max / 2 + 1
+            let ladder = LadderGraph(rungCount: n)
+            #expect(ladder.adjacentVertices(of: n - 1).elementsEqual([Int.max]))
+            #expect(ladder.outgoingEdges(of: Int.max - 1).map(\.destination) == [Int.max])
+            #expect(ladder.incomingEdges(of: .max).map(\.source) == [n - 1, Int.max - 1])
+            #expect(ladder.inDegree(of: .max) == 2)
+            #expect(ladder.outDegree(of: .max) == 0)
+            #expect(ladder.inDegree(of: .min) == 0)
+        }
+
+        @Test func rightPartitionQueriesUseTheLocalOffset() {
+            let graph = CompleteBipartiteGraph(leftCount: 1, rightCount: .max)
+            #expect(graph.partition(of: .min) == nil)
+            #expect(graph.partition(of: 0) == .left)
+            #expect(graph.partition(of: .max) == .right)
+            #expect(graph.incomingEdges(of: .max).map(\.source) == [0])
+            #expect(graph.inDegree(of: .max) == 1)
+        }
+
         @Test(arguments: 1 ... 5) func path(n: Int) {
             check(PathGraph(vertexCount: n), vertexCount: n, edges: (0 ..< n - 1).map { ($0, $0 + 1) })
         }

@@ -55,3 +55,11 @@ public struct LazyBinaryTree<Vertex>: RootedTree, BinaryIncidenceGraph {
 
 /// Looks up an edge by generating the children of its source.
 extension LazyBinaryTree: EdgeLookupGraph where Vertex: Equatable {}
+
+extension LazyBinaryTree: AdjacencyGraph {
+    /// Yields the occupied child positions from left to right.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+        successors(of: vertex)
+    }
+}

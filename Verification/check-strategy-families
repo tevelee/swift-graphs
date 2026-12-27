@@ -92,8 +92,9 @@ for (family, names) in offered {
     }
 }
 
-// A search that runs as the caller reads it is a sequence of visits. ObservedAlgorithm wraps one, and AlgorithmResults yields paths.
-let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults"]
+// ObservedAlgorithm wraps any observable sequence. AlgorithmResults and SimplePaths
+// yield results such as complete paths instead of individual search visits.
+let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults", "SimplePaths"]
 let observable = Set(graph.relationships.filter { $0.kind == "conformsTo" && $0.target == "s:6Graphs28AlgorithmObservationSequenceP" }.map(\.source))
 for symbol in types where observable.contains(symbol.identifier.precise) {
     let name = symbol.pathComponents[0]
