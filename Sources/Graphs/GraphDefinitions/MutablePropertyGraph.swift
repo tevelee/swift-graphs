@@ -64,7 +64,7 @@ extension MutableEdgePropertyGraph {
 /// providing complete flexibility for modifying graph data during operations.
 public protocol MutablePropertyGraph<VertexDescriptor, EdgeDescriptor>: MutableGraph, PropertyGraph, MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
 
-extension MutablePropertyGraph {
+extension MutableVertexPropertyGraph where Self: EdgeMutableGraph {
     // Register each label once, before inserting any edges. A batch needs
     // storage proportional to its distinct labels, even for many parallel edges.
     @inlinable
@@ -129,7 +129,7 @@ extension MutablePropertyGraph {
     }
 }
 
-extension MutablePropertyGraph {
+extension MutableVertexPropertyGraph where Self: MutableEdgePropertyGraph {
     /// Adds multiple edges to the graph by creating vertices from labels, with edge property configuration.
     ///
     /// Each call creates one vertex per distinct label in the batch, in order of
