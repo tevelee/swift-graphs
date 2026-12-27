@@ -92,6 +92,10 @@
         }
     }
 
+    // A vertex listing keeps only the two arrays of descriptors or an explicit list of pairs.
+    extension ProductVertexPairs: Sendable where Left: Sendable, Right: Sendable {}
+    extension ProductVertexPairs.Iterator: Sendable where Left: Sendable, Right: Sendable {}
+
     /// Drains the current product vertex's outgoing edges before advancing to the next pair.
     @usableFromInline
     struct ProductEdgeIterator<Product: IncidenceGraph, Vertices: IteratorProtocol>: IteratorProtocol

@@ -356,6 +356,9 @@
 
     extension CartesianProductGraph: Sendable where G: Sendable, H: Sendable {}
 
+    extension CartesianProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension CartesianProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension CartesianProductGraph: TaskCancellationProduct {}
 
     extension CartesianProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {

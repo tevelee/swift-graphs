@@ -372,6 +372,9 @@
 
     extension TensorProductGraph: Sendable where G: Sendable, H: Sendable {}
 
+    extension TensorProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension TensorProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension TensorProductGraph: TaskCancellationProduct {}
 
     extension TensorProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
