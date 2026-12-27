@@ -50,10 +50,26 @@ import Testing
         #expect(first != extra)
         #expect(Set([first, reordered, extra]).count == 2)
         #expect(make([]) != make([[]]))
+        #expect(make([[1], [2]]) != make([[2], [1]]))
+        #expect(make([[1], [], [2]]) != make([[1], [2], []]))
+        #expect(make([[1, 2], [2]]) == make([[1], [2]]))
     }
+    check { VertexPartition(groups: $0) }
     check { ConnectedComponentsResult(components: $0) }
     check { StronglyConnectedComponentsResult(components: $0) }
     check { CommunityDetectionResult(communities: $0, modularity: 0.25) }
+}
+
+@Test func partitionKeysCanBeSharedAcrossAlgorithms() {
+    let weak = ConnectedComponentsResult(components: [[1, 2], [], [3]])
+    let strong = StronglyConnectedComponentsResult(components: [[2, 1], [], [3]])
+    let first = CommunityDetectionResult(communities: weak.components, modularity: 0.25)
+    let second = CommunityDetectionResult(communities: strong.components, modularity: 0.5)
+    let labels = [weak.partition: "same groups"]
+    #expect(labels[strong.partition] == "same groups")
+    #expect(labels[first.partition] == "same groups")
+    #expect(first.partition == second.partition)
+    #expect(first != second)
 }
 
 @Test func quotientKeepsCrossingEdgesAndIsolatedGroups() throws {
