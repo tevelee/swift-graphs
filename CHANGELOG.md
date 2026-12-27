@@ -26,6 +26,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
+- Traverse incoming edges of a complement with `predecessors(of:)` or `reversed()` without building an incoming edge index.
 - Use complements, graph products and state-expanded views with `AdjacencyGraph` clients. Neighbor queries keep outgoing order and parallel steps.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.

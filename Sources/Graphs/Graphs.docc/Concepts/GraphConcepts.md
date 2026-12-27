@@ -338,6 +338,13 @@ With `Equatable` vertices, a graph that lists them also answers `contains(vertex
 The default `degree(of:)` sums both directions on directed graphs and counts
 outgoing incidences once on symmetric undirected graphs.
 
+A complement can answer incoming queries even if its base only lists vertices
+and looks up individual edges. For example, with the **DerivedGraphs** trait,
+`blocked.complement().predecessors(of: port)` lists each other vertex without
+a blocked route to the port. It checks at most one edge per distinct candidate
+and skips the port itself. Use `blocked.complement().reversed()` to continue
+the search backward.
+
 ### `AdjacencyGraph`: Direct Neighbor Access
 
 Call `adjacentVertices(of:)` to read neighbors directly.
