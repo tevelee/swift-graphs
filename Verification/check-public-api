@@ -137,13 +137,15 @@ _ = graph.longestPath(from: 0, to: 1, using: .dag(weight: .value))
         '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))'
 fi
 
-# Events can gain cases. A client that names every current case still needs a default.
+# BFSEvents.swift marks the enum nonexhaustive only when the compiler supports it.
+# The same switch over known cases must compile on older toolchains.
 callerFlags=("${flags[@]}")
 flags+=(-swift-version 6)
-expected_diagnostic='may have additional unknown values' check_client '
+eventSetup='
 import Graphs
 typealias Event = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>.Event
-' '
+'
+withFallback='
 func label(_ event: Event) -> String {
     switch event {
         case .vertexDiscovered: "discovered"
@@ -153,16 +155,26 @@ func label(_ event: Event) -> String {
         @unknown default: "new"
     }
 }
-' '
-func label(_ event: Event) -> String {
-    switch event {
-        case .vertexDiscovered: "discovered"
-        case .vertexExamined: "examined"
-        case .edgeExamined, .treeEdgeTraversed, .nonTreeEdgeTraversed, .grayTargetEdgeTraversed, .blackTargetEdgeTraversed: "edge"
-        case .vertexFinished: "finished"
-    }
-}
 '
+knownCases=$(sed '/@unknown default/d' <<< "$withFallback")
+eventMode=$(swift - <<'SWIFT'
+#if hasAttribute(nonexhaustive)
+print("nonexhaustive")
+#else
+print("exhaustive")
+#endif
+SWIFT
+)
+case "$eventMode" in
+    nonexhaustive)
+        expected_diagnostic='may have additional unknown values' check_client "$eventSetup" "$withFallback" "$knownCases" ;;
+    exhaustive)
+        check_client "$eventSetup" "$withFallback"
+        check_client "$eventSetup" "$knownCases" ;;
+    *)
+        echo "Unexpected event mode: $eventMode" >&2
+        exit 1 ;;
+esac
 flags=("${callerFlags[@]}")
 
 # Explicit strategies can supply their own domain. The built-ins still need the vertex list.
