@@ -45,17 +45,15 @@ extension MaximumFlowResult {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
         }
-        if let both = orientedEdges ?? graph.edgesInBothDirections() {
-            cancellation.forEach(both, add)
-        } else {
-            cancellation.forEach(graph.edges(), add)
-        }
+        forEachFlowEdge(in: graph, add)
         return cancellation.hasRunOut ? .init() : result
     }
 
     /// Original edges with zero residual capacity, in graph order, including repeated occurrences.
     ///
-    /// For built-in strategies on undirected graphs the descriptor points along the saturated direction.
+    /// Undirected graphs list stored orientations first, then opposite orientations for non-loop edges.
+    /// Built-in strategies save these descriptors. For custom results, supply the original graph
+    /// with readable edges and incidence rows so both directions can be recovered.
     @inlinable
     public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(G.self)
@@ -66,11 +64,16 @@ extension MaximumFlowResult {
         return cancellation.hasRunOut ? [] : saturated
     }
 
-    @inlinable
+    @usableFromInline
     func forEachFlowEdge<G: EdgeListGraph<Vertex, Edge>>(in graph: G, _ visit: (Edge) -> Void) {
         let cancellation = GraphCancellation(G.self)
+        guard !cancellation.hasRunOut else { return }
         if let orientedEdges {
             cancellation.forEach(orientedEdges, visit)
+        } else if let undirected = FlowEdgeList(base: graph) as? any UndirectedFlowEdges,
+            let both = undirected.orientations() as? [Edge]
+        {
+            cancellation.forEach(both, visit)
         } else {
             cancellation.forEach(graph.edges(), visit)
         }
@@ -85,3 +88,17 @@ extension MaximumFlowResult {
 }
 
 extension MaximumFlowResult.ResidualArc: Sendable where Edge: Sendable, Flow: Sendable {}
+
+// Recover the graph's undirected capability even through a generic EdgeListGraph caller.
+private struct FlowEdgeList<Base: EdgeListGraph> {
+    let base: Base
+}
+
+private protocol UndirectedFlowEdges {
+    associatedtype Edge
+    func orientations() -> [Edge]?
+}
+
+extension FlowEdgeList: UndirectedFlowEdges where Base: UndirectedIncidenceGraph, Base.VertexDescriptor: Hashable {
+    func orientations() -> [Base.EdgeDescriptor]? { base.edgesInBothDirections() }
+}
