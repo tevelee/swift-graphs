@@ -740,6 +740,17 @@ Both PageRank spellings read the same map. To tighten the tolerance for a partic
 
 Inside `withTaskCancellation`, PageRank leaves the score map untouched if cancellation occurs while reading weights, indexing links or computing ranks. Cancellation during the final writes leaves the entries already written in place. Use the scores after the cancellation scope returns successfully.
 
+A saved `CentralityResult` is also a read-only property map. To favor pages with more outgoing links when restarting, pass degree scores directly to PageRank. A page with no outgoing links receives zero restart weight and can still receive visits through incoming links.
+
+```swift
+let links = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")])
+let degree = links.centrality(using: .degree().unnormalized())
+let rank = try links.centrality(using: .pageRank().personalized(by: degree))
+precondition(degree["A"] == 2 && rank["C"] > 0)
+```
+
+The subscript reads the score from `values` and returns zero for an unknown vertex. Use `values[vertex]` if you need to distinguish a missing vertex from a recorded zero. Check `isComplete` before reusing scores from an interruptible computation.
+
 ### Weight links separately from vertices
 
 Readership determines where a reader restarts. A link’s click count determines which link the reader follows when leaving a page. Use `weighted(by:)` with a `CostDefinition` returning a finite nonnegative `Double`. Invalid link strengths violate a precondition. A page with no positive outgoing link restarts.
