@@ -15,7 +15,7 @@ struct DerivedViewExhaustionTests {
     enum Listing: CaseIterable {
         case induced
         #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
-            case complement, complementRow, lateComplementRow, selectedComplement, selectedComplementRow
+            case complement, complementRow, lateComplementRow, complementIncoming, selectedComplement, selectedComplementRow
         #endif
     }
 
@@ -46,6 +46,7 @@ struct DerivedViewExhaustionTests {
                 case .complementRow: await check(graph.complement().outgoingEdges(of: 0), count: 2)
                 // The iterator holds the vertices listed ahead of this source.
                 case .lateComplementRow: await check(graph.complement().outgoingEdges(of: 3), count: 4)
+                case .complementIncoming: await check(graph.complement().incomingEdges(of: 3), count: 3)
                 case .selectedComplement: await check(selected.complement().edges(), count: 16)
                 case .selectedComplementRow: await check(selected.complement().outgoingEdges(of: 0), count: 2)
             #endif

@@ -93,15 +93,17 @@
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
         @inlinable
-        init(graph: G, source: G.VertexDescriptor, configuration: WeightedSearchConfiguration<G, EdgeWeight>, initialDistance: Weight) {
+        init(graph: G, source: G.VertexDescriptor, configuration: WeightedSearchConfiguration<G, EdgeWeight>) {
             self.graph = graph
             self.source = source
             self.configuration = configuration
-            enqueueRoot(source, at: initialDistance)
+            guard configuration.expansions.remaining != 0 else { return }
+            enqueueRoot(source)
         }
 
         @inlinable
-        mutating func enqueueRoot(_ root: G.VertexDescriptor, at distance: Weight) {
+        mutating func enqueueRoot(_ root: G.VertexDescriptor) {
+            let distance = Weight.zero
             labels.record(distance, at: root)
             queue.insert(.init(vertex: root, cost: .finite(distance)))
         }
@@ -113,7 +115,7 @@
                 if graph.hasRunOut { break }
                 guard labels.distance(to: root) == .infinite else { continue }
                 origins?[root] = root
-                enqueueRoot(root, at: .zero)
+                enqueueRoot(root)
             }
         }
 
@@ -193,10 +195,9 @@
             in graph: G,
             skippingSettledDestinations: Bool,
             observation: AlgorithmObservation<Dijkstra<G, EdgeWeight>.Event>?,
-            initialDistance: EdgeWeight.Distance = .zero,
             includingEdge: (G.EdgeDescriptor) -> Bool = { _ in true }
         ) -> DijkstraVisits<G, EdgeWeight>.Visit? {
-            var state = WeightedSearchState(graph: graph, source: source, configuration: self, initialDistance: initialDistance)
+            var state = WeightedSearchState(graph: graph, source: source, configuration: self)
             guard
                 let goal = state.next(
                     skippingSettledDestinations: skippingSettledDestinations,

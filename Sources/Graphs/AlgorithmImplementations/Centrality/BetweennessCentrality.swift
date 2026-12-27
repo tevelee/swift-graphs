@@ -154,7 +154,7 @@
             guard !cancellation.hasRunOut else { return .incomplete }
             let count = vertices.count
             var scores = Array(repeating: 0.0, count: count)
-            guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores)), vertices: vertices) }
+            guard count > 2 else { return index.centralityResult(scores, cancellation: cancellation) }
 
             var search = CentralitySearch(graph, index: index)
             var pathCounts = Array(repeating: ShortestPathCount(0), count: count)
@@ -194,12 +194,7 @@
                     predecessors[vertex].removeAll(keepingCapacity: true)
                 }
             }
-            return betweennessScores(
-                Dictionary(uniqueKeysWithValues: zip(vertices, scores)),
-                vertices: vertices.elements,
-                normalized: normalized,
-                isDirected: isDirected
-            )
+            return betweennessScores(scores, index: index, normalized: normalized, isDirected: isDirected, cancellation: cancellation)
         }
     }
 
@@ -226,23 +221,17 @@
 
     @usableFromInline
     func betweennessScores<Vertex: Hashable>(
-        _ values: [Vertex: Double],
-        vertices: [Vertex],
+        _ scores: [Double],
+        index: DescriptorIndex<Vertex>,
         normalized: Bool,
-        isDirected: Bool
+        isDirected: Bool,
+        cancellation: GraphCancellation
     ) -> CentralityResult<Vertex> {
-        var betweenness = values
         // Undirected raw sums count pairs twice. For normalized scores that
         // factor cancels with the corresponding adjustment to the pair count.
-        let n = Double(values.count)
-        let factor = normalized ? 1 / ((n - 1) * (n - 2)) : (isDirected ? 1.0 : 0.5)
-        if factor != 1.0 {
-            for vertex in values.keys {
-                betweenness[vertex] = betweenness[vertex, default: 0.0] * factor
-            }
-        }
-
-        return CentralityResult(values: betweenness, vertices: vertices)
+        let n = Double(scores.count)
+        let factor = normalized && n > 2 ? 1 / ((n - 1) * (n - 2)) : (isDirected ? 1.0 : 0.5)
+        return index.centralityResult(scores, scalingBy: factor, cancellation: cancellation)
     }
 
 #endif
