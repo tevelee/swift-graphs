@@ -5,12 +5,13 @@
     import Testing
 
     struct GraphClusterExpansionTests {
-        private final class Input: VertexListGraph, EdgeListGraph, IncidenceGraph {
+        private final class Input: VertexListGraph, EdgeListGraph, BidirectionalGraph {
             typealias VertexDescriptor = Int
             typealias EdgeDescriptor = SimpleEdge<Int>
 
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (0, 2), (1, 3), (2, 2), (2, 0)])
             var rows: [Int] = []
+            var incomingRows: [Int] = []
             var destinationReads = 0
 
             func vertices() -> [Int] { [2, 0, 1, 2, 0, 3] }
@@ -20,6 +21,11 @@
                 destinationReads += 1
                 return edge.destination
             }
+            func incomingEdges(of vertex: Int) -> [EdgeDescriptor] {
+                defer { incomingRows.append(vertex) }
+                return incomingRows.contains(vertex) ? [] : graph.edges().filter { $0.destination == vertex }
+            }
+
             func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] {
                 defer { rows.append(vertex) }
                 return rows.contains(vertex) ? [] : Array(graph.outgoingEdges(of: vertex))
@@ -73,6 +79,48 @@
             #expect(neighbors(view, of: .member(2, group: 1)) == [.member(2, group: 1), .summary(0)])
             #expect(input.rows == [0, 1, 2])
             #expect(input.destinationReads == 6)
+        }
+
+        @Test func reverseTraversalUsesOnlyVisibleIncomingRows() {
+            let input = Input()
+            let view = GraphClusterProjection(input, groupedBy: { $0 / 2 }, expanded: [1])
+            #expect(view.incomingEdges(of: .member(1, group: 0)).isEmpty)
+            #expect(view.incomingEdges(of: .summary(1)).isEmpty)
+            #expect(view.incomingEdges(of: .member(2, group: 0)).isEmpty)
+            #expect(input.incomingRows.isEmpty)
+            #expect(view.incomingEdges(of: .summary(0)).map(\.source) == [2])
+            let back = view.reversed()
+            #expect(Array(back.adjacentVertices(of: .member(2, group: 1))) == [.summary(0), .summary(0), .member(2, group: 1)])
+            #expect(input.incomingRows == [0, 1, 2])
+            #expect(input.rows.isEmpty)
+        }
+
+        @Test func arrivalsFollowMemberOrderAndRetainParallelEdges() {
+            let graph = WeightedGraph<Int, UInt> {
+                (0, 1, 2)
+                (2, 1, 7)
+                (2, 0, 3)
+                (2, 0, 4)
+            }
+            let view = GraphClusterProjection(graph, groupedBy: { $0 / 2 }, expanded: [1])
+            #expect(view.members(of: 0) == [0, 1])
+            let arrivals = view.incomingEdges(of: .summary(0))
+            #expect(arrivals.map(view.costs(.value)) == [3, 4, 7])
+            #expect(view.edge(from: .member(2, group: 1), to: .summary(0)) == graph.edge(from: 2, to: 1))
+        }
+
+        @Test func lookupStopsAtTheFirstVisibleMatch() {
+            let input = Input()
+            let view = GraphClusterProjection(input, groupedBy: { $0 / 2 }, expanded: [1])
+            #expect(view.edge(from: .summary(0), to: .member(2, group: 0)) == nil)
+            #expect(view.edge(from: .summary(0), to: .summary(0)) == nil)
+            #expect(view.edge(from: .member(1, group: 0), to: .member(3, group: 1)) == nil)
+            #expect(input.rows.isEmpty)
+            let edge = view.edge(from: .summary(0), to: .member(2, group: 1))
+            #expect(edge == SimpleEdge(source: 0, destination: 2))
+            #expect(input.rows == [0])
+            #expect(input.destinationReads == 2)
+            #expect(view.edge(from: .member(2, group: 1), to: .member(2, group: 1)) == SimpleEdge(source: 2, destination: 2))
         }
 
         @Test func customLayoutUsesVisibleVerticesWithoutSharingTheBaseGraph() {
