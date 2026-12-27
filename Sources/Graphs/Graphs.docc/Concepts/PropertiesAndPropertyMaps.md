@@ -680,6 +680,14 @@ let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
 let mathSlot = exams["Math"]?.slot
 ```
 
+A saved `GraphColoring` is a read-only property map. To print a timetable in registration order within each slot, group the exam names by their assigned color. Uncolored exams and names outside the graph share the `nil` group.
+
+```swift
+let schedule = conflicts.coloring()
+let bySlot = ["Chemistry", "Math", "Physics"].grouped(by: schedule)
+let physicsSlot = bySlot[schedule["Physics"]]
+```
+
 ### Looking up both partners in a matching
 
 For a bipartite graph of workers and shifts, the same map answers both assignment
