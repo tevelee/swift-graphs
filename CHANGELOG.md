@@ -8,6 +8,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Check `contains(edge:)` on graphs that list equatable edge descriptors. Either direction matches a symmetric undirected edge.
 - On a `GridGraph`, both `grid.contains(edge:)` and `grid.edges().contains(edge)` take constant time.
+- An undirected grid checks either direction of an edge in constant time. Its edge listing recognizes only the stored direction.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Fixed

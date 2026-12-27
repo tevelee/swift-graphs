@@ -31,7 +31,8 @@ extension EdgeListGraph where EdgeDescriptor: Equatable {
     /// matches the listed edge. A filter that splits a pair checks each direction separately.
     ///
     /// - Complexity: The cost of the edge listing and its membership test. An undirected
-    ///   view can also check symmetry, resolve the source and compare edge identities across the listing.
+    ///   view can also check symmetry and resolve the source. An undirected grid
+    ///   takes O(1) time. Other views may compare identities across the listing.
     @_disfavoredOverload
     @inlinable
     public func contains(edge: EdgeDescriptor) -> Bool {
@@ -52,11 +53,28 @@ extension EdgeListGraph where EdgeDescriptor: Equatable {
                 let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity,
                 let target = cancellation.checkedRead(identity(edge))
             else { return false }
-            for candidate in cancellation.elements(edges()) {
+            let listing = edges()
+            if let found = containsPair(edge, in: listing, cancellation: cancellation) { return found }
+            for candidate in cancellation.elements(listing) {
                 guard let key = cancellation.checkedRead(identity(candidate)) else { return false }
                 if key == target { return !cancellation.hasRunOut }
             }
             return false
         }
+    }
+
+    // Only these views guarantee that an identity has exactly two possible
+    // descriptors. Other conformers can use arbitrary graph-local identities.
+    @usableFromInline
+    func containsPair(_ edge: EdgeDescriptor, in listing: Edges, cancellation: GraphCancellation) -> Bool? {
+        guard self is any PairedEdgeList, let incidence = edge as? any OrientedIncidence,
+            !cancellation.hasRunOut, let found = listing._customContainsEquatableElement(edge)
+        else { return nil }
+        guard !cancellation.hasRunOut else { return false }
+        if found { return true }
+        guard let reverse = incidence.opposite as? EdgeDescriptor,
+            let oppositeFound = listing._customContainsEquatableElement(reverse)
+        else { return nil }
+        return oppositeFound && !cancellation.hasRunOut
     }
 }
