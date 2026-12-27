@@ -20,6 +20,14 @@ Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
 
+### Choose the search operations a strategy supports
+
+Keep calls such as `graph.search(fromAnyOf: starts, using: .bfs())`. A custom ``MultiSourceSearchAlgorithm`` now needs only `search(fromAnyOf:in:observation:)`. The graph uses that search to answer nearest-source distance and path queries too.
+
+If your strategy also handles a single source, list ``SearchAlgorithm`` for visits and ``ShortestDistancesAlgorithm`` for distance maps in its conformance list. Apply the same rule to generic constraints. For example, a helper that compares a single start with several starts can use `A: MultiSourceSearchAlgorithm & ShortestDistancesAlgorithm` when it reads only distances.
+
+For an observed strategy constrained only to `A: MultiSourceSearchAlgorithm`, use `A.Distance` and `A.SearchSequence` to name its associated types. On `ObservedAlgorithm<A>` these are `OriginDistance` and `OriginSearchSequence`. The single-source conformances keep their original names.
+
 ### Check distances from several sources
 
 When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. Saved function references returning `Void` keep working. Use a `Bool` return type when you need the completion flag.

@@ -15,10 +15,21 @@ struct SearchFactoryTests {
         }
 
         let choices = try completions(in: client("1️⃣")).filter(\.isStaticMethod).map(\.name)
+        #expect(!choices.contains { $0.hasPrefix("aStar(") || $0.hasPrefix("dfs(") || $0.hasPrefix("bellmanFord(") })
         for factory in factories {
             #expect(choices.contains(factory.name))
             await assertCompilation(message: factory.call) {
-                client(factory.call)
+                client(factory.call) + """
+
+                func route<A: MultiSourceSearchAlgorithm & ShortestPathAlgorithm>(_ strategy: A)
+                where A.Graph == WeightedGraph<Int, \(weight)> {}
+                func cost<A: MultiSourceSearchAlgorithm & ShortestDistanceAlgorithm>(_ strategy: A)
+                where A.Graph == WeightedGraph<Int, \(weight)> {}
+                func check() {
+                    route(.\(factory.call))
+                    cost(.\(factory.call))
+                }
+                """
             } diagnostics: { "" }
         }
     }
