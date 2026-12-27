@@ -110,6 +110,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
+- On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
+
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
 - Timetable searches stop before comparing an arrival returned by a cancelling service or reporting a stop whose time comparison cancelled the search.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
