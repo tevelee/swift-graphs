@@ -73,6 +73,8 @@ extension Graph {
     /// Runs algorithms on this graph so that cancelling the current task stops them.
     ///
     /// The closure receives a graph view whose vertex and edge sequences end when the current task is cancelled.
+    /// Filters and outgoing sorts stop inside a row read even when the graph was filtered,
+    /// ordered or reversed before entering this closure.
     /// When you build a graph product from that view, either factor can opt the entire product into cancellation.
     /// This also applies to buffered rows, memoized views and searches started on the product.
     /// An interrupted vertex count, edge count or degree on the view returns zero
@@ -247,7 +249,21 @@ private protocol CancellableReads {
 }
 
 extension FilteredGraphView: CancellableReads {
-    fileprivate func checkingReads() -> Self { checkingPredicates() }
+    fileprivate func checkingReads() -> Self {
+        let filter = checkingPredicates()
+        guard let input = checkedInput(base) else { return filter }
+        // Reading the first candidate can itself run a sort or another
+        // filter. Preserve any single-pass input retained by this filter.
+        var view = Self(base: input, includeVertex: filter.includeVertex, includeEdge: filter.includeEdge)
+        view.cancellation = filter.cancellation
+        view.inputs = filter.inputs
+        view.includeEndpoint = filter.includeEndpoint
+        view.remainingVertexRule = filter.remainingVertexRule
+        view.retainedEndpoints = filter.retainedEndpoints
+        view.filtersEdges = filter.filtersEdges
+        view.filtersOnlyEdges = filter.filtersOnlyEdges
+        return view
+    }
 }
 
 extension OrderedIncidences: CancellableReads {
@@ -256,6 +272,38 @@ extension OrderedIncidences: CancellableReads {
         let input = checkedInput(base) ?? base
         return Self(base: input, cancellation: GraphCancellation(enabled: true), sort: sort)
     }
+}
+
+// These views forward row reads. Reuse any validated metadata and
+// avoid rebuilding indexes or evaluating properties on entry.
+extension ReversedGraphView: CancellableReads where Base: CancellableReads {
+    fileprivate func checkingReads() -> Self { Self(base: base.checkingReads()) }
+}
+
+extension ComputedVertexPropertyGraph: CancellableReads where Base: CancellableReads {
+    fileprivate func checkingReads() -> Self { Self(base: base.checkingReads(), compute: compute) }
+}
+
+extension ComputedEdgePropertyGraph: CancellableReads where Base: CancellableReads {
+    fileprivate func checkingReads() -> Self { Self(base: base.checkingReads(), compute: compute) }
+}
+
+extension IncomingEdgeIndex: CancellableReads where Base: CancellableReads {
+    fileprivate func checkingReads() -> Self { Self(base: base.checkingReads(), incoming: incoming) }
+}
+
+extension DAGView: CancellableReads where Base: CancellableReads {
+    fileprivate func checkingReads() -> Self { Self(base: base.checkingReads(), topologicalOrder: topologicalOrder) }
+}
+
+extension BipartiteGraphView: CancellableReads where Base: CancellableReads {
+    private init(checking view: Self) {
+        base = view.base.checkingReads()
+        left = view.left
+        right = view.right
+    }
+
+    fileprivate func checkingReads() -> Self { Self(checking: self) }
 }
 
 private func checkedInput<Base>(_ base: Base) -> Base? {
