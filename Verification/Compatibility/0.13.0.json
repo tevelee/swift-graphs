@@ -1,5 +1,28 @@
 [
   {
+    "client": "pricedFlows",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A minimum-cost flow stores only edge assignments and totals. Its vertex descriptor never crosses the task boundary.",
+    "migration": "Existing calls are unchanged. Generic callers can drop the Sendable constraint on vertices when sharing only the result.",
+    "edits": [
+      [
+        "MinimumCostFlowResult",
+        "extension MinimumCostFlowResult : Swift.Sendable where Edge : Hashable, Edge : Sendable, Value : AdditiveArithmetic, Value : Comparable, Value : Sendable, Vertex : Hashable, Vertex : Sendable",
+        "extension MinimumCostFlowResult : Swift.Sendable where Edge : Hashable, Edge : Sendable, Value : AdditiveArithmetic, Value : Comparable, Value : Sendable, Vertex : Hashable"
+      ],
+      [
+        "MinimumCostFlowResult",
+        "extension MinimumCostFlowResult : Swift.SendableMetatype where Edge : Hashable, Edge : Sendable, Value : AdditiveArithmetic, Value : Comparable, Value : Sendable, Vertex : Hashable, Vertex : Sendable",
+        "extension MinimumCostFlowResult : Swift.SendableMetatype where Edge : Hashable, Edge : Sendable, Value : AdditiveArithmetic, Value : Comparable, Value : Sendable, Vertex : Hashable"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "boundRoutes",
     "traits": [
       "core",

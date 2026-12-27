@@ -194,6 +194,7 @@ searchFactories()
 #endif
 observedRoutes()
 observedDistances()
+pricedFlows()
 graphSequences()
 savedTies()
 dagAndDeepeningFactories()

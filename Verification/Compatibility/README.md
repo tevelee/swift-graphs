@@ -157,6 +157,10 @@ under both names, which is how a strategy can serve 0.12.0 and later releases.
 [Hop counts](Client/Sources/Client/HopCounts.swift) limits searches by hops and depth
 and reads the depths back. Both releases accept literal limits and `Int(visit.depth())`.
 
+[Priced flows](Client/Sources/Client/PricedFlows.swift) passes a minimum-cost flow
+through a generic `Sendable` helper in all three configurations. It checks the
+totals and the flow through a recorded edge and a missing edge.
+
 [Minimum cuts](Client/Sources/Client/MinimumCuts.swift) runs a client's own
 strategy in every configuration. The Full client compares it with Stoer–Wagner.
 

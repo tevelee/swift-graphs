@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Share a `MinimumCostFlowResult` across tasks when the edge descriptors and flow values are `Sendable`. The result stores no vertices.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
 - Use `addEdges(providing:edges:)` on graphs with writable vertex properties and mutable edges. Only batches that configure edges need writable edge properties.
 - `InlineGraph(vertices:edges:)` infers optional endpoints in pair literals and accepts typed initializer references with labeled pair arrays.
