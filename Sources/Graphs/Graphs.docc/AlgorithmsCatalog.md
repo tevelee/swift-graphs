@@ -1403,7 +1403,9 @@ Two matchings can pair the same vertices through different parallel edges.
 Endpoint queries check the selected input edge when its descriptor is equatable.
 For descriptors without equality, use incidences from that matching or a copy of it.
 
-On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
+On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing.
+
+Use `maximumMatching(storingPartnersIn:)` to write both sides of each pair to a vertex map. It returns the number of pairs and clears the entries for unmatched vertices. Like `maximumMatching()`, it selects Hopcroft–Karp when the graph type conforms to ``BipartiteGraph`` and Edmonds’ blossom algorithm otherwise. Pass `using:` to choose a strategy explicitly.
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 

@@ -19,6 +19,10 @@
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func maximumMatching(
+            storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>
+        ) -> Int { disabledTrait() }
     }
 
     extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {

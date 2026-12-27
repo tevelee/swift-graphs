@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Write a maximum matching to a partner map with `maximumMatching(storingPartnersIn:)` on general graphs. It uses Edmonds’ blossom algorithm. Bipartite graphs keep Hopcroft–Karp as their default.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Fixed
