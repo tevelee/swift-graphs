@@ -73,5 +73,163 @@
     "warnings": [
       "func MutablePropertyGraph.addEdges(providing:edges:) has been removed"
     ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Collecting all parallel edges uses outgoing incidences and vertex equality. The same edges(from:to:) scan moves from EdgeLookupGraph to IncidenceGraph.",
+    "migration": "Keep existing calls. Generic helpers can drop EdgeLookupGraph when they only collect all matches. Keep it for edge(from:to:).",
+    "edits": [
+      [
+        "EdgeLookupGraph",
+        "func edges(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> [Self.EdgeDescriptor] where Self : IncidenceGraph, Self.VertexDescriptor : Equatable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func edges(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> [Self.EdgeDescriptor] where Self.VertexDescriptor : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func EdgeLookupGraph.edges(from:to:) has been removed"
+    ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Seven views derive their own adjacency from incidences. Each drops the base AdjacencyGraph constraint on the conformance, associated sequence and neighbor query. The inherited Graph conformance is already available.",
+    "migration": "Keep existing adjacentVertices(of:) calls. Generic code can drop the base AdjacencyGraph constraint when only the view needs to provide neighbors.",
+    "edits": [
+      [
+        "FilteredGraphView",
+        "extension FilteredGraphView : AdjacencyGraph where Base : AdjacencyGraph, Base : IncidenceGraph",
+        "extension FilteredGraphView : AdjacencyGraph where Base : IncidenceGraph"
+      ],
+      [
+        "FilteredGraphView",
+        "extension FilteredGraphView : Graph where Base : AdjacencyGraph, Base : IncidenceGraph",
+        ""
+      ],
+      [
+        "FilteredGraphView",
+        "func adjacentVertices(of vertex: FilteredGraphView<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph",
+        "func adjacentVertices(of vertex: FilteredGraphView<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n"
+      ],
+      [
+        "InducedSubgraph",
+        "extension InducedSubgraph : AdjacencyGraph where Base : AdjacencyGraph, Base : IncidenceGraph, Base.VertexDescriptor : Hashable",
+        "extension InducedSubgraph : AdjacencyGraph where Base : IncidenceGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "InducedSubgraph",
+        "extension InducedSubgraph : Graph where Base : AdjacencyGraph, Base : IncidenceGraph, Base.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "InducedSubgraph",
+        "func adjacentVertices(of vertex: InducedSubgraph<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph",
+        "func adjacentVertices(of vertex: InducedSubgraph<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n"
+      ],
+      [
+        "MirroredBinaryForest",
+        "extension MirroredBinaryForest : AdjacencyGraph where Base : AdjacencyGraph, Base : BinaryIncidenceGraph, Base : RootedForest",
+        "extension MirroredBinaryForest : AdjacencyGraph where Base : BinaryIncidenceGraph, Base : RootedForest"
+      ],
+      [
+        "MirroredBinaryForest",
+        "extension MirroredBinaryForest : Graph where Base : AdjacencyGraph, Base : BinaryIncidenceGraph, Base : RootedForest",
+        ""
+      ],
+      [
+        "MirroredBinaryForest",
+        "func adjacentVertices(of vertex: MirroredBinaryForest<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph",
+        "func adjacentVertices(of vertex: MirroredBinaryForest<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n"
+      ],
+      [
+        "OrderedIncidences",
+        "extension OrderedIncidences : AdjacencyGraph where Base : AdjacencyGraph, Base : IncidenceGraph",
+        "extension OrderedIncidences : AdjacencyGraph where Base : IncidenceGraph"
+      ],
+      [
+        "OrderedIncidences",
+        "extension OrderedIncidences : Graph where Base : AdjacencyGraph, Base : IncidenceGraph",
+        ""
+      ],
+      [
+        "OrderedIncidences",
+        "func adjacentVertices(of vertex: OrderedIncidences<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph",
+        "func adjacentVertices(of vertex: OrderedIncidences<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n"
+      ],
+      [
+        "ReversedGraphView",
+        "extension ReversedGraphView : AdjacencyGraph where Base : AdjacencyGraph, Base : BidirectionalGraph",
+        "extension ReversedGraphView : AdjacencyGraph where Base : BidirectionalGraph"
+      ],
+      [
+        "ReversedGraphView",
+        "extension ReversedGraphView : Graph where Base : AdjacencyGraph, Base : BidirectionalGraph",
+        ""
+      ],
+      [
+        "ReversedGraphView",
+        "func adjacentVertices(of vertex: ReversedGraphView<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph, Base : BidirectionalGraph",
+        "func adjacentVertices(of vertex: ReversedGraphView<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : BidirectionalGraph"
+      ],
+      [
+        "SelectedEdges",
+        "extension SelectedEdges : AdjacencyGraph where Base : AdjacencyGraph, Base : IncidenceGraph",
+        "extension SelectedEdges : AdjacencyGraph where Base : IncidenceGraph"
+      ],
+      [
+        "SelectedEdges",
+        "extension SelectedEdges : Graph where Base : AdjacencyGraph, Base : IncidenceGraph",
+        ""
+      ],
+      [
+        "SelectedEdges",
+        "func adjacentVertices(of vertex: SelectedEdges<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph",
+        "func adjacentVertices(of vertex: SelectedEdges<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n"
+      ],
+      [
+        "UndirectedGraphView",
+        "extension UndirectedGraphView : AdjacencyGraph where Base : AdjacencyGraph, Base : BidirectionalGraph, Base.EdgeDescriptor : Hashable",
+        "extension UndirectedGraphView : AdjacencyGraph where Base : BidirectionalGraph, Base.EdgeDescriptor : Hashable"
+      ],
+      [
+        "UndirectedGraphView",
+        "extension UndirectedGraphView : Graph where Base : AdjacencyGraph, Base : BidirectionalGraph, Base.EdgeDescriptor : Hashable",
+        ""
+      ],
+      [
+        "UndirectedGraphView",
+        "func adjacentVertices(of vertex: UndirectedGraphView<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n where Base : AdjacencyGraph",
+        "func adjacentVertices(of vertex: UndirectedGraphView<Base>.VertexDescriptor) -> some Sequence<Base.VertexDescriptor>\n"
+      ]
+    ],
+    "warnings": [
+      "func FilteredGraphView.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
+      "func InducedSubgraph.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph, Base.VertexDescriptor : Swift.Hashable> to <Base where Base : Graphs.IncidenceGraph, Base.VertexDescriptor : Swift.Hashable>",
+      "func MirroredBinaryForest.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BinaryIncidenceGraph, Base : Graphs.RootedForest> to <Base where Base : Graphs.BinaryIncidenceGraph, Base : Graphs.RootedForest>",
+      "func OrderedIncidences.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
+      "func ReversedGraphView.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BidirectionalGraph> to <Base where Base : Graphs.BidirectionalGraph>",
+      "func SelectedEdges.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
+      "func UndirectedGraphView.adjacentVertices(of:) has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BidirectionalGraph, Base.EdgeDescriptor : Swift.Hashable> to <Base where Base : Graphs.BidirectionalGraph, Base.EdgeDescriptor : Swift.Hashable>",
+      "typealias FilteredGraphView.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
+      "typealias InducedSubgraph.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph, Base.VertexDescriptor : Swift.Hashable> to <Base where Base : Graphs.IncidenceGraph, Base.VertexDescriptor : Swift.Hashable>",
+      "typealias MirroredBinaryForest.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BinaryIncidenceGraph, Base : Graphs.RootedForest> to <Base where Base : Graphs.BinaryIncidenceGraph, Base : Graphs.RootedForest>",
+      "typealias OrderedIncidences.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
+      "typealias ReversedGraphView.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BidirectionalGraph> to <Base where Base : Graphs.BidirectionalGraph>",
+      "typealias SelectedEdges.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
+      "typealias UndirectedGraphView.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BidirectionalGraph, Base.EdgeDescriptor : Swift.Hashable> to <Base where Base : Graphs.BidirectionalGraph, Base.EdgeDescriptor : Swift.Hashable>"
+    ]
   }
 ]
