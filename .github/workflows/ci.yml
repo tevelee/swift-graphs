@@ -339,9 +339,12 @@ jobs:
       - name: Check documentation comments
         if: matrix.traits == 'full'
         run: Verification/check-documentation
-      - name: Test compiler failure handling
+      - name: Test public dependency checks and compiler failure handling
         if: matrix.traits == 'core'
-        run: Verification/test-public-api
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
+          Verification/test-public-api
       - name: Check core-only public calls and Pathfinding diagnostics
         if: matrix.traits == 'core'
         env:

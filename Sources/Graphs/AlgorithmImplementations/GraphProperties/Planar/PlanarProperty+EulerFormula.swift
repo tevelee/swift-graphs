@@ -17,9 +17,9 @@
         /// A random-access edge list that fits the bound needs no endpoint lookups. Otherwise this
         /// examines distinct non-loop edges until a violation is proved or the edges run out.
         ///
-        /// - Parameter assumingSimpleGraph: Pass `true` when the caller guarantees that each
-        ///   edge represents a distinct unordered pair of different vertices. In this case only
-        ///   the vertex and edge counts are read, including when the bound is exceeded.
+        /// - Parameter assumingSimpleGraph: Pass `true` when `vertexCount` counts distinct vertices
+        ///   and each edge represents a distinct unordered pair of different vertices. This reads
+        ///   only the vertex and edge counts. The default counts a repeated vertex once.
         /// - Returns: `false` if the edge count proves nonplanarity. A result of `true` leaves planarity undecided.
         @inlinable
         public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool {
