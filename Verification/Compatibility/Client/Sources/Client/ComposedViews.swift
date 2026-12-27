@@ -39,6 +39,10 @@ func composedViews() {
         let incoming = graph.incomingEdges(of: 1).map { graph.edgeIdentity(of: $0) }
         precondition(outgoing.map { roads[$0] } == [2, 5, 9])
         precondition(graph.edgeIdentity(of: first) == outgoing.first)
+        #if !RELEASED_0_12_0
+            let matches = graph.edges(from: 0, to: 1)
+            precondition(matches.map { graph.edgeIdentity(of: $0) } == outgoing)
+        #endif
         precondition(incoming.count == outgoing.count && Set(incoming) == Set(outgoing))
     }
 

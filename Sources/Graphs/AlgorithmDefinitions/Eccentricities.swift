@@ -13,6 +13,24 @@ public struct Eccentricities<Vertex: Hashable, Distance: Comparable> {
     /// The largest eccentricity, or nil for an empty graph or interrupted run.
     public var diameter: Cost<Distance>? { values.values.max() }
 
+    /// All vertices whose outgoing eccentricity equals the radius.
+    /// Empty for an empty graph or interrupted run. If every eccentricity is infinite, every vertex ties.
+    /// - Complexity: O(V) expected time, using only the saved values.
+    public var center: Set<Vertex> { vertices(at: radius) }
+
+    /// All vertices whose outgoing eccentricity equals the diameter.
+    /// Empty for an empty graph or interrupted run. An infinite diameter selects every vertex
+    /// that cannot reach at least one destination.
+    /// - Complexity: O(V) expected time, using only the saved values.
+    public var periphery: Set<Vertex> { vertices(at: diameter) }
+
+    private func vertices(at cost: Cost<Distance>?) -> Set<Vertex> {
+        guard let cost else { return [] }
+        var result: Set<Vertex> = []
+        for (vertex, value) in values where value == cost { result.insert(vertex) }
+        return result
+    }
+
     @inlinable
     init(values: [Vertex: Cost<Distance>], isComplete: Bool) {
         self.isComplete = isComplete

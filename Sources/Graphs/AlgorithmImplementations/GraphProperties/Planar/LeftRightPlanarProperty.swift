@@ -82,4 +82,6 @@
             return planar && !graph.hasRunOut
         }
     }
+
+    extension LeftRightPlanarProperty.Event: Sendable {}
 #endif
