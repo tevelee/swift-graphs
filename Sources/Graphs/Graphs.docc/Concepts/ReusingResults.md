@@ -95,7 +95,18 @@ let stop = schedule.closestVertex(where: transfers.contains)     // "Junction"
 let timeToTransfer = schedule.shortestDistance(where: transfers.contains)  // 10
 ```
 
-For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
+For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values.
+
+Both `saved` and `schedule` expose the labels as read-only property maps. A lookup on the bound maps also respects the graph’s task cancellation setting.
+
+```swift
+let times = schedule.distanceMap
+let arrivals = schedule.predecessorMap
+let island = times["Island"]          // .infinite
+let unknown = times["Museum"]         // nil
+let lastLeg = arrivals["Airport"]     // The edge from Junction
+let atOrigin = arrivals["Center"]     // nil at the source
+```
 
 Use `schedule.tree()` for an indexed tree with the original edge descriptors. For example, `schedule.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
 

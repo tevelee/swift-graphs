@@ -38,6 +38,8 @@
         }
     }
 
+    extension UnionFindConnectedComponents.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     /// One run of ``UnionFindConnectedComponents`` over a graph.
     @usableFromInline
     struct UnionFindConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
