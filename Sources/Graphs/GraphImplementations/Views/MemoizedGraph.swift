@@ -455,7 +455,7 @@ extension MemoizedGraph: IncidenceGraph {
         cache.readRow(or: []) { revision in
             if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
             if revision != cache.revision { return Self(base).outgoingEdges(of: vertex) }
-            return loadRow(at: vertex, incoming: false, revision: revision) {
+            return loadRow(at: vertex, incoming: false, revision: revision, cancellation: cache.cancellation) {
                 cache.cancellation.enabled && cache.projectsAdjacency ? checkedOutgoingRow(of: vertex) : Array(base.outgoingEdges(of: vertex))
             }
         }
@@ -468,16 +468,24 @@ extension MemoizedGraph: IncidenceGraph {
         at vertex: VertexDescriptor,
         incoming: Bool,
         revision: UInt,
+        cancellation: GraphCancellation,
         fallback: () -> [EdgeDescriptor]
     ) -> [EdgeDescriptor] {
-        let reader = pendingProjection(at: vertex, incoming: incoming)
+        var reader = pendingProjection(at: vertex, incoming: incoming)
+        // A checked lookup can leave an interrupted sort in an ordinary
+        // cache. Resume only the direction that owns the sorted row.
+        if reader == nil, cache.capture == .none, cancellation.enabled || !cache.pending.isEmpty,
+            cache.lookup?.usesIncomingRow == incoming
+        {
+            reader = cache.pending[vertex] ?? (cancellation.enabled ? projection(at: vertex) : nil)
+        }
         let binary = incoming ? nil : cache.readBinary?(self, vertex)
-        let projected = binary ?? reader?(incoming, cache.cancellation)
+        let projected = binary ?? reader?(incoming, cancellation)
         let edges: [EdgeDescriptor] =
             projected ?? cache.oppositeRow(at: vertex, fromIncoming: !incoming)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: incoming) : nil)
             ?? fallback()
-        guard !cache.cancellation.hasRunOut else {
+        guard !cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []
         }
@@ -524,7 +532,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             // A key callback may have cleared the cache. An interrupted read
             // must not install its cursor in the replacement cache.
             if revision != cache.revision { return Self(base).incomingEdges(of: vertex) }
-            return loadRow(at: vertex, incoming: true, revision: revision) { Array(base.incomingEdges(of: vertex)) }
+            return loadRow(at: vertex, incoming: true, revision: revision, cancellation: cache.cancellation) { Array(base.incomingEdges(of: vertex)) }
         }
     }
 
@@ -682,7 +690,7 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         } else {
             // Sorting materializes the entire row, but only the prefix up
             // to the first match needs endpoint reads.
-            guard let edges = graphForMiss(since: revision).orderedRow(at: vertex, incoming: incoming),
+            guard let edges = graphForMiss(since: revision).orderedRow(at: vertex, incoming: incoming, cancellation: cancellation),
                 !cancellation.hasRunOut
             else { return nil }
             endpoints = RowEndpoints(edges)
@@ -701,17 +709,6 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
     }
 
-    @inlinable
-    func orderedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
-        guard incoming else { return outgoingEdges(of: vertex) }
-        // Reversal swaps the query endpoints while preserving the original tie order.
-        func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
-            guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return graph.incomingEdges(of: key) as? [EdgeDescriptor]
-        }
-        guard let graph = self as? any BidirectionalGraph else { return nil }
-        return row(graph)
-    }
 }
 
 // MARK: - PropertyGraph
