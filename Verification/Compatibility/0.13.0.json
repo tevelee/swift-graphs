@@ -247,5 +247,41 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "randomModels",
+    "traits": [
+      "full"
+    ],
+    "reason": "The four random model factories need only mutation to append vertices and edges. Preferential attachment also reads degrees. Only constructing the graph requires an empty initializer.",
+    "migration": "Keep existing factory calls. When appending to a graph, use MutableGraph with hashable vertices and add BidirectionalGraph for preferential attachment.",
+    "edits": [
+      [
+        "RandomGraphAlgorithm",
+        "static func barabasiAlbert<Graph>(edgesPerVertex: Int) -> Self where Self == BarabasiAlbert<Graph>, Graph : BidirectionalGraph, Graph : RandomGraphConstructible, Graph.VertexDescriptor : Hashable",
+        "static func barabasiAlbert<Graph>(edgesPerVertex: Int) -> Self where Self == BarabasiAlbert<Graph>, Graph : BidirectionalGraph, Graph : MutableGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "RandomGraphAlgorithm",
+        "static func erdosRenyi<Graph>(edgeProbability: Double) -> Self where Self == ErdosRenyi<Graph>, Graph : RandomGraphConstructible, Graph.VertexDescriptor : Hashable",
+        "static func erdosRenyi<Graph>(edgeProbability: Double) -> Self where Self == ErdosRenyi<Graph>, Graph : MutableGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "RandomGraphAlgorithm",
+        "static func independentEdges<G>(_ probability: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Double) -> Self where Self == ErdosRenyi<G>, G : RandomGraphConstructible, G.VertexDescriptor : Hashable",
+        "static func independentEdges<G>(_ probability: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Double) -> Self where Self == ErdosRenyi<G>, G : MutableGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "RandomGraphAlgorithm",
+        "static func wattsStrogatz<Graph>(averageDegree: Double, rewiringProbability: Double) -> Self where Self == WattsStrogatz<Graph>, Graph : RandomGraphConstructible, Graph.VertexDescriptor : Hashable",
+        "static func wattsStrogatz<Graph>(averageDegree: Double, rewiringProbability: Double) -> Self where Self == WattsStrogatz<Graph>, Graph : MutableGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func RandomGraphAlgorithm.barabasiAlbert(edgesPerVertex:) has generic signature change from <Self, Graph where Self == Graphs.BarabasiAlbert<Graph>, Graph : Graphs.BidirectionalGraph, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.BarabasiAlbert<Graph>, Graph : Graphs.BidirectionalGraph, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func RandomGraphAlgorithm.erdosRenyi(edgeProbability:) has generic signature change from <Self, Graph where Self == Graphs.ErdosRenyi<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.ErdosRenyi<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func RandomGraphAlgorithm.independentEdges(_:) has generic signature change from <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.RandomGraphConstructible, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.MutableGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func RandomGraphAlgorithm.wattsStrogatz(averageDegree:rewiringProbability:) has generic signature change from <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
   }
 ]

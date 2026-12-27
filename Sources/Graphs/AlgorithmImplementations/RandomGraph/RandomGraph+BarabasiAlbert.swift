@@ -8,7 +8,7 @@
         ///   A large graph has an average degree of about twice this number.
         /// - Returns: A new Barabasi-Albert random graph algorithm
         @inlinable
-        public static func barabasiAlbert<Graph: RandomGraphConstructible>(
+        public static func barabasiAlbert<Graph: MutableGraph & BidirectionalGraph>(
             edgesPerVertex: Int
         ) -> Self where Self == BarabasiAlbert<Graph>, Graph.VertexDescriptor: Hashable {
             .init(edgesPerVertex: edgesPerVertex)

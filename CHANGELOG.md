@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Append a random model to an existing mutable graph or view without providing an empty initializer. Preferential attachment still needs bidirectional incidence.
 - Name the vertex and edge descriptors in `RandomGraphConstructible<Vertex, Edge>` when a graph factory also returns vertices or edges.
 - Use `some EdgeValuedGraph<Vertex, Edge>` or `any EdgeValuedGraph<Vertex, Edge>` to specify both descriptor types while leaving the stored value type open.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
