@@ -56,7 +56,7 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
             canStart: discoveryLimit != 0 && expansions.remaining != 0,
             exhausted: \.exhausted,
             finish: { iterator, destination, includingPath in
-                guard let visit = iterator.advance(stoppingAt: destination, recordingTies: false, onNextLevelEdge: { _, _, _ in }) else { return nil }
+                guard let visit = iterator.firstGoal(until: { $0 == destination }) else { return nil }
                 let depth = visit.depth()
                 guard includingPath, !iterator.graph.hasRunOut else { return (depth, nil) }
                 let path = GraphPath(from: visit.source, to: destination, in: iterator.graph, limit: depth) {

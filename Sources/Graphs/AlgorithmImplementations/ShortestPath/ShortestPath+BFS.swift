@@ -24,6 +24,7 @@ extension BreadthFirstSearch: ShortestPathUntilAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
-        return iterator.firstPath(until: condition)
+        guard let goal = iterator.firstGoal(until: condition) else { return nil }
+        return iterator.discoveredPath(to: goal.currentVertex)
     }
 }
