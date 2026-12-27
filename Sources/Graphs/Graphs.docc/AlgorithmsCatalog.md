@@ -2220,7 +2220,7 @@ let bridges = roads.centrality(
 
 Each source needs a complete search. Use positive costs so that distance strictly increases along every predecessor edge. If a search is interrupted or an optimal predecessor has equal or greater distance, the whole query returns empty `values`. Parallel edges count as distinct routes. The algorithm sorts reachable vertices by distance, counts routes, then accumulates dependencies in reverse order without enumerating paths. Observers receive the inner search events. Use `.betweenness(using: search, normalized: false, isDirected: false)` for raw unordered pairs on a graph storing both directions.
 
-Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. For raw scores on an undirected graph, `BetweennessCentrality(normalized: false, isDirected: false)` halves the total to count each pair once.
+Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. When each undirected edge is stored in both directions, `.betweenness(isDirected: false).unnormalized()` counts each pair once. For example, on a three-vertex path the middle vertex scores 1 for the unordered pair of endpoints and 2 for the two ordered pairs.
 
 **Characteristics:**
 - **Time Complexity:** O(V × (V + E)) by default. A supplied search adds O(V log V + E) processing per source to its own search cost.

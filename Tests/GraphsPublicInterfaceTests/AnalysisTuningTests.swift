@@ -2,6 +2,23 @@
     import Graphs
     import Testing
 
+    @Test func betweennessCountsEachUnorderedPairOnce() {
+        let path = InlineGraph(edges: [(0, 1), (1, 0), (1, 2), (2, 1)])
+        let raw = path.centrality(using: .betweenness(isDirected: false).unnormalized())
+        #expect(raw.values == [0: 0, 1: 1, 2: 0])
+        #expect(path.centrality(using: .betweenness(normalized: false, isDirected: false)).values == raw.values)
+        let search = path.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors(), isDirected: false).unnormalized())
+        #expect(search.values == raw.values)
+        #expect(path.centrality(using: .betweenness(isDirected: false)).values == path.centrality(using: .betweenness()).values)
+    }
+
+    @Test func betweennessPreservesTheExistingFactoryReference() {
+        let make = BetweennessCentrality<InlineGraph<Int, SimpleEdge<Int>>>.betweenness
+        let path = InlineGraph(edges: [(0, 1), (1, 0), (1, 2), (2, 1)])
+        #expect(path.centrality(using: make(false)).values[1] == 2)
+        #expect(path.centrality(using: .betweenness(isDirected: true).unnormalized()).values[1] == 2)
+    }
+
     @Test func tuneScoresAndCommunityResolution() {
         var graph = AdjacencyList()
         let a = graph.addVertex()
