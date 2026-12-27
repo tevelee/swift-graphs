@@ -101,6 +101,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
+
 - On a cancellation-aware graph, `shortestDistances(from:storingIn:using:)` and `recordDepths(in:)` now keep earlier BFS depths without writing a depth whose lookup was interrupted.
 
 - Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.

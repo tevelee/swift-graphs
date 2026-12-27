@@ -19,8 +19,9 @@
 
         /// Gives the vertex the next number, unless it already has one.
         @inlinable
-        mutating func insert(_ vertex: Vertex) {
+        mutating func insert(_ vertex: Vertex, cancellation: GraphCancellation) {
             if let number = numbers.updateValue(vertices.count, forKey: vertex) {
+                guard !cancellation.hasRunOut else { return }
                 numbers[vertex] = number
             } else {
                 vertices.append(vertex)
@@ -33,10 +34,19 @@
 
         /// The number of the vertex that a search starts from, which the graph might not list.
         @inlinable
-        mutating func number(ofSource vertex: Vertex) -> Int {
-            if let number = numbers[vertex] { return number }
-            insert(vertex)
-            return vertices.count - 1
+        mutating func number(ofSource vertex: Vertex, cancellation: GraphCancellation) -> Int? {
+            guard let existing = cancellation.checkedRead(numbers[vertex]) else { return nil }
+            if let existing { return existing }
+            insert(vertex, cancellation: cancellation)
+            return cancellation.hasRunOut ? nil : vertices.count - 1
+        }
+    }
+
+    extension SingleSourceShortestPaths {
+        // Signed-cost relaxations are tentative until the whole search finishes.
+        @inlinable
+        static func interrupted(from source: Vertex) -> Self {
+            .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
         }
     }
 
@@ -64,10 +74,11 @@
 
         /// The distance to a vertex over an arc that starts at the given distance, or `nil` if the known one is at least as good.
         @inlinable
-        func improvement(from start: Distance, to destination: Int, weight: Weight) -> Distance? {
+        func improvement(from start: Distance, to destination: Int, weight: Weight, cancellation: GraphCancellation) -> Distance? {
             let candidate = start + Distance(weight)
+            guard !cancellation.hasRunOut else { return nil }
             if let previous = distances[destination], previous <= candidate { return nil }
-            return candidate
+            return cancellation.hasRunOut ? nil : candidate
         }
 
         @inlinable
@@ -104,9 +115,8 @@
             func examine(_ index: Int) -> Bool {
                 guard !cancellation.hasRunOut else { return false }
                 examined(arcs[index].edge)
-                guard !cancellation.hasRunOut else { return false }
-                guard index == weights.count else { return true }
-                let value = weight(arcs[index].edge)
+                guard index == weights.count else { return !cancellation.hasRunOut }
+                guard let value = cancellation.checkedRead(weight(arcs[index].edge)) else { return false }
                 if canRound, value < .zero { needsCycleChecks = true }
                 weights.append(value)
                 return !cancellation.hasRunOut
@@ -116,7 +126,7 @@
             func improvement(along index: Int, at step: Int) -> Distance? {
                 let (source, destination) = (arcs[index].source, arcs[index].destination)
                 guard source >= 0, destination >= 0, changed[source] >= step - arcs.count, let start = distances[source] else { return nil }
-                return self.improvement(from: start, to: destination, weight: weights[index])
+                return self.improvement(from: start, to: destination, weight: weights[index], cancellation: cancellation)
             }
 
             var step = 0
@@ -124,7 +134,9 @@
                 var improved = false
                 for index in arcs.indices {
                     guard examine(index) else { return .settled }
-                    if let distance = improvement(along: index, at: step) {
+                    let distance = improvement(along: index, at: step)
+                    guard !cancellation.hasRunOut else { return .settled }
+                    if let distance {
                         record(distance, at: arcs[index].destination, along: index)
                         changed[arcs[index].destination] = step
                         relaxed(arcs[index].edge, distance.cost)
@@ -136,6 +148,7 @@
                 }
                 guard !cancellation.hasRunOut else { return .settled }
                 passCompleted(pass)
+                guard !cancellation.hasRunOut else { return .settled }
                 if !improved { break }
                 // Rounding can keep improving a cycle until the last pass. Look for one after
                 // 8, 16, 32… passes, so that short searches need only the final check.
@@ -150,19 +163,24 @@
             return needsCycleChecks && hasArrivalCycle(along: arcs, cancellation) ? .tangled(weights: weights) : .settled
         }
 
-        /// The last edge on the route to each vertex that has one.
+        /// Save both tables together. Each predecessor insertion can hash a client vertex.
         @inlinable
-        func predecessors<Vertex, Edge>(
-            of vertices: [Vertex],
+        func result<Vertex, Edge>(
+            from source: Vertex,
+            numbering: VertexNumbering<Vertex>,
             cancellation: GraphCancellation,
+            hasNegativeCycle: Bool,
             edge: (Int) -> Edge
-        ) -> [Vertex: Edge?] {
+        ) -> SingleSourceShortestPaths<Vertex, Edge, Weight> {
+            guard !cancellation.hasRunOut else { return .interrupted(from: source) }
+            let costs = numbering.numbers.mapValues { cost(of: $0) }
             var predecessors = [Vertex: Edge?](minimumCapacity: arrivals.reduce(0) { $1 < 0 ? $0 : $0 + 1 })
             for (vertex, arc) in arrivals.enumerated() where arc >= 0 {
-                guard !cancellation.hasRunOut else { break }
-                predecessors[vertices[vertex]] = edge(arc)
+                guard !cancellation.hasRunOut else { return .interrupted(from: source) }
+                predecessors[numbering.vertices[vertex]] = edge(arc)
             }
-            return predecessors
+            guard !cancellation.hasRunOut else { return .interrupted(from: source) }
+            return .init(source: source, distances: costs, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle)
         }
 
         @inlinable

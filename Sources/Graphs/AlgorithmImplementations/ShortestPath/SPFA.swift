@@ -73,21 +73,7 @@
         @usableFromInline typealias Relaxation = SPFA<Graph, Weight>.Relaxation
         @usableFromInline typealias Event = SPFA<Graph, Weight>.Event
 
-        /// A result from the SPFA algorithm.
-        ///
-        /// Contains the computed distances, predecessor edges, and whether a negative cycle was detected.
-        @usableFromInline struct Result {
-            @usableFromInline let distances: [Vertex: Cost<Weight>]
-            @usableFromInline let predecessors: [Vertex: Edge?]
-            @usableFromInline let hasNegativeCycle: Bool
-
-            @inlinable
-            init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
-                self.distances = distances
-                self.predecessors = predecessors
-                self.hasNegativeCycle = hasNegativeCycle
-            }
-        }
+        @usableFromInline typealias Result = SingleSourceShortestPaths<Vertex, Edge, Weight>
 
         @usableFromInline
         let graph: Graph
@@ -126,11 +112,11 @@
                 var numbering = VertexNumbering<Vertex>()
                 if let vertices {
                     numbering.reserveCapacity(vertices.count)
-                    cancellation.forEach(vertices) { numbering.insert($0) }
+                    cancellation.forEach(vertices) { numbering.insert($0, cancellation: cancellation) }
                 } else if !cancellation.hasRunOut {
                     let vertices = graph.vertices()
                     numbering.reserveCapacity(vertices.underestimatedCount)
-                    cancellation.forEach(vertices) { numbering.insert($0) }
+                    cancellation.forEach(vertices) { numbering.insert($0, cancellation: cancellation) }
                 }
                 if !cancellation.hasRunOut { self.numbering = numbering }
                 return numbering
@@ -158,8 +144,8 @@
                 while !cancellation.hasRunOut, let edge = edges.next() {
                     guard !cancellation.hasRunOut else { return }
                     guard let destination = graph.destination(of: edge) else { continue }
-                    guard !cancellation.hasRunOut else { return }
-                    arcs.append((edge, numbering.number(of: destination)))
+                    guard let target = cancellation.checkedRead(numbering.number(of: destination)) else { return }
+                    arcs.append((edge, target))
                     guard visit(arcs.count - 1) else { return }
                 }
                 if !cancellation.hasRunOut { ranges[vertex] = start ..< arcs.count }
@@ -172,7 +158,7 @@
             let rows = listing ?? Listing()
             var numbering = rows.numbering(of: graph, cancellation: cancellation)
             let vertexCount = numbering.count
-            let start = numbering.number(ofSource: source)
+            guard let start = numbering.number(ofSource: source, cancellation: cancellation) else { return .interrupted(from: source) }
             if rows.ranges.count < numbering.count {
                 rows.ranges += Array(repeating: nil, count: numbering.count - rows.ranges.count)
             }
@@ -203,11 +189,11 @@
                 rows.examine(from: vertex, in: graph, numbering: numbering, cancellation: cancellation) { index in
                     let (edge, destination) = rows.arcs[index]
                     observation?.receive(.edgeExamined(edge))
-                    guard !cancellation.hasRunOut else { return false }
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    guard !cancellation.hasRunOut else { return false }
+                    guard let weight = cancellation.checkedRead(edgeWeight.costToExplore(edge, graph)) else { return false }
                     if canRound, weight < .zero { needsCycleChecks = true }
-                    guard destination >= 0, let candidate = labels.improvement(from: distance, to: destination, weight: weight) else {
+                    guard !cancellation.hasRunOut else { return false }
+                    guard destination >= 0, let candidate = labels.improvement(from: distance, to: destination, weight: weight, cancellation: cancellation)
+                    else {
                         if !cancellation.hasRunOut { observation?.receive(.edgeNotRelaxed(edge)) }
                         return true
                     }
@@ -234,6 +220,7 @@
                     hasNegativeCycle = true
                     return false
                 }
+                guard !cancellation.hasRunOut else { return .interrupted(from: source) }
                 visits += 1
                 if needsCycleChecks, visits == nextCheck || queue.isEmpty {
                     nextCheck = 2 * visits
@@ -256,11 +243,12 @@
                 )
             }
 
-            return Result(
-                distances: numbering.numbers.mapValues { labels.cost(of: $0) },
-                predecessors: labels.predecessors(of: numbering.vertices, cancellation: cancellation) { rows.arcs[$0].edge },
+            return labels.result(
+                from: source,
+                numbering: numbering,
+                cancellation: cancellation,
                 hasNegativeCycle: hasNegativeCycle
-            )
+            ) { rows.arcs[$0].edge }
         }
 
         /// Replaces the routes with the ones that sums without rounding lead to.
