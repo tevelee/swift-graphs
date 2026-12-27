@@ -102,7 +102,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
-- When filtering a graph complement, row and edge lookups use the same stored vertex keys as membership checks, even if a query uses a different but equal spelling.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
 
@@ -144,6 +143,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When hashing a vertex cancels a score write, degree centrality stops before its next event and closeness centrality discards the interrupted ranking.
 - Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
 - Complement lookups and outgoing rows stop before another comparison or hash when a vertex membership check cancels the task.
+- When filtering a graph complement, row and edge lookups use the same stored vertex keys as membership checks, even if a query uses a different but equal spelling.
 - With task cancellation enabled, greedy coloring and DSatur stop searching a custom palette when constructing or comparing a color cancels the task. They keep completed assignments and skip the interrupted one.
 - Selecting edges by identity with `retainingEdges(_:)` ignores invalid descriptors, even when two matchings use the same pair index for different edges.
 - Iterating `GridGraph.edges()` skips rows with no possible moves, even when the entire grid has no edges.
