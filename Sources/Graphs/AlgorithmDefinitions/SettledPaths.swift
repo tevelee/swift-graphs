@@ -120,6 +120,15 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         let cached = readTable { labels[key] }
         guard !interrupted else { return nil }
         if let cached { return cached }
+        return advance(until: { $0 == key }, checkingCancellation: enabled)?.label
+    }
+
+    // Consume this iterator once, keeping the winning tree for path reconstruction.
+    @inlinable
+    func advance(until isGoal: (Key) -> Bool, checkingCancellation: Bool = false) -> (vertex: Key, label: Label)? {
+        let enabled = checksCancellation || checkingCancellation
+        var interrupted: Bool { enabled && Task.isCancelled }
+        guard !interrupted else { return nil }
         // Seeding can notify observers before makeIterator() returns. Only
         // the outer query may start or resume iteration.
         guard phase == .ready else { return nil }
@@ -158,9 +167,9 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             labels[vertex] = label
             phase = .advancing
             guard !interrupted else { break }
-            if vertex == key {
+            if isGoal(vertex) {
                 guard !interrupted else { break }
-                return label
+                return (vertex, label)
             }
         }
 
@@ -182,14 +191,19 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// leaves the settled labels available to later queries.
     @inlinable
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> GraphPath<Key, Edge>? {
+        path(to: destination, in: graph, reversed: false)
+    }
+
+    @inlinable
+    func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>, reversed: Bool) -> GraphPath<Key, Edge>? {
         let explicit = GraphCancellation(type(of: graph))
         guard let source = label(for: destination, checkingCancellation: explicit.enabled)?.origin else { return nil }
 
         func reconstruct<G: IncidenceGraph<Key, Edge>>(in graph: G) -> GraphPath<Key, Edge>? {
             if let tree = readTable({ trees[source] }) {
-                return GraphPath(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
+                return GraphPath(from: source, to: destination, in: graph, limit: labels.count, reversed: reversed, predecessor: tree)
             }
-            return GraphPath(from: source, to: destination, in: graph, limit: labels.count) { vertex in
+            return GraphPath(from: source, to: destination, in: graph, limit: labels.count, reversed: reversed) { vertex in
                 readTable { labels[vertex]?.edge }
             }
         }

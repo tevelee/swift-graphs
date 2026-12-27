@@ -41,6 +41,12 @@ where Base.Event: VertexExaminedEvent, Base.Event.ExaminedVertex == Base.Graph.V
     }
 }
 
+extension SearchTraversal: StreamingRowStrategy where Base: StreamingRowStrategy {
+    func sharingIncidences() -> Self {
+        .init(base: base.sharingIncidences(), edge: edge)
+    }
+}
+
 extension SearchAlgorithm
 where
     Event: VertexExaminedEvent & EdgeExaminedEvent,

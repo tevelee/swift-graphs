@@ -96,6 +96,25 @@ final class SearchRows<G: IncidenceGraph> {
         Edges(cancellation.hasRunOut ? nil : prefix(graph, vertex), cancellation: cancellation)
     }
 
+    // Inorder DFS needs both positions, including any vacant slot.
+    @usableFromInline typealias Positions = (G, G.VertexDescriptor) -> (left: G.EdgeDescriptor?, right: G.EdgeDescriptor?)
+    private var savedPositions: Positions?
+
+    @usableFromInline
+    func sharingPositions(_ read: @escaping Positions) -> Positions where G.VertexDescriptor: Hashable {
+        if let savedPositions { return savedPositions }
+        var pairs: [G.VertexDescriptor: (G.EdgeDescriptor?, G.EdgeDescriptor?)] = [:]
+        let positions: Positions = { graph, vertex in
+            if let pair = pairs[vertex] { return pair }
+            guard !graph.hasRunOut else { return (nil, nil) }
+            let pair = read(graph, vertex)
+            if !graph.hasRunOut { pairs[vertex] = pair }
+            return pair
+        }
+        savedPositions = positions
+        return positions
+    }
+
     // Only shared directions need an incoming row for tied predecessors.
     @usableFromInline private(set) var incoming: ((G.VertexDescriptor, [G.EdgeDescriptor]) -> [G.EdgeDescriptor])?
 }
@@ -218,10 +237,12 @@ extension VertexListGraph where VertexDescriptor: Hashable {
     }
 }
 
-protocol ReplayingRowStrategy: RowListingStrategy, StreamingRowStrategy {
-    associatedtype Input: IncidenceGraph where Input.VertexDescriptor == RowVertex, RowVertex: Hashable
+protocol ReplayingSearch: StreamingRowStrategy {
+    associatedtype Input: IncidenceGraph where Input.VertexDescriptor: Hashable
     var rows: SearchRows<Input>? { get set }
 }
+
+protocol ReplayingRowStrategy: RowListingStrategy, ReplayingSearch where RowVertex == Input.VertexDescriptor {}
 
 extension ReplayingRowStrategy {
     func sharingListing(_ vertices: [Input.VertexDescriptor]) -> Self {
@@ -229,10 +250,12 @@ extension ReplayingRowStrategy {
         copy.rows = SearchRows(vertices)
         return copy
     }
+}
 
+extension ReplayingSearch {
     func sharingIncidences() -> Self {
         var copy = self
-        // No unreachable labels until all sources have been seen.
+        // Sparse searches need no vertex listing.
         copy.rows = SearchRows([])
         return copy
     }
