@@ -48,6 +48,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
 - `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
+- Copying a saved matching into a partner map now uses the stored pairs directly, avoiding a dictionary lookup for each matched vertex.
 
 ### Changed
 
