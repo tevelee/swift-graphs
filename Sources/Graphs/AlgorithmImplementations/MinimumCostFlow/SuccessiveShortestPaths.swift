@@ -282,6 +282,12 @@
         }
     }
 
+    extension SuccessiveShortestPaths.PathSearch: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension SuccessiveShortestPaths.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Value: Sendable {}
+    extension SuccessiveShortestPaths.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Value: Sendable {}
+    extension SuccessiveShortestPaths.IterationCompletion: Sendable where Value: Sendable {}
+    extension SuccessiveShortestPaths.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Value: Sendable {}
+
     extension ResidualNetwork {
         /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
         ///
