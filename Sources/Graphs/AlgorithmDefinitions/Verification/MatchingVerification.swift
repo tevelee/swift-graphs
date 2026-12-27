@@ -26,10 +26,12 @@
             guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
             // Each selected pair needs a row for a distinct left vertex.
             var neighbors = [Vertex: [Vertex]](minimumCapacity: matchingSize)
+            // The default bipartite list would otherwise scan every edge for every vertex.
+            let rows = graph.scannedRows()
             for vertex in vertices {
                 try cancellation.check()
                 let onLeft = left.contains(vertex)
-                for edge in graph.outgoingEdges(of: vertex) {
+                func check(_ edge: Edge) throws {
                     try cancellation.check()
                     let destination = graph.destination(of: edge)
                     try cancellation.check()
@@ -43,6 +45,11 @@
                             throw VerificationError.invalidMatching
                         }
                     }
+                }
+                if let rows {
+                    try rows[vertex]?.forEach(check)
+                } else {
+                    try graph.outgoingEdges(of: vertex).forEach(check)
                 }
             }
             try cancellation.check()
