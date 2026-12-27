@@ -209,7 +209,14 @@ The `hopMaps()` client reads dictionary overrides through a generic property map
 on both releases. It compares a missing key, a stored nil and a replacement
 distance with the same overrides passed as a map. It also checks a multi-source
 search that ignores the return value and reads only the settled distances after
-two expansions. A saved `Void` function reference writes a complete row on both versions.
+two expansions. A saved `Void` function reference writes a complete row on both versions. The register pairs that writer with the
+new overload that reports whether the search finished.
+
+The `partitionClusters()` client checks membership in a partial partition.
+On macOS with Swift 6.2 or newer it also builds a diagram against 0.13.0 and
+the candidate. It passes both the partition and a property map to
+`graphClusters(by:)`, ignoring the closure argument so the compiler must
+choose the overload from the grouping alone.
 
 The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
 overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
