@@ -50,6 +50,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Check `contains(edge:)` on graphs that list equatable edge descriptors. Either direction matches a symmetric undirected edge.
 - Group vertices by their assigned color with `vertices.grouped(by: coloring)`. A saved `GraphColoring` is a read-only property map.
 - Read maximum and minimum-cost flow results as property maps. Use `edges.grouped(by: flow)` to group edge descriptors by the amount they carry.
+- On a `GridGraph`, both `grid.contains(edge:)` and `grid.edges().contains(edge)` take constant time.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
 - Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.

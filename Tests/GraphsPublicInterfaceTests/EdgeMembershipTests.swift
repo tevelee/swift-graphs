@@ -7,6 +7,40 @@ struct EdgeMembershipTests {
         candidates.map(graph.contains(edge:))
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+        @Test func gridEdgeMembershipDoesNotRequireEnumeration() {
+            let row = GridGraph(width: .max, height: 1, allowedDirections: [.right])
+            let a = GridGraph.Vertex(x: Int.max - 2, y: 0)
+            let b = GridGraph.Vertex(x: Int.max - 1, y: 0)
+            let last = GridGraph.Edge(source: a, destination: b)
+            let back = GridGraph.Edge(source: b, destination: a)
+            // Check the Sequence customization directly so a fallback to scanning fails immediately.
+            #expect(row.edges()._customContainsEquatableElement(last) == true)
+            #expect(row.edges()._customContainsEquatableElement(back) == false)
+        }
+
+        @Test func gridMembershipMatchesEnumerationForEveryDirectionSet() throws {
+            let directions = GridDirection.allCases
+            let cells =
+                Array(GridGraph(width: 2, height: 2).vertices()) + [
+                    GridGraph.Vertex(x: .min, y: 0), GridGraph.Vertex(x: 0, y: .max),
+                ]
+            let candidates = cells.flatMap { source in
+                cells.map { GridGraph.Edge(source: source, destination: $0) }
+            }
+            for mask in 0 ..< (1 << directions.count) {
+                let allowed = UniqueElements(directions.indices.compactMap { mask & (1 << $0) == 0 ? nil : directions[$0] })
+                let grid = GridGraph(width: 2, height: 2, allowedDirections: allowed)
+                let listed = Set(grid.edges())
+                let expected = candidates.map(listed.contains)
+                #expect(members(grid, of: candidates) == expected)
+                try grid.withTaskCancellation { checked in
+                    #expect(members(checked, of: candidates) == expected)
+                }
+            }
+        }
+    #endif
+
     @Test func removingOneParallelServiceKeepsTheOther() {
         var trains = WeightedGraph<Int, UInt>(edges: [(0, 1, 3), (0, 1, 3)])
         let services = Array(trains.edges())
