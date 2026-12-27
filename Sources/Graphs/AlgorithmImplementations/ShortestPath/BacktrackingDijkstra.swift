@@ -215,12 +215,10 @@
                 var optimalCost: Weight?
                 var budget = configuration.expansions
 
-                while !cancellation.hasRunOut, let (vertex, cost) = frontier.next(in: labels.costs) {
+                while let (vertex, cost) = frontier.next(in: labels.costs, cancellation: cancellation) {
                     if let optimalCost, cost > optimalCost { break }
                     // A partial level cannot certify that all equally good paths were found.
-                    guard budget.take() else {
-                        return nil
-                    }
+                    guard !cancellation.hasRunOut, budget.take() else { return nil }
                     observation?.receive(.vertexExamined(vertex))
                     guard !cancellation.hasRunOut else { return nil }
                     if condition(vertex) {
@@ -241,11 +239,13 @@
                         },
                         improved: { edge, next, _ in
                             labels.predecessors[next] = [edge]
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeFoundOnShortestPath(edge))
                         },
                         unchanged: { edge, next, tied in
                             guard tied else { return }
                             labels.predecessors[next, default: []].append(edge)
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeFoundOnShortestPath(edge))
                         }
                     )
