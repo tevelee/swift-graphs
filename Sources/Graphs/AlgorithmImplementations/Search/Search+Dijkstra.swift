@@ -78,10 +78,7 @@
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeNotRelaxed(let edge) = $0 else { return nil }
-                    return edge
-                }
+                .edgeNotRelaxed
             }
             /// Selects finished vertices.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
