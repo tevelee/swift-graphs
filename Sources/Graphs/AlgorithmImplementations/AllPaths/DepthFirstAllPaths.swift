@@ -40,6 +40,8 @@
         }
     }
 
+    extension PathExtension: Sendable where Vertex: Sendable, Edge: Sendable {}
+
     /// Finds every simple path between two vertices depth first. A query returns ``SimplePaths``.
     public struct DepthFirstAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline
@@ -73,6 +75,11 @@
             sequence.permits = permits
             return sequence
         }
+    }
+
+    extension DepthFirstAllPaths: AlgorithmObserving {
+        /// A proposed step that passed the depth and cycle checks, before traversal rules run.
+        public typealias Event = PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>
     }
 
     /// The simple paths between two vertices. The search advances as you read them.
@@ -209,6 +216,25 @@
                 pathVertices.removeAll()
                 return nil
             }
+        }
+    }
+
+    extension SimplePaths: AlgorithmObservationSequence {
+        /// The proposed step reported by the depth-first strategy.
+        public typealias Event = DepthFirstAllPaths<Graph>.Event
+
+        /// Reports each proposed step before applying any traversal rules.
+        /// Starting an iterator does not report a step until the caller requests a path.
+        @inlinable
+        public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
+            var iterator = makeIterator()
+            guard let observation else { return iterator }
+            let cancellation = iterator.cancellation
+            iterator.permits = { [permits] step in
+                observation.receive(step)
+                return !cancellation.hasRunOut && (permits?(step) ?? true)
+            }
+            return iterator
         }
     }
 #endif

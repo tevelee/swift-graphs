@@ -17,6 +17,8 @@ public enum MinimumSpanningTreeEvent<Vertex, Edge, Weight> {
     case componentMergeFinished(Int)
 }
 
+extension MinimumSpanningTreeEvent: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
+
 extension MinimumSpanningTreeEvent: VertexExaminedEvent, EdgeExaminedEvent {
     @inlinable
     public static func examinedVertex(from event: Self) -> Vertex? {

@@ -59,4 +59,6 @@
             return false
         }
     }
+
+    extension EulerFormulaPlanarProperty.Event: Sendable {}
 #endif
