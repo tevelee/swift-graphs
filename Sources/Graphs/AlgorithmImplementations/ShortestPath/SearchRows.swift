@@ -96,6 +96,25 @@ final class SearchRows<G: IncidenceGraph> {
         Edges(cancellation.hasRunOut ? nil : prefix(graph, vertex), cancellation: cancellation)
     }
 
+    // Inorder DFS needs both positions, including any vacant slot.
+    @usableFromInline typealias Positions = (G, G.VertexDescriptor) -> (left: G.EdgeDescriptor?, right: G.EdgeDescriptor?)
+    private var savedPositions: Positions?
+
+    @usableFromInline
+    func sharingPositions(_ read: @escaping Positions) -> Positions where G.VertexDescriptor: Hashable {
+        if let savedPositions { return savedPositions }
+        var pairs: [G.VertexDescriptor: (G.EdgeDescriptor?, G.EdgeDescriptor?)] = [:]
+        let positions: Positions = { graph, vertex in
+            if let pair = pairs[vertex] { return pair }
+            guard !graph.hasRunOut else { return (nil, nil) }
+            let pair = read(graph, vertex)
+            if !graph.hasRunOut { pairs[vertex] = pair }
+            return pair
+        }
+        savedPositions = positions
+        return positions
+    }
+
     // Only shared directions need an incoming row for tied predecessors.
     @usableFromInline private(set) var incoming: ((G.VertexDescriptor, [G.EdgeDescriptor]) -> [G.EdgeDescriptor])?
 }
