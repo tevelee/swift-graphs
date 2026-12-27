@@ -164,6 +164,21 @@ class APIDiffTests(unittest.TestCase):
         self.assertEqual(len(diff), 4)
         self.assertFalse(any(old and new for _, old, new in diff))
 
+    def test_independent_conditional_conformances_keep_their_own_reviews(self):
+        key = ("View", "conformance", "Graph")
+        base = "extension View : Graph"
+        previous = base + " where Base : AdjacencyGraph"
+        extra = base + " where Base : BipartiteGraph"
+        edits = changes({key: {base, previous}}, {key: {base, extra}})
+        removal, addition = ("View", previous, ""), ("View", "", extra)
+        self.assertEqual(edits, [removal, addition])
+        review = dict(client="views", traits=["core"], reason="Derived adjacency",
+                      migration="Keep existing calls", edits=[removal], warnings=[])
+        self.assertFalse(check("core", edits, [], [review], {"views"}))
+        self.assertTrue(check("core", edits, [], [], {"views"}))
+        # A change to the sole conformance still needs an exact replacement.
+        self.assertEqual(changes({key: {previous}}, {key: {extra}}), [("View", previous, extra)])
+
     def test_empty_report(self):
         report = render({"Default": ([], [], {}), "All": ([], [], {})})
         self.assertIn("No public API changes", report)

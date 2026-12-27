@@ -269,6 +269,14 @@
         }
     }
 
+    extension GridGraph: AdjacencyGraph {
+        /// Lists in-bounds neighbors in the order of the allowed directions.
+        @inlinable
+        public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+            successors(of: vertex)
+        }
+    }
+
     extension GridGraph: BidirectionalGraph {
         /// A collection of incoming edges to a vertex in the grid graph.
         public struct IncomingEdges: Sequence {
