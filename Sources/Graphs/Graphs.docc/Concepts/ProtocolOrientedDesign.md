@@ -54,6 +54,21 @@ semantics. Checking the conformance alone is insufficient.
 
 ### Reading and changing data
 
+To display an edge’s stored value, accept an ``EdgeValuedGraph``. The two
+type arguments name the vertex and edge descriptors. The same label
+function works for roads that store travel times or route names.
+
+```swift
+func label(_ edge: KeyedEdge<String>, in graph: some EdgeValuedGraph<String, KeyedEdge<String>>) -> String {
+    String(describing: graph[edge])
+}
+
+let roads = WeightedGraph<String, Int>(edges: [("A", "B", 7)])
+if let road = roads.edge(from: "A", to: "B") {
+    print(label(road, in: roads.reversed()))  // 7
+}
+```
+
 ``VertexPropertyGraph`` and ``EdgePropertyGraph`` expose separate read
 subscripts. ``PropertyGraph`` combines them. A function reading a toll needs
 only the edge side. A function accepting a ``CostDefinition`` can also read a

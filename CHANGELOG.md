@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use `some EdgeValuedGraph<Vertex, Edge>` or `any EdgeValuedGraph<Vertex, Edge>` to specify both descriptor types while leaving the stored value type open.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
 - Pass filtered, induced, edge-selected, ordered, reversed, undirected and mirrored views to `AdjacencyGraph` clients even when the base graph only supplies incidences.
 - Find all parallel edges with `edges(from:to:)` on any incidence graph with equatable vertex descriptors. Matches follow outgoing edge order.

@@ -1,5 +1,5 @@
 /// A graph that reads a single stored value by edge descriptor.
-public protocol EdgeValuedGraph: Graph {
+public protocol EdgeValuedGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// The stored value type.
     associatedtype Payload
     /// Reads a value for a live edge in this graph.
