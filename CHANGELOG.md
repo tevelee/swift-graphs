@@ -7,6 +7,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Use `VertexPartition` as a read-only property map. `partition[vertex]` returns the group index or `nil` for an unassigned vertex.
+- Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 

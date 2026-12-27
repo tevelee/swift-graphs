@@ -83,11 +83,49 @@ import Testing
     check { CommunityDetectionResult(communities: $0, modularity: 0.25) }
 }
 
+@Test func wrappingAPartitionDoesNotHashTheVerticesAgain() {
+    final class Vertex: Hashable {
+        var hashes = 0
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+        func hash(into hasher: inout Hasher) {
+            hashes += 1
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    let a = Vertex()
+    let b = Vertex()
+    let partition = VertexPartition(groups: [[a], [], [b, a]])
+    a.hashes = 0
+    b.hashes = 0
+    let weak = ConnectedComponentsResult(partition: partition)
+    let strong = StronglyConnectedComponentsResult(partition: partition)
+    let communities = CommunityDetectionResult(partition: partition, modularity: 0.25)
+    #expect(a.hashes == 0 && b.hashes == 0)
+    for result in [weak.partition, strong.partition, communities.partition] {
+        #expect(result.groups == [[], [], [b, a]])
+        #expect(result.groupIndex(for: a) == 2)
+        #expect(result.group(containing: b) == [b, a])
+    }
+    #expect(communities.modularity == 0.25)
+    #expect(CommunityDetectionResult(partition: partition).modularity == 0)
+}
+
+@Test func unqualifiedResultInitializersStillAcceptGroups() {
+    let weak = ConnectedComponentsResult<Int>.init
+    let strong = StronglyConnectedComponentsResult<Int>.init
+    let communities = CommunityDetectionResult<Int>.init
+    let groups = [[1], [2]]
+    #expect(weak(groups).components == groups)
+    #expect(strong(groups).components == groups)
+    #expect(communities(groups, 0.5).modularity == 0.5)
+}
+
 @Test func partitionKeysCanBeSharedAcrossAlgorithms() {
     let weak = ConnectedComponentsResult(components: [[1, 2], [], [3]])
     let strong = StronglyConnectedComponentsResult(components: [[2, 1], [], [3]])
-    let first = CommunityDetectionResult(communities: weak.components, modularity: 0.25)
-    let second = CommunityDetectionResult(communities: strong.components, modularity: 0.5)
+    let first = CommunityDetectionResult(partition: weak.partition, modularity: 0.25)
+    let second = CommunityDetectionResult(partition: strong.partition, modularity: 0.5)
     let labels = [weak.partition: "same groups"]
     #expect(labels[strong.partition] == "same groups")
     #expect(labels[first.partition] == "same groups")
