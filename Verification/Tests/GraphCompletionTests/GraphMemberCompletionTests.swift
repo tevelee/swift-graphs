@@ -527,14 +527,14 @@ struct GraphMemberCompletionTests {
             closestVertex(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor?
             description → String
             distance(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>?
-            distanceMap → PropertyMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Optional<Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>>
+            distanceMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>
             distances → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>]
             hasNegativeCycle → Bool
             hasPath(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Bool
             isComplete → Bool
             path(from: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
             path(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
-            predecessorMap → PropertyMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Optional<KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>>
+            predecessorMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>
             predecessors → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor?]
             shortestDistance(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight?
             shortestPath(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?

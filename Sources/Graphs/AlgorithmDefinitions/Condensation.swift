@@ -12,8 +12,8 @@
         /// }
         /// ```
         ///
-        /// Tarjan and Kosaraju read the vertex list and each outgoing row once. They retain
-        /// crossing edges in vertex-list and row order, including parallel edges.
+        /// Tarjan and Kosaraju read the vertex list and each outgoing row once. Each source
+        /// contributes its crossing edges on first appearance, in row order, including parallel edges.
         /// Kosaraju also reads incoming rows. A custom algorithm receives this graph directly,
         /// so its vertex list and outgoing rows must remain available for the grouping pass.
         ///

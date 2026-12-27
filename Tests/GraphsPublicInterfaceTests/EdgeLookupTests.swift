@@ -12,6 +12,32 @@ struct EdgeLookupTests {
         func destination(of edge: Int) -> Int? { (0 ... 2).contains(edge) ? min(2, edge + 1) : nil }
     }
 
+    @Test func allParallelEdgesOnlyNeedOutgoingIncidences() {
+        struct Stop: Equatable { let id: Int }
+        final class Services: IncidenceGraph {
+            typealias VertexDescriptor = Stop
+            typealias EdgeDescriptor = Int
+            var opened: [Int] = []
+            var checked: [Int] = []
+            func outgoingEdges(of vertex: Stop) -> [Int] {
+                opened.append(vertex.id)
+                return vertex.id == 0 ? [4, 3, 1, 2] : []
+            }
+            func source(of edge: Int) -> Stop? { Stop(id: 0) }
+            func destination(of edge: Int) -> Stop? {
+                checked.append(edge)
+                return Stop(id: edge % 2 + 1)
+            }
+        }
+        func services<G: IncidenceGraph>(_ graph: G) -> [G.EdgeDescriptor] where G.VertexDescriptor == Stop {
+            graph.edges(from: Stop(id: 0), to: Stop(id: 1))
+        }
+        let graph = Services()
+        #expect(services(graph) == [4, 2])
+        #expect(graph.opened == [0])
+        #expect(graph.checked == [4, 3, 1, 2])
+    }
+
     @Test func clientGraphsCanUseTheDefaultRowScan() {
         func first<G: EdgeLookupGraph>(_ graph: G) -> G.EdgeDescriptor? where G.VertexDescriptor == Int {
             graph.edge(from: 0, to: 2)
