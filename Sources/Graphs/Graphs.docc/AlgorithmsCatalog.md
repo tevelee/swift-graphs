@@ -590,6 +590,28 @@ for row in roads.shortestPathRows(using: .bellmanFord(weight: .value)) {
 
 If you only need costs, `distanceRows(using:)` omits predecessor storage. Check `row.isComplete` before treating missing destinations as unreachable. It returns `false` for both an interrupted search and a reachable negative cycle.
 
+Each ``DistanceRow`` is a read-only property map. To compare delivery zones
+for two depots, list them first and request just those two rows. Grouping
+stops by hop count uses the saved distances. On a complete row, the `nil`
+group contains the listed stops that the depot cannot reach.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(vertices: ["Depot", "Pier", "Island"], edges: [
+    ("Depot", "East"), ("Depot", "West"), ("West", "Park"), ("Pier", "Park")
+])
+let stops = ["West", "Park", "Island", "East"]
+let rows = Array(roads.distanceRows(using: .bfs()).prefix(2))
+precondition(rows.allSatisfy { $0.isComplete })
+
+let zones = stops.grouped(by: rows[0])
+precondition(zones[1] == ["West", "East"])
+precondition(zones[nil] == ["Island"])
+precondition(rows[0]["Park"] == 2)
+precondition(rows[1]["Park"] == 1)
+```
+
 ### Johnson's Algorithm
 
 **Best for:** All-pairs shortest paths in sparse graphs
