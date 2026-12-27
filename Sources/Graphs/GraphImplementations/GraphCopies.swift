@@ -56,10 +56,39 @@ extension KeyedGraph where VertexValue == NoValue {
     @inlinable
     public init<Original: IncidenceGraph & VertexListGraph>(_ graph: Original, weight: CostDefinition<Original, EdgeValue>)
     where Original.VertexDescriptor == Key {
-        self.init()
+        self.init(graph, vertexValue: { _ in NoValue() }, weight: weight)
+    }
+}
+
+extension KeyedGraph {
+    /// Copies the structure and stored vertex and edge values into an editable graph.
+    ///
+    /// Use `KeyedGraph(copying: view)` to keep both values or `WeightedGraph(view)`
+    /// to keep only edge values. Named properties are separate and are not copied.
+    ///
+    /// The copy visits each distinct vertex in first encounter order, including
+    /// isolates. It preserves outgoing edge order and parallel edges. Each incidence
+    /// of an undirected edge becomes a directed edge. Edges without a destination
+    /// are skipped. Look up edge descriptors again in the copy.
+    /// - Complexity: Expected O(V + E) with constant-time value reads.
+    @inlinable
+    public init<Original: IncidenceGraph & VertexListGraph & VertexValuedGraph & EdgeValuedGraph>(copying graph: Original)
+    where Original.VertexDescriptor == Key, Original.VertexPayload == VertexValue, Original.Payload == EdgeValue {
+        self.init(graph, vertexValue: graph.storedValue(of:), weight: .value)
+    }
+
+    @inlinable
+    init<Original: IncidenceGraph & VertexListGraph>(
+        _ graph: Original,
+        vertexValue: (Key) -> VertexValue,
+        weight: CostDefinition<Original, EdgeValue>
+    ) where Original.VertexDescriptor == Key {
         let cancellation = GraphCancellation(Original.self)
         let vertices = graph.vertexIndex().descriptors.elements
-        cancellation.forEach(vertices) { self.addVertex($0) }
+        self.init(minimumVertexCapacity: vertices.count)
+        cancellation.forEach(vertices) { key in
+            _ = index(of: key, addingWith: vertexValue(key))
+        }
         cancellation.forEach(vertices) { source in
             graph.forEachDestination(from: source, cancellation: cancellation) { edge, destination in
                 addEdge(from: source, to: destination, value: weight.costToExplore(edge, graph))

@@ -1,0 +1,83 @@
+import Graphs
+import Testing
+
+struct KeyedGraphCopyTests {
+    @Test func selectionKeepsIsolatesOptionalValuesAndParallelEdges() throws {
+        var stops = KeyedGraph<String, String?, UInt?>()
+        stops["A"] = "Depot"
+        stops["B"] = .some(nil)
+        stops["C"] = "Island"
+        stops["D"] = "Outside"
+        stops.addEdge(from: "A", to: "B", value: 7)
+        stops.addEdge(from: "A", to: "D", value: 1)
+        stops.addEdge(from: "A", to: "B", value: nil)
+        stops.addEdge(from: "B", to: "B", value: 3)
+
+        let view = stops.induced(by: ["C", "B", "A"]).reversed()
+        var copy = KeyedGraph(copying: view)
+        #expect(Array(copy.vertices()) == ["C", "B", "A"])
+        #expect(copy["B"] == .some(nil))
+        #expect(copy["C"] == "Island")
+        #expect(copy["D"] == nil)
+        #expect(copy.outgoingEdges(of: "B").map { copy[$0] } == [7, nil, 3])
+        #expect(copy[from: "B", to: "B"] == .some(3))
+        #expect(copy.edgeCount == 3)
+
+        copy["A"] = "Renamed"
+        let first = try #require(copy.edge(from: "B", to: "A"))
+        copy[first] = 9
+        #expect(stops["A"] == "Depot")
+        #expect(stops[from: "A", to: "B"] == .some(7))
+
+        let weights = KeyedGraph(view)
+        let _: WeightedGraph<String, UInt?> = weights
+        #expect(weights[from: "B", to: "A"] == .some(7))
+    }
+
+    @Test func readsEachDistinctVertexAndItsRowOnce() {
+        let input = Records()
+        let copy = KeyedGraph(copying: input)
+        #expect(Array(copy.vertices()) == [2, 0, 1])
+        #expect(input.listings == 1)
+        #expect(input.values == [2, 0, 1])
+        #expect(input.rows == [2, 0, 1])
+        #expect(input.edgeReads == 2)
+        #expect(copy[2] == "2")
+        #expect(copy[from: 0, to: 1] == 10)
+        #expect(copy[from: 1, to: 0] == 11)
+        #expect(copy.edgeCount == 2)
+    }
+
+    private final class Records: VertexListGraph, IncidenceGraph, VertexValuedGraph, EdgeValuedGraph {
+        typealias VertexDescriptor = Int
+        struct EdgeDescriptor {
+            let from: Int
+            let to: Int?
+        }
+
+        var listings = 0
+        var rows: [Int] = []
+        var values: [Int] = []
+        var edgeReads = 0
+
+        var vertexCount: Int { 3 }
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return AnyIterator([2, 0, 0, 1].makeIterator())
+        }
+        func storedValue(of vertex: Int) -> String {
+            values.append(vertex)
+            return String(vertex)
+        }
+        func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] {
+            rows.append(vertex)
+            return [.init(from: vertex, to: vertex == 2 ? nil : 1 - vertex)]
+        }
+        func source(of edge: EdgeDescriptor) -> Int? { edge.from }
+        func destination(of edge: EdgeDescriptor) -> Int? { edge.to }
+        subscript(edge: EdgeDescriptor) -> Int {
+            edgeReads += 1
+            return edge.from + 10
+        }
+    }
+}
