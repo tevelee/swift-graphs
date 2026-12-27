@@ -11,6 +11,9 @@
         VertexListGraph, EdgeListGraph, IncidenceGraph, AdjacencyGraph
     where Base.VertexDescriptor: Hashable {
         /// A visible group summary or one original vertex of an expanded group.
+        ///
+        /// Custom layouts can use these vertices whenever the original vertex and
+        /// group key are `Sendable`, even if the graph itself stays on the main actor.
         public enum VertexDescriptor: Hashable {
             /// The single representative of a collapsed group.
             case summary(Key)
@@ -103,6 +106,9 @@
             return (source, destination)
         }
     }
+
+    extension GraphClusterProjection.VertexDescriptor: Sendable where Base.VertexDescriptor: Sendable, Key: Sendable {}
+    extension GraphClusterProjection: Sendable where Base: Sendable, Base.VertexDescriptor: Sendable, Key: Sendable {}
 
     extension GraphClusterProjection: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
         /// Preserves the underlying undirected edge identity.
