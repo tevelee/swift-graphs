@@ -71,3 +71,34 @@ import Testing
     #expect([7].sorted(by: small) == [7])
     #expect(small.reads == [7])
 }
+
+@Test func extremaReadEachOccurrenceOnceInInputOrder() {
+    let keys = [5, 2, 1, 4, 5, 6, 3]
+    var reads: [Int] = []
+    let priorities = ComputedPropertyMap<Int, Int> { key in
+        reads.append(key)
+        return key % 2
+    }
+
+    #expect(AnyIterator(keys.makeIterator()).min(by: priorities) == 2)
+    #expect(reads == keys)
+    reads = []
+    #expect(AnyIterator(keys.makeIterator()).max(by: priorities) == 5)
+    #expect(reads == keys)
+
+    reads = []
+    let empty: [Int] = []
+    #expect(empty.min(by: priorities) == nil)
+    #expect(empty.max(by: priorities) == nil)
+    #expect(reads.isEmpty)
+    #expect([7].min(by: priorities) == 7)
+    #expect([8].max(by: priorities) == 8)
+    #expect(reads == [7, 8])
+}
+
+@Test func extremaKeepTheFirstTiedElementEvenWhenItIsNil() {
+    let keys: [Int?] = [nil, 2, 3]
+    let same = ComputedPropertyMap<Int?, Int> { _ in 1 }
+    #expect(keys.min(by: same) == .some(nil))
+    #expect(keys.max(by: same) == .some(nil))
+}

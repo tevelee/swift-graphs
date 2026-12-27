@@ -33,7 +33,13 @@ public struct CancellableGraphView<Base: Graph>: Graph {
         @inlinable
         public func _customContainsEquatableElement(_ element: Source.Element) -> Bool? {
             guard !Task.isCancelled, let source else { return false }
-            guard let contains = source._customContainsEquatableElement(element) else { return nil }
+            let result = storedVertexMembership(
+                element,
+                in: source,
+                cancellation: GraphCancellation(enabled: true),
+                fallback: source._customContainsEquatableElement(element)
+            )
+            guard let contains = result else { return nil }
             return contains && !Task.isCancelled
         }
 
@@ -88,16 +94,7 @@ extension Graph {
     /// - Throws: `CancellationError` when the task was cancelled before `body` finished, or the error that `body` throws.
     @inlinable
     public func withTaskCancellation<Result>(_ body: (CancellableGraphView<Self>) throws -> Result) throws -> Result {
-        try Task.checkCancellation()
-        do {
-            let result = try body(CancellableGraphView(base: self))
-            try Task.checkCancellation()
-            return result
-        } catch {
-            // The closure may have failed only because the graph seemed to end.
-            try Task.checkCancellation()
-            throw error
-        }
+        try GraphCancellation(enabled: true).checking { try body(CancellableGraphView(base: self)) }
     }
 }
 

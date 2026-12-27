@@ -43,6 +43,27 @@
             forest.parents.compactMap { $0 < 0 ? -$0 : nil }
         }
 
+        /// Returns the number of vertices connected to this vertex, including itself.
+        /// Returns `nil` for an unregistered vertex and 1 for an isolated vertex.
+        ///
+        /// Like `areConnected(_:_:)`, this compresses paths while finding the component.
+        /// - Complexity: Expected amortized O(α(V)) time for V registered vertices.
+        @inlinable public mutating func componentSize(containing vertex: Vertex) -> Int? {
+            guard let index = indices[vertex] else { return nil }
+            let root = forest.root(of: index)
+            return -forest.parents[root]
+        }
+
+        /// Captures the current components, including isolated vertices.
+        ///
+        /// Groups follow the first inserted member of each component. Members keep
+        /// insertion order. Later insertions and unions leave the snapshot unchanged.
+        /// Group indices can change between snapshots.
+        /// - Complexity: O(V α(V)) time and O(V) space for V registered vertices.
+        @inlinable public func partition() -> VertexPartition<Vertex> {
+            VertexPartition(snapshotOf: self)
+        }
+
         /// Inserts a singleton. An existing vertex keeps its component.
         @inlinable @discardableResult
         public mutating func insert(_ vertex: Vertex) -> Bool {
@@ -92,6 +113,25 @@
     }
 
     extension DisjointSets: Sendable where Vertex: Sendable {}
+
+    extension VertexPartition {
+        @inlinable
+        init(snapshotOf sets: DisjointSets<Vertex>) {
+            // Compress paths in a local copy. The registered indices already identify
+            // every vertex, so only the dictionary values need to change.
+            var copy = sets
+            var groups = Array(repeating: [Vertex](), count: sets.componentCount)
+            var labels: [Int] = []
+            labels.reserveCapacity(sets.vertices.count)
+            copy.forEachLabel { vertex, label in
+                groups[label].append(vertex)
+                labels.append(label)
+                return true
+            }
+            self.groups = groups
+            vertexToGroup = sets.indices.mapValues { labels[$0] }
+        }
+    }
 #endif
 
 /// Index-based union-find is also needed by cycle detection with all traits disabled.

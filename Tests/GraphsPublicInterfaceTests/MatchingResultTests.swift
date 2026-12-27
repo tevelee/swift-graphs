@@ -11,6 +11,32 @@ struct MatchingResultTests {
         }
     }
 
+    @Test func generalMembershipDistinguishesUnmatchedAndUnknownVertices() {
+        let pairs = GeneralMatchingResult<Int?, String>(vertices: [nil, 1, 2], pairs: [(nil, 1, "link")])
+        #expect(pairs.isMatched(nil) && pairs.isMatched(1))
+        #expect(!pairs.isUnmatched(nil) && !pairs.isUnmatched(1))
+        #expect(!pairs.isMatched(2) && pairs.isUnmatched(2))
+        #expect(!pairs.isMatched(3) && !pairs.isUnmatched(3))
+    }
+
+    @Test func checkingOneVertexDoesNotMaterializeTheMatchedSet() {
+        final class Key: Hashable {
+            var hashes = 0
+
+            static func == (lhs: Key, rhs: Key) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                hashes += 1
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+        let vertices = (0 ..< 128).map { _ in Key() }
+        let links = stride(from: 0, to: vertices.count, by: 2).map { (vertices[$0], vertices[$0 + 1], $0) }
+        let pairs = GeneralMatchingResult(vertices: vertices, pairs: links)
+        for vertex in vertices { vertex.hashes = 0 }
+        #expect(pairs.isMatched(vertices[0]))
+        #expect(vertices.dropFirst().allSatisfy { $0.hashes == 0 })
+    }
+
     private struct Pair: BipartiteGraph, IncidenceGraph {
         let left = Vertex()
         let right = Vertex()
@@ -37,6 +63,12 @@ struct MatchingResultTests {
         }.value
     }
 
+    // Generic clients can select by identity without requiring hashable incidences.
+    private func retain<G: UndirectedIncidenceGraph>(_ graph: G, _ edge: G.EdgeDescriptor) -> SelectedEdges<G>
+    where G.VertexDescriptor: Hashable {
+        graph.retainingEdges([edge])
+    }
+
     @Test func aDifferentParallelLinkCannotStandInForTheMatchedPair() throws {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, 3)
@@ -58,6 +90,8 @@ struct MatchingResultTests {
             #expect(first.destination(of: other) == nil)
             #expect(general.source(of: other) == nil)
             #expect(general.destination(of: other) == nil)
+            #expect(retain(first, other).edgeCount == 0)
+            #expect(retain(first, selected).edgeCount == 1)
             #expect(first.induced(byEdges: [other]).vertexCount == 0)
             #expect(first.induced(byEdges: [selected]).edgeCount == 1)
         }
@@ -75,8 +109,26 @@ struct MatchingResultTests {
             #expect(copy.induced(byEdges: [edge]).edgeCount == 1)
             #expect(second.source(of: edge) == nil)
             #expect(second.destination(of: edge) == nil)
+            let rejected = second.retainingEdges([edge])
+            #expect(rejected.vertexCount == 2)
+            #expect(rejected.edgeCount == 0)
+            #expect(rejected.outDegree(of: vertex) == 0)
+            #expect(copy.retainingEdges([edge]).outDegree(of: 1 - vertex) == 1)
             #expect(second.induced(byEdges: [edge]).vertexCount == 0)
         }
+    }
+
+    @Test func rejectingAForeignPairKeepsTheNextValidSelection() throws {
+        struct Link {}
+        let matching = GeneralMatchingResult<Int?, Link>(vertices: [nil, 1, 2, 3], pairs: [(1, 2, Link()), (nil, 3, Link())])
+        let other = GeneralMatchingResult<Int?, Link>(vertices: [1, 2], pairs: [(1, 2, Link())])
+        let foreign = try #require(other.outgoingEdges(of: 1).first)
+        let valid = try #require(matching.outgoingEdges(of: nil).first)
+        let retained = matching.retainingEdges([foreign, valid])
+        #expect(retained.edgeCount == 1)
+        #expect(retained.outDegree(of: 1) == 0)
+        #expect(retained.outDegree(of: nil) == 1)
+        #expect(retained.outDegree(of: 3) == 1)
     }
 
     @Test func matchingEdgesDeterminePartnersInBothDirections() throws {

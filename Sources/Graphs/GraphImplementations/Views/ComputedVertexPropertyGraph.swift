@@ -137,6 +137,37 @@ extension ComputedVertexPropertyGraph: VertexMutableGraph where Base: VertexMuta
     #endif
 }
 
+extension ComputedVertexPropertyGraph: MutableBinaryIncidenceGraph where Base: MutableBinaryIncidenceGraph {
+    /// Sets the left child using the base graph’s insertion and replacement rules.
+    @discardableResult
+    @inlinable
+    public mutating func setLeftNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        base.setLeftNeighbor(of: parent, to: child)
+    }
+
+    /// Sets the right child using the base graph’s insertion and replacement rules.
+    @discardableResult
+    @inlinable
+    public mutating func setRightNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        base.setRightNeighbor(of: parent, to: child)
+    }
+}
+
+extension ComputedVertexPropertyGraph: MutableBipartiteGraph where Base: MutableBipartiteGraph {
+    /// Adds a vertex to the specified partition of the base graph.
+    @discardableResult
+    @inlinable
+    public mutating func addVertex(to partition: BipartitePartition) -> VertexDescriptor {
+        base.addVertex(to: partition)
+    }
+
+    /// Moves a vertex in the base graph, removing its incident edges when it changes sides.
+    @inlinable
+    public mutating func move(vertex: VertexDescriptor, to newPartition: BipartitePartition) {
+        base.move(vertex: vertex, to: newPartition)
+    }
+}
+
 extension ComputedVertexPropertyGraph: EdgePropertyGraph where Base: EdgePropertyGraph {
     public typealias EdgeProperties = Base.EdgeProperties
     @inlinable
@@ -144,12 +175,22 @@ extension ComputedVertexPropertyGraph: EdgePropertyGraph where Base: EdgePropert
 }
 
 extension ComputedVertexPropertyGraph: MutableEdgePropertyGraph where Base: MutableEdgePropertyGraph {
-    /// The properties of the edge in the base graph.
-    @inlinable
-    public subscript(edge: EdgeDescriptor) -> EdgeProperties {
-        get { base[edge] }
-        set { base[edge] = newValue }
-    }
+    #if compiler(>=6.2)
+        /// The properties of the edge in the base graph.
+        @inlinable
+        public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+            get { base[edge] }
+            set { base[edge] = newValue }
+            _modify { yield &base[edge] }
+        }
+    #else
+        /// The properties of the edge in the base graph.
+        @inlinable
+        public subscript(edge: EdgeDescriptor) -> EdgeProperties {
+            get { base[edge] }
+            set { base[edge] = newValue }
+        }
+    #endif
 }
 
 extension ComputedVertexPropertyGraph: VertexPropertyGraph {

@@ -208,7 +208,7 @@
                     improved: { edge, next, _ in parents[next] = edge },
                     unchanged: { _, _, _ in }
                 )
-                guard !cancellation.hasRunOut, let next = queue.next(in: labels) else { break }
+                guard let next = queue.next(in: labels, cancellation: cancellation) else { break }
                 vertex = next.vertex
             }
             return nil

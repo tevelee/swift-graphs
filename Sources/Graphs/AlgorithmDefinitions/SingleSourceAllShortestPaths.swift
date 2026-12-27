@@ -72,9 +72,45 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     @inlinable
     public func distance(to vertex: Vertex) -> Cost<Weight>? { distances[vertex] }
 
+    /// Whether a finite distance was saved. An interrupted search discards all labels,
+    /// so this returns false for every vertex in an incomplete result.
+    /// - Complexity: One distance lookup without following predecessor edges.
+    @inlinable
+    public func hasPath(to vertex: Vertex) -> Bool {
+        distance(to: vertex)?.finiteValue != nil
+    }
+
+    /// One closest matching vertex with a finite distance, or nil if none was recorded.
+    /// Ties may resolve in any order. Use `paths(to:in:)` to enumerate routes to that vertex.
+    /// - Complexity: One scan of the saved labels, without following predecessors.
+    @inlinable
+    public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
+        distances.closestFiniteMatch(where: matches)?.vertex
+    }
+
+    /// The least finite cost of reaching a matching vertex, or nil for an incomplete search or no match.
+    /// - Complexity: One scan of the saved labels, without following predecessors.
+    @inlinable
+    public func shortestDistance(where matches: (Vertex) -> Bool) -> Weight? {
+        distances.closestFiniteMatch(where: matches)?.distance
+    }
+
+    /// One shortest path to a closest matching vertex in the original, unchanged graph.
+    ///
+    /// Equal-cost destinations may resolve in any order. As with `path(to:in:)`, the route
+    /// follows the first optimal predecessor at each step. An incomplete search, no finite
+    /// match or an interrupted lookup on a cancellation-aware graph returns nil.
+    /// - Complexity: One scan of the saved labels followed by a walk of just the selected path.
+    @inlinable
+    public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
+        let cancellation = GraphCancellation(type(of: graph))
+        guard let match = distances.closestFiniteMatch(where: matches, cancellation: cancellation) else { return nil }
+        return path(to: match.vertex, in: graph)
+    }
+
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.
     @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
-        guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return nil }
+        guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return nil }
         return GraphPath(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
     }
 
@@ -82,7 +118,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     /// Parallel edges can give multiple paths with the same vertex sequence.
     /// Cancelling enumeration through a cancellable graph discards the incomplete set.
     @inlinable public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [GraphPath<Vertex, Edge>] {
-        guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return [] }
+        guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return [] }
         let paths = Array(graph.predecessorPaths(from: source, to: destination, predecessors: predecessors))
         return graph.hasRunOut ? [] : paths
     }
@@ -90,7 +126,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     /// Reconstructs one vertex-simple route at a time without repeating the search.
     /// An incomplete search or an unreachable destination yields no routes.
     @inlinable public func paths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> AnySequence<GraphPath<Vertex, Edge>> {
-        guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return AnySequence([]) }
+        guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return AnySequence([]) }
         return AnySequence {
             var paths = graph.predecessorPaths(from: source, to: destination, predecessors: predecessors)
             return AnyIterator { paths.next() }
