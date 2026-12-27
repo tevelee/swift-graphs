@@ -65,7 +65,7 @@ let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
 let trip = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 ```
 
-A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices. Comparing two graphs with `==` includes these values and ignores the order. Only a weighted graph conforms to `Equatable`. A graph with vertex records has just the operators.
+A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices. Both graph types conform to `Equatable` when their vertex and edge values do. Equality compares the keys, endpoints and stored values, including each parallel edge, regardless of insertion order.
 
 In a small graph written by hand, give the weight next to each destination:
 
@@ -100,6 +100,20 @@ On a graph with vertex records, `mapVertexValues` does the same for the records.
 Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `NoValue` for either one when you need only identity. Edges without a value need just `addEdge(from:to:)`. Each parallel edge has a distinct descriptor.
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
+
+When the records are counts, you can build them as the trips arrive. Count visits at each stop and trips along each route in one pass.
+
+```swift
+let rides = [("Mill", "Park"), ("Park", "Dock"), ("Mill", "Park")]
+var trips = KeyedGraph<String, Int, Int>()
+for (start, end) in rides {
+    trips[start, default: 0] += 1
+    trips[end, default: 0] += 1
+    trips[from: start, to: end, default: 0] += 1
+}
+```
+
+Park appears in three rides, two of them from Mill. Reading `trips["Hill", default: 0]` returns zero and leaves Hill out of the graph. Editing the count adds Hill.
 
 To remove everything that matches a condition, call `removeEdges(where:)` or `removeVertices(where:)`. ``InlineGraph`` and ``AdjacencyList`` have both too:
 
