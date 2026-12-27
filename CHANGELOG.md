@@ -102,6 +102,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
 
 - On a cancellation-aware graph, `shortestDistances(from:storingIn:using:)` and `recordDepths(in:)` now keep earlier BFS depths without writing a depth whose lookup was interrupted.

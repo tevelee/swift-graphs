@@ -70,6 +70,7 @@
                 }
                 observation?.receive(.vertexExamined(entry.vertex))
                 let limit = maximum
+                let cancellation = self.cancellation
                 func scan(_ edges: @autoclosure () -> some Sequence<G.EdgeDescriptor>) {
                     relax(
                         along: edges(),
@@ -83,6 +84,7 @@
                         },
                         improved: { edge, next, cost in
                             predecessor(entry.vertex, next, edge)
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
                         },
                         unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
