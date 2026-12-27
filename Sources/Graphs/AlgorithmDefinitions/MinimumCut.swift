@@ -78,12 +78,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Additiv
 
     @usableFromInline
     init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge], members: [Edge]) {
+        let counts = GraphCancellation(enabled: false).cutEdgeCounts(for: members)
+        self.init(cutWeight: cutWeight, partitionA: partitionA, partitionB: partitionB, cutEdges: cutEdges, counts: counts)
+    }
+
+    @usableFromInline
+    init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge], counts: [Edge: Int]) {
         self.cutWeight = cutWeight
         self.partitionA = partitionA
         self.partitionB = partitionB
         self.cutEdges = cutEdges
-        var counts: [Edge: Int] = [:]
-        for edge in members { counts[edge, default: 0] += 1 }
         self.cutEdgeCounts = counts
     }
 
@@ -94,6 +98,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Additiv
     @inlinable
     public func isCutEdge(_ edge: Edge) -> Bool {
         cutEdgeCounts[edge] != nil
+    }
+}
+
+extension GraphCancellation {
+    @usableFromInline
+    func cutEdgeCounts<Edge: Hashable>(for members: [Edge]) -> [Edge: Int] {
+        // Growing a dictionary can rehash earlier descriptors after a hash cancels the task.
+        var counts = [Edge: Int](minimumCapacity: enabled ? members.count : 0)
+        forEach(members) { counts[$0, default: 0] += 1 }
+        return hasRunOut ? [:] : counts
     }
 }
 

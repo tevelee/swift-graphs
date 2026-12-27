@@ -222,4 +222,6 @@
         }
     }
 
+    extension WattsStrogatz.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
 #endif
