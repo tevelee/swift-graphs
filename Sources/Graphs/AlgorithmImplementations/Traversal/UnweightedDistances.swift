@@ -12,6 +12,20 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
     }
 
+    /// Returns the fewest edges from any source to the destination.
+    ///
+    /// One breadth-first search stops when it discovers the destination. If the
+    /// destination is a source, the search returns zero without reading later
+    /// sources. Empty sources and unreachable destinations return nil.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func unweightedDistance(fromAnyOf sources: some Sequence<VertexDescriptor>, to destination: VertexDescriptor) -> Int? {
+        unweightedDistance(fromAnyOf: sources, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
+    }
+
     /// Returns the minimum number of edges from the source to each reachable vertex.
     ///
     /// The source has distance zero. Vertices outside its reachable component have no entry.
@@ -67,6 +81,31 @@ extension IncidenceGraph {
         recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, until: { $0 == destination })
     }
 
+    /// Finds the fewest edges from any source using the supplied map for discovery.
+    /// The map must initially contain nil at every vertex. Vertices need only support equality.
+    @inlinable
+    public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor,
+        storingIn distances: consuming Map
+    ) -> Int? where VertexDescriptor: Equatable {
+        unweightedDistance(fromAnyOf: sources, to: destination, storingIn: &distances)
+    }
+
+    /// Records minimum hop counts in the caller's initially nil map until the destination is discovered.
+    ///
+    /// The destination's distance is recorded before returning. If it is a source,
+    /// later sources are left unread. Otherwise every distinct source starts at zero
+    /// before the search follows any edges. Empty sources leave the map untouched.
+    @inlinable
+    public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor,
+        storingIn distances: inout Map
+    ) -> Int? where VertexDescriptor: Equatable {
+        recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: { $0 == destination })
+    }
+
     /// Records minimum edge counts in a vertex property map, such as a grid's vertex map.
     /// Breadth-first search uses this map to track visited vertices, so the vertex descriptor
     /// can be non-hashable. Supply a map containing nil for every vertex.
@@ -116,12 +155,22 @@ extension IncidenceGraph {
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn distances: inout Map
     ) {
+        recordNearestDistances(fromAnyOf: sources, storingIn: &distances)
+    }
+
+    /// Stop pulling even a single-pass source sequence when a map access cancels the search.
+    @inlinable
+    @discardableResult
+    func recordNearestDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn distances: inout Map,
+        until isGoal: (VertexDescriptor) -> Bool = { _ in false }
+    ) -> Int? {
         let cancellation = GraphCancellation(Self.self)
         if cancellation.enabled {
-            recordDistances(fromAnyOf: cancellation.elements(sources), storingIn: &distances)
-        } else {
-            recordDistances(fromAnyOf: sources, storingIn: &distances)
+            return recordDistances(fromAnyOf: cancellation.elements(sources), storingIn: &distances, until: isGoal)
         }
+        return recordDistances(fromAnyOf: sources, storingIn: &distances, until: isGoal)
     }
 
     /// Records a distance on first discovery, optionally stopping at the first goal.

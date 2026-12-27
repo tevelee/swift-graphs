@@ -306,6 +306,9 @@ struct GraphMemberCompletionTests {
             unweightedDistance(from: Int, to: Int) → Int?
             unweightedDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
             unweightedDistance(from: Int, to: Int, storingIn: MutablePropertyMap) → Int?
+            unweightedDistance(fromAnyOf: Sequence, to: Int) → Int?
+            unweightedDistance(fromAnyOf: Sequence, to: Int, storingIn: &MutablePropertyMap) → Int?
+            unweightedDistance(fromAnyOf: Sequence, to: Int, storingIn: MutablePropertyMap) → Int?
             unweightedDistances(from: Int) → [Int : Int]
             unweightedDistances(from: Int, storingIn: &MutablePropertyMap) → Void
             unweightedDistances(from: Int, storingIn: MutablePropertyMap) → MutablePropertyMap
