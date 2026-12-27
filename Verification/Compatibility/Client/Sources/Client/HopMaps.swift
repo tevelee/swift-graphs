@@ -34,6 +34,11 @@ func hopMaps() {
     precondition(labels(single.overriding(changes.propertyMap)) == [nil, 1, 5, nil])
     precondition(labels(single) == [0, 1, 2, nil])
 
+    // A statement can still ignore the completion flag and read the settled labels.
+    var partial = empty
+    graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
+    precondition(labels(partial) == [0, nil, nil, 0])
+
     // A saved reference keeps its published function type.
     let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
     let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)

@@ -67,10 +67,7 @@
                 self.base = base
             }
 
-            // At least the source must have settled. The heap can still contain stale entries.
-            @usableFromInline var exhausted: Bool {
-                !base.state.settled.isEmpty && base.state.settled.count == base.state.labels.byVertex.count
-            }
+            @usableFromInline var exhausted: Bool { base.state.exhausted }
 
             /// Starts a new search with independent queue and distance state.
             @inlinable

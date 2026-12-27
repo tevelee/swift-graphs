@@ -119,6 +119,11 @@
             }
         }
 
+        // Every discovered vertex must have settled. Superseded heap entries can remain.
+        @usableFromInline var exhausted: Bool {
+            !settled.isEmpty && settled.count == labels.byVertex.count
+        }
+
         @inlinable
         mutating func settleNext() -> DijkstraVisits<G, EdgeWeight>.PriorityItem? {
             guard configuration.expansions.take() else { return nil }

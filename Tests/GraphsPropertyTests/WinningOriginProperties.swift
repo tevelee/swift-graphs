@@ -43,11 +43,16 @@ struct WinningOriginProperties {
     where A.Graph == AdjacencyList, A.Distance == Int {
         let spec = built.spec
         let rows = Set(roots).map { (root: $0, costs: spec.distances(from: $0)) }
-        let paths = built.graph.search(fromAnyOf: roots.map { built.vertices[$0] }, using: strategy).settledPaths()
+        let sources = roots.map { built.vertices[$0] }
+        let paths = built.graph.search(fromAnyOf: sources, using: strategy).settledPaths()
+        var distances: [AdjacencyList.VertexDescriptor: Int] = [:]
+        let complete = built.graph.shortestDistances(fromAnyOf: sources, storingIn: &distances.propertyMap, using: strategy)
+        #expect(complete)
         for target in spec.vertices {
             let vertex = built.vertices[target]
             let best = rows.compactMap { $0.costs[target] }.min()
             let context: Comment = "\(A.self), roots \(roots), target \(target), \(spec.debugDescription)"
+            #expect(distances[vertex] == best, context)
             #expect(paths.distance(to: vertex) == best, context)
             let origin = paths.origin(of: vertex).map(built.id)
             let path = paths.path(to: vertex)

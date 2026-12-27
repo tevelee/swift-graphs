@@ -6,6 +6,7 @@ extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistanc
         in graph: Graph,
         observation: AlgorithmObservation<Event>?,
         canStart: Bool = true,
+        exhausted: @escaping (SearchSequence.Iterator) -> Bool = { _ in true },
         seed: @escaping (inout SearchSequence.Iterator, ArraySlice<Graph.VertexDescriptor>) -> Void
     ) -> MultiSourceVisits<SearchSequence, Distance> {
         MultiSourceVisits(
@@ -17,7 +18,8 @@ extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistanc
                 seed(&iterator, sources.dropFirst())
                 return iterator
             },
-            distance: { $0.settledDistance }
+            distance: { $0.settledDistance },
+            isComplete: { iterator in iterator.map(exhausted) ?? sources.isEmpty }
         )
     }
 }
@@ -41,7 +43,13 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
         observation: AlgorithmObservation<Event>?,
         separatingOrigins: Bool
     ) -> MultiSourceVisits<SearchSequence, Int> {
-        seededVisits(from: sources, in: graph, observation: observation, canStart: discoveryLimit != 0 && expansions.remaining != 0) {
+        seededVisits(
+            from: sources,
+            in: graph,
+            observation: observation,
+            canStart: discoveryLimit != 0 && expansions.remaining != 0,
+            exhausted: \.exhausted
+        ) {
             $0.seedAdditionalRoots($1, separatingOrigins: separatingOrigins)
         }
     }
@@ -56,7 +64,13 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MultiSourceVisits<ObservedAlgorithm<DijkstraVisits<Graph, EdgeWeight>>, Weight> {
-            seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
+            seededVisits(
+                from: sources,
+                in: graph,
+                observation: observation,
+                canStart: configuration.expansions.remaining != 0,
+                exhausted: \.state.exhausted
+            ) {
                 $0.state.seedAdditionalRoots($1)
             }
         }
@@ -70,7 +84,13 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MultiSourceVisits<SearchSequence, Weight> {
-            seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
+            seededVisits(
+                from: sources,
+                in: graph,
+                observation: observation,
+                canStart: configuration.expansions.remaining != 0,
+                exhausted: \.exhausted
+            ) {
                 $0.base.state.seedAdditionalRoots($1)
             }
         }

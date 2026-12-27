@@ -24,6 +24,15 @@
     precondition(nearest.distance(to: "School") == 4)
     precondition(nearest.origin(of: "School") == "East")
 
+    // With only two expansions, the search settles both stations but no destinations.
+    var minutes: [String: UInt] = [:]
+    let complete = roads.shortestDistances(
+        fromAnyOf: stations,
+        storingIn: &minutes.propertyMap,
+        using: fastest.stoppingAfterExpanding(2)
+    )
+    precondition(!complete && minutes == ["West": 0, "East": 0])
+
     // Every station's territory
     let forest = roads.searchForest(fromAnyOf: stations, using: fastest)!
     precondition(forest.tree(containing: "School")?.root == "East")
