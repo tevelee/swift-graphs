@@ -1,5 +1,61 @@
 [
   {
+    "client": "adjacencyStorage",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A property bag can retain a mutable object through a generic key. Only the selected value can prove that it is safe to share. Default adjacency lists also lose their conditional conformance when their property stores are local.",
+    "migration": "Keep each property bag on its owner. Share graph.snapshot() for directed incidences, add P.Value: Sendable to generic property readers that transfer a label, or transfer an unaliased graph once.",
+    "edits": [
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.Sendable",
+        ""
+      ],
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "GraphProperty",
+        "associatedtype Value : Sendable",
+        "associatedtype Value"
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.SendableMetatype",
+        ""
+      ]
+    ],
+    "warnings": [
+      "protocol GraphProperty has generic signature change from <Self.Value : Swift.Sendable> to ",
+      "struct AdjacencyMatrix has removed conformance to Sendable",
+      "struct AdjacencyMatrix has removed conformance to SendableMetatype",
+      "struct EdgePropertyValues has removed conformance to Sendable",
+      "struct EdgePropertyValues has removed conformance to SendableMetatype",
+      "struct VertexPropertyValues has removed conformance to Sendable",
+      "struct VertexPropertyValues has removed conformance to SendableMetatype"
+    ]
+  },
+  {
     "client": "assignmentObjectives",
     "traits": [
       "full"
