@@ -201,6 +201,8 @@
         }
     }
 
+    extension ErdosRenyi.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// Draws how many pairs to pass over before the next edge, if every pair has the same chance of an edge.
     @usableFromInline
     struct EdgeGaps {
