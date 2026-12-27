@@ -62,8 +62,9 @@ reads inside the observer leave the cache unchanged, so a temporary miss
 cannot hide a path that settles later.
 
 The built-in property map transforms carry this rule through to their results,
-even when a transform replaces `nil` with a fallback. If you wrap a search in
-your own computed reader, check `routes.hasReached(destination)` before asking
+even when a transform replaces `nil` with a fallback. ``ComputedVertexPropertyMap``
+and ``ComputedEdgePropertyMap`` inherit the rule from their base map.
+If you wrap a search in your own computed reader, check `routes.hasReached(destination)` before asking
 that reader's cache for a path inside an observer.
 
 A nearest-source search saves all its roots before the first visit. If task

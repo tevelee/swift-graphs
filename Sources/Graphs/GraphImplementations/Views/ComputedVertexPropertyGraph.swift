@@ -242,6 +242,10 @@ where
     }
 }
 
+extension ComputedVertexPropertyMap: ConditionalMemoization {
+    @usableFromInline var canMemoize: (() -> Bool)? { base.memoizationCheck }
+}
+
 /// Vertex properties that include computed values.
 ///
 /// ComputedVertexProperties combines base vertex properties with computed properties,

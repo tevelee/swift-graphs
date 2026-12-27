@@ -242,6 +242,10 @@ where
     }
 }
 
+extension ComputedEdgePropertyMap: ConditionalMemoization {
+    @usableFromInline var canMemoize: (() -> Bool)? { base.memoizationCheck }
+}
+
 /// Edge properties that include computed values.
 ///
 /// ComputedEdgeProperties combines base edge properties with computed properties,
