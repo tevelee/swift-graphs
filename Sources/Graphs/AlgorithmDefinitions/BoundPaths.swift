@@ -31,6 +31,14 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         graph.indexedValue(paths.distance(to: vertex), or: nil)
     }
 
+    /// Whether a valid finite distance was saved. An interrupted lookup returns false.
+    /// On an incomplete row, the search may still have missed a reachable vertex.
+    /// - Complexity: One distance lookup without following predecessor edges.
+    @inlinable
+    public func hasPath(to vertex: Base.VertexDescriptor) -> Bool {
+        distance(to: vertex)?.finiteValue != nil
+    }
+
     /// Reconstructs a path in the captured graph.
     @inlinable
     public func path(to vertex: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {

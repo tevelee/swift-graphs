@@ -74,6 +74,8 @@
         }
     }
 
+    extension TarjanArticulationPoints.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     /// One run of ``TarjanArticulationPoints`` over a graph.
     @usableFromInline
     struct TarjanArticulationPointsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {

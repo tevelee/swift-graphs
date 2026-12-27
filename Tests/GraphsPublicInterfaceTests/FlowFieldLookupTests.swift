@@ -29,7 +29,7 @@ struct FlowFieldLookupTests {
         let graph = Chain()
 
         func check<Search: SettledSearch>(_ field: FlowField<Search>) async
-        where Search.Element.Vertex == Int, Search.Element.SettledDistance: FixedWidthInteger {
+        where Search.Element.Vertex == Int, Search.Element.Edge == Int, Search.Element.SettledDistance: FixedWidthInteger {
             graph.rows = []
             graph.steps = []
             if cached { #expect(field.distance(from: 2) == 2) }
@@ -39,6 +39,7 @@ struct FlowFieldLookupTests {
                 #expect(Task.isCancelled)
                 #expect(step == (cancellable ? nil : 3))
                 if cancellable {
+                    #expect(field.nextEdge(from: 2) == nil)
                     #expect(field.nextStep(from: 2) == nil)
                     #expect(field.distance(from: 0) == nil)
                     #expect(field.destination(from: 2) == nil)
@@ -47,6 +48,8 @@ struct FlowFieldLookupTests {
             graph.interrupt = false
             #expect(graph.steps == [2])
             let prefix = graph.rows
+            #expect(field.nextEdge(from: 2) == 2)
+            #expect(graph.steps == [2])
             #expect(field.distance(from: 2) == 2)
             #expect(field.destination(from: 2) == 4)
             #expect(field.nextStep(from: 2) == 3)
@@ -59,7 +62,7 @@ struct FlowFieldLookupTests {
             #expect(graph.steps == [2, 2, 0])
         }
 
-        func run<G: BidirectionalGraph>(_ input: G) async where G.VertexDescriptor == Int {
+        func run<G: BidirectionalGraph>(_ input: G) async where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
             await check(input.flowField(toward: [4], using: .bfs()))
             #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                 await check(input.flowField(toward: [4], using: .dijkstra(weight: .uniform(UInt(1)))))
