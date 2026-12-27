@@ -865,6 +865,8 @@ let text = try GraphFormatter().string(
 
 Returning an empty dictionary leaves existing attributes alone. Per-item attributes override the file defaults and matching serialized property names. When several closures supply the same key, the last one wins. Use distinct names for styling and data you need to read back.
 
+DOT reserves `value` on nodes when the graph stores vertex values and on edges when it stores edge values. The writer throws if a default or a styling closure supplies that attribute in the reserved domain. For example, use `["label": String(routes[edge])]` to display a route’s weight. This keeps the stored weight available for reading back.
+
 ### Property Validation
 
 ```swift

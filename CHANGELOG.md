@@ -10,6 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- DOT exports reject a default or per-item `value` attribute where the graph stores vertex or edge values. Use `label` to display a weight.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
