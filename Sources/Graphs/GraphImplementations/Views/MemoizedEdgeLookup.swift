@@ -158,14 +158,15 @@ struct MemoizedEdgeLookup {
 
 extension FilteredGraphView {
     @usableFromInline func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
+        let filters = checkingPredicates()
         var checked = FilteredGraphView<CancellableGraphView<Base>>(
             base: CancellableGraphView(base: base),
-            includeVertex: includeVertex,
-            includeEdge: includeEdge
+            includeVertex: filters.includeVertex,
+            includeEdge: filters.includeEdge
         )
         checked.inputs = inputs
-        checked.remainingVertexRule = remainingVertexRule
-        checked.retainedEndpoints = retainedEndpoints
+        checked.remainingVertexRule = filters.remainingVertexRule
+        checked.retainedEndpoints = filters.retainedEndpoints
         return checked
     }
 }
