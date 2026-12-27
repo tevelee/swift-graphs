@@ -477,6 +477,32 @@
         public static func johnson<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: BidirectionalGraph & VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func contractionHierarchy<EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Self, EdgeWeight>,
+            vertexRank: ((VertexDescriptor) -> Int)? = nil
+        ) -> ContractionHierarchy<Self, EdgeWeight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct ContractionHierarchy<G: BidirectionalGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>
+    where G.VertexDescriptor: Hashable {
+        public typealias Weight = EdgeWeight.Distance
+        public typealias Vertex = G.VertexDescriptor
+        public typealias Edge = G.EdgeDescriptor
+
+        public static func prepare(
+            graph: G,
+            weight: CostDefinition<G, EdgeWeight>,
+            vertexRank: ((Vertex) -> Int)? = nil
+        ) -> Self { disabledTrait() }
+
+        public func shortestPath(from source: Vertex, to destination: Vertex) -> GraphPath<Vertex, Edge>? { disabledTrait() }
+        public func shortestDistance(from source: Vertex, to destination: Vertex) -> Weight? { disabledTrait() }
+    }
+
     /// Estimates the remaining distance for A*.
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     public struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {

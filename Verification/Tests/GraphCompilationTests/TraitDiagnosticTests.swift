@@ -30,6 +30,38 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func componentLabelsAndHierarchyQueries() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run(_ graph: AdjacencyList) {
+                var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
+                _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                _ = graph.contractionHierarchy(weight: .unit)
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run(_ graph: AdjacencyList) {
+                    var labels = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: nil)
+                    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+                              ˄
+                              ╰─ error: 'labelWeaklyConnectedComponents(storingIn:)' is unavailable: \
+                Enable the "Connectivity" trait of swift-graphs in Package.swift.
+                    _ = graph.contractionHierarchy(weight: .unit)
+                              ˄
+                              ╰─ error: 'contractionHierarchy(weight:vertexRank:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func derivedGraphs() async {
         await assertCompilation {
             """
