@@ -89,6 +89,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Swift 5.9 and 5.10 can build graph views that forward stored vertex values, including bipartite, acyclic and computed property views.
 - Enabling `Routing` no longer makes `Distance` ambiguous on observed breadth-first search and Dijkstra strategies. For an observed strategy, use `Distance` for a row of distances, `GoalDistance` for a goal query such as A*, and `SolutionDistance` for anytime solutions. Generic algorithms still use `A.Distance`.
 - On cancellation-aware binary graphs, `leftNeighbor(of:)` and `rightNeighbor(of:)` discard interrupted lookups. A subtree fold skips the interrupted child’s value.
 - On cancellation-aware forests, `parent(of:)` discards an interrupted source lookup and `ancestors(of:)` keeps only completed steps.
