@@ -94,6 +94,7 @@
             mutating func advance(expandingGoal: Bool, matching matches: (G.VertexDescriptor) -> Bool) -> Visit? {
                 let graph = search.searchedGraph
                 let weight = search.strategy.weight
+                let cancellation = frontier.cancellation
                 guard
                     let entry = frontier.advance(
                         in: graph,
@@ -105,12 +106,13 @@
                         matching: matches,
                         predecessor: { from, next, edge in
                             predecessors[next] = edge
-                            if let origin = origins?[from] { origins?[next] = origin }
+                            guard origins != nil, !cancellation.hasRunOut, let origin = origins?[from], !cancellation.hasRunOut else { return }
+                            origins?[next] = origin
                         }
                     )
                 else { return nil }
                 let origin = origins?[entry.vertex] ?? search.source
-                return frontier.cancellation.checkedRead(
+                return cancellation.checkedRead(
                     Visit(
                         origin: origin,
                         currentVertex: entry.vertex,
