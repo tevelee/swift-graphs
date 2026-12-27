@@ -67,11 +67,10 @@ extension IncidenceGraph {
 #endif
 extension ObservedAlgorithm: AnytimePathAlgorithm where Base: AnytimePathAlgorithm {
     // swift-format-ignore
-    #if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
-        // Keep the witness distinct from the Distance of observed shortest paths.
-        @_implements(AnytimePathAlgorithm, Distance)
-        public typealias SolutionDistance = Base.Distance
-    #endif
+    /// The cost of each solution produced by the observed anytime strategy.
+    /// Generic callers can use `AnytimePathAlgorithm.Distance`.
+    @_implements(AnytimePathAlgorithm, Distance)
+    public typealias SolutionDistance = Base.Distance
 
     /// Forwards strategy observers before sequence observers.
     @inlinable

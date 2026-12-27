@@ -2,6 +2,56 @@ import Graphs
 import Testing
 
 struct ShortestDistancesInterfaceTests {
+    @Test func observedDistancesKeepTheirTypesAcrossTraits() {
+        typealias Network = WeightedGraph<Int, UInt>
+        let graph = Network {
+            (0, 1, 2)
+            (1, 2, 3)
+            (0, 2, 9)
+        }
+
+        let bfs = BreadthFirstSearch<Network>().observing { _ in }
+        let hops: ObservedAlgorithm<BreadthFirstSearch<Network>>.Distance? = graph.shortestDistance(from: 0, to: 2, using: bfs)
+        #expect(hops == 1)
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            let dijkstra = Dijkstra<Network, UInt>(weight: .value).observing { _ in }
+            let costs: [Int: ObservedAlgorithm<Dijkstra<Network, UInt>>.Distance] = graph.shortestDistances(from: 0, using: dijkstra)
+            #expect(costs[2] == 5)
+        #endif
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+            func best<A: AnytimePathAlgorithm>(using strategy: A) -> A.Distance? where A.Graph == Network {
+                graph.pathSolutions(from: 0, to: 2, using: strategy).map(\.cost).last
+            }
+
+            typealias Search = AnytimeAStar<Network, UInt>
+            let search: Search = .anytimeAStar(weight: .value, heuristic: .uniform(0))
+            let cost: ObservedAlgorithm<Search>.SolutionDistance? = best(using: search.observing { _ in })
+            #expect(cost == 5)
+        #endif
+    }
+
+    @Test func observedRowAndGoalQueriesHaveUnambiguousCosts() {
+        typealias Network = WeightedGraph<Int, UInt>
+        let graph = Network { (0, 1, 7) }
+
+        func row<A: ShortestDistancesAlgorithm>(using strategy: ObservedAlgorithm<A>) -> [Int: ObservedAlgorithm<A>.Distance]
+        where A.Graph == Network {
+            graph.shortestDistances(from: 0, using: strategy)
+        }
+
+        let bfs = BreadthFirstSearch<Network>().observing { _ in }
+        #expect(row(using: bfs) == [0: 0, 1: 1])
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            typealias Search = AStar<Network, UInt, UInt, UInt>
+            let search: Search = .aStar(weight: .value, heuristic: .uniform(0))
+            let cost: ObservedAlgorithm<Search>.GoalDistance? = graph.shortestDistance(from: 0, to: 1, using: search.observing { _ in })
+            #expect(cost == 7)
+        #endif
+    }
+
     /// A client search with its own visit type that explores only direct neighbors.
     private struct OneHopSearch<G: IncidenceGraph>: SearchAlgorithm where G.VertexDescriptor: Hashable {
         typealias Graph = G

@@ -430,17 +430,6 @@ private func routing(graph: WeightedGraph<Int, UInt>) {
     _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value))
 }
 
-#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
-    // An unavailable anytime strategy must not introduce another Distance on these wrappers.
-    private func observedDistances() {
-        typealias Graph = WeightedGraph<Int, UInt>
-        let _: ObservedAlgorithm<BreadthFirstSearch<Graph>>.Distance = Int.zero
-        #if GRAPHS_PATHFINDING
-            let _: ObservedAlgorithm<Dijkstra<Graph, UInt>>.Distance = UInt.zero
-        #endif
-    }
-#endif
-
 @available(*, unavailable)
 private func routingResults(graph: WeightedGraph<Int, UInt>) {
     let index = graph.landmarks(count: 2, weight: .value)
