@@ -17,13 +17,32 @@ Both variants matched the 385 Core errors from compiling [TraitMessagesTests](..
 
 The expanded variant passed the repository's compiler probes and the unmodified trait examples in Core, GridGraph alone, default and Full. Core, default and Full had zero public declaration changes and zero API digester diagnostics. Unavailable declarations are generally absent from the symbol graphs, so the call-site checks are essential.
 
+## Which signature differences matter?
+
+Swift agrees on the callable type, effective generic requirements, default arguments and overload priority of **141 of the 269** candidates. That includes 103 token matches and 38 equivalent spellings. The following groups partition the other 166 token comparisons, relative to the handwritten declarations.
+
+| Difference | Count | Example |
+| --- | ---: | --- |
+| Generic parameter names alone | 14 | `Weight` becomes `EdgeWeight` on a Dijkstra factory. |
+| Equivalent requirements after normalization | 24 | `longestPathSubgraph` moves `EdgeDescriptor: Hashable` to the extension. |
+| Only `@_disfavoredOverload` changes | 55 | 53 add the attribute and two drop it. |
+| Stricter requirements | 60 | `ConnectedComponentsAlgorithm.dfs()` adds `VertexListGraph`. |
+| Looser requirements | 10 | Eight A* overloads lose `FScore: Comparable`. Two Hungarian factories lose `Numeric` and `Comparable` on their cost. |
+| Changed stand-in type | 3 | Both `bidirectionalDijkstra` factories and `idaStar(heuristic:)` use the weight's `Distance` in place of the weight itself. |
+
+The last three groups include 37 declarations that also change overload priority. The two bidirectional Dijkstra factories also tighten requirements. Default arguments matched throughout.
+
+[normalize.py](normalize.py) type-checks each version of DisabledTraits in Core with the other Graphs sources. The compiler canonicalizes generic parameters and requirements, including those implied by conditional conformances. Where the type stays the same and requirements differ, the script tests implication in both directions with generic Swift callers. This distinguishes stricter requirements from redundant ones. These are source-level comparisons. Moving constraints between a method and extension can still change its symbol identifier.
+
+[selections.py](selections.py) compares resolved references in [TraitMessagesTests](../../Tests/GraphsPublicInterfaceTests/TraitMessagesTests.swift#L71). Changing only the 55 priority attributes in the handwritten version switched seven calls from factories on `SingleSourceShortestPathAlgorithm` to factories on `AllShortestPathsAlgorithm`. The affected factories are `dial`, `dijkstra`, `uniformCostSearch` and `zeroOneBFS`. Restoring those priorities on the generated version reversed all seven switches. The one remaining switch used the extra `BidirectionalGraph.stronglyConnectedComponents()` declaration outside the 269 replacements. The errors still match because the competing factories name the same trait.
+
 ## Limits
 
-The 269 replacements are candidates. Only 103 match the previous function and extension tokens after ignoring trivia and function bodies. The comparison retains generic parameter names, constraints and overload attributes. The other 166 need review. For example, an unconstrained generic weight passed to `shortestPath(from:to:weight:)` used to trigger the Pathfinding hint. Both generated variants require `NonnegativeWeight` first, just like Full. That call is invalid even with Pathfinding enabled.
+These counts measure declarations and the calls exercised by this client. They do not establish that every signature change breaks a call. An unconstrained generic weight passed to `shortestPath(from:to:weight:)` used to trigger the Pathfinding hint. Both generated variants require `NonnegativeWeight` first, just like Full. That call is invalid even with Pathfinding enabled.
 
 The experiment handles single guards for seven traits. It relies on existing conditional conformances, placeholder types and witnesses. It leaves combinations of traits, most nested strategies, routing, graph types, derived graph views and serialization to handwritten code. It recognizes the current source spelling of guards and some constraints. Grouping by trait, receiver, selector and overload count is sufficient for the experiment but cannot establish full signature equivalence.
 
-Start with the exact matches and the nine improved calls. Keep the remaining declarations handwritten until their stricter constraints and overload choices have been reviewed.
+Start with the 141 matching declarations and the nine improved calls. Preserving the existing overload priorities would raise the matching count to 196. Review the other 73 separately.
 
 ## Reproduce
 
@@ -33,12 +52,15 @@ Run from the root of this prototype worktree with SwiftSyntax and SwiftParser av
 Verification/DisabledTraitsPrototype/run --basic
 Verification/DisabledTraitsPrototype/run
 Verification/DisabledTraitsPrototype/run --verify
+python3 -B Verification/DisabledTraitsPrototype/normalize.py --calls
 ```
 
-The last command checks the expanded version. Add `--basic` to verify the smaller variant. Each run replaces the previous output under `.build/study`.
+The verification command checks the expanded version. Add `--basic` to verify the smaller variant. The final command analyzes the most recent generated output using the Swift 6.3 compiler's diagnostic and AST formats. Omit `--calls` to skip the four client builds. Each run replaces the previous output under `.build/study`.
 
 - `DisabledTraits/Generated.swift` contains the generated extensions. The other scratch files retain the handwritten remainder, including empty extensions.
 - `audit.tsv` lists the rule, trait, receiver, selector and enabled source file. Extra candidates are marked `new`.
 - `review.tsv` lists replacements that differ from the handwritten declarations.
 - `gaps.tsv` lists Core-to-Full graph method and strategy factory overloads outside generation. These include methods already annotated in place. The API reporter uses protocol refinements, so this inventory has a different scope from the folder counts.
 - `before.errors`, `after.errors` and `probes-*.errors` record Core diagnostics after verification.
+- `normalized.tsv` classifies each token difference and includes both declarations and their canonical requirements. `implications.swift` contains the intentionally failing directional checks.
+- `selections.tsv` shows each changed client reference across the four builds.
