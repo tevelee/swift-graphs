@@ -61,6 +61,35 @@ Query again after the outer call returns. With `routes.memoized()` or
 reads inside the observer leave the cache unchanged, so a temporary miss
 cannot hide a path that settles later.
 
+While BFS examines Junction, the airport is still ahead. The observer sees
+`nil`, then the next request for Airport advances the same search and finds
+the two-hop route. The observer captures the cache weakly because the cache
+already holds the search and its observer.
+
+```swift
+import Graphs
+
+func checkConnection() {
+    let line = InlineGraph(edges: [("Center", "Junction"), ("Junction", "Airport")])
+    var inspect: (() -> Void)?
+    let routes = line.search(
+        from: "Center",
+        using: .bfs().observing(.vertexExamined) { stop in
+            if stop == "Junction" { inspect?() }
+        }
+    ).settledPaths()
+    let hops = routes.memoized()
+    var readings: [Int?] = []
+    inspect = { [weak hops] in readings.append(hops?["Airport"]) }
+
+    precondition(hops["Junction"] == 1)
+    precondition(readings == [nil])
+    precondition(hops["Airport"] == 2)
+}
+
+checkConnection()
+```
+
 The built-in property map transforms carry this rule through to their results,
 even when a transform replaces `nil` with a fallback. ``ComputedVertexPropertyMap``
 and ``ComputedEdgePropertyMap`` inherit the rule from their base map.
