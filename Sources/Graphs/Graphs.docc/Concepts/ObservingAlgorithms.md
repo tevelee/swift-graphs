@@ -152,6 +152,33 @@ for await vertex in updates { displayed.append(vertex) }
 precondition(displayed == [1] && route?.vertices == [0, 2, 1])
 ```
 
+### Observe completed components
+
+With the Connectivity trait, use `.componentFinished` to handle a whole
+component at once. In this network, ignoring direction connects all three
+stops. Only A and B have routes to each other, so C forms a strong
+component of its own.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(edges: [("A", "B"), ("B", "A"), ("B", "C")])
+var sizes: [Int] = []
+let record = { (group: [String]) in sizes.append(group.count) }
+
+_ = roads.connectedComponents(using: .unionFind().observing(.componentFinished, record))
+precondition(sizes == [3])
+sizes.removeAll()
+_ = roads.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
+precondition(sizes.sorted() == [1, 2])
+```
+
+Depth-first search and Tarjan can report a component while other vertices
+remain unexplored. Union-find reports its groups after reading all edges.
+Kosaraju reports each group during its second pass. On `weakComponentSequence()`
+and `strongComponentSequence()`, the observer runs as the iterator yields
+each group. Custom event streams can conform to ``ComponentFinishedEvent``.
+
 ### Observe color assignments
 
 With the Analysis trait, use `.colorAssigned` to update a display as each vertex receives a color.
