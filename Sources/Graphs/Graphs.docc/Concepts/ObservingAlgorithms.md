@@ -331,7 +331,9 @@ Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it re
 
 For a generic helper, constrain the strategy to ``TraversalConfigurable`` for endpoint rules, ``DiscoveryLimitConfigurable`` or ``ExpansionLimitConfigurable`` for work budgets, or ``CostLimitConfigurable`` for accumulated cost.
 
-Each iterator gets a fresh budget. Zero discoveries or expansions means no visits. A zero hop or depth limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
+Each iterator gets a fresh budget. With zero discoveries or expansions, the search skips the source and yields no visits. A* skips the source heuristic and priority calculation. A saved search reports `isComplete == false`, even for an isolated source.
+
+A zero hop, depth or cost limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
 
 For one goal, use `graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: cost).withinCost(30))`. The same limit works on `shortestDistance` and with A*. Both strategies can apply a traversal policy before reading costs. A route at the limit can still follow zero-cost edges. Dijkstra also accepts these rules when computing a distance map or saving predecessor edges. Vertices beyond the limit are absent from the map and have infinite distance in a saved result. See <doc:ReusingResults> to keep the search for more queries.
 

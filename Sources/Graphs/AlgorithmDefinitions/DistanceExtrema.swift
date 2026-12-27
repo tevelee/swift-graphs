@@ -1,15 +1,32 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension GraphCancellation {
+        // The last comparison can cancel even when every search finished.
+        @inlinable
+        func extremum<D>(in costs: some Sequence<D>, by precedes: (D, D) -> Bool) -> D? {
+            guard enabled else { return costs.max(by: precedes) }
+            let result = elements(costs).max(by: precedes)
+            return hasRunOut ? nil : result
+        }
+
+        @inlinable
+        func maximumDistance<Vertex, D: Comparable>(in row: [Vertex: D], vertexCount: Int) -> Cost<D>? {
+            guard !hasRunOut else { return nil }
+            guard row.count == vertexCount else { return .infinite }
+            return extremum(in: row.values) { $0 < $1 }.map(Cost.finite)
+        }
+    }
+
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Returns the largest outgoing distance, infinite if a destination is missing.
         /// An incomplete search or invalid source returns nil.
         @inlinable
         public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             let listed = vertexIndex().descriptors
-            guard !hasRunOut, listed.contains(source) else { return nil }
+            guard !hasRunOut, listed.contains(source), !hasRunOut else { return nil }
             let prepared = rowListingBinding(for: strategy, of: VertexDescriptor.self)?(listed.elements) ?? strategy
             var row = SparsePropertyMap<VertexDescriptor, D>()
             guard shortestDistances(from: source, storingIn: &row, using: prepared), !hasRunOut, row[source] != nil else { return nil }
-            return maximumDistance(in: row.values, vertexCount: listed.count)
+            return GraphCancellation(Self.self).maximumDistance(in: row.values, vertexCount: listed.count)
         }
 
         /// Computes one row per distinct vertex, in first encounter order. Read both radius and diameter from this result to share the searches.
@@ -18,29 +35,27 @@
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable {
             let listed = vertexIndex().descriptors.elements
+            let cancellation = GraphCancellation(Self.self)
             var values: [VertexDescriptor: Cost<A.Distance>] = [:]
             let complete = strategy.forEachDistanceRow(from: listed, in: self, observation: nil) { source, row in
-                values[source] = maximumDistance(in: row, vertexCount: listed.count)
+                guard let cost = cancellation.maximumDistance(in: row, vertexCount: listed.count) else { return }
+                values[source] = cost
             }
             return .init(values: values, isComplete: complete)
-        }
-
-        @inlinable
-        func maximumDistance<D: Comparable>(in row: [VertexDescriptor: D], vertexCount: Int) -> Cost<D> {
-            guard row.count == vertexCount, let maximum = row.values.max() else { return .infinite }
-            return .finite(maximum)
         }
 
         /// The minimum outgoing eccentricity of the graph.
         @inlinable
         public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
-            eccentricities(using: strategy).radius
+            let costs = eccentricities(using: strategy).values.values
+            return GraphCancellation(Self.self).extremum(in: costs) { $1 < $0 }
         }
 
         /// The maximum outgoing eccentricity of the graph.
         @inlinable
         public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
-            eccentricities(using: strategy).diameter
+            let costs = eccentricities(using: strategy).values.values
+            return GraphCancellation(Self.self).extremum(in: costs) { $0 < $1 }
         }
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -64,13 +79,13 @@
             /// The minimum outgoing eccentricity of the graph using Dijkstra.
             @inlinable
             public func radius<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
-                eccentricities(weight: weight).radius
+                radius(using: .dijkstra(weight: weight))
             }
 
             /// The maximum outgoing eccentricity of the graph using Dijkstra.
             @inlinable
             public func diameter<W: NonnegativeWeight>(weight: CostDefinition<Self, W>) -> Cost<W.Distance>? {
-                eccentricities(weight: weight).diameter
+                diameter(using: .dijkstra(weight: weight))
             }
         #endif
     }

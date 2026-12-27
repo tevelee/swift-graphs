@@ -41,7 +41,14 @@
         private var isStrict = false
         private var isDirected = true
         /// The edge between two vertices of a strict graph, which has at most one.
-        private var strictEdges: [[Int]: Int] = [:]
+        private var strictEdges: [Pair<Int, Int>: Int] = [:]
+
+        /// Strict DOT identifies an edge by its endpoints. Only undirected edges ignore their order.
+        /// Readers use vertex positions and writers use the identifiers in the file.
+        static func strictEdgeKey<ID: Hashable & Comparable>(from source: ID, to destination: ID, directed: Bool) -> Pair<ID, ID> {
+            if !directed, destination < source { return Pair(destination, source) }
+            return Pair(source, destination)
+        }
 
         /// The statements between two braces.
         private struct Scope {
@@ -222,7 +229,7 @@
             initial: [String: SerializedValue]
         ) {
             if isStrict {
-                let ends = isDirected ? [source, destination] : [min(source, destination), max(source, destination)]
+                let ends = Self.strictEdgeKey(from: source, to: destination, directed: isDirected)
                 if let existing = strictEdges[ends] {
                     edges[existing].attributes.merge(attributes) { $1 }
                     return
