@@ -18,7 +18,7 @@ Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph`
 
 ### Check distances from several sources
 
-When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. For a saved function reference, change its return type from `Void` to `Bool` or wrap the call in a closure that discards the result.
+When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. Saved function references returning `Void` keep working. Use a `Bool` return type when you need the completion flag.
 
 If your custom strategy can stop early, pass an `isComplete` closure when constructing ``MultiSourceVisits``. The original initializer assumes that iteration finishes the search unless cancelled.
 

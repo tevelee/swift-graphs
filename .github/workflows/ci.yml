@@ -176,7 +176,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.build == 'true'
     name: Test · macOS · Swift ${{ matrix.toolchain.swift }}${{ matrix.toolchain.traits && format(' · {0} traits', matrix.toolchain.traits) || '' }}
-    # A rerun uses Intel when GitHub runs out of Apple Silicon runners. Xcode 27 has no Intel image.
+    # Retry on Intel only when the toolchain lists a fallback runner.
     runs-on: ${{ github.run_attempt > 1 && matrix.toolchain.rerun-os || matrix.toolchain.os }}
     timeout-minutes: 30
     strategy:
@@ -188,8 +188,9 @@ jobs:
           # Apple Silicon builds about three times faster than Intel.
           # Only macOS 15 ships Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
           # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
+          # Xcode 16.2 tests can abort in MTLLoader on macos-15-intel.
+          # Keep this job on Apple Silicon even when retrying a queue timeout.
           - os: macos-15
-            rerun-os: macos-15-intel
             xcode: "16.2"
             swift: "6.0"
           # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain

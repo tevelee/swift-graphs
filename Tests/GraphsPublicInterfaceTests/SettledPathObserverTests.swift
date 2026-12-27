@@ -54,6 +54,34 @@ struct SettledPathObserverTests {
         #expect(examined == [0, 1, 2, 3])
     }
 
+    @MainActor
+    @Test func cancellationInAnObserverAllowsAFreshSearch() async throws {
+        let graph = try InlineGraph(edges: [(0, 1), (1, 2), (2, 3)]).withTaskCancellation { $0 }
+        var examined: [Int] = []
+        var inspect: (() -> Void)?
+        let paths = graph.search(
+            from: 0,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                examined.append(vertex)
+                if vertex == 2 { inspect?() }
+            }
+        ).settledPaths()
+        inspect = { [weak paths] in
+            #expect(paths?[1] == 1)
+            #expect(paths?[3] == nil)
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+
+        await Task { @MainActor in
+            #expect(paths[3] == nil)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(!paths.hasReached(1))
+        inspect = nil
+        #expect(paths.path(to: 3)?.vertices == [0, 1, 2, 3])
+        #expect(examined == [0, 1, 2, 0, 1, 2, 3])
+    }
+
     private struct Vertex: Hashable {
         let id: Int
         var onHash: (() -> Void)?

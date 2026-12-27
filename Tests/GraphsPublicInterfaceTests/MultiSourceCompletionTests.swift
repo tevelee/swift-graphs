@@ -2,6 +2,20 @@ import Graphs
 import Testing
 
 struct MultiSourceCompletionTests {
+    @Test func savedWritersSupportBothReturnTypes() {
+        typealias Network = WeightedGraph<Int, Int>
+        typealias Hops = DictionaryPropertyMap<Int, Int?>
+        let routes = Network { (0, 1, 1) }
+        let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = routes.shortestDistances(fromAnyOf:storingIn:using:)
+        let check: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Bool = routes.shortestDistances(fromAnyOf:storingIn:using:)
+        var saved = Hops(defaultValue: nil)
+        var complete = Hops(defaultValue: nil)
+        write([0], &saved, .bfs())
+        #expect(check([0], &complete, .bfs()))
+        #expect(saved[1] == 1)
+        #expect(complete[1] == saved[1])
+    }
+
     @Test func aWorkLimitKeepsSettledDistancesWithoutReplayingTheSearch() {
         let routes = InlineGraph(edges: [(0, 1), (2, 1), (1, 3)])
         var examined: [Int] = []
@@ -97,4 +111,65 @@ struct MultiSourceCompletionTests {
             check(.uniformCostSearch(weight: .value).stoppingAfterExpanding(3), complete: true)
         }
     #endif
+}
+
+extension MultiSourceCompletionTests {
+    @Test func aCustomStrategyDistinguishesEmptyAndInterruptedStarts() {
+        let routes = OneStart.Graph(edges: [(0, 1)])
+        for enabled in [false, true] {
+            for roots in [[], [0]] {
+                var receivedIterator: [Bool] = []
+                let strategy = OneStart(enabled: enabled) { receivedIterator.append($0) }
+                var hops: [Int: Int] = [:]
+                let complete = routes.shortestDistances(fromAnyOf: roots, storingIn: &hops.propertyMap, using: strategy)
+                #expect(complete == (enabled || roots.isEmpty))
+                #expect(receivedIterator == [enabled && !roots.isEmpty])
+                #expect(hops == (enabled && !roots.isEmpty ? [0: 0, 1: 1] : [:]))
+
+                // Ordinary iteration never requests a completion report.
+                _ = Array(routes.search(fromAnyOf: roots, using: strategy))
+                #expect(receivedIterator.count == 1)
+            }
+        }
+    }
+
+    private struct OneStart: MultiSourceSearchAlgorithm {
+        typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
+        typealias SearchSequence = BreadthFirstSearchVisits<Graph>
+        typealias Event = SearchSequence.Event
+        typealias Distance = Int
+        let base = BreadthFirstSearch<Graph>()
+        let enabled: Bool
+        let report: (Bool) -> Void
+
+        func search(from source: Int, in graph: Graph, observation: AlgorithmObservation<Event>?) -> SearchSequence {
+            base.search(from: source, in: graph, observation: observation)
+        }
+
+        func shortestDistances<M: MutablePropertyMap<Int, Int?>>(
+            from source: Int,
+            in graph: Graph,
+            storingIn distances: inout M,
+            observation: AlgorithmObservation<Event>?
+        ) -> Bool {
+            guard enabled else { return false }
+            return base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
+        }
+
+        func search(fromAnyOf sources: [Int], in graph: Graph, observation: AlgorithmObservation<Event>?) -> MultiSourceVisits<SearchSequence, Int> {
+            precondition(sources.count <= 1)
+            return .init(
+                searchedGraph: graph,
+                start: { later in
+                    guard enabled, let first = sources.first else { return nil }
+                    return search(from: first, in: graph, observation: observation).makeIterator(observation: later)
+                },
+                distance: { Int($0.depth()) },
+                isComplete: { iterator in
+                    report(iterator != nil)
+                    return sources.isEmpty || iterator != nil
+                }
+            )
+        }
+    }
 }
