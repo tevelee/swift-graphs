@@ -59,6 +59,26 @@ struct FilteredEndpointTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test func aFilteredComplementUsesTheListedSpellingForBothEndpoints() throws {
+            let graph = InlineGraph(vertices: [stored, "B", "C"], edges: [(stored, "B"), ("B", stored)])
+            for length in [2, 3] {
+                let view = graph.complement().filterVertices { $0 == "B" || $0 == "C" || $0.utf8.count == length }
+                let visible = length == 2
+                #expect(view.contains(vertex: query) == visible)
+                #expect(view.outgoingEdges(of: query).map(\.destination) == (visible ? ["C"] : []))
+                #expect(view.incomingEdges(of: query).map(\.source) == (visible ? ["C"] : []))
+                #expect((view.edge(from: query, to: "C") != nil) == visible)
+                #expect((view.edge(from: "C", to: query) != nil) == visible)
+                try view.withTaskCancellation { checked in
+                    #expect(checked.unweightedDistance(from: query, to: "C") == (visible ? 1 : nil))
+                }
+
+                let missing = view.complement().edges()
+                #expect(!missing.contains(.init(source: query, destination: "C")))
+                #expect(!Array(missing).contains(.init(source: query, destination: "C")))
+            }
+        }
+
         @Test func productRowsUseTheKeysOfBothFactors() {
             let left = InlineGraph(edges: [(stored, "B")])
             let right = InlineGraph(edges: [(stored, "C")])

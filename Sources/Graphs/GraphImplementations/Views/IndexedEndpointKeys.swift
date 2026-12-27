@@ -16,19 +16,72 @@ extension Graph {
     }
 }
 
+private func indexedKey<Keys: Collection>(in keys: Keys) -> (Keys.Element) -> Keys.Element? where Keys.Element: Equatable {
+    { key in keys.firstIndex(of: key).map { keys[$0] } }
+}
+
 extension IndexedEndpointKeys where Self: VertexListGraph, VertexDescriptor: Hashable, Vertices == UniqueElements<VertexDescriptor> {
     func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
-        let keys = vertices()
-        return { key in keys.firstIndex(of: key).map { keys[$0] } }
+        indexedKey(in: vertices())
     }
 }
 
 extension InlineGraph: IndexedEndpointKeys {}
 extension KeyedGraph: IndexedEndpointKeys {}
+extension IncidenceSnapshot: IndexedEndpointKeys {}
+
+// Use the result's own index. A traversal root, a selected endpoint or an
+// isolated vertex can have a different spelling from the base graph's key.
+extension IndexedRootedTree: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
+        { vertex in self.preorderIndex(of: vertex).map { self.storage.order[$0] } }
+    }
+}
+
+extension IndexedTree: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
+        index.endpointLookup(cancellation: cancellation)
+    }
+}
+
+extension ForestIndex: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
+        indexedKey(in: owners.keys)
+    }
+}
+
+extension MinimumSpanningForest: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
+        indexedKey(in: rows.keys)
+    }
+}
+
+extension MinimumSpanningTree: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
+        forest.endpointLookup(cancellation: cancellation)
+    }
+}
+
+extension GeneralMatchingResult: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((Vertex) -> Vertex?)? {
+        // Forming matchedVertices or vertices() would copy the whole matching.
+        { [positions, unmatchedVertices] vertex in
+            if let index = positions.index(forKey: vertex) { return positions[index].key }
+            guard !cancellation.hasRunOut else { return nil }
+            return unmatchedVertices.firstIndex(of: vertex).map { unmatchedVertices[$0] }
+        }
+    }
+}
+
+extension MatchingResult: IndexedEndpointKeys {
+    fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((Vertex) -> Vertex?)? {
+        matching.endpointLookup(cancellation: cancellation)
+    }
+}
 
 extension InducedSubgraph: IndexedEndpointKeys {
     fileprivate func endpointLookup(cancellation: GraphCancellation) -> ((VertexDescriptor) -> VertexDescriptor?)? {
-        { [selected] key in selected.firstIndex(of: key).map { selected[$0] } }
+        indexedKey(in: selected)
     }
 }
 
@@ -76,6 +129,10 @@ extension ForwardingEndpointKeys {
     }
 }
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+    extension ComplementGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
+#endif
+
 extension FilteredGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension ReversedGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension UndirectedGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
@@ -87,12 +144,16 @@ extension IncomingEdgeIndex: ForwardingEndpointKeys, IndexedEndpointKeys where B
 extension ComputedVertexPropertyGraph: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension ComputedEdgePropertyGraph: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension BipartiteGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
+extension MirroredBinaryForest: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension DAGView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 
 extension FilteredGraphView {
     @usableFromInline
-    static func endpointRule(in base: Base, matching keep: @escaping (VertexDescriptor) -> Bool) -> (VertexDescriptor) -> Bool {
-        let cancellation = GraphCancellation(Base.self)
+    static func endpointRule(
+        in base: Base,
+        cancellation: GraphCancellation,
+        matching keep: @escaping (VertexDescriptor) -> Bool
+    ) -> (VertexDescriptor) -> Bool {
         guard let key = base.keyLookup(cancellation: cancellation) else { return keep }
         return { vertex in
             guard !cancellation.hasRunOut, let stored = key(vertex), !cancellation.hasRunOut else { return false }

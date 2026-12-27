@@ -46,21 +46,20 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
 
     @usableFromInline var cancellation = GraphCancellation(Base.self)
 
+    // The endpoint predicate captures a policy of its own. If key lookup
+    // cancels the task, stop before passing the stored key to the caller.
+    @usableFromInline
+    mutating func checkEndpoints(using policy: GraphCancellation) {
+        guard policy.enabled, !cancellation.enabled else { return }
+        cancellation = policy
+        guard !filtersOnlyEdges else { return }
+        includeEndpoint = Self.endpointRule(in: base, cancellation: policy, matching: includeVertex)
+        if remainingVertexRule != nil { remainingVertexRule = includeEndpoint }
+    }
+
     // A chain created before withTaskCancellation captured the plain policy.
     // Rebuild its predicates once when the caller asks for a checked view.
     @usableFromInline var checkedChain: (() -> Self)?
-
-    @usableFromInline
-    func checkingPredicates() -> Self {
-        guard !cancellation.enabled else { return self }
-        var copy = checkedChain?() ?? self
-        copy.cancellation = GraphCancellation(enabled: true)
-        copy.inputs = inputs
-        copy.filtersEdges = filtersEdges
-        copy.filtersOnlyEdges = filtersOnlyEdges
-        if filtersOnlyEdges { copy.includeEndpoint = copy.includeVertex }
-        return copy
-    }
 
     /// Creates a new filtered graph view.
     ///
@@ -76,7 +75,7 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     ) {
         self.base = base
         self.includeVertex = includeVertex
-        includeEndpoint = Self.endpointRule(in: base, matching: includeVertex)
+        includeEndpoint = Self.endpointRule(in: base, cancellation: GraphCancellation(Base.self), matching: includeVertex)
         remainingVertexRule = includeEndpoint
         self.includeEdge = includeEdge
         inputs = Base.self is any UndirectedIncidenceGraph.Type ? Inputs() : nil

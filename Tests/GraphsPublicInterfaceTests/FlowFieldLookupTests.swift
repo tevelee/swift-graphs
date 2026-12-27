@@ -24,6 +24,38 @@ struct FlowFieldLookupTests {
         }
     }
 
+    @Test func groupingByDistanceSharesTheReverseSearch() {
+        let graph = Chain()
+        let field = graph.flowField(toward: [4], using: .bfs())
+        #expect(graph.rows.isEmpty)
+        #expect([4, 2, 2].grouped(by: field) == [0: [4], 2: [2, 2]])
+        let prefix = graph.rows
+        #expect(!prefix.contains(0))
+        #expect(field.path(from: 2)?.vertices == [2, 3, 4])
+        #expect(field[2] == field.distance(from: 2))
+        #expect(graph.rows == prefix)
+        #expect([1, 0, 5].map(field) == [3, 4, nil])
+        #expect(graph.rows == [4, 3, 2, 1, 0])
+    }
+
+    @Test func aTemporaryMissDuringObservationIsRetried() {
+        var inspect: (() -> Void)?
+        let field = Chain().flowField(
+            toward: [4],
+            using: .bfs().observing(.vertexExamined) { vertex in
+                if vertex == 3 { inspect?() }
+            }
+        )
+        var nested: [Int] = []
+        let distances = field.mapValues { $0 ?? -1 }.memoized()
+        inspect = { [weak distances] in
+            if let distances { nested.append(distances[0]) }
+        }
+        #expect(field[2] == 2)
+        #expect(nested == [-1])
+        #expect(distances[0] == 4)
+    }
+
     @Test func pathsReuseTheReverseSearchAfterInterruptedReconstruction() async throws {
         let graph = Chain()
         let field = try graph.withTaskCancellation { $0.flowField(toward: [4], using: .bfs()) }
@@ -65,6 +97,7 @@ struct FlowFieldLookupTests {
                     #expect(field.nextEdge(from: 2) == nil)
                     #expect(field.nextStep(from: 2) == nil)
                     #expect(field.distance(from: 0) == nil)
+                    #expect(field[2] == nil)
                     #expect(field.destination(from: 2) == nil)
                 }
             }.value
@@ -74,6 +107,7 @@ struct FlowFieldLookupTests {
             #expect(field.nextEdge(from: 2) == 2)
             #expect(graph.steps == [2])
             #expect(field.distance(from: 2) == 2)
+            #expect(field[2] == 2)
             #expect(field.destination(from: 2) == 4)
             #expect(field.nextStep(from: 2) == 3)
             #expect(graph.rows == prefix)

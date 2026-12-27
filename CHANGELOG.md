@@ -16,6 +16,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
+- Group starting vertices by distance to a nearest destination with `starts.grouped(by: field)`. A `FlowField` now works as a read-only property map and shares its reverse search across queries.
 - Get the complete route to a nearest destination with `FlowField.path(from:)`. It reuses the reverse search behind `nextStep(from:)` and keeps the original edge descriptors.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
@@ -115,11 +116,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
 
 - For vertices that are `Equatable` without being `Hashable`, `edges(from:to:)` now skips hidden endpoints through reversal, computed properties and task cancellation. This leaves single-pass rows available for the next lookup.
+- Endpoint queries on a memoized filter inside `withTaskCancellation` return nil when a predicate cancels the task and skip the remaining predicates.
 - When a single-pass edge iterator cancels while producing an edge, retrying a memoized filter or sort now includes that edge and the rest of the row.
 - On an ordered graph, `edge(from:to:)` inside `withTaskCancellation` stops collecting, comparing and checking destinations on cancellation. A memoized lookup can retry a single-pass row.
 - Wrapping an existing filtered graph in `withTaskCancellation` now stops `edge(from:to:)` before it reads the next candidate. A memoized view can resume the same row on retry.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
 - Timetable searches stop before comparing an arrival returned by a cancelling service or reporting a stop whose time comparison cancelled the search.
+- Wrapping an existing filter in `withTaskCancellation` skips the vertex predicate if resolving the stored endpoint key cancels the task.
 - Ordering the outgoing edges of a filtered or induced graph now leaves single-pass rows untouched when `edge(from:to:)` or `edges(from:to:)` asks for a hidden vertex.
 - Wrapping an existing `orderingOutgoingEdges(by:)` view in `withTaskCancellation` stops collecting and sorting outgoing edges when the task is cancelled.
 - Wrapping an existing `induced(by:)`, `induced(byEdges:)` or `retainingEdges(_:)` view in `withTaskCancellation` stops scanning hidden edges when a read cancels the task.
@@ -173,11 +176,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, eccentricity, radius and diameter queries stop if a distance comparison cancels the task.
 - With task cancellation enabled, closeness and harmonic centrality stop reading a saved distance row as soon as a lookup is interrupted.
 - Quotients and strong component condensations count each crossing edge once when the vertex list repeats a source. Parallel edges keep their multiplicity.
+- With task cancellation enabled, `snapshot()` and `snapshot(reachableFrom:)` stop before the next index write when resolving a destination or indexing a descriptor cancels the task.
 - Betweenness and eigenvector centrality discard interrupted score writes. PageRank and eigenvector centrality stop building iteration snapshots as soon as a vertex hash cancels the task.
 - When hashing a vertex cancels a score write, degree centrality stops before its next event and closeness centrality discards the interrupted ranking.
 - Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
 - Inside `withTaskCancellation`, `induced(by:)` stops intersecting vertices when a listing or membership check cancels the task. Interrupted endpoint queries return `nil` without reading the next endpoint.
 - Complement lookups and outgoing rows stop before another comparison or hash when a vertex membership check cancels the task.
+- When filtering a graph complement, row and edge lookups use the same stored vertex keys as membership checks, even if a query uses a different but equal spelling.
 - Inside `withTaskCancellation`, weak neighbor indexing stops between the two directions of an edge. Observed coloring also skips the destination if recording the edge cancels the task.
 - With task cancellation enabled, greedy coloring and DSatur stop searching a custom palette when constructing or comparing a color cancels the task. They keep completed assignments and skip the interrupted one.
 - After `retainingEdges(_:)` on an induced subgraph, memoized queries and saved predecessor subgraphs now list the same edges they traverse, even when each outgoing row can only be read once.
@@ -187,6 +192,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, counting or listing filtered undirected edges stops calling predicates as soon as a check cancels the task, even on a saved spanning forest.
 - Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
 - Vertex filters on keyed graphs, inline graphs and their products use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
+- Vertex filters on snapshots, indexed trees and forests, minimum spanning results and matchings use the keys listed by the result, even when a query uses an equal spelling.
 - GraphML imports into `KeyedGraph` now read an unclaimed `<data key="value">` before applying a default when the declared key has no data. Explicit data under the declared key still wins.
 - JSON, DOT and GraphML imports skip property storage for vertices and edges without matching values and write all matching fields together.
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
