@@ -47,7 +47,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
                 guard !cancellation.hasRunOut else { return incomplete }
                 distances[vertex] = .finite(cost)
                 // A completed full-source search expanded every finite label.
-                if let rows { outgoing[vertex] = rows.prefix(self, vertex).values }
+                if let rows {
+                    guard let row = cancellation.checkedRead(rows.prefix(self, vertex).values) else { return incomplete }
+                    outgoing[vertex] = row
+                }
             }
         }
         var result = Result(source: source, distances: distances, predecessors: labels.predecessors)
@@ -58,7 +61,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             // A unique winner already gives the entire visible incoming row.
             var incoming = labels.predecessors
             for (vertex, winners) in cancellation.elements(labels.predecessors) where winners.count > 1 {
-                incoming[vertex] = read(vertex, winners)
+                guard let row = cancellation.checkedRead(read(vertex, winners)) else { return incomplete }
+                incoming[vertex] = row
             }
             result.incoming = incoming
         }
@@ -66,7 +70,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         if let listing, let original = rows?.listing {
             var originalRows: [VertexDescriptor: [EdgeDescriptor]] = [:]
             for vertex in cancellation.elements(listing) where finite[vertex] != nil {
-                originalRows[vertex] = cancellation.collected(original(vertex))
+                let row = cancellation.collected(original(vertex))
+                guard !cancellation.hasRunOut else { return incomplete }
+                originalRows[vertex] = row
             }
             result.selectedIncidences = originalRows
         }

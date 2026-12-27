@@ -71,7 +71,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     if issue.rule == "wrong reconstructed generations" {
         return locate(
             "Sources/Graphs/AlgorithmDefinitions/TopologicalGenerations.swift",
-            "for vertex in sortedVertices {",
+            "generation[successor] =",
             "Follow the generation updates for an order without a saved plan.",
             root: root
         )
@@ -103,7 +103,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
         case ("color/welshPowell", "improper coloring"):
             spec = ("Coloring/WelshPowell", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
         case ("color/greedy", "improper coloring"):
-            spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
+            spec = ("Coloring/Coloring+Greedy", "unavailable.firstAvailableColor(", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
             spec = (
                 "CommunityDetection/Louvain", "return internalArcs / total", "Compare the internal edge count and community volumes."
