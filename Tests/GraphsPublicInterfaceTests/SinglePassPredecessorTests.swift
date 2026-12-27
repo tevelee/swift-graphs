@@ -37,6 +37,41 @@ struct SinglePassPredecessorTests {
         #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
     }
 
+    @Test func selectingTheNearestGoalKeepsEveryRouteToIt() throws {
+        let graph = Input()
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let goals: Set = [2, 3, 5]
+        let nearest = try #require(saved.closestVertex(where: goals.contains))
+        #expect(nearest == 2)
+        #expect(saved.shortestDistance(where: goals.contains) == 1)
+        #expect(saved.allPaths(to: nearest, in: graph).map(\.edges) == [[0], [2]])
+        #expect(saved.shortestDistance { $0 == 0 } == 0)
+        #expect(saved.closestVertex { $0 == 5 } == nil)
+        #expect(graph.listings == 1)
+        #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
+    }
+
+    @Test(arguments: [false, true])
+    func nearestGoalScansOnlySavedFiniteLabels(complete: Bool) {
+        let saved = ShortestPathsWithAllPredecessors<Int, Int, Int>(
+            source: 0,
+            distances: [0: .finite(0), 1: .finite(1), 2: .finite(1), 3: .infinite],
+            predecessors: [1: [0], 2: [1]],
+            isComplete: complete
+        )
+        var calls: [Int] = []
+        func match(_ vertex: Int) -> Bool {
+            calls.append(vertex)
+            return vertex != 0
+        }
+        let nearest = saved.closestVertex(where: match)
+        #expect(complete ? (nearest == 1 || nearest == 2) : nearest == nil)
+        #expect(calls.sorted() == (complete ? [0, 1, 2] : []))
+        calls = []
+        #expect(saved.shortestDistance(where: match) == (complete ? 1 : nil))
+        #expect(calls.sorted() == (complete ? [0, 1, 2] : []))
+    }
+
     @Test func breadthFirstViewsKeepParallelEdgesAndListingOrder() throws {
         let graph = Input()
         try check(graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()), in: graph, cycles: false)
