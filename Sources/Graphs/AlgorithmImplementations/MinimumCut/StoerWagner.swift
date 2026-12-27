@@ -138,7 +138,7 @@
 
         /// Internal representation of the contracted graph for vertex merging without mutating the input.
         ///
-        /// Super-vertices are positions in the graph's vertex list, so no phase hashes a vertex.
+        /// Super-vertices are positions in the vertex index, so no phase hashes a vertex.
         @usableFromInline
         struct ContractedGraph {
             @usableFromInline typealias Link = (neighbor: Int, weight: Total)
@@ -157,10 +157,10 @@
             @usableFromInline
             var positions: [Int]
 
-            /// Starts without edges. A vertex that the list repeats is active only at its first position.
+            /// Starts without edges, with one active position for each distinct vertex.
             @usableFromInline
-            init(activeVertices: [Int], count: Int) {
-                self.activeVertices = activeVertices
+            init(count: Int) {
+                activeVertices = Array(0 ..< count)
                 adjacency = Array(repeating: [], count: count)
                 members = (0 ..< count).map { [$0] }
                 positions = Array(repeating: -1, count: count)
@@ -320,7 +320,8 @@
         public func minimumCut(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MinimumCutResult<Vertex, Edge, Weight>? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
-            let allVertices = Array(graph.vertices())
+            let index = graph.vertexIndex()
+            let allVertices = index.descriptors.elements
             guard allVertices.count >= 2, !cancellation.hasRunOut else { return nil }
 
             // Custom undirected graphs may supply single-pass rows and no way
@@ -329,7 +330,7 @@
             // Outgoing edges of a directed graph reach only one endpoint of each link. Its edge list has them
             // all, but might not be available twice.
             let edges = graph.isUndirected ? nil : cancellation.collected(graph.edges())
-            guard var contracted = buildContractedGraph(from: graph, vertices: allVertices, edges: edges, incidences: &incidences) else { return nil }
+            guard var contracted = buildContractedGraph(from: graph, index: index, edges: edges, incidences: &incidences) else { return nil }
 
             var bestCutWeight: Total?
             var bestPartition: [Int]?
@@ -414,13 +415,10 @@
 
         /// Builds the initial contracted graph from the edge list of a directed graph or the outgoing edges of an undirected one.
         @inlinable
-        func buildContractedGraph(from graph: Graph, vertices: [Vertex], edges: [Edge]?, incidences: inout [Edge]?) -> ContractedGraph? {
+        func buildContractedGraph(from graph: Graph, index: DescriptorIndex<Vertex>, edges: [Edge]?, incidences: inout [Edge]?) -> ContractedGraph? {
             let cancellation = GraphCancellation(Graph.self)
-            let rank = Dictionary(vertices.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-            var activeVertices: [Int] = []
-            activeVertices.reserveCapacity(rank.count)
-            for (index, vertex) in vertices.enumerated() where rank[vertex] == index { activeVertices.append(index) }
-            var contracted = ContractedGraph(activeVertices: activeVertices, count: vertices.count)
+            let vertices = index.descriptors
+            var contracted = ContractedGraph(count: vertices.count)
 
             if let edges {
                 var rows: [[ContractedGraph.Link]] = Array(repeating: [], count: vertices.count)
@@ -428,13 +426,13 @@
                     guard !cancellation.hasRunOut else { return nil }
                     guard let source = graph.source(of: edge), !cancellation.hasRunOut,
                         let destination = graph.destination(of: edge), !cancellation.hasRunOut,
-                        let first = rank[source], let second = rank[destination], first != second
+                        let first = index[source], let second = index[destination], first != second
                     else { continue }
                     let weight = Total(edgeWeight.costToExplore(edge, graph))
                     rows[first].append((second, weight))
                     rows[second].append((first, weight))
                 }
-                for vertex in activeVertices {
+                for vertex in vertices.indices {
                     guard !cancellation.hasRunOut else { return nil }
                     contracted.beginEditing(vertex)
                     for (neighbor, weight) in rows[vertex] { contracted.add(weight, to: neighbor, from: vertex) }
@@ -444,14 +442,14 @@
             }
 
             // Build symmetric adjacency from outgoing edges
-            for vertex in vertices {
-                guard !cancellation.hasRunOut, let source = rank[vertex] else { return nil }
+            for (source, vertex) in vertices.enumerated() {
+                guard !cancellation.hasRunOut else { return nil }
                 contracted.beginEditing(source)
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
                     guard let destination = graph.destination(of: edge) else { continue }
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let neighbor = rank[destination], neighbor != source else { continue }
+                    guard let neighbor = index[destination], neighbor != source else { continue }
                     incidences?.append(edge)
                     contracted.add(Total(edgeWeight.costToExplore(edge, graph)), to: neighbor, from: source)
                 }
