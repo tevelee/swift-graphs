@@ -161,3 +161,20 @@ extension MatchingResult: BipartiteGraph {
         return nil
     }
 }
+
+extension GeneralMatchingResult: AdjacencyGraph {
+    /// The selected partner, or an empty list if there is none.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> [Vertex] {
+        guard let partner = partner(of: vertex) else { return [] }
+        return [partner]
+    }
+}
+
+extension MatchingResult: AdjacencyGraph {
+    /// The selected partner on the opposite side, or an empty list if there is none.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> [Vertex] {
+        matching.adjacentVertices(of: vertex)
+    }
+}
