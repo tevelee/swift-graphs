@@ -17,6 +17,9 @@ struct EdgeMembershipTests {
             // Check the Sequence customization directly so a fallback to scanning fails immediately.
             #expect(row.edges()._customContainsEquatableElement(last) == true)
             #expect(row.edges()._customContainsEquatableElement(back) == false)
+            let links = row.undirected().edges()
+            #expect(links._customContainsEquatableElement(.init(base: last, flipped: false)) == true)
+            #expect(links._customContainsEquatableElement(.init(base: last, flipped: true)) == false)
         }
 
         @Test func gridMembershipMatchesEnumerationForEveryDirectionSet() throws {
@@ -40,6 +43,82 @@ struct EdgeMembershipTests {
             }
         }
     #endif
+
+    private final class Line: BidirectionalGraph, EdgeListGraph, Sequence {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var scans = 0
+        var lookups = 0
+        var interrupt = false
+        var edgeCount: Int { 4 }
+        func edges() -> Line { self }
+        func source(of edge: Int) -> Int? { edge }
+        func destination(of edge: Int) -> Int? { edge + 1 }
+        func outgoingEdges(of vertex: Int) -> [Int] { (0 ..< edgeCount).contains(vertex) ? [vertex] : [] }
+        func incomingEdges(of vertex: Int) -> [Int] { (1 ... edgeCount).contains(vertex) ? [vertex - 1] : [] }
+        func makeIterator() -> Range<Int>.Iterator {
+            scans += 1
+            return (0 ..< edgeCount).makeIterator()
+        }
+        func _customContainsEquatableElement(_ edge: Int) -> Bool? {
+            lookups += 1
+            if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+            return (0 ..< edgeCount).contains(edge)
+        }
+    }
+
+    @Test func undirectedMembershipUsesTheBaseLookupForEitherDirection() throws {
+        let line = Line()
+        let paths = line.undirected()
+        typealias Edge = UndirectedGraphView<Line>.EdgeDescriptor
+        let last = Edge(base: 3, flipped: false)
+        let back = Edge(base: 3, flipped: true)
+        let missing = Edge(base: 4, flipped: true)
+        #expect(members(paths, of: [last, back, missing]) == [true, true, false])
+        #expect(line.lookups == 3)
+        #expect(paths.edges().contains(last))
+        #expect(!paths.edges().contains(back))
+        #expect(line.lookups == 4)
+
+        let nested = paths.undirected()
+        let probes = [last, back, missing].flatMap { edge in
+            [false, true].map { UndirectedGraphView<UndirectedGraphView<Line>>.EdgeDescriptor(base: edge, flipped: $0) }
+        }
+        let expected = [true, true, false, false, false, false]
+        #expect(members(nested, of: probes) == expected)
+        #expect(probes.map(nested.edges().contains) == [true, false, false, false, false, false])
+        try paths.withTaskCancellation { checked in
+            #expect(members(checked.reversed(), of: [back, missing]) == [true, false])
+        }
+        #expect(line.scans == 0)
+    }
+
+    @Test func listingAReverseIncidenceNormalizesItsInnerDirection() throws {
+        let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 1)]).undirected()
+        let back = try #require(roads.outgoingEdges(of: 1).first { _ in true })
+        let paired = roads.induced(by: [1, 0]).undirected()
+        let listed = try #require(paired.edges().first { _ in true })
+        #expect(listed.flipped && !listed.base.flipped)
+        #expect(paired.edges().contains(listed))
+        #expect(!paired.edges().contains(.init(base: back, flipped: false)))
+        #expect(paired.contains(edge: .init(base: listed.base, flipped: false)))
+
+        let split = roads.filterEdges { $0.flipped }.undirected()
+        #expect(split.edges().contains(.init(base: back, flipped: false)))
+        #expect(!split.edges().contains(.init(base: listed.base, flipped: true)))
+    }
+
+    @Test func cancellationInAnUndirectedLookupDiscardsTheMatch() async throws {
+        try await Task {
+            let line = Line()
+            let graph = try line.withTaskCancellation { $0.undirected() }
+            line.interrupt = true
+            #expect(!graph.contains(edge: .init(base: 2, flipped: true)))
+            #expect(Task.isCancelled)
+            #expect(line.lookups == 1)
+            #expect(line.scans == 0)
+        }.value
+    }
 
     @Test func removingOneParallelServiceKeepsTheOther() {
         var trains = WeightedGraph<Int, UInt>(edges: [(0, 1, 3), (0, 1, 3)])
