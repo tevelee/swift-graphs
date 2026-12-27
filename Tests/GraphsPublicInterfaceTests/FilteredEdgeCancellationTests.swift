@@ -7,6 +7,7 @@ struct FilteredEdgeCancellationTests {
         typealias EdgeDescriptor = Int
         var opened = 0
         var pulled: [Int] = []
+        var cancelAt: Int?
 
         func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
             opened += 1
@@ -14,6 +15,7 @@ struct FilteredEdgeCancellationTests {
             return AnyIterator { [self] in
                 guard opened == 1, vertex == 0, let edge = iterator.next() else { return nil }
                 pulled.append(edge)
+                if edge == cancelAt { withUnsafeCurrentTask { $0?.cancel() } }
                 return edge
             }
         }
@@ -29,6 +31,70 @@ struct FilteredEdgeCancellationTests {
         func incomingEdges(of vertex: Int) -> [Int] { vertex == 1 ? [5, 4] : [] }
         func source(of edge: Int) -> Int? { 0 }
         func destination(of edge: Int) -> Int? { edge < 4 ? 2 : 1 }
+    }
+
+    @Test(arguments: [false, true])
+    func cancellingAnOrderedLookupRetainsTheOriginalRow(reversed: Bool) async {
+        await Task {
+            let input = Routes()
+            var comparisons = 0
+            let ordered = input.orderingOutgoingEdges { left, right in
+                comparisons += 1
+                if comparisons == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return left > right
+            }
+
+            func check<G: EdgeLookupGraph>(_ graph: G, from source: Int, to destination: Int)
+            where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+                let completed: Void? = try? graph.withTaskCancellation { checked in
+                    #expect(checked.edge(from: source, to: destination) == nil)
+                }
+                #expect(completed == nil)
+                #expect(comparisons == 1)
+                #expect(graph.edge(from: source, to: destination) == 5)
+                let finished = comparisons
+                #expect(finished > 1)
+                #expect(graph.edge(from: source, to: destination) == 5)
+                #expect(comparisons == finished)
+                #expect(input.opened == 1)
+            }
+            if reversed {
+                check(ordered.reversed().memoized(capacity: 1), from: 1, to: 0)
+            } else {
+                check(ordered.memoized(), from: 0, to: 1)
+            }
+        }.value
+    }
+
+    @Test(arguments: [0, 2, 5])
+    func cancellingAnOrderedLookupWhileReadingKeepsThePrefix(stop: Int) async {
+        await Task {
+            let input = Routes()
+            input.cancelAt = stop
+            let graph = input.orderingOutgoingEdges(by: >).memoized()
+            let completed: Void? = try? graph.withTaskCancellation { checked in
+                #expect(checked.edge(from: 0, to: 1) == nil)
+            }
+            #expect(completed == nil)
+            #expect(input.pulled == Array(0 ... stop))
+            #expect(graph.outgoingEdges(of: 0) == [5, 4, 3, 2, 1, 0])
+            #expect(graph.edge(from: 0, to: 1) == 5)
+            #expect(input.opened == 1)
+            #expect(input.pulled == Array(0 ... 5))
+        }.value
+    }
+
+    @Test func cancellingAnOrderedLookupStopsBeforeTheNextEndpoint() async {
+        await Task {
+            let input = FilteredLookupTests.Rows()
+            input.cancelAt = 1
+            let ordered = input.orderingOutgoingEdges { _, _ in false }
+            let completed: Void? = try? ordered.withTaskCancellation { checked in
+                #expect(checked.edge(from: 0, to: 2) == nil)
+            }
+            #expect(completed == nil)
+            #expect(input.destinations == [0, 1])
+        }.value
     }
 
     @Test func reversalKeepsTheOriginalLookupOrder() throws {

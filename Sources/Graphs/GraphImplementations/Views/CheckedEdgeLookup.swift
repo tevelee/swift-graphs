@@ -27,6 +27,13 @@ extension FilteredGraphView: CheckedEdgeLookup where VertexDescriptor: Equatable
 extension InducedSubgraph: CheckedEdgeLookup {}
 extension SelectedEdges: CheckedEdgeLookup where VertexDescriptor: Equatable {}
 
+extension OrderedIncidences: CheckedEdgeLookup where VertexDescriptor: Equatable {
+    fileprivate var checkedLookup: (VertexDescriptor, VertexDescriptor) -> EdgeDescriptor? {
+        // Check collection, sorting and the final scan of the sorted array.
+        OrderedIncidences<CancellableGraphView<Base>>(base: CancellableGraphView(base: base), sort: sort).edge
+    }
+}
+
 // Unlike all-matches lookup, a single match keeps the original graph's
 // tie order. Swap the query, without scanning the opposite row.
 extension ReversedGraphView: CheckedEdgeLookup where Base: CheckedEdgeLookup {
