@@ -16,6 +16,12 @@ Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
 
+### Check distances from several sources
+
+When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)` now returns `Bool`, just like the single-source call. Existing statements can ignore the result. Saved function references returning `Void` keep working. Use a `Bool` return type when you need the completion flag.
+
+If your custom strategy can stop early, pass an `isComplete` closure when constructing ``MultiSourceVisits``. The original initializer assumes that iteration finishes the search unless cancelled.
+
 ### Share dictionary overrides
 
 Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.

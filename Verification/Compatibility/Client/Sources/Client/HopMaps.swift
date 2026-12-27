@@ -34,7 +34,17 @@ func hopMaps() {
     precondition(labels(single.overriding(changes.propertyMap)) == [nil, 1, 5, nil])
     precondition(labels(single) == [0, 1, 2, nil])
 
+    // A statement can still ignore the completion flag and read the settled labels.
+    var partial = empty
+    graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &partial, using: .bfs().stoppingAfterExpanding(2))
+    precondition(labels(partial) == [0, nil, nil, 0])
+
     // A saved reference keeps its published function type.
+    let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = graph.shortestDistances(fromAnyOf:storingIn:using:)
+    var saved = empty
+    write([0, 3], &saved, .bfs())
+    precondition(labels(saved) == [0, 1, 1, 0])
+
     let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
     let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)
     precondition(row(1, empty)[2] == 1)

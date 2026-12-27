@@ -2,6 +2,7 @@
 public protocol MultiSourceSearchAlgorithm<Graph, Distance>: SearchAlgorithm, ShortestDistancesAlgorithm
 where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, SearchSequence.Event == Event {
     /// Seeds a single lazy search with the given roots.
+    /// Strategies that can stop early must supply a completion check when creating the visits.
     func search(
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
@@ -46,15 +47,35 @@ extension IncidenceGraph {
     }
 
     /// Writes each settled distance into the caller's initially empty map.
+    ///
+    /// Returns true if the search finished under its traversal rules, including when
+    /// there are no sources. If cancellation or a work limit interrupts the search,
+    /// settled distances remain valid, but a missing vertex might still be reachable.
+    @discardableResult
+    @inlinable
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn map: inout M,
+        using algorithm: A
+    ) -> Bool where A.Graph == Self {
+        var iterator = search(fromAnyOf: sources, using: algorithm).makeIterator()
+        // Inspect the terminal frontier before next() releases it.
+        while let visit = iterator.advance() {
+            map[visit.currentVertex] = visit.settledDistance
+        }
+        guard !hasRunOut, let setup = iterator.visits.setup else { return false }
+        return setup.isComplete(iterator.base) && !hasRunOut
+    }
+
+    /// Preserves saved function references that write distances without returning a completion flag.
+    @_disfavoredOverload
     @inlinable
     public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn map: inout M,
         using algorithm: A
     ) where A.Graph == Self {
-        for visit in search(fromAnyOf: sources, using: algorithm) {
-            map[visit.currentVertex] = visit.settledDistance
-        }
+        let _: Bool = shortestDistances(fromAnyOf: sources, storingIn: &map, using: algorithm)
     }
 
     /// Returns the supplied map populated with costs from the nearest root.
@@ -154,7 +175,8 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     @usableFromInline let setup:
         (
             start: (AlgorithmObservation<Event>?) -> Base.Iterator?,
-            distance: (Base.Element) -> Distance
+            distance: (Base.Element) -> Distance,
+            isComplete: (Base.Iterator?) -> Bool
         )?
 
     @inlinable
@@ -165,14 +187,32 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
 
     /// Adapts a strategy's seeded iterators to the distance type of its map queries.
     /// Each call to `start` must produce a fresh iterator, or nil for an empty search.
+    /// Use this initializer when iteration always runs to completion unless cancelled.
+    /// For a strategy with work limits, supply `isComplete` as well.
     @inlinable
     public init(
         searchedGraph: Graph,
         start: @escaping (AlgorithmObservation<Event>?) -> Base.Iterator?,
         distance: @escaping (Base.Element) -> Distance
     ) {
+        self.init(searchedGraph: searchedGraph, start: start, distance: distance, isComplete: { _ in true })
+    }
+
+    /// Adapts a search that can stop before it exhausts the frontier.
+    ///
+    /// Each call to `start` must produce a fresh iterator. After a distance query
+    /// finishes iterating, `isComplete` receives the final iterator, or nil if
+    /// `start` returned nil. Return true for a completed search, including an
+    /// empty source set, and false when a work limit stopped the search early.
+    @inlinable
+    public init(
+        searchedGraph: Graph,
+        start: @escaping (AlgorithmObservation<Event>?) -> Base.Iterator?,
+        distance: @escaping (Base.Element) -> Distance,
+        isComplete: @escaping (Base.Iterator?) -> Bool
+    ) {
         self.searchedGraph = searchedGraph
-        setup = (start, distance)
+        setup = (start, distance, isComplete)
     }
 
     /// A final label and its originating source.
