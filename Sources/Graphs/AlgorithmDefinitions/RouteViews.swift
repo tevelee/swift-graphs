@@ -48,6 +48,20 @@ public struct FlowField<Search: SettledSearch> {
     public func distance(from start: Vertex) -> Search.Element.SettledDistance? { routes[start] }
 }
 
+extension FlowField: PropertyMap {
+    /// Reads the minimum cost to a nearest destination, just like ``distance(from:)``.
+    /// Each new start can advance the shared reverse search. A lookup inside a
+    /// search observer returns nil for a start that has yet to settle.
+    /// If the search stops before settling the start, the result is nil.
+    /// An unreachable start can exhaust a finite search or run forever on an infinite graph.
+    @inlinable
+    public subscript(start: Vertex) -> Search.Element.SettledDistance? { distance(from: start) }
+}
+
+extension FlowField: ConditionalMemoization {
+    @usableFromInline var canMemoize: (() -> Bool)? { routes.canMemoize }
+}
+
 extension BidirectionalGraph {
     /// Shares a multi-source search across agents. The strategy runs on the reversed
     /// graph and receives the original edge descriptors. Use path-independent costs.

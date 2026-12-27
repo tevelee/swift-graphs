@@ -48,6 +48,8 @@ When passengers start at different stops, use a ``FlowField`` to share
 one reverse search from all exits. A sign needs only the next step.
 A passenger can ask for the entire route in travel order. Both queries
 use the same saved edges, even when parallel services connect two stops.
+The field also acts as a distance map. Grouping stops by the number of
+steps to an exit advances that same search as needed.
 
 ```swift
 import Graphs
@@ -56,6 +58,9 @@ let station = InlineGraph(edges: [
     ("Platform", "Hall"), ("Hall", "East"), ("Hall", "Lobby"), ("Lobby", "West"),
 ])
 let exits = station.indexingIncomingEdges().flowField(toward: ["East", "West"], using: .bfs())
+let bySteps = ["Hall", "Lobby", "Platform"].grouped(by: exits)
+precondition(bySteps[1] == ["Hall", "Lobby"])
+precondition(bySteps[2] == ["Platform"])
 precondition(exits.nextStep(from: "Platform") == "Hall")
 precondition(exits.path(from: "Platform")?.vertices == ["Platform", "Hall", "East"])
 precondition(exits.path(from: "Lobby")?.vertices == ["Lobby", "West"])
