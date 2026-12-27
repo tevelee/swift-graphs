@@ -8,6 +8,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
 - Use `addEdges(providing:edges:)` on graphs with writable vertex properties and mutable edges. Only batches that configure edges need writable edge properties.
+- `WeightedGraph` uses the declared key and weight types for array literals with optional values. You can also save its initializers as functions taking arrays of labeled triples.
 - `InlineGraph(vertices:edges:)` infers optional endpoints in pair literals and accepts typed initializer references with labeled pair arrays.
 - Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
 - Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
