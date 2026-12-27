@@ -348,8 +348,10 @@ for A and nothing for B. Parallel edges list their destination once each. In an
 undirected view each edge leaves both endpoints, and each lists the other.
 Use `predecessors(of:)` for the sources of incoming edges.
 
-A function that takes an `AdjacencyGraph` can also read a filtered, induced,
-reversed, undirected, ordered or mirrored view of that graph. For example,
+A function that takes an `AdjacencyGraph` can read filtered, induced,
+edge-selected, reversed, undirected, ordered and mirrored views. Each view
+derives neighbors from its own incidences, even when the underlying graph
+provides no direct neighbor query. For example,
 `roads.reversed().filterVertices { $0 != "Detour" }.adjacentVertices(of: "Port")`
 lists the cities with a direct route into Port, excluding Detour.
 A city with two such routes appears twice.

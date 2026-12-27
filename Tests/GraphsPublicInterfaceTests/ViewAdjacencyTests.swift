@@ -166,3 +166,34 @@ extension ViewAdjacencyTests {
         #expect(Array(Shifted().successors(of: 0)) == [11, 12])
     }
 }
+
+extension ViewAdjacencyTests {
+    @Test func viewsDeriveNeighborsFromIncidencesAlone() {
+        struct Roads: BidirectionalGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            let arcs = [(0, 1), (0, 2), (0, 1), (2, 0), (0, 0)]
+
+            func outgoingEdges(of vertex: Int) -> [Int] { arcs.indices.filter { arcs[$0].0 == vertex } }
+            func incomingEdges(of vertex: Int) -> [Int] { arcs.indices.filter { arcs[$0].1 == vertex } }
+            func source(of edge: Int) -> Int? { arcs[edge].0 }
+            func destination(of edge: Int) -> Int? { arcs[edge].1 }
+        }
+
+        let roads = Roads()
+        #expect(neighbors(roads.filterEdges { $0 != 1 }, of: 0) == [1, 1, 0])
+        #expect(neighbors(roads.induced(by: [0, 2]), of: 0) == [2, 0])
+        #expect(neighbors(roads.retainingEdges([2, 1]), of: 0) == [2, 1])
+        #expect(neighbors(roads.orderingOutgoingEdges(by: >), of: 0) == [0, 1, 2, 1])
+        #expect(neighbors(roads.reversed(), of: 0) == [2, 0])
+        #expect(neighbors(roads.undirected(), of: 0) == [1, 2, 1, 0, 2, 0])
+    }
+
+    @Test func mirroredNeighborsNeedOnlyBinaryForestCapabilities() {
+        func children<G: BinaryForest>(_ graph: G, of vertex: G.VertexDescriptor) -> [G.VertexDescriptor] {
+            neighbors(graph.mirrored(), of: vertex)
+        }
+        let tree = LazyBinaryTree(root: 0) { $0 == 0 ? (1, 2) : (nil, nil) }
+        #expect(children(tree, of: 0) == [2, 1])
+    }
+}

@@ -24,6 +24,22 @@ func composedViews() {
         precondition(baseCost(annotated, edge.base) == roads[edge.base])
     #endif
 
+    #if !RELEASED_0_12_0
+        func neighbors<G: AdjacencyGraph>(_ graph: G) -> [Int] where G.VertexDescriptor == Int {
+            let row: G.AdjacentVertices = graph.adjacentVertices(of: 0)
+            return Array(row)
+        }
+        let first = roads.edge(from: 0, to: 1)!
+        precondition(neighbors(roads.filterEdges { roads[$0] < 4 }) == [1, 2, 3])
+        precondition(neighbors(roads.induced(by: [0, 1])) == [1, 1])
+        precondition(neighbors(roads.retainingEdges([first])) == [1])
+        precondition(neighbors(roads.orderingOutgoingEdges { roads[$0] < roads[$1] }) == [2, 1, 3, 1])
+        precondition(neighbors(roads.reversed()) == [1])
+        precondition(neighbors(undirected) == [1, 1, 2, 3, 1])
+        let tree = LazyBinaryTree(root: 0) { $0 == 0 ? (1, 2) : (nil, nil) }.memoized()
+        precondition(neighbors(tree.mirrored()) == [2, 1])
+    #endif
+
     let view = roads.undirected()
         .filterEdges { roads[$0.base] > 1 }
         .induced(by: [0, 1, 2])
