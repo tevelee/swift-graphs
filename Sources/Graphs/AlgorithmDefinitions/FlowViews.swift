@@ -28,17 +28,20 @@ extension MaximumFlowResult {
         let cancellation = GraphCancellation(G.self)
         var result = KeyedGraph<Vertex, NoValue, ResidualArc>()
         cancellation.forEach(graph.vertices()) { result.addVertex($0) }
-        var seen = Set<Edge>()
+        guard !cancellation.hasRunOut else { return .init() }
+        // Avoid rehashing earlier edges if inserting a descriptor cancels the task.
+        var seen = Set<Edge>(minimumCapacity: edgeFlows.count)
         func add(_ edge: Edge) {
-            guard seen.insert(edge).inserted, let a = graph.source(of: edge), !cancellation.hasRunOut,
-                let b = graph.destination(of: edge), !cancellation.hasRunOut
+            guard seen.insert(edge).inserted, !cancellation.hasRunOut,
+                let a = graph.source(of: edge), !cancellation.hasRunOut,
+                let b = graph.destination(of: edge), !cancellation.hasRunOut,
+                let remaining = cancellation.checkedRead(residualCapacity(of: edge)),
+                let sent = cancellation.checkedRead(flow(through: edge))
             else { return }
-            let remaining = residualCapacity(of: edge)
-            let sent = flow(through: edge)
-            if remaining > .zero {
+            if cancellation.checkedRead(remaining > .zero) == true {
                 result.addEdge(from: a, to: b, value: .init(original: edge, isReverse: false, capacity: remaining))
             }
-            if sent > .zero {
+            if cancellation.checkedRead(sent > .zero) == true {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
         }

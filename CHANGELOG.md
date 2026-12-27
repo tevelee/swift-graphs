@@ -36,6 +36,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
 - Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
 - The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
+- A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.
