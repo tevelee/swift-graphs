@@ -8,6 +8,7 @@
             typealias EdgeDescriptor = Int
             let arcs: [(Int, Int)]
             let countIsStored: Bool
+            var listing = [1, 0, 2]
             var listings = 0
             var outgoing: [Int] = []
             var incoming: [Int] = []
@@ -16,10 +17,10 @@
                 self.arcs = arcs
                 self.countIsStored = countIsStored
             }
-            var vertexCount: Int { countIsStored ? 3 : vertices().count }
+            var vertexCount: Int { countIsStored ? listing.count : vertices().count }
             func vertices() -> [Int] {
                 listings += 1
-                return listings == 1 ? [1, 0, 2] : []
+                return listings == 1 ? listing : []
             }
             func outgoingEdges(of vertex: Int) -> [Int] {
                 defer { outgoing.append(vertex) }
@@ -46,6 +47,24 @@
             let loops = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 1)]
             #expect(!Input(loops).satisfiesDirac())
             #expect(!Input(loops).satisfiesOre())
+        }
+
+        @Test func repeatedVerticesDoNotRaiseTheDegreeThreshold() {
+            func triangle() -> Input {
+                let input = Input(Self.ring + [(1, 0), (2, 1), (0, 2)])
+                input.listing = [1, 0, 1, 2, 0]
+                return input
+            }
+
+            let dirac = triangle()
+            let ore = triangle()
+            #expect(dirac.satisfiesDirac())
+            #expect(ore.satisfiesOre())
+            for input in [dirac, ore] {
+                #expect(input.listings == 1)
+                #expect(input.outgoing == [1, 0, 2])
+                #expect(input.incoming == [1, 0, 2])
+            }
         }
 
         @Test(arguments: [false, true])

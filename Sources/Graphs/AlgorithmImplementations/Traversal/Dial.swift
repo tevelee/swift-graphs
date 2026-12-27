@@ -104,6 +104,8 @@
         }
     }
 
+    extension Dial.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     extension Dial: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
 
     extension Dial.Event: VertexExaminedEvent, EdgeRelaxedEvent {
