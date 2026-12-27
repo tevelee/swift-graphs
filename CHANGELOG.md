@@ -97,6 +97,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
+
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.
 
 - A lookup inside a search observer no longer caches a temporary miss in `routes.memoized()`, `routes.paths().memoized()` or their property-map transforms. Later requests can still settle the destination.

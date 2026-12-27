@@ -211,3 +211,44 @@ extension BreadthFirstGoalCancellationTests {
         }.value
     }
 }
+
+extension BreadthFirstGoalCancellationTests {
+    @Test func boundedAndContextualQueriesSkipTheGoalsOutgoingEdges() {
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            expanded.append(vertex)
+            return [vertex + 1]
+        }
+
+        #expect(graph.shortestDistance(from: 0, to: 1, using: .bfs().stoppingAfterExpanding(1)) == nil)
+        #expect(expanded == [0])
+        expanded.removeAll()
+        #expect(graph.shortestDistance(from: 0, to: 1, using: .bfs().stoppingAfterExpanding(2)) == 1)
+        #expect(expanded == [0])
+        expanded.removeAll()
+        #expect(graph.shortestDistance(from: 0, until: { $0 == 1 }, using: .bfs().withinHops(3)) == 1)
+        #expect(expanded == [0])
+        expanded.removeAll()
+        #expect(graph.shortestDistance(from: 0, to: 1, using: .bfs().allowingTraversal { $0.to < 5 }) == 1)
+        #expect(expanded == [0])
+    }
+
+    @Test func observedDistancesTestTheGoalAfterFinishingTheVisit() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        var finished: [Int] = []
+        var checked: [Int] = []
+        let cost = graph.shortestDistance(
+            from: 0,
+            until: { vertex in
+                checked.append(vertex)
+                #expect(finished == checked)
+                return vertex == 1
+            },
+            using: .bfs().stoppingAfterExpanding(2).observing { event in
+                if case .vertexFinished(let vertex) = event { finished.append(vertex) }
+            }
+        )
+        #expect(cost == 1)
+        #expect(checked == [0, 1])
+    }
+}

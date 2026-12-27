@@ -236,7 +236,9 @@ extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
 }
 
 extension BreadthFirstSearch: ShortestDistanceAlgorithm {
-    /// Stops at discovery for an unobserved, endpoint-only policy and otherwise when the search yields a goal.
+    /// Stops at discovery for an unobserved, unbounded search with an endpoint-only policy.
+    /// With a budget or a contextual policy, tests the goal on dequeue. Observers receive
+    /// the complete visit before the goal test.
     @inlinable
     public func shortestDistance(
         from source: Graph.VertexDescriptor,
@@ -256,15 +258,10 @@ extension BreadthFirstSearch: ShortestDistanceAlgorithm {
                 case .contextual: break
             }
         }
-        for visit in search(from: source, in: graph, observation: observation) {
-            guard !graph.hasRunOut else { return nil }
-            if isGoal(visit.currentVertex) {
-                guard !graph.hasRunOut else { return nil }
-                let depth = Int(visit.depth())
-                return graph.hasRunOut ? nil : depth
-            }
-        }
-        return nil
+        var iterator = search(from: source, in: graph, observation: observation).makeIterator()
+        guard let goal = iterator.firstGoal(until: isGoal) else { return nil }
+        let depth = goal.depth()
+        return graph.hasRunOut ? nil : depth
     }
 }
 

@@ -326,15 +326,8 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
         @inlinable
-        mutating func firstPath(until isGoal: (Vertex) -> Bool) -> GraphPath<Vertex, Edge>? {
-            while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
-                if observation != nil {
-                    guard next() != nil, !graph.hasRunOut else { return nil }
-                }
-                if isGoal(vertex) { return graph.hasRunOut ? nil : discoveredPath(to: vertex) }
-                if observation == nil { _ = next() }
-            }
-            return nil
+        mutating func firstGoal(until isGoal: (Vertex) -> Bool) -> Visit? {
+            advance(expandingGoal: observation != nil, until: isGoal, recordingTies: false, onNextLevelEdge: { _, _, _ in })
         }
 
         /// The queue holds one complete layer at each boundary. An interrupted
@@ -377,7 +370,12 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         }
 
         @inlinable
-        mutating func advance(stoppingAt destination: Vertex? = nil, recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Visit? {
+        mutating func advance(
+            expandingGoal: Bool = true,
+            until isGoal: (Vertex) -> Bool = { _ in true },
+            recordingTies: Bool,
+            onNextLevelEdge: (Vertex, Vertex, Edge) -> Void
+        ) -> Visit? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.popFirst() {
                 let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
                 let cancellation = GraphCancellation(Graph.self)
@@ -389,8 +387,8 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                 guard !cancellation.hasRunOut else { return nil }
                 // The first dequeue of a vertex wins, even with separate trees per origin.
                 // A terminal query needs that origin's tree but no outgoing edges.
-                if let destination {
-                    let matched = current == destination
+                if !expandingGoal {
+                    let matched = isGoal(current)
                     guard !cancellation.hasRunOut else { return nil }
                     if matched { return Visit(source: origin, currentVertex: current, discoveries: discoveries) }
                 }
@@ -402,7 +400,9 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                     guard discoveries.forest?.winners[current] == origin else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                 }
-                if destination == nil { return Visit(source: origin, currentVertex: current, discoveries: discoveries) }
+                if expandingGoal && isGoal(current) {
+                    return cancellation.hasRunOut ? nil : Visit(source: origin, currentVertex: current, discoveries: discoveries)
+                }
             }
             return nil
         }
