@@ -52,6 +52,7 @@ struct SavedRowCompletionTests {
         let routes = row.bound(to: graph)
         #expect(!routes.isComplete)
         #expect(row.status == .incomplete)
+        #expect(routes.source == 0)
         #expect(routes.status == .incomplete)
         #expect(routes.distance(to: 1) == .finite(1))
         #expect(graph.shortestPathsForAllPairs(using: capped.allPairs()).status == .incomplete)
