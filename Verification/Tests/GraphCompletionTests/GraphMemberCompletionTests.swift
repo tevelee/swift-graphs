@@ -245,6 +245,8 @@ struct GraphMemberCompletionTests {
             shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistance(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
             shortestDistance(fromAnyOf: Sequence, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
+            shortestDistance(fromAnyOf: Sequence, until: (Hashable) -> Bool, using: MultiSourceSearchAlgorithm) → MultiSourceSearchAlgorithm.Distance?
+            shortestDistance(fromAnyOf: Sequence, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: MutablePropertyMap, using: ShortestDistancesAlgorithm) → MutablePropertyMap
@@ -264,6 +266,9 @@ struct GraphMemberCompletionTests {
             shortestPath(fromAnyOf: Sequence, to: Hashable, using: MultiSourceSearchAlgorithm) → GraphPath<Hashable, IncidenceGraph.EdgeDescriptor>?
             shortestPath(fromAnyOf: Sequence, to: Int) → GraphPath<Int, KeyedEdge<Int>>?
             shortestPath(fromAnyOf: Sequence, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → GraphPath<Int, KeyedEdge<Int>>?
+            shortestPath(fromAnyOf: Sequence, until: (Hashable) -> Bool, using: MultiSourceSearchAlgorithm) → GraphPath<Hashable, IncidenceGraph.EdgeDescriptor>?
+            shortestPath(fromAnyOf: Sequence, until: (Int) -> Bool) → GraphPath<Int, KeyedEdge<Int>>?
+            shortestPath(fromAnyOf: Sequence, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → GraphPath<Int, KeyedEdge<Int>>?
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, as: Numeric.Type, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathCountAlgorithm) → Numeric?
             shortestPathCount(from: Int, to: Int) → Numeric?

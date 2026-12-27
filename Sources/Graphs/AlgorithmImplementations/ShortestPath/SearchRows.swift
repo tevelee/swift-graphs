@@ -1,3 +1,5 @@
+import OrderedCollections
+
 // Stored rows and filters over them can always restart from the beginning.
 // A collection result alone does not guarantee that the next call can reopen it.
 @usableFromInline
@@ -94,6 +96,25 @@ final class SearchRows<G: IncidenceGraph> {
     @inlinable
     func edges(of vertex: G.VertexDescriptor, in graph: G, cancellation: GraphCancellation) -> Edges {
         Edges(cancellation.hasRunOut ? nil : prefix(graph, vertex), cancellation: cancellation)
+    }
+
+    // Inorder DFS needs both positions, including any vacant slot.
+    @usableFromInline typealias Positions = (G, G.VertexDescriptor) -> (left: G.EdgeDescriptor?, right: G.EdgeDescriptor?)
+    private var savedPositions: Positions?
+
+    @usableFromInline
+    func sharingPositions(_ read: @escaping Positions) -> Positions where G.VertexDescriptor: Hashable {
+        if let savedPositions { return savedPositions }
+        var pairs: [G.VertexDescriptor: (G.EdgeDescriptor?, G.EdgeDescriptor?)] = [:]
+        let positions: Positions = { graph, vertex in
+            if let pair = pairs[vertex] { return pair }
+            guard !graph.hasRunOut else { return (nil, nil) }
+            let pair = read(graph, vertex)
+            if !graph.hasRunOut { pairs[vertex] = pair }
+            return pair
+        }
+        savedPositions = positions
+        return positions
     }
 
     // Only shared directions need an incoming row for tied predecessors.
@@ -202,7 +223,69 @@ extension SearchRows where G.VertexDescriptor: Hashable {
     }
 }
 
+// A collection can be traversed repeatedly, but a second call to vertices()
+// need not return the same collection. Rely only on known repeatable graphs.
+@usableFromInline
+protocol RepeatableVertexListing {}
+extension InlineGraph: RepeatableVertexListing {}
+extension KeyedGraph: RepeatableVertexListing {}
+extension IncidenceSnapshot: RepeatableVertexListing {}
+extension AdjacencyMatrix: RepeatableVertexListing {}
+extension StorageBackedAdjacencyList: RepeatableVertexListing where VertexStore == OrderedVertexStorage {}
+extension CancellableGraphView: RepeatableVertexListing where Base: RepeatableVertexListing {}
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    extension GridGraph: RepeatableVertexListing {}
+#endif
+
 extension VertexListGraph where VertexDescriptor: Hashable {
+    // Capture the exact input, including duplicates, as the search initializes
+    // its labels. Do not pull ahead of an observer or a cancelling key lookup.
+    @inlinable
+    func recordPathListing(_ visit: (VertexDescriptor) -> Void) -> [VertexDescriptor]? {
+        let cancellation = GraphCancellation(Self.self)
+        if Self.self is any RepeatableVertexListing.Type {
+            cancellation.forEach(vertices(), visit)
+            return nil
+        }
+        var listing: [VertexDescriptor] = []
+        cancellation.forEach(vertices()) { vertex in
+            listing.append(vertex)
+            visit(vertex)
+        }
+        return listing
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        // Reuse the index's array unless a duplicate makes the original listing
+        // different. A tree must reject duplicates only when they are reachable.
+        @inlinable
+        func allPairsIndex() -> (DescriptorIndex<VertexDescriptor>, [VertexDescriptor]?) {
+            if Self.self is any RepeatableVertexListing.Type { return (vertexIndex(), nil) }
+            var keys: OrderedSet<VertexDescriptor> = []
+            var listing: [VertexDescriptor]?
+            GraphCancellation(Self.self).forEach(vertices()) { vertex in
+                if !keys.append(vertex).inserted, listing == nil { listing = keys.elements }
+                listing?.append(vertex)
+            }
+            return (DescriptorIndex(descriptors: UniqueElements(keys)), listing ?? keys.elements)
+        }
+    #endif
+
+    @inlinable
+    func initialPathDistances<Weight>(
+        sharing listing: [VertexDescriptor]?,
+        as type: Weight.Type
+    )
+        -> ([VertexDescriptor: Cost<Weight>], [VertexDescriptor]?)
+    {
+        if listing != nil || Self.self is any RepeatableVertexListing.Type {
+            return (infiniteDistances(listing: listing, as: type), listing)
+        }
+        var distances: [VertexDescriptor: Cost<Weight>] = [:]
+        let order = recordPathListing { distances[$0] = .infinite }
+        return (distances, order)
+    }
+
     @inlinable
     func infiniteDistances<Weight>(listing: [VertexDescriptor]?, as _: Weight.Type) -> [VertexDescriptor: Cost<Weight>] {
         guard let listing else {
@@ -218,10 +301,12 @@ extension VertexListGraph where VertexDescriptor: Hashable {
     }
 }
 
-protocol ReplayingRowStrategy: RowListingStrategy, StreamingRowStrategy {
-    associatedtype Input: IncidenceGraph where Input.VertexDescriptor == RowVertex, RowVertex: Hashable
+protocol ReplayingSearch: StreamingRowStrategy {
+    associatedtype Input: IncidenceGraph where Input.VertexDescriptor: Hashable
     var rows: SearchRows<Input>? { get set }
 }
+
+protocol ReplayingRowStrategy: RowListingStrategy, ReplayingSearch where RowVertex == Input.VertexDescriptor {}
 
 extension ReplayingRowStrategy {
     func sharingListing(_ vertices: [Input.VertexDescriptor]) -> Self {
@@ -229,10 +314,12 @@ extension ReplayingRowStrategy {
         copy.rows = SearchRows(vertices)
         return copy
     }
+}
 
+extension ReplayingSearch {
     func sharingIncidences() -> Self {
         var copy = self
-        // No unreachable labels until all sources have been seen.
+        // Sparse searches need no vertex listing.
         copy.rows = SearchRows([])
         return copy
     }
