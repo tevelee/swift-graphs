@@ -285,6 +285,7 @@ struct GraphMemberCompletionTests {
             snapshot(reachableFrom: Sequence) → IncidenceSnapshot<Int, KeyedEdge<Int>>
             source(of: KeyedEdge<Int>) → Int?
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
+            storedValue(of: Int) → NoValue
             strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>

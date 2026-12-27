@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use `VertexValuedGraph` and `storedValue(of:)` to read vertex values through views of a `KeyedGraph`. Custom graphs that adopt the protocol also supply vertex values to the built-in serialization formats.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Fixed
