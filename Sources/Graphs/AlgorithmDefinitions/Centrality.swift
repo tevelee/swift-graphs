@@ -50,6 +50,7 @@ public struct CentralityResult<Vertex: Hashable> {
         values = [:]
         normalizedValues = [:]
         vertices = []
+        maximumValue = nil
     }
 
     /// The raw centrality values for each vertex.
@@ -63,6 +64,7 @@ public struct CentralityResult<Vertex: Hashable> {
 
     // A dictionary iterates in a different order in every process. Ties follow this order instead.
     @usableFromInline let vertices: [Vertex]
+    @usableFromInline let maximumValue: Double?
 
     /// Creates a new centrality result whose tied vertices rank in an unspecified order.
     ///
@@ -84,14 +86,14 @@ public struct CentralityResult<Vertex: Hashable> {
         self.vertices = Array(vertices)
 
         // Normalize values to [0, 1]
-        guard !values.isEmpty else {
+        guard let maxValue = values.values.max() else {
+            self.maximumValue = nil
             self.normalizedValues = [:]
             return
         }
 
-        let allValues = values.values
-        let maxValue = allValues.max() ?? 1.0
-        let minValue = allValues.min() ?? 0.0
+        self.maximumValue = maxValue
+        let minValue = values.values.min() ?? 0.0
         let range = maxValue - minValue
 
         if range.isInfinite, maxValue.isFinite, minValue.isFinite {
@@ -136,9 +138,20 @@ public struct CentralityResult<Vertex: Hashable> {
     /// Returns the vertex with the highest centrality. The first of several tied vertices in the graph wins.
     ///
     /// - Returns: The vertex with the highest centrality, or `nil` if the result is empty.
+    /// - Complexity: Expected O(k) time through the first maximum at position k (one-based)
+    ///   and O(1) additional space.
     @inlinable
     public func mostCentralVertex() -> Vertex? {
-        scores.max(by: { $0.value < $1.value })?.vertex
+        guard let maximumValue else { return nil }
+        // Keep the best listed score even if a custom result omits the maximum from its order.
+        var best: (vertex: Vertex, value: Double)?
+        for vertex in vertices {
+            guard let value = values[vertex] else { continue }
+            if let best, !(best.value < value) { continue }
+            if value == maximumValue { return vertex }
+            best = (vertex, value)
+        }
+        return best?.vertex
     }
 
     @inlinable var scores: [(vertex: Vertex, value: Double)] {
