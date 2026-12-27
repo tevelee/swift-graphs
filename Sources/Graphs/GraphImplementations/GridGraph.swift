@@ -269,6 +269,14 @@
         }
     }
 
+    extension GridGraph: AdjacencyGraph {
+        /// Lists in-bounds neighbors in the order of the allowed directions.
+        @inlinable
+        public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+            successors(of: vertex)
+        }
+    }
+
     extension GridGraph: BidirectionalGraph {
         /// A collection of incoming edges to a vertex in the grid graph.
         public struct IncomingEdges: Sequence {
@@ -358,7 +366,9 @@
     }
 
     extension GridGraph: EdgeListGraph {
-        /// A collection of all edges in the grid graph.
+        /// The sequence of all directed edges in the grid.
+        ///
+        /// Checking `contains(_:)` takes O(1) time for any grid size.
         public struct Edges: Sequence {
             @usableFromInline
             let width: Int
@@ -374,6 +384,13 @@
                 self.directions = directions
             }
 
+            /// Checks both endpoints and at most eight directions without enumerating cells.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: GridGraph.Edge) -> Bool? {
+                let grid = GridGraph(width: width, height: height, allowedDirections: directions)
+                return grid.edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(width: width, height: height, directions: directions) }
 
@@ -387,7 +404,9 @@
                 @usableFromInline
                 var currentX: Int = 0
                 @usableFromInline
-                var currentY: Int = 0
+                var currentY: Int
+                @usableFromInline
+                let endY: Int
                 @usableFromInline
                 var edgeIterator: GridGraph.OutgoingEdges.Iterator?
 
@@ -396,6 +415,20 @@
                     self.width = width
                     self.height = height
                     self.directions = directions
+
+                    // Every step that fits can start in row 0 or 1. Only a
+                    // downward step excludes the last row as a source.
+                    var first = 1
+                    var end = 0
+                    for direction in directions {
+                        let (dx, dy) = GridGraph.delta(for: direction)
+                        guard width > abs(dx), height > abs(dy) else { continue }
+                        if dy >= 0 { first = 0 }
+                        end = Swift.max(end, dy > 0 ? height - 1 : height)
+                        if first == 0 && end == height { break }
+                    }
+                    currentY = first
+                    endY = end
                 }
 
                 @inlinable
@@ -409,7 +442,7 @@
                                 edgeIterator = nil
                             }
                         }
-                        guard width > 0, currentY < height else { return nil }
+                        guard currentY < endY else { return nil }
                         let vertex = GridGraph.Vertex(x: currentX, y: currentY)
                         edgeIterator = GridGraph.OutgoingEdges(vertex: vertex, width: width, height: height, directions: directions).makeIterator()
                         currentX += 1
@@ -422,6 +455,8 @@
             }
         }
 
+        /// Lists edges in row-major source order, then in the order of the allowed directions.
+        /// - Complexity: O(1) per iterator step, including the first edge and the end of the sequence.
         @inlinable
         public func edges() -> Edges { .init(width: width, height: height, directions: allowedDirections) }
 

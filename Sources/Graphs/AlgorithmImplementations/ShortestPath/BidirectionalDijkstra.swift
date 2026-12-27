@@ -126,6 +126,13 @@
         }
     }
 
+    extension BidirectionalDijkstra.Direction: Sendable {}
+    extension BidirectionalDijkstra.DirectedVertex: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension BidirectionalDijkstra.DirectedEdge: Sendable where Graph.EdgeDescriptor: Sendable {}
+    extension BidirectionalDijkstra.Relaxation: Sendable where Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+    extension BidirectionalDijkstra.Meeting: Sendable where Graph.VertexDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+    extension BidirectionalDijkstra.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+
     /// One run of ``BidirectionalDijkstra`` over a graph.
     @usableFromInline
     struct BidirectionalDijkstraRun<
