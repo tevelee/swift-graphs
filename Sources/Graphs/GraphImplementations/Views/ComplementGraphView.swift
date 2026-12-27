@@ -105,6 +105,12 @@
             @inlinable init(base: Base) { self.init(graph: .init(base: base)) }
             @inlinable init(graph: ComplementGraphView) { self.graph = graph }
 
+            /// Checks just this ordered pair, including membership of both vertices.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: EdgeDescriptor) -> Bool? {
+                graph.edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(graph: graph) }
 
@@ -192,6 +198,7 @@
         }
 
         /// Enumerates missing ordered pairs of distinct vertices in source order.
+        /// Checking `contains(_:)` uses one endpoint query instead of enumerating pairs.
         /// Each iterator requests one vertex sequence. Indexed collections of distinct vertices
         /// are reused directly. Other listings buffer distinct vertices as needed in O(V) space.
         @inlinable
@@ -225,10 +232,13 @@
             @inlinable
             public func makeIterator() -> Iterator {
                 let vertices = graph.base.vertices()
-                var candidates = vertices.makeIterator()
-                if graph.distinctListing, Base.Vertices.self is any Collection.Type {
-                    return Iterator(graph: graph, endpoint: endpoint, it: vertices.contains(endpoint.vertex) ? candidates : nil)
+                if graph.distinctListing, !graph.cancellation.hasRunOut,
+                    let present = vertices._customContainsEquatableElement(endpoint.vertex)
+                {
+                    let include = present && !graph.cancellation.hasRunOut
+                    return Iterator(graph: graph, endpoint: endpoint, it: include ? vertices.makeIterator() : nil)
                 }
+                var candidates = vertices.makeIterator()
                 var earlier: OrderedSet<VertexDescriptor> = []
                 while !graph.cancellation.hasRunOut, let vertex = candidates.next(), !graph.cancellation.hasRunOut {
                     guard let matches = graph.cancellation.checkedRead(vertex == endpoint.vertex) else { break }
@@ -326,7 +336,8 @@
 
     extension ComplementGraphView: EdgeLookupGraph {
         /// Returns the edge between two vertices that have none in the base graph.
-        /// - Complexity: Two membership checks on a collection or one pass over a vertex sequence,
+        /// - Complexity: Two membership checks on an indexed listing or collection,
+        ///   or one pass over a vertex sequence,
         ///   followed by at most one edge lookup in the base graph.
         @inlinable
         public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
@@ -335,6 +346,15 @@
             if Base.Vertices.self is any Collection.Type, !cancellation.enabled {
                 guard vertices.contains(source), vertices.contains(destination) else { return nil }
                 return missingEdge(from: source, to: destination)
+            }
+
+            // Grids and wrappers around indexed vertices can check membership
+            // without being collections. A buffered filter may decline the shortcut.
+            if distinctListing, !cancellation.hasRunOut, let hasSource = vertices._customContainsEquatableElement(source) {
+                guard hasSource, !cancellation.hasRunOut else { return nil }
+                if let hasDestination = vertices._customContainsEquatableElement(destination) {
+                    return hasDestination ? missingEdge(from: source, to: destination) : nil
+                }
             }
 
             // A single-pass listing can yield the destination before the source.
