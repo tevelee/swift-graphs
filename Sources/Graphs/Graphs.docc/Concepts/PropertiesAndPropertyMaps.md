@@ -123,6 +123,8 @@ A return ticket costs twice the single fare, plus one airport fee. Use a closure
 
 `mapValues` transforms one value, `combining` reads two maps at the same key, and `pullback` lets a caller use a different key type. The transformations run on each read. For expensive inputs, `materialized(for:)` reads each distinct requested key once and returns a dictionary. Use `memoized()` instead when the keys arrive over time.
 
+Use `stops.min(by: total)` for the cheapest stop and `stops.max(by: total)` for the most expensive. Both keep the first stop in a tie and return `nil` for an empty sequence. Like `sorted(by:)`, each reads one fare per stop in input order, including repeated stops. Finding one extreme takes a single pass and constant extra space.
+
 Attach `observingReads` before memoization to measure cache misses. Attach it afterwards to see every read, including hits.
 
 ## Choosing storage for a map
