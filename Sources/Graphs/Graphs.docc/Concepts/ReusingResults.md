@@ -313,6 +313,32 @@ A reachable negative cycle gives a row the status `.negativeCycle`. Distance and
 
 A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 
+## Choose a dispatch point from a saved table
+
+A shuttle can leave the Hub for either stop in one trip. From the Park,
+it takes two trips to reach the Pier. No shuttle leaves the Pier.
+
+```swift
+import Graphs
+
+let routes = InlineGraph(edges: [("Hub", "Pier"), ("Hub", "Park"), ("Park", "Hub")])
+let table = routes.shortestPathsForAllPairs(using: .bfs().allPairs())
+let reach = table.eccentricities()
+
+precondition(reach.center == ["Hub"] && reach.radius == .finite(1))
+precondition(reach["Park"] == .finite(2))
+precondition(reach.periphery == ["Pier"] && reach.diameter == .infinite)
+```
+
+The center contains the stops with the shortest worst-case trip. The
+periphery contains the stops with the longest. Here the Pier cannot reach
+the other stops, so its eccentricity is infinite.
+
+`table.eccentricities()` reads the saved distances without repeating any
+searches. If you only need eccentricities, the Analysis trait's
+`routes.eccentricities(using: .bfs())` processes one row at a time
+without storing an all-pairs table.
+
 ## Keep a separate search for each origin
 
 Create one map outside the request handler and read it inside. The outer map below keeps up to four searches. Each inner map keeps up to eight reconstructed paths.

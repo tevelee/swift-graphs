@@ -7,6 +7,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
+- Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
 - Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
