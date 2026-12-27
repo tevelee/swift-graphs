@@ -4,20 +4,16 @@
     /// delegate to.
     @usableFromInline
     enum PlanarityCore {
-        /// An undirected, 0-indexed view of a graph: a stable vertex ordering, a
-        /// vertex→index map, and a simple-graph adjacency list (self-loops and parallel
-        /// edges removed, since neither affects planarity).
+        /// The underlying simple undirected graph in first encounter order.
         @usableFromInline
         struct IndexedGraph<Vertex: Hashable> {
             @usableFromInline let vertices: [Vertex]
-            @usableFromInline let indexOf: [Vertex: Int]
             @usableFromInline let adjacency: [[Int]]
             @usableFromInline let edgeCount: Int
 
             @inlinable
-            init(vertices: [Vertex], indexOf: [Vertex: Int], adjacency: [[Int]], edgeCount: Int) {
+            init(vertices: [Vertex], adjacency: [[Int]], edgeCount: Int) {
                 self.vertices = vertices
-                self.indexOf = indexOf
                 self.adjacency = adjacency
                 self.edgeCount = edgeCount
             }
@@ -28,25 +24,28 @@
         @usableFromInline
         struct Input<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
             @usableFromInline let graph: Graph
-            @usableFromInline let vertices: [Graph.VertexDescriptor]?
+            @usableFromInline let index: DescriptorIndex<Graph.VertexDescriptor>?
             @usableFromInline let count: Int
 
             @inlinable
             init(_ graph: Graph) {
                 self.graph = graph
-                (vertices, count) = graph.countedVertices()
+                // Families with independent counts can rule out a violation without enumerating vertices.
+                let index = Graph.self is any IndependentListCounts.Type ? nil : graph.vertexIndex()
+                self.index = index
+                count = index?.descriptors.count ?? graph.vertexCount
             }
 
             @inlinable
             func projection(minimumEdges: Int, stoppingAbove limit: Int) -> IndexedGraph<Graph.VertexDescriptor>? {
                 guard !graph.hasRunOut else { return nil }
-                if let vertices {
+                if let index {
                     let edges = graph.edges()
                     if let collection = edges as? any RandomAccessCollection, collection.count < minimumEdges { return nil }
-                    return indexed(graph, vertices: vertices, edges: edges, stoppingAbove: limit)
+                    return indexed(graph, index: index, edges: edges, stoppingAbove: limit)
                 }
                 guard graph.edgeCount >= minimumEdges else { return nil }
-                return indexed(graph, vertices: Array(graph.vertices()), edges: graph.edges(), stoppingAbove: limit)
+                return indexed(graph, index: graph.vertexIndex(), edges: graph.edges(), stoppingAbove: limit)
             }
         }
 
@@ -54,7 +53,7 @@
         @inlinable
         static func indexed<Graph>(
             _ graph: Graph,
-            vertices: [Graph.VertexDescriptor],
+            index: DescriptorIndex<Graph.VertexDescriptor>,
             edges: Graph.Edges,
             stoppingAbove edgeLimit: Int = .max
         ) -> IndexedGraph<Graph.VertexDescriptor>?
@@ -64,14 +63,7 @@
         {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
-            var indexOf: [Graph.VertexDescriptor: Int] = [:]
-            indexOf.reserveCapacity(vertices.count)
-            for (index, vertex) in vertices.enumerated() {
-                guard !cancellation.hasRunOut else { return nil }
-                indexOf[vertex] = index
-            }
-
-            let n = vertices.count
+            let n = index.descriptors.count
             var adjacency = Array(repeating: [Int](), count: n)
             var seen = Set<Int>()
             for edge in cancellation.elements(edges) {
@@ -80,8 +72,8 @@
                     !cancellation.hasRunOut,
                     let destination = graph.destination(of: edge),
                     !cancellation.hasRunOut,
-                    let a = indexOf[source],
-                    let b = indexOf[destination],
+                    let a = index[source],
+                    let b = index[destination],
                     a != b
                 else { continue }
                 let key = a < b ? a * n + b : b * n + a
@@ -92,7 +84,7 @@
             }
 
             guard !cancellation.hasRunOut else { return nil }
-            return IndexedGraph(vertices: vertices, indexOf: indexOf, adjacency: adjacency, edgeCount: seen.count)
+            return IndexedGraph(vertices: index.descriptors.elements, adjacency: adjacency, edgeCount: seen.count)
         }
 
         @inlinable
@@ -100,10 +92,11 @@
             _ graph: Graph,
             stopAtDensityViolation: Bool = false
         ) -> IndexedGraph<Graph.VertexDescriptor>? where Graph.VertexDescriptor: Hashable {
-            let vertices = GraphCancellation(Graph.self).collected(graph.vertices())
+            let index = graph.vertexIndex()
             guard !graph.hasRunOut else { return nil }
-            let limit = stopAtDensityViolation && vertices.count >= 3 ? maximumEdges(for: vertices.count) : Int.max
-            return indexed(graph, vertices: vertices, edges: graph.edges(), stoppingAbove: limit)
+            let count = index.descriptors.count
+            let limit = stopAtDensityViolation && count >= 3 ? maximumEdges(for: count) : Int.max
+            return indexed(graph, index: index, edges: graph.edges(), stoppingAbove: limit)
         }
 
         /// The edge count refers to the underlying simple graph.
