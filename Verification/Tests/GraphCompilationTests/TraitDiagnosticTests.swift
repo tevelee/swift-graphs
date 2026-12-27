@@ -526,6 +526,61 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func routingResults() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                _ = graph.landmarks([0], weight: .value).heuristic(to: 1).estimatedCost(0, graph)
+                let solutions = graph.pathSolutions(
+                    from: 0, to: 1, using: .araStar(heuristic: .uniform(0))
+                )
+                _ = solutions.observing(.vertexExamined) { _ in }.map { $0.cost }
+                let routes = graph.paretoPaths(
+                    from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .value)
+                )
+                let _: [[UInt]] = routes.map { $0.costs }
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                    _ = graph.landmarks([0], weight: .value).heuristic(to: 1).estimatedCost(0, graph)
+                              ˄
+                              ╰─ error: 'landmarks(_:weight:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    let solutions = graph.pathSolutions(
+                                          ˄
+                                          ╰─ error: 'pathSolutions(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: .araStar(heuristic: .uniform(0))
+                                                ˄
+                                                ╰─ error: 'araStar(heuristic:initialInflation:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    _ = solutions.observing(.vertexExamined) { _ in }.map { $0.cost }
+                    let routes = graph.paretoPaths(
+                                       ˄
+                                       ╰─ error: 'paretoPaths(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .value)
+                                                ˄
+                                                ╰─ error: 'multiObjectiveDijkstra(minimizing:_:_:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    let _: [[UInt]] = routes.map { $0.costs }
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func serialization() async {
         await assertCompilation {
             """

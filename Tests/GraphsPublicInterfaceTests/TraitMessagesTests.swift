@@ -430,6 +430,33 @@ private func routing(graph: WeightedGraph<Int, UInt>) {
     _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value))
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    // An unavailable anytime strategy must not introduce another Distance on these wrappers.
+    private func observedDistances() {
+        typealias Graph = WeightedGraph<Int, UInt>
+        let _: ObservedAlgorithm<BreadthFirstSearch<Graph>>.Distance = Int.zero
+        #if GRAPHS_PATHFINDING
+            let _: ObservedAlgorithm<Dijkstra<Graph, UInt>>.Distance = UInt.zero
+        #endif
+    }
+#endif
+
+@available(*, unavailable)
+private func routingResults(graph: WeightedGraph<Int, UInt>) {
+    let index = graph.landmarks(count: 2, weight: .value)
+    let _: [Int] = index.landmarks
+    let _: UInt = graph.landmarks([0], weight: .value).heuristic(to: 1).maximum(with: .uniform(0)).estimatedCost(0, graph)
+    let solutions = graph.pathSolutions(from: 0, to: 1, using: .araStar(heuristic: .uniform(0)).observing(.vertexExamined) { _ in })
+    let _: [UInt] = solutions.map(\.cost)
+    let iterator = graph.pathSolutions(from: 0, to: 1, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))
+        .observing(.vertexExamined) { _ in }.makeIterator()
+    let _: Bool? = iterator.next()?.isOptimal
+    let routes = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .value).observing(.vertexExamined) { _ in })
+    let _: [[UInt]] = routes.map(\.costs)
+    let typed = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(initial: 0, extending: { total, _ in total + 1 }, dominates: <))
+    let _: [Int] = typed.observing(.vertexExamined) { _ in }.map(\.costs)
+}
+
 @available(*, unavailable)
 private func incrementalPlanners(graph: WeightedGraph<Int, UInt>, edge: WeightedGraph<Int, UInt>.EdgeDescriptor) {
     let forward = graph.planner(from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in })

@@ -560,7 +560,12 @@
     /// Estimates the remaining distance for A*.
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     public struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {
-        public init(estimatedCost: @escaping (Graph.VertexDescriptor, Graph) -> EstimatedCost) {}
+        public let estimatedCost: (Graph.VertexDescriptor, Graph) -> EstimatedCost
+        public init(estimatedCost: @escaping (Graph.VertexDescriptor, Graph) -> EstimatedCost) {
+            self.estimatedCost = estimatedCost
+        }
+        @_alwaysEmitIntoClient
+        public func maximum(with other: Self) -> Self where EstimatedCost: Comparable { disabledTrait() }
         public static func uniform(_ value: EstimatedCost) -> Self { disabledTrait() }
         public static func distance(
             to destination: Graph.VertexDescriptor,
