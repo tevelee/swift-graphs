@@ -170,6 +170,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
 - Dirac and Ore checks and Hamiltonian searches count each vertex once, even when it appears several times in the vertex list.
+- `CentralityResult` returns `.incomplete` for a NaN score so that an unordered value cannot win the ranking. Infinite scores still participate.
 - Normalized centrality scores stay in `0...1` when a reciprocal distance overflows. Raw scores and ranking are unchanged.
 - Depth-first simple path searches stop before further vertex checks when a row read or destination comparison cancels the task.
 - Searches that reuse outgoing edges skip the cache write when opening a row cancels the task.
