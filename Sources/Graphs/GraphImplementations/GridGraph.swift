@@ -92,6 +92,8 @@
         /// Builds a filtered grid from rows of cells, with zero-based x (column) and y (row) coordinates.
         /// Missing cells in a short row are excluded. Rows are stored for indexed access, and the
         /// predicate is evaluated when the view is queried. Movement defaults to the four orthogonal directions.
+        /// Checking edge membership tests at most the two endpoint cells. A move outside
+        /// the grid or in a disallowed direction skips the cell predicate entirely.
         @inlinable
         public static func cells<Rows: Sequence>(
             in rows: Rows,
