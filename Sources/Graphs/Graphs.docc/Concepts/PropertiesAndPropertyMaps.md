@@ -246,6 +246,9 @@ let salePrices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .no
 precondition(salePrices[2] == 1 && standard[express] == 9)
 ```
 
+The view keeps a snapshot of the override dictionary. You can share it across
+tasks when both the base map and the dictionary are `Sendable`.
+
 You can also pass your own `PropertyMap<Key, Value?>` as the overrides, including for
 non-hashable keys. An absent override reads the base value. When the base value
 is itself optional, `.some(nil)` explicitly overrides it with `nil`.

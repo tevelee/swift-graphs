@@ -36,8 +36,9 @@ extension PropertyMap where Key: Hashable {
     /// Returns a view that uses the supplied dictionary's entries as overrides.
     ///
     /// A missing key falls back to this map. A present key with a nil value overrides it with nil.
+    /// The view is `Sendable` when this map and the dictionary are both `Sendable`.
     @inlinable
-    public func overriding(_ overrides: [Key: Value]) -> some PropertyMap<Key, Value> {
+    public func overriding(_ overrides: [Key: Value]) -> OverriddenPropertyMap<Self, SparsePropertyMap<Key, Value>> {
         overriding(overrides.propertyMap)
     }
 }

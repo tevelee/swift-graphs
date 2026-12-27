@@ -205,6 +205,10 @@ The `graphInputs()` client inserts parallel edges into an `InlineGraph`,
 checks membership and removes them by value. The 0.13.0 review allows
 the equality constraint to be lifted from insertion alone.
 
+The `hopMaps()` client reads dictionary overrides through a generic property map
+on both releases. It compares a missing key, a stored nil and a replacement
+distance with the same overrides passed as a map.
+
 The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
 overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
 client still uses the original calls in Core, default and Full. The register
