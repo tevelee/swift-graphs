@@ -7,12 +7,12 @@ extension FilteredGraphView {
             includeVertex: filtersOnlyEdges && !cancellation.enabled ? predicate : appending(predicate, to: includeVertex),
             includeEdge: includeEdge
         )
-        view.cancellation = cancellation
+        view.checkEndpoints(using: cancellation)
         if !cancellation.enabled { view.checkedChain = { checkingPredicates().filterVertices(where: predicate) } }
         view.filtersEdges = filtersEdges
         view.retainedEndpoints = retainedEndpoints
         if retainedEndpoints != nil {
-            let rule = Self.endpointRule(in: base, matching: predicate)
+            let rule = Self.endpointRule(in: base, cancellation: cancellation, matching: predicate)
             view.remainingVertexRule = remainingVertexRule.map { appending(rule, to: $0) } ?? rule
         }
         view.inputs = inputs
@@ -61,9 +61,9 @@ extension FilteredGraphView {
         }
         let combined = vertices.map { appending($0, to: includeVertex) } ?? includeVertex
         var view = FilteredGraphView(base: base, includeVertex: combined, includeEdge: { retained($0) != nil })
-        view.cancellation = cancellation
+        view.checkEndpoints(using: cancellation)
         if !cancellation.enabled { view.checkedChain = { checkingPredicates().chaining(vertices: vertices, edges: edges) } }
-        view.remainingVertexRule = vertices.map { Self.endpointRule(in: base, matching: $0) }
+        view.remainingVertexRule = vertices.map { Self.endpointRule(in: base, cancellation: cancellation, matching: $0) }
         view.retainedEndpoints = retained
         view.inputs = inputs
         return view

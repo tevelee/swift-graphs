@@ -91,8 +91,11 @@ extension DAGView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: Index
 
 extension FilteredGraphView {
     @usableFromInline
-    static func endpointRule(in base: Base, matching keep: @escaping (VertexDescriptor) -> Bool) -> (VertexDescriptor) -> Bool {
-        let cancellation = GraphCancellation(Base.self)
+    static func endpointRule(
+        in base: Base,
+        cancellation: GraphCancellation,
+        matching keep: @escaping (VertexDescriptor) -> Bool
+    ) -> (VertexDescriptor) -> Bool {
         guard let key = base.keyLookup(cancellation: cancellation) else { return keep }
         return { vertex in
             guard !cancellation.hasRunOut, let stored = key(vertex), !cancellation.hasRunOut else { return false }
