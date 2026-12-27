@@ -120,6 +120,15 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         let cached = readTable { labels[key] }
         guard !interrupted else { return nil }
         if let cached { return cached }
+        return advance(until: { $0 == key }, checkingCancellation: enabled)?.label
+    }
+
+    // Consume this iterator once, keeping the winning tree for path reconstruction.
+    @inlinable
+    func advance(until isGoal: (Key) -> Bool, checkingCancellation: Bool = false) -> (vertex: Key, label: Label)? {
+        let enabled = checksCancellation || checkingCancellation
+        var interrupted: Bool { enabled && Task.isCancelled }
+        guard !interrupted else { return nil }
         // Seeding can notify observers before makeIterator() returns. Only
         // the outer query may start or resume iteration.
         guard phase == .ready else { return nil }
@@ -158,9 +167,9 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             labels[vertex] = label
             phase = .advancing
             guard !interrupted else { break }
-            if vertex == key {
+            if isGoal(vertex) {
                 guard !interrupted else { break }
-                return label
+                return (vertex, label)
             }
         }
 
