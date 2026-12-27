@@ -126,7 +126,7 @@ extension IncidenceGraph {
     ) {
         cancellation.forEach(outgoingEdges(of: vertex)) { edge in
             recordingEdge(vertex, edge)
-            guard let other = destination(of: edge), !cancellation.hasRunOut else { return }
+            guard !cancellation.hasRunOut, let other = destination(of: edge), !cancellation.hasRunOut else { return }
             visit(edge, other)
         }
     }
@@ -161,11 +161,17 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ) -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
         var neighbors: [VertexDescriptor: OrderedSet<VertexDescriptor>] = [:]
         let cancellation = GraphCancellation(Self.self)
+        // Resolving a dictionary slot can cancel the task before the set
+        // hashes its neighbor. Check between those two operations.
+        func append(_ neighbor: VertexDescriptor, to row: inout OrderedSet<VertexDescriptor>) {
+            if !cancellation.hasRunOut { row.append(neighbor) }
+        }
         cancellation.forEach(vertices) { vertex in
-            if neighbors[vertex] == nil { neighbors[vertex] = [] }
+            if neighbors[vertex] == nil, !cancellation.hasRunOut { neighbors[vertex] = [] }
             forEachDestination(from: vertex, cancellation: cancellation, recordingEdge: recordingEdge) { _, other in
-                neighbors[vertex, default: []].append(other)
-                neighbors[other, default: []].append(vertex)
+                append(other, to: &neighbors[vertex, default: []])
+                guard !cancellation.hasRunOut else { return }
+                append(vertex, to: &neighbors[other, default: []])
             }
         }
         return cancellation.hasRunOut ? [:] : neighbors
