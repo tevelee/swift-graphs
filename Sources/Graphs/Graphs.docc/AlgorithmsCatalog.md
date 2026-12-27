@@ -597,6 +597,11 @@ for two depots, list them first and request just those two rows. Grouping
 stops by hop count uses the saved distances. On a complete row, the `nil`
 group contains the listed stops that the depot cannot reach.
 
+To choose a pickup point, use `closestVertex(where:)` for the stop or
+`shortestDistance(where:)` for its cost. Each query scans the saved labels
+once. Either stop can win a tie. On an incomplete row, a closer stop may
+still be missing.
+
 ```swift
 import Graphs
 
@@ -612,6 +617,10 @@ precondition(zones[1] == ["West", "East"])
 precondition(zones[nil] == ["Island"])
 precondition(rows[0]["Park"] == 2)
 precondition(rows[1]["Park"] == 1)
+
+let pickupPoints: Set = ["East", "Park", "Island"]
+precondition(rows[0].closestVertex(where: pickupPoints.contains) == "East")
+precondition(rows[1].shortestDistance(where: pickupPoints.contains) == 1)
 ```
 
 ### Johnson's Algorithm

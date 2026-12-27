@@ -28,6 +28,24 @@ extension DistanceRow: PropertyMap {
     public subscript(destination: Vertex) -> Distance? { distances[destination] }
 }
 
+extension DistanceRow where Distance: Comparable {
+    /// Returns a matching vertex with the least recorded distance, or nil if no recorded vertex matches.
+    /// Any tied vertex can win. On an incomplete row, an unrecorded vertex may be closer.
+    /// - Complexity: O(n) for n recorded labels, with constant extra space.
+    @inlinable
+    public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
+        distances.closestMatch(where: matches, distance: { $0 })?.vertex
+    }
+
+    /// Returns the least recorded distance to a matching vertex, or nil if no recorded vertex matches.
+    /// On an incomplete row, an unrecorded vertex may be closer.
+    /// - Complexity: O(n) for n recorded labels, with constant extra space.
+    @inlinable
+    public func shortestDistance(where matches: (Vertex) -> Bool) -> Distance? {
+        distances.closestMatch(where: matches, distance: { $0 })?.distance
+    }
+}
+
 extension DistanceRow: Sendable where Vertex: Sendable, Distance: Sendable {}
 extension DistanceRow: Equatable where Distance: Equatable {}
 

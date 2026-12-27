@@ -275,10 +275,20 @@ extension Dictionary {
         where matches: (Key) -> Bool,
         cancellation: GraphCancellation? = nil
     ) -> (vertex: Key, distance: Weight)? where Value == Cost<Weight> {
-        var best: (vertex: Key, distance: Weight)?
+        closestMatch(where: matches, distance: { $0.finiteValue }, cancellation: cancellation)
+    }
+
+    @inline(__always)
+    @inlinable
+    func closestMatch<Distance: Comparable>(
+        where matches: (Key) -> Bool,
+        distance project: (Value) -> Distance?,
+        cancellation: GraphCancellation? = nil
+    ) -> (vertex: Key, distance: Distance)? {
+        var best: (vertex: Key, distance: Distance)?
         for (vertex, cost) in self {
             if cancellation?.hasRunOut == true { return nil }
-            guard case .finite(let distance) = cost, matches(vertex) else { continue }
+            guard let distance = project(cost), matches(vertex) else { continue }
             if cancellation?.hasRunOut == true { return nil }
             if let best, best.distance <= distance { continue }
             best = (vertex, distance)

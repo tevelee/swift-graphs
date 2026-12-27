@@ -24,6 +24,37 @@ struct DistanceRowMapTests {
         #expect(first[9] == nil)
     }
 
+    @Test func goalQueriesReuseTheSavedRow() throws {
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3)])
+        var examined: [Int] = []
+        let rows = graph.distanceRows(using: .bfs().observing(.vertexExamined) { examined.append($0) })
+        var iterator = rows.makeIterator()
+        let first = iterator.next()
+        let row = try #require(first)
+        let visits = examined
+        var tested: [Int] = []
+        let closest = row.closestVertex { vertex in
+            tested.append(vertex)
+            return vertex >= 2
+        }
+        #expect(closest == 2)
+        #expect(tested.sorted() == [0, 1, 2, 3])
+        #expect(row.shortestDistance { $0 >= 2 } == 1)
+        #expect(row.closestVertex { $0 == 9 } == nil)
+        #expect(row.shortestDistance { $0 == 9 } == nil)
+        #expect(examined == visits)
+        #expect(iterator.next()?.source == 1)
+    }
+
+    @Test func goalQueriesOnlyRequireComparableLabels() {
+        let row = DistanceRow<Int?, String>(source: 0, distances: [0: "b", 1: "a", 2: "a", nil: "c"], isComplete: true)
+        let tied = row.closestVertex { _ in true }
+        #expect(tied == 1 || tied == 2)
+        #expect(row.shortestDistance { _ in true } == "a")
+        #expect(row.closestVertex { $0 == nil } == .some(nil))
+        #expect(row.closestVertex { $0 == 3 } == nil)
+    }
+
     @Test func incompleteRowsExposeOnlyTheSavedLabels() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         let rows = graph.distanceRows(using: .bfs().stoppingAfterExpanding(1))
@@ -31,6 +62,9 @@ struct DistanceRowMapTests {
         let rowValue = iterator.next()
         let row = try #require(rowValue)
         #expect(!row.isComplete)
+        #expect(row.closestVertex { _ in true } == 0)
+        #expect(row.shortestDistance { _ in true } == 0)
+        #expect(row.shortestDistance { $0 != 0 } == nil)
         #expect(row[0] == 0)
         #expect(row[1] == nil)
         #expect([0, 1, 2].map(row) == [0, nil, nil])
