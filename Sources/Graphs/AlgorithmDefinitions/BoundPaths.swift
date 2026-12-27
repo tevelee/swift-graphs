@@ -113,6 +113,22 @@ extension SingleSourceShortestPaths {
 }
 
 extension BoundPaths {
+    /// A closest finite match among the saved labels, with ties in any order.
+    /// On an incomplete row, an unrecorded vertex may be closer. A negative cycle invalidates all labels.
+    /// - Complexity: One scan of the saved labels, without reading the graph.
+    @inlinable
+    public func closestVertex(where matches: (Base.VertexDescriptor) -> Bool) -> Base.VertexDescriptor? {
+        paths.closestMatch(where: matches, cancellation: GraphCancellation(Base.self))?.vertex
+    }
+
+    /// The least finite cost of reaching a matching vertex among the saved labels.
+    /// Returns nil for a negative cycle or no finite match. An incomplete row may omit a cheaper match.
+    /// - Complexity: One scan of the saved labels, without reading the graph.
+    @inlinable
+    public func shortestDistance(where matches: (Base.VertexDescriptor) -> Bool) -> Weight? {
+        paths.closestMatch(where: matches, cancellation: GraphCancellation(Base.self))?.distance
+    }
+
     /// Reconstructs a path to a closest finite match without repeating the search.
     @inlinable
     public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? {
