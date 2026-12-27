@@ -54,7 +54,7 @@ extension BreadthFirstSearch: ShortestPathCountAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Count? {
-        countRoutes(from: source, to: destination, as: type) { add in
+        countRoutes(from: source, to: destination, as: type, cancellation: GraphCancellation(Graph.self)) { add in
             closestGoals(
                 from: source,
                 in: graph,

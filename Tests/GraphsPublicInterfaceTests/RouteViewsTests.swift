@@ -19,6 +19,9 @@ import Testing
         (4, 0, 1)
     }
     let field = graph.flowField(toward: [2, 3], using: .bfs())
+    #expect(field.path(from: 0)?.vertices == [0, 1, 2])
+    #expect(field.path(from: 2)?.vertices == [2])
+    #expect(field.path(from: 99) == nil)
     #expect(field.nextStep(from: 0) == 1)
     #expect(field.destination(from: 4) == 2)
     #expect(field.distance(from: 4) == 3)
@@ -26,6 +29,10 @@ import Testing
     #expect(field.nextEdge(from: 99) == nil)
     #expect(field.nextStep(from: 2) == nil)
     #expect(field.nextStep(from: 99) == nil)
+    #expect(graph.flowField(toward: [], using: .bfs()).path(from: 0) == nil)
+    let limited = graph.flowField(toward: [2], using: .bfs().stoppingAfterDiscovering(2))
+    #expect(limited.path(from: 1)?.vertices == [1, 2])
+    #expect(limited.path(from: 0) == nil)
     #expect(graph.flowField(toward: [], using: .bfs()).distance(from: 0) == nil)
 }
 
@@ -38,6 +45,10 @@ import Testing
         }
         let field = trains.flowField(toward: [2], using: .dijkstra(weight: .value))
         let first = try #require(field.nextEdge(from: 0))
+        let route = try #require(field.path(from: 0))
+        #expect(route.vertices == [0, 1, 2])
+        #expect(route.edges.first == first)
+        #expect(route.edges.map { trains[$0] } == [2, 1])
         #expect(trains.source(of: first) == 0)
         #expect(trains.destination(of: first) == 1)
         #expect(trains[first] == 2)

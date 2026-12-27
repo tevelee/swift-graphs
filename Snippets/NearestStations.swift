@@ -26,6 +26,13 @@
     let trip = roads.shortestPath(fromAnyOf: stations, to: "School", using: fastest)
     precondition(trip?.source == "East")
 
+    // Reach any open stop from either station
+    let openStops: Set<String> = ["Park", "Bridge"]
+    let first = roads.shortestPath(fromAnyOf: stations, until: openStops.contains, weight: .value)
+    precondition(first?.vertices == ["East", "Bridge"])
+    let minutesToOpenStop = roads.shortestDistance(fromAnyOf: stations, until: openStops.contains, using: fastest)
+    precondition(minutesToOpenStop == 1)
+
     // Several destinations, sharing one search
     let nearest = roads.search(fromAnyOf: stations, using: fastest).settledPaths()
     precondition(nearest.origin(of: "Park") == "East")
@@ -51,9 +58,10 @@
     precondition(saved.isComplete)
     precondition(saved.predecessors["Park"]?.count == 2)
     precondition(saved.distance(to: "School") == .finite(4))
-    precondition(saved.allPaths(to: "School", in: roads).count == 2)
+    precondition(saved.pathCount(to: "School", in: roads) == 2)
     precondition(roads.shortestPathCount(from: "East", to: "School") == 1)
     // snippet.hide
+    precondition(saved.allPaths(to: "School", in: roads).count == 2)
     precondition(saved.path(to: "School", in: roads)?.source == "East")
     precondition(roads.shortestDistance(fromAnyOf: stations, to: "School", using: fastest) == 4)
     let routes = roads.allShortestPaths(from: "East", to: "School", using: fastest.recordingAllPredecessors())
