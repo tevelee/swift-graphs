@@ -91,6 +91,37 @@ extension PropertyMapKeyTests {
         #expect(reads == 2)
     }
 
+    @Test(arguments: [nil, 1, 3] as [Int?], [false, true])
+    func comparingAPendingKeyCannotDiscardAFreshValue(capacity: Int?, warm: Bool) {
+        let action = Action()
+        let pending = Key(id: warm ? 1 : 0, action: action)
+        let target = Key(id: 0, action: Action())
+        var reads = 0
+        var duringRead: (() -> Void)?
+        let map = ComputedPropertyMap { (_: Key) in
+            reads += 1
+            let value = reads
+            duringRead?()
+            return value
+        }.memoized(capacity: capacity)
+
+        if warm { _ = map[target] }
+        let first = reads + 1
+        duringRead = {
+            duringRead = nil
+            action.onComparison = {
+                action.onComparison = nil
+                map.invalidate()
+                #expect(map[target] == first + 1)
+            }
+            map.invalidate(target)
+        }
+
+        #expect(map[pending] == first)
+        #expect(map[target] == first + 1)
+        #expect(reads == first + 1)
+    }
+
     @Test(arguments: [nil, 65, Int.max] as [Int?])
     func growingTheCacheDoesNotRehashStoredKeys(capacity: Int?) {
         let map = ComputedPropertyMap { (key: Key) in key.id }.memoized(capacity: capacity)
