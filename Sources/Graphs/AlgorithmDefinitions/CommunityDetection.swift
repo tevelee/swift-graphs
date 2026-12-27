@@ -84,18 +84,24 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
     /// Creates a new result with the given communities.
     @inlinable
     public init(communities: [[Vertex]], modularity: Double = 0.0) {
-        partition = VertexPartition(groups: communities)
+        self.init(partition: VertexPartition(groups: communities), modularity: modularity)
+    }
+
+    /// Uses an existing partition and the supplied modularity score without recomputing either.
+    /// - Complexity: O(1). The result shares the partition’s groups and membership index.
+    @_disfavoredOverload
+    @inlinable
+    public init(partition: VertexPartition<Vertex>, modularity: Double = 0.0) {
+        self.partition = partition
         self.modularity = modularity
     }
 
     @inlinable
     init(vertices: [Vertex], membership: [Int], modularity: Double, cancellation: GraphCancellation) {
         if let result = VertexPartition(vertices: vertices, membership: membership, cancellation: cancellation) {
-            partition = result
-            self.modularity = modularity
+            self.init(partition: result, modularity: modularity)
         } else {
-            partition = VertexPartition(groups: [])
-            self.modularity = 0
+            self.init(communities: [])
         }
     }
 
@@ -124,15 +130,14 @@ extension CommunityDetectionResult: Equatable where Vertex: Equatable {
     /// Compares the community assignment and exact modularity, matching the fields used for hashing.
     @inlinable
     public static func == (lhs: CommunityDetectionResult<Vertex>, rhs: CommunityDetectionResult<Vertex>) -> Bool {
-        lhs.communityCount == rhs.communityCount && lhs.vertexToCommunity == rhs.vertexToCommunity && lhs.modularity == rhs.modularity
+        lhs.partition == rhs.partition && lhs.modularity == rhs.modularity
     }
 }
 
 extension CommunityDetectionResult: Hashable where Vertex: Hashable {
     @inlinable
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(communityCount)
-        hasher.combine(vertexToCommunity)
+        partition.hash(into: &hasher)
         hasher.combine(modularity)
     }
 }

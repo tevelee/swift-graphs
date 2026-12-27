@@ -19,6 +19,10 @@
         @_disfavoredOverload
         @_alwaysEmitIntoClient
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func maximumMatching(
+            storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>
+        ) -> Int { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")

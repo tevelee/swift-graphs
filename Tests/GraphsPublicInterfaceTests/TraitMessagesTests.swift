@@ -26,6 +26,22 @@ extension VertexPropertyValues {
 
 @available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.traverse(from: a, using: .bestFirst(heuristic: .uniform(0)))
+    let strategy = BestFirstTraversal<Network, Int>(heuristic: .uniform(0))
+    _ = graph.traverse(
+        from: a,
+        using:
+            strategy
+            .observing(.vertexExamined) { (_: Vertex) in }
+            .observing(.edgeExamined) { (_: Network.EdgeDescriptor) in }
+            .observing(.edgeRelaxed) { (_: EdgeRelaxation<Network.EdgeDescriptor, UInt>) in }
+    )
+    _ = graph.traverse(
+        from: a,
+        using: .bestFirst(heuristic: strategy.heuristic).observing { event in
+            if case .vertexExamined(let vertex) = event { _ = vertex }
+        }
+    )
     _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))
     _ = graph.search(fromAnyOf: [a, b], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
@@ -96,6 +112,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPathsForAllPairs(using: .zeroOneBFS(weight: .uniform(1)).allPairs())
     _ = graph.allShortestPaths(from: a, to: b, using: .zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
     _ = graph.allShortestPaths(from: a, to: b, using: .uniformCostSearch(weight: .unit).recordingAllPredecessors())
+    _ = graph.contractionHierarchy(weight: .unit).shortestPath(from: a, to: b)
+    let hierarchy = graph.contractionHierarchy(weight: .uniform(UInt(1)), vertexRank: { _ in 0 })
+    let _: UInt? = hierarchy.shortestDistance(from: a, to: b)
+    _ = ContractionHierarchy.prepare(graph: graph, weight: .unit)
     _ = graph.shortestPathsForAllPairs(weight: .property(\.distance))
     _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.distance)))
     _ = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.distance)))
@@ -107,9 +127,21 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
 }
 
 @available(*, unavailable)
+private func labelComponents<G: BidirectionalGraph & VertexListGraph>(
+    graph: G,
+    labels: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) {
+    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+}
+
+@available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.strongComponentSequence()
     _ = graph.weakComponentSequence()
+    var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)
+    _ = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+    var indices = IndexedPropertyMap(count: 2, repeating: Int?.none)
+    _ = InlineGraph(edges: [(0, 1)]).labelWeaklyConnectedComponents(storingIn: &indices)
     _ = graph.readyGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))

@@ -170,6 +170,12 @@
             @inlinable
             init(dimension: Int) { self.dimension = dimension }
 
+            /// Checks the endpoints without enumerating edges.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Int>) -> Bool? {
+                HypercubeGraph(dimension: dimension).edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(dimension: dimension) }
 
@@ -277,4 +283,8 @@
 
     extension HypercubeGraph: Sendable {}
 
+    extension HypercubeGraph: TopologicallyOrderedGraph {
+        /// Each edge sets one previously unset bit, increasing the vertex number.
+        public var topologicalOrder: Range<Int> { vertices() }
+    }
 #endif

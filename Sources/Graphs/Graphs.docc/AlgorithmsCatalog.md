@@ -280,6 +280,17 @@ let trip = saved.path(to: "School", in: roads)
 let alternatives = saved.allPaths(to: "School", in: roads)
 ```
 
+To find a stop, use `saved.closestVertex(where:)` for its name or `saved.shortestDistance(where:)` for the cost. For one route, `saved.shortestPath(where:in:)` follows the first saved predecessor at each step. If two stops are equally close, either can win. To list every cheapest route to the same stop, use the destination of the path you received.
+
+```swift
+let stops: Set = ["Park", "School"]
+if let trip = saved.shortestPath(where: stops.contains, in: roads) {
+    for route in saved.paths(to: trip.destination, in: roads) {
+        print(route.vertices)
+    }
+}
+```
+
 For a single destination, `allShortestPaths(from:to:)` collects every route with the fewest hops. Pass `weight:` to minimize cost. When you need only a few alternatives, use the same arguments with `shortestPathSequence`.
 
 ```swift
@@ -903,6 +914,22 @@ let components = graph.connectedComponents(using: .unionFind())
 
 For an undirected network that grows one link at a time, keep a `DisjointSets` value. Add vertices with `insert(_:)`, join endpoints with `union(_:_:)`, and check connectivity with `areConnected(_:_:)`. This works with either Connectivity or Optimization. Rebuild the sets after deletions.
 
+Use `componentSize(containing:)` to check how many stops a traveler can reach, including the starting stop. The query reads the size stored at the component root. An isolated stop returns 1 and an unknown stop returns `nil`.
+
+Call `partition()` to save the current groups before adding another link. Groups and their members follow insertion order. Compare membership across snapshots because merging groups can change their indices.
+
+```swift
+var links = DisjointSets(["Depot", "Pier", "Market", "Park"])
+links.union("Market", "Depot")
+let morning = links.partition()
+links.union("Pier", "Depot")
+let reachable = links.componentSize(containing: "Pier")  // 3
+let evening = links.partition()
+
+let first = morning.group(containing: "Pier")  // ["Pier"]
+let last = evening.group(containing: "Pier")   // ["Depot", "Pier", "Market"]
+```
+
 ## Strongly Connected Components
 
 Uses the **Connectivity** trait (enabled by default).
@@ -959,6 +986,10 @@ let condensed = components.condensation(in: imports)
 let communities = imports.communities()
 let network = imports.quotient(by: communities.partition)
 ```
+
+Compare `components.partition == communities.partition` to check whether the two results assign the same group indices. A `VertexPartition` can also serve as a dictionary key. Empty groups count, and changing the order of members inside a group preserves equality. Compare `groups` directly when member order matters.
+
+A custom strategy that already has a `VertexPartition` can return it in constant time. For example, when rescoring the same communities, use `CommunityDetectionResult(partition: communities.partition, modularity: score)`. The result keeps the original group indices. `ConnectedComponentsResult(partition:)` and `StronglyConnectedComponentsResult(partition:)` also reuse the index. The strategy is responsible for establishing connectivity.
 
 To keep a count instead of an array of edges, supply an initial value and update it once per crossing edge. Each ordered pair starts with its own value. Internal edges and edges with an unassigned endpoint are skipped. The result retains empty groups.
 
@@ -1114,7 +1145,19 @@ let residual = flow.residualGraph(in: graph)
 
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
-Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut.
+Both ``MaximumFlowResult`` and ``MinimumCostFlowResult`` are read-only property maps. Use `graph.edges().grouped(by: flow)` to group the listed edges by load. For an undirected network, group `flow.edgeFlows.keys` to include both directions. Each lookup returns the total for that descriptor, so repeated occurrences share a value. A missing descriptor reads as zero. Check `flow.edgeFlows[edge]` when you need to distinguish it from an unused edge.
+
+On a directed network with distinct edge descriptors, find a low-cost plan for three units. How much could ship from one hub using only the capacity reserved by that plan?
+
+```swift
+let reserved = graph.minimumCostFlow(
+    from: source, to: sink, capacity: capacity, unitCost: price, demand: 3
+)
+let shipment = graph.maximumFlow(from: hub, to: sink, capacity: .map(reserved))
+print(shipment.flowValue)
+```
+
+Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut. Both lookups take expected O(1) time. Reading `flow.minimumCut` shares the same index, even when several crossing edges have equal descriptors.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
 flow through the original edge descriptor. If two occurrences share a descriptor
@@ -1399,15 +1442,24 @@ both, or `matching.partner(of:)` to look up one partner. Each incidence in
 the pair in reverse preserves that descriptor, even for a directed input.
 `matching.matchingEdges` lists the original descriptors directly.
 
+Both results conform to ``AdjacencyGraph``. From either endpoint,
+`matching.adjacentVertices(of:)` lists just the selected partner. An unmatched
+vertex has no neighbors in the matching, even if it had eligible partners in
+the original graph.
+
 Two matchings can pair the same vertices through different parallel edges.
 Endpoint queries check the selected input edge when its descriptor is equatable.
 For descriptors without equality, use incidences from that matching or a copy of it.
 
-On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
+On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing.
+
+Use `maximumMatching(storingPartnersIn:)` to write both sides of each pair to a vertex map. It returns the number of pairs and clears the entries for unmatched vertices. Like `maximumMatching()`, it selects Hopcroft–Karp when the graph type conforms to ``BipartiteGraph`` and Edmonds’ blossom algorithm otherwise. Pass `using:` to choose a strategy explicitly.
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 
-Both matching results offer `partner(of:)`. A general matching exposes `matchedVertices` and `unmatchedVertices`. A bipartite matching also supports `isMatched(_:)` and `isUnmatched(_:)`.
+Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
+
+A ``MatchingResult`` is itself a ``BipartiteGraph``. An unfilled shift stays on its original side even when it has no incident edges in the matching. Use `partition(of:)` to check one vertex or `leftPartition()` and `rightPartition()` to list both sides. Calling `maximumMatching()` on the selected forest uses Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 
 ## Bipartite Matching
 
@@ -1866,6 +1918,24 @@ let options = roads.allPaths(
 )
 ```
 
+To trace the search, attach `observing` to the strategy or the returned sequence.
+Each observer receives a `PathExtension` after the cycle and length checks and
+before the traversal rules. This includes steps a rule later rejects. Strategy
+observers run first. Reading just the first path leaves later branches unexplored.
+
+```swift
+let roads = InlineGraph(edges: [("A", "B"), ("B", "D"), ("A", "D")])
+var steps: [String] = []
+let routes = roads.allPaths(
+    from: "A", to: "D",
+    using: .dfs().observing { steps.append($0.to) }
+)
+var iterator = routes.makeIterator()
+precondition(steps.isEmpty)
+precondition(iterator.next()?.vertices == ["A", "B", "D"])
+precondition(steps == ["B", "D"])
+```
+
 **Characteristics:**
 - **Time Complexity:** O(V!) worst case (exponential — there can be exponentially many paths)
 - **Space Complexity:** O(V) per path, lazy sequence
@@ -1956,6 +2026,47 @@ Each model can use a caller-supplied random number generator. To extend an exist
 | `randomGraph(vertexCount:)` | `.erdosRenyi(edgeProbability: 0.5)` |
 | `randomScaleFreeGraph(vertexCount:)` | `.barabasiAlbert(edgesPerVertex: 2)` |
 | `randomSmallWorldGraph(vertexCount:)` | `.wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)` |
+
+A simulation can keep the outgoing edges of each vertex alongside the generated
+graph. With ``RandomGraphConstructible``, the graph type determines both
+descriptor types. Pass `AdjacencyMatrix.self` to use the same function with a matrix.
+
+```swift
+func sample<V: Hashable, E, G: RandomGraphConstructible<V, E> & IncidenceGraph & VertexListGraph>(
+    _ type: G.Type
+) -> (graph: G, outgoing: [V: [E]]) {
+    let graph = type.randomGraph(vertexCount: 20, edgeProbability: 0.1)
+    var outgoing: [V: [E]] = [:]
+    for vertex in graph.vertices() {
+        outgoing[vertex] = Array(graph.outgoingEdges(of: vertex))
+    }
+    return (graph, outgoing)
+}
+
+let roads = sample(AdjacencyList.self)
+print(roads.outgoing.count)  // 20
+```
+
+When you already have a graph, you can append a sample to a mutable view.
+For example, the following view supplies a toll for each new road. The
+model adds four vertices and one road for each pair, in creation order.
+
+```swift
+func appendSample<G>(_ model: some RandomGraphAlgorithm<G>, to graph: inout G) {
+    var generator = SystemRandomNumberGenerator()
+    model.appendRandomGraph(into: &graph, vertexCount: 4, using: &generator)
+}
+
+enum Toll: EdgeProperty { static let defaultValue = 0 }
+var roads = AdjacencyList().withEdgeProperty(for: Toll.self) { _, _ in 5 }
+appendSample(.independentEdges { _, _ in 1 }, to: &roads)
+print(roads.edgeCount)  // 6
+```
+
+All four model factories accept a ``MutableGraph`` with hashable vertices.
+Preferential attachment also needs ``BidirectionalGraph`` to read degrees.
+Only creating a fresh graph with `randomGraph(vertexCount:using:)` requires
+``RandomGraphConstructible``.
 
 ### Erdős-Rényi Model
 
@@ -2121,7 +2232,7 @@ Use `communityIndex(for:)` and `areInSameCommunity(_:_:)` on the result. To trea
 
 Uses the **Analysis** trait.
 
-Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. Tied vertices keep the order of the graph, so every run gives the same ranking. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
+Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. A single-leader query stops at the first vertex with the highest raw score. Tied vertices keep the order of the graph. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
 
 Check `result.isComplete` before using a centrality ranking. A complete result has one score per vertex. An empty graph gives a complete, empty ranking. If a strategy cannot compute all scores, it returns `.incomplete` and discards partial rankings. An iterative strategy can produce a complete ranking at its iteration limit. To check PageRank convergence, use `centrality(storingIn:using:)`.
 
@@ -2200,7 +2311,7 @@ let bridges = roads.centrality(
 
 Each source needs a complete search. Use positive costs so that distance strictly increases along every predecessor edge. If a search is interrupted or an optimal predecessor has equal or greater distance, the whole query returns empty `values`. Parallel edges count as distinct routes. The algorithm sorts reachable vertices by distance, counts routes, then accumulates dependencies in reverse order without enumerating paths. Observers receive the inner search events. Use `.betweenness(using: search, normalized: false, isDirected: false)` for raw unordered pairs on a graph storing both directions.
 
-Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. For raw scores on an undirected graph, `BetweennessCentrality(normalized: false, isDirected: false)` halves the total to count each pair once.
+Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. When each undirected edge is stored in both directions, `.betweenness(isDirected: false).unnormalized()` counts each pair once. For example, on a three-vertex path the middle vertex scores 1 for the unordered pair of endpoints and 2 for the two ordered pairs.
 
 **Characteristics:**
 - **Time Complexity:** O(V × (V + E)) by default. A supplied search adds O(V log V + E) processing per source to its own search cost.

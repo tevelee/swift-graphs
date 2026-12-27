@@ -129,16 +129,7 @@
 
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            var iterator = Iterator(
-                graph: graph,
-                source: source,
-                edgeWeight: configuration.weight,
-                heuristic: heuristic,
-                calculateTotalCost: calculateTotalCost,
-                observation: observation
-            )
-            iterator.configuration = configuration
-            return iterator
+            Iterator(self, observation: observation)
         }
 
         /// An iterator for A* search results.
@@ -173,24 +164,18 @@
             var labels = WeightedSearchLabels<Vertex, Edge, Weight>()
 
             @inlinable
-            init(
-                graph: Graph,
-                source: Vertex,
-                edgeWeight: CostDefinition<Graph, EdgeWeight>,
-                heuristic: Heuristic<Graph, HScore>,
-                calculateTotalCost: @escaping (GScore, HScore) -> FScore,
-                observation: AlgorithmObservation<Event>? = nil
-            ) {
-                self.graph = graph
-                self.source = source
-                self.configuration = .init(edgeWeight)
-                self.heuristic = heuristic
-                self.calculateTotalCost = calculateTotalCost
+            init(_ search: AStarVisits, observation: AlgorithmObservation<Event>?) {
+                graph = search.graph
+                source = search.source
+                configuration = search.configuration
+                heuristic = search.heuristic
+                calculateTotalCost = search.calculateTotalCost
                 self.observation = observation
 
-                let gScore: GScore = .finite(.zero)
-                labels.record(.zero, at: source)
-                enqueue(source, at: gScore)
+                guard configuration.expansions.remaining != 0 else { return }
+                let distance = Weight.zero
+                labels.record(distance, at: source)
+                enqueue(source, at: .finite(distance))
             }
 
             @inlinable

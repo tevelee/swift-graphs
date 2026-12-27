@@ -1,4 +1,44 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
+    // MARK: - Best-first traversal
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension TraversalAlgorithm where Graph.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public static func bestFirst<Graph, HScore>(
+            heuristic: Heuristic<Graph, HScore>
+        ) -> Self where Self == BestFirstTraversal<Graph, HScore> { disabledTrait() }
+    }
+
+    // Keep the traversal separate from DisabledAlgorithm's search factories and preserve typed selectors.
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct BestFirstTraversal<Graph: IncidenceGraph, HScore: AdditiveArithmetic & Comparable>: TraversalAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        // A handler can match an A* event directly or use a selector.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+            case vertexExamined(Graph.VertexDescriptor)
+            case edgeExamined(Graph.EdgeDescriptor)
+            case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, UInt>)
+            case edgeNotRelaxed(Graph.EdgeDescriptor)
+            case vertexFinished(Graph.VertexDescriptor)
+
+            public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+            public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
+            public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, UInt>? { disabledTrait() }
+        }
+
+        public init(heuristic: Heuristic<Graph, HScore>) { disabledTrait() }
+        public var heuristic: Heuristic<Graph, HScore> { disabledTrait() }
+
+        public func traverse(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+    }
+
     // MARK: - Shortest paths
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -503,6 +543,32 @@
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func johnson<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: BidirectionalGraph & VertexListGraph, VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func contractionHierarchy<EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Self, EdgeWeight>,
+            vertexRank: ((VertexDescriptor) -> Int)? = nil
+        ) -> ContractionHierarchy<Self, EdgeWeight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct ContractionHierarchy<G: BidirectionalGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>
+    where G.VertexDescriptor: Hashable {
+        public typealias Weight = EdgeWeight.Distance
+        public typealias Vertex = G.VertexDescriptor
+        public typealias Edge = G.EdgeDescriptor
+
+        public static func prepare(
+            graph: G,
+            weight: CostDefinition<G, EdgeWeight>,
+            vertexRank: ((Vertex) -> Int)? = nil
+        ) -> Self { disabledTrait() }
+
+        public func shortestPath(from source: Vertex, to destination: Vertex) -> GraphPath<Vertex, Edge>? { disabledTrait() }
+        public func shortestDistance(from source: Vertex, to destination: Vertex) -> Weight? { disabledTrait() }
     }
 
     /// Estimates the remaining distance for A*.

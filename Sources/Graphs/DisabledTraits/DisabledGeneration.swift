@@ -15,6 +15,10 @@
         @_alwaysEmitIntoClient
         public static func erdosRenyi<Graph>(edgeProbability: Double) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
+        public static func independentEdges<G: MutableGraph>(
+            _ probability: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Double
+        ) -> Self where Self == DisabledAlgorithm<G, Never>, G.VertexDescriptor: Hashable { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func wattsStrogatz<Graph>(
             averageDegree: Double,
             rewiringProbability: Double

@@ -31,7 +31,7 @@ A list of pairs or edges works the same way. The listed vertices come first:
 let ferries = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C")])
 ```
 
-Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carry fields such as travel time. The edge-list initializer accepts edges without a hashing conformance. Adding a custom edge later requires equality. Equal edges share one descriptor, even when they occur multiple times. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
+Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carry fields such as travel time. You can pass any such edge to the initializer or append it with `addEdge(_:)`. To check membership with `contains(edge:)` or remove an edge by value with `remove(edge:)`, the edge must conform to `Equatable`. Removing a value removes every equal occurrence. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
 
 An inline graph is `Codable` when its vertices and edges are. Decoding restores isolated vertices, parallel edges and their order. Compare two graphs with `==`. They are equal when they have the same vertices and edges, whatever the order you added them in.
 
@@ -65,7 +65,7 @@ let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
 let trip = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 ```
 
-A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices. Comparing two graphs with `==` includes these values and ignores the order. Only a weighted graph conforms to `Equatable`. A graph with vertex records has just the operators.
+A keyed graph is `Codable` when its keys and values are. A weighted graph needs only `Codable` keys and weights, because it stores nothing on its vertices. Both graph types conform to `Equatable` when their vertex and edge values do. Equality compares the keys, endpoints and stored values, including each parallel edge, regardless of insertion order.
 
 In a small graph written by hand, give the weight next to each destination:
 
@@ -100,6 +100,20 @@ On a graph with vertex records, `mapVertexValues` does the same for the records.
 Use ``KeyedGraph`` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `NoValue` for either one when you need only identity. Edges without a value need just `addEdge(from:to:)`. Each parallel edge has a distinct descriptor.
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
+
+When the records are counts, you can build them as the trips arrive. Count visits at each stop and trips along each route in one pass.
+
+```swift
+let rides = [("Mill", "Park"), ("Park", "Dock"), ("Mill", "Park")]
+var trips = KeyedGraph<String, Int, Int>()
+for (start, end) in rides {
+    trips[start, default: 0] += 1
+    trips[end, default: 0] += 1
+    trips[from: start, to: end, default: 0] += 1
+}
+```
+
+Park appears in three rides, two of them from Mill. Reading `trips["Hill", default: 0]` returns zero and leaves Hill out of the graph. Editing the count adds Hill.
 
 To remove everything that matches a condition, call `removeEdges(where:)` or `removeVertices(where:)`. ``InlineGraph`` and ``AdjacencyList`` have both too:
 
@@ -138,6 +152,17 @@ For repeated searches, `memoized()` caches each row on first use. Use `memoized(
 - **GridGraph trait.** ``GridGraph`` computes neighbors from coordinates. `GridGraph.cells(in: ["..#", ".", "#.."]) { $0 == "." }` excludes walls and missing cells in short rows. Compute nonuniform costs with an edge cost closure.
 - **BipartiteGraph trait.** ``BipartiteAdjacencyList`` rejects edges within the same partition. When you already have a graph, `bipartiteView()` validates it and preserves descriptors. The Optimization trait adds matching to either representation.
 - **GraphFamilies trait.** `CompleteGraph(vertexCount: 5)` generates every ordered pair of distinct vertices. `CompleteGraph(leftCount: 3, rightCount: 3)` generates the nine left-to-right edges of K₃,₃. Use `CompleteBipartiteGraph(leftCount: 3, rightCount: 3)` for declared partitions and O(1) storage. Both generate edges on demand.
+
+Every built-in graph family can check an edge without generating the other edges.
+For example, the last leaf in a star is just as cheap to check as the first.
+On ``CompleteGraph``, `contains(edge:)` and `edges().contains(_:)` use the vertex hash tables
+for expected constant time. The other built-in families take constant time.
+
+```swift
+let star = StarGraph(leafCount: 1_000_000)
+let spoke = SimpleEdge(source: star.hub, destination: 999_999)
+let pointsOutward = star.contains(edge: spoke) // true
+```
 
 ## See Also
 

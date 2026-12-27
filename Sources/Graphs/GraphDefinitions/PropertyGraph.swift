@@ -15,12 +15,18 @@ public protocol VertexPropertyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
 
 extension VertexPropertyGraph where Self: VertexListGraph {
     /// Returns vertices that satisfy a given condition based on their properties.
+    /// Inside `withTaskCancellation`, an interrupted property read or condition produces no match.
     ///
     /// - Parameter condition: A closure that determines if a vertex's properties satisfy the condition
     /// - Returns: A lazy sequence of vertices whose properties satisfy the condition
     @inlinable
     public func vertices(satisfying condition: @escaping (VertexProperties) -> Bool) -> LazyFilterSequence<Vertices> {
-        vertices().lazy.filter { condition(self[$0]) }
+        let cancellation = GraphCancellation(Self.self)
+        guard cancellation.enabled else { return vertices().lazy.filter { condition(self[$0]) } }
+        return vertices().lazy.filter { descriptor in
+            guard let properties = cancellation.checkedRead(self[descriptor]) else { return false }
+            return condition(properties) && !cancellation.hasRunOut
+        }
     }
 }
 
@@ -41,12 +47,18 @@ public protocol EdgePropertyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
 
 extension EdgePropertyGraph where Self: EdgeListGraph {
     /// Returns edges that satisfy a given condition based on their properties.
+    /// Inside `withTaskCancellation`, an interrupted property read or condition produces no match.
     ///
     /// - Parameter condition: A closure that determines if an edge's properties satisfy the condition
     /// - Returns: A lazy sequence of edges whose properties satisfy the condition
     @inlinable
     public func edges(satisfying condition: @escaping (EdgeProperties) -> Bool) -> LazyFilterSequence<Edges> {
-        edges().lazy.filter { condition(self[$0]) }
+        let cancellation = GraphCancellation(Self.self)
+        guard cancellation.enabled else { return edges().lazy.filter { condition(self[$0]) } }
+        return edges().lazy.filter { descriptor in
+            guard let properties = cancellation.checkedRead(self[descriptor]) else { return false }
+            return condition(properties) && !cancellation.hasRunOut
+        }
     }
 }
 
