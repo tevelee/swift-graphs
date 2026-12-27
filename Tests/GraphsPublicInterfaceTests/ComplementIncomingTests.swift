@@ -39,6 +39,62 @@
             }
         }
 
+        @Test func membershipChecksOnlyTheRequestedPairOnASinglePassListing() {
+            let blocked = Blocked()
+            let listing = blocked.complement().edges()
+            #expect(!listing.contains(.init(source: 3, destination: 0)))
+            #expect(blocked.listings == 1 && blocked.pulls == 4)
+            #expect(blocked.sources == [3])
+
+            let allowed = Blocked()
+            #expect(allowed.complement().edges().contains(.init(source: 0, destination: 3)))
+            #expect(allowed.listings == 1 && allowed.pulls == 4)
+            #expect(allowed.sources == [0])
+
+            let absent = Blocked()
+            #expect(!absent.complement().edges().contains(.init(source: 3, destination: 9)))
+            #expect(absent.listings == 1 && absent.sources.isEmpty)
+        }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
+            @Test func indexedRowsSkipUnrelatedVertices() throws {
+                var visited: Set<Int> = []
+                let path = PathGraph(vertexCount: 64).filterVertices { vertex in
+                    visited.insert(vertex)
+                    return vertex != 32
+                }
+                let allowed = path.complement()
+                #expect(allowed.edge(from: 63, to: 0) != nil)
+                #expect(allowed.outgoingEdges(of: 63).prefix(1).map(\.destination) == [0])
+                #expect(allowed.incomingEdges(of: 63).prefix(1).map(\.source) == [0])
+                #expect(visited == [0, 63])
+
+                visited = []
+                try path.withTaskCancellation { checked in
+                    let complement = checked.complement()
+                    #expect(complement.edges().contains(.init(source: 63, destination: 0)))
+                    #expect(complement.inDegree(of: 32) == 0)
+                    #expect(visited == [0, 32, 63])
+                }
+            }
+
+            @Test func interruptedIndexedMembershipDoesNotReadTheOtherEndpoint() async {
+                await Task {
+                    var visited: [Int] = []
+                    let path = PathGraph(vertexCount: 16).filterVertices { vertex in
+                        visited.append(vertex)
+                        if vertex == 15 { withUnsafeCurrentTask { $0?.cancel() } }
+                        return true
+                    }
+                    try? path.withTaskCancellation { checked in
+                        #expect(!checked.complement().edges().contains(.init(source: 15, destination: 0)))
+                    }
+                    #expect(Task.isCancelled)
+                    #expect(visited == [15])
+                }.value
+            }
+        #endif
+
         @Test func aSingleListingSuppliesSourcesOnBothSidesOfTheDestination() {
             let blocked = Blocked()
             let incoming = blocked.complement().incomingEdges(of: 0)
