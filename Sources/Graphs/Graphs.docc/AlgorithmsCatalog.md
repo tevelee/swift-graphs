@@ -960,6 +960,8 @@ let communities = imports.communities()
 let network = imports.quotient(by: communities.partition)
 ```
 
+Compare `components.partition == communities.partition` to check whether the two results assign the same group indices. A `VertexPartition` can also serve as a dictionary key. Empty groups count, and changing the order of members inside a group preserves equality. Compare `groups` directly when member order matters.
+
 To keep a count instead of an array of edges, supply an initial value and update it once per crossing edge. Each ordered pair starts with its own value. Internal edges and edges with an unassigned endpoint are skipped. The result retains empty groups.
 
 ```swift

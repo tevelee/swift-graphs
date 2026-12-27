@@ -99,7 +99,24 @@ public struct VertexPartition<Vertex: Hashable> {
         return index == vertexToGroup[second]
     }
 }
+
 extension VertexPartition: Sendable where Vertex: Sendable {}
+
+extension VertexPartition: Hashable {
+    /// Equal partitions assign each vertex to the same group index and have the same
+    /// number of groups. Empty groups count. Member order within a group is ignored.
+    @inlinable
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.groups.count == rhs.groups.count && lhs.vertexToGroup == rhs.vertexToGroup
+    }
+
+    /// Hashes the group count and the assignment of each vertex.
+    @inlinable
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(groups.count)
+        hasher.combine(vertexToGroup)
+    }
+}
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Collapses each group to its index and groups all original crossing edges by ordered pair.
