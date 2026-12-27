@@ -34,6 +34,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
 - Dirac and Ore checks and Hamiltonian searches count each vertex once, even when it appears several times in the vertex list.
+- Normalized centrality scores stay in `0...1` when a reciprocal distance overflows. Raw scores and ranking are unchanged.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 
