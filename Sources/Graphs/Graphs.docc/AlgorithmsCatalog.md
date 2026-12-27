@@ -280,6 +280,17 @@ let trip = saved.path(to: "School", in: roads)
 let alternatives = saved.allPaths(to: "School", in: roads)
 ```
 
+To compare several destinations, use `saved.shortestDistance(where:)` for the cost or `saved.closestVertex(where:)` to pick one. If two stops are equally close, either can win. You can still ask for every cheapest route to the selected stop.
+
+```swift
+let stops: Set = ["Park", "School"]
+if let stop = saved.closestVertex(where: stops.contains) {
+    for route in saved.paths(to: stop, in: roads) {
+        print(route.vertices)
+    }
+}
+```
+
 For a single destination, `allShortestPaths(from:to:)` collects every route with the fewest hops. Pass `weight:` to minimize cost. When you need only a few alternatives, use the same arguments with `shortestPathSequence`.
 
 ```swift
@@ -960,6 +971,8 @@ let communities = imports.communities()
 let network = imports.quotient(by: communities.partition)
 ```
 
+Compare `components.partition == communities.partition` to check whether the two results assign the same group indices. A `VertexPartition` can also serve as a dictionary key. Empty groups count, and changing the order of members inside a group preserves equality. Compare `groups` directly when member order matters.
+
 To keep a count instead of an array of edges, supply an initial value and update it once per crossing edge. Each ordered pair starts with its own value. Internal edges and edges with an unassigned endpoint are skipped. The result retains empty groups.
 
 ```swift
@@ -1114,7 +1127,7 @@ let residual = flow.residualGraph(in: graph)
 
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
-Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut.
+Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut. Both lookups take expected O(1) time. Reading `flow.minimumCut` shares the same index, even when several crossing edges have equal descriptors.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
 flow through the original edge descriptor. If two occurrences share a descriptor
@@ -1399,6 +1412,11 @@ both, or `matching.partner(of:)` to look up one partner. Each incidence in
 the pair in reverse preserves that descriptor, even for a directed input.
 `matching.matchingEdges` lists the original descriptors directly.
 
+Both results conform to ``AdjacencyGraph``. From either endpoint,
+`matching.adjacentVertices(of:)` lists just the selected partner. An unmatched
+vertex has no neighbors in the matching, even if it had eligible partners in
+the original graph.
+
 Two matchings can pair the same vertices through different parallel edges.
 Endpoint queries check the selected input edge when its descriptor is equatable.
 For descriptors without equality, use incidences from that matching or a copy of it.
@@ -1407,7 +1425,9 @@ On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 
-Both matching results offer `partner(of:)`. A general matching exposes `matchedVertices` and `unmatchedVertices`. A bipartite matching also supports `isMatched(_:)` and `isUnmatched(_:)`.
+Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
+
+A ``MatchingResult`` is itself a ``BipartiteGraph``. An unfilled shift stays on its original side even when it has no incident edges in the matching. Use `partition(of:)` to check one vertex or `leftPartition()` and `rightPartition()` to list both sides. Calling `maximumMatching()` on the selected forest uses Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 
 ## Bipartite Matching
 
