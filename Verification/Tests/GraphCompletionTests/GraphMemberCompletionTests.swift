@@ -179,6 +179,7 @@ struct GraphMemberCompletionTests {
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → MaximumFlowResult<Int, KeyedEdge<Int>, AdditiveArithmetic & Comparable>
             maximumFlow(from: Int, to: Int, capacity: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>, storingEdgeFlowsIn: &MutablePropertyMap) → AdditiveArithmetic & Comparable
             maximumMatching() → GeneralMatchingResult<Int, KeyedEdge<Int>>
+            maximumMatching(storingPartnersIn: &MutablePropertyMap) → Int
             maximumMatching(storingPartnersIn: &MutablePropertyMap, using: GeneralMatchingAlgorithm) → Int
             maximumMatching(using: GeneralMatchingAlgorithm) → GeneralMatchingResult<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>
             memoized() → MemoizedGraph<WeightedGraph<Int, UInt>>
@@ -527,13 +528,14 @@ struct GraphMemberCompletionTests {
             closestVertex(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → KeyedGraph<Int, NoValue, UInt>.VertexDescriptor?
             description → String
             distance(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>?
-            distanceMap → PropertyMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Optional<Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>>
+            distanceMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>>
             distances → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : Cost<Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight>]
             hasNegativeCycle → Bool
+            hasPath(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) → Bool
             isComplete → Bool
             path(from: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
             path(to: KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?
-            predecessorMap → PropertyMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, Optional<KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>>
+            predecessorMap → SavedPathMap<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>
             predecessors → [KeyedGraph<Int, NoValue, UInt>.VertexDescriptor : KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor?]
             shortestDistance(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool) → Dijkstra<WeightedGraph<Int, UInt>, KeyedGraph<Int, NoValue, UInt>.Payload>.Weight?
             shortestPath(where: (KeyedGraph<Int, NoValue, UInt>.VertexDescriptor) -> Bool, in: IncidenceGraph) → GraphPath<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, KeyedGraph<Int, NoValue, UInt>.EdgeDescriptor>?

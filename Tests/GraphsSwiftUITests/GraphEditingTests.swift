@@ -49,6 +49,23 @@
             #expect(!history.canRedo)
         }
 
+        @Test func undoingAGroupExpansionInAnotherTaskLeavesTheEditorUnchanged() async {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+            let view = GraphClusterProjection(graph, groupedBy: { $0 / 2 }, expanded: [1])
+            var history = GraphEditHistory(view.vertices())
+            history.value = GraphClusterProjection(graph, groupedBy: { $0 / 2 }, expanded: [0, 1]).vertices()
+
+            let (restored, vertices) = await Task.detached { [history] in
+                var copy = history
+                copy.undo()
+                return (copy, view.vertices())
+            }.value
+            #expect(restored.value == vertices)
+            #expect(restored.canRedo)
+            #expect(history.value.count == 3)
+            #expect(!history.canRedo)
+        }
+
         @Test func groupedEditsAndHistoryLimits() {
             var history = GraphEditHistory(Circuit(), limit: 2)
             history.value.offsets[1] = .zero

@@ -58,14 +58,14 @@ where Base.VertexDescriptor: Hashable {
     /// Returns the source in traversal direction, or nil outside this component.
     @inlinable
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard let vertex = base.source(of: edge), contains(vertex: vertex) else { return nil }
+        guard !hasRunOut, let vertex = base.source(of: edge), contains(vertex: vertex) else { return nil }
         return vertex
     }
 
     /// Returns the destination in traversal direction, or nil outside this component.
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard let vertex = base.destination(of: edge), contains(vertex: vertex) else { return nil }
+        guard !hasRunOut, let vertex = base.destination(of: edge), contains(vertex: vertex) else { return nil }
         return vertex
     }
 

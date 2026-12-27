@@ -50,6 +50,61 @@ struct FlowViewCancellationTests {
         }
     }
 
+    private final class Edge: Hashable {
+        var onHash: (() -> Void)?
+        var endpoints = 0
+
+        static func == (lhs: Edge, rhs: Edge) -> Bool { lhs === rhs }
+        func hash(into hasher: inout Hasher) {
+            onHash?()
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    private struct Pipe: VertexListGraph, EdgeListGraph, IncidenceGraph {
+        let edge = Edge()
+        func vertices() -> [Int] { [0, 1] }
+        func edges() -> [Edge] { [edge] }
+        func outgoingEdges(of vertex: Int) -> [Edge] { vertex == 0 ? [edge] : [] }
+        func source(of edge: Edge) -> Int? {
+            edge.endpoints += 1
+            return 0
+        }
+        func destination(of edge: Edge) -> Int? {
+            edge.endpoints += 1
+            return 1
+        }
+    }
+
+    @Test(arguments: [0, 2])
+    func cancellingAnEdgeHashStopsBeforeTheNextResidualRead(_ endpoints: Int) async {
+        await Task {
+            let input = Pipe()
+            let edge = input.edge
+            let flow = MaximumFlowResult(
+                flowValue: 1,
+                edgeFlows: [edge: 1],
+                residualCapacities: [edge: 0],
+                cutEdges: [edge],
+                sourceSideVertices: Set([0]),
+                sinkSideVertices: Set([1])
+            )
+            var lateHashes = 0
+            edge.onHash = {
+                if Task.isCancelled { lateHashes += 1 }
+                if edge.endpoints == endpoints { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            defer { edge.onHash = nil }
+            try? input.withTaskCancellation { graph in
+                let residual = flow.residualGraph(in: graph)
+                #expect(residual.vertexCount == 0 && residual.edgeCount == 0)
+            }
+            #expect(Task.isCancelled)
+            #expect(edge.endpoints == endpoints)
+            #expect(lateHashes == 0)
+        }.value
+    }
+
     private static let flow = MaximumFlowResult(
         flowValue: 1,
         edgeFlows: [0: 1, 1: 1],

@@ -10,7 +10,8 @@ extension FilteredGraphView {
         view.filtersEdges = filtersEdges
         view.retainedEndpoints = retainedEndpoints
         if retainedEndpoints != nil {
-            view.remainingVertexRule = remainingVertexRule.map { appending(predicate, to: $0) } ?? predicate
+            let rule = Self.endpointRule(in: base, matching: predicate)
+            view.remainingVertexRule = remainingVertexRule.map { appending(rule, to: $0) } ?? rule
         }
         view.inputs = inputs
         return view
@@ -21,6 +22,7 @@ extension FilteredGraphView {
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Base> {
         var view = chaining(vertices: nil, edges: predicate)
         view.filtersOnlyEdges = filtersOnlyEdges
+        if filtersOnlyEdges { view.includeEndpoint = view.includeVertex }
         return view
     }
 
@@ -57,7 +59,7 @@ extension FilteredGraphView {
         }
         let combined = vertices.map { appending($0, to: includeVertex) } ?? includeVertex
         var view = FilteredGraphView(base: base, includeVertex: combined, includeEdge: { retained($0) != nil })
-        view.remainingVertexRule = vertices
+        view.remainingVertexRule = vertices.map { Self.endpointRule(in: base, matching: $0) }
         view.retainedEndpoints = retained
         view.inputs = inputs
         return view

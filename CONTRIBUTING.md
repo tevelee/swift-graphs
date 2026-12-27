@@ -134,8 +134,9 @@ It compiles a generic client for each public strategy protocol in the built modu
 An observed strategy must still satisfy the same operation with the same primary associated types and event type.
 See the [family review](Verification/AlgorithmFamilies.md) for the corresponding call sites and defaults.
 
-`Verification/check-public-dependencies` reads the same build. It fails if a public
-declaration names a type from Swift Collections. Return `UniqueElements`, an array
+`Verification/check-public-dependencies` checks `Graphs` and, when present in the
+same build, `GraphsSwiftUI`. It fails if a public declaration in either library
+names a type from Swift Collections. Return `UniqueElements`, an array
 or a type of your own instead, so that a new major version of the dependency does
 not require one here.
 

@@ -56,6 +56,24 @@ snapshot first. With hashable vertex and edge descriptors, use
 isolated vertices. Read edge payloads from the original graph using the
 retained descriptors.
 
+## Use vertex numbers as the order
+
+In a ``LadderGraph``, ``HypercubeGraph`` or ``CompleteBipartiteGraph``, every
+edge leads to a larger vertex number. Each graph supplies its vertex range
+as `topologicalOrder` in constant time and space, including isolated vertices.
+You can pass the graph directly to a function that takes a
+``TopologicallyOrderedGraph``.
+
+A route across a ladder can change rails at any one rung. Count the
+routes from the start of the top rail to the end of the bottom rail
+with the GraphFamilies and Connectivity traits enabled.
+
+```swift
+let ladder = LadderGraph(rungCount: 5)
+let routes = ladder.pathCounts(from: 0)
+print(routes?[9] ?? 0)  // 5
+```
+
 ## Navigate a tree from its root
 
 Every ``RootedTree`` is a ``DirectedAcyclicGraph``. Follow `children(of:)` from the
