@@ -40,6 +40,8 @@
         }
     }
 
+    extension PathExtension: Sendable where Vertex: Sendable, Edge: Sendable {}
+
     /// Finds every simple path between two vertices depth first. A query returns ``SimplePaths``.
     public struct DepthFirstAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline

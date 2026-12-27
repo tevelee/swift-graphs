@@ -67,6 +67,8 @@
         }
     }
 
+    extension DegreeCentrality.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// One run of ``DegreeCentrality`` over a graph.
     @usableFromInline
     struct DegreeCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
