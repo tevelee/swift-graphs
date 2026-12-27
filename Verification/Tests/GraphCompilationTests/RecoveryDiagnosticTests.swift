@@ -45,6 +45,7 @@ struct RecoveryDiagnosticTests {
                 func run() {
                     let graph = WeightedGraph<Int, Int> { (0, 1, 2) }
                     _ = graph.shortestDistance(from: 0, to: 1, weight: .nonnegative(.value))
+                    let _: Int? = graph.shortestDistance(fromAnyOf: [0], to: 1, weight: .nonnegative(.value))
                     _ = graph.shortestDistance(from: 0, to: 1, using: .bellmanFord(weight: .value))
                 }
                 """
