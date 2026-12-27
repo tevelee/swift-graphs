@@ -122,6 +122,8 @@
         }
     }
 
+    extension BetweennessCentrality.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// One run of ``BetweennessCentrality`` over a graph.
     @usableFromInline
     struct BetweennessCentralityRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
