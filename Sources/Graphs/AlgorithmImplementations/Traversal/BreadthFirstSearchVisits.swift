@@ -273,6 +273,9 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
                 enqueueRoot(root)
             }
             guard separatingOrigins, queue.count > 1, !graph.hasRunOut else { return }
+            // Several origins may expand the same vertex. Replay its edges,
+            // but evaluate the traversal policy against each origin's tree.
+            if rows == nil { rows = .forReopening() }
             var forest = Forest()
             for root in queue {
                 if graph.hasRunOut { return }

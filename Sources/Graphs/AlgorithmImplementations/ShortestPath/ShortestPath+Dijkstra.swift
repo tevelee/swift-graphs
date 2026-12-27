@@ -290,7 +290,7 @@
 
     }
 
-    extension Dijkstra.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension Dijkstra.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
         /// Returns a finished vertex carried by the event.
         @inlinable
         public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -309,6 +309,13 @@
         @inlinable
         public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
             guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns the edge that did not improve the distance.
+        @inlinable
+        public static func unrelaxedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeNotRelaxed(let edge) = event else { return nil }
             return edge
         }
 
