@@ -331,12 +331,12 @@
                 data,
                 into: &graph,
                 vertexAttributes: { graph, vertex, values in
-                    guard !vertices.fields.isEmpty else { return }
-                    try graph[vertex].read(vertices, from: values)
+                    guard !vertices.fields.isEmpty, !values.isEmpty else { return }
+                    try graph.readVertexProperties(vertices.matches(in: values), for: vertex)
                 },
                 edgeAttributes: { graph, edge, values in
-                    guard !edges.fields.isEmpty else { return }
-                    try graph[edge].read(edges, from: values)
+                    guard !edges.fields.isEmpty, !values.isEmpty else { return }
+                    try graph.readEdgeProperties(edges.matches(in: values), for: edge)
                 }
             )
         }

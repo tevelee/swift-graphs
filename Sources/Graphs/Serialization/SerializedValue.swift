@@ -83,28 +83,42 @@
         }
     }
 
-    extension VertexProperties {
-        mutating func read(_ properties: NamedProperties<any VertexProperty.Type>, from values: [String: SerializedValue]) throws {
-            guard !values.isEmpty else { return }
-            for (name, property) in properties.fields {
-                if let value = values[name] { try read(property, from: value) }
+    extension MutablePropertyGraph {
+        // Read the graph's defaults only after finding a match. Call the
+        // setter once, after every selected field on this element decodes.
+        mutating func readVertexProperties(
+            _ matches: some Sequence<(any VertexProperty.Type, SerializedValue)>,
+            for vertex: VertexDescriptor
+        ) throws {
+            var properties: VertexProperties?
+            for (property, value) in matches {
+                if properties == nil { properties = self[vertex] }
+                try properties?.read(property, from: value)
             }
+            if let properties { self[vertex] = properties }
         }
 
-        mutating func read<Property: VertexProperty>(_ property: Property.Type, from value: SerializedValue) throws {
+        mutating func readEdgeProperties(
+            _ matches: some Sequence<(any EdgeProperty.Type, SerializedValue)>,
+            for edge: EdgeDescriptor
+        ) throws {
+            var properties: EdgeProperties?
+            for (property, value) in matches {
+                if properties == nil { properties = self[edge] }
+                try properties?.read(property, from: value)
+            }
+            if let properties { self[edge] = properties }
+        }
+    }
+
+    extension VertexProperties {
+        fileprivate mutating func read<Property: VertexProperty>(_ property: Property.Type, from value: SerializedValue) throws {
             self[property] = try value.value(of: property)
         }
     }
 
     extension EdgeProperties {
-        mutating func read(_ properties: NamedProperties<any EdgeProperty.Type>, from values: [String: SerializedValue]) throws {
-            guard !values.isEmpty else { return }
-            for (name, property) in properties.fields {
-                if let value = values[name] { try read(property, from: value) }
-            }
-        }
-
-        mutating func read<Property: EdgeProperty>(_ property: Property.Type, from value: SerializedValue) throws {
+        fileprivate mutating func read<Property: EdgeProperty>(_ property: Property.Type, from value: SerializedValue) throws {
             self[property] = try value.value(of: property)
         }
     }

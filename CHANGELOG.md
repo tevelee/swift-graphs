@@ -111,6 +111,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, counting or listing filtered undirected edges stops calling predicates as soon as a check cancels the task, even on a saved spanning forest.
 - Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
 - Vertex filters on keyed graphs, inline graphs and their products use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
+- JSON, DOT and GraphML imports skip property storage for vertices and edges without matching values and write all matching fields together.
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
