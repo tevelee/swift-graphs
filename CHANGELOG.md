@@ -71,6 +71,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
 - Verifying a matching on a bipartite list with ordered or COO edge storage scans the edge list once, even when many vertices have no outgoing edges.
 - Copying a saved matching into a partner map now uses the stored pairs directly, avoiding a dictionary lookup for each matched vertex.
+- On Swift 6.2 and later, editing a stored vertex property through a computed edge property view can reuse the base graph’s storage. The same applies to stored edge properties in a computed vertex property view.
 
 ### Changed
 
