@@ -755,6 +755,27 @@ let rank = try links.centrality(
 
 The same strength definition works with `.eigenvector().weighted(by:)` on bidirectional graphs and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
 
+### Derive fares from group membership
+
+A `VertexPartition` is a read-only property map from vertices to optional group indices. Use a saved result’s `partition` or assign the groups yourself. For example, a journey costs one unit per leg inside a known zone and four units per leg across zones or through an unassigned stop.
+
+```swift
+let routes = InlineGraph(edges: [
+    ("Home", "East"), ("East", "Work"),
+    ("Home", "Park"), ("Park", "West"), ("West", "Work")
+])
+let zones = VertexPartition(groups: [["Home", "Park", "West", "Work"], ["East"]])
+let starts = zones.pullback(\SimpleEdge<String>.source)
+let ends = zones.pullback(\SimpleEdge<String>.destination)
+let fares = starts.combining(ends) { a, b in a != nil && a == b ? 1 : 4 }
+let cost = routes.shortestDistance(
+    from: "Home", to: "Work", using: .dijkstra(weight: .nonnegative(.map(fares)))
+)
+precondition(cost == 3)
+```
+
+The three legs through Park and West cost three units. The two legs through East cost eight. The maps read both endpoints from the same partition on demand.
+
 ### Aggregate links between groups
 
 A quotient normally keeps every crossing edge. When a visualization only needs the total traffic between two groups, accumulate it as you build the quotient. Supply a fresh value type as the initial accumulator. Read the original edge’s data through its descriptor.

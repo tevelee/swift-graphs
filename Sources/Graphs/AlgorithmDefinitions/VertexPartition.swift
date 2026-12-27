@@ -102,6 +102,13 @@ public struct VertexPartition<Vertex: Hashable> {
 
 extension VertexPartition: Sendable where Vertex: Sendable {}
 
+extension VertexPartition: PropertyMap {
+    /// The group index for this vertex, or `nil` for an unassigned vertex.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public subscript(vertex: Vertex) -> Int? { groupIndex(for: vertex) }
+}
+
 extension VertexPartition: Hashable {
     /// Equal partitions assign each vertex to the same group index and have the same
     /// number of groups. Empty groups count. Member order within a group is ignored.
