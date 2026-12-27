@@ -52,9 +52,14 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
     // after collecting the forward rows, which may be single-pass.
     @inlinable
     init?(_ graph: Graph, symmetric: @autoclosure () -> Bool, retainingEdges: Bool) {
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return nil }
         var members: [Vertex] = []
         var positions: [Vertex: Int] = [:]
-        for vertex in graph.vertices() where positions[vertex] == nil {
+        for vertex in graph.vertices() {
+            // The membership lookup can cancel before insertion hashes the vertex again.
+            guard let isNew = cancellation.checkedRead(positions[vertex] == nil) else { return nil }
+            guard isNew else { continue }
             positions[vertex] = members.count
             members.append(vertex)
         }
@@ -65,22 +70,24 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
         var successorPositions: [Int] = []
         var successorStart = [0]
         for vertex in members {
-            guard !graph.hasRunOut else { return nil }
+            guard !cancellation.hasRunOut else { return nil }
             for edge in graph.outgoingEdges(of: vertex) {
+                guard !cancellation.hasRunOut else { return nil }
                 guard let successor = graph.destination(of: edge) else { continue }
+                guard !cancellation.hasRunOut, let target = positions[successor] else { return nil }
                 if retainingEdges { edges.append(edge) }
-                guard let target = positions[successor] else { return nil }
                 successorPositions.append(target)
             }
             successorStart.append(successorPositions.count)
         }
 
         guard
+            let paired = cancellation.checkedRead(symmetric()),
             let incoming = Incoming(
                 in: graph,
                 starts: successorStart,
                 targets: successorPositions,
-                symmetric: symmetric(),
+                symmetric: paired,
                 retainingEdges: retainingEdges
             )
         else { return nil }

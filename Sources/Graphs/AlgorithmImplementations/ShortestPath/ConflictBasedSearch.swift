@@ -210,4 +210,6 @@
             return nil
         }
     }
+
+    extension ConflictBasedSearch.Event: Sendable {}
 #endif

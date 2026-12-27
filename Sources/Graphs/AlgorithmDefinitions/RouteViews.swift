@@ -13,12 +13,20 @@ public struct FlowField<Search: SettledSearch> {
         self.next = next
     }
 
-    /// One edge toward a nearest destination, or nil at a destination or outside the field.
+    /// The original edge chosen for the next step toward a nearest destination.
+    /// Use it to distinguish parallel edges with the same endpoints. Returns nil at a
+    /// destination or outside the field. All queries share the same reverse search.
+    @inlinable
+    public func nextEdge(from start: Vertex) -> Search.Element.Edge? {
+        routes.predecessorEdge(of: start)
+    }
+
+    /// The next vertex toward a nearest destination, or nil at a destination or outside the field.
     /// If the final endpoint lookup cancels the task on a cancellable graph,
     /// this returns nil and keeps the settled distances for subsequent queries.
     @inlinable
     public func nextStep(from start: Vertex) -> Vertex? {
-        routes.predecessorEdge(of: start).flatMap(next)
+        nextEdge(from: start).flatMap(next)
     }
 
     /// The winning destination, using the underlying strategy's tie order.
