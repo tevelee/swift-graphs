@@ -293,8 +293,9 @@
             }
         }
 
-        struct Field<Property> {
-            let property: Property
+        typealias Field<Property> = (property: Property, source: ValueSource)
+
+        struct ValueSource {
             let id: String
             let rawName: String?
             let defaultValue: String?
@@ -303,6 +304,12 @@
                 let text = values[id] ?? rawName.flatMap { values[$0] } ?? defaultValue
                 return text.map(SerializedValue.text)
             }
+        }
+
+        // A declared id, even in another domain, cannot double as a raw name.
+        private func source(id: String, key: Key, allowingRawName: Bool = true) -> ValueSource {
+            let rawName = allowingRawName && !declaredKeys.contains(key.name) ? key.name : nil
+            return ValueSource(id: id, rawName: rawName, defaultValue: key.defaultValue)
         }
 
         // Match after parsing so late declarations work. Repeated names follow
@@ -322,7 +329,7 @@
                 guard let matches = declarations[name] else {
                     // Some files use raw property names without key declarations.
                     if !declaredKeys.contains(name) {
-                        fields.append(Field(property: property, id: name, rawName: nil, defaultValue: nil))
+                        fields.append((property, ValueSource(id: name, rawName: nil, defaultValue: nil)))
                     }
                     continue
                 }
@@ -332,8 +339,7 @@
                 }
                 if matches.count > 1 { offsets[name] = index + 1 }
                 let (id, key) = matches[index]
-                let rawName = matches.count == 1 && !declaredKeys.contains(name) ? name : nil
-                fields.append(Field(property: property, id: id, rawName: rawName, defaultValue: key.defaultValue))
+                fields.append((property, source(id: id, key: key, allowingRawName: matches.count == 1)))
             }
             for (name, count) in offsets where declarations[name]?.count != count {
                 throw SerializationError.invalidFormat("Request all GraphML keys named '\(name)' in declaration order")
@@ -347,11 +353,11 @@
             guard matches.count < 2 else {
                 throw SerializationError.invalidFormat("Several GraphML keys are named '\(storedValueName)'")
             }
-            // A key id of "value" can designate an unrelated property such as a label.
-            if matches.isEmpty, declaredKeys.contains(storedValueName) { return { _ in nil } }
-            let id = matches.keys.first ?? storedValueName
-            let defaultValue = matches.values.first?.defaultValue
-            return { values in (values[id] ?? defaultValue).map(SerializedValue.text) }
+            if let (id, key) = matches.elements.first {
+                return source(id: id, key: key).value(in:)
+            }
+            guard !declaredKeys.contains(storedValueName) else { return { _ in nil } }
+            return ValueSource(id: storedValueName, rawName: nil, defaultValue: nil).value(in:)
         }
     }
 
@@ -400,8 +406,11 @@
     extension GraphMLFormat: KeyedDeserializationFormat {
         /// Reconstructs a ``KeyedGraph`` from GraphML.
         ///
-        /// Node ids become keys. Stored values come from the key whose `attr.name` is `value`, including the default that it
-        /// declares. GraphML stores text, so a value is readable when its type is `LosslessStringConvertible` or is coded as
+        /// Node ids become keys. For stored values, the reader first looks for data under the id whose `attr.name` is
+        /// `value`. If that data is missing and no key declares `value` as its id, the reader accepts `<data key="value">`
+        /// before using the declared default.
+        ///
+        /// GraphML stores text, so a value is readable when its type is `LosslessStringConvertible` or is coded as
         /// its description. Use ``JSONFormat`` for structured values.
         public func deserialize<Key: Hashable & LosslessStringConvertible, VertexValue, EdgeValue>(
             _ data: Data,
@@ -482,13 +491,13 @@
                 to: &graph,
                 addedVertex: { graph, vertex, values in
                     let matches = nodes.lazy.compactMap { field in
-                        field.value(in: values).map { (field.property, $0) }
+                        field.source.value(in: values).map { (field.property, $0) }
                     }
                     try graph.readVertexProperties(matches, for: vertex)
                 },
                 addedEdge: { graph, edge, values in
                     let matches = edges.lazy.compactMap { field in
-                        field.value(in: values).map { (field.property, $0) }
+                        field.source.value(in: values).map { (field.property, $0) }
                     }
                     try graph.readEdgeProperties(matches, for: edge)
                 }

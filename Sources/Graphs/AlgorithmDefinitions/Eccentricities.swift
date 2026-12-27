@@ -47,3 +47,29 @@ extension Eccentricities: PropertyMap {
 }
 
 extension Eccentricities: Sendable where Vertex: Sendable, Distance: Sendable {}
+
+extension AllPairsShortestPaths {
+    /// Finds each source's greatest outgoing distance using only the saved costs.
+    /// Read the radius, diameter, center and periphery from the same result.
+    ///
+    /// An unreachable destination gives its source infinite eccentricity. An
+    /// incomplete search or a negative cycle yields an incomplete result with no
+    /// values. A manually constructed table must have exactly the same destination
+    /// keys as source keys in every row, including explicit `.infinite` entries.
+    /// Otherwise the result is incomplete.
+    ///
+    /// - Complexity: O(V²) expected time and O(V) additional space.
+    @inlinable
+    public func eccentricities() -> Eccentricities<Vertex, Weight> {
+        let incomplete = Eccentricities<Vertex, Weight>(values: [:], isComplete: false)
+        guard status == .complete else { return incomplete }
+        var values = [Vertex: Cost<Weight>](minimumCapacity: distances.count)
+        for (source, row) in distances {
+            guard row.count == distances.count, row.keys.allSatisfy({ distances[$0] != nil }),
+                let maximum = row.values.max()
+            else { return incomplete }
+            values[source] = maximum
+        }
+        return .init(values: values, isComplete: true)
+    }
+}

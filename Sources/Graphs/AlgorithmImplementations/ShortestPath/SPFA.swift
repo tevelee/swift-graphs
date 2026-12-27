@@ -42,10 +42,7 @@
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeNotRelaxed(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeNotRelaxed
             }
             /// Selects vertices that indicated a negative cycle.
             public static var negativeCycleDetected: AlgorithmEventCase<Event, Vertex> {
@@ -98,7 +95,7 @@
         // needs it until the queue drains. Never share labels, weights or events.
         @usableFromInline
         final class Listing {
-            @usableFromInline let vertices: [Vertex]?
+            @usableFromInline var vertices: [Vertex]?
             @usableFromInline var numbering: VertexNumbering<Vertex>?
             @usableFromInline var ranges: [Range<Int>?] = []
             @usableFromInline var arcs: [(edge: Edge, destination: Int)] = []
@@ -114,9 +111,7 @@
                     numbering.reserveCapacity(vertices.count)
                     cancellation.forEach(vertices) { numbering.insert($0, cancellation: cancellation) }
                 } else if !cancellation.hasRunOut {
-                    let vertices = graph.vertices()
-                    numbering.reserveCapacity(vertices.underestimatedCount)
-                    cancellation.forEach(vertices) { numbering.insert($0, cancellation: cancellation) }
+                    vertices = graph.recordPathListing { numbering.insert($0, cancellation: cancellation) }
                 }
                 if !cancellation.hasRunOut { self.numbering = numbering }
                 return numbering
@@ -248,7 +243,7 @@
                 numbering: numbering,
                 cancellation: cancellation,
                 hasNegativeCycle: hasNegativeCycle
-            ) { rows.arcs[$0].edge }
+            ) { rows.arcs[$0].edge }.savingListing(rows.vertices)
         }
 
         /// Replaces the routes with the ones that sums without rounding lead to.
@@ -297,7 +292,7 @@
         }
     }
 
-    extension SPFA.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension SPFA.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -309,6 +304,13 @@
         @inlinable
         public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
             guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns the edge that did not improve the distance.
+        @inlinable
+        public static func unrelaxedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeNotRelaxed(let edge) = event else { return nil }
             return edge
         }
 

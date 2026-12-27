@@ -141,7 +141,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            var distances = graph.infiniteDistances(listing: rows?.vertices, as: Weight.self)
+            var (distances, order) = graph.initialPathDistances(sharing: rows?.vertices, as: Weight.self)
             var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
             var reached = SparsePropertyMap<Graph.VertexDescriptor, Weight>()
             // Only a live heap entry can finalize a cost. Avoid rehashing the entire
@@ -165,7 +165,7 @@
                 predecessors: predecessors,
                 hasNegativeCycle: false,
                 isComplete: complete
-            )
+            ).savingListing(order)
         }
     }
 
@@ -290,7 +290,7 @@
 
     }
 
-    extension Dijkstra.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension Dijkstra.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
         /// Returns a finished vertex carried by the event.
         @inlinable
         public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -309,6 +309,13 @@
         @inlinable
         public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
             guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns the edge that did not improve the distance.
+        @inlinable
+        public static func unrelaxedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeNotRelaxed(let edge) = event else { return nil }
             return edge
         }
 

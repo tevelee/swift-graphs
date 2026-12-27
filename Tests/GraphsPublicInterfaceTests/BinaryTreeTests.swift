@@ -16,6 +16,50 @@ struct BinaryTreeTests {
         func destination(of edge: Int) -> Int? { edge.isMultiple(of: 2) ? rows[edge / 2].0 : rows[edge / 2].1 }
     }
 
+    private final class SinglePassSlots: BinaryIncidenceGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let graph: Slots
+        var opened: [Int] = []
+
+        init(_ rows: [(Int?, Int?)]) { graph = Slots(rows: rows) }
+
+        func binaryEdges(of vertex: Int) -> (left: Int?, right: Int?) {
+            defer { opened.append(vertex) }
+            return opened.contains(vertex) ? (nil, nil) : graph.binaryEdges(of: vertex)
+        }
+
+        func leftEdge(of vertex: Int) -> Int? { binaryEdges(of: vertex).left }
+        func rightEdge(of vertex: Int) -> Int? { binaryEdges(of: vertex).right }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            let pair = binaryEdges(of: vertex)
+            return [pair.right, pair.left].compactMap { $0 }
+        }
+        func source(of edge: Int) -> Int? { graph.source(of: edge) }
+        func destination(of edge: Int) -> Int? { graph.destination(of: edge) }
+    }
+
+    @Test func inorderReplaysBothPositionsAcrossRoots() {
+        let graph = SinglePassSlots([(1, nil), (2, 3), (nil, nil), (nil, nil)])
+        var examined: [Int] = []
+        let strategy = OrderedDepthFirstSearch<SinglePassSlots>(order: .inorder)
+            .withinDepth(1)
+            .observing(.edgeExamined) { examined.append($0) }
+        let reached = graph.reachableVertices(fromAnyOf: [0, 1, 2], using: strategy)
+        #expect(reached == [0, 1, 2, 3])
+        #expect(graph.opened == [0, 1, 2, 3])
+        #expect(examined == [0, 2, 3, 2, 3])
+    }
+
+    @Test func inorderReplaysARightOnlyChildWhenReopening() {
+        // Reach 2 first at the depth limit, then by the shorter right branch.
+        let graph = SinglePassSlots([(1, 2), (2, nil), (nil, 3), (nil, nil)])
+        let order = OrderedDepthFirstSearch<SinglePassSlots>(order: .inorder)
+            .withinDepth(2, revisiting: .whenShallower)
+        #expect(Array(graph.search(from: 0, using: order)) == [2, 1, 0, 3])
+        #expect(graph.opened == [0, 1, 2, 3])
+    }
+
     @Test func sharedLeftChildAndBackEdgeDoNotHideParents() {
         let graph = Slots(rows: [(1, 2), (nil, 3), (3, nil), (nil, nil)])
         #expect(graph.rooted(at: 0) == nil)

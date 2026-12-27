@@ -23,23 +23,29 @@
 
         /// Returns `nil` when a cycle lies on a route, so that routes can be arbitrarily long.
         @inlinable
-        init?(in graph: some IncidenceGraph<Vertex, Edge>, from source: Vertex, to destination: Vertex) {
+        init?<G: IncidenceGraph<Vertex, Edge>>(in graph: G, from source: Vertex, to destination: Vertex) {
+            let cancellation = GraphCancellation(G.self)
+            guard !cancellation.hasRunOut else { return nil }
             var outgoing = SparsePropertyMap<Vertex, [(edge: Edge, destination: Vertex)]>()
             var incoming: [Vertex: [Vertex]] = [:]
             let reached = reachableVertices(from: source) { vertex, visit in
-                guard !graph.hasRunOut else { return }
+                guard !cancellation.hasRunOut else { return }
                 var edges: [(edge: Edge, destination: Vertex)] = []
                 for edge in graph.outgoingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut else { return }
                     guard let next = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { return }
                     edges.append((edge, next))
                     incoming[next, default: []].append(vertex)
+                    guard !cancellation.hasRunOut else { return }
                     visit(next)
                 }
+                guard !cancellation.hasRunOut else { return }
                 outgoing[vertex] = edges
             }
 
-            guard !graph.hasRunOut else { return nil }
-            guard reached.contains(destination) else {
+            guard let found = cancellation.checkedRead(reached.contains(destination)) else { return nil }
+            guard found else {
                 self.order = []
                 self.outgoing = [:]
                 return
@@ -48,21 +54,26 @@
             // Every incoming edge of a vertex in the region is itself on a route.
             var inDegree = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
             let region = reachableVertices(from: destination) { vertex, visit in
-                guard !graph.hasRunOut else { return }
-                let predecessors = incoming[vertex, default: []]
+                guard let predecessors = cancellation.checkedRead(incoming[vertex, default: []]) else { return }
                 inDegree[vertex] = predecessors.count
-                predecessors.forEach(visit)
+                cancellation.forEach(predecessors, visit)
             }
-            guard inDegree[source] == 0 else { return nil }
+            guard cancellation.readCount(inDegree[source]) == 0 else { return nil }
 
             var routes: [Vertex: [(edge: Edge, destination: Vertex)]] = [:]
             routes.reserveCapacity(region.count)
             let order = graph.kahnOrder(startingWith: [source], inDegree: &inDegree) { vertex, visit in
-                let edges = (outgoing[vertex] ?? []).filter { region.contains($0.destination) }
+                var edges: [(edge: Edge, destination: Vertex)] = []
+                for route in outgoing[vertex] ?? [] {
+                    guard let included = cancellation.checkedRead(region.contains(route.destination)) else { return }
+                    guard included else { continue }
+                    edges.append(route)
+                    visit(route.destination)
+                }
+                guard !cancellation.hasRunOut else { return }
                 routes[vertex] = edges
-                for route in edges { visit(route.destination) }
             }
-            guard order.count == region.count else { return nil }
+            guard !cancellation.hasRunOut, order.count == region.count else { return nil }
             self.order = order
             self.outgoing = routes
         }

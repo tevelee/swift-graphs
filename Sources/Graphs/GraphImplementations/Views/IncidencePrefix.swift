@@ -25,6 +25,35 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
         }
     }
 
+    // A public cancellation iterator drops the element that cancelled the
+    // task. A cache needs to save it first. Its reader checks cancellation
+    // before each pull and before passing the element to the client.
+    static func memoizing<Edges: Sequence>(_ edges: Edges) -> IncidencePrefix where Edges.Iterator == Iterator {
+        func cursor<Row: Sequence>(_ row: Row) -> AnyIterator<Iterator.Element>? {
+            // The provider may have cancelled while handing out its only
+            // sequence. Open that sequence on the first active pull.
+            var pending: Row? = row
+            var iterator: Row.Iterator?
+            return AnyIterator<Row.Element> {
+                if let source = pending {
+                    iterator = source.makeIterator()
+                    pending = nil
+                    guard !Task.isCancelled else { return nil }
+                }
+                let edge = iterator?.next()
+                if edge == nil { iterator = nil }
+                return edge
+            } as? AnyIterator<Iterator.Element>
+        }
+        if let checked = edges as? any CheckedIncidenceRow,
+            let source = checked.underlyingRow as? any Sequence,
+            let raw = cursor(source)
+        {
+            return IncidencePrefix(projected: raw)
+        }
+        return IncidencePrefix(edges: edges)
+    }
+
     // A view that shares its raw cursor across directions may supply a
     // different iterator after its predicates have been applied.
     @usableFromInline var projected: AnyIterator<Iterator.Element>?
@@ -34,6 +63,8 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
     @inlinable func element(at index: Int) -> Iterator.Element? {
         if index < values.count { return values[index] }
         guard let edge = iterator?.next() ?? projected?.next() else {
+            // An interrupted cursor can still own the next element.
+            if projected != nil, Task.isCancelled { return nil }
             projected = nil
             iterator = nil
             return nil
