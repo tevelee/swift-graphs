@@ -325,11 +325,19 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
+            let vertices = NamedProperties(vertexProperties) { $0 as? any VertexProperty.Type }
+            let edges = NamedProperties(edgeProperties) { $0 as? any EdgeProperty.Type }
             try read(
                 data,
                 into: &graph,
-                vertexAttributes: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
-                edgeAttributes: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+                vertexAttributes: { graph, vertex, values in
+                    guard !vertices.fields.isEmpty else { return }
+                    try graph[vertex].read(vertices, from: values)
+                },
+                edgeAttributes: { graph, edge, values in
+                    guard !edges.fields.isEmpty else { return }
+                    try graph[edge].read(edges, from: values)
+                }
             )
         }
     }

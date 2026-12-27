@@ -84,11 +84,9 @@
     }
 
     extension VertexProperties {
-        /// Sets each of `properties` that has a value in `values`, which are looked up by name.
-        mutating func read(_ properties: [any GraphProperty.Type], from values: [String: SerializedValue]) throws {
+        mutating func read(_ properties: NamedProperties<any VertexProperty.Type>, from values: [String: SerializedValue]) throws {
             guard !values.isEmpty else { return }
-            for case let property as any VertexProperty.Type in properties {
-                let name = property.serializedName
+            for (name, property) in properties.fields {
                 if let value = values[name] { try read(property, from: value) }
             }
         }
@@ -99,11 +97,9 @@
     }
 
     extension EdgeProperties {
-        /// Sets each of `properties` that has a value in `values`, which are looked up by name.
-        mutating func read(_ properties: [any GraphProperty.Type], from values: [String: SerializedValue]) throws {
+        mutating func read(_ properties: NamedProperties<any EdgeProperty.Type>, from values: [String: SerializedValue]) throws {
             guard !values.isEmpty else { return }
-            for case let property as any EdgeProperty.Type in properties {
-                let name = property.serializedName
+            for (name, property) in properties.fields {
                 if let value = values[name] { try read(property, from: value) }
             }
         }
