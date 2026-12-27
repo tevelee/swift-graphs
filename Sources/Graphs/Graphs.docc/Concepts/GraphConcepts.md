@@ -359,6 +359,21 @@ directions, with successors first. On a graph with a vertex list, `weakNeighborI
 indexes every vertex, including isolated vertices, in one scan. It orders neighbors by
 first encounter in the scan. Use the incidence sequences to count parallel edges.
 
+The **DerivedGraphs** trait also gives this interface to complements, graph
+products and state-expanded views. A neighbor in a product is a pair of vertices.
+In an expanded view it includes the state after the move. Reading just the first
+available move stops before evaluating later transitions.
+
+```swift
+let rooms = InlineGraph(edges: [("Hall", "Exit"), ("Hall", "Library")])
+let maze = rooms.expanded(initialState: false) { hasKey, step in
+    if step.destination == "Exit" && !hasKey { return nil }
+    return hasKey || step.destination == "Library"
+}
+let options = maze.adjacentVertices(of: maze.start(at: "Hall"))
+let first = options.prefix(1).map(\.vertex)  // ["Library"]
+```
+
 ### Mutation and properties
 
 Use ``VertexMutableGraph`` to add or remove vertices, ``EdgeMutableGraph``

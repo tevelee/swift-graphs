@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use complements, graph products and state-expanded views with `AdjacencyGraph` clients. Neighbor queries keep outgoing order and parallel steps.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Fixed
