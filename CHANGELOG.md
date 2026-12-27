@@ -186,6 +186,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, counting or listing filtered undirected edges stops calling predicates as soon as a check cancels the task, even on a saved spanning forest.
 - Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
 - Vertex filters on keyed graphs, inline graphs and their products use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
+- Vertex filters on snapshots, indexed trees and forests, minimum spanning results and matchings use the keys listed by the result, even when a query uses an equal spelling.
 - GraphML imports into `KeyedGraph` now read an unclaimed `<data key="value">` before applying a default when the declared key has no data. Explicit data under the declared key still wins.
 - JSON, DOT and GraphML imports skip property storage for vertices and edges without matching values and write all matching fields together.
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
