@@ -42,10 +42,7 @@
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeNotRelaxed(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeNotRelaxed
             }
             /// Selects detected negative-cycle edges.
             public static var negativeCycleDetected: AlgorithmEventCase<Event, Edge> {
@@ -117,6 +114,7 @@
         func shortestPathsFromSource(_ source: Vertex, listing: Listing?, observation: AlgorithmObservation<Event>?) -> Result {
             let cancellation = GraphCancellation(Graph.self)
             var numbering = listing?.topology?.numbering ?? .init()
+            var order = listing?.vertices
             let isListed = listing?.topology != nil
             let undirected = !isListed && graph.isUndirected
             func initialize(_ vertex: Vertex) {
@@ -126,7 +124,7 @@
             if let listing {
                 if !isListed || observation != nil { cancellation.forEach(listing.vertices, initialize) }
             } else {
-                cancellation.forEach(graph.vertices(), initialize)
+                order = graph.recordPathListing(initialize)
             }
             let vertexCount = numbering.count
             guard let index = numbering.number(ofSource: source, cancellation: cancellation) else { return .interrupted(from: source) }
@@ -203,11 +201,11 @@
                 numbering: numbering,
                 cancellation: cancellation,
                 hasNegativeCycle: cycle != nil
-            ) { arcs[$0].edge }
+            ) { arcs[$0].edge }.savingListing(order)
         }
     }
 
-    extension BellmanFord.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension BellmanFord.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -219,6 +217,13 @@
         @inlinable
         public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
             guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns the edge that did not improve the distance.
+        @inlinable
+        public static func unrelaxedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeNotRelaxed(let edge) = event else { return nil }
             return edge
         }
 

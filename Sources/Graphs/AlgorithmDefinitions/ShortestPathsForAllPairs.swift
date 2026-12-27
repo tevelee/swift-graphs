@@ -30,6 +30,9 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     /// A negative cycle anywhere in the graph invalidates the entire table.
     public let status: ShortestPathStatus
 
+    // Extracted rows share one original listing, including repeated vertices.
+    @usableFromInline var listing: [Vertex]?
+
     /// Creates an empty table with an explicit outcome, including a successful empty graph.
     @inlinable
     public init(status: ShortestPathStatus) {
@@ -105,10 +108,11 @@ extension AllPairsShortestPaths {
     internal typealias Row = (distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?])
 
     @inlinable
-    internal init(vertices: [Vertex], cancellation: GraphCancellation, rowAt: (Int, Vertex) -> Row?) {
+    internal init(vertices: [Vertex], listing: [Vertex]? = nil, cancellation: GraphCancellation, rowAt: (Int, Vertex) -> Row?) {
         self = Self.collecting(vertices.enumerated(), minimumCapacity: vertices.count, cancellation: cancellation) { index, source in
             rowAt(index, source).map { (source, $0) }
         }
+        if status == .complete { self.listing = listing }
     }
 
     /// Retain complete rows in source order without requesting a second vertex listing.
@@ -222,9 +226,11 @@ extension ShortestPathsForAllPairsAlgorithm {
 
 extension AllPairsShortestPaths {
     /// Reuses a saved source row, including its predecessor edges. Missing rows return nil.
+    /// Built-in searches preserve a single-pass vertex listing for the row’s predecessor tree.
     @inlinable
     public func shortestPaths(from source: Vertex) -> SingleSourceShortestPaths<Vertex, Edge, Weight>? {
         guard let costs = distances[source] else { return nil }
-        return .init(source: source, distances: costs, predecessors: predecessors[source] ?? [:], hasNegativeCycle: false)
+        let row = SingleSourceShortestPaths(source: source, distances: costs, predecessors: predecessors[source] ?? [:], hasNegativeCycle: false)
+        return row.savingListing(listing)
     }
 }

@@ -30,6 +30,7 @@
 
         /// The heuristic function used to guide the traversal.
         public let heuristic: Heuristic<Graph, HScore>
+        @usableFromInline var rows: SearchRows<Graph>?
 
         /// Creates a new best-first traversal algorithm.
         ///
@@ -52,14 +53,15 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-            let search: AStar<Graph, UInt, HScore, HScore> = .aStar(
+            var search: AStar<Graph, UInt, HScore, HScore> = .aStar(
                 weight: .uniform(UInt(0)),
                 heuristic: heuristic,
                 calculateTotalCost: { $1 }
             )
+            search.configuration.rows = rows
             return search.traversal(edges: .relaxed).traverse(from: source, in: graph, observation: observation)
         }
     }
 
-    extension BestFirstTraversal: AlgorithmObserving {}
+    extension BestFirstTraversal: AlgorithmObserving, ReplayingSearch {}
 #endif

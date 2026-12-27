@@ -27,6 +27,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline var budget = SearchBudget()
     @usableFromInline var reopeningDepth: Int?
+    @usableFromInline var rows: SearchRows<Graph>?
 
     /// Creates a new DFS search algorithm.
     @inlinable
@@ -37,12 +38,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     public func allowingTraversal(
         _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        let earlier = shouldTraverse
-        let cancellation = GraphCancellation(Graph.self)
         var copy = self
-        copy.shouldTraverse = { candidate in
-            (earlier?(candidate) ?? true) && !cancellation.hasRunOut && predicate(candidate)
-        }
+        copy.shouldTraverse = GraphCancellation(Graph.self).appendingRule(predicate, to: shouldTraverse)
         return copy
     }
 
@@ -63,4 +60,4 @@ public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     }
 }
 
-extension DepthFirstSearch: AlgorithmObserving {}
+extension DepthFirstSearch: AlgorithmObserving, ReplayingSearch {}

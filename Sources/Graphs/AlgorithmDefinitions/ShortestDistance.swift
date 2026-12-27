@@ -117,6 +117,21 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
             shortestDistance(fromAnyOf: sources, to: destination, using: .dijkstra(weight: weight))
         }
 
+        /// Returns the minimum cost from any source to a matching vertex using Dijkstra.
+        /// Returns nil for empty sources or if no match settles.
+        #if compiler(>=6.3)
+            @export(implementation)
+        #else
+            @inlinable
+        #endif
+        public func shortestDistance<W: NonnegativeWeight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? {
+            shortestDistance(fromAnyOf: sources, until: isGoal, using: .dijkstra(weight: weight))
+        }
+
         /// Returns the minimum cost to the nearest vertex satisfying the predicate using Dijkstra, or nil if none was settled.
         #if compiler(>=6.3)
             @export(implementation)
