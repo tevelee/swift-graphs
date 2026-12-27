@@ -278,7 +278,7 @@ struct TraitDiagnosticTests {
                 _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
                 guard let view = graph.bipartiteView() else { return }
                 _ = view.maximumMatching(
-                    using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { _ in }
+                    using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
                 )
             }
             """
@@ -298,9 +298,9 @@ struct TraitDiagnosticTests {
                              ˄
                              ╰─ error: 'maximumMatching(using:)' is unavailable: \
                 Enable the "Optimization" trait of swift-graphs in Package.swift.
-                        using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { _ in }
+                        using: .hungarian(minimizing: .uniform(1)).observing(.vertexExamined) { _ in }
                                 ˄
-                                ╰─ error: 'hungarian()' is unavailable: \
+                                ╰─ error: 'hungarian(minimizing:)' is unavailable: \
                 Enable the "Optimization" trait of swift-graphs in Package.swift.
                     )
                 }

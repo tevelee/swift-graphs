@@ -384,7 +384,6 @@ struct GraphMemberCompletionTests {
             """
             blossom() → GeneralMatchingAlgorithm
             hopcroftKarp() → MatchingAlgorithm
-            hungarian() → Hungarian<BipartiteGraph & IncidenceGraph & VertexListGraph, Comparable & Numeric>.Type
             hungarian(maximizing: CostDefinition<BipartiteGraph & IncidenceGraph & VertexListGraph, Comparable & Numeric>) → MatchingAlgorithm
             hungarian(minimizing: CostDefinition<BipartiteGraph & IncidenceGraph & VertexListGraph, Comparable & Numeric>) → MatchingAlgorithm
             """

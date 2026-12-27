@@ -1551,7 +1551,7 @@ if let shifts = shifts.bipartiteView() {
 }
 ```
 
-You can also write `.hungarian().minimizing(cost)` or `.hungarian().maximizing(value)`. Both choose the largest number of pairs first.
+For preference scores, use `.hungarian(maximizing: score)`. Both objectives choose the largest number of pairs first.
 
 **Characteristics:**
 - **Time Complexity:** O(V × E log V) at worst

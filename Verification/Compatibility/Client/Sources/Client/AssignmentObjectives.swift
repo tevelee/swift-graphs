@@ -1,0 +1,24 @@
+#if FULL
+    import Graphs
+
+    /// The same two workers favor opposite assignments depending on what the numbers mean.
+    func assignmentObjectives() {
+        let offers = WeightedGraph<String, UInt> {
+            ("Ada", "AM", 1)
+            ("Ada", "PM", 8)
+            ("Ben", "AM", 4)
+            ("Ben", "PM", 2)
+        }
+        guard let shifts = offers.bipartiteView() else { preconditionFailure("Expected two partitions") }
+        let amount = shifts.costFromBase(.value { $0 })
+        let cheapest = shifts.maximumMatching(using: .hungarian(minimizing: amount))
+        var examined = 0
+        let preferred = shifts.maximumMatching(
+            using: .hungarian(maximizing: amount).observing(.vertexExamined) { _ in examined += 1 }
+        )
+        precondition(cheapest.partner(of: "Ada") == "AM" && cheapest.partner(of: "Ben") == "PM")
+        precondition(preferred.partner(of: "Ada") == "PM" && preferred.partner(of: "Ben") == "AM")
+        precondition(examined > 0)
+        print("Verified \(#function)")
+    }
+#endif
