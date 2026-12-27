@@ -151,7 +151,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
     @usableFromInline
-    let shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    var shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline var discoveryLimit: Int?
@@ -194,18 +194,8 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
     public func allowingTraversal(
         _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        let earlier = shouldTraverse
-        var copy = Self(
-            on: graph,
-            from: source,
-            observation: observation,
-            shouldTraverse: { candidate in
-                (earlier?(candidate) ?? true) && predicate(candidate)
-            }
-        )
-        copy.rows = rows
-        copy.discoveryLimit = discoveryLimit
-        copy.expansions = expansions
+        var copy = self
+        copy.shouldTraverse = GraphCancellation(Graph.self).appendingRule(predicate, to: shouldTraverse)
         return copy
     }
 

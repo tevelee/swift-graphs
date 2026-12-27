@@ -341,7 +341,9 @@ precondition(graph.search(from: 0, using: observed).map(\.currentVertex) == [0, 
 ```
 
 Repeated traversal policies are evaluated in attachment order with veto
-semantics. Evaluation stops at the first `false` result.
+semantics. Evaluation stops at the first `false` result. Inside
+`withTaskCancellation`, if a rule cancels the task, the search skips
+the remaining rules even when that rule returns `true`.
 
 ### Reusing endpoint policies
 
