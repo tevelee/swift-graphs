@@ -43,6 +43,12 @@
             }
         }
 
+        func matches(in values: [String: SerializedValue]) -> some Sequence<(Property, SerializedValue)> {
+            fields.lazy.compactMap { field in
+                values[field.name].map { (field.property, $0) }
+            }
+        }
+
         // Specialize the property access and encoding closures in each writer.
         @inline(__always)
         func values<Properties, Value>(

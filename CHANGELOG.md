@@ -10,6 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- JSON, DOT and GraphML imports skip property storage for vertices and edges without matching values and write all matching fields together.
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 

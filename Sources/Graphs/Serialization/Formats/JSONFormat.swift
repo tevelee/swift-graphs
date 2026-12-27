@@ -253,11 +253,15 @@
                 into: &graph,
                 addedVertex: { graph, vertex, element in
                     guard !vertices.fields.isEmpty else { return }
-                    try graph[vertex].read(vertices, from: properties(of: element))
+                    let values = try properties(of: element)
+                    guard !values.isEmpty else { return }
+                    try graph.readVertexProperties(vertices.matches(in: values), for: vertex)
                 },
                 addedEdge: { graph, edge, element in
                     guard !edges.fields.isEmpty else { return }
-                    try graph[edge].read(edges, from: properties(of: element))
+                    let values = try properties(of: element)
+                    guard !values.isEmpty else { return }
+                    try graph.readEdgeProperties(edges.matches(in: values), for: edge)
                 }
             )
         }
