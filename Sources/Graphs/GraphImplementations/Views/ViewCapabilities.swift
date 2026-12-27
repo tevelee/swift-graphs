@@ -51,8 +51,8 @@ extension FilteredGraphView: EdgeLookupGraph, FilteredRowLookup where Base.Verte
     #endif
     @inline(__always)
     func includesEndpoints(_ source: VertexDescriptor, _ destination: VertexDescriptor) -> Bool {
-        !cancellation.hasRunOut && includeVertex(source) && !cancellation.hasRunOut
-            && includeVertex(destination) && !cancellation.hasRunOut
+        !cancellation.hasRunOut && includeEndpoint(source) && !cancellation.hasRunOut
+            && includeEndpoint(destination) && !cancellation.hasRunOut
     }
 
     #if compiler(>=6.3)
@@ -377,7 +377,7 @@ extension FilteredGraphView: BipartiteGraph where Base: BipartiteGraph {
 
     /// Returns the declared partition of a visible vertex, or nil if it is absent.
     @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
-        guard let side = base.partition(of: vertex), indexedValue(includeVertex(vertex), or: false) else { return nil }
+        guard let side = base.partition(of: vertex), indexedValue(includeEndpoint(vertex), or: false) else { return nil }
         return side
     }
 }
