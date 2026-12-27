@@ -189,6 +189,12 @@
                 self.n = n
             }
 
+            /// Checks the endpoints without enumerating edges.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Int>) -> Bool? {
+                CompleteBipartiteGraph(leftCount: m, rightCount: n).edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(m: m, n: n) }
 
@@ -284,7 +290,7 @@
         @inlinable
         public func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
             guard source >= 0, source < m else { return nil }
-            guard destination >= m, destination < m + n else { return nil }
+            guard destination >= m, destination - m < n else { return nil }
             return SimpleEdge(source: source, destination: destination)
         }
     }

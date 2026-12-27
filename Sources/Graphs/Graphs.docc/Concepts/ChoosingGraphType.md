@@ -139,6 +139,17 @@ For repeated searches, `memoized()` caches each row on first use. Use `memoized(
 - **BipartiteGraph trait.** ``BipartiteAdjacencyList`` rejects edges within the same partition. When you already have a graph, `bipartiteView()` validates it and preserves descriptors. The Optimization trait adds matching to either representation.
 - **GraphFamilies trait.** `CompleteGraph(vertexCount: 5)` generates every ordered pair of distinct vertices. `CompleteGraph(leftCount: 3, rightCount: 3)` generates the nine left-to-right edges of K₃,₃. Use `CompleteBipartiteGraph(leftCount: 3, rightCount: 3)` for declared partitions and O(1) storage. Both generate edges on demand.
 
+Every built-in graph family can check an edge without generating the other edges.
+For example, the last leaf in a star is just as cheap to check as the first.
+On ``CompleteGraph``, `contains(edge:)` and `edges().contains(_:)` use the vertex hash tables
+for expected constant time. The other built-in families take constant time.
+
+```swift
+let star = StarGraph(leafCount: 1_000_000)
+let spoke = SimpleEdge(source: star.hub, destination: 999_999)
+let pointsOutward = star.contains(edge: spoke) // true
+```
+
 ## See Also
 
 - <doc:GraphConcepts>

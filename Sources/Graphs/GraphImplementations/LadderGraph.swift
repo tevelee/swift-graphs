@@ -203,6 +203,12 @@
             @inlinable
             init(n: Int) { self.n = n }
 
+            /// Checks the endpoints without enumerating edges.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Int>) -> Bool? {
+                LadderGraph(rungCount: n).edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(n: n) }
 
@@ -305,20 +311,13 @@
         /// Returns the edge u→v if it exists in the ladder graph; nil otherwise.
         @inlinable
         public func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
-            guard source >= 0, source < 2 * n else { return nil }
-            // Top path edge
-            if source < n - 1, destination == source + 1 {
-                return SimpleEdge(source: source, destination: destination)
-            }
-            // Bottom path edge
-            if source >= n, source < 2 * n - 1, destination == source + 1 {
-                return SimpleEdge(source: source, destination: destination)
-            }
-            // Rung
-            if source < n, destination == source + n {
-                return SimpleEdge(source: source, destination: destination)
-            }
-            return nil
+            guard source >= 0, destination > source else { return nil }
+            // Compare offsets so a lookup never needs to form 2 * n or source + n.
+            let step = destination - source
+            let rung = source < n && step == n
+            let rail = step == 1 && (destination < n || (source >= n && destination - n < n))
+            guard rung || rail else { return nil }
+            return SimpleEdge(source: source, destination: destination)
         }
     }
 

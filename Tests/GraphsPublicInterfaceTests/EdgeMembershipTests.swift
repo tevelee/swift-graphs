@@ -123,3 +123,52 @@ struct EdgeMembershipTests {
         }.value
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
+    extension EdgeMembershipTests {
+        @Test func edgeMembershipDoesNotRequireTheCombinedVertexCountToFit() {
+            let ladder = LadderGraph(rungCount: .max)
+            let rung = SimpleEdge(source: 0, destination: Int.max)
+            #expect(ladder.edges()._customContainsEquatableElement(rung) == true)
+            #expect(ladder.edge(from: 1, to: .max) == nil)
+            #expect(ladder.edge(from: .max - 1, to: .max) == nil)
+
+            let bipartite = CompleteBipartiteGraph(leftCount: .max, rightCount: 1)
+            #expect(bipartite.edges()._customContainsEquatableElement(rung) == true)
+            #expect(bipartite.edge(from: .max, to: 0) == nil)
+        }
+
+        @Test func familyMembershipMatchesEnumerationWithoutScanning() throws {
+            func check<G: EdgeListGraph & VertexListGraph>(_ graph: G) throws
+            where G.VertexDescriptor == Int, G.EdgeDescriptor == SimpleEdge<Int> {
+                let listing = graph.edges()
+                let listed = Set(listing)
+                let endpoints = Array(graph.vertices()) + [Int.min, -1, Int.max]
+                let probes = endpoints.flatMap { source in
+                    endpoints.map { SimpleEdge(source: source, destination: $0) }
+                }
+                let expected = probes.map(listed.contains)
+                // A nil customization asks Sequence to scan the entire listing.
+                #expect(probes.map(listing._customContainsEquatableElement) == expected.map(Optional.some))
+                #expect(members(graph, of: probes) == expected)
+                try graph.withTaskCancellation { checked in
+                    #expect(members(checked, of: probes) == expected)
+                }
+            }
+
+            try check(CompleteGraph(vertices: [7, 3, 7, 9]))
+            try check(CompleteGraph(leftCount: 2, rightCount: 3))
+            try check(CompleteBipartiteGraph(leftCount: 3, rightCount: 0))
+            try check(PetersenGraph())
+            for n in 1 ... 4 {
+                try check(PathGraph(vertexCount: n))
+                try check(CycleGraph(vertexCount: n))
+                try check(StarGraph(leafCount: n))
+                try check(WheelGraph(spokeCount: n))
+                try check(LadderGraph(rungCount: n))
+                try check(HypercubeGraph(dimension: n))
+                try check(CompleteBipartiteGraph(leftCount: n, rightCount: 2))
+            }
+        }
+    }
+#endif
