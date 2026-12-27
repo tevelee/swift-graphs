@@ -75,6 +75,21 @@
             #expect(input.destinationReads == 6)
         }
 
+        @Test func customLayoutUsesVisibleVerticesWithoutSharingTheBaseGraph() {
+            let view = GraphClusterProjection(Input(), groupedBy: { $0 / 2 }, expanded: [1])
+            let data = DiagramData(view)
+            let placement = data.placement(
+                .custom { vertices, edges in
+                    vertices.map { item in
+                        let outgoing = edges.filter { $0.source == item.vertex }.count
+                        return CGPoint(x: item.vertex.group, y: outgoing)
+                    }
+                }
+            )
+            let positions = placement.positions(Array(repeating: .zero, count: 3))
+            #expect(positions == [CGPoint(x: 1, y: 2), CGPoint(x: 0, y: 3), CGPoint(x: 1, y: 0)])
+        }
+
         @Test func collapsingOneGroupHidesOnlyItsInternalEdges() {
             let graph = InlineGraph(vertices: [0, 2, 1, 3, 4], edges: [(0, 1), (0, 0), (0, 2), (0, 2), (3, 1), (2, 3), (3, 3)])
             let view = GraphClusterProjection(graph, groupedBy: { $0 / 2 }, expanded: [1])
