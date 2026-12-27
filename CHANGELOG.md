@@ -20,6 +20,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- When `Generation` is disabled, `.independentEdges` now tells you which trait to enable.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning

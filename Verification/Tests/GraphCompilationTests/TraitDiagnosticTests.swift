@@ -209,6 +209,31 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func independentEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
+                                                                          ˄
+                                                                          ╰─ error: 'independentEdges' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func routing() async {
         await assertCompilation {
             """
