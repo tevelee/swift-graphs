@@ -88,6 +88,14 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
         hasNegativeCycle ? nil : distances[vertex]
     }
 
+    /// Whether a valid finite distance was saved, even if the row has no saved source.
+    /// On an incomplete row, false can also mean the search stopped before settling the vertex.
+    /// - Complexity: One distance lookup without following predecessor edges.
+    @inlinable
+    public func hasPath(to vertex: Vertex) -> Bool {
+        distance(to: vertex)?.finiteValue != nil
+    }
+
     /// Reconstructs a path from the saved source using the original graph and its edge descriptors.
     /// Returns nil for an unreachable destination, a negative cycle, or a result created without a source.
     @inlinable
