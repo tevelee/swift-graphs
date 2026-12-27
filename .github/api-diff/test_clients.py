@@ -120,8 +120,8 @@ esac
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse(list(self.root.glob("core-*.log")))
 
-    def test_both_clients_must_exercise_saved_results(self):
-        for name in ("savedTies", "boundRoutes", "pricedFlows"):
+    def test_both_clients_must_exercise_reviewed_calls(self):
+        for name in ("savedTies", "boundRoutes", "pricedFlows", "partitionClusters"):
             with self.subTest(name=name):
                 incomplete = client_log("core").replace(f"Verified {name}()\n", "")
                 result = self.run_clients("core", incomplete, incomplete)

@@ -16,6 +16,14 @@ switch configuration {
         traits = [.defaults]
         settings = []
 }
+var products: [Target.Dependency] = [.product(name: "Graphs", package: "swift-graphs")]
+#if os(macOS)
+    // The 0.12.0 package predates the diagram product.
+    if FileManager.default.fileExists(atPath: Context.packageDirectory + "/../swift-graphs/Sources/GraphsSwiftUI") {
+        products.append(.product(name: "GraphsSwiftUI", package: "swift-graphs"))
+    }
+#endif
+
 let package = Package(
     name: "Client",
     platforms: [.macOS(.v13)],
@@ -25,7 +33,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "Client",
-            dependencies: [.product(name: "Graphs", package: "swift-graphs")],
+            dependencies: products,
             swiftSettings: settings
         )
     ]

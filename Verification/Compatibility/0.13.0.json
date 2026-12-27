@@ -6,6 +6,52 @@
       "default",
       "full"
     ],
+    "reason": "Multi-source searches now report completion. The original Void writer remains available when the caller specifies its return type.",
+    "migration": "Keep statement calls and saved Void writers unchanged. Use the Bool result to distinguish an interrupted search from a complete row.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestDistances<A, M>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn map: inout M, using algorithm: A) where Self == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "@_disfavoredOverload func shortestDistances<A, M>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn map: inout M, using algorithm: A) where Self == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "@discardableResult func shortestDistances<A, M>(fromAnyOf sources: some Sequence<Self.VertexDescriptor>, storingIn map: inout M, using algorithm: A) -> Bool where Self == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "partitionClusters",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "VertexPartition now conforms to PropertyMap. Prefer the partition overload so unassigned vertices stay outside clusters.",
+    "migration": "Keep passing a partition to skip unassigned vertices. Pass an ordinary property map to group by every key, including nil.",
+    "edits": [
+      [
+        "GraphsSwiftUI.GraphDiagram",
+        "@MainActor func graphClusters<Key, Content>(by groups: some PropertyMap, padding: CGFloat = 12, @ViewBuilder _ content: @escaping (Key) -> Content) -> GraphDiagram<G> where Key : Hashable, Content : View",
+        "@_disfavoredOverload @MainActor func graphClusters<Key, Content>(by groups: some PropertyMap, padding: CGFloat = 12, @ViewBuilder _ content: @escaping (Key) -> Content) -> GraphDiagram<G> where Key : Hashable, Content : View"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
     "reason": "Dictionary overrides now expose the same conditionally Sendable view as overrides passed through a property map.",
     "migration": "Rebuild clients for the concrete result type. Dictionary arguments, map lookups and generic PropertyMap consumers keep their original spelling.",
     "edits": [
