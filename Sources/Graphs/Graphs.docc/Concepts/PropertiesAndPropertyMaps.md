@@ -729,6 +729,8 @@ precondition(degree["A"] == 2 && rank["C"] > 0)
 
 The subscript reads the score from `values` and returns zero for an unknown vertex. Use `values[vertex]` if you need to distinguish a missing vertex from a recorded zero. Check `isComplete` before reusing scores from an interruptible computation.
 
+When implementing `PageRankAlgorithm`, write each vertex’s score in `centrality(in:storingIn:observation:)` and return a `PageRankConvergence` report. The default `centrality(in:observation:)` collects those writes into a `CentralityResult` in one run. It keeps the last score for each vertex and breaks ties by first write, so write in graph order to preserve that order. A strategy that already holds the scores in graph order can supply its own result directly.
+
 ### Weight links separately from vertices
 
 Readership determines where a reader restarts. A link’s click count determines which link the reader follows when leaving a page. Use `weighted(by:)` with a `CostDefinition` returning a finite nonnegative `Double`. Invalid link strengths violate a precondition. A page with no positive outgoing link restarts.

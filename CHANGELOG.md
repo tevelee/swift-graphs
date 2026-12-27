@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Custom `PageRankAlgorithm` strategies can implement just the score writer. The default `centrality(in:observation:)` collects the ranking without rereading the graph.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
