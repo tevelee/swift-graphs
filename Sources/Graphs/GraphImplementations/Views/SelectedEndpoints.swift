@@ -133,7 +133,13 @@ extension IncomingEdgeIndex: ForwardingEndpoints, SelectedEndpoints where Base: 
 extension OrderedIncidences: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
 extension ComputedEdgePropertyGraph: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
 extension ComputedVertexPropertyGraph: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
-extension CancellableGraphView: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
+extension CancellableGraphView: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {
+    var endpointRule: (VertexDescriptor) -> Bool { readingBase.endpointRule }
+
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        readingBase.visibleEndpoints(of: edge)
+    }
+}
 extension BipartiteGraphView: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
 extension DAGView: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
 extension MirroredBinaryForest: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}

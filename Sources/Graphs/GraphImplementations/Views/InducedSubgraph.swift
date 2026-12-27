@@ -30,7 +30,7 @@ where Base.VertexDescriptor: Hashable {
 
     @inlinable var view: FilteredGraphView<Base> {
         var filter = base.filterVertices(where: selected.contains)
-        filter.cancellation = rowCancellation
+        filter.checkEndpoints(using: rowCancellation)
         return filter
     }
 

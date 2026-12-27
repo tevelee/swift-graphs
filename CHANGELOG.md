@@ -120,6 +120,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Wrapping an existing filtered graph in `withTaskCancellation` now stops `edge(from:to:)` before it reads the next candidate. A memoized view can resume the same row on retry.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
 - Timetable searches stop before comparing an arrival returned by a cancelling service or reporting a stop whose time comparison cancelled the search.
+- Wrapping an existing filter in `withTaskCancellation` skips the vertex predicate if resolving the stored endpoint key cancels the task.
 - Ordering the outgoing edges of a filtered or induced graph now leaves single-pass rows untouched when `edge(from:to:)` or `edges(from:to:)` asks for a hidden vertex.
 - Wrapping an existing `orderingOutgoingEdges(by:)` view in `withTaskCancellation` stops collecting and sorting outgoing edges when the task is cancelled.
 - Wrapping an existing `induced(by:)`, `induced(byEdges:)` or `retainingEdges(_:)` view in `withTaskCancellation` stops scanning hidden edges when a read cancels the task.
