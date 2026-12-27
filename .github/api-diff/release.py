@@ -27,8 +27,18 @@ def reviews_for(directory, tag):
 
 def renames_for(reviews):
     """The types that each configuration compares under a new name."""
-    return {trait: {old: new for review in reviews if trait in review["traits"]
-                    for old, new in review.get("renames", {}).items()} for trait in CONFIGURATIONS}
+    result = {trait: {} for trait in CONFIGURATIONS}
+    for review in reviews:
+        for old, new in review.get("renames", {}).items():
+            if not all(isinstance(name, str) and all(part.strip() for part in name.split(".")) for name in (old, new)):
+                raise ValueError(f"Invalid type rename: {old!r} -> {new!r}")
+            for trait in review["traits"]:
+                if trait not in result:
+                    raise ValueError(f"Unknown configuration: {trait!r}")
+                previous = result[trait].setdefault(old, new)
+                if previous != new:
+                    raise ValueError(f"Conflicting {trait} renames for {old}: {previous} and {new}")
+    return result
 
 
 def completed_clients(directory, trait):
@@ -83,17 +93,29 @@ def check(trait, edits, warnings, reviews, clients):
 
 
 def compare(published, baselines, key, renames=None):
-    """Compare with saved snapshots of the release. Rebuild those that another key produced."""
-    results = {}
-    for trait, (name, flags) in CONFIGURATIONS.items():
-        base = baselines / trait
-        if not snapshots.valid(base, key):
-            baselines.mkdir(parents=True, exist_ok=True)
-            snapshots.save(published, base, key, flags)
+    """Keep release snapshots separate by trait and library, including the diagram API on macOS."""
+    def compare_module(module, base, flags, moves=None):
+        if not snapshots.valid(base, key, module):
+            base.parent.mkdir(parents=True, exist_ok=True)
+            snapshots.save(published, base, key, flags, module)
         with tempfile.TemporaryDirectory() as work:
             candidate = Path(work) / "candidate"
-            api_diff.snapshot(Path.cwd(), candidate, flags)
-            results[name] = api_diff.compare_snapshots(base, candidate, renames=(renames or {}).get(trait))
+            api_diff.snapshot(Path.cwd(), candidate, flags, module)
+            return api_diff.compare_snapshots(base, candidate, renames=moves, module=module)
+
+    # Check the published tree only. Losing the target on the candidate must fail the build.
+    diagrams = sys.platform == "darwin" and (published / "Sources/GraphsSwiftUI").is_dir()
+    results = {}
+    for trait, (name, flags) in CONFIGURATIONS.items():
+        edits, warnings, summary = compare_module("Graphs", baselines / trait, flags, (renames or {}).get(trait))
+        if diagrams:
+            changes, diagnostics, _ = compare_module("GraphsSwiftUI", baselines / "GraphsSwiftUI" / trait, flags)
+            # Existing reviews and renames address Graphs. Keep identical names in the two products distinct.
+            for owner, old, new in changes:
+                qualified = owner if owner == "GraphsSwiftUI" else f"GraphsSwiftUI.{owner}"
+                edits.append((qualified, old, new))
+            warnings.extend(f"GraphsSwiftUI: {message}" for message in diagnostics)
+        results[name] = edits, warnings, summary
     return results
 
 
@@ -108,6 +130,7 @@ def main():
                         help="Save the release's snapshots and reuse those with the same key")
     args = parser.parse_args()
     reviews = reviews_for(COMPATIBILITY, args.tag)
+    renames = renames_for(reviews)
     if args.published.samefile(Path.cwd()):
         parser.error("Use a separate checkout of the published version")
     with tempfile.TemporaryDirectory() as work:
@@ -115,12 +138,8 @@ def main():
         if args.client_results is None:
             run_clients(args.tag, args.published.resolve(), directory)
         completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
-    if args.baselines:
-        directory, key = args.baselines
-        results = compare(args.published.resolve(), Path(directory), key, renames_for(reviews))
-    else:
-        results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS,
-                                   renames=renames_for(reviews))
+        baselines, key = args.baselines or (Path(work) / "baselines", "local")
+        results = compare(args.published.resolve(), Path(baselines), key, renames)
     report = {}
     for trait, (name, _) in CONFIGURATIONS.items():
         edits, warnings, _ = results[name]

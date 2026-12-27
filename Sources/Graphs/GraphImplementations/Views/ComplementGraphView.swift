@@ -38,18 +38,41 @@
         // A cancelled lookup can look like a missing edge. Never turn it into a step.
         @inlinable
         func missingEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-            guard !cancellation.hasRunOut, source != destination, base.edge(from: source, to: destination) == nil,
+            guard !cancellation.hasRunOut, source != destination, !cancellation.hasRunOut,
+                base.edge(from: source, to: destination) == nil,
                 !cancellation.hasRunOut
             else { return nil }
             return .init(source: source, destination: destination)
         }
 
-        @inlinable
-        func nextEdge(from source: VertexDescriptor, in destinations: inout Base.Vertices.Iterator?) -> EdgeDescriptor? {
-            while !cancellation.hasRunOut, let destination = destinations?.next() {
-                if let edge = missingEdge(from: source, to: destination) { return edge }
+        /// One endpoint stays fixed while the other ranges over the vertex listing.
+        @usableFromInline
+        enum Endpoint {
+            case source(VertexDescriptor)
+            case destination(VertexDescriptor)
+
+            @inlinable
+            var vertex: VertexDescriptor {
+                switch self {
+                    case .source(let vertex), .destination(let vertex): vertex
+                }
             }
-            destinations = nil
+        }
+
+        @inlinable
+        func missingEdge(at endpoint: Endpoint, other: VertexDescriptor) -> EdgeDescriptor? {
+            switch endpoint {
+                case .source(let source): missingEdge(from: source, to: other)
+                case .destination(let destination): missingEdge(from: other, to: destination)
+            }
+        }
+
+        @inlinable
+        func nextEdge(at endpoint: Endpoint, in vertices: inout Base.Vertices.Iterator?) -> EdgeDescriptor? {
+            while !cancellation.hasRunOut, let other = vertices?.next() {
+                if let edge = missingEdge(at: endpoint, other: other) { return edge }
+            }
+            vertices = nil
             return nil
         }
 
@@ -81,6 +104,12 @@
 
             @inlinable init(base: Base) { self.init(graph: .init(base: base)) }
             @inlinable init(graph: ComplementGraphView) { self.graph = graph }
+
+            /// Checks just this ordered pair, including membership of both vertices.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: EdgeDescriptor) -> Bool? {
+                graph.edge(from: element.source, to: element.destination) != nil
+            }
 
             @inlinable
             public func makeIterator() -> Iterator { Iterator(graph: graph) }
@@ -154,7 +183,7 @@
                         return nil
                     }
                     while true {
-                        if let source = currentSource, let edge = graph.nextEdge(from: source, in: &inner) {
+                        if let source = currentSource, let edge = graph.nextEdge(at: .source(source), in: &inner) {
                             return edge
                         }
                         guard !graph.cancellation.hasRunOut, let source = outer.next(), !graph.cancellation.hasRunOut else {
@@ -169,6 +198,7 @@
         }
 
         /// Enumerates missing ordered pairs of distinct vertices in source order.
+        /// Checking `contains(_:)` uses one endpoint query instead of enumerating pairs.
         /// Each iterator requests one vertex sequence. Indexed collections of distinct vertices
         /// are reused directly. Other listings buffer distinct vertices as needed in O(V) space.
         @inlinable
@@ -184,17 +214,17 @@
     extension ComplementGraphView: IncidenceGraph {
         public struct OutgoingEdges: Sequence {
             @usableFromInline let graph: ComplementGraphView
-            @usableFromInline let source: VertexDescriptor
+            @usableFromInline let endpoint: Endpoint
 
             @inlinable
             init(base: Base, source: Base.VertexDescriptor) {
-                self.init(graph: .init(base: base), source: source)
+                self.init(graph: .init(base: base), endpoint: .source(source))
             }
 
             @inlinable
-            init(graph: ComplementGraphView, source: VertexDescriptor) {
+            init(graph: ComplementGraphView, endpoint: Endpoint) {
                 self.graph = graph
-                self.source = source
+                self.endpoint = endpoint
             }
 
             /// Check membership directly when possible. Otherwise keep the distinct prefix
@@ -202,39 +232,43 @@
             @inlinable
             public func makeIterator() -> Iterator {
                 let vertices = graph.base.vertices()
-                var destinations = vertices.makeIterator()
-                if graph.distinctListing, Base.Vertices.self is any Collection.Type {
-                    return Iterator(graph: graph, source: source, it: vertices.contains(source) ? destinations : nil)
+                if graph.distinctListing, !graph.cancellation.hasRunOut,
+                    let present = vertices._customContainsEquatableElement(endpoint.vertex)
+                {
+                    let include = present && !graph.cancellation.hasRunOut
+                    return Iterator(graph: graph, endpoint: endpoint, it: include ? vertices.makeIterator() : nil)
                 }
+                var candidates = vertices.makeIterator()
                 var earlier: OrderedSet<VertexDescriptor> = []
-                while !graph.cancellation.hasRunOut, let vertex = destinations.next(), !graph.cancellation.hasRunOut {
-                    if vertex == source { return Iterator(graph: graph, source: source, earlier: earlier, it: destinations) }
+                while !graph.cancellation.hasRunOut, let vertex = candidates.next(), !graph.cancellation.hasRunOut {
+                    guard let matches = graph.cancellation.checkedRead(vertex == endpoint.vertex) else { break }
+                    if matches { return Iterator(graph: graph, endpoint: endpoint, earlier: earlier, it: candidates) }
                     earlier.append(vertex)
                 }
-                return Iterator(graph: graph, source: source, it: nil)
+                return Iterator(graph: graph, endpoint: endpoint, it: nil)
             }
 
             public struct Iterator: IteratorProtocol {
                 @usableFromInline let graph: ComplementGraphView
-                @usableFromInline let source: VertexDescriptor
+                @usableFromInline let endpoint: Endpoint
                 @usableFromInline var seen: OrderedSet<VertexDescriptor>
                 @usableFromInline var position = 0
                 @usableFromInline var it: Base.Vertices.Iterator?
 
                 @inlinable
                 init(base: Base, source: Base.VertexDescriptor, it: Base.Vertices.Iterator) {
-                    self.init(graph: .init(base: base), source: source, it: it)
+                    self.init(graph: .init(base: base), endpoint: .source(source), it: it)
                 }
 
                 @inlinable
                 init(
                     graph: ComplementGraphView,
-                    source: VertexDescriptor,
+                    endpoint: Endpoint,
                     earlier: OrderedSet<VertexDescriptor> = [],
                     it: Base.Vertices.Iterator?
                 ) {
                     self.graph = graph
-                    self.source = source
+                    self.endpoint = endpoint
                     self.seen = earlier
                     self.it = it
                 }
@@ -244,13 +278,13 @@
                 public mutating func next() -> EdgeDescriptor? {
                     while !graph.cancellation.hasRunOut {
                         if position == seen.count {
-                            if graph.distinctListing { return graph.nextEdge(from: source, in: &it) }
+                            if graph.distinctListing { return graph.nextEdge(at: endpoint, in: &it) }
                             guard let vertex = it?.next(), !graph.cancellation.hasRunOut else { break }
                             guard seen.append(vertex).inserted else { continue }
                         }
-                        let destination = seen[position]
+                        let other = seen[position]
                         position += 1
-                        if let edge = graph.missingEdge(from: source, to: destination) { return edge }
+                        if let edge = graph.missingEdge(at: endpoint, other: other) { return edge }
                     }
                     // An interrupted row must not resume with the vertices it still holds.
                     position = seen.count
@@ -266,7 +300,7 @@
         /// Without indexed membership, it reads up to the source before yielding an edge
         /// and remembers distinct destinations in O(V) space.
         @inlinable
-        public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges { .init(graph: self, source: vertex) }
+        public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges { .init(graph: self, endpoint: .source(vertex)) }
 
         @inlinable
         public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { edge.source }
@@ -281,9 +315,29 @@
         }
     }
 
+    extension ComplementGraphView: BidirectionalGraph {
+        /// Returns missing edges into the vertex in the order their sources first appear.
+        ///
+        /// A vertex outside the graph has none. Each iterator requests one vertex sequence.
+        /// Without indexed membership, it reads up to the destination before yielding an edge
+        /// and remembers distinct sources in O(V) space.
+        @inlinable
+        public func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
+            OutgoingEdges(graph: self, endpoint: .destination(vertex))
+        }
+
+        /// Counts distinct other vertices that have no edge to this vertex in the base.
+        @inlinable
+        public func inDegree(of vertex: VertexDescriptor) -> Int {
+            let count = incomingEdges(of: vertex).reduce(0) { acc, _ in acc + 1 }
+            return cancellation.hasRunOut ? 0 : count
+        }
+    }
+
     extension ComplementGraphView: EdgeLookupGraph {
         /// Returns the edge between two vertices that have none in the base graph.
-        /// - Complexity: Two membership checks on a collection or one pass over a vertex sequence,
+        /// - Complexity: Two membership checks on an indexed listing or collection,
+        ///   or one pass over a vertex sequence,
         ///   followed by at most one edge lookup in the base graph.
         @inlinable
         public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
@@ -294,12 +348,22 @@
                 return missingEdge(from: source, to: destination)
             }
 
+            // Grids and wrappers around indexed vertices can check membership
+            // without being collections. A buffered filter may decline the shortcut.
+            if distinctListing, !cancellation.hasRunOut, let hasSource = vertices._customContainsEquatableElement(source) {
+                guard hasSource, !cancellation.hasRunOut else { return nil }
+                if let hasDestination = vertices._customContainsEquatableElement(destination) {
+                    return hasDestination ? missingEdge(from: source, to: destination) : nil
+                }
+            }
+
             // A single-pass listing can yield the destination before the source.
             var foundSource = false
             var foundDestination = false
             var iterator = vertices.makeIterator()
             while !cancellation.hasRunOut, let vertex = iterator.next(), !cancellation.hasRunOut {
                 if !foundSource, vertex == source { foundSource = true }
+                guard !cancellation.hasRunOut else { return nil }
                 if !foundDestination, vertex == destination { foundDestination = true }
                 if foundSource && foundDestination { return missingEdge(from: source, to: destination) }
             }

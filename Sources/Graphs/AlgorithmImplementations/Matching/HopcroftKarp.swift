@@ -326,6 +326,9 @@
         }
     }
 
+    extension HopcroftKarp.MatchingUpdate: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension HopcroftKarp.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     extension HopcroftKarp: MatchingAlgorithm {
         public typealias Graph = Graph
     }

@@ -12,7 +12,14 @@
         public func verify<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(in graph: G) throws -> Set<Vertex>
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)
+            return try cancellation.checking { try verifyMatching(in: graph, cancellation: cancellation) }
+        }
 
+        @inlinable
+        func verifyMatching<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(
+            in graph: G,
+            cancellation: GraphCancellation
+        ) throws -> Set<Vertex> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             // An interrupted listing or missing endpoint is not evidence against the certificate.
             let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
             let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
@@ -26,10 +33,12 @@
             guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
             // Each selected pair needs a row for a distinct left vertex.
             var neighbors = [Vertex: [Vertex]](minimumCapacity: matchingSize)
+            // The default bipartite list would otherwise scan every edge for every vertex.
+            let rows = graph.scannedRows()
             for vertex in vertices {
                 try cancellation.check()
                 let onLeft = left.contains(vertex)
-                for edge in graph.outgoingEdges(of: vertex) {
+                func check(_ edge: Edge) throws {
                     try cancellation.check()
                     let destination = graph.destination(of: edge)
                     try cancellation.check()
@@ -43,6 +52,11 @@
                             throw VerificationError.invalidMatching
                         }
                     }
+                }
+                if let rows {
+                    try rows[vertex]?.forEach(check)
+                } else {
+                    try graph.outgoingEdges(of: vertex).forEach(check)
                 }
             }
             try cancellation.check()
