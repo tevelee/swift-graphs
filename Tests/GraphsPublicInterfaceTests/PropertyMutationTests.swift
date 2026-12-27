@@ -6,6 +6,30 @@ struct PropertyMutationTests {
         static let defaultValue: [Int]? = [1]
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func configureVerticesInTheirDeclaredPartitions() {
+            enum Available: EdgeProperty { static let defaultValue = true }
+            var shifts = BipartiteAdjacencyList().withEdgeProperty(for: Available.self) { _, _ in true }
+            var calls = 0
+            let worker = shifts.addVertex(to: .left) {
+                calls += 1
+                $0[Labels.self]?.append(2)
+            }
+            let shift = shifts.addVertex(
+                to: .right,
+                configure: {
+                    calls += 1
+                    $0[Labels.self] = nil
+                }
+            )
+            #expect(calls == 2)
+            #expect(Array(shifts.leftPartition()) == [worker])
+            #expect(Array(shifts.rightPartition()) == [shift])
+            #expect(shifts[worker][Labels.self] == [1, 2])
+            #expect(shifts[shift][Labels.self] == nil)
+        }
+    #endif
+
     @Test func nestedMutationDistinguishesStoredNilFromAMissingProperty() throws {
         var graph = AdjacencyList()
         let a = graph.addVertex()
