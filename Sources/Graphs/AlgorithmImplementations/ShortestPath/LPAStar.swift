@@ -26,8 +26,15 @@
         @usableFromInline let weight: CostDefinition<G, W>
         @usableFromInline let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
 
+        /// Configures Lifelong Planning A* for a fixed start and a movable goal.
+        ///
+        /// - Parameters:
+        ///   - weight: The original cost of each traversable edge.
+        ///   - heuristic: A nonnegative, consistent lower bound from a vertex to the current goal.
+        ///     It must be zero at the goal and remain valid after cost changes. Omitting it or
+        ///     using floating-point distances selects a zero heuristic.
         @inlinable
-        init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?) {
+        public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
             self.weight = weight
             self.heuristic = heuristic
         }

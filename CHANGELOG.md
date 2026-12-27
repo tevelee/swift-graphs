@@ -63,6 +63,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Write a maximum matching to a partner map with `maximumMatching(storingPartnersIn:)` on general graphs. It uses Edmonds’ blossom algorithm. Bipartite graphs keep Hopcroft–Karp as their default.
 - Read stored and computed vertex properties through `complement()`, including with `vertexMap(of:)`.
 - Use `VertexValuedGraph` and `storedValue(of:)` to read vertex values through views of a `KeyedGraph`. Custom graphs that adopt the protocol also supply vertex values to the built-in serialization formats.
+- Create a reusable Lifelong Planning A* strategy with `LPAStar(weight:heuristic:)`. The heuristic is optional, as it is for `DStarLite`.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
 - Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
