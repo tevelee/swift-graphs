@@ -182,14 +182,19 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// leaves the settled labels available to later queries.
     @inlinable
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> GraphPath<Key, Edge>? {
+        path(to: destination, in: graph, reversed: false)
+    }
+
+    @inlinable
+    func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>, reversed: Bool) -> GraphPath<Key, Edge>? {
         let explicit = GraphCancellation(type(of: graph))
         guard let source = label(for: destination, checkingCancellation: explicit.enabled)?.origin else { return nil }
 
         func reconstruct<G: IncidenceGraph<Key, Edge>>(in graph: G) -> GraphPath<Key, Edge>? {
             if let tree = readTable({ trees[source] }) {
-                return GraphPath(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
+                return GraphPath(from: source, to: destination, in: graph, limit: labels.count, reversed: reversed, predecessor: tree)
             }
-            return GraphPath(from: source, to: destination, in: graph, limit: labels.count) { vertex in
+            return GraphPath(from: source, to: destination, in: graph, limit: labels.count, reversed: reversed) { vertex in
                 readTable { labels[vertex]?.edge }
             }
         }

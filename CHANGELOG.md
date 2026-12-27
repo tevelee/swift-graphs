@@ -12,6 +12,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
+- Get the complete route to a nearest destination with `FlowField.path(from:)`. It reuses the reverse search behind `nextStep(from:)` and keeps the original edge descriptors.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
 - Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
