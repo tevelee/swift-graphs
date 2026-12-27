@@ -205,9 +205,12 @@ var hops: [String: Int] = [:]
 routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
 precondition(hops["School"] == 2)
 
-let saved = hops.propertyMap
-hops.removeAll(keepingCapacity: true)
-precondition(saved["School"] == 2)
+// Keep the first result and reuse a separate map for later searches.
+var distances = hops.propertyMap
+distances.removeAll(keepingCapacity: true)
+routes.unweightedDistances(from: "Park", storingIn: &distances)
+precondition(distances["Depot"] == nil && distances["School"] == 1)
+precondition(hops["School"] == 2)
 ```
 
 A ``SparsePropertyMap`` follows dictionary subscript rules. Assigning `nil`
