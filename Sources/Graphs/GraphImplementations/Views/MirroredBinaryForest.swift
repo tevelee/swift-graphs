@@ -8,6 +8,7 @@ extension RootedForest where Self: BinaryIncidenceGraph {
 ///
 /// Outgoing rows visit the new left edge first. The vertex list, edge list
 /// and topological order, when available, retain the base's order.
+/// Mirroring changes child positions and preserves any declared bipartition.
 public struct MirroredBinaryForest<Base: BinaryForest>: RootedForest, BinaryIncidenceGraph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
@@ -88,6 +89,20 @@ extension MirroredBinaryForest: BidirectionalGraph where Base: BidirectionalGrap
     /// The number of parent edges.
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
+}
+
+extension MirroredBinaryForest: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the original left partition in its declared order.
+    @inlinable
+    public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the original right partition in its declared order.
+    @inlinable
+    public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the original side of the vertex, or nil if it is absent.
+    @inlinable
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
 }
 
 extension MirroredBinaryForest: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {

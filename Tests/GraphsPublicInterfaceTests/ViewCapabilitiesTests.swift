@@ -88,3 +88,22 @@ struct ViewCapabilitiesTests {
         #expect(matching.matchingEdges == graph.outgoingEdges(of: "B"))
     #endif
 }
+
+@Test func mirroringSwapsChildrenAndKeepsTheDeclaredPartitions() throws {
+    let tree = LazyBinaryTree(root: 1) { n in (n * 2, n * 2 + 1) }.indexed(throughDepth: 1)
+    let known = try #require(tree.bipartiteView { $0 == 1 ? .right : .left })
+    let mirrored = known.mirrored()
+
+    #expect(Array(mirrored.children(of: 1)) == [3, 2])
+    #expect(Array(mirrored.leftPartition()) == [2, 3])
+    #expect(Array(mirrored.rightPartition()) == [1])
+    #expect(mirrored.partition(of: 2) == .left)
+    #expect(mirrored.partition(of: 1) == .right)
+    #expect(mirrored.partition(of: 4) == nil)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        let matching = mirrored.maximumMatching()
+        #expect(matching.unmatchedRightVertices.isEmpty)
+        #expect(matching.unmatchedLeftVertices.count == 1)
+        #expect(matching.matchingSize == mirrored.maximumMatching(using: .blossom()).matchingSize)
+    #endif
+}
