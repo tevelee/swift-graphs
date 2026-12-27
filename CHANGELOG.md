@@ -94,6 +94,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- A synchronous observer can query earlier results from the same `SettledPaths` without restarting the search or trapping. A vertex that has yet to settle returns `nil` inside the observer.
 - In `withPropertyMap`, an in-place edit such as `counts[key] += 1` reads the record once and updates that same record. A dictionary creates a missing record only once.
 - Swift 5.9 and 5.10 can build graph views that forward stored vertex values, including bipartite, acyclic and computed property views.
 - Enabling `Routing` no longer makes `Distance` ambiguous on observed breadth-first search and Dijkstra strategies. For an observed strategy, use `Distance` for a row of distances, `GoalDistance` for a goal query such as A*, and `SolutionDistance` for anytime solutions. Generic algorithms still use `A.Distance`.

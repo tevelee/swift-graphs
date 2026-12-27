@@ -61,6 +61,10 @@ extension SettledVisit {
 
 /// An incremental distance map retaining one iterator and only finalized labels.
 /// Queries share progress and synchronous observers. Confine to one execution context.
+/// An observer can read earlier settled labels. A nested query for a vertex that
+/// has not settled yet returns nil without advancing the active iterator.
+/// During key hashing or equality inside a label lookup or update, nested
+/// queries see no labels until the table access finishes.
 /// An unreachable key exhausts a finite search and may never return on an infinite graph.
 public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyMap where Search.Element: SettledVisit {
     public typealias Key = Search.Element.Vertex
@@ -70,7 +74,12 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     @usableFromInline let search: Search
     @usableFromInline let checksCancellation: Bool
     @usableFromInline var iterator: Search.Iterator?
-    @usableFromInline var finished = false
+    @usableFromInline
+    enum Phase {
+        case ready, advancing, accessingTables, finished
+    }
+
+    @usableFromInline var phase = Phase.ready
     @usableFromInline var trees: [Key: (Key) -> Edge?] = [:]
     @usableFromInline typealias Label = (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)
     @usableFromInline var labels: [Key: Label] = [:]
@@ -83,9 +92,20 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         checksCancellation = (Search.self as? any SettledSearch.Type)?.usesCancellableGraph ?? true
     }
 
+    // A client key can trigger another query while a dictionary is hashing
+    // or comparing it. That query must not start a write during this read.
+    @inlinable
+    func readTable<T>(_ lookup: () -> T?) -> T? {
+        guard phase != .accessingTables else { return nil }
+        let previous = phase
+        phase = .accessingTables
+        defer { phase = previous }
+        return lookup()
+    }
+
     /// Checks the settled prefix without advancing the search.
     @inlinable
-    public func hasReached(_ vertex: Key) -> Bool { labels[vertex] != nil }
+    public func hasReached(_ vertex: Key) -> Bool { readTable { labels[vertex] } != nil }
 
     /// Advances only until the key settles. Cancellation during a cached read preserves the settled prefix.
     @inlinable
@@ -97,16 +117,20 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         var interrupted: Bool { enabled && Task.isCancelled }
 
         guard !interrupted else { return nil }
-        let cached = labels[key]
+        let cached = readTable { labels[key] }
         guard !interrupted else { return nil }
         if let cached { return cached }
-        guard !finished else { return nil }
+        // Seeding can notify observers before makeIterator() returns. Only
+        // the outer query may start or resume iteration.
+        guard phase == .ready else { return nil }
+        phase = .advancing
+        defer { if phase != .finished { phase = .ready } }
         if iterator == nil { iterator = search.makeIterator() }
         while !interrupted {
             let visit = iterator?.next()
             guard !interrupted else { break }
             guard let visit else {
-                finished = true
+                phase = .finished
                 iterator = nil
                 return nil
             }
@@ -123,13 +147,16 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             guard !interrupted else { break }
             let distance = visit.settledDistance
             guard !interrupted else { break }
-            // Hashing either key and comparing the destination can run client code.
+            // Hashing a key can call back into this index during an exclusive
+            // dictionary mutation. Keep both tables unavailable until it ends.
+            phase = .accessingTables
             if let predecessors {
                 trees[origin] = predecessors
                 guard !interrupted else { break }
             }
             let label = (distance: distance, edge: edge, origin: origin)
             labels[vertex] = label
+            phase = .advancing
             guard !interrupted else { break }
             if vertex == key {
                 guard !interrupted else { break }
@@ -137,6 +164,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             }
         }
 
+        phase = .accessingTables
         iterator = nil
         labels.removeAll()
         trees.removeAll()
@@ -158,10 +186,12 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         guard let source = label(for: destination, checkingCancellation: explicit.enabled)?.origin else { return nil }
 
         func reconstruct<G: IncidenceGraph<Key, Edge>>(in graph: G) -> GraphPath<Key, Edge>? {
-            if let tree = trees[source] {
+            if let tree = readTable({ trees[source] }) {
                 return GraphPath(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
             }
-            return GraphPath(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
+            return GraphPath(from: source, to: destination, in: graph, limit: labels.count) { vertex in
+                readTable { labels[vertex]?.edge }
+            }
         }
 
         if checksCancellation && !explicit.enabled {

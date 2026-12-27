@@ -53,6 +53,12 @@ Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. 
 
 Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh search. A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
 
+A synchronous observer can inspect earlier results on the same `routes`.
+During `vertexExamined`, the current vertex is still being processed. A nested
+query for it or a later vertex returns `nil` without advancing the search.
+Query again after the outer call returns. Check `hasReached(_:)` before using
+a memoized path inside the observer so the cache never saves a temporary miss.
+
 A nearest-source search saves all its roots before the first visit. If task
 cancellation interrupts that setup, create a new search with the full set of
 roots. A partial set could give a destination the wrong origin. If setup
