@@ -104,6 +104,51 @@ struct SelectedRowReplayTests {
         }
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func retainedEdgesShareTheListingWithLookupAndTraversal(sorted: Bool, listFirst: Bool) {
+        let input = Input()
+        let induced = input.induced(by: [0, 1, 2, 3, 4])
+        var comparisons = 0
+
+        func check<G: IncidenceGraph<Int, Int> & EdgeListGraph & VertexListGraph>(_ graph: G) {
+            let cached = graph.retainingEdges([4, 3, 2, 0, 2]).memoized()
+            #expect(input.opened.isEmpty)
+            if listFirst {
+                #expect(Array(cached.edges().prefix(1)) == [0])
+                #expect(input.pulled == [0])
+                #expect(comparisons == 0)
+            }
+            #expect(cached.edge(from: 0, to: 1) == (sorted ? 2 : 0))
+            #expect(Array(cached.edges()) == [0, 2, 3, 4])
+            #expect(cached.edgeCount == 4)
+            #expect(cached.outgoingEdges(of: 0) == (sorted ? [2, 0] : [0, 2]))
+            #expect(cached.outDegree(of: 4) == 0)
+            #expect(input.opened == [0, 1, 2, 3, 4])
+        }
+
+        if sorted {
+            check(
+                induced.orderingOutgoingEdges {
+                    comparisons += 1
+                    return $0 > $1
+                }
+            )
+        } else {
+            check(induced)
+        }
+    }
+
+    @Test func retainedPredecessorsListTheSavedRows() throws {
+        let input = Input()
+        let graph = input.induced(by: [2, 0, 1, 3, 4]).retainingEdges([0, 2, 3, 4])
+        let paths = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let result = try #require(paths.predecessorSubgraph(to: 3, in: graph))
+        #expect(Array(result.edges()) == [4, 0, 2, 3])
+        #expect(Array(result.outgoingEdges(of: 0)) == [0, 2])
+        #expect(result.edgeCount == 4)
+        #expect(input.opened == [0, 1, 2, 3])
+    }
+
     @Test func sortedTraversalLeavesTheOriginalListingOrder() {
         let input = Input()
         var comparisons = 0
@@ -231,6 +276,9 @@ struct SelectedRowReplayTests {
         let cached = input.memoized()
         #expect(cached.edges() == [5, 4, 3, 2, 1, 0])
         #expect(cached.edgeCount == 6)
+        let retained = input.retainingEdges([0, 3, 2]).memoized()
+        #expect(Array(retained.edges()) == [3, 2, 0])
+        #expect(retained.edgeCount == 3)
         #expect(input.opened.isEmpty)
     }
 }

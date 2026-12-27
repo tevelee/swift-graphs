@@ -57,6 +57,26 @@ extension SelectedEdges: EdgeListGraph where Base: EdgeListGraph {
     public var edgeCount: Int { view.edgeCount }
 }
 
+// An induced subgraph lists edges through its outgoing rows. Share those
+// rows through the selection's filter so replay never restores a removed link.
+extension SelectedEdges: SelectedRowListing where Base: SelectedRowListing {
+    static var hasSeparateListing: Bool { Base.hasSeparateListing }
+    static var capturesBothDirections: Bool { Base.capturesBothDirections }
+    var keepsPairs: Bool { view.keepsPairs }
+
+    func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges {
+        view.edges(reading: inputs)
+    }
+
+    func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
+        view.orderedSelection()
+    }
+
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        view.selectedReader(at: vertex)
+    }
+}
+
 extension SelectedEdges: BidirectionalGraph where Base: BidirectionalGraph {
     /// Incoming incidences in base order.
     @inlinable
