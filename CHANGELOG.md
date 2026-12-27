@@ -11,6 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Performance
 
 - `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
+- Copying a saved matching into a partner map now uses the stored pairs directly, avoiding a dictionary lookup for each matched vertex.
 
 ### Fixed
 
