@@ -25,7 +25,8 @@ import OrderedCollections
 ///     let destination: String
 ///     let weight: Double
 /// }
-/// let graph: InlineGraph<String, WeightedEdge> = InlineGraph()
+/// var graph = InlineGraph<String, WeightedEdge>()
+/// graph.addEdge(WeightedEdge(source: "A", destination: "B", weight: 2.5))
 /// ```
 public struct InlineGraph<Vertex: Hashable, Edge: EdgeProtocol<Vertex>> where Edge.Vertex == Vertex {
     /// Internal storage: maps each vertex to its outgoing edges
@@ -109,11 +110,12 @@ extension InlineGraph: EdgeMutableGraph where Edge == SimpleEdge<Vertex> {
 //    }
 // }
 
-extension InlineGraph where Edge: Equatable {
+extension InlineGraph {
     /// Adds an edge to the graph.
     ///
-    /// The edge must be constructed by the caller. Both source and destination vertices
-    /// are automatically added to the graph if they don't exist.
+    /// Missing endpoints are added in source, then destination order. Each call
+    /// appends an occurrence, even if the same edge was already inserted.
+    /// Only removing or looking up an edge by value requires `Edge: Equatable`.
     ///
     /// - Parameter edge: The edge to add
     /// - Returns: The edge descriptor (the edge itself)
@@ -123,7 +125,9 @@ extension InlineGraph where Edge: Equatable {
         appendEdge(edge)
         return edge
     }
+}
 
+extension InlineGraph where Edge: Equatable {
     #if swift(>=6.2)
         /// Removes every occurrence of this edge descriptor from the graph.
         ///
@@ -186,6 +190,20 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
     @inlinable
     public init(edges: some Sequence<(Vertex, Vertex)>) {
         self.init(vertices: EmptyCollection<Vertex>(), edges: edges)
+    }
+
+    /// Creates a graph from a vertex listing and an array of directed pairs.
+    ///
+    /// The graph’s vertex type supplies the type of both endpoints in a literal,
+    /// including when a vertex is itself optional. Listed vertices come first.
+    ///
+    /// ```swift
+    /// let graph = InlineGraph<Int?, SimpleEdge<Int?>>(vertices: [3, nil], edges: [(nil, 1), (1, 2)])
+    /// ```
+    @_disfavoredOverload  // Keep the edge initializer unambiguous for an empty array.
+    @inlinable
+    public init(vertices: some Sequence<Vertex>, edges: [(Vertex, Vertex)]) {
+        self.init(vertices: vertices, edges: edges.lazy)
     }
 
     /// Creates an inline graph from vertex pairs, keeping vertices that no pair mentions.
