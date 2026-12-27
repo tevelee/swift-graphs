@@ -45,20 +45,24 @@ extension FilteredGraphView.Vertices: StoredVertexLookup where Base.Vertices: St
     }
 }
 
-extension FilteredGraphView.Vertices {
-    @usableFromInline
-    func containsStoredVertex(_ vertex: Base.VertexDescriptor) -> Bool? {
-        let cancellation = GraphCancellation(Base.self)
-        guard !cancellation.hasRunOut else { return false }
-        guard let listing = baseVertices as? any StoredVertexLookup else { return nil }
+// Carry the outer cancellation policy through the lookup. A product can
+// visit multiple matching pairs before returning even one visible vertex.
+@usableFromInline
+func storedVertexMembership<Listing: Sequence>(
+    _ vertex: Listing.Element,
+    in listing: Listing,
+    cancellation: GraphCancellation,
+    fallback: @autoclosure () -> Bool? = nil
+) -> Bool? {
+    guard !cancellation.hasRunOut else { return false }
+    guard let stored = listing as? any StoredVertexLookup else { return fallback() }
 
-        func check<S: StoredVertexLookup>(_ listing: S) -> Bool? {
-            guard let query = vertex as? S.Element, let keep = predicate as? (S.Element) -> Bool else { return nil }
-            let found = listing.containsStored(query, matching: keep, cancellation: cancellation)
-            return cancellation.hasRunOut ? false : found
-        }
-        return check(listing)
+    func check<S: StoredVertexLookup>(_ source: S) -> Bool? {
+        guard let query = vertex as? S.Element else { return nil }
+        let found = source.containsStored(query, matching: { _ in true }, cancellation: cancellation)
+        return cancellation.hasRunOut ? false : found
     }
+    return check(stored)
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS

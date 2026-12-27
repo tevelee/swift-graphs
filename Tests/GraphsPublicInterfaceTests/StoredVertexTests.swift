@@ -78,6 +78,30 @@ struct StoredVertexTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test(arguments: [true, false])
+        func cancellationStopsBeforeTheNextEqualPair(checkFirst: Bool) async throws {
+            try await Task {
+                let factor = Stops(names: Array(repeating: 1, count: 8))
+                let product = factor.cartesianProduct(with: factor)
+                var calls = 0
+                let keep = { (_: Pair<Int, Int>) in
+                    calls += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return false
+                }
+                let query = Pair(1, 1)
+                if checkFirst {
+                    let checked = try product.withTaskCancellation { $0 }
+                    #expect(!checked.filterVertices(where: keep).contains(vertex: query))
+                } else {
+                    let checked = try product.filterVertices(where: keep).withTaskCancellation { $0 }
+                    #expect(!checked.contains(vertex: query))
+                }
+                #expect(Task.isCancelled)
+                #expect(calls == 1)
+            }.value
+        }
+
         @Test func equalProductCoordinatesCanPassDifferentFilters() {
             let first = "\u{E9}"
             let second = "e\u{301}"
