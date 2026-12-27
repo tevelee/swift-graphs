@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import platform
 import re
 import subprocess
 import sys
@@ -22,11 +21,13 @@ def tool(name):
 
 
 def target_flags():
-    if sys.platform != "darwin":
-        info = subprocess.check_output(["swiftc", "-print-target-info"], text=True)
-        return ["-target", json.loads(info)["target"]["triple"]]
-    sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
-    return ["-sdk", Path(sdk).resolve(), "-target", f"{platform.machine()}-apple-macosx10.15"]
+    # New SDKs can build a module for a newer minimum OS than the package declares.
+    info = subprocess.check_output([*tool("swiftc"), "-print-target-info"], text=True)
+    flags = ["-target", json.loads(info)["target"]["triple"]]
+    if sys.platform == "darwin":
+        sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
+        flags = ["-sdk", Path(sdk).resolve(), *flags]
+    return flags
 
 
 def modules(package):
@@ -35,20 +36,20 @@ def modules(package):
     return path / "Modules" if (path / "Modules").is_dir() else path
 
 
-def snapshot(package, output, traits=None):
+def snapshot(package, output, traits=None, module="Graphs"):
     """Extract the test job's existing module, or build a specified configuration."""
     if traits is not None:
-        subprocess.run(["swift", "build", "--target", "Graphs", "--disable-index-store", *traits], cwd=package,
+        subprocess.run(["swift", "build", "--target", module, "--disable-index-store", *traits], cwd=package,
                        stdout=sys.stderr, check=True)
     flags = ["-I", modules(package), *target_flags()]
     # Clang modules imported by Swift dependencies (e.g. _NumericsShims).
     for module_map in (package / ".build/checkouts").glob("*/Sources/*/include/module.modulemap"):
         flags.extend(["-I", module_map.parent])
     output.mkdir()
-    subprocess.run([*tool("swift-symbolgraph-extract"), "-module-name", "Graphs", *flags,
+    subprocess.run([*tool("swift-symbolgraph-extract"), "-module-name", module, *flags,
                     "-minimum-access-level", "public", "-skip-synthesized-members",
                     "-omit-extension-block-symbols", "-output-dir", output], check=True)
-    diagnose(flags, "-module", "Graphs", "-dump-sdk", "-o", output / "baseline.json")
+    diagnose(flags, "-module", module, "-dump-sdk", "-o", output / "baseline.json")
 
 
 def diagnose(flags, *options):
@@ -58,16 +59,16 @@ def diagnose(flags, *options):
     result.check_returncode()
     # The digester can exit successfully even if a module failed to load.
     if re.search(r"^(?:(?:.*: )?error: |Failed to load module)", result.stderr, re.MULTILINE):
-        raise RuntimeError("Could not inspect Graphs")
+        raise RuntimeError("Could not inspect Swift module")
     return re.findall(r"API breakage: (.*?)(?: \[#.*?\])?$", result.stderr, re.MULTILINE)
 
 
-def compare_snapshots(base, pr, locations=None, renames=None):
+def compare_snapshots(base, pr, locations=None, renames=None, module="Graphs"):
     breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
                       "-input-paths", pr / "baseline.json", "-compiler-style-diags")
     old, new = {}, {}
-    before, previous = symbols(base, old)
-    after, current = symbols(pr, new)
+    before, previous = symbols(base, old, module)
+    after, current = symbols(pr, new, module)
     if renames:
         published = {path(owner, name) for owner, _, name in before}
         before = renamed(before, renames)
@@ -88,8 +89,10 @@ def path(owner, name):
 
 def rename(text, renames):
     """Spell types with their new names. `Old.Member` also matches after the generic arguments of `Old`."""
-    roots = sorted({name.partition(".")[0] for name in renames}, key=len, reverse=True)
-    pattern = re.compile(rf"(?:(?<![\w.])|(?<=Graphs\.))({'|'.join(roots)})\b")
+    roots = sorted({name.partition(".")[0] for name in renames} - {""}, key=len, reverse=True)
+    if not roots:
+        return text
+    pattern = re.compile(rf"(?:(?<![\w.])|(?<=Graphs\.))({'|'.join(map(re.escape, roots))})\b")
     result, position = "", 0
     while match := pattern.search(text, position):
         end = match.end()
@@ -202,9 +205,9 @@ def source_declaration(fragments):
     return "".join(parts)
 
 
-def symbols(directory, locations):
-    # Extensions on types from other modules have their own Graphs@*.symbols.json.
-    paths = [directory / "Graphs.symbols.json", *directory.glob("Graphs@*.symbols.json")]
+def symbols(directory, locations, module="Graphs"):
+    # Extensions on types from other modules have their own symbol graphs.
+    paths = [directory / f"{module}.symbols.json", *directory.glob(f"{module}@*.symbols.json")]
     disfavored = disfavored_overloads(directory)
     declarations = defaultdict(set)
     protocols, visible, foreign = set(), set(), set()
@@ -223,7 +226,7 @@ def symbols(directory, locations):
             *parents, name = symbol["pathComponents"]
             identifier = symbol["identifier"]["precise"]
             names[identifier] = ".".join(symbol["pathComponents"])
-            key = ".".join(parents) or "Graphs", symbol["kind"]["identifier"], name
+            key = ".".join(parents) or module, symbol["kind"]["identifier"], name
             declaration = source_declaration(symbol["declarationFragments"])
             if identifier in disfavored:
                 declaration = "@_disfavoredOverload " + declaration
@@ -240,7 +243,7 @@ def symbols(directory, locations):
                 for a in symbol.get("availability", [])
             ):
                 visible.add((*key, declaration))
-                if path.name.startswith("Graphs@"):
+                if path.name.startswith(f"{module}@"):
                     foreign.add((*key, declaration))
             source = location(symbol)
             if source:
@@ -308,7 +311,11 @@ def changes(before, after):
         removed, added = old - new, new - old
         # A signature edit can change the compiler identifier. Only pair
         # overloads if exactly one candidate remains on each side.
-        if len(removed) == len(added) == 1:
+        # Swift also reports conditional copies of a conformance inherited
+        # through refinements. If the unconditional conformance remains,
+        # two unrelated refinements can each contribute one of those copies.
+        inherited = key[1] == "conformance" and f"extension {key[0]} : {key[2]}" in old & new
+        if not inherited and len(removed) == len(added) == 1:
             result.append((key[0], removed.pop(), added.pop()))
         else:
             result.extend((key[0], text, "") for text in sorted(removed))

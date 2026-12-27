@@ -174,7 +174,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     @inlinable func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
         IncidenceLookup { [self] index, destination, cancellation, accepts in
             if index.complete {
-                guard includeVertex(vertex), !cancellation.hasRunOut, includeVertex(destination), !cancellation.hasRunOut else { return .answer(nil) }
+                guard includeEndpoint(vertex), !cancellation.hasRunOut, includeEndpoint(destination), !cancellation.hasRunOut else { return .answer(nil) }
                 return .answer(index.matches[destination])
             }
             let match: EdgeDescriptor?
