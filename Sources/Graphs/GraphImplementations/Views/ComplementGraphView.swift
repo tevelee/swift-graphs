@@ -5,6 +5,9 @@
     ///
     /// The complement has one edge for each ordered pair of distinct vertices with no edge in the base.
     /// Repeating a vertex in the listing does not add parallel edges.
+    /// The original vertices keep their properties, so `blocked.complement().vertexMap(of: Name.self)`
+    /// can label the available destinations. Complement edges have no base edge to read from.
+    /// Use `withEdgeProperty(for:_:)` to compute their properties.
     public struct ComplementGraphView<
         Base: EdgeLookupGraph & VertexListGraph
     >: Graph
@@ -73,6 +76,12 @@
 
         @inlinable
         public var vertexCount: Int { base.vertexCount }
+    }
+
+    extension ComplementGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+        /// Reads the properties of the same vertex in the base graph.
+        @inlinable
+        public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
     }
 
     extension ComplementGraphView: EdgeListGraph {
