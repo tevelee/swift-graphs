@@ -145,7 +145,14 @@ extension BreadthFirstBipartiteProperty.ColorAssignment: Sendable where Graph.Ve
 extension BreadthFirstBipartiteProperty.ColorConflict: Sendable where Graph.VertexDescriptor: Sendable {}
 extension BreadthFirstBipartiteProperty.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
-extension BreadthFirstBipartiteProperty.Event: VertexExaminedEvent, EdgeExaminedEvent {
+extension BreadthFirstBipartiteProperty.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
+    /// Returns the vertex and its color, 1 for the left partition or 2 for the right.
+    @inlinable
+    public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Int)? {
+        guard case .colorAssigned(let assignment) = event else { return nil }
+        return (assignment.vertex, assignment.color)
+    }
+
     @inlinable
     public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexExamined(let vertex) = event else { return nil }
