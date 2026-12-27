@@ -153,6 +153,9 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph & E
     }
 }
 
+extension SinglePassTreeProperty.EdgeCount: Sendable {}
+extension SinglePassTreeProperty.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
 extension SinglePassTreeProperty.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
