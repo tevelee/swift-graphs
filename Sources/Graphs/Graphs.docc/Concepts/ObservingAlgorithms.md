@@ -127,20 +127,24 @@ let metrics = AlgorithmObservation<BreadthFirstSearch<AdjacencyList>.Event> { ev
 let visits = graph.search(from: source, using: .bfs().observing(metrics))
 ```
 
-### Name the distance type in a helper
+### Name the types of an observed strategy
 
-Observation preserves the strategy’s distance type. If you need to spell it
-out, use the base strategy’s `Distance`. Several operations on
-`ObservedAlgorithm` declare a distance, so `ObservedAlgorithm<A>.Distance`
-can be ambiguous when you enable more algorithm families.
+In a generic helper, use the strategy’s associated types, such as `A.Graph`
+and `A.Distance`. If you already have a concrete observed type, use
+`Wrapped` to name the strategy underneath it. For example, several algorithm
+protocols declare `Graph` and `Weight`. With `Fares` below, `Fares.Wrapped.Graph`
+and `Fares.Wrapped.Weight` select Dijkstra’s types.
 
 The direct edge below takes one hop and costs nine. The cheapest route
 goes through vertex 1 and costs five. The same helper returns a row of
 `Int` hop counts for BFS and a row of `UInt` costs for Dijkstra.
 
 ```swift
+import Graphs
+
 typealias Network = WeightedGraph<Int, UInt>
-let graph = Network {
+typealias Fares = ObservedAlgorithm<Dijkstra<Network, UInt>>
+let graph = Fares.Wrapped.Graph {
     (0, 1, 2)
     (1, 2, 3)
     (0, 2, 9)
@@ -152,11 +156,16 @@ where A.Graph == Network {
 }
 
 let bfs = BreadthFirstSearch<Network>()
-let dijkstra = Dijkstra<Network, UInt>(weight: .value)
+let dijkstra: Fares = Dijkstra(weight: .value).observing { print($0) }
 let hops = costs(using: bfs.observing { print($0) })
-let weights = costs(using: dijkstra.observing { print($0) })
+let weights: [Int: Fares.Wrapped.Weight] = costs(using: dijkstra)
 precondition(hops[2] == 1 && weights[2] == 5)
 ```
+
+For the result of a particular operation, an observed strategy exposes
+`Distance` for a row of shortest distances, `GoalDistance` for a goal query,
+and `SolutionDistance` for an anytime solution. Each name is available when
+the strategy supports that operation.
 
 ### Observe a configured strategy
 

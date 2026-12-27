@@ -195,6 +195,12 @@ extension AlgorithmObserving {
 ///
 /// Call `observing(_:)` on an ``AlgorithmObserving`` strategy to attach a handler or a reusable observation.
 public struct ObservedAlgorithm<Base: AlgorithmObserving>: AlgorithmObserving {
+    /// The strategy or sequence that received this observation.
+    ///
+    /// Use `Wrapped.Graph` or `Wrapped.Weight` to name types on the underlying
+    /// strategy when several algorithm protocols declare the same name.
+    public typealias Wrapped = Base
+
     /// The event type published by the base algorithm.
     public typealias Event = Base.Event
 

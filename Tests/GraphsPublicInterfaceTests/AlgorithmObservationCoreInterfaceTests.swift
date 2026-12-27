@@ -54,6 +54,28 @@ private struct ProbeSequence: AlgorithmObservationSequence {
 }
 
 struct AlgorithmObservationCoreInterfaceTests {
+    @Test func observedStrategiesExposeTheWrappedGraphAndWeight() {
+        typealias Network = WeightedGraph<Int, UInt>
+        typealias Hops = ObservedAlgorithm<BreadthFirstSearch<Network>>
+        let graph = Hops.Wrapped.Graph {
+            (0, 1, 2)
+            (1, 2, 3)
+            (0, 2, 9)
+        }
+
+        let bfs = Hops.Wrapped().observing { _ in }
+        let hops: Hops.Wrapped.Weight? = graph.shortestDistance(from: 0, to: 2, using: bfs)
+        #expect(hops == 1)
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            typealias Fares = ObservedAlgorithm<Dijkstra<Network, UInt>>
+            let roads: Fares.Wrapped.Graph = graph
+            let dijkstra = Fares.Wrapped(weight: .value).observing { _ in }
+            let fare: Fares.Wrapped.Weight? = roads.shortestDistance(from: 0, to: 2, using: dijkstra)
+            #expect(fare == 5)
+        #endif
+    }
+
     @Test func publicObservationReceivesEvents() {
         var events: [ProbeEvent] = []
         let observation = AlgorithmObservation<ProbeEvent> {
@@ -97,13 +119,14 @@ struct AlgorithmObservationCoreInterfaceTests {
 
     @Test func attachedObservationsRunLexicallyBeforeLaterObservation() {
         var calls: [String] = []
-        let observed = ProbeSequence(values: [7])
+        typealias Twice = ObservedAlgorithm<ObservedAlgorithm<ProbeSequence>>
+        let first: Twice.Wrapped = ProbeSequence(values: [7])
             .observing { event in
                 if case .value = event { calls.append("first") }
             }
-            .observing { event in
-                if case .value = event { calls.append("second") }
-            }
+        let observed: Twice = first.observing { event in
+            if case .value = event { calls.append("second") }
+        }
 
         let iterator = observed.makeIterator(
             observation: AlgorithmObservation { event in
