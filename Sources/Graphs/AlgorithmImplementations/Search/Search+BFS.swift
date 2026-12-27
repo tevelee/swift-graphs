@@ -59,7 +59,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where G
     ) -> Self {
         switch policy {
             case nil: return replacingPolicy(.endpoints(predicate))
-            case .endpoints(let earlier): return replacingPolicy(.endpoints { earlier($0, $1) && predicate($0, $1) })
+            case .endpoints(let earlier):
+                return replacingPolicy(.endpoints(GraphCancellation(Graph.self).appendingRule(predicate, to: earlier)))
             case .contextual: return addingCandidateRule { predicate($0.from, $0.to) }
         }
     }
@@ -82,7 +83,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where G
         guard let earlier = policy?.allowsCandidate else {
             return replacingPolicy(.contextual(predicate))
         }
-        return replacingPolicy(.contextual { earlier($0) && predicate($0) })
+        return replacingPolicy(.contextual(GraphCancellation(Graph.self).appendingRule(predicate, to: earlier)))
     }
 
     /// Performs a breadth-first search from the source vertex.

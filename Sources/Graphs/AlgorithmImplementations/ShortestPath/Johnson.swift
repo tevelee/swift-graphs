@@ -188,7 +188,7 @@
         @inlinable
         public func shortestPathsForAllPairs(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             typealias Distance = RelaxationDistance<Weight>
-            let indices = graph.vertexIndex()
+            let (indices, listing) = graph.allPairsIndex()
             let vertices = indices.descriptors.elements
             let cancellation = GraphCancellation(Graph.self)
             guard let (rows, arcs) = capture(graph, indices: indices, cancellation: cancellation, observation: observation) else { return .empty }
@@ -224,7 +224,7 @@
             }
 
             var negativeCycle = false
-            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, cancellation: cancellation) { i, source in
+            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, listing: listing, cancellation: cancellation) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
                 guard !cancellation.hasRunOut else { return nil }
