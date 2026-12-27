@@ -2372,12 +2372,24 @@ let centrality = graph.centrality(using: .closeness())
 Use the Analysis trait to compare outgoing distances. Both `.closeness()` and `.harmonic()` count hops by default. For travel times, supply a complete distance strategy. The following example also uses the Pathfinding trait.
 
 ```swift
+import Graphs
+
+let roads = WeightedGraph<String, UInt> {
+    ("Depot", "Pier", 4)
+    ("Depot", "Park", 2)
+}
 let closeness = roads.centrality(using: .closeness(using: .dijkstra(weight: .value)))
 let harmonic = roads.centrality(using: .harmonic(using: .bfs()))
 let reach = roads.eccentricities(weight: .value)
-let radius = reach.radius
-let diameter = reach.diameter
+let stops = ["Depot", "Pier", "Park", "Museum"]
+let groups = stops.grouped(by: reach)
+precondition(reach.radius == .finite(4) && reach.diameter == .infinite)
+precondition(groups[.finite(4)] == ["Depot"])
+precondition(groups[.infinite] == ["Pier", "Park"])
+precondition(groups[nil] == ["Museum"])
 ```
+
+The depot reaches both stops. Neither stop has a route back, so both have infinite eccentricity. The museum is absent from the graph and has no saved value. Grouping by `reach` reads the saved costs without running another search.
 
 Closeness is the reciprocal of the mean distance to the other vertices. A missing destination or a zero total gives zero. Harmonic centrality sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero. Use nonnegative finite distances for both measures.
 

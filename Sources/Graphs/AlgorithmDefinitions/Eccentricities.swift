@@ -37,4 +37,13 @@ public struct Eccentricities<Vertex: Hashable, Distance: Comparable> {
         self.values = isComplete ? values : [:]
     }
 }
+
+extension Eccentricities: PropertyMap {
+    /// Reads a saved outgoing eccentricity. A vertex that cannot reach every
+    /// destination has infinite cost. A missing vertex or an interrupted run returns nil.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public subscript(vertex: Vertex) -> Cost<Distance>? { values[vertex] }
+}
+
 extension Eccentricities: Sendable where Vertex: Sendable, Distance: Sendable {}
