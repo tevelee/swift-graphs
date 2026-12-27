@@ -25,7 +25,8 @@ import OrderedCollections
 ///     let destination: String
 ///     let weight: Double
 /// }
-/// let graph: InlineGraph<String, WeightedEdge> = InlineGraph()
+/// var graph = InlineGraph<String, WeightedEdge>()
+/// graph.addEdge(WeightedEdge(source: "A", destination: "B", weight: 2.5))
 /// ```
 public struct InlineGraph<Vertex: Hashable, Edge: EdgeProtocol<Vertex>> where Edge.Vertex == Vertex {
     /// Internal storage: maps each vertex to its outgoing edges
@@ -109,11 +110,12 @@ extension InlineGraph: EdgeMutableGraph where Edge == SimpleEdge<Vertex> {
 //    }
 // }
 
-extension InlineGraph where Edge: Equatable {
+extension InlineGraph {
     /// Adds an edge to the graph.
     ///
-    /// The edge must be constructed by the caller. Both source and destination vertices
-    /// are automatically added to the graph if they don't exist.
+    /// Missing endpoints are added in source, then destination order. Each call
+    /// appends an occurrence, even if the same edge was already inserted.
+    /// Only removing or looking up an edge by value requires `Edge: Equatable`.
     ///
     /// - Parameter edge: The edge to add
     /// - Returns: The edge descriptor (the edge itself)
@@ -123,7 +125,9 @@ extension InlineGraph where Edge: Equatable {
         appendEdge(edge)
         return edge
     }
+}
 
+extension InlineGraph where Edge: Equatable {
     #if swift(>=6.2)
         /// Removes every occurrence of this edge descriptor from the graph.
         ///

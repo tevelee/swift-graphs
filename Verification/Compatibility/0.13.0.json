@@ -1,5 +1,25 @@
 [
   {
+    "client": "graphInputs",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "InlineGraph.addEdge(_:) appends an edge using its endpoints alone. Inserting a custom edge no longer requires Edge to conform to Equatable.",
+    "migration": "Keep existing calls. Generic insertion helpers can drop Edge: Equatable. Keep that constraint for contains(edge:) and remove(edge:).",
+    "edits": [
+      [
+        "InlineGraph",
+        "@discardableResult mutating func addEdge(_ edge: Edge) -> Edge where Edge : Equatable",
+        "@discardableResult mutating func addEdge(_ edge: Edge) -> Edge"
+      ]
+    ],
+    "warnings": [
+      "func InlineGraph.addEdge(_:) has generic signature change from <Vertex, Edge where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol, Edge : Swift.Equatable> to <Vertex, Edge where Vertex : Swift.Hashable, Vertex == Edge.Vertex, Edge : Graphs.EdgeProtocol>"
+    ]
+  },
+  {
     "client": "labeledEdges",
     "traits": [
       "core",
