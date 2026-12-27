@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import platform
 import re
 import subprocess
 import sys
@@ -22,11 +21,13 @@ def tool(name):
 
 
 def target_flags():
-    if sys.platform != "darwin":
-        info = subprocess.check_output(["swiftc", "-print-target-info"], text=True)
-        return ["-target", json.loads(info)["target"]["triple"]]
-    sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
-    return ["-sdk", Path(sdk).resolve(), "-target", f"{platform.machine()}-apple-macosx10.15"]
+    # New SDKs can build a module for a newer minimum OS than the package declares.
+    info = subprocess.check_output([*tool("swiftc"), "-print-target-info"], text=True)
+    flags = ["-target", json.loads(info)["target"]["triple"]]
+    if sys.platform == "darwin":
+        sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
+        flags = ["-sdk", Path(sdk).resolve(), *flags]
+    return flags
 
 
 def modules(package):
