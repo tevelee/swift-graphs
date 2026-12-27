@@ -72,6 +72,21 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     @inlinable
     public func distance(to vertex: Vertex) -> Cost<Weight>? { distances[vertex] }
 
+    /// One closest matching vertex with a finite distance, or nil if none was recorded.
+    /// Ties may resolve in any order. Use `paths(to:in:)` to enumerate routes to that vertex.
+    /// - Complexity: One scan of the saved labels, without following predecessors.
+    @inlinable
+    public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
+        distances.closestFiniteMatch(where: matches)?.vertex
+    }
+
+    /// The least finite cost of reaching a matching vertex, or nil for an incomplete search or no match.
+    /// - Complexity: One scan of the saved labels, without following predecessors.
+    @inlinable
+    public func shortestDistance(where matches: (Vertex) -> Bool) -> Weight? {
+        distances.closestFiniteMatch(where: matches)?.distance
+    }
+
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.
     @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return nil }

@@ -28,31 +28,32 @@ extension MaximumFlowResult {
         let cancellation = GraphCancellation(G.self)
         var result = KeyedGraph<Vertex, NoValue, ResidualArc>()
         cancellation.forEach(graph.vertices()) { result.addVertex($0) }
-        var seen = Set<Edge>()
+        guard !cancellation.hasRunOut else { return .init() }
+        // Avoid rehashing earlier edges if inserting a descriptor cancels the task.
+        var seen = Set<Edge>(minimumCapacity: edgeFlows.count)
         func add(_ edge: Edge) {
-            guard seen.insert(edge).inserted, let a = graph.source(of: edge), !cancellation.hasRunOut,
-                let b = graph.destination(of: edge), !cancellation.hasRunOut
+            guard seen.insert(edge).inserted, !cancellation.hasRunOut,
+                let a = graph.source(of: edge), !cancellation.hasRunOut,
+                let b = graph.destination(of: edge), !cancellation.hasRunOut,
+                let remaining = cancellation.checkedRead(residualCapacity(of: edge)),
+                let sent = cancellation.checkedRead(flow(through: edge))
             else { return }
-            let remaining = residualCapacity(of: edge)
-            let sent = flow(through: edge)
-            if remaining > .zero {
+            if cancellation.checkedRead(remaining > .zero) == true {
                 result.addEdge(from: a, to: b, value: .init(original: edge, isReverse: false, capacity: remaining))
             }
-            if sent > .zero {
+            if cancellation.checkedRead(sent > .zero) == true {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
         }
-        if let both = orientedEdges ?? graph.edgesInBothDirections() {
-            cancellation.forEach(both, add)
-        } else {
-            cancellation.forEach(graph.edges(), add)
-        }
+        forEachFlowEdge(in: graph, add)
         return cancellation.hasRunOut ? .init() : result
     }
 
     /// Original edges with zero residual capacity, in graph order, including repeated occurrences.
     ///
-    /// For built-in strategies on undirected graphs the descriptor points along the saturated direction.
+    /// Undirected graphs list stored orientations first, then opposite orientations for non-loop edges.
+    /// Built-in strategies save these descriptors. For custom results, supply the original graph
+    /// with readable edges and incidence rows so both directions can be recovered.
     @inlinable
     public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(G.self)
@@ -63,22 +64,41 @@ extension MaximumFlowResult {
         return cancellation.hasRunOut ? [] : saturated
     }
 
-    @inlinable
+    @usableFromInline
     func forEachFlowEdge<G: EdgeListGraph<Vertex, Edge>>(in graph: G, _ visit: (Edge) -> Void) {
         let cancellation = GraphCancellation(G.self)
+        guard !cancellation.hasRunOut else { return }
         if let orientedEdges {
             cancellation.forEach(orientedEdges, visit)
+        } else if let undirected = FlowEdgeList(base: graph) as? any UndirectedFlowEdges,
+            let both = undirected.orientations() as? [Edge]
+        {
+            cancellation.forEach(both, visit)
         } else {
             cancellation.forEach(graph.edges(), visit)
         }
     }
 
     /// The saved source-to-sink minimum cut, with the source in partition A.
-    /// The weight is the total flow. Reading the cut does not rerun the algorithm.
+    /// The weight is the total flow. Reading the cut takes O(1) time and shares its membership index.
     @inlinable
     public var minimumCut: MinimumCutResult<Vertex, Edge, Flow> {
-        .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges)
+        .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges, counts: cutEdgeCounts)
     }
 }
 
 extension MaximumFlowResult.ResidualArc: Sendable where Edge: Sendable, Flow: Sendable {}
+
+// Recover the graph's undirected capability even through a generic EdgeListGraph caller.
+private struct FlowEdgeList<Base: EdgeListGraph> {
+    let base: Base
+}
+
+private protocol UndirectedFlowEdges {
+    associatedtype Edge
+    func orientations() -> [Edge]?
+}
+
+extension FlowEdgeList: UndirectedFlowEdges where Base: UndirectedIncidenceGraph, Base.VertexDescriptor: Hashable {
+    func orientations() -> [Base.EdgeDescriptor]? { base.edgesInBothDirections() }
+}

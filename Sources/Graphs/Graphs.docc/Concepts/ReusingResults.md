@@ -73,10 +73,19 @@ For a departures board that lists most destinations, compute a single result up 
 ```swift
 let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
 let schedule = saved.bound(to: trains)
+let origin = schedule.source                 // "Center"
 let time = schedule.distance(to: "Airport")  // .finite(25)
 let minutes = time?.finiteValue               // 25
 let trip = schedule.path(to: "Airport")
 let tree = schedule.tree()                   // Center, Junction and Airport
+```
+
+If a passenger can change trains at several stops, ask for the closest one or just its travel time. Each query scans the saved finite costs without following predecessor edges. On an incomplete row, a stop outside the saved results may be closer.
+
+```swift
+let transfers: Set<String> = ["Junction", "Airport", "Island"]
+let stop = schedule.closestVertex(where: transfers.contains)     // "Junction"
+let timeToTransfer = schedule.shortestDistance(where: transfers.contains)  // 10
 ```
 
 For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
