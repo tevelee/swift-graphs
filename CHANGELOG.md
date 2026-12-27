@@ -71,6 +71,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Normalized centrality scores stay in `0...1` when a reciprocal distance overflows. Raw scores and ranking are unchanged.
 - Depth-first simple path searches stop before further vertex checks when a row read or destination comparison cancels the task.
 - Searches that reuse outgoing edges skip the cache write when opening a row cancels the task.
+- Saving all shortest-path predecessors stops at an interrupted distance or row lookup before hashing another key.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 
