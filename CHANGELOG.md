@@ -19,6 +19,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.
 - Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.
 - Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
