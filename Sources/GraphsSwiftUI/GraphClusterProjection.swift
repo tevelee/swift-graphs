@@ -7,8 +7,12 @@
     /// Each collapsed group appears once at its first member's position in the
     /// vertex list. Internal edges of collapsed groups disappear. All other
     /// edges keep their original descriptors, order, and multiplicity.
+    ///
+    /// Edge costs and properties refer to the original edges. A path through
+    /// a summary can leave from any member without paying for travel inside
+    /// the group. Use `base` to find routes between individual members.
     public struct GraphClusterProjection<Base: VertexListGraph & EdgeListGraph & IncidenceGraph, Key: Hashable>:
-        VertexListGraph, EdgeListGraph, IncidenceGraph, AdjacencyGraph
+        VertexListGraph, EdgeListGraph, IncidenceGraph, AdjacencyGraph, EdgeProjectingGraph
     where Base.VertexDescriptor: Hashable {
         /// A visible group summary or one original vertex of an expanded group.
         ///
@@ -31,7 +35,8 @@
         /// Each visible edge still identifies the original edge.
         public typealias EdgeDescriptor = Base.EdgeDescriptor
 
-        private let base: Base
+        /// The original graph before grouping or hiding edges.
+        public let base: Base
         private var visible: [VertexDescriptor] = []
         private var mapped: [Base.VertexDescriptor: VertexDescriptor] = [:]
         private var groups: [Key: [Base.VertexDescriptor]] = [:]
@@ -109,6 +114,16 @@
 
     extension GraphClusterProjection.VertexDescriptor: Sendable where Base.VertexDescriptor: Sendable, Key: Sendable {}
     extension GraphClusterProjection: Sendable where Base: Sendable, Base.VertexDescriptor: Sendable, Key: Sendable {}
+
+    extension GraphClusterProjection: EdgePropertyGraph where Base: EdgePropertyGraph {
+        /// Reads the properties of the original edge.
+        public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+    }
+
+    extension GraphClusterProjection: EdgeValuedGraph where Base: EdgeValuedGraph {
+        /// Reads the stored value of the original edge.
+        @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
+    }
 
     extension GraphClusterProjection: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
         /// Preserves the underlying undirected edge identity.

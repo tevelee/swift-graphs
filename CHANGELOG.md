@@ -9,6 +9,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Pass indexed trees, forests and minimum spanning results to `AdjacencyGraph` clients. Neighbor queries follow the result’s outgoing edges.
 - Pass a diagram’s `GraphClusterProjection` to an `AdjacencyGraph` client to read the visible neighbors of a group summary or expanded member.
 - Use custom diagram layouts with clustered vertices when the original vertices and group keys are `Sendable`. A projection can cross tasks when its base graph is also `Sendable`, and an edit history can cross tasks when its state is `Sendable`.
+- Read stored values, properties and projected costs on the visible edges of a `GraphClusterProjection`. Routes through a collapsed group skip travel within the group.
 - Indexed trees, spanning trees and their forests keep a bipartite graph’s declared partitions within the result. On these results, `maximumMatching()` defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
