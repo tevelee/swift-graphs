@@ -1409,6 +1409,8 @@ On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp 
 
 Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
 
+A ``MatchingResult`` is itself a ``BipartiteGraph``. An unfilled shift stays on its original side even when it has no incident edges in the matching. Use `partition(of:)` to check one vertex or `leftPartition()` and `rightPartition()` to list both sides. Calling `maximumMatching()` on the selected forest uses Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
+
 ## Bipartite Matching
 
 If a graph already stores the eligible pairs, `jobs.bipartiteView(using: .dfs())` infers the two sides. To assign workers to the left even in disconnected components, declare the side of each vertex. A same-side edge or self-loop makes the view `nil`. The view preserves edge descriptors, so a cost map can still use the original keys.

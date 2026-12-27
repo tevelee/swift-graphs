@@ -138,3 +138,26 @@ extension MatchingResult: Forest, UndirectedIncidenceGraph, BidirectionalGraph, 
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> Vertex? { matching.destination(of: edge) }
 }
+
+extension MatchingResult: BipartiteGraph {
+    /// All vertices originally on the left, including those without a partner.
+    @inlinable
+    public func leftPartition() -> Set<Vertex> {
+        matchedLeftVertices.union(unmatchedLeftVertices)
+    }
+
+    /// All vertices originally on the right, including those without a partner.
+    @inlinable
+    public func rightPartition() -> Set<Vertex> {
+        matchedRightVertices.union(unmatchedRightVertices)
+    }
+
+    /// The original side of a vertex, or nil if it was absent from the input.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func partition(of vertex: Vertex) -> BipartitePartition? {
+        if matchedLeftVertices.contains(vertex) || unmatchedLeftVertices.contains(vertex) { return .left }
+        if matchedRightVertices.contains(vertex) || unmatchedRightVertices.contains(vertex) { return .right }
+        return nil
+    }
+}
