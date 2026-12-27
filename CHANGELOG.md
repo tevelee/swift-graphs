@@ -11,6 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
 - Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
+- Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
 
 ### Fixed
