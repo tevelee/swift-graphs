@@ -84,6 +84,13 @@
             }
 
             @inlinable
+            func path(to goal: Visit) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
+                GraphPath(from: goal.origin, to: goal.currentVertex, in: search.searchedGraph, limit: predecessors.count + 1) {
+                    predecessors[$0]
+                }
+            }
+
+            @inlinable
             mutating func advance(expandingGoal: Bool, matching matches: (G.VertexDescriptor) -> Bool) -> Visit? {
                 let graph = search.searchedGraph
                 let weight = search.strategy.weight
@@ -156,7 +163,7 @@
         ) -> GraphPath<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             var iterator = search(from: source, in: graph, observation: observation).makeIterator()
             guard let visit = iterator.firstGoal(condition) else { return nil }
-            return GraphPath(from: source, to: visit.currentVertex, in: graph, limit: iterator.predecessors.count + 1) { iterator.predecessors[$0] }
+            return iterator.path(to: visit)
         }
     }
 
@@ -168,7 +175,16 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MultiSourceVisits<SearchSequence, Int> {
-            seededVisits(from: sources, in: graph, observation: observation) { $0.seedAdditionalRoots($1) }
+            seededVisits(
+                from: sources,
+                in: graph,
+                observation: observation,
+                finish: { iterator, destination, includingPath in
+                    guard let goal = iterator.firstGoal({ $0 == destination }) else { return nil }
+                    return (goal.settledDistance, includingPath ? iterator.path(to: goal) : nil)
+                },
+                seed: { $0.seedAdditionalRoots($1) }
+            )
         }
     }
 
