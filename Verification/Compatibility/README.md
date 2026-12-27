@@ -209,7 +209,7 @@ The `hopMaps()` client reads dictionary overrides through a generic property map
 on both releases. It compares a missing key, a stored nil and a replacement
 distance with the same overrides passed as a map. It also checks a multi-source
 search that ignores the return value and reads only the settled distances after
-two expansions.
+two expansions. A saved `Void` function reference writes a complete row on both versions.
 
 The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
 overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
