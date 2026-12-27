@@ -83,3 +83,47 @@ struct SettledPathMemoizationTests {
         #expect(sum[2] == 1)
     }
 }
+
+extension SettledPathMemoizationTests {
+    private enum Hops: VertexProperty, EdgeProperty { static let defaultValue = -1 }
+    private enum Zone: VertexProperty, EdgeProperty { static let defaultValue = 0 }
+
+    @Test(arguments: [nil, 1, 3] as [Int?])
+    func computedPropertyMapsRetryTemporaryBaseValues(capacity: Int?) {
+        var inspect: (() -> Void)?
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let routes = graph.search(
+            from: 0,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                if vertex == 1 { inspect?() }
+            }
+        ).settledPaths()
+
+        var reads: [Int] = []
+        let distances = routes.observingReads { vertex, _ in reads.append(vertex) }
+        let stops = distances.mapValues { distance in
+            var stop = VertexPropertyValues()
+            stop[Hops.self] = distance ?? -1
+            return stop
+        }
+        let links = distances.mapValues { distance in
+            var link = EdgePropertyValues()
+            link[Hops.self] = distance ?? -1
+            return link
+        }
+        let vertices = ComputedVertexPropertyMap<_, Zone>(base: stops) { $0 }.memoized(capacity: capacity)
+        let edges = ComputedEdgePropertyMap<_, Zone>(base: links) { $0 }.memoized(capacity: capacity)
+        inspect = { [weak vertices, weak edges] in
+            #expect(vertices?[2][Hops.self] == -1)
+            #expect(edges?[2][Hops.self] == -1)
+        }
+
+        #expect(routes[2] == 2)
+        #expect(reads == [2, 2])
+        #expect(vertices[2][Hops.self] == 2)
+        #expect(edges[2][Hops.self] == 2)
+        #expect(vertices[2][Zone.self] == 2)
+        #expect(edges[2][Zone.self] == 2)
+        #expect(reads == [2, 2, 2, 2])
+    }
+}
