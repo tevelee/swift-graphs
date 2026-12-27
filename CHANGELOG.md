@@ -66,6 +66,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
 - `MaximumFlowResult.saturatedEdges(in:)` includes reverse directions on undirected graphs for custom strategies, including repeated parallel edges.
 - A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
+- With task cancellation enabled, the default partner and edge flow map adapters skip the strategy when the task is already cancelled.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.

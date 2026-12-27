@@ -135,8 +135,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
         using algorithm: some GeneralMatchingAlgorithm<Self>
     ) -> Int {
-        let result = maximumMatching(using: algorithm)
-        return result.writePartners(to: &partners, cancellation: GraphCancellation(Self.self))
+        let cancellation = GraphCancellation(Self.self)
+        guard let result = cancellation.checkedRead(maximumMatching(using: algorithm)) else { return 0 }
+        return result.writePartners(to: &partners, cancellation: cancellation)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
