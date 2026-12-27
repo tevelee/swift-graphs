@@ -102,6 +102,8 @@
         }
     }
 
+    extension ChrobakPayne.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension PlanarDrawingAlgorithm {
         /// Creates a Chrobak-Payne straight-line planar drawing algorithm.
         ///

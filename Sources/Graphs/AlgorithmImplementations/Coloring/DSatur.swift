@@ -115,15 +115,15 @@
                 guard !cancellation.hasRunOut else { break }
                 // The pending state tracks saturation. Write the output once, in assignment
                 // order, including nil when the palette runs out.
-                let color = state.unavailable.firstAvailableColor()
+                let choice = state.unavailable.firstAvailableColor(checking: cancellation)
                 guard !cancellation.hasRunOut else { break }
-                colors[vertex] = color
+                colors[vertex] = choice?.color
                 guard !cancellation.hasRunOut else { break }
-                guard let color else {
+                guard let (color, number) = choice else {
                     proper = false
                     continue
                 }
-                count = max(count, color.integerValue + 1)
+                count = max(count, number + 1)
                 observation?.receive(.colorAssigned(vertex: vertex, color: color))
 
                 for neighbor in adjacency[vertex, default: []] {
@@ -139,6 +139,8 @@
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }
     }
+
+    extension DSatur.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Color: Sendable {}
 
 #endif
 

@@ -106,10 +106,12 @@ where Base.VertexDescriptor: Hashable {
 
     @inlinable
     func endpoints(of edge: EdgeDescriptor) -> (parent: VertexDescriptor, child: VertexDescriptor)? {
-        guard let parent = base.source(of: edge), let child = base.destination(of: edge),
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, let parent = base.source(of: edge),
+            !cancellation.hasRunOut, let child = base.destination(of: edge),
             let i = preorderIndex(of: child), i != bounds.lowerBound,
-            storage.order[storage.nodes[i].parent] == parent,
-            storage.matches?(storage.edges[i - 1], edge) != false
+            storage.order[storage.nodes[i].parent] == parent, !cancellation.hasRunOut,
+            storage.matches?(storage.edges[i - 1], edge) != false, !cancellation.hasRunOut
         else { return nil }
         return (parent, child)
     }
@@ -167,7 +169,9 @@ extension IndexedRootedTree: BinaryIncidenceGraph where Base: BinaryIncidenceGra
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         guard outDegree(of: vertex) > 0 else { return (nil, nil) }
         let pair = base.binaryEdges(of: vertex)
-        return (retained(pair.left), retained(pair.right))
+        let left = retained(pair.left)
+        let right = retained(pair.right)
+        return hasRunOut ? (nil, nil) : (left, right)
     }
 
     /// The original left edge if it belongs to this tree.

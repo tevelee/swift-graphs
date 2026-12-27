@@ -7,10 +7,17 @@
     /// Each collapsed group appears once at its first member's position in the
     /// vertex list. Internal edges of collapsed groups disappear. All other
     /// edges keep their original descriptors, order, and multiplicity.
+    ///
+    /// Edge costs and properties refer to the original edges. A path through
+    /// a summary can leave from any member without paying for travel inside
+    /// the group. Use `base` to find routes between individual members.
     public struct GraphClusterProjection<Base: VertexListGraph & EdgeListGraph & IncidenceGraph, Key: Hashable>:
-        VertexListGraph, EdgeListGraph, IncidenceGraph
+        VertexListGraph, EdgeListGraph, IncidenceGraph, AdjacencyGraph, EdgeProjectingGraph
     where Base.VertexDescriptor: Hashable {
         /// A visible group summary or one original vertex of an expanded group.
+        ///
+        /// Custom layouts can use these vertices whenever the original vertex and
+        /// group key are `Sendable`, even if the graph itself stays on the main actor.
         public enum VertexDescriptor: Hashable {
             /// The single representative of a collapsed group.
             case summary(Key)
@@ -28,7 +35,8 @@
         /// Each visible edge still identifies the original edge.
         public typealias EdgeDescriptor = Base.EdgeDescriptor
 
-        private let base: Base
+        /// The original graph before grouping or hiding edges.
+        public let base: Base
         private var visible: [VertexDescriptor] = []
         private var mapped: [Base.VertexDescriptor: VertexDescriptor] = [:]
         private var groups: [Key: [Base.VertexDescriptor]] = [:]
@@ -58,17 +66,39 @@
         /// Visible outgoing incidences of a member or all members of a summary.
         /// A vertex hidden by the current expansion state has no outgoing incidences.
         public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-            let origins: [Base.VertexDescriptor]
+            visibleIncidences(of: vertex) { edge, _ in edge }
+        }
+
+        /// The visible destination of each outgoing edge, including parallel occurrences.
+        /// A summary visits its members in vertex list order and skips edges within the group.
+        public func adjacentVertices(of vertex: VertexDescriptor) -> [VertexDescriptor] {
+            visibleIncidences(of: vertex) { _, destination in destination }
+        }
+
+        // A hidden member or stale summary must not consume a single-pass row.
+        private func originals(of vertex: VertexDescriptor) -> [Base.VertexDescriptor] {
             switch vertex {
-                case .summary(let key): origins = members(of: key)
-                case .member(let member, _): origins = [member]
+                case .summary(let key):
+                    let group = members(of: key)
+                    guard let first = group.first, mapped[first] == vertex else { return [] }
+                    return group
+                case .member(let member, _):
+                    return mapped[member] == vertex ? [member] : []
             }
-            // All members of a collapsed group have the same representative.
-            // Reject stale descriptors before opening a single-pass row.
-            guard let first = origins.first, mapped[first] == vertex else { return [] }
-            return origins.flatMap { origin in
-                base.outgoingEdges(of: origin).filter { source(of: $0) == vertex }
+        }
+
+        private func visibleIncidences<Value>(
+            of vertex: VertexDescriptor,
+            _ transform: (EdgeDescriptor, VertexDescriptor) -> Value
+        ) -> [Value] {
+            var result: [Value] = []
+            for origin in originals(of: vertex) {
+                for edge in base.outgoingEdges(of: origin) {
+                    guard let pair = endpoints(of: edge), pair.source == vertex else { continue }
+                    result.append(transform(edge, pair.destination))
+                }
             }
+            return result
         }
 
         /// The projected source, or nil if the edge is hidden.
@@ -84,6 +114,46 @@
             if case .summary = source, source == destination { return nil }
             return (source, destination)
         }
+    }
+
+    extension GraphClusterProjection.VertexDescriptor: Sendable where Base.VertexDescriptor: Sendable, Key: Sendable {}
+    extension GraphClusterProjection: Sendable where Base: Sendable, Base.VertexDescriptor: Sendable, Key: Sendable {}
+
+    extension GraphClusterProjection: BidirectionalGraph where Base: BidirectionalGraph {
+        /// Returns the visible incoming edges in member order, preserving each member’s incoming order.
+        /// Hidden vertices have no incoming incidences.
+        public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+            originals(of: vertex).flatMap { member in
+                base.incomingEdges(of: member).filter { destination(of: $0) == vertex }
+            }
+        }
+    }
+
+    extension GraphClusterProjection: EdgeLookupGraph {
+        /// Returns the first matching edge in visible outgoing order.
+        /// Stops at the match without reading later members of a summary.
+        public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+            guard !originals(of: destination).isEmpty else { return nil }
+            if case .summary = source, source == destination { return nil }
+            for member in originals(of: source) {
+                for edge in base.outgoingEdges(of: member) {
+                    if let pair = endpoints(of: edge), pair.source == source, pair.destination == destination {
+                        return edge
+                    }
+                }
+            }
+            return nil
+        }
+    }
+
+    extension GraphClusterProjection: EdgePropertyGraph where Base: EdgePropertyGraph {
+        /// Reads the properties of the original edge.
+        public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+    }
+
+    extension GraphClusterProjection: EdgeValuedGraph where Base: EdgeValuedGraph {
+        /// Reads the stored value of the original edge.
+        @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
     }
 
     extension GraphClusterProjection: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {

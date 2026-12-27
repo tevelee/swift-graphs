@@ -114,6 +114,22 @@ extension LazyIncidenceGraph {
     }
 }
 
+extension LazyIncidenceGraph: AdjacencyGraph {
+    /// Requests one row and reads its destinations on demand.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+        successors(of: vertex)
+    }
+}
+
+extension LazyIncidenceGraph.WithVertices: AdjacencyGraph {
+    /// Reads the underlying row without scanning the supplied vertices.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+        base.adjacentVertices(of: vertex)
+    }
+}
+
 extension LazyIncidenceGraph {
     /// Creates a graph from a closure that returns the neighbors of a vertex.
     @inlinable
