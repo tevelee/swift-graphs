@@ -105,6 +105,31 @@ class ReleaseTests(unittest.TestCase):
                         if len(edits) > 1 and any(old for _, old, _ in edits[:-1]):
                             self.assertTrue(check(trait, edits[:-1], warnings, reviews, clients))
 
+    def test_renames_require_nonempty_type_names(self):
+        for name in ("", ".Result", "Search.", "Search..Result", "   ", None):
+            for old, new in ((name, "BFS"), ("Search", name)):
+                with self.subTest(old=old, new=new), self.assertRaisesRegex(ValueError, "Invalid type rename"):
+                    renames_for([dict(self.group, renames={old: new})])
+
+    @patch("release.run_clients")
+    def test_invalid_renames_fail_before_building_clients(self, run_clients):
+        review = dict(self.group, renames={".Result": "Visit"})
+        with TemporaryDirectory() as directory:
+            args = ["release.py", "0.0.0", directory, "--report", str(Path(directory) / "report.json")]
+            with patch.object(sys, "argv", args), patch("release.reviews_for", return_value=[review]):
+                with self.assertRaisesRegex(ValueError, "Invalid type rename"):
+                    main()
+        run_clients.assert_not_called()
+
+    def test_a_type_has_one_destination_per_configuration(self):
+        first = dict(self.group, traits=["default", "full"], renames={"Search": "BFS"})
+        second = dict(self.group, traits=["core"], renames={"Search": "Visits"})
+        self.assertEqual(renames_for([first, second])["core"], {"Search": "Visits"})
+        self.assertEqual(renames_for([first, first]), renames_for([first]))
+        second["traits"].append("full")
+        with self.assertRaisesRegex(ValueError, "full.*Search.*BFS.*Visits"):
+            renames_for([first, second])
+
     def test_renames_apply_to_the_configurations_of_their_group(self):
         reviews = [dict(self.group, renames={"Search": "BFS"}), dict(self.group, traits=["core", "full"], renames={"Tour": "Path"})]
         self.assertEqual(renames_for(reviews), {"default": {}, "full": {"Search": "BFS", "Tour": "Path"}, "core": {"Tour": "Path"}})

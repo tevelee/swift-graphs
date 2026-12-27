@@ -88,8 +88,10 @@ def path(owner, name):
 
 def rename(text, renames):
     """Spell types with their new names. `Old.Member` also matches after the generic arguments of `Old`."""
-    roots = sorted({name.partition(".")[0] for name in renames}, key=len, reverse=True)
-    pattern = re.compile(rf"(?:(?<![\w.])|(?<=Graphs\.))({'|'.join(roots)})\b")
+    roots = sorted({name.partition(".")[0] for name in renames} - {""}, key=len, reverse=True)
+    if not roots:
+        return text
+    pattern = re.compile(rf"(?:(?<![\w.])|(?<=Graphs\.))({'|'.join(map(re.escape, roots))})\b")
     result, position = "", 0
     while match := pattern.search(text, position):
         end = match.end()
