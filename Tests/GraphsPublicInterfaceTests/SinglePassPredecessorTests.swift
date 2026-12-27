@@ -7,6 +7,7 @@ struct SinglePassPredecessorTests {
         let arcs = [(0, 2), (0, 1), (0, 2), (0, 4), (1, 3), (2, 3), (2, 1), (1, 2), (5, 3)]
         var opened: [Int] = []
         var listings = 0
+        var inspected: Set<Int> = []
         var vertexCount: Int { listing.count }
 
         func vertices() -> [Int] {
@@ -19,11 +20,18 @@ struct SinglePassPredecessorTests {
             return AnyIterator(edges.makeIterator())
         }
         func outDegree(of vertex: Int) -> Int { arcs.count { $0.0 == vertex } }
-        func source(of edge: Int) -> Int? { arcs[edge].0 }
-        func destination(of edge: Int) -> Int? { arcs[edge].1 }
+        func source(of edge: Int) -> Int? {
+            inspected.insert(edge)
+            return arcs[edge].0
+        }
+        func destination(of edge: Int) -> Int? {
+            inspected.insert(edge)
+            return arcs[edge].1
+        }
     }
 
     private func check<W>(_ saved: ShortestPathsWithAllPredecessors<Int, Int, W>, in graph: Input, cycles: Bool) throws {
+        #expect(saved.shortestPath(where: { $0 == 3 }, in: graph)?.edges == saved.path(to: 3, in: graph)?.edges)
         let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
         #expect(Array(view.vertices()) == [3, 2, 0, 1])
         #expect(Array(view.outgoingEdges(of: 0)) == [0, 1, 2])
@@ -51,12 +59,52 @@ struct SinglePassPredecessorTests {
         #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
     }
 
+    @Test func nearestRouteReadsOnlyTheWinningChain() {
+        let graph = Input()
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        graph.inspected = []
+        #expect(saved.shortestPath(where: { $0 == 5 }, in: graph) == nil)
+        #expect(saved.shortestPath(where: { $0 == 0 }, in: graph)?.vertices == [0])
+        #expect(graph.inspected.isEmpty)
+        let goals: Set = [2, 3, 5]
+        #expect(saved.shortestPath(where: goals.contains, in: graph)?.edges == [0])
+        #expect(graph.inspected == [0])
+        #expect(graph.listings == 1)
+        #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
+    }
+
+    @Test(arguments: [1, 5])
+    func cancellingGoalSelectionSkipsReconstruction(after limit: Int) async {
+        await Task {
+            let graph = Input()
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            graph.inspected = []
+            var calls = 0
+            let completed = try? graph.withTaskCancellation { view in
+                let route = saved.shortestPath(
+                    where: { vertex in
+                        calls += 1
+                        if calls == limit { withUnsafeCurrentTask { $0?.cancel() } }
+                        return vertex != 0
+                    },
+                    in: view
+                )
+                #expect(route == nil)
+                return true
+            }
+            #expect(completed == nil)
+            #expect(calls == limit)
+            #expect(graph.inspected.isEmpty)
+            #expect(saved.shortestPath(where: { $0 == 2 }, in: graph)?.edges == [0])
+        }.value
+    }
+
     @Test(arguments: [false, true])
     func nearestGoalScansOnlySavedFiniteLabels(complete: Bool) {
         let saved = ShortestPathsWithAllPredecessors<Int, Int, Int>(
             source: 0,
             distances: [0: .finite(0), 1: .finite(1), 2: .finite(1), 3: .infinite],
-            predecessors: [1: [0], 2: [1]],
+            predecessors: [1: [1], 2: [0]],
             isComplete: complete
         )
         var calls: [Int] = []
@@ -69,6 +117,10 @@ struct SinglePassPredecessorTests {
         #expect(calls.sorted() == (complete ? [0, 1, 2] : []))
         calls = []
         #expect(saved.shortestDistance(where: match) == (complete ? 1 : nil))
+        #expect(calls.sorted() == (complete ? [0, 1, 2] : []))
+        calls = []
+        let route = saved.shortestPath(where: match, in: Input())
+        #expect(complete ? (route?.vertices == [0, 1] || route?.vertices == [0, 2]) : route == nil)
         #expect(calls.sorted() == (complete ? [0, 1, 2] : []))
     }
 

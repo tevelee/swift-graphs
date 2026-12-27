@@ -26,6 +26,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Read `distanceMap` and `predecessorMap` directly from `BoundPaths` without keeping a separate copy of the saved search.
 - Find the closest matching vertex or its cost on `BoundPaths` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Filter destinations with `hasPath(to:)` on saved single-source paths, bound paths and results that record all optimal predecessors. Each check reads one distance.
+- Ask for one route to a closest matching vertex with `shortestPath(where:in:)` after recording all optimal predecessors. It reconstructs only the selected route.
 - Use `closestVertex(where:)` and `shortestDistance(where:)` on saved results that keep all optimal predecessors, without enumerating routes.
 - Read `center` and `periphery` from saved eccentricities to find every vertex attaining the radius or diameter.
 - Use `VertexPartition` as a read-only property map. `partition[vertex]` returns the group index or `nil` for an unassigned vertex.

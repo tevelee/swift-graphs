@@ -95,6 +95,19 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
         distances.closestFiniteMatch(where: matches)?.distance
     }
 
+    /// One shortest path to a closest matching vertex in the original, unchanged graph.
+    ///
+    /// Equal-cost destinations may resolve in any order. As with `path(to:in:)`, the route
+    /// follows the first optimal predecessor at each step. An incomplete search, no finite
+    /// match or an interrupted lookup on a cancellation-aware graph returns nil.
+    /// - Complexity: One scan of the saved labels followed by a walk of just the selected path.
+    @inlinable
+    public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
+        let cancellation = GraphCancellation(type(of: graph))
+        guard let match = distances.closestFiniteMatch(where: matches, cancellation: cancellation) else { return nil }
+        return path(to: match.vertex, in: graph)
+    }
+
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.
     @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return nil }
