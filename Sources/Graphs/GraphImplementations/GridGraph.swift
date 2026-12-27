@@ -358,7 +358,9 @@
     }
 
     extension GridGraph: EdgeListGraph {
-        /// A collection of all edges in the grid graph.
+        /// The sequence of all directed edges in the grid.
+        ///
+        /// Checking `contains(_:)` takes O(1) time for any grid size.
         public struct Edges: Sequence {
             @usableFromInline
             let width: Int
@@ -372,6 +374,13 @@
                 self.width = width
                 self.height = height
                 self.directions = directions
+            }
+
+            /// Checks both endpoints and at most eight directions without enumerating cells.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: GridGraph.Edge) -> Bool? {
+                let grid = GridGraph(width: width, height: height, allowedDirections: directions)
+                return grid.edge(from: element.source, to: element.destination) != nil
             }
 
             @inlinable
