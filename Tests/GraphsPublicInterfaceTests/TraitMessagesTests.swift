@@ -149,6 +149,13 @@ private func labelComponents<G: BidirectionalGraph & VertexListGraph>(
 
 @available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
+    let record = { (_: [Vertex]) in }
+    _ = graph.connectedComponents(using: .dfs().observing(.vertexDiscovered) { _ in }.observing(.componentFinished, record))
+    _ = graph.connectedComponents(using: .unionFind().observing(.componentFinished, record))
+    _ = graph.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
+    _ = graph.stronglyConnectedComponents(using: .kosaraju().observing(.edgeExamined) { _ in }.observing(.componentFinished, record))
+    _ = graph.strongComponentSequence().observing(.componentFinished, record)
+    _ = graph.weakComponentSequence().observing(.componentFinished, record)
     _ = graph.strongComponentSequence()
     _ = graph.weakComponentSequence()
     var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)

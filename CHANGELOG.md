@@ -11,6 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
+- Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
