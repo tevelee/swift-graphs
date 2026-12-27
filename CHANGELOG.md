@@ -34,6 +34,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.
 - Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
+- Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.
