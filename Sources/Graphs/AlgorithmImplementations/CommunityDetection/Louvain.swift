@@ -56,6 +56,8 @@
         }
     }
 
+    extension Louvain.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// Finds the vertices that would stay where they are if ``Louvain`` scored them again.
     ///
     /// A vertex gets the same scores until a community that it touches gains or loses a vertex.

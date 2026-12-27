@@ -64,6 +64,8 @@
         }
     }
 
+    extension BellmanFord.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Weight: Sendable {}
+
     /// One run of ``BellmanFord`` over a graph.
     @usableFromInline
     struct BellmanFordRun<
