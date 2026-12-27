@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Observe proposed steps in depth-first simple path searches with `.observing` on the strategy or its lazy result.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Fixed
