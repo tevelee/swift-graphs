@@ -12,9 +12,15 @@
 
     extension DistanceFrontier {
         @inlinable
-        mutating func next<Map: PropertyMap<Vertex, Distance?>>(in distances: Map) -> (vertex: Vertex, distance: Distance)? {
-            while let entry = pop() {
-                if distances[entry.vertex] == entry.distance { return entry }
+        mutating func next<Map: PropertyMap<Vertex, Distance?>>(
+            in distances: Map,
+            cancellation: GraphCancellation = .init(enabled: false)
+        ) -> (vertex: Vertex, distance: Distance)? {
+            while !cancellation.hasRunOut, let entry = pop() {
+                guard !cancellation.hasRunOut else { return nil }
+                let known = distances[entry.vertex]
+                guard !cancellation.hasRunOut else { return nil }
+                if known == entry.distance { return cancellation.hasRunOut ? nil : entry }
             }
             return nil
         }
@@ -27,6 +33,7 @@
             cancellation: GraphCancellation
         ) -> Bool {
             var exhausted = true
+            // Cleanup must drain the queue even when the search was cancelled.
             while let pending = next(in: distances) {
                 distances[pending.vertex] = nil
                 exhausted = false
@@ -62,11 +69,19 @@
                 }
                 let known = distances[next]
                 guard !cancellation.hasRunOut else { return }
-                if let known, known <= offer {
-                    unchanged(edge, next, known == offer)
-                    continue
+                if let known {
+                    // Both comparisons can run client code. Finish them before
+                    // recording a tie, reporting a rejection or replacing a label.
+                    let keep = known <= offer
+                    guard !cancellation.hasRunOut else { return }
+                    if keep {
+                        let tied = known == offer
+                        guard !cancellation.hasRunOut else { return }
+                        unchanged(edge, next, tied)
+                        continue
+                    }
+                    replacing()
                 }
-                if known != nil { replacing() }
                 distances[next] = offer
                 // Even if the map setter cancels, finish must clear this tentative distance.
                 insert(next, at: offer)

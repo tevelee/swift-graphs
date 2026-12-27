@@ -26,18 +26,26 @@ extension Sequence {
         return entries.map(\.0)
     }
     /// Returns the first element with the smallest property value.
+    ///
+    /// Reads the map once per occurrence in iteration order, including repeated keys.
+    /// - Complexity: O(n) comparisons and O(1) additional space.
     @inlinable
     public func min<V: Comparable>(by values: any PropertyMap<Element, V>) -> Element? {
         func extremum(_ map: some PropertyMap<Element, V>) -> Element? {
-            self.min { map[$0] < map[$1] }
+            self.lazy.map { (element: $0, value: map[$0]) }
+                .min { $0.value < $1.value }?.element
         }
         return extremum(values)
     }
     /// Returns the first element with the largest property value.
+    ///
+    /// Reads the map once per occurrence in iteration order, including repeated keys.
+    /// - Complexity: O(n) comparisons and O(1) additional space.
     @inlinable
     public func max<V: Comparable>(by values: any PropertyMap<Element, V>) -> Element? {
         func extremum(_ map: some PropertyMap<Element, V>) -> Element? {
-            self.max { map[$0] < map[$1] }
+            self.lazy.map { (element: $0, value: map[$0]) }
+                .max { $0.value < $1.value }?.element
         }
         return extremum(values)
     }

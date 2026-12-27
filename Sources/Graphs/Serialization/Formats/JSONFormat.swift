@@ -246,16 +246,22 @@
                 return values.mapValues { .json($0) }
             }
 
+            let vertices = NamedProperties(vertexProperties) { $0 as? any VertexProperty.Type }
+            let edges = NamedProperties(edgeProperties) { $0 as? any EdgeProperty.Type }
             try read(
                 data,
                 into: &graph,
                 addedVertex: { graph, vertex, element in
-                    guard !vertexProperties.isEmpty else { return }
-                    try graph[vertex].read(vertexProperties, from: properties(of: element))
+                    guard !vertices.fields.isEmpty else { return }
+                    let values = try properties(of: element)
+                    guard !values.isEmpty else { return }
+                    try graph.readVertexProperties(vertices.matches(in: values), for: vertex)
                 },
                 addedEdge: { graph, edge, element in
-                    guard !edgeProperties.isEmpty else { return }
-                    try graph[edge].read(edgeProperties, from: properties(of: element))
+                    guard !edges.fields.isEmpty else { return }
+                    let values = try properties(of: element)
+                    guard !values.isEmpty else { return }
+                    try graph.readEdgeProperties(edges.matches(in: values), for: edge)
                 }
             )
         }

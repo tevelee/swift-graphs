@@ -12,8 +12,10 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Sear
 extension IncidenceGraph {
     /// Visits each reachable vertex once, with its winning origin and distance.
     /// The finite input sequence is saved once. Each iteration starts a fresh search.
-    /// If task cancellation interrupts setup, the returned sequence stays empty.
-    /// A later iteration can restart a search whose setup completed.
+    /// With task cancellation enabled, an interruption while collecting roots
+    /// or preparing the sequence leaves it empty. Once the roots are saved,
+    /// cancellation during seeding ends only that iterator. A fresh iterator
+    /// retries with all the saved roots.
     @inlinable
     public func search<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
@@ -243,7 +245,12 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
 
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-        Iterator(visits: self, base: searchedGraph.hasRunOut ? nil : setup?.start(observation))
+        // Seeding can invoke observers or hash roots. A partially seeded
+        // frontier could choose the wrong origin if resumed in another task.
+        guard !searchedGraph.hasRunOut, let base = setup?.start(observation), !searchedGraph.hasRunOut else {
+            return Iterator(visits: self, base: nil)
+        }
+        return Iterator(visits: self, base: base)
     }
 
     @inlinable

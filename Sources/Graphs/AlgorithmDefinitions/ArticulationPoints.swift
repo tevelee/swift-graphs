@@ -117,6 +117,16 @@ extension ArticulationPointsResult: Equatable where Vertex: Equatable, Edge: Equ
     }
 }
 
+extension ArticulationPointsResult: Hashable {
+    /// Hashes the cut vertices and the set of recognized bridge descriptors.
+    /// The order of bridges and the chosen incidence of an undirected bridge do not matter.
+    @inlinable
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cutVertices)
+        hasher.combine(bridgeSet)
+    }
+}
+
 extension ArticulationPointsAlgorithm {
     /// Finds articulation points and bridges without observing algorithm events.
     @inlinable

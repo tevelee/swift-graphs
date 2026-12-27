@@ -192,6 +192,8 @@ struct TraitDiagnosticTests {
             func run() {
                 let graph = InlineGraph(edges: [(0, 1)])
                 _ = graph.maximumMatching()
+                var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                _ = graph.maximumMatching(storingPartnersIn: &partners)
             }
             """
         } diagnostics: {
@@ -203,6 +205,10 @@ struct TraitDiagnosticTests {
                     _ = graph.maximumMatching()
                               ˄
                               ╰─ error: 'maximumMatching()' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    var partners = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                    _ = graph.maximumMatching(storingPartnersIn: &partners)
+                              ˄
+                              ╰─ error: 'maximumMatching(storingPartnersIn:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
                 }
                 """
             #else
@@ -227,6 +233,31 @@ struct TraitDiagnosticTests {
                     _ = AdjacencyList.randomGraph(vertexCount: 4, using: .barabasiAlbert(edgesPerVertex: 2))
                                                                           ˄
                                                                           ╰─ error: 'barabasiAlbert(edgesPerVertex:)' is unavailable: \
+                Enable the "Generation" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func independentEdges() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    _ = AdjacencyList.randomGraph(vertexCount: 4, using: .independentEdges { _, _ in 1 })
+                                                                          ˄
+                                                                          ╰─ error: 'independentEdges' is unavailable: \
                 Enable the "Generation" trait of swift-graphs in Package.swift.
                 }
                 """

@@ -74,16 +74,14 @@
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
-                    guard source >= 0, source < 2 * n else { return nil }
+                    guard source >= 0 else { return nil }
                     if phase == 0 {
                         phase = 1
-                        // Path edge: top i→i+1 or bottom (n+i)→(n+i+1)
-                        if source < n - 1 {
-                            return SimpleEdge(source: source, destination: source + 1)
-                        } else if source >= n, source < 2 * n - 1 {
+                        // Compare the offset within the rail without doubling n.
+                        let offset = source < n ? source : source - n
+                        if offset < n - 1 {
                             return SimpleEdge(source: source, destination: source + 1)
                         }
-                        // Last vertex in each rail has no path successor; fall through to rung
                     }
                     if phase == 1 {
                         phase = 2
@@ -110,10 +108,10 @@
 
         @inlinable
         public func outDegree(of vertex: Int) -> Int {
-            guard vertex >= 0, vertex < 2 * n else { return 0 }
+            guard vertex >= 0 else { return 0 }
             guard vertex < n else {
                 // Bottom rail: path edge only (if not last)
-                return (vertex < 2 * n - 1) ? 1 : 0
+                return (vertex - n < n - 1) ? 1 : 0
             }
             // Top rail: path edge (if not last) + rung = 1 or 2
             return (vertex < n - 1) ? 2 : 1
@@ -152,7 +150,7 @@
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
-                    guard destination >= 0, destination < 2 * n else { return nil }
+                    guard destination >= 0, destination - n < n else { return nil }
                     if phase == 0 {
                         phase = 1
                         // Bottom vertices receive a rung from the corresponding top vertex
@@ -183,7 +181,7 @@
 
         @inlinable
         public func inDegree(of vertex: Int) -> Int {
-            guard vertex >= 0, vertex < 2 * n else { return 0 }
+            guard vertex >= 0, vertex - n < n else { return 0 }
             guard vertex < n else {
                 // Bottom rail: rung always + path predecessor (first bottom has none)
                 return vertex > n ? 2 : 1
@@ -203,37 +201,39 @@
             @inlinable
             init(n: Int) { self.n = n }
 
+            /// Checks the endpoints without enumerating edges.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Int>) -> Bool? {
+                LadderGraph(rungCount: n).edge(from: element.source, to: element.destination) != nil
+            }
+
             @inlinable
             public func makeIterator() -> Iterator { Iterator(n: n) }
 
             /// An iterator over all edges in the ladder graph.
             public struct Iterator: IteratorProtocol {
                 @usableFromInline let n: Int
-                // 0..<(n-1): top path; (n-1)..<(2n-2): bottom path; (2n-2)..<(3n-2): rungs
-                @usableFromInline var index: Int = 0
+                // Each section has its own offset so iteration never needs the total edge count.
+                @usableFromInline var top: Int = 0
+                @usableFromInline var bottom: Int = 0
+                @usableFromInline var rung: Int = 0
 
                 @inlinable
                 init(n: Int) { self.n = n }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
-                    if index < n - 1 {
-                        // Top path: index → index+1
-                        let edge = SimpleEdge(source: index, destination: index + 1)
-                        index += 1
-                        return edge
-                    } else if index < 2 * (n - 1) {
-                        // Bottom path: (n + i) → (n + i + 1)
-                        let i = index - (n - 1)
-                        let edge = SimpleEdge(source: n + i, destination: n + i + 1)
-                        index += 1
-                        return edge
-                    } else if index < 3 * n - 2 {
-                        // Rungs: i → n+i
-                        let i = index - 2 * (n - 1)
-                        let edge = SimpleEdge(source: i, destination: n + i)
-                        index += 1
-                        return edge
+                    if top < n - 1 {
+                        defer { top += 1 }
+                        return SimpleEdge(source: top, destination: top + 1)
+                    }
+                    if bottom < n - 1 {
+                        defer { bottom += 1 }
+                        return SimpleEdge(source: n + bottom, destination: n + bottom + 1)
+                    }
+                    if rung < n {
+                        defer { rung += 1 }
+                        return SimpleEdge(source: rung, destination: n + rung)
                     }
                     return nil
                 }
@@ -244,7 +244,7 @@
         public func edges() -> Edges { Edges(n: n) }
 
         @inlinable
-        public var edgeCount: Int { 3 * n - 2 }
+        public var edgeCount: Int { 2 * (n - 1) + n }
     }
 
     // MARK: - AdjacencyGraph
@@ -266,30 +266,15 @@
 
             /// An iterator over adjacent vertices in the ladder graph.
             public struct Iterator: IteratorProtocol {
-                @usableFromInline let vertex: Int
-                @usableFromInline let n: Int
-                @usableFromInline var phase: Int = 0
+                @usableFromInline var edges: OutgoingEdges.Iterator
 
                 @inlinable
                 init(vertex: Int, n: Int) {
-                    self.vertex = vertex
-                    self.n = n
+                    edges = OutgoingEdges.Iterator(source: vertex, n: n)
                 }
 
                 @inlinable
-                public mutating func next() -> Int? {
-                    guard vertex >= 0, vertex < 2 * n else { return nil }
-                    if phase == 0 {
-                        phase = 1
-                        if vertex < n - 1 { return vertex + 1 }
-                        if vertex >= n, vertex < 2 * n - 1 { return vertex + 1 }
-                    }
-                    if phase == 1 {
-                        phase = 2
-                        if vertex < n { return vertex + n }
-                    }
-                    return nil
-                }
+                public mutating func next() -> Int? { edges.next()?.destination }
             }
         }
 
@@ -305,23 +290,20 @@
         /// Returns the edge u→v if it exists in the ladder graph; nil otherwise.
         @inlinable
         public func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
-            guard source >= 0, source < 2 * n else { return nil }
-            // Top path edge
-            if source < n - 1, destination == source + 1 {
-                return SimpleEdge(source: source, destination: destination)
-            }
-            // Bottom path edge
-            if source >= n, source < 2 * n - 1, destination == source + 1 {
-                return SimpleEdge(source: source, destination: destination)
-            }
-            // Rung
-            if source < n, destination == source + n {
-                return SimpleEdge(source: source, destination: destination)
-            }
-            return nil
+            guard source >= 0, destination > source else { return nil }
+            // Compare offsets so a lookup never needs to form 2 * n or source + n.
+            let step = destination - source
+            let rung = source < n && step == n
+            let rail = step == 1 && (destination < n || (source >= n && destination - n < n))
+            guard rung || rail else { return nil }
+            return SimpleEdge(source: source, destination: destination)
         }
     }
 
     extension LadderGraph: Sendable {}
 
+    extension LadderGraph: TopologicallyOrderedGraph {
+        /// Edges advance along a rail or cross from the top rail to the bottom rail.
+        public var topologicalOrder: Range<Int> { vertices() }
+    }
 #endif
