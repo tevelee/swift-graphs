@@ -15,6 +15,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
+- Get the complete route to a nearest destination with `FlowField.path(from:)`. It reuses the reverse search behind `nextStep(from:)` and keeps the original edge descriptors.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
 - Find the shortest route from any start to any matching destination with `shortestPath(fromAnyOf:until:)`. Add `weight:` to minimize cost or use `shortestDistance(fromAnyOf:until:weight:)` for the cost alone. Both queries accept `using:` to select a strategy.
