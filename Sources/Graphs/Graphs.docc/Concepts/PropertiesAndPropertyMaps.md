@@ -487,6 +487,8 @@ let graphWithDegree = graph.withVertexProperty(for: Degree.self) { vertex, graph
 print(graphWithDegree[vertex][Degree.self])  // Computed on access
 ```
 
+You can edit the graph through either computed property view. For example, a binary graph still supports `setRightNeighbor(of:to:)`, and a bipartite graph still supports `addVertex(to:)` and `move(vertex:to:)` when the base graph provides those operations. Read the property from the updated graph to see the effect of an edit.
+
 A copy of the properties still computes the value each time you read it.
 Assigning a value to that key on the copy overrides the computation there.
 The graph continues to compute the property on demand.
