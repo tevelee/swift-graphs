@@ -148,9 +148,11 @@
             }
         }
 
-        @Test(arguments: [false, true])
-        func preparedAndRestoredQueriesShareTheOriginalEdges(automatic: Bool) throws {
+        @Test(arguments: [false, true], [false, true])
+        func preparedAndRestoredQueriesShareTheOriginalEdges(automatic: Bool, repeatedVertices: Bool) throws {
+            let listing = repeatedVertices ? [0, 1, 2, 0, 1, 3, 4] : Array(0 ... 4)
             let input = Input()
+            input.listing = listing
             var ranked: [Int] = []
             let order: ((Int) -> Int)? =
                 automatic
@@ -164,9 +166,11 @@
             let data = try JSONEncoder().encode(hierarchy.snapshot())
             let saved = try JSONDecoder().decode(ContractionHierarchySnapshot<Int, UInt>.self, from: data)
             let fresh = Input()
+            fresh.listing = listing
             let restored = ContractionHierarchy.restore(from: saved, graph: fresh, weight: weight)
 
             for (graph, index) in [(input, hierarchy), (fresh, restored)] {
+                #expect(index.snapshot().vertexLevels.map(\.level).sorted() == Array(0 ... 4))
                 let endpoints = graph.endpoints
                 for _ in 0 ..< 2 {
                     #expect(index.shortestDistance(from: 0, to: 3) == 3)
