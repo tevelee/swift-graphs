@@ -56,6 +56,8 @@
         }
     }
 
+    extension Louvain.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// Finds the vertices that would stay where they are if ``Louvain`` scored them again.
     ///
     /// A vertex gets the same scores until a community that it touches gains or loses a vertex.
@@ -126,16 +128,16 @@
         /// Detects communities using the Louvain method.
         ///
         /// - Parameter observation: An optional algorithm observation.
-        /// - Returns: The community detection result. Each community lists its vertices in the graph's vertex
-        ///   order, and communities are listed by their first vertex.
+        /// - Returns: The community detection result. Each distinct vertex belongs to one community. Vertices
+        ///   and communities follow first encounter order in the graph.
         @inlinable
         func communities(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CommunityDetectionResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return .init(communities: []) }
-            let vertices = Array(graph.vertices())
-            let index = VertexOrdering(orderedVertices: vertices).vertexPositions
+            let index = graph.vertexIndex()
+            let vertices = index.descriptors.elements
             let visits: [Int]
             guard !cancellation.hasRunOut else { return .init(communities: []) }
             let prepared = order?(graph, vertices)
