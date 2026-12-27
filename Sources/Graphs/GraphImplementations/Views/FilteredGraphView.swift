@@ -25,6 +25,9 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public let base: Base
     /// Whether the view keeps a vertex.
     public let includeVertex: (VertexDescriptor) -> Bool
+    // Vertex enumeration already supplies stored keys. Row queries and edge
+    // endpoints may carry a different representation of the same key.
+    @usableFromInline var includeEndpoint: (VertexDescriptor) -> Bool
     /// Whether the view keeps an edge. Its endpoints have to be kept too.
     public let includeEdge: (EdgeDescriptor) -> Bool
 
@@ -57,7 +60,8 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     ) {
         self.base = base
         self.includeVertex = includeVertex
-        remainingVertexRule = includeVertex
+        includeEndpoint = Self.endpointRule(in: base, matching: includeVertex)
+        remainingVertexRule = includeEndpoint
         self.includeEdge = includeEdge
         inputs = Base.self is any UndirectedIncidenceGraph.Type ? Inputs() : nil
     }
@@ -92,10 +96,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
         // `contains(_:)` asks for this shortcut before it filters every vertex, so a hashed base stays fast behind the view.
         @inlinable
         public func _customContainsEquatableElement(_ element: Base.VertexDescriptor) -> Bool? {
-            let cancellation = GraphCancellation(Base.self)
-            guard !cancellation.hasRunOut else { return false }
-            guard let contains = baseVertices?._customContainsEquatableElement(element) else { return nil }
-            return contains && !cancellation.hasRunOut && predicate(element) && !cancellation.hasRunOut
+            storedVertexMembership(element, in: self, cancellation: GraphCancellation(Base.self))
         }
 
         public struct Iterator: IteratorProtocol {
@@ -255,17 +256,22 @@ extension FilteredGraphView {
     // One split settles symmetry. Only edgeCount needs the remaining pairs.
     private func pairCounts(exhaustive: Bool = false) -> PairCounts? {
         func count<G: PairedEdgeList>(_ graph: G) -> PairCounts? {
-            guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
+            guard let keepVertex = includeEndpoint as? (G.VertexDescriptor) -> Bool,
                 let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool,
                 graph.canReplayEdgeListing
             else { return nil }
 
             var counts = PairCounts()
-            for edge in inputs?.suppliedEdges(graph) ?? graph.edges() {
-                let forward = keepEdge(edge)
-                let backward = keepEdge(graph.opposite(of: edge))
-                guard forward || backward, let source = graph.source(of: edge), keepVertex(source),
-                    let destination = graph.destination(of: edge), keepVertex(destination)
+            // A saved edge collection can outlive the cancellable traversal that
+            // produced it. Stop between predicates, even within a single pair.
+            var iterator = (inputs?.suppliedEdges(graph) ?? graph.edges()).makeIterator()
+            while !cancellation.hasRunOut, let edge = iterator.next() {
+                guard let forward = cancellation.checkedRead(keepEdge(edge)),
+                    let backward = cancellation.checkedRead(keepEdge(graph.opposite(of: edge)))
+                else { break }
+                guard forward || backward,
+                    let source = graph.source(of: edge), cancellation.checkedRead(keepVertex(source)) == true,
+                    let destination = graph.destination(of: edge), cancellation.checkedRead(keepVertex(destination)) == true
                 else { continue }
                 if forward && backward {
                     counts.complete += 1
@@ -411,7 +417,7 @@ extension FilteredGraphView: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         var row = OutgoingEdges(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
-        row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
+        row.includesSource = !cancellation.hasRunOut && includeEndpoint(vertex)
         row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
         row.inputs = inputs
@@ -470,7 +476,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
             vertexOk: includeVertex,
             edgeOk: includeEdge
         )
-        row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
+        row.includesSource = !cancellation.hasRunOut && includeEndpoint(vertex)
         row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
         row.inputs = inputs
