@@ -1,5 +1,25 @@
 [
   {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Dictionary overrides now expose the same conditionally Sendable view as overrides passed through a property map.",
+    "migration": "Rebuild clients for the concrete result type. Dictionary arguments, map lookups and generic PropertyMap consumers keep their original spelling.",
+    "edits": [
+      [
+        "PropertyMap",
+        "func overriding(_ overrides: [Self.Key : Self.Value]) -> some PropertyMap<Self.Key, Self.Value>\n where Self.Key : Hashable",
+        "func overriding(_ overrides: [Self.Key : Self.Value]) -> OverriddenPropertyMap<Self, SparsePropertyMap<Self.Key, Self.Value>> where Self.Key : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func PropertyMap.overriding(_:) has return type change from some Graphs.PropertyMap<Self.Key, Self.Value> to Graphs.OverriddenPropertyMap<Self, Graphs.SparsePropertyMap<Self.Key, Self.Value>>"
+    ]
+  },
+  {
     "client": "observedDistances",
     "traits": [
       "core",

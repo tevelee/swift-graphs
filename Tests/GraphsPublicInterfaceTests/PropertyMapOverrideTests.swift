@@ -19,6 +19,22 @@ struct PropertyMapOverrideTests {
         #expect(base.reads == ["gateway"])
     }
 
+    @Test func dictionaryAndMapOverridesCanShareTheSameSnapshotAcrossTasks() async {
+        func read(_ map: some PropertyMap<Int, String?> & Sendable) async -> [String?] {
+            await Task.detached { [0, 1, 2].map(map) }.value
+        }
+        let teams = DictionaryPropertyMap<Int, String?>(defaultValue: "ops")
+        var changes: [Int: String?] = [1: nil, 2: "platform"]
+        let direct = teams.overriding(changes)
+        let projected = teams.overriding(changes.propertyMap)
+        changes[2] = "support"
+
+        let expected: [String?] = ["ops", nil, "platform"]
+        #expect(await read(direct) == expected)
+        #expect(await read(projected) == expected)
+        #expect(await read(teams.overriding(changes)) == ["ops", nil, "support"])
+    }
+
     @Test func callersCanSupplyBothMapsWithNonHashableKeys() {
         struct Site { let id: Int }
         struct Ratings: PropertyMap {

@@ -205,9 +205,12 @@ var hops: [String: Int] = [:]
 routes.unweightedDistances(from: "Depot", storingIn: &hops.propertyMap)
 precondition(hops["School"] == 2)
 
-let saved = hops.propertyMap
-hops.removeAll(keepingCapacity: true)
-precondition(saved["School"] == 2)
+// Keep the first result and reuse a separate map for later searches.
+var distances = hops.propertyMap
+distances.removeAll(keepingCapacity: true)
+routes.unweightedDistances(from: "Park", storingIn: &distances)
+precondition(distances["Depot"] == nil && distances["School"] == 1)
+precondition(hops["School"] == 2)
 ```
 
 A ``SparsePropertyMap`` follows dictionary subscript rules. Assigning `nil`
@@ -242,6 +245,9 @@ let discounted = standard.overriding([express: 1])
 let salePrices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .nonnegative(.map(discounted))))
 precondition(salePrices[2] == 1 && standard[express] == 9)
 ```
+
+The view keeps a snapshot of the override dictionary. You can share it across
+tasks when both the base map and the dictionary are `Sendable`.
 
 You can also pass your own `PropertyMap<Key, Value?>` as the overrides, including for
 non-hashable keys. An absent override reads the base value. When the base value
@@ -338,19 +344,47 @@ with any `MutableCollection`, including slices with nonzero start indices. Pass
 an error are visible in the collection when the closure throws.
 
 For records keyed by application ID, supply a factory for missing records.
-Reading a missing key uses a temporary default. Writing that key inserts a record. This example reuses `Station` and the depot network from above.
+Reading a missing key uses a temporary default. Writing that key inserts a
+record. An in-place edit such as `counts[id] += 1` calls the factory once
+for a missing key and updates the field on that same record.
+
+Here the first arrival creates a station. The second updates it. A later
+search writes hop counts into the same catalog without changing the
+arrival counts or the existing station names.
 
 ```swift
+import Graphs
+
+struct Station {
+    let name: String
+    var arrivals = 0
+    var hops: Int?
+}
+
+let network = InlineGraph(edges: [("depot", "junction"), ("junction", "terminal")])
 var catalog = ["junction": Station(name: "Main junction")]
+var created: [String] = []
+catalog.withPropertyMap(for: \.arrivals, default: { id in
+    created.append(id)
+    return Station(name: id)
+}) { counts in
+    counts["terminal"] += 1
+    counts["terminal"] += 1
+}
+precondition(created == ["terminal"])
+
 catalog.withPropertyMap(for: \.hops, default: { Station(name: $0) }) { hops in
     network.unweightedDistances(from: "depot", storingIn: &hops)
 }
-precondition(catalog["depot"]?.hops == 0 && catalog["junction"]?.name == "Main junction")
+precondition(catalog["depot"]?.hops == 0)
+precondition(catalog["junction"]?.name == "Main junction")
+precondition(catalog["terminal"]?.arrivals == 2 && catalog["terminal"]?.hops == 2)
 ```
 
 If your records already live in a `MutablePropertyMap`, use
 `records.withPropertyMap(for: \.hops) { ... }`. The underlying map supplies the
-records and defines how to address them.
+records and defines how to address them. An in-place edit reads one record
+and writes it back with the updated field.
 
 ### Passing results to another algorithm
 

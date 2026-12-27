@@ -27,13 +27,14 @@ extension KeyedGraph: VertexValuedGraph {
 // Keep the shared witness visible to clients that import a textual Swift interface.
 @usableFromInline
 protocol VertexValueView: VertexValuedGraph {
-    associatedtype Base: VertexValuedGraph where Base.VertexDescriptor == VertexDescriptor
-    var base: Base { get }
+    // Swift 5.9 and 5.10 can reuse a less visible Base witness from another view protocol.
+    associatedtype ValueSource: VertexValuedGraph where ValueSource.VertexDescriptor == VertexDescriptor
+    var base: ValueSource { get }
 }
 
 extension VertexValueView {
     @inlinable
-    public func storedValue(of vertex: VertexDescriptor) -> Base.VertexPayload { base.storedValue(of: vertex) }
+    public func storedValue(of vertex: VertexDescriptor) -> ValueSource.VertexPayload { base.storedValue(of: vertex) }
 }
 
 extension FilteredGraphView: VertexValueView, VertexValuedGraph where Base: VertexValuedGraph {}

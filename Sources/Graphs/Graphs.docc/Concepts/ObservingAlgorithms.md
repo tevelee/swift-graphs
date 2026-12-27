@@ -4,40 +4,48 @@ Observe graph algorithms through typed, synchronous event streams.
 
 ## Overview
 
-Algorithms publish an algorithm-specific `Event` enum. Attach an observation to
-an algorithm value before passing it to a graph operation:
+Attach a handler to a strategy before passing it to a graph operation.
+Here Dijkstra first finds a direct road costing four, then improves the
+route to cost two via vertex 2. One handler records the vertices Dijkstra
+examines. The other prints each improvement.
 
 ```swift
-var examinedVertices: [AdjacencyList.VertexDescriptor] = []
+import Graphs
 
-let path = graph.shortestPath(
-    from: source,
-    to: destination,
-    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
-        .observing(.vertexExamined) { vertex in
-            examinedVertices.append(vertex)
-        }
-        .observing(.edgeRelaxed) { relaxation in
-            print(relaxation.edge, relaxation.newCost)
-        }
+let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+var examined: [Int] = []
+
+let path = roads.shortestPath(
+    from: 0,
+    to: 1,
+    using: .dijkstra(weight: .value)
+        .observing(.vertexExamined) { examined.append($0) }
+        .observing(.edgeRelaxed) { print($0.edge, $0.newCost) }
 )
+precondition(path?.vertices == [0, 2, 1])
+precondition(examined == [0, 2, 1])
 ```
 
-The selected-event form delivers only the selected payload. Use the full event
-stream when one handler needs several event kinds:
+To handle several kinds of events together, switch over the strategy’s
+`Event` enum. Read the visits to advance the search.
 
 ```swift
-let algorithm = BreadthFirstSearch<AdjacencyList>()
-    .observing { event in
-        switch event {
-            case .vertexDiscovered(let vertex):
-                print("discovered", vertex)
-            case .edgeExamined(let edge):
-                print("examined", edge)
-            default:
-                break
-        }
+import Graphs
+
+let roads = InlineGraph(edges: [(0, 1), (1, 2)])
+let search = roads.searchStrategy(.bfs()).observing { event in
+    switch event {
+    case .vertexDiscovered(let vertex):
+        print("discovered", vertex)
+    case .edgeExamined(let edge):
+        print("examined", edge)
+    default:
+        break
     }
+}
+for visit in roads.search(from: 0, using: search) {
+    print(visit.currentVertex)
+}
 ```
 
 A later release can add events, so always end the switch with `default`. Use
@@ -52,6 +60,8 @@ to an `AsyncStream`. Built-in event enums are `Sendable` when the values in
 their cases are `Sendable`. The graph and observer can stay in the calling task.
 
 ```swift
+import Graphs
+
 typealias Roads = WeightedGraph<Int, UInt>
 let roads = Roads(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
 let (events, sink) = AsyncStream<Dijkstra<Roads, UInt>.Event>.makeStream()
@@ -69,8 +79,29 @@ sink.finish()
 await progress.value
 ```
 
-The stream buffers every event by default. If a display only needs the latest
-event, pass `bufferingPolicy: .bufferingNewest(1)` to `makeStream`.
+The stream buffers every event by default. If a display only needs the
+latest examined vertex, select `.vertexExamined` **before** buffering.
+Otherwise a later event such as `vertexFinished` can replace the vertex
+update before the display reads it.
+
+Here the display reads once after the search finishes. The one-element
+buffer keeps vertex 1, the last vertex Dijkstra examined.
+
+```swift
+import Graphs
+
+let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+let (updates, sink) = AsyncStream<Int>.makeStream(bufferingPolicy: .bufferingNewest(1))
+let route = roads.shortestPath(
+    from: 0, to: 1,
+    using: .dijkstra().observing(.vertexExamined) { vertex in sink.yield(vertex) }
+)
+sink.finish()
+
+var displayed: [Int] = []
+for await vertex in updates { displayed.append(vertex) }
+precondition(displayed == [1] && route?.vertices == [0, 2, 1])
+```
 
 ### Observe color assignments
 
@@ -79,6 +110,8 @@ The same handler works with greedy, sequential, DSatur and Welsh–Powell colori
 A vertex left uncolored when a palette runs out produces no assignment.
 
 ```swift
+import Graphs
+
 let conflicts = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 2, 1)])
 let plan = conflicts.coloring(
     using: .dsatur().observing(.colorAssigned) { assignment in
@@ -92,6 +125,8 @@ Color 1 marks the left partition and color 2 marks the right. A conflict can
 still invalidate the partition after the algorithm has assigned colors.
 
 ```swift
+import Graphs
+
 let shifts = InlineGraph(edges: [("Ada", "early"), ("Ben", "early"), ("Ben", "late")])
 let sides = shifts.bipartition(
     using: .bfs().observing(.colorAssigned) { print($0.vertex, $0.color) }
@@ -109,38 +144,47 @@ the vertex and color from `colorAssignment(from:)`. Return `nil` for other event
 
 ## Composition
 
-Attach multiple observations by chaining `observing`. Handlers run
-synchronously in attachment order before the algorithm continues:
+Chain `observing` calls to run handlers synchronously in attachment order.
+Use an `AlgorithmObservation` to share a handler across strategies with the
+same event type. Reusing the strategy keeps both handlers and starts a fresh
+search each time.
 
 ```swift
-let algorithm = BreadthFirstSearch<AdjacencyList>()
-    .observing { metrics.record($0) }
-    .observing { logger.log($0) }
-```
+import Graphs
 
-If multiple runs share the same event type, name the handler once. Applying an observation to a strategy preserves the handler across executions. Each execution gets fresh search state.
-
-```swift
-let metrics = AlgorithmObservation<BreadthFirstSearch<AdjacencyList>.Event> { event in
-    print(event)
+typealias Roads = WeightedGraph<Int, UInt>
+let roads = Roads(edges: [(0, 1, 4), (1, 2, 1)])
+var discoveries: [Int] = []
+let metrics = AlgorithmObservation<BreadthFirstSearch<Roads>.Event> { event in
+    if case .vertexDiscovered(let vertex) = event { discoveries.append(vertex) }
 }
-let visits = graph.search(from: source, using: .bfs().observing(metrics))
+let search = BreadthFirstSearch<Roads>()
+    .observing(metrics)
+    .observing(.vertexDiscovered) { print($0, discoveries.count) }
+
+_ = Array(roads.search(from: 0, using: search))
+_ = Array(roads.search(from: 1, using: search))
+precondition(discoveries == [0, 1, 2, 1, 2])
 ```
 
-### Name the distance type in a helper
+### Name the types of an observed strategy
 
-Observation preserves the strategy’s distance type. If you need to spell it
-out, use the base strategy’s `Distance`. Several operations on
-`ObservedAlgorithm` declare a distance, so `ObservedAlgorithm<A>.Distance`
-can be ambiguous when you enable more algorithm families.
+In a generic helper, use the strategy’s associated types, such as `A.Graph`
+and `A.Distance`. If you already have a concrete observed type, use
+`Wrapped` to name the strategy underneath it. For example, several algorithm
+protocols declare `Graph` and `Weight`. With `Fares` below, `Fares.Wrapped.Graph`
+and `Fares.Wrapped.Weight` select Dijkstra’s types.
 
 The direct edge below takes one hop and costs nine. The cheapest route
 goes through vertex 1 and costs five. The same helper returns a row of
 `Int` hop counts for BFS and a row of `UInt` costs for Dijkstra.
 
 ```swift
+import Graphs
+
 typealias Network = WeightedGraph<Int, UInt>
-let graph = Network {
+typealias Fares = ObservedAlgorithm<Dijkstra<Network, UInt>>
+let graph = Fares.Wrapped.Graph {
     (0, 1, 2)
     (1, 2, 3)
     (0, 2, 9)
@@ -152,17 +196,25 @@ where A.Graph == Network {
 }
 
 let bfs = BreadthFirstSearch<Network>()
-let dijkstra = Dijkstra<Network, UInt>(weight: .value)
+let dijkstra: Fares = Dijkstra(weight: .value).observing { print($0) }
 let hops = costs(using: bfs.observing { print($0) })
-let weights = costs(using: dijkstra.observing { print($0) })
+let weights: [Int: Fares.Wrapped.Weight] = costs(using: dijkstra)
 precondition(hops[2] == 1 && weights[2] == 5)
 ```
+
+For the result of a particular operation, an observed strategy exposes
+`Distance` for a row of shortest distances, `GoalDistance` for a goal query,
+and `SolutionDistance` for an anytime solution. Each name is available when
+the strategy supports that operation.
 
 ### Observe a configured strategy
 
 Choose the strategy’s options before calling `observing`. An observer receives the events of the resulting strategy. For example, after selecting a vertex ordering, the coloring events describe the order in which the greedy rule actually runs.
 
 ```swift
+import Graphs
+
+let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 2, 1)])
 let colors = graph.coloring(
     using: .greedy().ordered(using: .smallestLastVertex()).observing { event in
         if case .vertexExamined(let vertex) = event { print(vertex) }
@@ -174,14 +226,18 @@ This example uses Analysis. To observe the ordering itself, attach a handler to 
 
 ## Observation and decisions
 
-Observation is passive: attaching a handler never changes an algorithm result.
-Behavior-changing decisions use a separate, explicitly named policy. Breadth-
-and depth-first traversal expose `allowingTraversal`:
+Use an observation to record discoveries. To decide which steps a traversal
+can take, give BFS or DFS a policy with `allowingTraversal`. Here the traversal
+skips the blocked vertex and can still reach vertex 2 directly.
 
 ```swift
+import Graphs
+
+let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
+let blockedVertex = 1
 let result = graph.traverse(
-    from: source,
-    using: BreadthFirstSearch<AdjacencyList>()
+    from: 0,
+    using: graph.searchStrategy(.bfs())
         .allowingTraversal { candidate in
             candidate.to != blockedVertex
         }
@@ -194,12 +250,18 @@ let result = graph.traverse(
 A caller can also configure a search after attaching an observer. The returned search keeps the handler and the original search can still be reused with its original policy.
 
 ```swift
+import Graphs
+
+let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
+let blockedVertex = 1
 let observed = graph.searchStrategy(.bfs())
     .observing(.vertexDiscovered) { print($0) }
 let restricted = observed.configuring { search in
     search.allowing { _, to in to != blockedVertex }
 }
-let visits = graph.search(from: source, using: restricted)
+let visits = graph.search(from: 0, using: restricted)
+precondition(visits.map(\.currentVertex) == [0, 2])
+precondition(graph.search(from: 0, using: observed).map(\.currentVertex) == [0, 1, 2])
 ```
 
 Repeated traversal policies are evaluated in attachment order with veto
@@ -227,6 +289,8 @@ Use `until` when several destinations would work. For example, a driver can
 finish at either the depot or the station.
 
 ```swift
+import Graphs
+
 let roads = WeightedGraph<String, UInt> {
     ("Market", "Depot", 9)
     ("Market", "Bridge", 2)
@@ -249,11 +313,17 @@ A stored strategy can answer several queries. Apply limits and traversal
 rules before attaching the goal. Observers work on either side of `until`.
 
 ```swift
+import Graphs
+
+let roads = WeightedGraph<String, UInt>(edges: [
+    ("Market", "Depot", 9), ("Market", "Bridge", 2), ("Bridge", "Station", 1)
+])
 let nearby = Dijkstra<WeightedGraph<String, UInt>, UInt>(weight: .value)
     .withinCost(5)
     .until { $0 == "Station" }
-let cost = roads.shortestDistance(from: "Market", using: nearby)  // 3
-let trip = roads.shortestPath(from: "Bridge", using: nearby)      // Bridge → Station
+let cost = roads.shortestDistance(from: "Market", using: nearby)
+let trip = roads.shortestPath(from: "Bridge", using: nearby)
+precondition(cost == 3 && trip?.vertices == ["Bridge", "Station"])
 ```
 
 Calling `nearby.until { … }` returns a strategy with a new goal and leaves
@@ -262,6 +332,11 @@ takes precedence for that call. For example, the same strategy can collect
 every cheapest route to the nearest stop and stream routes to a specific stop.
 
 ```swift
+import Graphs
+
+let roads = WeightedGraph<String, UInt>(edges: [
+    ("Market", "Depot", 9), ("Market", "Bridge", 2), ("Bridge", "Station", 1)
+])
 let stops = Dijkstra<WeightedGraph<String, UInt>, UInt>(weight: .value)
     .recordingAllPredecessors()
     .until { $0 == "Depot" || $0 == "Station" }
@@ -276,6 +351,8 @@ discovers. Here both routes to Market take two hops. Sorting destinations
 alphabetically puts Bridge before Park.
 
 ```swift
+import Graphs
+
 let crossings = WeightedGraph<String, UInt> {
     ("Home", "Park", 1)
     ("Home", "Bridge", 1)
@@ -346,13 +423,17 @@ iterator does not synthesize completion events, and each new iterator starts
 with independent algorithm state:
 
 ```swift
-let search = BreadthFirstSearchVisits(on: graph, from: source)
-    .observing(.vertexExamined) {
-        print($0)
-    }
+import Graphs
+
+let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+var examined: [Int] = []
+let search = BreadthFirstSearchVisits(on: graph, from: 0)
+    .observing(.vertexExamined) { examined.append($0) }
 
 var iterator = search.makeIterator()
-_ = iterator.next() // Publishes only the events needed for this result.
+precondition(examined.isEmpty)
+_ = iterator.next()
+precondition(examined == [0])
 ```
 
 ### Limiting accumulated cost
@@ -380,38 +461,30 @@ emission boundary and do not expose mutable algorithm workspace.
 
 ## Defining observable algorithms
 
-Algorithm protocols inherit `AlgorithmObserving` and accept an optional typed
-observation:
+A client can define a strategy protocol that inherits `AlgorithmObserving`.
+Choose an event type and accept a typed observation when the operation runs.
+This counter publishes the number of edges once it has read the graph.
+
+To make `observing` work with your operation, give `ObservedAlgorithm` a
+conditional conformance to the same protocol. Call `withObservation` to
+pass the attached handlers and the caller’s handler to the wrapped strategy
+in that order.
 
 ```swift
-public protocol ExampleAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype Event
+import Graphs
 
-    func run(
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> Result
-}
-```
-
-An implementation publishes semantic events at state-transition boundaries:
-
-```swift
-public enum Event {
-    case vertexExamined(Vertex)
-    case edgeRelaxed(EdgeRelaxation<Edge, Weight>)
-    case vertexFinished(Vertex)
-}
-
-observation?.receive(.vertexExamined(vertex))
-```
-
-A client package that defines an operation can add it to `ObservedAlgorithm` with a conditional conformance. The wrapper supplies the base strategy and combines its attached handlers with the observer passed for this invocation.
-
-```swift
 protocol EdgeCountStrategy: AlgorithmObserving {
     func count(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> Int
+}
+
+struct EdgeCounter: EdgeCountStrategy {
+    typealias Event = Int
+
+    func count(in graph: AdjacencyList, observation: AlgorithmObservation<Int>?) -> Int {
+        let total = graph.edgeCount
+        observation?.receive(total)
+        return total
+    }
 }
 
 extension ObservedAlgorithm: EdgeCountStrategy where Base: EdgeCountStrategy {
@@ -421,9 +494,22 @@ extension ObservedAlgorithm: EdgeCountStrategy where Base: EdgeCountStrategy {
         }
     }
 }
+
+var roads = AdjacencyList()
+let home = roads.addVertex()
+let school = roads.addVertex()
+roads.addEdge(from: home, to: school)
+
+var calls: [String] = []
+let counter = EdgeCounter().observing { calls.append("attached \($0)") }
+let total = counter.count(in: roads, observation: .init { calls.append("caller \($0)") })
+precondition(total == 1)
+precondition(calls == ["attached 1", "caller 1"])
 ```
 
-Every conforming strategy can now use `counter.observing { print($0) }.count(in: graph, observation: nil)`. The forwarding closure returns the operation’s result and propagates any error it throws.
+The forwarding closure returns the operation’s result and propagates any
+error it throws. Pass `nil` for the caller’s observation to run only the
+handlers attached to the strategy.
 
 ## See Also
 

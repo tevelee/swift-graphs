@@ -114,18 +114,37 @@ the original graph.
 
 ## Edit a selection
 
-A view cannot add or remove edges. Copy it into a graph that can:
+Use `KeyedGraph(copying:)` to edit a selection that has stored values on
+both vertices and edges. Here the local timetable changes a station name
+and adds a return trip. The original timetable stays the same.
 
 ```swift
-var open = WeightedGraph(roads.filterVertices { $0 != "LA" })
-open.addEdge(from: "SF", to: "Vegas", value: 570)
+import Graphs
+
+var trains = KeyedGraph<String, String, UInt>()
+trains["A"] = "Depot"
+trains["B"] = "Park"
+trains["C"] = "Airport"
+trains.addEdge(from: "A", to: "B", value: 5)
+trains.addEdge(from: "B", to: "C", value: 12)
+
+var local = KeyedGraph(copying: trains.induced(by: ["A", "B"]))
+local["B"] = "West Park"
+local.addEdge(from: "B", to: "A", value: 6)
+
+precondition(local[from: "A", to: "B"] == 5 && local["C"] == nil)
+precondition(trains["B"] == "Park" && trains[from: "B", to: "A"] == nil)
 ```
 
-The copy keeps the order of vertices and edges and leaves `roads` alone. Its edges have new descriptors, so look them up
-again instead of using the ones from the original. An undirected edge becomes two directed ones.
+Choose the copy by the data you need to keep.
 
-`InlineGraph(view)` copies only the structure. With a weight, you can turn any graph into a weighted one, such as
-`WeightedGraph(trains, weight: .unit)`.
+- `KeyedGraph(copying: view)` keeps both stored values, including optional values.
+- `WeightedGraph(view)` keeps edge values only. Use `WeightedGraph(view, weight: .unit)` to assign a cost to each edge instead.
+- `InlineGraph(view)` keeps only the structure.
+
+These copies preserve vertex order and outgoing edge order. Look up edges
+again in the copy. An undirected edge becomes two directed ones. Named
+properties and external maps stay separate.
 
 ## Keep order and identity straight
 

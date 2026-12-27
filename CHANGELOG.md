@@ -6,6 +6,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
+- Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
+- Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
 - Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
@@ -85,10 +88,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
 
 ### Fixed
 
+- In `withPropertyMap`, an in-place edit such as `counts[key] += 1` reads the record once and updates that same record. A dictionary creates a missing record only once.
+- Swift 5.9 and 5.10 can build graph views that forward stored vertex values, including bipartite, acyclic and computed property views.
 - `graphClusters(by:padding:_:)` accepts a `VertexPartition` without a type annotation on the content closure. Unassigned vertices stay outside the clusters.
 - Enabling `Routing` no longer makes `Distance` ambiguous on observed breadth-first search and Dijkstra strategies. For an observed strategy, use `Distance` for a row of distances, `GoalDistance` for a goal query such as A*, and `SolutionDistance` for anytime solutions. Generic algorithms still use `A.Distance`.
 - On cancellation-aware binary graphs, `leftNeighbor(of:)` and `rightNeighbor(of:)` discard interrupted lookups. A subtree fold skips the interrupted child’s value.
