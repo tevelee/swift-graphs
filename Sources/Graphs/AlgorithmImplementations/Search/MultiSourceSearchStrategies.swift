@@ -55,11 +55,11 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
             observation: observation,
             canStart: discoveryLimit != 0 && expansions.remaining != 0,
             exhausted: \.exhausted,
-            finish: { iterator, destination, includingPath in
-                guard let visit = iterator.firstGoal(until: { $0 == destination }) else { return nil }
+            finish: { iterator, isGoal, includingPath in
+                guard let visit = iterator.firstGoal(until: isGoal) else { return nil }
                 let depth = visit.depth()
                 guard includingPath, !iterator.graph.hasRunOut else { return (depth, nil) }
-                let path = GraphPath(from: visit.source, to: destination, in: iterator.graph, limit: depth) {
+                let path = GraphPath(from: visit.source, to: visit.currentVertex, in: iterator.graph, limit: depth) {
                     iterator.discoveries.vertices[$0]?.predecessor
                 }
                 return (depth, path)
@@ -73,7 +73,7 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
     extension WeightedSearchState {
         @inlinable
         mutating func goal(
-            at destination: G.VertexDescriptor,
+            until isGoal: (G.VertexDescriptor) -> Bool,
             includingPath: Bool,
             skippingSettledDestinations: Bool
         )
@@ -84,7 +84,7 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
                     skippingSettledDestinations: skippingSettledDestinations,
                     observation: nil,
                     expandingGoal: false,
-                    until: { $0 == destination }
+                    until: isGoal
                 ), let label = labels.byVertex[vertex], !graph.hasRunOut
             else { return nil }
             guard includingPath else { return (label.distance, nil) }
@@ -108,7 +108,7 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
                 observation: observation,
                 canStart: configuration.expansions.remaining != 0,
                 exhausted: \.state.exhausted,
-                finish: { $0.state.goal(at: $1, includingPath: $2, skippingSettledDestinations: false) },
+                finish: { $0.state.goal(until: $1, includingPath: $2, skippingSettledDestinations: false) },
                 seed: { $0.state.seedAdditionalRoots($1) }
             )
         }
@@ -128,7 +128,7 @@ extension BreadthFirstSearch: MultiSourceSearchAlgorithm {
                 observation: observation,
                 canStart: configuration.expansions.remaining != 0,
                 exhausted: \.exhausted,
-                finish: { $0.base.state.goal(at: $1, includingPath: $2, skippingSettledDestinations: true) },
+                finish: { $0.base.state.goal(until: $1, includingPath: $2, skippingSettledDestinations: true) },
                 seed: { $0.base.state.seedAdditionalRoots($1) }
             )
         }

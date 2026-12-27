@@ -98,7 +98,10 @@ extension ContextualBreadthFirstSearch: MultiSourceSearchAlgorithm {
     public typealias Distance = Int
 
     /// Tracks discoveries separately for each root, yielding the first arrival at each vertex.
-    /// With R roots this can take O(R × (V + E)) time and O(R × V) space.
+    /// Each origin applies its own rules at shared vertices. For graphs with single-pass
+    /// outgoing edges, each iterator retains the edges it reads for later origins.
+    /// With R roots this can take O(R × (V + E)) time and O(R × V) space for discoveries,
+    /// plus up to O(E) space when retaining edges.
     @inlinable
     public func search(
         fromAnyOf sources: [Graph.VertexDescriptor],

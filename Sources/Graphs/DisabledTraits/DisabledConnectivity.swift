@@ -49,22 +49,52 @@
         ) -> ArticulationPointsResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
     }
 
+    // Keep the vertex type available to component observers so the diagnostic names the missing trait.
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    public struct DisabledComponentAlgorithm<Graph: IncidenceGraph>: ConnectedComponentsAlgorithm, StronglyConnectedComponentsAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        private init() {}
+
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event: ComponentFinishedEvent, VertexDiscoveredEvent, EdgeExaminedEvent {
+            case vertexDiscovered(Graph.VertexDescriptor)
+            case edgeExamined(Graph.EdgeDescriptor)
+            case componentFinished([Graph.VertexDescriptor])
+
+            public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+            public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
+            public static func finishedComponent(from event: Self) -> [Graph.VertexDescriptor]? { disabledTrait() }
+        }
+
+        public func connectedComponents(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> ConnectedComponentsResult<Graph.VertexDescriptor> { disabledTrait() }
+
+        public func stronglyConnectedComponents(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> StronglyConnectedComponentsResult<Graph.VertexDescriptor> { disabledTrait() }
+    }
+
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ConnectedComponentsAlgorithm {
         @_alwaysEmitIntoClient
-        public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func dfs<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func depthFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func depthFirst<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func unionFind<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func unionFind<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension StronglyConnectedComponentsAlgorithm {
         @_alwaysEmitIntoClient
-        public static func kosaraju<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func kosaraju<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func tarjan<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func tarjan<Graph>() -> Self where Self == DisabledComponentAlgorithm<Graph> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
@@ -100,9 +130,9 @@
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], DisabledComponentAlgorithm<Self>.Event> { disabledTrait() }
         @_alwaysEmitIntoClient
         public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         @_alwaysEmitIntoClient
