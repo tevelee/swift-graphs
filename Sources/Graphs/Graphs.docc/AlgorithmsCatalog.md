@@ -914,6 +914,8 @@ let components = graph.connectedComponents(using: .unionFind())
 
 For an undirected network that grows one link at a time, keep a `DisjointSets` value. Add vertices with `insert(_:)`, join endpoints with `union(_:_:)`, and check connectivity with `areConnected(_:_:)`. This works with either Connectivity or Optimization. Rebuild the sets after deletions.
 
+Use `componentSize(containing:)` to check how many stops a traveler can reach, including the starting stop. The query reads the size stored at the component root. An isolated stop returns 1 and an unknown stop returns `nil`.
+
 Call `partition()` to save the current groups before adding another link. Groups and their members follow insertion order. Compare membership across snapshots because merging groups can change their indices.
 
 ```swift
@@ -921,6 +923,7 @@ var links = DisjointSets(["Depot", "Pier", "Market", "Park"])
 links.union("Market", "Depot")
 let morning = links.partition()
 links.union("Pier", "Depot")
+let reachable = links.componentSize(containing: "Pier")  // 3
 let evening = links.partition()
 
 let first = morning.group(containing: "Pier")  // ["Pier"]
