@@ -535,10 +535,10 @@ let line = InlineGraph(edges: [(0, 1), (1, 2)])
 _ = line.filterVertices { $0 != 1 }.memoized()
 _ = Pair(0, 1)
 ' \
-        '_ = line.cartesianProduct(with: line).edges()' \
-        '_ = line.tensorProduct(with: line).shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
-        '_ = line.strongProduct(with: line).edgeCount' \
-        '_ = line.lexicographicProduct(with: line).vertices()' \
+        '_ = line.products(with: line).cartesian().edges()' \
+        '_ = line.products(with: line).tensor().shortestPath(from: Pair(0, 0), to: Pair(1, 1), using: .bfs())' \
+        '_ = line.products(with: line).strong().edgeCount' \
+        '_ = line.products(with: line).lexicographic().vertices()' \
         '_ = line.complement().complement()' \
         '_ = ComplementGraphView(base: line)' \
         '_ = line.expanded(initialState: 0) { steps, _ in steps + 1 }.memoized()'

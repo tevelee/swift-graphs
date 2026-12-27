@@ -8,6 +8,19 @@ Start with the version you use now and apply the updates for each later version.
 
 Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
 
+### Choose a graph product
+
+Pair the factors once with `let products = left.products(with: right)`. Choose a view according to how each step changes the two coordinates.
+
+| Previous call | Replacement | Step |
+| --- | --- | --- |
+| `left.cartesianProduct(with: right)` | `products.cartesian()` | Follow one factor edge. |
+| `left.tensorProduct(with: right)` | `products.tensor()` | Follow both factor edges together. |
+| `left.strongProduct(with: right)` | `products.strong()` | Follow either edge or both together. |
+| `left.lexicographicProduct(with: right)` | `products.lexicographic()` | Follow a right edge or move along a left edge to any right vertex. |
+
+Only `lexicographic()` needs a right factor that can list vertices. It saves those vertices when you call it. If you also support earlier versions, the four initializers such as `CartesianProductGraph(left: left, right: right)` work across versions.
+
 ### Read neighbors through a view
 
 Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.

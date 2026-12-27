@@ -612,14 +612,15 @@ let affected = required?.subtree(rootedAt: "Hall")
 
 ### Graph products
 
-Combine two three-vertex paths. The Cartesian product allows a step in one coordinate at a time. The tensor product moves in both. The strong product allows either move, so a diagonal shortcut halves the trip.
+Combine two three-vertex paths. The Cartesian product allows a step in one coordinate at a time. The tensor product moves in both. The strong product allows either move, so a diagonal shortcut halves the trip. The lexicographic product replaces each vertex in the first path with a copy of the second path.
 
 ```swift
 // Lazy graph products
-let grid = line.cartesianProduct(with: line)
-let diagonal = line.tensorProduct(with: line)
-let both = line.strongProduct(with: line)
-let blocks = line.lexicographicProduct(with: line)
+let products = line.products(with: line)
+let grid = products.cartesian()
+let diagonal = products.tensor()
+let both = products.strong()
+let blocks = products.lexicographic()
 
 let start = Pair(0, 0)
 let goal = Pair(2, 2)
