@@ -86,15 +86,15 @@ extension MemoizedGraph {
             let pending = cache.pending
             let reader = pending[vertex] ?? read(base, vertex)
             cache.retainInput(reader, at: vertex, revision: revision)
-            if let listing = reader?.listing { return listing(cache.cancellation) }
+            if let listing = reader?.listing { return listing(rowCancellation) }
         }
         return outgoingEdges(of: vertex).lazy.map(unchangedIncidence)
     }
 
     @usableFromInline
-    func selectedEdges() -> Base.Edges? where Base: EdgeListGraph {
-        guard cache.capacity != 0, base is any SelectedRowListing else { return nil }
-        return base.selectedEdges(using: listingInputs())
+    func selectedEdges(in graph: Base) -> Base.Edges? where Base: EdgeListGraph {
+        guard cache.capacity != 0, graph is any SelectedRowListing else { return nil }
+        return graph.selectedEdges(using: listingInputs())
     }
 
     // A directed confirmation can stop halfway through the last listed row.
@@ -116,7 +116,7 @@ extension MemoizedGraph {
             let revision = cache.revision
             if cache.keepsListing || !cache.hasRow(cache.outgoing, at: vertex) {
                 if let reader = pendingProjection(at: vertex, incoming: false),
-                    let next = reader.startListing?(cache.cancellation)
+                    let next = reader.startListing?(rowCancellation)
                 {
                     cache.retainInput(reader, at: vertex, revision: revision)
                     return next

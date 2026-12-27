@@ -267,6 +267,20 @@ extension FilteredGraphView: CancellableReads {
     }
 }
 
+extension SelectedEdges: CancellableReads {
+    fileprivate func checkingReads() -> Self { Self(view.checkingReads()) }
+}
+
+extension InducedSubgraph: CancellableReads {
+    fileprivate func checkingReads() -> Self {
+        // Keep the original selection. Intersecting again could consume a
+        // single-pass vertex listing before the caller reads the first row.
+        var copy = Self(base: checkedInput(base) ?? base, selected: selected)
+        copy.rowCancellation = GraphCancellation(enabled: true)
+        return copy
+    }
+}
+
 extension OrderedIncidences: CancellableReads {
     fileprivate func checkingReads() -> Self {
         // An earlier filter or sort can do work before collection sees any edge.
@@ -336,6 +350,11 @@ final class CheckedReads<Base> {
 extension CheckedReads: Sendable where Base: Sendable {}
 
 extension MemoizedGraph {
+    // A listing may filter several base edges before returning its first
+    // element. Keep the cache's readers on the original input for retry.
+    @usableFromInline
+    func checkedListingBase() -> Base { checkedInput(base) ?? base }
+
     @usableFromInline
     func checkedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
         let policy = GraphCancellation(enabled: true)
