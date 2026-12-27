@@ -398,6 +398,29 @@ Use ``VertexMutableGraph`` to add or remove vertices, ``EdgeMutableGraph``
 to add or remove edges, and ``MutableGraph`` for both. Insertion can fail,
 so unwrap the returned edge before using it.
 
+For the single value stored on a vertex or edge of a ``KeyedGraph``, use
+``VertexValuedGraph`` or ``EdgeValuedGraph``. For example, a departures board
+can list the names of the stations in a view without knowing its base graph.
+
+```swift
+func names<G: VertexValuedGraph & VertexListGraph>(_ graph: G) -> [String]
+where G.VertexPayload == String {
+    graph.vertices().map(graph.storedValue(of:))
+}
+
+var stations = KeyedGraph<Int, String, UInt>()
+stations[1] = "Central"
+stations[2] = "Harbor"
+stations[3] = "Museum"
+stations.addEdge(from: 1, to: 2, value: 7)
+let open = stations.filterVertices { $0 != 3 }.reversed()
+print(names(open))  // ["Central", "Harbor"]
+```
+
+Use `storedValue(of:)` with a vertex that belongs to the graph. It returns
+the stored value directly, even when the value is itself optional. For an
+arbitrary key, use `stations[key]` to check whether the station exists.
+
 Read vertex and edge properties through the two subscripts of ``PropertyGraph``.
 If you only read one kind of property, require just ``VertexPropertyGraph`` or
 ``EdgePropertyGraph``. See <doc:ProtocolOrientedDesign> for the corresponding
