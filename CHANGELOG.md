@@ -29,6 +29,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Save the current groups of an incremental network with `DisjointSets.partition()`, including isolated vertices in insertion order.
 - Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
+- Custom `PageRankAlgorithm` strategies can implement just the score writer. The default `centrality(in:observation:)` collects the ranking without rereading the graph.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
 - Traverse incoming edges of a complement with `predecessors(of:)` or `reversed()` without building an incoming edge index.
 - Use complements, graph products and state-expanded views with `AdjacencyGraph` clients. Neighbor queries keep outgoing order and parallel steps.
