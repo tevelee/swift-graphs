@@ -12,6 +12,7 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | Most destinations from one origin need routes | `shortestPaths(from:using:)` | Distances and predecessor edges |
 | A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS, Dijkstra or uniform-cost search |
 | The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
+| Different starts share a set of destinations | `flowField(toward:using:)` | One reverse search for next steps and complete routes |
 | Several origins compete for each destination | `search(fromAnyOf:using:).settledPaths()` | One winning origin and distance per settled vertex |
 | You need every cheapest route from one origin | `shortestPaths(from:using:)` with `recordingAllPredecessors()` | All optimal incoming edges for later reconstruction |
 | You need separate answers for each origin | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
@@ -40,6 +41,25 @@ both the scan and the reverse search, even when a row is already in memory.
 On cancellation, the call throws `CancellationError`. Consume lazy predecessor
 and successor sequences inside the closure so cancellation also covers
 their endpoint lookups.
+
+## Route passengers to the nearest exit
+
+When passengers start at different stops, use a ``FlowField`` to share
+one reverse search from all exits. A sign needs only the next step.
+A passenger can ask for the entire route in travel order. Both queries
+use the same saved edges, even when parallel services connect two stops.
+
+```swift
+import Graphs
+
+let station = InlineGraph(edges: [
+    ("Platform", "Hall"), ("Hall", "East"), ("Hall", "Lobby"), ("Lobby", "West"),
+])
+let exits = station.indexingIncomingEdges().flowField(toward: ["East", "West"], using: .bfs())
+precondition(exits.nextStep(from: "Platform") == "Hall")
+precondition(exits.path(from: "Platform")?.vertices == ["Platform", "Hall", "East"])
+precondition(exits.path(from: "Lobby")?.vertices == ["Lobby", "West"])
+```
 
 ## Continue a search as requests arrive
 

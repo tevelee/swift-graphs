@@ -26,6 +26,13 @@
     let trip = roads.shortestPath(fromAnyOf: stations, to: "School", using: fastest)
     precondition(trip?.source == "East")
 
+    // Reach any open stop from either station
+    let openStops: Set<String> = ["Park", "Bridge"]
+    let first = roads.shortestPath(fromAnyOf: stations, until: openStops.contains, weight: .value)
+    precondition(first?.vertices == ["East", "Bridge"])
+    let minutesToOpenStop = roads.shortestDistance(fromAnyOf: stations, until: openStops.contains, using: fastest)
+    precondition(minutesToOpenStop == 1)
+
     // Several destinations, sharing one search
     let nearest = roads.search(fromAnyOf: stations, using: fastest).settledPaths()
     precondition(nearest.origin(of: "Park") == "East")

@@ -22,8 +22,9 @@ public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: Searc
 
     /// The maximum depth to search, or nil for unlimited.
     public let maxDepth: Int?
+    @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     /// Creates a new iteratively deepening DFS search algorithm.
     ///
@@ -35,19 +36,12 @@ public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: Searc
         self.shouldTraverse = nil
     }
 
-    @inlinable
-    init(maxDepth: Int?, shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
-        self.maxDepth = maxDepth
-        self.shouldTraverse = shouldTraverse
-    }
-
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
-        let earlier = shouldTraverse
-        return .init(maxDepth: maxDepth) { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
-        }
+        var copy = self
+        copy.shouldTraverse = GraphCancellation(Graph.self).appendingRule(predicate, to: shouldTraverse)
+        return copy
     }
 
     /// Performs an iteratively deepening DFS search from the source vertex.
@@ -63,13 +57,7 @@ public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: Searc
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> IterativelyDeepeningDepthFirstSearchVisits<Graph> {
-        IterativelyDeepeningDepthFirstSearchVisits(
-            graph: graph,
-            source: source,
-            observation: observation,
-            shouldTraverse: shouldTraverse,
-            maxDepth: maxDepth
-        )
+        .init(graph: graph, source: source, observation: observation, strategy: self)
     }
 }
 
@@ -83,36 +71,23 @@ public struct IterativelyDeepeningDepthFirstSearchVisits<Graph: IncidenceGraph>:
     let source: Graph.VertexDescriptor
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
-    @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
-    @usableFromInline
-    let maxDepth: Int?
+    @usableFromInline let strategy: IterativelyDeepeningDepthFirstSearch<Graph>
 
     @inlinable
     init(
         graph: Graph,
         source: Graph.VertexDescriptor,
-        observation: AlgorithmObservation<Event>? = nil,
-        shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
-        maxDepth: Int?
+        observation: AlgorithmObservation<Event>?,
+        strategy: IterativelyDeepeningDepthFirstSearch<Graph>
     ) {
         self.graph = graph
         self.source = source
         self.observation = observation
-        self.shouldTraverse = shouldTraverse
-        self.maxDepth = maxDepth
+        self.strategy = strategy
     }
 
     @inlinable
-    public func makeIterator() -> Iterator {
-        Iterator(
-            graph: graph,
-            source: source,
-            observation: observation,
-            shouldTraverse: shouldTraverse,
-            maxDepth: maxDepth
-        )
-    }
+    public func makeIterator() -> Iterator { makeIterator(observation: nil) }
 }
 
 extension IterativelyDeepeningDepthFirstSearchVisits {
@@ -125,22 +100,7 @@ extension IterativelyDeepeningDepthFirstSearchVisits {
         @usableFromInline var visitedVertices = Set<Graph.VertexDescriptor>()
 
         @inlinable
-        init(
-            graph: Graph,
-            source: Graph.VertexDescriptor,
-            observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>? = nil,
-            shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
-            maxDepth: Int?
-        ) {
-            passes = .init(
-                graph: graph,
-                source: source,
-                observation: observation,
-                shouldTraverse: shouldTraverse,
-                maxDepth: maxDepth,
-                recordsResults: true
-            )
-        }
+        init(_ passes: IterativeDeepeningPasses<Graph>) { self.passes = passes }
 
         @inlinable
         public mutating func next() -> Element? {
@@ -161,13 +121,7 @@ extension IterativelyDeepeningDepthFirstSearchVisits: AlgorithmObservationSequen
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
-        return Iterator(
-            graph: graph,
-            source: source,
-            observation: combined,
-            shouldTraverse: shouldTraverse,
-            maxDepth: maxDepth
-        )
+        return Iterator(.init(graph: graph, source: source, observation: combined, strategy: strategy, recordsResults: true))
     }
 }
 
@@ -182,19 +136,19 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
         graph: Graph,
         source: Graph.VertexDescriptor,
         observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>?,
-        shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
-        maxDepth: Int?,
+        strategy: IterativelyDeepeningDepthFirstSearch<Graph>,
         recordsResults: Bool
     ) {
-        self.maxDepth = maxDepth
+        maxDepth = strategy.maxDepth
         current = .init(
             graph: graph,
             source: source,
             observation: observation,
-            shouldTraverse: shouldTraverse,
+            shouldTraverse: strategy.shouldTraverse,
             depthBound: .init(0),
             recordsResults: recordsResults
         )
+        current.forest.rows = strategy.rows ?? .forReopening()
     }
 
     @inlinable
@@ -220,4 +174,4 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
     }
 }
 
-extension IterativelyDeepeningDepthFirstSearch: AlgorithmObserving {}
+extension IterativelyDeepeningDepthFirstSearch: AlgorithmObserving, ReplayingSearch {}

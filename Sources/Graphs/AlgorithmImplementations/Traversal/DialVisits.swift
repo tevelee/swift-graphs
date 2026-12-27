@@ -181,8 +181,8 @@
                 from: sources,
                 in: graph,
                 observation: observation,
-                finish: { iterator, destination, includingPath in
-                    guard let goal = iterator.firstGoal({ $0 == destination }) else { return nil }
+                finish: { iterator, isGoal, includingPath in
+                    guard let goal = iterator.firstGoal(isGoal) else { return nil }
                     return (goal.settledDistance, includingPath ? iterator.path(to: goal) : nil)
                 },
                 seed: { $0.seedAdditionalRoots($1) }

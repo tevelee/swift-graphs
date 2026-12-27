@@ -223,6 +223,7 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
         var iterator = Iterator(graph: graph, source: source, observation: combined, shouldTraverse: strategy.shouldTraverse)
         iterator.forest.budget = strategy.budget
+        iterator.forest.rows = strategy.rows ?? (strategy.reopeningDepth == nil ? nil : .forReopening())
         if let limit = strategy.reopeningDepth { iterator.forest.depthBound = .init(limit) }
         return iterator
     }
@@ -252,15 +253,13 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
             @usableFromInline var deepestRecorded = 0
 
             @inlinable
-            init(_ limit: Int, rows: SearchRows<Graph>? = .forReopening()) {
-                self.limit = limit
-                self.rows = rows
-            }
-
-            // Only a bounded pass over potentially single-pass input needs replay cursors.
-            @usableFromInline let rows: SearchRows<Graph>?
-            @usableFromInline var cursors: [SearchRows<Graph>.Edges] = []
+            init(_ limit: Int) { self.limit = limit }
         }
+
+        // Reopening a vertex and starting another root both need the original row.
+        // Each traversal keeps its own cursor stack, independent of the depth policy.
+        @usableFromInline var rows: SearchRows<Graph>?
+        @usableFromInline var cursors: [SearchRows<Graph>.Edges] = []
 
         @usableFromInline let cancellation = GraphCancellation(Graph.self)
         @usableFromInline var nextInorderEdge: ((inout DepthFirstFrame, Bool) -> Edge?)?
@@ -337,19 +336,22 @@ public struct DepthFirstSearchVisits<Graph: IncidenceGraph> where Graph.VertexDe
             let exhausted = budget.remaining == 0
             if let nextInorderEdge { return nextInorderEdge(&stack[index], exhausted) }
             guard !exhausted else { return nil }
-            if let rows = depthBound?.rows {
+            if let rows {
                 if stack[index].isFirstVisit {
                     stack[index].isFirstVisit = false
                     let outgoing = rows.edges(of: stack[index].vertex, in: graph, cancellation: cancellation)
                     // Examine a copy of the cursor before classification. Without
                     // an observer, pull just enough to find the next child.
                     if let observation {
-                        for edge in outgoing { observation.receive(.edgeExamined(edge)) }
+                        for edge in outgoing {
+                            observation.receive(.edgeExamined(edge))
+                            if traversalRows != nil { traversalEdges.append(edge) }
+                        }
                     }
-                    depthBound?.cursors.append(outgoing)
+                    cursors.append(outgoing)
                 }
-                if let edge = depthBound?.cursors[index].next() { return edge }
-                depthBound?.cursors.removeLast()
+                if let edge = cursors[index].next() { return edge }
+                cursors.removeLast()
                 return nil
             }
             guard let observation else {

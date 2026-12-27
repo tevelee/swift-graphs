@@ -274,7 +274,7 @@
         @inlinable
         func shortestPathsForAllPairs(observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             let cancellation = GraphCancellation(Graph.self)
-            let indices = graph.vertexIndex()
+            let (indices, listing) = graph.allPairsIndex()
             let vertices = indices.descriptors.elements
             guard !cancellation.hasRunOut else { return .empty }
             // Combine whole subpaths before converting to the public distance type.
@@ -386,7 +386,7 @@
             }
 
             var negativeCycle = false
-            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, cancellation: cancellation) { i, _ in
+            let result = AllPairsShortestPaths<Vertex, Edge, Weight>(vertices: vertices, listing: listing, cancellation: cancellation) { i, _ in
                 return row(
                     from: i,
                     vertices: vertices,
