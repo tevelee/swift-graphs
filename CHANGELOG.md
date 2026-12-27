@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
