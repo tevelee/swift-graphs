@@ -38,7 +38,8 @@
         // A cancelled lookup can look like a missing edge. Never turn it into a step.
         @inlinable
         func missingEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-            guard !cancellation.hasRunOut, source != destination, base.edge(from: source, to: destination) == nil,
+            guard !cancellation.hasRunOut, source != destination, !cancellation.hasRunOut,
+                base.edge(from: source, to: destination) == nil,
                 !cancellation.hasRunOut
             else { return nil }
             return .init(source: source, destination: destination)
@@ -208,7 +209,8 @@
                 }
                 var earlier: OrderedSet<VertexDescriptor> = []
                 while !graph.cancellation.hasRunOut, let vertex = destinations.next(), !graph.cancellation.hasRunOut {
-                    if vertex == source { return Iterator(graph: graph, source: source, earlier: earlier, it: destinations) }
+                    guard let matches = graph.cancellation.checkedRead(vertex == source) else { break }
+                    if matches { return Iterator(graph: graph, source: source, earlier: earlier, it: destinations) }
                     earlier.append(vertex)
                 }
                 return Iterator(graph: graph, source: source, it: nil)
@@ -300,6 +302,7 @@
             var iterator = vertices.makeIterator()
             while !cancellation.hasRunOut, let vertex = iterator.next(), !cancellation.hasRunOut {
                 if !foundSource, vertex == source { foundSource = true }
+                guard !cancellation.hasRunOut else { return nil }
                 if !foundDestination, vertex == destination { foundDestination = true }
                 if foundSource && foundDestination { return missingEdge(from: source, to: destination) }
             }
