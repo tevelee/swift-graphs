@@ -272,14 +272,23 @@ for origin in ["depot", "terminal"] {
 }
 ```
 
-To find the minimum hop count from any of several origins in one traversal,
-supply them together. Each origin starts at distance zero. As with a single
-origin, you can pass your own initially nil map by value or by `inout`.
+To find the fewest hops from several origins to one stop, supply the origins
+together. The search stops on first discovery, so the map can still have
+empty entries for reachable stops. Use `unweightedDistances(fromAnyOf:storingIn:)`
+to run a fresh search through every reachable stop.
 
 ```swift
-distances.removeAll(keepingCapacity: true)
-network.unweightedDistances(fromAnyOf: ["depot", "terminal"], storingIn: &distances)
-precondition(distances["terminal"] == 0 && distances["junction"] == 1)
+import Graphs
+
+let routes = InlineGraph(edges: [("depot", "park"), ("terminal", "park"), ("park", "school")])
+let origins = ["depot", "terminal"]
+var hops: [String: Int] = [:]
+let closest = routes.unweightedDistance(fromAnyOf: origins, to: "park", storingIn: &hops.propertyMap)
+precondition(closest == 1 && hops["school"] == nil)
+
+hops.removeAll(keepingCapacity: true)
+routes.unweightedDistances(fromAnyOf: origins, storingIn: &hops.propertyMap)
+precondition(hops["terminal"] == 0 && hops["school"] == 2)
 ```
 
 ### Reusing a cost through a graph view

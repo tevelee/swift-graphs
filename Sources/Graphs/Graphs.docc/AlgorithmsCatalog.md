@@ -240,7 +240,7 @@ When each edge counts as one step, ask for the minimum number of steps between t
 let steps = graph.unweightedDistance(from: start, to: goal)
 ```
 
-The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. For configured searches, use `shortestDistance(from:to:using:)` and `shortestDistances(from:using:)` with `.bfs()`. An endpoint-only BFS stops at discovery. A query with an observer or a custom search strategy runs until the search yields the goal.
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. For configured searches, use `shortestDistance(from:to:using:)` and `shortestDistances(from:using:)` with `.bfs()`. An unbounded, unobserved BFS with an endpoint-only policy stops at discovery. With a budget or a contextual policy, BFS tests the goal as it leaves the queue. An observer receives the complete visit first.
 
 When a step depends only on its endpoints, pass the rule directly to BFS. On a grid, the vertex map records both which cells have been reached and how far away they are.
 
@@ -257,7 +257,7 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 ### Nearest sources and tied routes
 
-A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. These built-in strategies stop when the destination settles, before requesting its outgoing edges. Attaching an observer includes the complete visit to the destination.
+A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the fewest hops, use `unweightedDistance(fromAnyOf:to:)`. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
 
 For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map by reference to `shortestDistances(fromAnyOf:storingIn:using:)` to check whether the search finished. If it returns `false`, the recorded costs are final, but a missing destination might still be reachable.
 
