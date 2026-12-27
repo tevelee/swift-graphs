@@ -94,16 +94,7 @@ extension Graph {
     /// - Throws: `CancellationError` when the task was cancelled before `body` finished, or the error that `body` throws.
     @inlinable
     public func withTaskCancellation<Result>(_ body: (CancellableGraphView<Self>) throws -> Result) throws -> Result {
-        try Task.checkCancellation()
-        do {
-            let result = try body(CancellableGraphView(base: self))
-            try Task.checkCancellation()
-            return result
-        } catch {
-            // The closure may have failed only because the graph seemed to end.
-            try Task.checkCancellation()
-            throw error
-        }
+        try GraphCancellation(enabled: true).checking { try body(CancellableGraphView(base: self)) }
     }
 }
 

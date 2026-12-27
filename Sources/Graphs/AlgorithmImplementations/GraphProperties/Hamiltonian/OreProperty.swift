@@ -61,4 +61,6 @@
             }
         }
     }
+
+    extension OreProperty.Event: Sendable where Graph.VertexDescriptor: Sendable {}
 #endif

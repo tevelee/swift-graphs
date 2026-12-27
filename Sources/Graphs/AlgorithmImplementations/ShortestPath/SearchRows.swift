@@ -27,27 +27,38 @@ final class SearchRows<G: IncidenceGraph> {
     @usableFromInline private(set) var listing: ((G.VertexDescriptor) -> LazyMapSequence<[G.EdgeDescriptor], G.EdgeDescriptor>)?
 
     @usableFromInline
-    init(_ vertices: [G.VertexDescriptor], preservingSelection: Bool = false) where G.VertexDescriptor: Hashable {
+    init(
+        _ vertices: [G.VertexDescriptor],
+        preservingSelection: Bool = false,
+        projected: ((G.VertexDescriptor) -> AnyIterator<G.EdgeDescriptor>)? = nil
+    ) where G.VertexDescriptor: Hashable {
         self.vertices = vertices
         typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
+        let cancellation = GraphCancellation(G.self)
         var rows: [G.VertexDescriptor: Prefix] = [:]
         @inline(__always) func cached(_ vertex: G.VertexDescriptor, _ make: @autoclosure () -> Prefix) -> Prefix {
+            // Both the key lookup and opening the row can run client code.
             if let row = rows[vertex] { return row }
+            guard !cancellation.hasRunOut else { return Prefix(values: []) }
             let row = make()
-            rows[vertex] = row
+            if !cancellation.hasRunOut { rows[vertex] = row }
             return row
         }
 
         // Select the representation once. Lazy views need only their iterator.
-        if preservingSelection, let read = selectionReader(for: G.self) {
+        if let projected {
+            prefix = { _, vertex in cached(vertex, Prefix(projected: projected(vertex))) }
+        } else if preservingSelection, let read = selectionReader(for: G.self) {
             // A sort must drain the row anyway. Keep its original order for
             // edge enumeration without ever requesting an unreached row.
-            let cancellation = GraphCancellation(G.self)
             var readers: [G.VertexDescriptor: IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>] = [:]
             func sorted(_ graph: G, _ vertex: G.VertexDescriptor) -> Prefix {
-                guard let reader = read(graph, vertex) else { return Prefix(edges: graph.outgoingEdges(of: vertex)) }
-                readers[vertex] = reader
-                return Prefix(values: reader(false, cancellation))
+                let selection = read(graph, vertex)
+                guard !cancellation.hasRunOut else { return Prefix(values: []) }
+                guard let reader = selection else { return Prefix(edges: graph.outgoingEdges(of: vertex)) }
+                let values = reader(false, cancellation)
+                if !cancellation.hasRunOut { readers[vertex] = reader }
+                return Prefix(values: values)
             }
             prefix = { graph, vertex in cached(vertex, sorted(graph, vertex)) }
             listing = { vertex in
@@ -87,18 +98,6 @@ final class SearchRows<G: IncidenceGraph> {
 
     // Only shared directions need an incoming row for tied predecessors.
     @usableFromInline private(set) var incoming: ((G.VertexDescriptor, [G.EdgeDescriptor]) -> [G.EdgeDescriptor])?
-
-    private init(outgoing: @escaping (G.VertexDescriptor) -> AnyIterator<G.EdgeDescriptor>) where G.VertexDescriptor: Hashable {
-        vertices = []
-        typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
-        var rows: [G.VertexDescriptor: Prefix] = [:]
-        prefix = { _, vertex in
-            if let row = rows[vertex] { return row }
-            let row = Prefix(projected: outgoing(vertex))
-            rows[vertex] = row
-            return row
-        }
-    }
 }
 
 // Filtering preserves an existing edge listing. A new induced subgraph
@@ -168,7 +167,7 @@ extension SearchRows where G.VertexDescriptor: Hashable {
             let policy = GraphCancellation(F.self)
             view.inputs = .init()
             view.inputs?.row = { order.outgoing($0, policy) }
-            let rows = SearchRows<F>(outgoing: { AnyIterator(view.outgoingEdges(of: $0).makeIterator()) })
+            let rows = SearchRows<F>([], projected: { AnyIterator(view.outgoingEdges(of: $0).makeIterator()) })
             // The predecessor view selects its winners by descriptor, so
             // neither original order needs to run the predicate again.
             rows.listing = { order.listing($0, policy) }
@@ -181,7 +180,7 @@ extension SearchRows where G.VertexDescriptor: Hashable {
         if let source = graph as? any ListingFilter, let selected = filtered(source) {
             rows = selected
         } else if let paired = PairedSearchInput(graph) {
-            rows = SearchRows(outgoing: paired.outgoing)
+            rows = SearchRows([], projected: paired.outgoing)
             rows.incoming = paired.incoming
             rows.listing = paired.listing
         } else {

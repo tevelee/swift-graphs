@@ -98,6 +98,8 @@ struct SavedPathTests {
         #expect(saved.path(to: "A", in: line)?.vertices == ["A"])
         let manual = SingleSourceShortestPaths<String, SimpleEdge<String>, Int>(distances: ["A": .finite(0)], predecessors: [:], hasNegativeCycle: false)
         #expect(saved.source == "A" && manual.source == nil)
+        #expect(saved.bound(to: line).source == "A")
+        #expect(manual.bound(to: line).source == nil)
         #expect(manual.path(to: "A", in: line) == nil)
         #expect(manual.path(from: "A", to: "A", in: line)?.edges.isEmpty == true)
     }

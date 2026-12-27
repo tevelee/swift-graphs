@@ -127,6 +127,29 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
             iterator.paired = paired
             return iterator
         }
+        // Invert the iterator's normalization. Only a paired base can turn
+        // a listed reverse incidence into a flipped outer descriptor.
+        @inlinable
+        public func _customContainsEquatableElement(_ edge: EdgeDescriptor) -> Bool? {
+            let cancellation = GraphCancellation(Base.self)
+            guard !cancellation.hasRunOut else { return false }
+            let candidate: Base.EdgeDescriptor
+            if paired, let oriented = edge.base as? any OrientedIncidence {
+                guard !oriented.flipped else { return false }
+                if edge.flipped {
+                    guard let reverse = oriented.opposite as? Base.EdgeDescriptor else { return nil }
+                    candidate = reverse
+                } else {
+                    candidate = edge.base
+                }
+            } else {
+                guard !edge.flipped else { return false }
+                candidate = edge.base
+            }
+            guard let found = baseEdges._customContainsEquatableElement(candidate) else { return nil }
+            return found && !cancellation.hasRunOut
+        }
+
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             var baseIterator: Base.Edges.Iterator

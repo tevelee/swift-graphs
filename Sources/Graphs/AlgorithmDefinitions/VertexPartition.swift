@@ -99,12 +99,37 @@ public struct VertexPartition<Vertex: Hashable> {
         return index == vertexToGroup[second]
     }
 }
+
 extension VertexPartition: Sendable where Vertex: Sendable {}
+
+extension VertexPartition: PropertyMap {
+    /// The group index for this vertex, or `nil` for an unassigned vertex.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public subscript(vertex: Vertex) -> Int? { groupIndex(for: vertex) }
+}
+
+extension VertexPartition: Hashable {
+    /// Equal partitions assign each vertex to the same group index and have the same
+    /// number of groups. Empty groups count. Member order within a group is ignored.
+    @inlinable
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.groups.count == rhs.groups.count && lhs.vertexToGroup == rhs.vertexToGroup
+    }
+
+    /// Hashes the group count and the assignment of each vertex.
+    @inlinable
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(groups.count)
+        hasher.combine(vertexToGroup)
+    }
+}
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Collapses each group to its index and groups all original crossing edges by ordered pair.
     /// Edges within a group or touching unassigned vertices are omitted. Empty groups stay isolated.
-    /// Unlike strong component condensation, a quotient may contain cycles.
+    /// Each distinct source contributes its outgoing row once in first-encounter order,
+    /// including every occurrence of a parallel edge. A quotient may contain cycles.
     @inlinable
     public func quotient(by partition: VertexPartition<VertexDescriptor>) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
         quotient(by: partition, initialEdgeValue: []) { $0.append($1) }
@@ -112,6 +137,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     /// Reduces crossing edges in incidence order, separately for each ordered pair of groups.
     /// The initial value is evaluated once per pair. Internal and unassigned edges are omitted.
+    /// Each distinct source contributes its outgoing row once, including parallel edges.
     @inlinable
     public func quotient<Value>(
         by partition: VertexPartition<VertexDescriptor>,
@@ -133,9 +159,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         guard var builder = VertexPartition<VertexDescriptor>.QuotientBuilder<Value>(partition, cancellation: cancellation) else { return .init() }
         guard builder.hasPossibleCrossings else { return builder.condensed }
         let component = partition.vertexToGroup
+        var visited = Set<VertexDescriptor>(minimumCapacity: component.count)
         var roots = vertices().makeIterator()
         while !cancellation.hasRunOut, let vertex = roots.next() {
             guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut else { continue }
+            guard visited.insert(vertex).inserted, !cancellation.hasRunOut else { continue }
             var row = outgoing(vertex).makeIterator()
             while !cancellation.hasRunOut, let edge = row.next() {
                 guard !cancellation.hasRunOut, let end = destination(of: edge), !cancellation.hasRunOut,

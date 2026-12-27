@@ -1,8 +1,52 @@
 #!/bin/bash
-# Inject mixed compiler outcomes into the four isolated GridGraph probes.
+# Exercise the public dependency and compiler diagnostic checks.
 set -euo pipefail
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
+
+# Compile tiny, independent modules before installing the compiler stub.
+dependencies="$(dirname "$0")/check-public-dependencies"
+build_module() {
+    echo "$2" > "$fixture/$1.swift"
+    swiftc -emit-module -module-name "$1" -emit-module-path "$fixture/$1.swiftmodule" -I "$fixture" "$fixture/$1.swift"
+}
+
+expect_dependency_failure() {
+    local expected
+    if "$dependencies" "$fixture" 2>"$fixture/errors"; then
+        echo "Expected the public dependency check to fail" >&2
+        exit 1
+    fi
+    for expected in "$@"; do
+        if ! grep -Fq "$expected" "$fixture/errors"; then
+            echo "Missing '$expected' in dependency check output" >&2
+            cat "$fixture/errors" >&2
+            exit 1
+        fi
+    done
+}
+
+build_module OrderedCollectionsExtras 'public struct Vertex {}'
+build_module Graphs 'import OrderedCollectionsExtras
+public func draw(_ vertex: Vertex) {}'
+"$dependencies" "$fixture"
+
+build_module OrderedCollections 'public struct Sample {}'
+build_module GraphsSwiftUI 'import OrderedCollections
+public func labels(_ view: Sample) {}'
+expect_dependency_failure 'GraphsSwiftUI.labels(_:)'
+
+build_module BitCollections 'public struct Bits {}'
+build_module Graphs 'import BitCollections
+public func mask(_ bits: Bits) {}'
+expect_dependency_failure 'Graphs.mask(_:)' 'GraphsSwiftUI.labels(_:)'
+
+# Declarations in the diagram module cannot mask an empty Graphs module.
+build_module GraphsSwiftUI 'public struct Diagram {}'
+build_module Graphs 'struct InternalOnly {}'
+expect_dependency_failure 'No public declarations found in Graphs'
+
+# Inject mixed compiler outcomes into the four isolated GridGraph probes.
 export PATH="$fixture:$PATH" CHECK_GRID_TRAITS=1
 checker="$(dirname "$0")/check-public-api"
 
