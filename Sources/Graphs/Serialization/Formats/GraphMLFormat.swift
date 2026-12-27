@@ -259,7 +259,10 @@
         }
 
         func parser(_ parser: XMLParser, foundCDATA block: Data) {
-            if dataKey != nil || openKey != nil { text += String(data: block, encoding: .utf8) ?? "" }
+            guard dataKey != nil || openKey != nil else { return }
+            // XMLParser supplies UTF-8. String(bytes:encoding:) would strip a leading U+FEFF from this chunk.
+            // swiftlint:disable:next optional_data_string_conversion
+            text += String(decoding: block, as: UTF8.self)
         }
 
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {

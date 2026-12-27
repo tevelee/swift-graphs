@@ -8,6 +8,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
+### Fixed
+
+- GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
+
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 
 Swift Graphs 0.13 adds interactive SwiftUI diagrams, lazy shortest paths and routes through required stops. You can now ask for the fastest route that visits every customer and returns to the depot.
