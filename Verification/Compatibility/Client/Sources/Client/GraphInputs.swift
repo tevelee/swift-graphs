@@ -11,6 +11,15 @@ func graphInputs() {
     precondition(edges([SimpleEdge(source: 1, destination: 2)]).edgeCount == 1)
     precondition(Line(edges: []).edgeCount == 0)
 
+    let fromPairs: ([Int], [(Int, Int)]) -> Line = Line.init(vertices:edges:)
+    var line = fromPairs([3], [(1, 2)])
+    let added = line.addEdge(SimpleEdge(source: 1, destination: 2))
+    precondition(Array(line.vertices()) == [3, 1, 2])
+    precondition(line.contains(edge: added) && line.edgeCount == 2)
+    line.remove(edge: added)
+    precondition(line.edgeCount == 0)
+    precondition(Line(vertices: [3], edges: []).vertexCount == 1)
+
     typealias Network = WeightedGraph<Int, Int>
     let build: ([Int], () -> [(Int, Int, Int)]) -> Network = Network.init(vertices:edges:)
     let network = build([3]) { [(1, 2, 5)] }

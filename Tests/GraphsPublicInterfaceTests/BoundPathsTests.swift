@@ -13,6 +13,7 @@ import Testing
     )
     let bound = paths.bound(to: g)
     #expect(bound.path(to: 2)?.edges == [first, second] && bound.path(to: 3) == nil)
+    #expect(bound.source == 0)
     #expect(bound.distance(to: 2) == .finite(3))
     let tree = try #require(bound.tree())
     #expect(tree.vertexCount == 3 && tree.edgeCount == 2)
@@ -22,5 +23,6 @@ import Testing
     #expect(copy.edges().map { copy[$0] } == [first, second])
     #expect(copy[2] == 3)
     let invalid = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(source: 0, distances: [0: .finite(0)], predecessors: [:], hasNegativeCycle: true)
+    #expect(invalid.bound(to: g).source == 0)
     #expect(invalid.bound(to: g).tree() == nil)
 }

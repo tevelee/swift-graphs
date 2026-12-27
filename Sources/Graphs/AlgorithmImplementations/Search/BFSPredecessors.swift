@@ -29,7 +29,10 @@ extension BreadthFirstSearch {
                 matching: condition,
                 observation: observation,
                 onVisit: { visit in
-                    if condition == nil { labels.costs[visit.currentVertex] = visit.settledDistance }
+                    guard condition == nil else { return }
+                    let distance = visit.settledDistance
+                    guard !graph.hasRunOut else { return }
+                    labels.costs[visit.currentVertex] = distance
                 },
                 onNextLevelEdge: { _, to, edge in labels.predecessors[to, default: []].append(edge) }
             )

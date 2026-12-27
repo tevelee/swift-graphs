@@ -40,6 +40,8 @@
         }
     }
 
+    extension PathExtension: Sendable where Vertex: Sendable, Edge: Sendable {}
+
     /// Finds every simple path between two vertices depth first. A query returns ``SimplePaths``.
     public struct DepthFirstAllPaths<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline
@@ -73,6 +75,11 @@
             sequence.permits = permits
             return sequence
         }
+    }
+
+    extension DepthFirstAllPaths: AlgorithmObserving {
+        /// A proposed step that passed the depth and cycle checks, before traversal rules run.
+        public typealias Event = PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>
     }
 
     /// The simple paths between two vertices. The search advances as you read them.
@@ -132,6 +139,7 @@
             @inlinable
             mutating func descend(to vertex: Vertex) {
                 visited.insert(vertex)
+                guard !cancellation.hasRunOut else { return }
                 pathVertices.append(vertex)
                 if let rows {
                     replay.append(rows.edges(of: vertex, in: graph, cancellation: cancellation))
@@ -165,7 +173,9 @@
             public mutating func next() -> GraphPath<Vertex, Edge>? {
                 while !pathVertices.isEmpty, !cancellation.hasRunOut {
                     let index = pathVertices.count - 1
-                    guard let edge = rows == nil ? direct[index].next() : replay[index].next() else {
+                    let candidate = rows == nil ? direct[index].next() : replay[index].next()
+                    guard !cancellation.hasRunOut else { break }
+                    guard let edge = candidate else {
                         if rows == nil { direct.removeLast() } else { replay.removeLast() }
                         visited.remove(pathVertices.removeLast())
                         if !pathEdges.isEmpty {
@@ -174,16 +184,20 @@
                         continue
                     }
 
-                    guard !cancellation.hasRunOut, let neighbor = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
+                    guard let neighbor = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
 
                     let nextEdgeCount = pathEdges.count + 1
 
-                    if neighbor != destination && (visited.contains(neighbor) || nextEdgeCount == maxLength) { continue }
+                    guard let reached = cancellation.checkedRead(neighbor == destination) else { break }
+                    if !reached {
+                        if nextEdgeCount == maxLength || visited.contains(neighbor) { continue }
+                        guard !cancellation.hasRunOut else { break }
+                    }
                     if let permits, !permits(.init(from: pathVertices[index], to: neighbor, previousEdge: pathEdges.last, edge: edge, depth: nextEdgeCount)) {
                         continue
                     }
                     guard !cancellation.hasRunOut else { break }
-                    if neighbor == destination {
+                    if reached {
                         let path = GraphPath(
                             source: pathVertices.first!,
                             destination: destination,
@@ -202,6 +216,25 @@
                 pathVertices.removeAll()
                 return nil
             }
+        }
+    }
+
+    extension SimplePaths: AlgorithmObservationSequence {
+        /// The proposed step reported by the depth-first strategy.
+        public typealias Event = DepthFirstAllPaths<Graph>.Event
+
+        /// Reports each proposed step before applying any traversal rules.
+        /// Starting an iterator does not report a step until the caller requests a path.
+        @inlinable
+        public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
+            var iterator = makeIterator()
+            guard let observation else { return iterator }
+            let cancellation = iterator.cancellation
+            iterator.permits = { [permits] step in
+                observation.receive(step)
+                return !cancellation.hasRunOut && (permits?(step) ?? true)
+            }
+            return iterator
         }
     }
 #endif
