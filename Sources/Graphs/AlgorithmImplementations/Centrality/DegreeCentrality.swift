@@ -104,6 +104,7 @@
                 let deg = graph.outDegree(of: vertex)
                 guard !cancellation.hasRunOut else { return .incomplete }
                 degree[vertex] = Double(deg)
+                guard !cancellation.hasRunOut else { return .incomplete }
                 vertices.append(vertex)
                 maxDegree = max(maxDegree, deg)
                 observation?.receive(.degreeComputed(vertex: vertex, degree: deg))

@@ -216,12 +216,7 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
-        let empty = discoveryLimit == 0 || expansions.remaining == 0
-        var iterator = Iterator(graph: graph, source: source, observation: empty ? nil : combined, shouldTraverse: shouldTraverse)
-        iterator.rows = rows
-        iterator.discoveryLimit = discoveryLimit
-        iterator.expansions = expansions
-        return iterator
+        return Iterator(self, observation: combined)
     }
 
     /// An iterator for breadth-first search.
@@ -245,25 +240,17 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         @usableFromInline var discoveryLimit: Int?
         @usableFromInline var expansions = SearchBudget()
 
-        /// Creates a new iterator.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to search in.
-        ///   - source: The source vertex.
-        ///   - observation: An optional observation.
-        ///   - shouldTraverse: An optional policy for candidate tree edges.
         @inlinable
-        init(
-            graph: Graph,
-            source: Vertex,
-            observation: AlgorithmObservation<Event>? = nil,
-            shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)? = nil
-        ) {
-            self.graph = graph
-            self.source = source
+        init(_ search: BreadthFirstSearchVisits, observation: AlgorithmObservation<Event>?) {
+            graph = search.graph
+            source = search.source
             self.observation = observation
-            self.shouldTraverse = shouldTraverse
+            shouldTraverse = search.shouldTraverse
+            rows = search.rows
+            discoveryLimit = search.discoveryLimit
+            expansions = search.expansions
 
+            guard discoveryLimit != 0, expansions.remaining != 0 else { return }
             enqueueRoot(source)
         }
 
@@ -299,7 +286,8 @@ public struct BreadthFirstSearchVisits<Graph: IncidenceGraph> where Graph.Vertex
         }
 
         // A discovery limit drains the queue while skipping further edge examinations.
-        @inlinable var exhausted: Bool { queue.isEmpty && discoveryCount != discoveryLimit }
+        // An empty queue before the source was discovered is an unstarted search.
+        @inlinable var exhausted: Bool { queue.isEmpty && discoveryCount > 0 && discoveryCount != discoveryLimit }
 
         @inlinable var discoveryCount: Int { discoveries.forest?.count ?? discoveries.vertices.count }
 

@@ -68,6 +68,34 @@
             #expect(pairs == 5 * copies)
         }
 
+        @Test func defaultPartnerMapUsesTheSameStrategyAsTheResult() throws {
+            // The two strategies can choose different maximum matchings on these edges.
+            let graph = InlineGraph<Int, SimpleEdge<Int>>(vertices: [3, 0, 1, 2, 4, 5], edges: [(0, 3), (0, 4), (1, 3), (2, 4)])
+            let view = try #require(graph.bipartiteView(partition: { $0 < 3 ? .left : .right }))
+
+            func general<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
+                var partners = IndexedPropertyMap(count: 7, repeating: Int?.some(99))
+                let count = graph.maximumMatching(storingPartnersIn: &partners)
+                let expected = graph.maximumMatching(using: .blossom())
+                #expect(count == expected.matchingSize)
+                #expect((0 ... 5).allSatisfy { partners[$0] == expected.partner(of: $0) })
+                #expect(partners[6] == 99)
+            }
+
+            func bipartite<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
+                var partners = IndexedPropertyMap(count: 7, repeating: Int?.some(99))
+                let count = graph.maximumMatching(storingPartnersIn: &partners)
+                let expected = graph.maximumMatching(using: .hopcroftKarp())
+                #expect(count == expected.matchingSize)
+                #expect((0 ... 5).allSatisfy { partners[$0] == expected.partner(of: $0) })
+                #expect(partners[6] == 99)
+            }
+
+            general(graph)
+            general(view)
+            bipartite(view)
+        }
+
         @Test func preservesBipartiteDispatch() throws {
             let graph = InlineGraph(edges: [(1, 0), (2, 1), (3, 2)])
             let pairs = try #require(graph.bipartiteView())
