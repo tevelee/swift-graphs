@@ -80,6 +80,8 @@
         }
     }
 
+    extension HeldKarp.Event: Sendable where Search.Graph.VertexDescriptor: Sendable, Search.SearchSequence.Element.SettledDistance: Sendable {}
+
     extension HeldKarp: Sendable where Search: Sendable {}
 
     extension StopOrder {

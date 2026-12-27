@@ -3,8 +3,8 @@
     "id": "later-predecessor",
     "family": "Connectivity",
     "file": "AlgorithmDefinitions/TopologicalGenerations.swift",
-    "before": "generation[successor] = max(generation[successor], current + 1)",
-    "after": "generation[successor] = FAULT ? current + 1 : max(generation[successor], current + 1)",
+    "before": "generation[successor] = max(previous, current + 1)",
+    "after": "generation[successor] = FAULT ? current + 1 : max(previous, current + 1)",
     "tests": ["GraphsPublicInterfaceTests.TopologicalGenerationsTests/aLaterPredecessorCannotShortenTheChainIntoAJoin"]
   },
   {

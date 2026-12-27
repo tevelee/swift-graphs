@@ -36,15 +36,24 @@ extension BinaryIncidenceGraph {
         (leftEdge(of: vertex), rightEdge(of: vertex))
     }
 
+    // Reading the position and resolving its destination can each invoke client code.
+    @inlinable
+    func binaryNeighbor(along position: @autoclosure () -> EdgeDescriptor?) -> VertexDescriptor? {
+        guard !hasRunOut, let edge = position() else { return nil }
+        return indexedValue(destination(of: edge), or: nil)
+    }
+
     /// The left child of a vertex, or `nil` if that position is empty.
+    /// A cancellation-aware view also returns `nil` for an interrupted lookup.
     @inlinable
     public func leftNeighbor(of v: VertexDescriptor) -> VertexDescriptor? {
-        leftEdge(of: v).flatMap(destination)
+        binaryNeighbor(along: leftEdge(of: v))
     }
 
     /// The right child of a vertex, or `nil` if that position is empty.
+    /// A cancellation-aware view also returns `nil` for an interrupted lookup.
     @inlinable
     public func rightNeighbor(of v: VertexDescriptor) -> VertexDescriptor? {
-        rightEdge(of: v).flatMap(destination)
+        binaryNeighbor(along: rightEdge(of: v))
     }
 }

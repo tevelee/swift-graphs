@@ -21,10 +21,11 @@
                 if trace.count == stop { withUnsafeCurrentTask { $0?.cancel() } }
             }
 
-            var vertexCount: Int { 2 }
+            var listing = [0, 1]
+            var vertexCount: Int { listing.count }
             func vertices() -> [Int] {
                 read(.vertices)
-                return [0, 1]
+                return listing
             }
             var edgeCount: Int { 4 }
             func edges() -> [Int] {
@@ -51,6 +52,26 @@
                 sourceSideVertices: [0],
                 sinkSideVertices: [1]
             )
+        }
+
+        @Test(arguments: [false, true])
+        func repeatedVerticesBelongToOnlyOneSideOfTheCut(checkCancellation: Bool) throws {
+            let input = Input()
+            input.listing = [0, 1, 0, 2, 1]
+            let result: MaximumFlowResult<Int, Int, UInt>
+            if checkCancellation {
+                result = try input.withTaskCancellation { graph in
+                    graph.maximumFlow(from: 0, to: 1, capacity: .uniform(3))
+                }
+            } else {
+                result = input.maximumFlow(from: 0, to: 1, capacity: .uniform(3))
+            }
+            #expect(result.sourceSideVertices == [0])
+            #expect(result.sinkSideVertices == [1, 2])
+            #expect(result.flowValue == 6)
+            #expect(result.cutEdges == [0, 0])
+            #expect(input.trace.filter { $0 == .vertices }.count == 1)
+            try result.verify(in: input, from: 0, to: 1, capacity: .uniform(3))
         }
 
         @Test func readsEndpointsPerDescriptorAndCapacityPerOccurrence() throws {
