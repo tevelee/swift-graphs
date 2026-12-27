@@ -207,6 +207,7 @@
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> OptimalPredecessors<Graph, Weight>? {
+            guard configuration.expansions.remaining != 0 else { return nil }
             let cancellation = GraphCancellation(Graph.self)
             func run(_ edges: (Vertex) -> some Sequence<Graph.EdgeDescriptor>) -> OptimalPredecessors<Graph, Weight>? {
                 var frontier = HeapFrontier<Vertex, Weight>()
