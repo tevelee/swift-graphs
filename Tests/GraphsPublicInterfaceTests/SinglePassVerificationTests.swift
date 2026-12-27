@@ -83,6 +83,73 @@ struct SinglePassVerificationTests {
     }
 
     @Test(arguments: [false, true])
+    func aCycleStopsAtTheLastRequiredIncidence(odd: Bool) throws {
+        var opened: [Int] = []
+        var consumed: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) -> AnyIterator<Int> in
+            opened.append(source)
+            var row = [[1, 2, 0], [2, 1], [0, 2]][source].makeIterator()
+            return AnyIterator {
+                guard let next = row.next() else { return nil }
+                consumed.append(next)
+                return next
+            }
+        }.withVertices([0, 0, 1, 2])
+
+        if odd {
+            try graph.verifyOddCycle([0, 1, 2])
+            #expect(opened == [0, 1])
+            #expect(consumed == [1, 2, 2])
+        } else {
+            let order = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
+            try order.verify(in: graph)
+            #expect(opened == [0, 1, 2])
+            #expect(consumed == [1, 2, 0])
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func aMissingStepStopsAtItsLastPossibleRow(odd: Bool) {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) in
+            opened.append(source)
+            return [source]
+        }.withVertices([0, 1, 2])
+
+        #expect(throws: VerificationError.invalidCycle) {
+            if odd {
+                try graph.verifyOddCycle([0, 1, 2])
+            } else {
+                let order = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
+                try order.verify(in: graph)
+            }
+        }
+        #expect(opened == (odd ? [0, 1] : [0]))
+    }
+
+    @Test func aLoopNeedsOnlyOneIncidence() throws {
+        var reads = 0
+        let graph = LazyIncidenceGraph { (vertex: Int) in
+            [vertex, vertex].lazy.map { next in
+                reads += 1
+                return next
+            }
+        }.withVertices([0])
+        try graph.verifyOddCycle([0])
+        #expect(reads == 1)
+    }
+
+    @Test func aCycleChecksMembershipBeforeOpeningRows() throws {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (source: Int) in
+            opened.append(source)
+            return [(source + 1) % 3]
+        }.withVertices([0, 1, 1])
+        #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([0, 1, 2]) }
+        #expect(opened.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
     func interruptedMembershipCheckDoesNotRejectAValidCycle(odd: Bool) async {
         await Task {
             let input = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
@@ -160,5 +227,60 @@ extension SinglePassVerificationTests {
                 try repeatedListing().verifyBipartition(left: left, right: right)
             }
         }
+    }
+}
+
+extension SinglePassVerificationTests {
+    private struct Key: Hashable {
+        let id: Int
+        var interrupts = false
+
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+        func hash(into hasher: inout Hasher) {
+            if interrupts { withUnsafeCurrentTask { $0?.cancel() } }
+            hasher.combine(id)
+        }
+    }
+
+    enum InvalidPartition: CaseIterable {
+        case duplicate, missingVertex, loop
+    }
+
+    @Test(arguments: InvalidPartition.allCases)
+    func interruptedPartitionLookupIsNotEvidenceAgainstASide(_ fault: InvalidPartition) async {
+        await Task {
+            let vertex = Key(id: 0)
+            let interrupted = Key(id: 0, interrupts: true)
+            let listed = fault == .missingVertex ? Key(id: 1, interrupts: true) : vertex
+            let graph = LazyIncidenceGraph { (_: Key) in [interrupted] }.withVertices([listed])
+            let right: [Key] = fault == .duplicate ? [interrupted] : []
+            let completed = try? graph.withTaskCancellation { view in
+                #expect(throws: CancellationError.self) {
+                    try view.verifyBipartition(left: [vertex], right: right)
+                }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(throws: VerificationError.invalidPartition) {
+                try graph.verifyBipartition(left: [vertex], right: right)
+            }
+        }.value
+    }
+
+    @Test func cancellationPrecedesCycleShapeErrorsOnlyOnTheView() async {
+        await Task {
+            let graph = Input()
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2], cycleVertices: [0])
+            let completed = try? graph.withTaskCancellation { view in
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(throws: CancellationError.self) { try view.verifyOddCycle([0, 1]) }
+                #expect(throws: CancellationError.self) { try order.verify(in: view) }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([0, 1]) }
+            #expect(throws: VerificationError.invalidCycle) { try order.verify(in: graph) }
+        }.value
     }
 }
