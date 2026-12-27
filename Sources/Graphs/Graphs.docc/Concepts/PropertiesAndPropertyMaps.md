@@ -338,7 +338,9 @@ with any `MutableCollection`, including slices with nonzero start indices. Pass
 an error are visible in the collection when the closure throws.
 
 For records keyed by application ID, supply a factory for missing records.
-Reading a missing key uses a temporary default. Writing that key inserts a record. This example reuses `Station` and the depot network from above.
+Reading a missing key uses a temporary default. Writing that key inserts a record.
+An in-place edit such as `counts[id] += 1` calls the factory once for a missing
+key and updates the field on that same record. This example reuses `Station` and the depot network from above.
 
 ```swift
 var catalog = ["junction": Station(name: "Main junction")]
@@ -350,7 +352,8 @@ precondition(catalog["depot"]?.hops == 0 && catalog["junction"]?.name == "Main j
 
 If your records already live in a `MutablePropertyMap`, use
 `records.withPropertyMap(for: \.hops) { ... }`. The underlying map supplies the
-records and defines how to address them.
+records and defines how to address them. An in-place edit reads one record
+and writes it back with the updated field.
 
 ### Passing results to another algorithm
 
