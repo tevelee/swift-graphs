@@ -95,6 +95,14 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
 
 extension GeneralMatchingResult: Sendable where Vertex: Sendable, Edge: Sendable {}
 
+extension GeneralMatchingResult: PropertyMap {
+    /// The selected partner, or `nil` for an unmatched or unknown vertex.
+    /// Use `isUnmatched(_:)` to distinguish a listed vertex without a partner.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public subscript(vertex: Vertex) -> Vertex? { partner(of: vertex) }
+}
+
 extension GeneralMatchingAlgorithm {
     /// Finds a maximum matching without observing events.
     @inlinable

@@ -164,6 +164,14 @@ extension MatchingResult {
 
 extension MatchingResult: Sendable where Vertex: Sendable, Edge: Sendable {}
 
+extension MatchingResult: PropertyMap {
+    /// The selected partner, or `nil` for an unmatched or unknown vertex.
+    /// Use `isUnmatched(_:)` to distinguish a listed vertex without a partner.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public subscript(vertex: Vertex) -> Vertex? { partner(of: vertex) }
+}
+
 extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
     public typealias Graph = Base.Graph
 
