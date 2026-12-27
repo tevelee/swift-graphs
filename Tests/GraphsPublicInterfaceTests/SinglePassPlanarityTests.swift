@@ -4,7 +4,7 @@
 
     struct SinglePassPlanarityTests {
         final class Input: IncidenceGraph, VertexListGraph, EdgeListGraph {
-            let listing: [Int]
+            var listing: [Int]
             let arcs: [(Int, Int)]
             let storedCounts: Bool
             var vertexReads = 0
@@ -88,6 +88,33 @@
             #expect(!observed.isPlanar(using: strategy))
             #expect(counts == [6, 15, 12])
             #expect(observed.destinations == Array(arcs.indices))
+        }
+
+        @Test func repeatedVerticesDoNotRaiseTheEulerBound() {
+            func completeFive() -> Input {
+                let input = Input(5, Self.complete.filter { $0.1 < 5 })
+                input.listing.append(0)
+                return input
+            }
+
+            let graph = completeFive()
+            #expect(!graph.satisfiesPlanarEdgeBound())
+            #expect(graph.vertexReads == 1 && graph.edgeReads == 1)
+            typealias Euler = EulerFormulaPlanarProperty<Input>
+            var counts: [Int] = []
+            let observed = Euler().observing(Euler.EventCases.eulerBoundViolated) { counts = [$0.vertices, $0.edges, $0.maximumEdges] }
+            #expect(!completeFive().isPlanar(using: observed))
+            #expect(counts == [5, 10, 9])
+        }
+
+        @Test func drawingUsesOneGridPositionPerDistinctVertex() throws {
+            let input = Input(5, [(0, 1), (0, 2), (1, 2)])
+            input.listing.append(4)
+            let drawing = try #require(input.planarDrawing())
+            #expect(drawing.positions.count == 5)
+            #expect(drawing.width <= 6)
+            #expect(drawing.height <= 3)
+            #expect(input.vertexReads == 1 && input.edgeReads == 1)
         }
 
         @Test func cheapDecisionsDoNotResolveEndpoints() {
