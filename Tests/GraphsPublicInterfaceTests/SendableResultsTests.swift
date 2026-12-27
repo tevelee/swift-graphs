@@ -33,6 +33,18 @@ struct SendableResultsTests {
         #endif
     #endif
 
+    @Test func aBipartiteViewKeepsItsValidatedSidesAcrossTasks() async throws {
+        let shifts = InlineGraph(edges: [("Ada", "early"), ("Ben", "early"), ("Ben", "late")])
+        var workers: Set<String> = ["Ada", "Ben"]
+        let view = try #require(shifts.bipartiteView { workers.contains($0) ? .left : .right })
+        workers.removeAll()
+
+        let sides = await inAnotherTask(view) { (Array($0.leftPartition()), Array($0.rightPartition())) }
+        #expect(sides.0 == ["Ada", "Ben"])
+        #expect(sides.1 == ["early", "late"])
+        #expect(view.partition(of: "Ben") == .left)
+    }
+
     @Test func boundPathsKeepTheirOriginalGraphAcrossTasks() async {
         let routes = InlineGraph(edges: [(0, 1), (1, 2), (3, 3)])
         let saved = routes.shortestPaths(from: 0)

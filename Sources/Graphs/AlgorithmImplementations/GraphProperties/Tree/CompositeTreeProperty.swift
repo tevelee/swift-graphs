@@ -177,3 +177,6 @@ public struct CompositeTreeProperty<Graph: IncidenceGraph & VertexListGraph & Ed
         return !graph.hasRunOut && acyclic
     }
 }
+
+extension CompositeTreeProperty.EdgeCount: Sendable {}
+extension CompositeTreeProperty.Event: Sendable {}
