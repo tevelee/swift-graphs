@@ -29,6 +29,18 @@
             }
         }
 
+        /// Typed selectors for timetable searches.
+        public enum EventCases {
+            /// Selects each settled stop with its earliest arrival time.
+            public static var settled: AlgorithmEventCase<Event, (vertex: G.VertexDescriptor, time: Time)> {
+                .init { event in
+                    switch event {
+                        case .settled(let vertex, let time): return (vertex, time)
+                    }
+                }
+            }
+        }
+
         @usableFromInline let departure: Time
         @usableFromInline let arrival: (G.EdgeDescriptor, Time) -> Time?
 
@@ -47,12 +59,13 @@
             observation: AlgorithmObservation<Event>?
         ) -> (time: Time, path: GraphPath<G.VertexDescriptor, G.EdgeDescriptor>)? {
             let cancellation = GraphCancellation(G.self)
+            guard !cancellation.hasRunOut else { return nil }
             var queue = HeapFrontier<G.VertexDescriptor, Time>()
             var times = SparsePropertyMap<G.VertexDescriptor, Time>()
             var parents = SparsePropertyMap<G.VertexDescriptor, G.EdgeDescriptor>()
             times[source] = departure
             queue.insert(source, at: departure)
-            while !cancellation.hasRunOut, let (vertex, time) = queue.next(in: times) {
+            while let (vertex, time) = queue.next(in: times, cancellation: cancellation) {
                 observation?.receive(.settled(vertex: vertex, time: time))
                 guard !cancellation.hasRunOut else { return nil }
                 if goal(vertex) {
@@ -65,7 +78,7 @@
                     distances: &times,
                     cancellation: cancellation,
                     candidate: { edge, _ in
-                        guard let next = arrival(edge, time) else { return nil }
+                        guard let next = arrival(edge, time), !cancellation.hasRunOut else { return nil }
                         precondition(next >= time, "Arrival precedes departure")
                         return next
                     },

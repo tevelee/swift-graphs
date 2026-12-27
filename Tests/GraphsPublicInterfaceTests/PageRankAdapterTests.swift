@@ -19,6 +19,7 @@
         private struct Rank<G: IncidenceGraph & VertexListGraph>: PageRankAlgorithm where G.VertexDescriptor == String {
             typealias Graph = G
             typealias Event = String
+            var finalScore = 0.5
 
             func centrality(
                 in graph: G,
@@ -29,7 +30,7 @@
                     scores[page] = 0.25
                     observation?.receive(page)
                 }
-                scores["home"] = 0.5
+                scores["home"] = finalScore
                 return PageRankConvergence(iterations: 1, converged: false)
             }
         }
@@ -45,6 +46,14 @@
             #expect(result.values == ["home": 0.5, "faq": 0.25, "help": 0.25])
             #expect(result.verticesByCentrality() == ["home", "help", "faq"])
             #expect(result.normalizedCentrality(for: "home") == 1)
+        }
+
+        @Test func anUnorderedFinalScoreDiscardsTheRanking() {
+            let pages = Pages()
+            let result = pages.centrality(using: Rank<Pages>(finalScore: .nan))
+            #expect(pages.listings == 1)
+            #expect(!result.isComplete && result.values.isEmpty)
+            #expect(result.mostCentralVertex() == nil)
         }
 
         @Test(arguments: [false, true])

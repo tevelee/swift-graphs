@@ -8,18 +8,20 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     /// The graph whose rows are sorted.
     public let base: Base
+    @usableFromInline let cancellation: GraphCancellation
     @usableFromInline let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
 
     @inlinable
-    init(base: Base, sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {
+    init(base: Base, cancellation: GraphCancellation = GraphCancellation(Base.self), sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {
         self.base = base
+        self.cancellation = cancellation
         self.sort = sort
     }
 
     /// Returns all outgoing incidences in the selected order.
+    /// Wrapping this view in `withTaskCancellation` interrupts both collection and sorting.
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-        let cancellation = GraphCancellation(Base.self)
         var edges = cancellation.collected(base.outgoingEdges(of: vertex))
         sort(&edges, cancellation)
         return edges
@@ -52,7 +54,8 @@ extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equata
     /// Returns the first matching outgoing edge while the query is active.
     @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        firstEdgeInView(from: source, to: destination)
+        guard !excludesEndpoint(from: source, to: destination) else { return nil }
+        return firstEdgeInView(from: source, to: destination)
     }
 }
 extension OrderedIncidences: EdgeListGraph where Base: EdgeListGraph {

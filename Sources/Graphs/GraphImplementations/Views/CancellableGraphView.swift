@@ -9,9 +9,14 @@ public struct CancellableGraphView<Base: Graph>: Graph {
     /// The underlying graph, which does not react to cancellation.
     public let base: Base
 
+    // Keep base unchanged for callers that also need the plain graph.
+    @usableFromInline let checked: CheckedReads<Base>?
+    @inlinable var readingBase: Base { checked?.value ?? base }
+
     @inlinable
     init(base: Base) {
         self.base = base
+        checked = CheckedReads.checking(base)
     }
 
     /// A sequence that ends early once the current task is cancelled.
@@ -102,48 +107,48 @@ extension CancellableGraphView: Sendable where Base: Sendable {}
 
 extension CancellableGraphView: VertexListGraph where Base: VertexListGraph {
     @inlinable
-    public func vertices() -> Elements<Base.Vertices> { Elements(base.vertices()) }
+    public func vertices() -> Elements<Base.Vertices> { Elements(readingBase.vertices()) }
 
     @inlinable
-    public var vertexCount: Int { GraphCancellation(Self.self).readCount(base.vertexCount) ?? 0 }
+    public var vertexCount: Int { GraphCancellation(Self.self).readCount(readingBase.vertexCount) ?? 0 }
 }
 
 extension CancellableGraphView: EdgeListGraph where Base: EdgeListGraph {
     @inlinable
-    public func edges() -> Elements<Base.Edges> { Elements(base.edges()) }
+    public func edges() -> Elements<Base.Edges> { Elements(readingBase.edges()) }
 
     @inlinable
-    public var edgeCount: Int { GraphCancellation(Self.self).readCount(base.edgeCount) ?? 0 }
+    public var edgeCount: Int { GraphCancellation(Self.self).readCount(readingBase.edgeCount) ?? 0 }
 }
 
 extension CancellableGraphView: IncidenceGraph where Base: IncidenceGraph {
     @inlinable
-    public func outgoingEdges(of vertex: VertexDescriptor) -> Elements<Base.OutgoingEdges> { Elements(base.outgoingEdges(of: vertex)) }
+    public func outgoingEdges(of vertex: VertexDescriptor) -> Elements<Base.OutgoingEdges> { Elements(readingBase.outgoingEdges(of: vertex)) }
 
     @inlinable
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { readingBase.source(of: edge) }
 
     @inlinable
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { readingBase.destination(of: edge) }
 
     @inlinable
-    public func outDegree(of vertex: VertexDescriptor) -> Int { GraphCancellation(Self.self).readCount(base.outDegree(of: vertex)) ?? 0 }
+    public func outDegree(of vertex: VertexDescriptor) -> Int { GraphCancellation(Self.self).readCount(readingBase.outDegree(of: vertex)) ?? 0 }
 }
 
 extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     @inlinable
-    public func incomingEdges(of vertex: VertexDescriptor) -> Elements<Base.IncomingEdges> { Elements(base.incomingEdges(of: vertex)) }
+    public func incomingEdges(of vertex: VertexDescriptor) -> Elements<Base.IncomingEdges> { Elements(readingBase.incomingEdges(of: vertex)) }
 
     @inlinable
-    public func inDegree(of vertex: VertexDescriptor) -> Int { GraphCancellation(Self.self).readCount(base.inDegree(of: vertex)) ?? 0 }
+    public func inDegree(of vertex: VertexDescriptor) -> Int { GraphCancellation(Self.self).readCount(readingBase.inDegree(of: vertex)) ?? 0 }
 
     @inlinable
     public func degree(of vertex: VertexDescriptor) -> Int {
         // Forwarding the entire degree query hides the boundary between the two reads.
         guard !Task.isCancelled else { return 0 }
-        let paired = base.isUndirected
+        let paired = readingBase.isUndirected
         guard !Task.isCancelled else { return 0 }
-        return base.degree(of: vertex, isUndirected: paired, cancellation: GraphCancellation(Self.self))
+        return readingBase.degree(of: vertex, isUndirected: paired, cancellation: GraphCancellation(Self.self))
     }
 }
 
@@ -157,7 +162,7 @@ extension CancellableGraphView: UndirectedIncidenceGraph where Base: UndirectedI
 
 extension CancellableGraphView: AdjacencyGraph where Base: AdjacencyGraph {
     @inlinable
-    public func adjacentVertices(of vertex: VertexDescriptor) -> Elements<Base.AdjacentVertices> { Elements(base.adjacentVertices(of: vertex)) }
+    public func adjacentVertices(of vertex: VertexDescriptor) -> Elements<Base.AdjacentVertices> { Elements(readingBase.adjacentVertices(of: vertex)) }
 }
 
 extension CancellableGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
@@ -234,3 +239,41 @@ extension CancellableGraphView: TopologicallyOrderedGraph where Base: Topologica
     /// collection directly should check for cancellation between vertices.
     public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
 }
+
+// A single read can scan a filter or buffer and sort an entire row.
+// Apply the policy inside these views before asking for the first element.
+private protocol CancellableReads {
+    func checkingReads() -> Self
+}
+
+extension FilteredGraphView: CancellableReads {
+    fileprivate func checkingReads() -> Self { checkingPredicates() }
+}
+
+extension OrderedIncidences: CancellableReads {
+    fileprivate func checkingReads() -> Self {
+        // An earlier filter or sort can do work before collection sees any edge.
+        let input = checkedInput(base) ?? base
+        return Self(base: input, cancellation: GraphCancellation(enabled: true), sort: sort)
+    }
+}
+
+private func checkedInput<Base>(_ base: Base) -> Base? {
+    (base as? any CancellableReads)?.checkingReads() as? Base
+}
+
+// Box only the views that need their own policy. Other graph types
+// retain one copy of the original base.
+@usableFromInline
+final class CheckedReads<Base> {
+    @usableFromInline let value: Base
+
+    private init(_ value: Base) { self.value = value }
+
+    @usableFromInline
+    static func checking(_ base: Base) -> CheckedReads? {
+        checkedInput(base).map(CheckedReads.init)
+    }
+}
+
+extension CheckedReads: Sendable where Base: Sendable {}

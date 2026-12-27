@@ -11,6 +11,28 @@ struct WinningOriginProperties {
         }
     }
 
+    @Test func originsShareSinglePassRowsButApplyTheirOwnRules() async {
+        await propertyCheck(count: iterations, input: GraphGen.graph(weights: 0 ... 1), GraphGen.vertex.array(of: 0 ... 5)) { spec, picks in
+            let roots = picks.map { $0 % spec.vertexCount }
+            let graph = SinglePassGraph(spec)
+            // Only odd roots can use edges marked 1.
+            let distances = graph.shortestDistances(
+                fromAnyOf: roots,
+                using: .bfs().allowingTraversal { step in
+                    step.context.origin % 2 == 1 || spec.arcs[step.via].weight == 0
+                }
+            )
+            var restricted = spec
+            restricted.arcs.removeAll { $0.weight == 1 }
+            let rows = Set(roots).map { ($0 % 2 == 1 ? spec : restricted).hops(from: $0) }
+            for target in spec.vertices {
+                let best = rows.compactMap { $0[target] }.min()
+                #expect(distances[target] == best, "roots \(roots), target \(target), \(spec.debugDescription)")
+            }
+            #expect(!graph.reopened)
+        }
+    }
+
     // A direct offer competes with a two-edge route from the second root.
     // Vary both parallel edges independently to exercise ties and stale offers.
     @Test func competingRootsKeepTheWinningRoute() {
