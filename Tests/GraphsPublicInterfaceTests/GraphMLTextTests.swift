@@ -31,6 +31,22 @@
             #expect(graph["ï»¿"] == "\u{FEFF}café")
         }
 
+        @Test func cdataKeepsLeadingMarksInValuesAndDefaults() throws {
+            let xml = """
+                <graphml>
+                  <key id="k" for="node" attr.name="value"><default><![CDATA[\u{FEFF}default]]></default></key>
+                  <graph>
+                    <node id="a"><data key="k">start<![CDATA[\u{FEFF}first]]>+<![CDATA[\u{FEFF}second]]></data></node>
+                    <node id="b"/>
+                  </graph>
+                </graphml>
+                """
+            var graph = KeyedGraph<String, String, NoValue>()
+            try GraphFormatter().read(xml, using: .graphML(), into: &graph)
+            #expect(graph["a"] == "start\u{FEFF}first+\u{FEFF}second")
+            #expect(graph["b"] == "\u{FEFF}default")
+        }
+
         @Test(arguments: [String.Encoding.utf8, .utf16LittleEndian, .utf16BigEndian])
         func onlyTheFileSignatureIsDiscarded(encoding: String.Encoding) throws {
             let xml = """
