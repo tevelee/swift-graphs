@@ -33,6 +33,50 @@ struct OrderingCancellationTests {
         }.value
     }
 
+    @Test(arguments: [false, true])
+    func wrappingAnOrderedViewStopsAtTheCancellingComparison(neighbors: Bool) async {
+        await Task {
+            let probe = Probe()
+            let graph = InlineGraph(edges: [(0, 3), (0, 1), (0, 2), (0, 1)])
+            let ordered = graph.orderingOutgoingEdges { _, _ in
+                probe.cancel()
+                return false
+            }
+            let finished: Void? = try? ordered.withTaskCancellation { view in
+                if neighbors {
+                    #expect(Array(view.adjacentVertices(of: 0)).isEmpty)
+                } else {
+                    #expect(Array(view.outgoingEdges(of: 0)).isEmpty)
+                }
+                #expect(probe.calls == 1)
+                #expect(Array(view.base.successors(of: 0)) == [3, 1, 2, 1])
+            }
+            #expect(finished == nil)
+        }.value
+    }
+
+    @Test func wrappingAnOrderedViewStopsWhileCollectingItsInput() async {
+        await Task {
+            var inspected: [Int] = []
+            var comparisons = 0
+            let graph = InlineGraph(edges: [(0, 3), (0, 1), (0, 2), (0, 4)])
+            let ordered = graph.filterEdges { edge in
+                inspected.append(edge.destination)
+                if edge.destination == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return edge.destination == 3
+            }.orderingOutgoingEdges { _, _ in
+                comparisons += 1
+                return false
+            }
+            let finished: Void? = try? ordered.withTaskCancellation { view in
+                #expect(view.edges(from: 0, to: 3).isEmpty)
+            }
+            #expect(finished == nil)
+            #expect(inspected == [3, 1])
+            #expect(comparisons == 0)
+        }.value
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
         private static func graph() -> AdjacencyList {
             var graph = AdjacencyList()

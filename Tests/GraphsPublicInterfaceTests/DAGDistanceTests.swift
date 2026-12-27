@@ -58,6 +58,15 @@ import Testing
             let branch = critical.filterVertices { $0 != 1 }
             #expect(Array(branch.edges()) == [7, 1, 3])
             #expect(branch.pathCounts(from: 0)?[3] == 2)
+
+            // Traversal sorts the two tied parallel edges, but enumeration keeps their original order.
+            let prefix = try #require(branch.longestPathSubgraph(from: 0, to: 2, weight: .uniform(1)))
+            #expect(Array(prefix.edges()) == [1, 3])
+            #expect(Array(prefix.outgoingEdges(of: 0)) == [3, 1])
+            #expect(prefix.pathCounts(from: 0)?[2] == 2)
+            let reduced = try #require(critical.transitiveReduction())
+            #expect(Array(reduced.edges()) == [7, 2, 3, 6])
+            #expect(Array(reduced.outgoingEdges(of: 0)) == [3, 2])
             #expect(comparisons == work)
             #expect(input.opened == [0, 1, 2, 3, 4])
         }

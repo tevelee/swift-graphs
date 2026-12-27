@@ -269,6 +269,49 @@
             #expect(graph.edges().map { graph[$0] } == ["route"])
         }
 
+        @Test func graphMLPrefersTheDeclaredKeyThenTheRawValueThenTheDefault() throws {
+            let text = """
+                <graphml>
+                  <key id="n" for="node" attr.name="value"/>
+                  <key id="w" for="edge" attr.name="value"><default>7</default></key>
+                  <graph edgedefault="directed">
+                    <node id="a"><data key="value">station</data></node>
+                    <node id="b"><data key="n"></data><data key="value">ignored</data></node>
+                    <node id="c"/>
+                    <edge source="a" target="b"><data key="value">2</data></edge>
+                    <edge source="a" target="b"><data key="value">ignored</data><data key="w">4</data></edge>
+                    <edge source="a" target="c"/>
+                  </graph>
+                </graphml>
+                """
+            var graph = KeyedGraph<String, String?, Int>()
+            try formatter.read(text, using: .graphML(), into: &graph)
+            #expect(graph["a"] == .some("station"))
+            #expect(graph["b"] == .some(""))
+            #expect(graph["c"] == .some(nil))
+            #expect(graph.edges().map { graph[$0] } == [2, 4, 7])
+
+            var properties = AdjacencyList()
+            try formatter.read(text, using: .graphML(), into: &properties, edgeProperties: [Shadow.self])
+            #expect(properties.edges().map { properties[$0][Shadow.self] } == [2, 4, 7])
+        }
+
+        @Test func graphMLDoesNotUseAnIdentifierDeclaredInAnotherDomainAsARawValue() throws {
+            let text = """
+                <graphml>
+                  <key id="value" for="node" attr.name="label"/>
+                  <key id="w" for="edge" attr.name="value"><default>7</default></key>
+                  <graph edgedefault="directed">
+                    <node id="a"/>
+                    <edge source="a" target="a"><data key="value">2</data></edge>
+                  </graph>
+                </graphml>
+                """
+            var graph = WeightedGraph<String, Int>()
+            try formatter.read(text, using: .graphML(), into: &graph)
+            #expect(graph.edges().map { graph[$0] } == [7])
+        }
+
         @Test func graphMLReadsKeysFromOtherTools() throws {
             let text = """
                 <graphml><key id="w" for="edge" attr.name="value" attr.type="double"><default>1.0</default></key>

@@ -58,10 +58,7 @@
         @inlinable
         public func allowingTraversal(_ rule: @escaping (PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool) -> Self {
             var copy = self
-            let cancellation = GraphCancellation(Graph.self)
-            copy.permits = { [permits] step in
-                (permits?(step) ?? true) && !cancellation.hasRunOut && rule(step)
-            }
+            copy.permits = GraphCancellation(Graph.self).appendingRule(rule, to: permits)
             return copy
         }
 

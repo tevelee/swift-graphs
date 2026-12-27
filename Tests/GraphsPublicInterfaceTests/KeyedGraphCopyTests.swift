@@ -48,6 +48,52 @@ struct KeyedGraphCopyTests {
         #expect(copy.edgeCount == 2)
     }
 
+    @Test func copyingStopsBeforeAnInterruptedVertexValue() async throws {
+        try await Task {
+            let input = Records()
+            input.cancelAtVertex = 0
+            let view = try input.withTaskCancellation { $0 }
+            let copy = KeyedGraph(copying: view)
+            #expect(input.values == [2, 0])
+            #expect(input.rows.isEmpty)
+            #expect(Array(copy.vertices()) == [2])
+            #expect(copy[2] == "2")
+            #expect(copy.edgeCount == 0)
+        }.value
+    }
+
+    @Test func copyingStopsBeforeAnInterruptedEdgeValue() async throws {
+        try await Task {
+            let input = Records()
+            input.cancelAtEdge = 2
+            let view = try input.withTaskCancellation { $0 }
+            let copy = KeyedGraph(copying: view)
+            #expect(input.edgeReads == 2)
+            #expect(copy[from: 0, to: 1] == 10)
+            #expect(copy.edgeCount == 1)
+        }.value
+    }
+
+    @Test(arguments: [false, true])
+    func cancellingAWeightTransformOnlyStopsAnOptedInCopy(cancellable: Bool) async throws {
+        try await Task {
+            let graph = WeightedGraph(edges: [(0, 1, 1), (0, 1, 2), (0, 1, 3)])
+            func weight(_ value: Int) -> Int? {
+                if value == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return value == 1 ? nil : value
+            }
+            let copy: WeightedGraph<Int, Int?>
+            if cancellable {
+                let view = try graph.withTaskCancellation { $0 }
+                copy = WeightedGraph(view, weight: .value(weight))
+            } else {
+                copy = WeightedGraph(graph, weight: .value(weight))
+            }
+            #expect(copy.vertexCount == 2)
+            #expect(copy.edges().map { copy[$0] } == (cancellable ? [nil] : [nil, 2, 3]))
+        }.value
+    }
+
     private final class Records: VertexListGraph, IncidenceGraph, VertexValuedGraph, EdgeValuedGraph {
         typealias VertexDescriptor = Int
         struct EdgeDescriptor {
@@ -59,6 +105,8 @@ struct KeyedGraphCopyTests {
         var rows: [Int] = []
         var values: [Int] = []
         var edgeReads = 0
+        var cancelAtVertex: Int?
+        var cancelAtEdge: Int?
 
         var vertexCount: Int { 3 }
         func vertices() -> AnyIterator<Int> {
@@ -67,6 +115,7 @@ struct KeyedGraphCopyTests {
         }
         func storedValue(of vertex: Int) -> String {
             values.append(vertex)
+            if vertex == cancelAtVertex { withUnsafeCurrentTask { $0?.cancel() } }
             return String(vertex)
         }
         func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] {
@@ -77,6 +126,7 @@ struct KeyedGraphCopyTests {
         func destination(of edge: EdgeDescriptor) -> Int? { edge.to }
         subscript(edge: EdgeDescriptor) -> Int {
             edgeReads += 1
+            if edgeReads == cancelAtEdge { withUnsafeCurrentTask { $0?.cancel() } }
             return edge.from + 10
         }
     }

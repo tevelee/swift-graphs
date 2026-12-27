@@ -87,8 +87,7 @@
                 let implied = input.impliedEdges(using: order)
             else { return nil }
             if let selection {
-                guard let original = selection.savedEdges(of: inputs.vertices ?? [], cancellation: cancellation) else { return nil }
-                inputs.edges = original
+                guard selection.retainListing(in: inputs, cancellation: cancellation) else { return nil }
             }
             var result = filterEdges { !implied.contains($0) }
             result.inputs = inputs
@@ -174,15 +173,15 @@
     }
 
     extension MemoizedGraph where Base: IncidenceGraph {
-        /// The edges in their original listing order, or nil if a row was never read.
         @usableFromInline
-        func savedEdges(of vertices: [VertexDescriptor], cancellation: GraphCancellation) -> [EdgeDescriptor]? {
-            var original: [EdgeDescriptor] = []
-            for vertex in cancellation.elements(vertices) {
-                guard let listing = cache.pending[vertex]?.listing else { return nil }
-                original.append(contentsOf: cancellation.elements(listing(cancellation)))
+        func retainListing(in inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>, cancellation: GraphCancellation) -> Bool {
+            guard let vertices = inputs.vertices else { return false }
+            let readers = cache.pending
+            inputs.retainIncoming(SharedIncidenceRows.incomingSelection(for: Base.self) { readers[$0] })
+            return inputs.retainListing(of: vertices, cancellation: cancellation) { vertex in
+                guard let read = readers[vertex]?.listing, !cancellation.hasRunOut else { return nil }
+                return read(cancellation)
             }
-            return cancellation.hasRunOut ? nil : original
         }
     }
 
