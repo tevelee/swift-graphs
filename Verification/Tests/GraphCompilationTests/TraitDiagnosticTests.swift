@@ -472,6 +472,60 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func incrementalPlanners() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                let forward = graph.planner(
+                    from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in }
+                )
+                forward.moveGoal(to: 0)
+                _ = forward.distance()
+                let reverse = graph.planner(
+                    from: 0, to: 1, using: DStarLite(weight: .value)
+                )
+                reverse.moveStart(to: 1)
+                _ = reverse.path()?.vertices
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                    let forward = graph.planner(
+                                        ˄
+                                        ╰─ error: 'planner(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in }
+                                                ˄
+                                                ╰─ error: 'lpaStar(heuristic:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    forward.moveGoal(to: 0)
+                    _ = forward.distance()
+                    let reverse = graph.planner(
+                                        ˄
+                                        ╰─ error: 'planner(from:to:using:)' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                        from: 0, to: 1, using: DStarLite(weight: .value)
+                                               ˄
+                                               ╰─ error: 'DStarLite' is unavailable: \
+                Enable the "Routing" trait of swift-graphs in Package.swift.
+                    )
+                    reverse.moveStart(to: 1)
+                    _ = reverse.path()?.vertices
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func serialization() async {
         await assertCompilation {
             """
