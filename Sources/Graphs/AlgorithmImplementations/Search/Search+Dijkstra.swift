@@ -84,12 +84,7 @@
                 }
             }
             /// Selects finished vertices.
-            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexFinished(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
+            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
         }
 
         /// The cost definition for edge weights.

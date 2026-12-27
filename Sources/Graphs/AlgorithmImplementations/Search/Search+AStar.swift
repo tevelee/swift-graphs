@@ -107,12 +107,7 @@
                 }
             }
             /// Selects finished vertices.
-            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexFinished(let vertex) = $0 else { return nil }
-                    return vertex
-                }
-            }
+            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
         }
 
         /// The cost used for both search and goal queries.
@@ -158,7 +153,14 @@
 
     extension AStar: AlgorithmObserving {}
 
-    extension AStar.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension AStar.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+        /// Returns a finished vertex carried by the event.
+        @inlinable
+        public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
+            guard case .vertexFinished(let vertex) = event else { return nil }
+            return vertex
+        }
+
         /// Returns the examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {

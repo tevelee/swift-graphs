@@ -35,12 +35,7 @@
                 .edgeExamined
             }
             /// Selects vertices as each pass leaves them.
-            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexFinished(let value) = $0 else { return nil }
-                    return value
-                }
-            }
+            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
             /// Selects the first vertex of each component.
             public static var componentStarted: AlgorithmEventCase<Event, Vertex> {
                 .init {
@@ -129,7 +124,14 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension Kosaraju.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension Kosaraju.Event: VertexDiscoveredEvent, VertexFinishedEvent, EdgeExaminedEvent {
+        /// Returns a finished vertex carried by the event.
+        @inlinable
+        public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
+            guard case .vertexFinished(let vertex) = event else { return nil }
+            return vertex
+        }
+
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

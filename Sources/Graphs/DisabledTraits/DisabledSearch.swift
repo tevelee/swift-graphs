@@ -98,7 +98,7 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+        public enum Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
             case vertexExamined(Graph.VertexDescriptor)
             case edgeExamined(Graph.EdgeDescriptor)
             case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Distance>)
@@ -106,6 +106,7 @@
             case vertexFinished(Graph.VertexDescriptor)
 
             public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+            public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
             public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
             public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, Distance>? { disabledTrait() }
         }

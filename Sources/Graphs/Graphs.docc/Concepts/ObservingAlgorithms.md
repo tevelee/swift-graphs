@@ -26,6 +26,22 @@ precondition(path?.vertices == [0, 2, 1])
 precondition(examined == [0, 2, 1])
 ```
 
+A depth-first search finishes each vertex after its descendants. Use
+`.vertexFinished` to collect that order as the search runs.
+
+```swift
+import Graphs
+
+let jobs = InlineGraph(edges: [("Build", "Test"), ("Test", "Publish")])
+var finished: [String] = []
+_ = jobs.traverse(from: "Build", using: .dfs().observing(.vertexFinished) { finished.append($0) })
+precondition(finished == ["Publish", "Test", "Build"])
+```
+
+The selector follows the algorithm’s event order. For example, a breadth-first
+search finishes the same vertices in the order Build, Test, Publish.
+A custom event stream can support the selector by conforming to ``VertexFinishedEvent``.
+
 To handle several kinds of events together, switch over the strategy’s
 `Event` enum. Read the visits to advance the search.
 

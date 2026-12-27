@@ -34,6 +34,18 @@ public protocol VertexDiscoveredEvent {
     static func discoveredVertex(from event: Self) -> DiscoveredVertex?
 }
 
+/// An event stream that can project a finished vertex.
+///
+/// The algorithm defines when it finishes a vertex. A vertex can finish
+/// more than once, for example during separate passes of a search.
+public protocol VertexFinishedEvent {
+    /// The finished vertex type.
+    associatedtype FinishedVertex
+
+    /// Returns the vertex carried by a finish event, or nil for another event.
+    static func finishedVertex(from event: Self) -> FinishedVertex?
+}
+
 /// An event stream that can project an examined edge.
 public protocol EdgeExaminedEvent {
     /// The examined edge type.
@@ -87,6 +99,13 @@ extension AlgorithmEventCase where Event: VertexDiscoveredEvent, Payload == Even
     /// Selects discovered vertices from any compatible algorithm event stream.
     public static var vertexDiscovered: Self {
         .init(Event.discoveredVertex)
+    }
+}
+
+extension AlgorithmEventCase where Event: VertexFinishedEvent, Payload == Event.FinishedVertex {
+    /// Selects finished vertices in the order the algorithm reports them.
+    public static var vertexFinished: Self {
+        .init(Event.finishedVertex)
     }
 }
 
