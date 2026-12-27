@@ -56,6 +56,23 @@ struct GraphProtocolSignatureTests {
         }
     }
 
+    @Test func aFactoryInfersBothDescriptorsFromTheGraphType() throws {
+        func makeRoad<V, E, G: RandomGraphConstructible<V, E>>(_ type: G.Type) -> (graph: G, start: V, end: V, road: E?) {
+            var graph = type.init()
+            let start = graph.addVertex()
+            let end = graph.addVertex()
+            let road = graph.addEdge(from: start, to: end)
+            return (graph, start, end, road)
+        }
+
+        let list = makeRoad(AdjacencyList.self)
+        let matrix = makeRoad(AdjacencyMatrix.self)
+        let listRoad = try #require(list.road)
+        let matrixRoad = try #require(matrix.road)
+        #expect(list.graph.edge(from: list.start, to: list.end) == listRoad)
+        #expect(matrix.graph.edge(from: matrix.start, to: matrix.end) == matrixRoad)
+    }
+
     @Test func mutableAndPropertyGraphs() throws {
         func addPlace(to graph: inout some VertexMutableGraph<Place, Link>) -> Place { graph.addVertex() }
         func connect(_ a: Place, _ b: Place, in graph: inout some EdgeMutableGraph<Place, Link>) -> Link? { graph.addEdge(from: a, to: b) }
