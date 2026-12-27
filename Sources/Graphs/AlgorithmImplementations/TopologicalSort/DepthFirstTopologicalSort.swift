@@ -255,6 +255,8 @@
         }
     }
 
+    extension DepthFirstTopologicalSort.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY

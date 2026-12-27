@@ -27,8 +27,18 @@ def reviews_for(directory, tag):
 
 def renames_for(reviews):
     """The types that each configuration compares under a new name."""
-    return {trait: {old: new for review in reviews if trait in review["traits"]
-                    for old, new in review.get("renames", {}).items()} for trait in CONFIGURATIONS}
+    result = {trait: {} for trait in CONFIGURATIONS}
+    for review in reviews:
+        for old, new in review.get("renames", {}).items():
+            if not all(isinstance(name, str) and all(part.strip() for part in name.split(".")) for name in (old, new)):
+                raise ValueError(f"Invalid type rename: {old!r} -> {new!r}")
+            for trait in review["traits"]:
+                if trait not in result:
+                    raise ValueError(f"Unknown configuration: {trait!r}")
+                previous = result[trait].setdefault(old, new)
+                if previous != new:
+                    raise ValueError(f"Conflicting {trait} renames for {old}: {previous} and {new}")
+    return result
 
 
 def completed_clients(directory, trait):
@@ -108,6 +118,7 @@ def main():
                         help="Save the release's snapshots and reuse those with the same key")
     args = parser.parse_args()
     reviews = reviews_for(COMPATIBILITY, args.tag)
+    renames = renames_for(reviews)
     if args.published.samefile(Path.cwd()):
         parser.error("Use a separate checkout of the published version")
     with tempfile.TemporaryDirectory() as work:
@@ -117,10 +128,10 @@ def main():
         completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
     if args.baselines:
         directory, key = args.baselines
-        results = compare(args.published.resolve(), Path(directory), key, renames_for(reviews))
+        results = compare(args.published.resolve(), Path(directory), key, renames)
     else:
         results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS,
-                                   renames=renames_for(reviews))
+                                   renames=renames)
     report = {}
     for trait, (name, _) in CONFIGURATIONS.items():
         edits, warnings, _ = results[name]

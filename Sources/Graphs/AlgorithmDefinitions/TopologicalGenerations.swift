@@ -7,6 +7,7 @@ public enum TopologicalGenerationsResult<Vertex> {
 }
 
 extension TopologicalGenerationsResult: Equatable where Vertex: Equatable {}
+extension TopologicalGenerationsResult: Hashable where Vertex: Hashable {}
 extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY

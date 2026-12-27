@@ -137,6 +137,8 @@
         }
     }
 
+    extension TwoOpt.Event: Sendable where Search.Graph.VertexDescriptor: Sendable, Search.SearchSequence.Element.SettledDistance: Sendable {}
+
     extension TwoOpt: Sendable where Search: Sendable {}
 
     /// How an order of the stops came about.
