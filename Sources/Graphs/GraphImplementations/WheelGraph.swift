@@ -153,7 +153,7 @@
                     } else if phase == 1 {
                         phase = 2
                         // Cycle predecessor
-                        let predecessor = (destination + n - 1) % n
+                        let predecessor = destination == 0 ? n - 1 : destination - 1
                         return SimpleEdge(source: predecessor, destination: destination)
                     }
                     return nil
@@ -190,25 +190,21 @@
             /// An iterator over all edges in the wheel graph.
             public struct Iterator: IteratorProtocol {
                 @usableFromInline let n: Int
-                // 0..<n: spoke edges (hub→rim[i]); n..<2n: cycle edges
-                @usableFromInline var index: Int = 0
+                @usableFromInline var spoke: Int = 0
+                @usableFromInline var rim: Int = 0
 
                 @inlinable
                 init(n: Int) { self.n = n }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
-                    if index < n {
-                        // Spoke: hub → rim[index]
-                        let edge = SimpleEdge(source: n, destination: index)
-                        index += 1
-                        return edge
-                    } else if index < 2 * n {
-                        // Cycle
-                        let rim = index - n
-                        let edge = SimpleEdge(source: rim, destination: (rim + 1) % n)
-                        index += 1
-                        return edge
+                    if spoke < n {
+                        defer { spoke += 1 }
+                        return SimpleEdge(source: n, destination: spoke)
+                    }
+                    if rim < n {
+                        defer { rim += 1 }
+                        return SimpleEdge(source: rim, destination: (rim + 1) % n)
                     }
                     return nil
                 }
