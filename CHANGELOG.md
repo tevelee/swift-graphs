@@ -21,6 +21,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `closestVertex(where:)` and `shortestDistance(where:)` on saved results that keep all optimal predecessors, without enumerating routes.
 - Read `center` and `periphery` from saved eccentricities to find every vertex attaining the radius or diameter.
 - Use `VertexPartition` as a read-only property map. `partition[vertex]` returns the group index or `nil` for an unassigned vertex.
+- Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.

@@ -84,18 +84,24 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
     /// Creates a new result with the given communities.
     @inlinable
     public init(communities: [[Vertex]], modularity: Double = 0.0) {
-        partition = VertexPartition(groups: communities)
+        self.init(partition: VertexPartition(groups: communities), modularity: modularity)
+    }
+
+    /// Uses an existing partition and the supplied modularity score without recomputing either.
+    /// - Complexity: O(1). The result shares the partition’s groups and membership index.
+    @_disfavoredOverload
+    @inlinable
+    public init(partition: VertexPartition<Vertex>, modularity: Double = 0.0) {
+        self.partition = partition
         self.modularity = modularity
     }
 
     @inlinable
     init(vertices: [Vertex], membership: [Int], modularity: Double, cancellation: GraphCancellation) {
         if let result = VertexPartition(vertices: vertices, membership: membership, cancellation: cancellation) {
-            partition = result
-            self.modularity = modularity
+            self.init(partition: result, modularity: modularity)
         } else {
-            partition = VertexPartition(groups: [])
-            self.modularity = 0
+            self.init(communities: [])
         }
     }
 
