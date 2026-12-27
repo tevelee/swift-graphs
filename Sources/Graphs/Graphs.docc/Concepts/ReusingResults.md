@@ -80,7 +80,33 @@ let trip = schedule.path(to: "Airport")
 let tree = schedule.tree()                   // Center, Junction and Airport
 ```
 
-For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
+To list reachable stops without rebuilding routes, filter by the saved finite distances. The same predicate works on `saved`, on the bound schedule and on a result that records all optimal predecessors. If the search stopped early, a stop it missed may still be reachable.
+
+```swift
+let stops = ["Junction", "Island", "Airport"]
+let reachable = stops.filter(schedule.hasPath(to:))  // ["Junction", "Airport"]
+```
+
+If a passenger can change trains at several stops, ask for the closest one or just its travel time. Each query scans the saved finite costs without following predecessor edges. On an incomplete row, a stop outside the saved results may be closer.
+
+```swift
+let transfers: Set<String> = ["Junction", "Airport", "Island"]
+let stop = schedule.closestVertex(where: transfers.contains)     // "Junction"
+let timeToTransfer = schedule.shortestDistance(where: transfers.contains)  // 10
+```
+
+For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values.
+
+Both `saved` and `schedule` expose the labels as read-only property maps. A lookup on the bound maps also respects the graph’s task cancellation setting.
+
+```swift
+let times = schedule.distanceMap
+let arrivals = schedule.predecessorMap
+let island = times["Island"]          // .infinite
+let unknown = times["Museum"]         // nil
+let lastLeg = arrivals["Airport"]     // The edge from Junction
+let atOrigin = arrivals["Center"]     // nil at the source
+```
 
 Use `schedule.tree()` for an indexed tree with the original edge descriptors. For example, `schedule.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
 
