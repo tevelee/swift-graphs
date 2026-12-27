@@ -4,7 +4,7 @@
 def client_log(trait):
     names = [
         "graphInputs", "graphSequences",
-        "adjacencyStorage", "labeledEdges", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "savedTies",
+        "adjacencyStorage", "labeledEdges", "customGraph", "customBinaryGraph", "searchFactories", "observedRoutes", "observedDistances", "pricedFlows", "savedTies",
         "dagAndDeepeningFactories", "goalFactories", "graphProperties", "inducedCuts", "hopMaps", "composedViews", "graphCapabilities",
         "memoizedRows", "boundRoutes", "savedGraphs", "visitProperties", "derivedProperties", "strategyEvents", "strategyNames",
         "openEvents", "neighborDirection", "storedCollections", "derivedGraphs", "planarGraphs", "hamiltonianConditions",

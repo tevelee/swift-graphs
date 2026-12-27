@@ -41,6 +41,9 @@ public protocol MinimumCostFlowAlgorithm<Graph, Value>: AlgorithmObserving {
 }
 
 /// Result of a minimum cost flow computation.
+///
+/// The result stores edge assignments and totals. It can cross task boundaries
+/// when the edge descriptors and values are `Sendable`, even if the vertices are local to one task.
 public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: AdditiveArithmetic & Comparable> {
     /// The total amount of flow achieved from source to sink.
     public let flowValue: Value
@@ -78,7 +81,7 @@ public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: Add
     }
 }
 
-extension MinimumCostFlowResult: Sendable where Vertex: Sendable, Edge: Sendable, Value: Sendable {}
+extension MinimumCostFlowResult: Sendable where Edge: Sendable, Value: Sendable {}
 
 extension MinimumCostFlowResult: PropertyMap {
     /// The flow through this edge descriptor, or zero when absent, just like `flow(through:)`.

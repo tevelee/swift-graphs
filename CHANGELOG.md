@@ -19,6 +19,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Append a random model to an existing mutable graph or view without providing an empty initializer. Preferential attachment still needs bidirectional incidence.
 - Name the vertex and edge descriptors in `RandomGraphConstructible<Vertex, Edge>` when a graph factory also returns vertices or edges.
 - Use `some EdgeValuedGraph<Vertex, Edge>` or `any EdgeValuedGraph<Vertex, Edge>` to specify both descriptor types while leaving the stored value type open.
+- Share a `MinimumCostFlowResult` across tasks when the edge descriptors and flow values are `Sendable`. The result stores no vertices.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
 - Pass filtered, induced, edge-selected, ordered, reversed, undirected and mirrored views to `AdjacencyGraph` clients even when the base graph only supplies incidences.
 - Find all parallel edges with `edges(from:to:)` on any incidence graph with equatable vertex descriptors. Matches follow outgoing edge order.

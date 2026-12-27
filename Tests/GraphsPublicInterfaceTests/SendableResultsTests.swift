@@ -56,6 +56,26 @@ struct SendableResultsTests {
         #expect(bound.path(to: 3) == nil)
     }
 
+    @Test func aMinimumCostFlowCrossesTasksWithoutItsVertices() async {
+        final class Station: Hashable {
+            static func == (lhs: Station, rhs: Station) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+        }
+
+        let flow = MinimumCostFlowResult<Station, Int, Int>(
+            flowValue: 3,
+            totalCost: 15,
+            edgeFlows: [7: 3],
+            isFeasible: false
+        )
+        let received = await inAnotherTask(flow) { $0 }
+        #expect(received.flowValue == 3)
+        #expect(received.totalCost == 15)
+        #expect(received.flow(through: 7) == 3)
+        #expect(received.flow(through: 8) == 0)
+        #expect(!received.isFeasible)
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         @Test func aResidualNetworkCrossesTasks() async {
             let pipes = WeightedGraph<Int, Int> {
