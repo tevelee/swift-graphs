@@ -138,17 +138,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
             let spfa = SPFARun(on: graph, edgeWeight: weight)
-            let result = spfa.shortestPathsFromSource(source, listing: listing, observation: observation)
-            // Signed-cost relaxations are tentative until the whole search finishes.
-            guard !graph.hasRunOut else {
-                return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
-            }
-            return SingleSourceShortestPaths(
-                source: source,
-                distances: result.distances,
-                predecessors: result.predecessors,
-                hasNegativeCycle: result.hasNegativeCycle
-            )
+            return spfa.shortestPathsFromSource(source, listing: listing, observation: observation)
         }
     }
 

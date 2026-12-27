@@ -80,21 +80,7 @@
         @usableFromInline typealias Relaxation = BellmanFord<Graph, Weight>.Relaxation
         @usableFromInline typealias Event = BellmanFord<Graph, Weight>.Event
 
-        /// A result from the Bellman-Ford algorithm.
-        ///
-        /// Contains the computed distances, predecessor edges, and whether a negative cycle was detected.
-        @usableFromInline struct Result {
-            @usableFromInline let distances: [Vertex: Cost<Weight>]
-            @usableFromInline let predecessors: [Vertex: Edge?]
-            @usableFromInline let hasNegativeCycle: Bool
-
-            @inlinable
-            init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
-                self.distances = distances
-                self.predecessors = predecessors
-                self.hasNegativeCycle = hasNegativeCycle
-            }
-        }
+        @usableFromInline typealias Result = SingleSourceShortestPaths<Vertex, Edge, Weight>
 
         @usableFromInline
         let graph: Graph
@@ -135,7 +121,7 @@
             let undirected = !isListed && graph.isUndirected
             func initialize(_ vertex: Vertex) {
                 observation?.receive(.vertexExamined(vertex))
-                if !isListed { numbering.insert(vertex) }
+                if !isListed && !cancellation.hasRunOut { numbering.insert(vertex, cancellation: cancellation) }
             }
             if let listing {
                 if !isListed || observation != nil { cancellation.forEach(listing.vertices, initialize) }
@@ -143,7 +129,8 @@
                 cancellation.forEach(graph.vertices(), initialize)
             }
             let vertexCount = numbering.count
-            let start = CollectionOfOne(numbering.number(ofSource: source))
+            guard let index = numbering.number(ofSource: source, cancellation: cancellation) else { return .interrupted(from: source) }
+            let start = CollectionOfOne(index)
             var labels = RelaxationLabels<Weight>(vertexCount: numbering.count, sources: start)
 
             var arcs: [Arc] = []
@@ -151,7 +138,10 @@
                 arcs = topology.arcs
             } else {
                 func add(_ edge: Edge, from: Vertex, to: Vertex) {
-                    arcs.append((numbering.number(of: from), edge, numbering.number(of: to)))
+                    guard let u = cancellation.checkedRead(numbering.number(of: from)),
+                        let v = cancellation.checkedRead(numbering.number(of: to))
+                    else { return }
+                    arcs.append((u, edge, v))
                 }
                 if undirected {
                     // A listed road has one representative. Each orientation can have its own cost.
@@ -169,6 +159,7 @@
                 }
                 if !cancellation.hasRunOut { listing?.topology = (numbering, arcs) }
             }
+            guard !cancellation.hasRunOut else { return .interrupted(from: source) }
             let outcome = labels.relax(
                 cancellation: cancellation,
                 vertexCount: vertexCount,
@@ -181,6 +172,7 @@
                 unchanged: { observation?.receive(.edgeNotRelaxed($0)) },
                 passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) }
             )
+            guard !cancellation.hasRunOut else { return .interrupted(from: source) }
             var cycle: Edge?
             switch outcome {
                 case .settled: break
@@ -204,12 +196,14 @@
                         case nil: break
                     }
             }
+            guard !cancellation.hasRunOut else { return .interrupted(from: source) }
             if let cycle { observation?.receive(.negativeCycleDetected(cycle)) }
-            return Result(
-                distances: numbering.numbers.mapValues { labels.cost(of: $0) },
-                predecessors: labels.predecessors(of: numbering.vertices, cancellation: cancellation) { arcs[$0].edge },
+            return labels.result(
+                from: source,
+                numbering: numbering,
+                cancellation: cancellation,
                 hasNegativeCycle: cycle != nil
-            )
+            ) { arcs[$0].edge }
         }
     }
 
