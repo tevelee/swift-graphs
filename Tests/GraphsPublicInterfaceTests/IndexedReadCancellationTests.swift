@@ -106,13 +106,16 @@ struct IndexedReadCancellationTests {
         let first = vertices[0]
         let graph = LazyIncidenceGraph { (_: Vertex) in [first] }
 
-        func verify<G: IncidenceGraph>(_ base: G, checked: Bool) async where G.VertexDescriptor == Vertex {
+        func verify<G: IncidenceGraph>(_ base: G, checked: Bool) async where G.VertexDescriptor == Vertex, G.EdgeDescriptor == SimpleEdge<Vertex> {
             let selected = base.induced(by: vertices)
             func member(_ graph: some VertexListGraph<Vertex, G.EdgeDescriptor>) -> Int {
                 graph.contains(vertex: first) ? 1 : 0
             }
+            let loop = SimpleEdge(source: first, destination: first)
             var reads: [(String, () -> Int)] = [
-                ("indexed membership", { selected.contains(vertex: first) ? 1 : 0 })
+                ("source", { selected.source(of: loop) == nil ? 0 : 1 }),
+                ("destination", { selected.destination(of: loop) == nil ? 0 : 1 }),
+                ("indexed membership", { selected.contains(vertex: first) ? 1 : 0 }),
             ]
             if stop != .hash {
                 reads.append(("generic membership", { member(selected) }))
