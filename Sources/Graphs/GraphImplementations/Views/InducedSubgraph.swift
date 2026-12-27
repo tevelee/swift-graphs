@@ -20,6 +20,7 @@ where Base.VertexDescriptor: Hashable {
     public let base: Base
     @usableFromInline let selected: OrderedSet<VertexDescriptor>
     @usableFromInline let selection = EndpointSelection<Base>()
+    @usableFromInline var rowCancellation = GraphCancellation(Base.self)
 
     @inlinable
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
@@ -54,7 +55,10 @@ where Base.VertexDescriptor: Hashable {
 
     @inlinable
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-        selection.resolve(edge, in: base, including: selected.contains)
+        guard !rowCancellation.hasRunOut else { return nil }
+        return selection.resolve(edge, in: base) { vertex in
+            rowCancellation.checkedRead(selected.contains(vertex)) == true
+        }
     }
 
     /// The source of a retained edge, or nil if either endpoint is outside.
@@ -158,20 +162,31 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             // respect an existing selection on the immediate base.
             func intersect<G: VertexListGraph>(_ graph: G) {
                 let listing = graph.vertices()
+                guard !cancellation.hasRunOut else { return }
                 if let kept = indexedIntersection(listing, with: selected, cancellation: cancellation) {
                     selected = kept
                     return
                 }
-                var missing = Set(selected)
+                // Mark positions in the caller's order. Repeated vertices in
+                // the listing count once, and a complete match needs no rebuild.
+                var present = Array(repeating: false, count: selected.count)
+                var remaining = selected.count
                 for vertex in listing {
-                    if cancellation.hasRunOut { return }
-                    if let descriptor = vertex as? VertexDescriptor {
-                        missing.remove(descriptor)
-                        if missing.isEmpty { return }
+                    guard !cancellation.hasRunOut else { return }
+                    if let descriptor = vertex as? VertexDescriptor, let index = selected.firstIndex(of: descriptor), !present[index] {
+                        present[index] = true
+                        remaining -= 1
+                        if remaining == 0 { return }
                     }
+                    guard !cancellation.hasRunOut else { return }
                 }
                 guard !cancellation.hasRunOut else { return }
-                selected.removeAll(where: missing.contains)
+                var kept = OrderedSet<VertexDescriptor>(minimumCapacity: selected.count - remaining)
+                for index in selected.indices where present[index] {
+                    kept.append(selected[index])
+                    guard !cancellation.hasRunOut else { return }
+                }
+                selected = kept
             }
             intersect(listed)
         }
