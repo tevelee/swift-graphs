@@ -48,6 +48,29 @@ struct WeightedGraphRowsTests {
         #expect(empty.vertexCount == 1 && empty.edgeCount == 0)
     }
 
+    @Test func literalTriplesUseTheDeclaredKeyAndWeightTypes() {
+        typealias Line = WeightedGraph<Int?, UInt?>
+        let line = Line(edges: [(nil, 1, 4), (1, 2, nil)])
+        let network = Line(vertices: [3, nil], edges: [(nil, 1, 4), (1, 2, nil)])
+        #expect(Array(line.vertices()) == [nil, 1, 2])
+        #expect(Array(network.vertices()) == [3, nil, 1, 2])
+        #expect(line.edges().map { line[$0] } == [4, nil])
+        #expect(network.edges().map { network[$0] } == [4, nil])
+    }
+
+    @Test func savesArrayFactoriesAlongsideTheBuilder() {
+        typealias Line = WeightedGraph<Int, UInt>
+        typealias Row = (source: Int, destination: Int, weight: UInt)
+        let fromRows: ([Row]) -> Line = Line.init(edges:)
+        let withVertices: ([Int], [Row]) -> Line = Line.init(vertices:edges:)
+        let build = Line.init(edges:)
+        let rows: [Row] = [(1, 2, 4), (1, 2, 3)]
+        let graph = withVertices([3], rows)
+        #expect(Array(graph.vertices()) == [3, 1, 2])
+        #expect(graph.edges(from: 1, to: 2).map { graph[$0] } == [4, 3])
+        #expect(fromRows(rows) == build { [(1, 2, 4), (1, 2, 3)] })
+    }
+
     @Test func rebuildsAFilteredGraph() {
         let roads = WeightedGraph<String, UInt> {
             ("A", "B", 4)

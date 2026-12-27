@@ -42,3 +42,11 @@ public struct LazyTree<Vertex, Children: Collection<Vertex>>: RootedTree {
 
 /// Looks up an edge by generating the children of its source.
 extension LazyTree: EdgeLookupGraph where Vertex: Equatable {}
+
+extension LazyTree: AdjacencyGraph {
+    /// Yields children in provider order as they are requested.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+        graph.adjacentVertices(of: vertex)
+    }
+}
