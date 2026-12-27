@@ -9,6 +9,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
 - Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
+- Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
 
