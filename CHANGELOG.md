@@ -43,6 +43,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.
 - With task cancellation enabled, eccentricity, radius and diameter queries stop if a distance comparison cancels the task.
 - With task cancellation enabled, closeness and harmonic centrality stop reading a saved distance row as soon as a lookup is interrupted.
+- Quotients and strong component condensations count each crossing edge once when the vertex list repeats a source. Parallel edges keep their multiplicity.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
