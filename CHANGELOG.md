@@ -103,6 +103,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
+- Wrapping an existing `orderingOutgoingEdges(by:)` view in `withTaskCancellation` stops collecting and sorting outgoing edges when the task is cancelled.
 - Wrapping a filtered graph in `withTaskCancellation` interrupts vertex and edge scans, counts and degrees even when the remaining candidates are all hidden.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
 
