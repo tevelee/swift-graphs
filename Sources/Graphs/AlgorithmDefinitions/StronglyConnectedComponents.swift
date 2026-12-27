@@ -94,12 +94,20 @@ public struct StronglyConnectedComponentsResult<Vertex: Hashable> {
     /// Creates a new result with the given components.
     @inlinable
     public init(components: [[Vertex]]) {
-        partition = VertexPartition(groups: components)
+        self.init(partition: VertexPartition(groups: components))
+    }
+
+    /// Uses an existing partition as the strongly connected components without checking connectivity.
+    /// - Complexity: O(1). The result shares the partition’s groups and membership index.
+    @_disfavoredOverload
+    @inlinable
+    public init(partition: VertexPartition<Vertex>) {
+        self.partition = partition
     }
 
     @usableFromInline
     init(components: [[Vertex]], cancellation: GraphCancellation) {
-        partition = VertexPartition(groups: components, cancellation: cancellation)
+        self.init(partition: VertexPartition(groups: components, cancellation: cancellation))
     }
 
     /// Returns the component index for the given vertex.
@@ -128,15 +136,14 @@ extension StronglyConnectedComponentsResult {
 extension StronglyConnectedComponentsResult: Equatable where Vertex: Equatable {
     @inlinable
     public static func == (lhs: StronglyConnectedComponentsResult<Vertex>, rhs: StronglyConnectedComponentsResult<Vertex>) -> Bool {
-        lhs.componentCount == rhs.componentCount && lhs.vertexToComponent == rhs.vertexToComponent
+        lhs.partition == rhs.partition
     }
 }
 
 extension StronglyConnectedComponentsResult: Hashable where Vertex: Hashable {
     @inlinable
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(componentCount)
-        hasher.combine(vertexToComponent)
+        partition.hash(into: &hasher)
     }
 }
 

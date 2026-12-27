@@ -12,6 +12,18 @@ extension VertexProperties {
 }
 
 struct BulkLabelTests {
+    @Test func labelsDoNotRequireWritableEdgeProperties() {
+        var graph = AdjacencyList().withEdgeProperty(for: Line.self) { _, _ in 7 }
+        let first = graph.addEdges(providing: \.station, edges: [(8, 1), (8, nil)])
+        let second = graph.addEdges(providing: \.station) { (8, 1) }
+
+        #expect(first.count == 3)
+        #expect(second.count == 2)
+        #expect(first[8] != second[8])
+        #expect(graph.vertices().map { graph[$0].station } == [8, 1, nil, 8, 1])
+        #expect(graph.edges().map { graph[$0][Line.self] } == [7, 7, 7])
+    }
+
     @Test func arrayAndBuilderCreateStationsInFirstEncounterOrder() {
         let edges: [(source: Int?, destination: Int?)] = [
             (8, nil), (nil, 2), (8, nil), (2, 2), (4, 9), (1, 7), (0, 3), (6, 5),
@@ -88,7 +100,7 @@ struct BulkLabelTests {
     }
 
     @Test func aNilDescriptorIsRegisteredOnceAndRejectedEdgesSkipConfiguration() {
-        struct Network: MutablePropertyGraph {
+        struct Network: MutableVertexPropertyGraph, MutableEdgePropertyGraph {
             typealias VertexDescriptor = Int?
             typealias EdgeDescriptor = Int
             var stations: [Int?: VertexPropertyValues] = [:]

@@ -17,6 +17,8 @@ extension Cost {
 
 extension Cost: Equatable where Weight: Equatable {}
 
+extension Cost: Hashable where Weight: Hashable {}
+
 extension Cost: Comparable where Weight: Comparable {
     @inlinable
     public static func < (lhs: Self, rhs: Self) -> Bool {

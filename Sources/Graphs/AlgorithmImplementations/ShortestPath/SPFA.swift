@@ -57,6 +57,8 @@
         }
     }
 
+    extension SPFA.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Weight: Sendable {}
+
     /// One run of ``SPFA`` over a graph.
     @usableFromInline
     struct SPFARun<

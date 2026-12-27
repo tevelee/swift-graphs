@@ -290,7 +290,6 @@
             observation: AlgorithmObservation<Event>?
         ) -> PageRankConvergence {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = index.descriptors
             let (offsets, destinations, probabilities) = links
             var next = Array(repeating: 0.0, count: rank.count)
             // Only swap in a complete iteration. Observers see the resulting scores.
@@ -325,8 +324,10 @@
                 guard let change = advance() else { return .init(iterations: iteration, converged: false) }
                 let converged = change < tolerance
                 if let observation {
-                    let snapshot = IterationSnapshot(iteration: iteration, values: Dictionary(uniqueKeysWithValues: zip(vertices, rank)))
-                    guard !cancellation.hasRunOut else { return .init(iterations: iteration + 1, converged: false) }
+                    guard let values = index.centralityValues(rank, cancellation: cancellation) else {
+                        return .init(iterations: iteration + 1, converged: false)
+                    }
+                    let snapshot = IterationSnapshot(iteration: iteration, values: values)
                     observation.receive(.iterationFinished(snapshot))
                     if converged && !cancellation.hasRunOut { observation.receive(.converged(snapshot)) }
                 }
