@@ -58,6 +58,14 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
     @inlinable public func edges() -> FlattenSequence<[[Edge]]> { outgoing.values.elements.joined() }
 }
 
+extension IncidenceSnapshot: AdjacencyGraph {
+    /// Lists saved destinations in outgoing order, including repeated steps.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> some Sequence<Vertex> {
+        successors(of: vertex)
+    }
+}
+
 /// Looks up an edge by scanning the edges that leave its source.
 extension IncidenceSnapshot: EdgeLookupGraph {}
 

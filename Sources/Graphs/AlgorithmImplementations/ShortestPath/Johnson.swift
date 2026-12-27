@@ -284,6 +284,9 @@
         }
     }
 
+    extension Johnson.EdgeReweighting: Sendable where Graph.EdgeDescriptor: Sendable, Weight: Sendable {}
+    extension Johnson.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Weight: Sendable {}
+
     extension Johnson: ShortestPathsForAllPairsAlgorithm, ShortestPathAlgorithm {
         /// Finds the shortest paths between every pair of vertices.
         @inlinable
