@@ -2047,6 +2047,27 @@ let roads = sample(AdjacencyList.self)
 print(roads.outgoing.count)  // 20
 ```
 
+When you already have a graph, you can append a sample to a mutable view.
+For example, the following view supplies a toll for each new road. The
+model adds four vertices and one road for each pair, in creation order.
+
+```swift
+func appendSample<G>(_ model: some RandomGraphAlgorithm<G>, to graph: inout G) {
+    var generator = SystemRandomNumberGenerator()
+    model.appendRandomGraph(into: &graph, vertexCount: 4, using: &generator)
+}
+
+enum Toll: EdgeProperty { static let defaultValue = 0 }
+var roads = AdjacencyList().withEdgeProperty(for: Toll.self) { _, _ in 5 }
+appendSample(.independentEdges { _, _ in 1 }, to: &roads)
+print(roads.edgeCount)  // 6
+```
+
+All four model factories accept a ``MutableGraph`` with hashable vertices.
+Preferential attachment also needs ``BidirectionalGraph`` to read degrees.
+Only creating a fresh graph with `randomGraph(vertexCount:using:)` requires
+``RandomGraphConstructible``.
+
 ### Erdős-Rényi Model
 
 **Best for:** Random graphs
