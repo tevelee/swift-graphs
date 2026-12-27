@@ -23,7 +23,7 @@
         }
 
         enum Measure: CaseIterable, Sendable {
-            case degree, closeness
+            case degree, closeness, betweenness, predecessors, eigenvector, initialVector
         }
 
         // Interrupt the final descriptor lookup, after traversal, with no later
@@ -46,6 +46,10 @@
                 switch measure {
                     case .degree: result = graph.centrality(using: .degree().observing { _ in observe() })
                     case .closeness: result = graph.centrality(using: .closeness())
+                    case .betweenness: result = graph.centrality(using: .betweenness())
+                    case .predecessors: result = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors()))
+                    case .eigenvector: result = graph.centrality(using: .eigenvector(maxIterations: 1))
+                    case .initialVector: result = graph.centrality(using: .eigenvector(maxIterations: 0))
                 }
                 if let stop {
                     #expect(hashes == stop)
@@ -58,6 +62,42 @@
                 }
             }
             return hashes
+        }
+
+        @Test(arguments: [false, true])
+        func interruptedSnapshotStopsAtTheFirstHash(pageRank: Bool) async {
+            await Task {
+                let input = Islands(listing: (0 ..< 8).map { _ in Vertex() })
+                var hashes = 0
+                var lateEvents = 0
+                func interruptSnapshot() {
+                    for vertex in input.listing {
+                        vertex.onHash = {
+                            hashes += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    }
+                }
+                try? input.withTaskCancellation { graph in
+                    let result: CentralityResult<Vertex>
+                    if pageRank {
+                        result = graph.centrality(
+                            using: .pageRank(maxIterations: 1).observing { event in
+                                if case .iterationStarted = event { interruptSnapshot() } else { lateEvents += 1 }
+                            }
+                        )
+                    } else {
+                        result = graph.centrality(
+                            using: .eigenvector(maxIterations: 1).observing { event in
+                                if case .iterationStarted = event { interruptSnapshot() } else { lateEvents += 1 }
+                            }
+                        )
+                    }
+                    #expect(!result.isComplete && result.values.isEmpty)
+                }
+                #expect(hashes == 1)
+                #expect(lateEvents == 0)
+            }.value
         }
 
         @Test(arguments: Measure.allCases, [1, 4])
