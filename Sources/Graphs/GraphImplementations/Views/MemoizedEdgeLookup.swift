@@ -13,7 +13,10 @@ protocol RowLookup: Graph where VertexDescriptor: Hashable {
 // Memoizing and retrying an interrupted row both need hashable keys.
 protocol FilterInput: FilteredRowLookup where VertexDescriptor: Hashable {}
 
-extension CancellableGraphView: FilteredRowLookup, FilterInput where Base: FilterInput {
+extension CancellableGraphView: FilterInput where Base: FilterInput {}
+
+// A plain endpoint lookup can skip a hidden row without allocating a cache.
+extension CancellableGraphView: FilteredRowLookup where Base: FilteredRowLookup {
     var lookupView: FilteredGraphView<CancellableGraphView<Base.FilterBase>> { base.lookupView.checkedView() }
 }
 
