@@ -259,11 +259,27 @@ extension BreadthFirstSearchVisits.Visit: BreadthFirstVisit {}
 extension Sequence {
     /// Writes each breadth-first visit's hop count into a caller-owned map.
     /// Vertices the search never visits keep their previous values.
+    /// A ``SettledSearch`` on a cancellation-aware graph stops before writing
+    /// a depth whose lookup was interrupted. Other sequences follow their own iteration rules.
     @inlinable
     public func recordDepths<Map: MutablePropertyMap>(in distances: inout Map)
     where Element: BreadthFirstVisit<Map.Key>, Map.Value == Int? {
-        for visit in self {
-            distances[visit.currentVertex] = Int(visit.depth())
+        let cancellation = GraphCancellation(enabled: (Self.self as? any SettledSearch.Type)?.usesCancellableGraph ?? false)
+        guard !cancellation.hasRunOut else { return }
+        var iterator = makeIterator()
+        cancellation.recordDepths(from: &iterator, in: &distances)
+    }
+}
+
+extension GraphCancellation {
+    // Reading a visit's depth can hash the vertex. Finish both reads before
+    // touching caller-owned storage, and stop if a write cancels the task.
+    @inlinable
+    func recordDepths<I: IteratorProtocol, Map: MutablePropertyMap>(from iterator: inout I, in distances: inout Map)
+    where I.Element: BreadthFirstVisit<Map.Key>, Map.Value == Int? {
+        while !hasRunOut, let visit = iterator.next() {
+            guard let vertex = checkedRead(visit.currentVertex), let depth = checkedRead(visit.depth()) else { return }
+            distances[vertex] = depth
         }
     }
 }
@@ -379,9 +395,7 @@ extension BreadthFirstSearch: ShortestDistancesAlgorithm {
             }
         }
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
-        while let visit = iterator.next() {
-            distances[visit.currentVertex] = Int(visit.depth())
-        }
+        GraphCancellation(Graph.self).recordDepths(from: &iterator, in: &distances)
         return !graph.hasRunOut && iterator.exhausted
     }
 }
