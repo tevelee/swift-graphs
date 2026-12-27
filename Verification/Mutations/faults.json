@@ -296,8 +296,8 @@
     "id": "reopen-selected-rows",
     "family": "Graph views",
     "file": "GraphImplementations/Views/MemoizedGraph.swift",
-    "before": "selectedEdges() ?? base.edges()",
-    "after": "FAULT ? base.edges() : (selectedEdges() ?? base.edges())",
+    "before": "selectedEdges(in: graph) ?? graph.edges()",
+    "after": "FAULT ? graph.edges() : (selectedEdges(in: graph) ?? graph.edges())",
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/sortedTraversalLeavesTheOriginalListingOrder"]
   },
   {

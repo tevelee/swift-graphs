@@ -569,10 +569,16 @@ extension MemoizedGraph: EdgeListGraph where Base: EdgeListGraph {
     public typealias Edges = Base.Edges
 
     @inlinable
-    public func edges() -> Base.Edges { selectedEdges() ?? base.edges() }
+    public func edges() -> Base.Edges {
+        let graph = checksRows ? checkedListingBase() : base
+        return selectedEdges(in: graph) ?? graph.edges()
+    }
 
     @inlinable
-    public var edgeCount: Int { cache.cancellation.readCount(selectedEdges()?.count ?? base.edgeCount) ?? 0 }
+    public var edgeCount: Int {
+        let graph = checksRows ? checkedListingBase() : base
+        return rowCancellation.readCount(selectedEdges(in: graph)?.count ?? graph.edgeCount) ?? 0
+    }
 }
 
 // MARK: - AdjacencyGraph
