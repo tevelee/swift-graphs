@@ -9,6 +9,7 @@
             typealias Graph = G
             typealias Flow = Int
             typealias Event = Never
+            var onStart: () -> Void = {}
 
             func maximumFlow(
                 from source: G.VertexDescriptor,
@@ -16,6 +17,7 @@
                 in graph: G,
                 observation: AlgorithmObservation<Never>?
             ) -> MaximumFlowResult<G.VertexDescriptor, G.EdgeDescriptor, Int> {
+                onStart()
                 let result = graph.maximumFlow(from: source, to: sink, capacity: .uniform(1))
                 return .init(
                     flowValue: result.flowValue,
@@ -38,6 +40,22 @@
             func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0, 0] : [1] }
             func source(of edge: Int) -> Int? { edge }
             func destination(of edge: Int) -> Int? { 1 - edge }
+        }
+
+        @Test func cancelledFlowCopySkipsTheStrategy() async throws {
+            try await Task {
+                let graph = SinglePass()
+                let view = try graph.withTaskCancellation { $0 }
+                var calls = 0
+                var stored = DictionaryPropertyMap<Int, Int>(defaultValue: -1)
+                withUnsafeCurrentTask { $0?.cancel() }
+                let stopped = Copy<CancellableGraphView<SinglePass>>(onStart: { calls += 1 })
+                #expect(view.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: stopped) == 0)
+                #expect(calls == 0 && stored[0] == -1)
+                let ordinary = Copy<SinglePass>(onStart: { calls += 1 })
+                #expect(graph.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: ordinary) == 2)
+                #expect(calls == 1 && stored[0] == 2)
+            }.value
         }
 
         @Test func resultAdapterWritesTotalsWithoutRepeatingTheListing() {

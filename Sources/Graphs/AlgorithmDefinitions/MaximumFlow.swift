@@ -259,9 +259,10 @@ extension MaximumFlowAlgorithm {
         storingEdgeFlowsIn flows: inout some MutablePropertyMap<Graph.EdgeDescriptor, Flow>,
         observation: AlgorithmObservation<Event>?
     ) -> Flow {
-        let result = maximumFlow(from: source, to: sink, in: graph, observation: observation)
         let cancellation = GraphCancellation(Graph.self)
-        guard !cancellation.hasRunOut else { return .zero }
+        guard let result = cancellation.checkedRead(maximumFlow(from: source, to: sink, in: graph, observation: observation)) else {
+            return .zero
+        }
         cancellation.forEach(result.edgeFlows) { edge, amount in
             flows[edge] = amount
         }
