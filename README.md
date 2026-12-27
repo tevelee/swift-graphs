@@ -896,6 +896,8 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 Before 1.0, a new minor version can change or remove API. `.upToNextMinor` accepts patch releases and leaves the next minor version for you to choose. In Xcode, select **Up to Next Minor Version**.
 
+From 1.0, both `Graphs` and `GraphsSwiftUI` have a source compatibility guarantee. If you use `Routing`, `Advanced` or `Generation`, keep the minor version pinned to review changes to [those families](Sources/Graphs/Graphs.docc/Stability.md#families-that-are-still-changing) before upgrading.
+
 [Follow the getting started guide](Sources/Graphs/Graphs.docc/GettingStarted.md) for a complete package manifest.
 
 ## Using optional features
