@@ -17,6 +17,16 @@ struct CostTests {
         #expect(row[2] == nil)
     }
 
+    @Test func groupDestinationsBySavedCost() {
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (3, 3)])
+        let saved = graph.shortestPaths(from: 0)
+        let groups = Dictionary(grouping: 0 ... 4) { saved.distance(to: $0) }
+        #expect(groups[.finite(0)] == [0])
+        #expect(groups[.finite(1)] == [1, 2])
+        #expect(groups[.infinite] == [3])
+        #expect(groups[nil] == [4])
+    }
+
     @Test func literalsMakeCostsOfEveryNumberType() {
         let hops: Cost<Int> = 3
         let small: Cost<UInt8> = 3

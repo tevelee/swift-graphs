@@ -63,6 +63,56 @@
             }
         }
 
+        // Two distinct descriptors with the same endpoints force the cut to index both.
+        private struct ParallelLinks: VertexListGraph, EdgeListGraph, IncidenceGraph {
+            let start: Vertex
+            let end: Vertex
+            let links: [Vertex]
+
+            func vertices() -> [Vertex] { [start, end] }
+            var vertexCount: Int { 2 }
+            func edges() -> [Vertex] { links }
+            var edgeCount: Int { links.count }
+            func outgoingEdges(of vertex: Vertex) -> [Vertex] { vertex == start ? links : [] }
+            func source(of edge: Vertex) -> Vertex? { start }
+            func destination(of edge: Vertex) -> Vertex? { end }
+        }
+
+        private static func checkCutHashes(stop: Int?) -> Int {
+            var buildingResult = false
+            var hashes = 0
+            func key(_ id: Int) -> Vertex {
+                Vertex(id: id) {
+                    guard buildingResult else { return }
+                    hashes += 1
+                    if hashes == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            }
+            let input = ParallelLinks(start: key(0), end: key(1), links: [key(2), key(3)])
+            try? input.withTaskCancellation { graph in
+                let cut = graph.minimumCut(
+                    using: .stoerWagner(weight: .uniform(1)).observing { event in
+                        if case .verticesMerged = event { buildingResult = true }
+                    }
+                )
+                if let stop {
+                    #expect(cut == nil)
+                    #expect(hashes == stop)
+                } else {
+                    #expect(cut?.cutEdges == input.links)
+                }
+            }
+            return hashes
+        }
+
+        @Test func cancellationAtAnyResultHashDiscardsTheCut() async throws {
+            let count = Self.checkCutHashes(stop: nil)
+            try #require(count > 0)
+            for stop in 1 ... count {
+                await Task { _ = Self.checkCutHashes(stop: stop) }.value
+            }
+        }
+
         @Test func tiedPhaseUsesVertexOrderWithoutQuadraticHashing() {
             var hashes = 0
             let vertices = (0 ..< 96).reversed().map { id in Vertex(id: id) { hashes += 1 } }

@@ -56,6 +56,8 @@
         }
     }
 
+    extension ClosenessCentrality.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension CentralityRows {
         // A vertex without incoming edges is reachable only from itself. With
         // two such vertices no source can reach the entire graph.
@@ -96,9 +98,10 @@
             let vertices = index.descriptors
             guard !cancellation.hasRunOut else { return .incomplete }
             let count = vertices.count
-            var closeness: [Graph.VertexDescriptor: Double] = [:]
+            var closeness = [Graph.VertexDescriptor: Double](minimumCapacity: count)
             guard count > 1 else {
                 if let vertex = vertices.first { closeness[vertex] = 0 }
+                guard !cancellation.hasRunOut else { return .incomplete }
                 return CentralityResult(values: closeness, vertices: vertices)
             }
             var search = CentralitySearch(graph, index: index)
@@ -127,6 +130,7 @@
                     }
                 }
             }
+            guard !cancellation.hasRunOut else { return .incomplete }
             return CentralityResult(values: closeness, vertices: vertices)
         }
     }
