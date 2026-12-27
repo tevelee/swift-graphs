@@ -23,3 +23,36 @@ extension EdgeListGraph where Edges: Collection {
     @inlinable
     public var edgeCount: Int { edges().count }
 }
+
+extension EdgeListGraph where EdgeDescriptor: Equatable {
+    // Keep an unqualified reference to `graph.contains` working as a vertex test.
+    /// Whether this graph contains the supplied edge. Parallel edges with distinct
+    /// descriptors remain separate. On a symmetric undirected graph either incidence
+    /// matches the listed edge. A filter that splits a pair checks each direction separately.
+    ///
+    /// - Complexity: The cost of the edge listing and its membership test. An undirected
+    ///   view can also check symmetry and compare edge identities across the listing.
+    @_disfavoredOverload
+    @inlinable
+    public func contains(edge: EdgeDescriptor) -> Bool {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return false }
+        if let links = self as? any UndirectedIncidenceGraph, links.exposesBothIncidences {
+            return containsLink(in: links)
+        }
+        guard cancellation.enabled else { return edges().contains(edge) }
+        guard !cancellation.hasRunOut else { return false }
+        return CancellableGraphView(base: self).edges().contains(edge) && !Task.isCancelled
+
+        func containsLink<G: UndirectedIncidenceGraph>(in graph: G) -> Bool {
+            guard let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity,
+                let target = cancellation.checkedRead(identity(edge))
+            else { return false }
+            for candidate in cancellation.elements(edges()) {
+                guard let key = cancellation.checkedRead(identity(candidate)) else { return false }
+                if key == target { return !cancellation.hasRunOut }
+            }
+            return false
+        }
+    }
+}
