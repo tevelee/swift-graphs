@@ -45,6 +45,33 @@ A later release can add events, so always end the switch with `default`. Use
 to tell you about new ones. In the Swift 6 language mode, recent compilers require one
 of the two.
 
+### Forward events to another task
+
+Observation runs synchronously. To process events in another task, yield them
+to an `AsyncStream`. Built-in event enums are `Sendable` when the values in
+their cases are `Sendable`. The graph and observer can stay in the calling task.
+
+```swift
+typealias Roads = WeightedGraph<Int, UInt>
+let roads = Roads(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+let (events, sink) = AsyncStream<Dijkstra<Roads, UInt>.Event>.makeStream()
+let progress = Task {
+    for await event in events {
+        if case .vertexExamined(let vertex) = event { print(vertex) }
+    }
+}
+
+let route = roads.shortestPath(
+    from: 0, to: 1,
+    using: .dijkstra().observing { event in sink.yield(event) }
+)
+sink.finish()
+await progress.value
+```
+
+The stream buffers every event by default. If a display only needs the latest
+event, pass `bufferingPolicy: .bufferingNewest(1)` to `makeStream`.
+
 ### Observe color assignments
 
 With the Analysis trait, use `.colorAssigned` to update a display as each vertex receives a color.
