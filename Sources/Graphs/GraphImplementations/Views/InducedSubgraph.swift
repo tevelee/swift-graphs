@@ -20,6 +20,7 @@ where Base.VertexDescriptor: Hashable {
     public let base: Base
     @usableFromInline let selected: OrderedSet<VertexDescriptor>
     @usableFromInline let selection = EndpointSelection<Base>()
+    @usableFromInline var rowCancellation = GraphCancellation(Base.self)
 
     @inlinable
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
@@ -28,7 +29,9 @@ where Base.VertexDescriptor: Hashable {
     }
 
     @inlinable var view: FilteredGraphView<Base> {
-        base.filterVertices(where: selected.contains)
+        var filter = base.filterVertices(where: selected.contains)
+        filter.cancellation = rowCancellation
+        return filter
     }
 
     /// Whether a vertex belongs to the selection, in expected O(1) time.
@@ -54,7 +57,10 @@ where Base.VertexDescriptor: Hashable {
 
     @inlinable
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-        selection.resolve(edge, in: base, including: selected.contains)
+        guard !rowCancellation.hasRunOut else { return nil }
+        return selection.resolve(edge, in: base) { vertex in
+            rowCancellation.checkedRead(selected.contains(vertex)) == true
+        }
     }
 
     /// The source of a retained edge, or nil if either endpoint is outside.
@@ -144,20 +150,31 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             // respect an existing selection on the immediate base.
             func intersect<G: VertexListGraph>(_ graph: G) {
                 let listing = graph.vertices()
+                guard !cancellation.hasRunOut else { return }
                 if let kept = indexedIntersection(listing, with: selected, cancellation: cancellation) {
                     selected = kept
                     return
                 }
-                var missing = Set(selected)
+                // Mark positions in the caller's order. Repeated vertices in
+                // the listing count once, and a complete match needs no rebuild.
+                var present = Array(repeating: false, count: selected.count)
+                var remaining = selected.count
                 for vertex in listing {
-                    if cancellation.hasRunOut { return }
-                    if let descriptor = vertex as? VertexDescriptor {
-                        missing.remove(descriptor)
-                        if missing.isEmpty { return }
+                    guard !cancellation.hasRunOut else { return }
+                    if let descriptor = vertex as? VertexDescriptor, let index = selected.firstIndex(of: descriptor), !present[index] {
+                        present[index] = true
+                        remaining -= 1
+                        if remaining == 0 { return }
                     }
+                    guard !cancellation.hasRunOut else { return }
                 }
                 guard !cancellation.hasRunOut else { return }
-                selected.removeAll(where: missing.contains)
+                var kept = OrderedSet<VertexDescriptor>(minimumCapacity: selected.count - remaining)
+                for index in selected.indices where present[index] {
+                    kept.append(selected[index])
+                    guard !cancellation.hasRunOut else { return }
+                }
+                selected = kept
             }
             intersect(listed)
         }
@@ -221,12 +238,13 @@ extension InducedSubgraph: EdgeListGraph {
             @usableFromInline let accept: ((EdgeDescriptor) -> Bool)?
             @usableFromInline var projected: IndexingIterator<[EdgeDescriptor]>?
             @usableFromInline var finished = false
-            @usableFromInline let cancellation = GraphCancellation(Base.self)
+            @usableFromInline let cancellation: GraphCancellation
 
             // Not inlinable: preparing an undirected scan reads internal protocols.
             @usableFromInline
             init(_ edges: Edges) {
                 view = edges.view
+                cancellation = view.cancellation
                 vertices = edges.vertices.makeIterator()
                 func prepare<G: InducedIncidences>(_ selection: G) -> InducedEdgeScan<EdgeDescriptor>? {
                     selection.edgeScan() as? InducedEdgeScan<EdgeDescriptor>
@@ -265,7 +283,7 @@ extension InducedSubgraph: EdgeListGraph {
                     if let edge = row?.next() {
                         if accept?(edge) ?? true { return cancellation.hasRunOut ? nil : edge }
                     } else {
-                        guard let vertex = vertices.next() else { return nil }
+                        guard !cancellation.hasRunOut, let vertex = vertices.next() else { return nil }
                         row = view.outgoingEdges(of: vertex).makeIterator()
                     }
                 }
@@ -283,7 +301,7 @@ extension InducedSubgraph: EdgeListGraph {
     public func edges() -> Edges { Edges(vertices: vertices(), view: view) }
 
     /// Counts internal edges by scanning the selected incidence rows.
-    @inlinable public var edgeCount: Int { GraphCancellation(Base.self).readCount(edges().count) ?? 0 }
+    @inlinable public var edgeCount: Int { rowCancellation.readCount(edges().count) ?? 0 }
 }
 
 extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
@@ -303,7 +321,7 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
 
 extension InducedSubgraph.Edges: InducedIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func visitSelectedRows(_ visit: (Base.EdgeDescriptor) -> Void) -> Bool {
-        let cancellation = GraphCancellation(Base.self)
+        let cancellation = view.cancellation
         for vertex in vertices {
             guard !cancellation.hasRunOut else { return false }
             for edge in view.outgoingEdges(of: vertex) { visit(edge) }

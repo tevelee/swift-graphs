@@ -44,7 +44,23 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     // Keep that pair for this lookup without caching across calls.
     @usableFromInline var retainedEndpoints: ((EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?)?
 
-    @usableFromInline let cancellation = GraphCancellation(Base.self)
+    @usableFromInline var cancellation = GraphCancellation(Base.self)
+
+    // A chain created before withTaskCancellation captured the plain policy.
+    // Rebuild its predicates once when the caller asks for a checked view.
+    @usableFromInline var checkedChain: (() -> Self)?
+
+    @usableFromInline
+    func checkingPredicates() -> Self {
+        guard !cancellation.enabled else { return self }
+        var copy = checkedChain?() ?? self
+        copy.cancellation = GraphCancellation(enabled: true)
+        copy.inputs = inputs
+        copy.filtersEdges = filtersEdges
+        copy.filtersOnlyEdges = filtersOnlyEdges
+        if filtersOnlyEdges { copy.includeEndpoint = copy.includeVertex }
+        return copy
+    }
 
     /// Creates a new filtered graph view.
     ///
@@ -67,83 +83,9 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     }
 }
 
-extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
-    public struct Vertices: Sequence {
-        @usableFromInline
-        let baseVertices: Base.Vertices?
-        @usableFromInline
-        var retained: IndexingIterator<[VertexDescriptor]>?
-        @usableFromInline
-        let predicate: (Base.VertexDescriptor) -> Bool
-
-        @inlinable
-        init(baseVertices: Base.Vertices, predicate: @escaping (Base.VertexDescriptor) -> Bool) {
-            self.baseVertices = baseVertices
-            self.predicate = predicate
-        }
-        @inlinable
-        init(retained: [VertexDescriptor], predicate: @escaping (VertexDescriptor) -> Bool) {
-            self.retained = retained.makeIterator()
-            baseVertices = nil
-            self.predicate = predicate
-        }
-
-        @inlinable
-        public func makeIterator() -> Iterator {
-            Iterator(baseIterator: baseVertices?.makeIterator(), retained: retained, predicate: predicate)
-        }
-
-        // `contains(_:)` asks for this shortcut before it filters every vertex, so a hashed base stays fast behind the view.
-        @inlinable
-        public func _customContainsEquatableElement(_ element: Base.VertexDescriptor) -> Bool? {
-            storedVertexMembership(element, in: self, cancellation: GraphCancellation(Base.self))
-        }
-
-        public struct Iterator: IteratorProtocol {
-            @usableFromInline var baseIterator: Base.Vertices.Iterator?
-            @usableFromInline var retained: IndexingIterator<[VertexDescriptor]>?
-            @usableFromInline let predicate: (Base.VertexDescriptor) -> Bool
-            @usableFromInline let cancellation = GraphCancellation(Base.self)
-
-            @inlinable
-            init(baseIterator: Base.Vertices.Iterator?, retained: IndexingIterator<[VertexDescriptor]>?, predicate: @escaping (VertexDescriptor) -> Bool) {
-                self.baseIterator = baseIterator
-                self.retained = retained
-                self.predicate = predicate
-            }
-
-            @inlinable
-            public mutating func next() -> Base.VertexDescriptor? {
-                // A cancelled predicate can leave the underlying cursor ready for another task.
-                guard let vertex = advance() else {
-                    retained = nil
-                    baseIterator = nil
-                    return nil
-                }
-                return vertex
-            }
-
-            @inlinable
-            mutating func advance() -> Base.VertexDescriptor? {
-                while !cancellation.hasRunOut, let v = retained?.next() ?? baseIterator?.next(), !cancellation.hasRunOut {
-                    if predicate(v) { return cancellation.hasRunOut ? nil : v }
-                }
-                return nil
-            }
-        }
-    }
-    @inlinable
-    public func vertices() -> Vertices {
-        if let vertices = inputs?.vertices { return .init(retained: vertices, predicate: includeVertex) }
-        return .init(baseVertices: inputs?.suppliedVertices(base) ?? base.vertices(), predicate: includeVertex)
-    }
-
-    @inlinable
-    public var vertexCount: Int { cancellation.readCount(vertices().count) ?? 0 }
-}
-
 extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     public struct Edges: Sequence {
+        @usableFromInline var cancellation = GraphCancellation(Base.self)
         @usableFromInline let baseEdges: Base.Edges?
         @usableFromInline let predicate: (EdgeDescriptor) -> Bool
         @usableFromInline let projected: [EdgeDescriptor]?
@@ -173,7 +115,13 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected?.makeIterator(), selection: selection)
+            Iterator(
+                baseIterator: baseEdges?.makeIterator(),
+                predicate: predicate,
+                projected: projected?.makeIterator(),
+                selection: selection,
+                cancellation: cancellation
+            )
         }
 
         public struct Iterator: IteratorProtocol {
@@ -181,15 +129,17 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
             @usableFromInline let predicate: (EdgeDescriptor) -> Bool
             @usableFromInline var projected: IndexingIterator<[EdgeDescriptor]>?
             @usableFromInline var selection: Inputs.Selection?
-            @usableFromInline let cancellation = GraphCancellation(Base.self)
+            @usableFromInline let cancellation: GraphCancellation
 
             @inlinable
             init(
                 baseIterator: Base.Edges.Iterator?,
                 predicate: @escaping (EdgeDescriptor) -> Bool,
                 projected: IndexingIterator<[EdgeDescriptor]>?,
-                selection: Inputs.Selection?
+                selection: Inputs.Selection?,
+                cancellation: GraphCancellation
             ) {
+                self.cancellation = cancellation
                 self.baseIterator = baseIterator
                 self.predicate = predicate
                 self.projected = projected
@@ -221,6 +171,13 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     /// all surviving orientations become directed edges, including any pairs still intact.
     @inlinable
     public func edges() -> Edges {
+        var listing = edgeListing()
+        listing.cancellation = cancellation
+        return listing
+    }
+
+    @inlinable
+    func edgeListing() -> Edges {
         if let listing = projectedListing() { return listing }
         if let retained = inputs?.edges {
             return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
@@ -289,6 +246,7 @@ extension FilteredGraphView {
 
 extension FilteredGraphView: IncidenceGraph {
     public struct OutgoingEdges: Sequence {
+        @usableFromInline var cancellation = GraphCancellation(Base.self)
         @usableFromInline
         let base: Base
         @usableFromInline
@@ -348,7 +306,7 @@ extension FilteredGraphView: IncidenceGraph {
             var retained: LazyMapSequence<[EdgeDescriptor], EdgeDescriptor>.Iterator?
             @usableFromInline var prefix: ((Int) -> EdgeDescriptor?)?
             @usableFromInline var position = 0
-            @usableFromInline let cancellation = GraphCancellation(Base.self)
+            @usableFromInline let cancellation: GraphCancellation
             @usableFromInline
             let base: Base
             @usableFromInline
@@ -358,6 +316,7 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             internal init(_ edges: OutgoingEdges) {
+                cancellation = edges.cancellation
                 if edges.includesSource && !cancellation.hasRunOut {
                     if let prefix = edges.inputs?.prefix {
                         self.prefix = prefix(edges.vertex, edges.incoming, cancellation)
@@ -417,6 +376,7 @@ extension FilteredGraphView: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         var row = OutgoingEdges(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
+        row.cancellation = cancellation
         row.includesSource = !cancellation.hasRunOut && includeEndpoint(vertex)
         row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
@@ -476,6 +436,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
             vertexOk: includeVertex,
             edgeOk: includeEdge
         )
+        row.cancellation = cancellation
         row.includesSource = !cancellation.hasRunOut && includeEndpoint(vertex)
         row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
@@ -778,15 +739,16 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     func retainPrefixes(singleRow: Bool, opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
         var rows = IncidencePrefixes<VertexDescriptor, Base.OutgoingEdges.Iterator>(singleRow: singleRow)
         inputs?.prefix = { [base, cancellation] vertex, incoming, _ in
-            let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
-            // Creating the iterator itself may have been interrupted.
+            let row = rows[vertex] ?? IncidencePrefix.memoizing(base.outgoingEdges(of: vertex))
+            // The raw cursor can resume even if the provider cancelled
+            // during setup. Never retain a cancelled wrapper.
+            if row.projected != nil || !cancellation.hasRunOut { rows[vertex] = row }
             guard !cancellation.hasRunOut else { return { _ in nil } }
-            rows[vertex] = row
             if !incoming && !cancellation.enabled { return row.element }
             return { index in
                 let edge = row.element(at: index)
                 guard !cancellation.hasRunOut else {
-                    if rows[vertex] === row { rows[vertex] = nil }
+                    if row.projected == nil, rows[vertex] === row { rows[vertex] = nil }
                     return nil
                 }
                 return incoming ? edge.map(opposite) : edge

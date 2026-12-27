@@ -681,6 +681,13 @@
 
         @_alwaysEmitIntoClient
         public func shortestPath<Weight>(
+            fromAnyOf sources: some Sequence<VertexDescriptor>,
+            until isGoal: (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, Weight>
+        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>

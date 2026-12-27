@@ -110,6 +110,88 @@ struct SelectionCancellationTests {
         }.value
     }
 
+    @Test(arguments: ["source", "destination"])
+    func interruptedEndpointChecksDiscardBothVertices(stop: String) async {
+        await Task {
+            let roads = Roads()
+            let edge = Edge(source: 0, destination: 1)
+            _ = try? roads.withTaskCancellation { graph in
+                let selected = graph.induced(by: [0, 1])
+                roads.calls.removeAll()
+                roads.stop = stop
+                #expect(selected.destination(of: edge) == nil)
+                #expect(selected.source(of: edge) == nil)
+            }
+            #expect(roads.calls == (stop == "source" ? ["source"] : ["source", "destination"]))
+        }.value
+    }
+
+    private final class Candidate: Hashable {
+        var interrupt = false
+        var lateHashes = 0
+
+        func hash(into hasher: inout Hasher) {
+            if Task.isCancelled { lateHashes += 1 }
+            if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+            hasher.combine(ObjectIdentifier(self))
+        }
+
+        static func == (lhs: Candidate, rhs: Candidate) -> Bool { lhs === rhs }
+    }
+
+    private struct Listing: VertexListGraph, IncidenceGraph {
+        typealias VertexDescriptor = Candidate
+        typealias EdgeDescriptor = Int
+        let listed: [Candidate]
+        let cancelOnOpen: Bool
+        let onEnd: () -> Void
+        var vertexCount: Int { listed.count }
+
+        func vertices() -> AnySequence<Candidate> {
+            if cancelOnOpen { withUnsafeCurrentTask { $0?.cancel() } }
+            return AnySequence {
+                var iterator = listed.makeIterator()
+                return AnyIterator<Candidate> {
+                    if let vertex = iterator.next() { return vertex }
+                    onEnd()
+                    return nil
+                }
+            }
+        }
+
+        func outgoingEdges(of vertex: Candidate) -> [Int] { [] }
+        func source(of edge: Int) -> Candidate? { nil }
+        func destination(of edge: Int) -> Candidate? { nil }
+    }
+
+    @Test(arguments: [true, false])
+    func vertexIntersectionStopsHashingCandidates(cancelOnOpen: Bool) async {
+        await Task {
+            let candidates = (0 ..< 256).map { _ in Candidate() }
+            let graph = Listing(listed: Array(candidates.prefix(128)), cancelOnOpen: cancelOnOpen) {
+                // Interrupt the first hash while restoring the input order.
+                for vertex in candidates { vertex.interrupt = true }
+            }
+            _ = try? graph.withTaskCancellation { $0.induced(by: candidates) }
+            if cancelOnOpen { #expect(Task.isCancelled) }
+            #expect(candidates.allSatisfy { $0.lateHashes == 0 })
+        }.value
+    }
+
+    @Test func repeatedVerticesCountOnceWhenIntersectingInInputOrder() throws {
+        let a = Candidate()
+        let b = Candidate()
+        let absent = Candidate()
+        var ends = 0
+        let graph = Listing(listed: [b, b, b, a], cancelOnOpen: false) { ends += 1 }
+        try graph.withTaskCancellation { view in
+            #expect(view.induced(by: [a, b, a]).vertices() == [a, b])
+            #expect(ends == 0)
+            #expect(view.induced(by: [a, absent, b]).vertices() == [a, b])
+            #expect(ends == 1)
+        }
+    }
+
     @Test func vertexSelectionSkipsIntersectionWhenTheInputCancels() async {
         await Task {
             let roads = Roads()

@@ -133,6 +133,22 @@ extension MultiSourceCompletionTests {
         }
     }
 
+    @Test func aClientStrategyCanStopAtAMatchingVisitWithoutACompletionReport() {
+        let routes = OneStart.Graph(edges: [(0, 1), (1, 2)])
+        let strategy = OneStart(enabled: true) { _ in Issue.record("A goal query asked about exhaustion") }
+        var tested: [Int] = []
+        func matches(_ vertex: Int) -> Bool {
+            tested.append(vertex)
+            return vertex == 1
+        }
+        let path = routes.shortestPath(fromAnyOf: [0], until: matches, using: strategy)
+        #expect(path?.vertices == [0, 1])
+        #expect(tested == [0, 1])
+        tested.removeAll()
+        #expect(routes.shortestDistance(fromAnyOf: [0], until: matches, using: strategy) == 1)
+        #expect(tested == [0, 1])
+    }
+
     private struct OneStart: MultiSourceSearchAlgorithm {
         typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
         typealias SearchSequence = BreadthFirstSearchVisits<Graph>

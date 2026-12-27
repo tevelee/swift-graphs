@@ -296,8 +296,8 @@
     "id": "reopen-selected-rows",
     "family": "Graph views",
     "file": "GraphImplementations/Views/MemoizedGraph.swift",
-    "before": "selectedEdges() ?? base.edges()",
-    "after": "FAULT ? base.edges() : (selectedEdges() ?? base.edges())",
+    "before": "selectedEdges(in: graph) ?? graph.edges()",
+    "after": "FAULT ? graph.edges() : (selectedEdges(in: graph) ?? graph.edges())",
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/sortedTraversalLeavesTheOriginalListingOrder"]
   },
   {
@@ -378,7 +378,7 @@
   {
     "id": "interrupted-vertex",
     "family": "Graph views",
-    "file": "GraphImplementations/Views/FilteredGraphView.swift",
+    "file": "GraphImplementations/Views/FilteredVertices.swift",
     "before": "if predicate(v) { return cancellation.hasRunOut ? nil : v }",
     "after": "if predicate(v) { return !FAULT && cancellation.hasRunOut ? nil : v }",
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/cancellingVertexPredicateDiscardsItsMatch(retained:)"]
@@ -586,7 +586,7 @@
   {
     "id": "resume-cancelled-filter",
     "family": "Graph views",
-    "file": "GraphImplementations/Views/FilteredGraphView.swift",
+    "file": "GraphImplementations/Views/FilteredVertices.swift",
     "before": "guard let vertex = advance() else {",
     "after": "guard let vertex = advance() else { if FAULT { return nil }",
     "tests": ["GraphsPublicInterfaceTests.FilterExhaustionTests/interruptedFilterStaysFinished(_:duringPredicate:)"]

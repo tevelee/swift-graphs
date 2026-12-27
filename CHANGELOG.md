@@ -6,14 +6,20 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
+- Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
+- Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
+- Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
+- Get the complete route to a nearest destination with `FlowField.path(from:)`. It reuses the reverse search behind `nextStep(from:)` and keeps the original edge descriptors.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
+- Find the shortest route from any start to any matching destination with `shortestPath(fromAnyOf:until:)`. Add `weight:` to minimize cost or use `shortestDistance(fromAnyOf:until:weight:)` for the cost alone. Both queries accept `using:` to select a strategy.
 - Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
@@ -41,6 +47,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Group vertices by saved eccentricity with `stops.grouped(by: reach)`. The `Eccentricities` property map keeps infinite costs separate from missing values.
 - Read a saved `DistanceRow` as a property map with `row[destination]`, `stops.map(row)` or `stops.grouped(by: row)`.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
+- Count tied routes with `saved.pathCount(to:in:)` after `recordingAllPredecessors()`. The count uses the saved costs without another search or building any paths.
 - Read `distanceMap` and `predecessorMap` after `recordingAllPredecessors()`. The predecessor map keeps every optimal incoming edge in discovery order.
 - Share a saved distance or predecessor map across tasks when its vertex and label are `Sendable`. The map keeps just that table and the lookup cancellation policy.
 - Read `distanceMap` and `predecessorMap` directly from `BoundPaths` without keeping a separate copy of the saved search.
@@ -86,6 +93,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Performance
 
+- When a partition covers only part of a graph, `quotient(by:)` and its reducing overload stop reading the vertex list after the last assigned source.
 - `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
 - Sparse selections with `induced(by:)` and complement endpoint lookups keep indexed membership through filters and cancellation views backed by a set, dictionary keys or a closed integer range.
 - Verifying a bipartition, topological order or cycle on an unindexed ordered or COO adjacency list scans stored endpoints at most once.
@@ -103,17 +111,41 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
+- On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
+
+- For vertices that are `Equatable` without being `Hashable`, `edges(from:to:)` now skips hidden endpoints through reversal, computed properties and task cancellation. This leaves single-pass rows available for the next lookup.
+- When a single-pass edge iterator cancels while producing an edge, retrying a memoized filter or sort now includes that edge and the rest of the row.
+- On an ordered graph, `edge(from:to:)` inside `withTaskCancellation` stops collecting, comparing and checking destinations on cancellation. A memoized lookup can retry a single-pass row.
+- Wrapping an existing filtered graph in `withTaskCancellation` now stops `edge(from:to:)` before it reads the next candidate. A memoized view can resume the same row on retry.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
+- Timetable searches stop before comparing an arrival returned by a cancelling service or reporting a stop whose time comparison cancelled the search.
+- Ordering the outgoing edges of a filtered or induced graph now leaves single-pass rows untouched when `edge(from:to:)` or `edges(from:to:)` asks for a hidden vertex.
+- Wrapping an existing `orderingOutgoingEdges(by:)` view in `withTaskCancellation` stops collecting and sorting outgoing edges when the task is cancelled.
+- Wrapping an existing `induced(by:)`, `induced(byEdges:)` or `retainingEdges(_:)` view in `withTaskCancellation` stops scanning hidden edges when a read cancels the task.
+- Wrapping a memoized filter or sort in `withTaskCancellation` stops row and neighbor reads on cancellation. Retry a retained row without reopening its single-pass input.
+- A filter on sorted edges now stops the underlying sort when cancelled inside `withTaskCancellation`. Reversal, computed properties, incoming indexes, acyclic views and bipartite views preserve cancellation during row reads.
+- Wrapping a filtered graph in `withTaskCancellation` interrupts vertex and edge scans, counts and degrees even when the remaining candidates are all hidden.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
 
 - On a cancellation-aware graph, `shortestDistances(from:storingIn:using:)` and `recordDepths(in:)` now keep earlier BFS depths without writing a depth whose lookup was interrupted.
 
+- When reading a vertex value or computing an edge weight cancels a task on a cancellation-aware view, `KeyedGraph` and `WeightedGraph` copies now stop before inserting that vertex or edge.
+- `tree()` and `makePredecessorGraph()` on a bound single-source result now preserve vertex order even when the search consumed a single-pass vertex list. This includes rows extracted from an all-pairs table.
+
 - Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.
+
+- Inorder DFS now reuses single-pass left and right child positions across roots and when a shallower path reopens a vertex.
+- `reachableVertices(fromAnyOf:using:)` now reuses single-pass outgoing edges across built-in traversals. A later source can reach a vertex beyond the first source’s depth or cost limit.
+- On an induced subgraph with sorted outgoing edges, you can repeat `longestPathSubgraph` or `transitiveReduction()` without losing the original edge order, even when each row can only be read once.
+
+- On a reversed induced subgraph, saved predecessor paths, critical paths and transitive reductions now keep incoming edges available even when listing edges consumes a single-pass row.
 
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
 
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.
 
+- On cancellation-aware graphs, BFS, iterative deepening DFS, Dijkstra, uniform-cost search and A* skip the remaining traversal rules when a rule cancels the task.
 - A lookup inside a search observer no longer caches a temporary miss in `routes.memoized()`, `routes.paths().memoized()` or their property-map transforms, including the base values of computed vertex and edge property maps. Later requests can still settle the destination.
 - A synchronous observer can query earlier results from the same `SettledPaths` without restarting the search or trapping. A vertex that has yet to settle returns `nil` inside the observer.
 - In `withPropertyMap`, an in-place edit such as `counts[key] += 1` reads the record once and updates that same record. A dictionary creates a missing record only once.
@@ -127,6 +159,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
 - Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
+- Multi-source BFS with a traversal rule that checks the origin can now find routes through a shared junction even when its outgoing edges can only be read once.
 - The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
 - `MaximumFlowResult.saturatedEdges(in:)` includes reverse directions on undirected graphs for custom strategies, including repeated parallel edges.
 - A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
@@ -143,14 +176,17 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Betweenness and eigenvector centrality discard interrupted score writes. PageRank and eigenvector centrality stop building iteration snapshots as soon as a vertex hash cancels the task.
 - When hashing a vertex cancels a score write, degree centrality stops before its next event and closeness centrality discards the interrupted ranking.
 - Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
+- Inside `withTaskCancellation`, `induced(by:)` stops intersecting vertices when a listing or membership check cancels the task. Interrupted endpoint queries return `nil` without reading the next endpoint.
 - Complement lookups and outgoing rows stop before another comparison or hash when a vertex membership check cancels the task.
 - With task cancellation enabled, greedy coloring and DSatur stop searching a custom palette when constructing or comparing a color cancels the task. They keep completed assignments and skip the interrupted one.
+- After `retainingEdges(_:)` on an induced subgraph, memoized queries and saved predecessor subgraphs now list the same edges they traverse, even when each outgoing row can only be read once.
 - Selecting edges by identity with `retainingEdges(_:)` ignores invalid descriptors, even when two matchings use the same pair index for different edges.
 - Iterating `GridGraph.edges()` skips rows with no possible moves, even when the entire grid has no edges.
 - Large cycle, wheel, ladder and complete bipartite graphs avoid integer overflow when reading neighbors. A ladder can report exactly `Int.max` edges.
 - With task cancellation enabled, counting or listing filtered undirected edges stops calling predicates as soon as a check cancels the task, even on a saved spanning forest.
 - Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
 - Vertex filters on keyed graphs, inline graphs and their products use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
+- GraphML imports into `KeyedGraph` now read an unclaimed `<data key="value">` before applying a default when the declared key has no data. Explicit data under the declared key still wins.
 - JSON, DOT and GraphML imports skip property storage for vertices and edges without matching values and write all matching fields together.
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
 - Strict DOT exports throw if two edges would merge. Use `.dot()` to preserve parallel edges, or `.dot(directed: false)` to keep both directions as separate undirected edges.
@@ -171,6 +207,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
 - Dirac and Ore checks and Hamiltonian searches count each vertex once, even when it appears several times in the vertex list.
+- `CentralityResult` returns `.incomplete` for a NaN score so that an unordered value cannot win the ranking. Infinite scores still participate.
 - Normalized centrality scores stay in `0...1` when a reciprocal distance overflows. Raw scores and ranking are unchanged.
 - Depth-first simple path searches stop before further vertex checks when a row read or destination comparison cancels the task.
 - Searches that reuse outgoing edges skip the cache write when opening a row cancels the task.
