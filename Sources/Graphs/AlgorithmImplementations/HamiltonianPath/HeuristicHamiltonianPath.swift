@@ -198,6 +198,8 @@
         }
     }
 
+    extension HeuristicHamiltonianPath.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     extension HeuristicHamiltonianPath: AlgorithmObserving {}
 #endif
 
