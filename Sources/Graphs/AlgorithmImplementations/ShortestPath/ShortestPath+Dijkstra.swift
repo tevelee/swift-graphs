@@ -141,7 +141,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            var distances = graph.infiniteDistances(listing: rows?.vertices, as: Weight.self)
+            var (distances, order) = graph.initialPathDistances(sharing: rows?.vertices, as: Weight.self)
             var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
             var reached = SparsePropertyMap<Graph.VertexDescriptor, Weight>()
             // Only a live heap entry can finalize a cost. Avoid rehashing the entire
@@ -165,7 +165,7 @@
                 predecessors: predecessors,
                 hasNegativeCycle: false,
                 isComplete: complete
-            )
+            ).savingListing(order)
         }
     }
 

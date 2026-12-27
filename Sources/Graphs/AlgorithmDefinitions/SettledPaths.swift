@@ -292,7 +292,7 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
         exhausted: (Iterator) -> Bool = { _ in true }
     ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
         let cancellation = GraphCancellation(SearchedGraph.self)
-        var distances = searchedGraph.infiniteDistances(listing: listing, as: Weight.self)
+        var (distances, order) = searchedGraph.initialPathDistances(sharing: listing, as: Weight.self)
         // Creating the iterator can enqueue the root and announce its discovery.
         guard !cancellation.hasRunOut else {
             return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
@@ -315,7 +315,7 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
             predecessors: predecessors,
             hasNegativeCycle: false,
             isComplete: !cancellation.hasRunOut && exhausted(iterator)
-        )
+        ).savingListing(order)
     }
 }
 
