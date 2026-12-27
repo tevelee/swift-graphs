@@ -61,10 +61,7 @@
             }
             /// Selects complete components.
             public static var componentFinished: AlgorithmEventCase<Event, [Vertex]> {
-                .init {
-                    guard case .componentFinished(let value) = $0 else { return nil }
-                    return value
-                }
+                .componentFinished
             }
         }
     }
@@ -262,7 +259,14 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension TarjanStronglyConnectedComponents.Event: VertexDiscoveredEvent, VertexFinishedEvent, EdgeExaminedEvent {
+    extension TarjanStronglyConnectedComponents.Event: VertexDiscoveredEvent, VertexFinishedEvent, EdgeExaminedEvent, ComponentFinishedEvent {
+        /// Returns the vertices of a completed component.
+        @inlinable
+        public static func finishedComponent(from event: Self) -> [Graph.VertexDescriptor]? {
+            guard case .componentFinished(let vertices) = event else { return nil }
+            return vertices
+        }
+
         /// Returns a finished vertex carried by the event.
         @inlinable
         public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
