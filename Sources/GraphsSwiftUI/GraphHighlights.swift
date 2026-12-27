@@ -105,6 +105,8 @@
         }
 
         /// Groups vertices by the values in a property map.
+        /// A vertex partition uses its group indices and skips unassigned vertices.
+        @_disfavoredOverload
         public func graphClusters<Key: Hashable, Content: View>(
             by groups: some PropertyMap<Vertex, Key>,
             padding: CGFloat = 12,
