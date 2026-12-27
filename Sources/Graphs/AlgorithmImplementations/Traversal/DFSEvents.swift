@@ -46,7 +46,7 @@ extension DepthFirstSearch {
         /// Selects ``DepthFirstSearch/Event/crossEdgeTraversed(_:)`` and its edge.
         public static var crossEdgeTraversed: AlgorithmEventCase<Event, Edge> { .init { if case .crossEdgeTraversed(let value) = $0 { value } else { nil } } }
         /// Selects ``DepthFirstSearch/Event/vertexFinished(_:)`` and its vertex.
-        public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .init { if case .vertexFinished(let value) = $0 { value } else { nil } } }
+        public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
     }
 
     /// A candidate tree edge presented to a traversal policy.
@@ -72,7 +72,14 @@ extension DepthFirstSearch {
 
 extension DepthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
-extension DepthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
+extension DepthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent {
+    /// Returns a finished vertex carried by the event.
+    @inlinable
+    public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
+        guard case .vertexFinished(let vertex) = event else { return nil }
+        return vertex
+    }
+
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexDiscovered(let vertex) = event else { return nil }

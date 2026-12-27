@@ -56,12 +56,7 @@
                 }
             }
             /// Selects finished vertices.
-            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexFinished(let value) = $0 else { return nil }
-                    return value
-                }
-            }
+            public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
             /// Selects found paths.
             public static var pathFound: AlgorithmEventCase<Event, FoundPath> {
                 .init {
@@ -284,7 +279,14 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension BacktrackingDijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent {
+    extension BacktrackingDijkstra.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent {
+        /// Returns a finished vertex carried by the event.
+        @inlinable
+        public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
+            guard case .vertexFinished(let vertex) = event else { return nil }
+            return vertex
+        }
+
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexExamined(let vertex) = event else { return nil }
