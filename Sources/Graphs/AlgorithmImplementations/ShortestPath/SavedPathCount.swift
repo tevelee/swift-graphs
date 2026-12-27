@@ -1,6 +1,7 @@
 extension ShortestPathsWithAllPredecessors {
     // Walk backward with one frame per vertex on the current simple path.
     // Each completed prefix contributes once per occurrence of its incoming edge.
+    @inlinable
     func countPaths<Count: Numeric>(
         to destination: Vertex,
         in graph: some IncidenceGraph<Vertex, Edge>,
@@ -10,12 +11,13 @@ extension ShortestPathsWithAllPredecessors {
         guard !cancellation.hasRunOut else { return nil }
         var totals: [Vertex: Count] = [source: 1]
         var active: [Vertex: Int] = [:]
-        var stack: [CountFrame<Vertex, Edge, Count>] = []
+        typealias Frame = (vertex: Vertex, incoming: IndexingIterator<[Edge]>, earliestReturn: Int, count: Count)
+        var stack: [Frame] = []
 
         func descend(to vertex: Vertex) -> Bool {
             guard !cancellation.hasRunOut, let edges = predecessors[vertex], !cancellation.hasRunOut else { return false }
             active[vertex] = stack.count
-            stack.append(CountFrame(vertex: vertex, incoming: edges.makeIterator()))
+            stack.append(Frame(vertex: vertex, incoming: edges.makeIterator(), earliestReturn: .max, count: .zero))
             return true
         }
 
@@ -53,11 +55,4 @@ extension ShortestPathsWithAllPredecessors {
         }
         return nil
     }
-}
-
-private struct CountFrame<Vertex, Edge, Count: Numeric> {
-    let vertex: Vertex
-    var incoming: IndexingIterator<[Edge]>
-    var earliestReturn = Int.max
-    var count: Count = .zero
 }

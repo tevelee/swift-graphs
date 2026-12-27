@@ -125,6 +125,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     ///   graph or a count outside the requested fixed-width integer range.
     /// - Complexity: Expected O(V + E) time over the relevant predecessors when acyclic,
     ///   and O(V) additional space. Zero-cost cycles can require exponential time.
+    @inlinable
     public func pathCount<Count: Numeric>(
         to destination: Vertex,
         in graph: some IncidenceGraph<Vertex, Edge>,
