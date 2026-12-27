@@ -3,6 +3,67 @@
     import Testing
 
     struct EdgeFlowMapTests {
+        // Recreate a result using only the public initializer available to custom strategies.
+        private struct Copy<G: IncidenceGraph & EdgeListGraph & VertexListGraph>: MaximumFlowAlgorithm
+        where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+            typealias Graph = G
+            typealias Flow = Int
+            typealias Event = Never
+
+            func maximumFlow(
+                from source: G.VertexDescriptor,
+                to sink: G.VertexDescriptor,
+                in graph: G,
+                observation: AlgorithmObservation<Never>?
+            ) -> MaximumFlowResult<G.VertexDescriptor, G.EdgeDescriptor, Int> {
+                let result = graph.maximumFlow(from: source, to: sink, capacity: .uniform(1))
+                return .init(
+                    flowValue: result.flowValue,
+                    edgeFlows: result.edgeFlows,
+                    residualCapacities: result.residualCapacities,
+                    cutEdges: result.cutEdges,
+                    sourceSideVertices: result.sourceSideVertices,
+                    sinkSideVertices: result.sinkSideVertices
+                )
+            }
+        }
+
+        private final class SinglePass: IncidenceGraph, EdgeListGraph, VertexListGraph {
+            var listings = 0
+            func vertices() -> [Int] { [0, 1] }
+            func edges() -> [Int] {
+                listings += 1
+                return listings == 1 ? [0, 0, 1] : []
+            }
+            func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0, 0] : [1] }
+            func source(of edge: Int) -> Int? { edge }
+            func destination(of edge: Int) -> Int? { 1 - edge }
+        }
+
+        @Test func resultAdapterWritesTotalsWithoutRepeatingTheListing() {
+            let graph = SinglePass()
+            var stored = DictionaryPropertyMap<Int, Int>(defaultValue: -1)
+            let total = graph.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: Copy<SinglePass>())
+            #expect(total == 2)
+            #expect(stored[0] == 2)
+            #expect(stored[1] == 0)
+            #expect(graph.listings == 1)
+        }
+
+        @Test func resultAdapterWritesBothIncidencesOfAnUndirectedEdge() throws {
+            var base = WeightedGraph<Int, Int>()
+            base.addEdge(from: 1, to: 0, value: 1)
+            typealias Roads = UndirectedGraphView<WeightedGraph<Int, Int>>
+            let graph = base.undirected()
+            var stored = DictionaryPropertyMap<Roads.EdgeDescriptor, Int>(defaultValue: -1)
+            let total = graph.maximumFlow(from: 0, to: 1, storingEdgeFlowsIn: &stored, using: Copy<Roads>())
+            let forward = try #require(graph.outgoingEdges(of: 0).first { _ in true })
+            let backward = try #require(graph.outgoingEdges(of: 1).first { _ in true })
+            #expect(total == 1)
+            #expect(stored[forward] == 1)
+            #expect(stored[backward] == 0)
+        }
+
         @Test func writesFlowsForOutgoingOnlyNetworks() {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
             var flows = DictionaryPropertyMap<SimpleEdge<Int>, Double>(defaultValue: -1)
