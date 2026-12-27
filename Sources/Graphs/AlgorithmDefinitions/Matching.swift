@@ -248,7 +248,8 @@ extension MatchingAlgorithm {
         storingPartnersIn partners: inout some MutablePropertyMap<Graph.VertexDescriptor, Graph.VertexDescriptor?>,
         observation: AlgorithmObservation<Event>?
     ) -> Int {
-        let result = maximumMatching(in: graph, observation: observation)
-        return result.matching.writePartners(to: &partners, cancellation: GraphCancellation(Graph.self))
+        let cancellation = GraphCancellation(Graph.self)
+        guard let result = cancellation.checkedRead(maximumMatching(in: graph, observation: observation)) else { return 0 }
+        return result.matching.writePartners(to: &partners, cancellation: cancellation)
     }
 }

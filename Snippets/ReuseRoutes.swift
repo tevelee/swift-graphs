@@ -30,6 +30,12 @@
     precondition(saved.distanceMap["Island"] == .infinite)
     precondition(saved.distanceMap["Unknown"] == nil)
     precondition(saved.predecessorMap["Center"] == nil)
+    let times = schedule.distanceMap
+    let arrivals = schedule.predecessorMap
+    precondition(times["Island"] == .infinite)
+    precondition(times["Museum"] == nil)
+    precondition(arrivals["Airport"].flatMap { trains.source(of: $0) } == "Junction")
+    precondition(arrivals["Center"] == nil)
     precondition(paths["Airport"]?.total(using: trains.costs(.value)) == 25)
 
     let trips = trains.vertexMap { origin in

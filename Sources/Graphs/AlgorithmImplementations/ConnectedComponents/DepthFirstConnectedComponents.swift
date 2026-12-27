@@ -38,6 +38,8 @@
         }
     }
 
+    extension DepthFirstConnectedComponents.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     /// One run of ``DepthFirstConnectedComponents`` over a graph.
     @usableFromInline
     struct DepthFirstConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
