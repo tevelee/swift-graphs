@@ -37,12 +37,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     public func allowingTraversal(
         _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        let earlier = shouldTraverse
-        let cancellation = GraphCancellation(Graph.self)
         var copy = self
-        copy.shouldTraverse = { candidate in
-            (earlier?(candidate) ?? true) && !cancellation.hasRunOut && predicate(candidate)
-        }
+        copy.shouldTraverse = GraphCancellation(Graph.self).appendingRule(predicate, to: shouldTraverse)
         return copy
     }
 

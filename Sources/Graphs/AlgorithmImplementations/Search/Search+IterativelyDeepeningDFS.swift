@@ -23,7 +23,7 @@ public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: Searc
     /// The maximum depth to search, or nil for unlimited.
     public let maxDepth: Int?
     @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     /// Creates a new iteratively deepening DFS search algorithm.
     ///
@@ -35,19 +35,12 @@ public struct IterativelyDeepeningDepthFirstSearch<Graph: IncidenceGraph>: Searc
         self.shouldTraverse = nil
     }
 
-    @inlinable
-    init(maxDepth: Int?, shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
-        self.maxDepth = maxDepth
-        self.shouldTraverse = shouldTraverse
-    }
-
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
-        let earlier = shouldTraverse
-        return .init(maxDepth: maxDepth) { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
-        }
+        var copy = self
+        copy.shouldTraverse = GraphCancellation(Graph.self).appendingRule(predicate, to: shouldTraverse)
+        return copy
     }
 
     /// Performs an iteratively deepening DFS search from the source vertex.
