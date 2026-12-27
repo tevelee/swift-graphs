@@ -34,6 +34,13 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.searchTree(from: a, using: .uniformCostSearch(weight: .unit))
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .zeroOneBFS(weight: .uniform(1)))
+    _ = graph.allPaths(from: a, to: b, using: .dfs()).map(\.vertices)
+    _ = graph.allPaths(from: a, to: b, using: .depthFirst(maxLength: 3).allowingTraversal { $0.depth < 3 })
+    let simplePaths = DepthFirstAllPaths<Network>().allowingTraversal { step in
+        step.from != step.to && step.previousEdge != step.edge
+    }
+    _ = graph.allPaths(from: a, to: b, using: simplePaths)
+    _ = graph.allShortestPaths(from: a, until: { $0 == b }, weight: .unit)
     _ = graph.allPaths(from: a, to: b, using: .yen(weight: .unit))
     _ = graph.shortestPathSequence(from: a, to: b, weight: .unit)
     _ = graph.shortestPathSequence(from: a, to: b, using: .dijkstra(weight: .unit).recordingAllPredecessors())
@@ -153,6 +160,12 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = pairs.maximumMatching(using: .hopcroftKarp())
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
     _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(UInt(1))))
+    _ = pairs.maximumMatching(using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { (_: Vertex) in })
+    _ = pairs.maximumMatching(using: .hungarian().maximizing(.uniform(UInt(1))))
+    _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(1)).observing(.edgeExamined) { _ in })
+    _ = pairs.maximumMatching(using: Hungarian(cost: .uniform(1)))
+    var flows = DictionaryPropertyMap<Network.EdgeDescriptor, Int>(defaultValue: 0)
+    let _: Int = graph.maximumFlow(from: a, to: b, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
     _ = graph.maximumFlow(from: a, to: b, capacity: .property(\.distance))
     _ = graph.maximumFlow(from: a, to: b, using: .dinic(capacity: .property(\.distance)))
     _ = graph.maximumFlow(from: a, to: b, using: .edmondsKarp(capacity: .property(\.distance)))

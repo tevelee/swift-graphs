@@ -21,6 +21,34 @@
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    public struct Hungarian<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>: MatchingAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        // A caller can attach an observer after choosing either objective.
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event: VertexExaminedEvent, EdgeExaminedEvent {
+            case vertexExamined(Graph.VertexDescriptor)
+            case edgeExamined(Graph.EdgeDescriptor)
+            case alternatingPathFound([Graph.EdgeDescriptor])
+
+            public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+            public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
+        }
+
+        public init(cost: CostDefinition<Graph, Cost>) { disabledTrait() }
+        public var cost: CostDefinition<Graph, Cost> { disabledTrait() }
+
+        public static func minimizing(_ cost: CostDefinition<Graph, Cost>) -> Self { disabledTrait() }
+        public static func maximizing(_ value: CostDefinition<Graph, Cost>) -> Self { disabledTrait() }
+
+        public func maximumMatching(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
         public func maximumMatching(
             in graph: Graph,
@@ -33,13 +61,15 @@
         @_alwaysEmitIntoClient
         public static func hopcroftKarp<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
+        public static func hungarian<G, C>() -> Hungarian<G, C>.Type where Self == Hungarian<G, C> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func hungarian<Graph, Cost: Numeric & Comparable>(
             minimizing cost: CostDefinition<Graph, Cost>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Cost> { disabledTrait() }
+        ) -> Self where Self == Hungarian<Graph, Cost> { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func hungarian<Graph, Value: Numeric & Comparable>(
             maximizing value: CostDefinition<Graph, Value>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Value> { disabledTrait() }
+        ) -> Self where Self == Hungarian<Graph, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
@@ -124,6 +154,14 @@
             to sink: VertexDescriptor,
             capacity: CostDefinition<Self, Flow>
         ) -> MaximumFlowResult<VertexDescriptor, EdgeDescriptor, Flow> { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Flow>,
+            storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>
+        ) -> Flow { disabledTrait() }
 
         @_alwaysEmitIntoClient
         public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(

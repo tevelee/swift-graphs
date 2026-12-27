@@ -106,6 +106,86 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func pathEnumeration() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
+                _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
+                _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.allPaths(from: 0, to: 1, using: .dfs(maxLength: 2).allowingTraversal { $0.depth < 2 })
+                                                               ˄
+                                                               ╰─ error: 'dfs(maxLength:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.allPaths(from: 0, to: 1, using: .depthFirst())
+                                                               ˄
+                                                               ╰─ error: 'depthFirst(maxLength:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, weight: .unit)
+                              ˄
+                              ╰─ error: 'allShortestPaths(from:until:weight:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func flowMapAndMatchingObjective() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
+                _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                guard let view = graph.bipartiteView() else { return }
+                _ = view.maximumMatching(
+                    using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { _ in }
+                )
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    var flows = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: 0)
+                    _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &flows)
+                              ˄
+                              ╰─ error: 'maximumFlow(from:to:capacity:storingEdgeFlowsIn:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    guard let view = graph.bipartiteView() else { return }
+                    _ = view.maximumMatching(
+                             ˄
+                             ╰─ error: 'maximumMatching(using:)' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                        using: .hungarian().minimizing(.uniform(1)).observing(.vertexExamined) { _ in }
+                                ˄
+                                ╰─ error: 'hungarian()' is unavailable: \
+                Enable the "Optimization" trait of swift-graphs in Package.swift.
+                    )
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func analysis() async {
         await assertCompilation {
             """

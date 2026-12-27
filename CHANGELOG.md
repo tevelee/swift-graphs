@@ -10,6 +10,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- When a trait is disabled, depth-first path enumeration and shortest paths to a predicate now point to `Pathfinding`. Flow queries that write an edge map and Hungarian matching with a chained objective point to `Optimization`.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
