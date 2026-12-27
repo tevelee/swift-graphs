@@ -77,12 +77,12 @@ extension MemoizedGraph.Cache {
 // A cancellation view wraps a completed row in a sequence. Preserve the
 // underlying array so nested caches can still share resolved destinations.
 // The caller checks cancellation both before and after the read.
-private protocol CheckedIncidenceRow {
+protocol CheckedIncidenceRow {
     var underlyingRow: Any? { get }
 }
 
 extension CancellableGraphView.Elements: CheckedIncidenceRow {
-    fileprivate var underlyingRow: Any? {
+    var underlyingRow: Any? {
         if let nested = source as? any CheckedIncidenceRow { return nested.underlyingRow }
         return source
     }
