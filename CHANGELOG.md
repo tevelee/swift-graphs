@@ -8,7 +8,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Check `contains(edge:)` on graphs that list equatable edge descriptors. Either direction matches a symmetric undirected edge.
 - On a `GridGraph`, both `grid.contains(edge:)` and `grid.edges().contains(edge)` take constant time.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
 
 ### Fixed
 
