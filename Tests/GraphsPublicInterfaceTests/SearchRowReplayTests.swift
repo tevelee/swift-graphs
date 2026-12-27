@@ -99,6 +99,38 @@ struct SearchRowReplayTests {
         #expect(graph.opened == [0])
     }
 
+    @Test func aLaterOriginCanTakeAnEdgeRejectedByTheFirstOrigin() {
+        let graph = Input([(0, 2), (1, 2), (2, 3), (2, 3), (3, 4)])
+        let strategy = BreadthFirstSearch<Input>().allowingTraversal { step in
+            step.to != 3 || (step.context.origin == 1 && step.via == 3)
+        }
+        let path = graph.shortestPath(fromAnyOf: [0, 1, 0], to: 3, using: strategy)
+        #expect(path?.vertices == [1, 2, 3])
+        #expect(path?.edges == [1, 3])
+        #expect(graph.opened == [0, 1, 2])
+        #expect(graph.pulled == [0, 1, 2, 3])
+    }
+
+    @Test(arguments: [5, 6])
+    func aDiscoveryLimitStopsReadingButStillReportsReplayedEdges(limit: Int) {
+        let graph = Input([(0, 2), (1, 2), (2, 3), (2, 4), (2, 0)])
+        var examined: [Int] = []
+        let strategy = BreadthFirstSearch<Input>()
+            .allowingTraversal { $0.to != 3 || $0.context.origin == 1 }
+            .stoppingAfterDiscovering(limit)
+            .observing { event in
+                if case .edgeExamined(let edge) = event { examined.append(edge) }
+            }
+        let visits = graph.search(fromAnyOf: [0, 1], using: strategy)
+        #expect(graph.opened.isEmpty)
+        let paths = visits.settledPaths()
+        #expect(paths.path(to: 4)?.vertices == [0, 2, 4])
+        #expect(paths.path(to: 3)?.vertices == (limit == 5 ? nil : [1, 2, 3]))
+        #expect(graph.opened == [0, 1, 2])
+        #expect(examined == (limit == 5 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 2]))
+        #expect(graph.pulled == (limit == 5 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]))
+    }
+
     @Test func filtersKeepTheReplayRequirementsOfTheirBase() {
         let input = Input()
         let filtered = input.filterEdges { $0 != 1 }

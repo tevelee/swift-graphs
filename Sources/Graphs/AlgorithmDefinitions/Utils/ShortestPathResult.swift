@@ -114,6 +114,7 @@ extension GraphPath where Vertex: Hashable {
         to destination: Vertex,
         in graph: some IncidenceGraph<Vertex, Edge>,
         limit: Int? = nil,
+        reversed: Bool = false,
         predecessor: (Vertex) -> Edge?
     ) {
         // Inlining this adapter keeps the predecessor lookup specialized inside the chain walk.
@@ -123,6 +124,7 @@ extension GraphPath where Vertex: Hashable {
             rootedAt: source,
             to: destination,
             in: graph,
+            reversed: reversed,
             following: { vertex in
                 if let limit {
                     guard count < limit else { return nil }
@@ -178,6 +180,7 @@ extension GraphPath where Vertex: Equatable {
         rootedAt source: Vertex,
         to destination: Vertex,
         in graph: some IncidenceGraph<Vertex, Edge>,
+        reversed: Bool = false,
         following predecessor: (Vertex) -> Edge?
     ) {
         let cancellation = GraphCancellation(type(of: graph))
@@ -194,6 +197,11 @@ extension GraphPath where Vertex: Equatable {
             current = previous
         }
         guard !cancellation.hasRunOut else { return nil }
+        // For a reverse search the predecessor walk already follows the original edges.
+        if reversed {
+            self.init(source: destination, destination: source, vertices: vertices, edges: edges)
+            return
+        }
         vertices.reverse()
         edges.reverse()
         self.init(source: source, destination: destination, vertices: vertices, edges: edges)

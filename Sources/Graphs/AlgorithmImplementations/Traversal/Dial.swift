@@ -46,6 +46,15 @@
             case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Int>)
         }
 
+        /// Typed selectors for Dial and 0–1 BFS.
+        public enum EventCases {
+            /// Selects vertices as their distances become final.
+            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> { .vertexExamined }
+
+            /// Selects edges that improved a distance and the new cost.
+            public static var edgeRelaxed: AlgorithmEventCase<Event, EdgeRelaxation<Graph.EdgeDescriptor, Int>> { .edgeRelaxed }
+        }
+
         /// The inclusive upper bound for the cost of any edge.
         public let maximumEdgeWeight: Int
         /// The cost of traversing each edge.
@@ -89,7 +98,9 @@
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
-            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque, cancellation: GraphCancellation(Graph.self))
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return false }
+            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque, cancellation: cancellation)
             distances[source] = 0
             frontier.insert(source, at: 0)
             while frontier.advance(
@@ -100,7 +111,7 @@
                 observation: observation,
                 predecessor: { _, _, _ in }
             ) != nil {}
-            return frontier.finish(in: &distances, cancellation: frontier.cancellation)
+            return frontier.finish(in: &distances, cancellation: cancellation)
         }
     }
 
