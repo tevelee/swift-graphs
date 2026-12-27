@@ -129,6 +129,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Searches with a zero discovery or expansion limit skip source setup, including A* heuristic and priority callbacks.
 - When `Generation` is disabled, `.independentEdges` now tells you which trait to enable.
 - When `Pathfinding` is disabled, `.bestFirst(heuristic:)` now tells you which trait to enable, including calls with an observer.
+- When a trait is disabled, `labelWeaklyConnectedComponents(storingIn:)` now points to `Connectivity` and `contractionHierarchy(weight:vertexRank:)` points to `Pathfinding`.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
