@@ -40,6 +40,42 @@ struct ViewAdjacencyTests {
         #expect(neighbors(tree.mirrored(), of: 0) == [2, 1])
     }
 
+    @Test func treeAdjacencyFollowsTheResultOrientationAndSelection() throws {
+        let roads = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3, 4]) {
+            (1, 0, 1)
+            (1, 2, 1)
+            (2, 3, 1)
+        }
+        let forest = try #require(roads.undirected().forest())
+        let tree = try #require(forest.tree(containing: 0))
+        #expect(neighbors(forest, of: 0) == [1])
+        #expect(neighbors(forest, of: 4).isEmpty)
+        #expect(neighbors(tree, of: 1) == [0, 2])
+        let rooted = try #require(tree.rooted(at: 3))
+        #expect(neighbors(rooted, of: 1) == [0])
+        let branch = try #require(rooted.subtree(rootedAt: 1))
+        #expect(neighbors(branch, of: 2).isEmpty)
+
+        let link = try #require(roads.edge(from: 1, to: 2))
+        let selected = try #require(MinimumSpanningForest(in: roads, vertices: [0, 1, 2], edges: [link], totalWeight: 1))
+        #expect(neighbors(selected, of: 1) == [2])
+        #expect(neighbors(selected, of: 2).isEmpty)
+        let pair = try #require(MinimumSpanningTree(in: roads, vertices: [1, 2], edges: [link], totalWeight: 1))
+        #expect(neighbors(pair, of: 1) == [2])
+        #expect(neighbors(pair, of: 2).isEmpty)
+    }
+
+    @Test func indexedAdjacencyDoesNotReopenTheProviderAtTheCutoff() {
+        var opened: [Int] = []
+        let tree = LazyBinaryTree(root: 1) { n in
+            opened.append(n)
+            return (n * 2, n * 2 + 1)
+        }.indexed(throughDepth: 1)
+        #expect(neighbors(tree, of: 1) == [2, 3])
+        #expect(neighbors(tree, of: 2).isEmpty)
+        #expect(opened == [1])
+    }
+
     @Test func aPrefixChecksOnlyTheEdgesItNeeds() {
         var checked: [Int] = []
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (0, 3)]).filterEdges { edge in
@@ -67,6 +103,18 @@ struct ViewAdjacencyTests {
             if edge == cancelAt { withUnsafeCurrentTask { $0?.cancel() } }
             return edge == 2 ? nil : edge
         }
+    }
+
+    @Test func aSearchTreeResolvesOnlyTheRequestedNeighbors() throws {
+        let graph = Rows()
+        let tree = try #require(graph.searchTree(from: 0, using: .bfs()))
+        graph.reads = []
+        let row = tree.adjacentVertices(of: 0)
+        #expect(graph.reads.isEmpty)
+        #expect(Array(row.prefix(1)) == [1])
+        #expect(graph.reads == [1])
+        #expect(neighbors(tree, of: 0) == [1, 3, 4])
+        #expect(graph.reads == [1, 1, 3, 4])
     }
 
     @Test func eachCandidateResolvesItsDestinationOnce() {

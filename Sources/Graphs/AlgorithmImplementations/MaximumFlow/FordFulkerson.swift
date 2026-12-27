@@ -229,6 +229,12 @@
         }
     }
 
+    extension FordFulkerson.EdgeExamination: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension FordFulkerson.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension FordFulkerson.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension FordFulkerson.PathSearch: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension FordFulkerson.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

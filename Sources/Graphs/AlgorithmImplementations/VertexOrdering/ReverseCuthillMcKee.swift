@@ -157,6 +157,8 @@
         }
     }
 
+    extension ReverseCuthillMcKee.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     // The exploratory search uses incidence order. Only the ordering pass
     // needs a stable degree sort, and it consumes each row before the next.
     @usableFromInline @inline(never)

@@ -44,6 +44,32 @@ struct IndexedReadCancellationTests {
 
     @MainActor
     @Test(arguments: Stop.allCases)
+    func boundDistances(stop: Stop) async throws {
+        let a = Vertex()
+        let b = Vertex()
+        let graph = WeightedGraph<Vertex, Int> { (a, b, 1) }
+        let row = graph.shortestPaths(from: a, using: .bfs())
+        let checked = try graph.withTaskCancellation { row.bound(to: $0) }
+        let plain = row.bound(to: graph)
+        await check(
+            [("bound distance", { checked.distance(to: b)?.finiteValue ?? 0 })],
+            vertices: [a, b],
+            stop: stop,
+            checked: true
+        )
+        await check(
+            [
+                ("plain distance", { plain.distance(to: b)?.finiteValue ?? 0 }),
+                ("saved distance", { row.distance(to: b)?.finiteValue ?? 0 }),
+            ],
+            vertices: [a, b],
+            stop: stop,
+            checked: false
+        )
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
     func inducedMembership(stop: Stop) async throws {
         let vertices = (0 ..< 40).map { _ in Vertex() }
         let first = vertices[0]
