@@ -66,14 +66,14 @@ where Base.VertexDescriptor: Hashable, Component.VertexDescriptor == Base.Vertex
     /// The origin of a selected incidence.
     @inlinable
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard let source = base.source(of: edge) else { return nil }
+        guard !hasRunOut, let source = base.source(of: edge) else { return nil }
         return tree(containing: source)?.source(of: edge)
     }
 
     /// The destination of a selected incidence.
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard let destination = base.destination(of: edge) else { return nil }
+        guard !hasRunOut, let destination = base.destination(of: edge) else { return nil }
         return tree(containing: destination)?.destination(of: edge)
     }
 

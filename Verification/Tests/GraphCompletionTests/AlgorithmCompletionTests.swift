@@ -354,7 +354,9 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             betweenness() → CentralityAlgorithm
+            betweenness(isDirected: Bool) → CentralityAlgorithm
             betweenness(normalized: Bool) → CentralityAlgorithm
+            betweenness(normalized: Bool, isDirected: Bool) → CentralityAlgorithm
             betweenness(using: SingleSourceAllShortestPathsAlgorithm) → CentralityAlgorithm
             betweenness(using: SingleSourceAllShortestPathsAlgorithm, normalized: Bool, isDirected: Bool) → CentralityAlgorithm
             closeness() → CentralityAlgorithm
