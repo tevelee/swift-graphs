@@ -88,16 +88,6 @@
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm where Graph: IncidenceGraph, Value: NonnegativeWeight {
         @_alwaysEmitIntoClient
-        public static func dStarLite(
-            weight: CostDefinition<Graph, Value>,
-            heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Value.Distance)? = nil
-        ) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func lpaStar(
-            weight: CostDefinition<Graph, Value>,
-            heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Value.Distance)? = nil
-        ) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
         public static func araStar(weight: CostDefinition<Graph, Value>, heuristic: Heuristic<Graph, Value.Distance>, initialInflation: Int = 3) -> Self {
             disabledTrait()
         }
@@ -110,10 +100,6 @@
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm
     where Graph: IncidenceGraph & EdgeValuedGraph, Graph.Payload: NonnegativeWeight, Value == Graph.Payload {
-        @_alwaysEmitIntoClient
-        public static func dStarLite(heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Graph.Payload.Distance)? = nil) -> Self { disabledTrait() }
-        @_alwaysEmitIntoClient
-        public static func lpaStar(heuristic: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Graph.Payload.Distance)? = nil) -> Self { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func araStar(heuristic: Heuristic<Graph, Graph.Payload.Distance>, initialInflation: Int = 3) -> Self { disabledTrait() }
         @_alwaysEmitIntoClient
@@ -157,11 +143,35 @@
         public func landmarks<W>(_ landmarks: some Sequence<VertexDescriptor>, weight: CostDefinition<Self, W>) -> DisabledAlgorithm<Self, W> {
             disabledTrait()
         }
+    }
+
+    // Both planning strategies use this engine. Keep their factories and observing
+    // overloads type-checkable without compiling the search when Routing is off.
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+    public final class DStarLitePlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+        public typealias Vertex = G.VertexDescriptor
+        public typealias Edge = G.EdgeDescriptor
+
         @_alwaysEmitIntoClient
-        public func planner<W>(
-            from start: VertexDescriptor,
-            to goal: VertexDescriptor,
-            using strategy: DisabledAlgorithm<Self, W>
-        ) -> DisabledAlgorithm<Self, W> { disabledTrait() }
+        init(
+            start: Vertex,
+            goal: Vertex,
+            graph: G,
+            weight: CostDefinition<G, W>,
+            heuristic: ((Vertex, Vertex) -> W.Distance)?,
+            observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?,
+            accumulatingForward: Bool = false
+        ) { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func moveStart(to vertex: Vertex) { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func setCost(_ cost: W?, for edge: Edge) { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func restoreCost(for edge: Edge) { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func distance() -> W.Distance? { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public func path() -> GraphPath<Vertex, Edge>? { disabledTrait() }
     }
 #endif

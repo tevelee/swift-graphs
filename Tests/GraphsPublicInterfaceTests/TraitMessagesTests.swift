@@ -362,6 +362,26 @@ private func routing(graph: WeightedGraph<Int, UInt>) {
     _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value))
 }
 
+@available(*, unavailable)
+private func incrementalPlanners(graph: WeightedGraph<Int, UInt>, edge: WeightedGraph<Int, UInt>.EdgeDescriptor) {
+    let forward = graph.planner(from: 0, to: 1, using: .lpaStar().observing(.vertexExamined) { _ in })
+    forward.moveGoal(to: 2)
+    forward.setCost(nil, for: edge)
+    forward.restoreCost(for: edge)
+    _ = forward.path()?.vertices
+    _ = forward.distance()
+
+    let reverse = graph.planner(from: 0, to: 1, using: .dStarLite().observing(.vertexExamined) { _ in })
+    reverse.moveStart(to: 2)
+    reverse.setCost(1, for: edge)
+    reverse.restoreCost(for: edge)
+    _ = reverse.path()?.edges
+    _ = reverse.distance()
+
+    _ = graph.planner(from: 0, to: 1, using: LPAStar(weight: .value))
+    _ = graph.planner(from: 0, to: 1, using: DStarLite(weight: .value))
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
     @available(*, unavailable)
     private func gridRoutes(grid: GridGraph, cell: GridGraph.Vertex) {
