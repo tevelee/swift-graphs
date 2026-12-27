@@ -4,6 +4,16 @@ extension Sequence {
     @inlinable
     public func map<Value>(_ values: some PropertyMap<Element, Value>) -> [Value] { map { values[$0] } }
 
+    /// Reads each key once in iteration order and skips missing values.
+    /// Repeated keys keep their place. Only the outer optional is removed.
+    /// Use `map(_:)` to keep one result per input key.
+    /// - Complexity: O(n) for n keys with constant-time reads.
+    @_disfavoredOverload
+    @inlinable
+    public func compactMap<Value>(_ values: some PropertyMap<Element, Value?>) -> [Value] {
+        compactMap { values[$0] }
+    }
+
     // With an existential parameter Swift can rule out the map overload when a closure
     // contains an error. Open each map once so the loop can specialize for its type.
     /// Retains elements marked true in the supplied map.
