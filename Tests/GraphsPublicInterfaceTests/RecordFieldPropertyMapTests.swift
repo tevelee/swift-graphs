@@ -25,18 +25,85 @@ struct RecordFieldPropertyMapTests {
         #expect(catalog["unknown"] == nil)
     }
 
-    @Test func throwingBodyWritesBackANewReferenceRecord() {
-        final class Record { var count = 0 }
+    @Test func anInPlaceEditUsesTheRecordItInserts() {
+        struct Stop {
+            let number: Int
+            var trips: Int
+        }
+        var calls: [String] = []
+        var stops: [String: Stop] = [:]
+        func makeStop(_ name: String) -> Stop {
+            calls.append(name)
+            return Stop(number: calls.count, trips: calls.count * 100)
+        }
+        func countTrip(_ trips: inout some MutablePropertyMap<String, Int>) {
+            trips["Depot"] += 1
+        }
+
+        stops.withPropertyMap(for: \.trips, default: makeStop) { trips in
+            #expect(trips["Park"] == 100)
+            countTrip(&trips)
+            countTrip(&trips)
+            trips["Terminal"] = 7
+        }
+        #expect(calls == ["Park", "Depot", "Terminal"])
+        #expect(stops["Park"] == nil)
+        #expect(stops["Depot"]?.number == 2)
+        #expect(stops["Depot"]?.trips == 202)
+        #expect(stops["Terminal"]?.number == 3)
+        #expect(stops["Terminal"]?.trips == 7)
+    }
+
+    @Test func aThrowingEditWritesBackToTheOriginalReference() {
+        final class Station { var arrivals: [Int] = [] }
         enum Failure: Error { case interrupted }
-        let makeRecord: (Int) -> Record = { _ in Record() }
-        var records: [Int: Record] = [:]
+        func edit(_ arrivals: inout [Int]) throws {
+            arrivals.append(7)
+            throw Failure.interrupted
+        }
+
+        var created: [Station] = []
+        var stations: [Int: Station] = [:]
+        func makeStation(_ key: Int) -> Station {
+            let station = Station()
+            created.append(station)
+            return station
+        }
         #expect(throws: Failure.interrupted) {
-            try records.withPropertyMap(for: \.count, default: makeRecord) { counts in
-                counts[4] += 1
-                throw Failure.interrupted
+            try stations.withPropertyMap(for: \.arrivals, default: makeStation) { arrivals in
+                try edit(&arrivals[0])
             }
         }
-        #expect(records[4]?.count == 1)
+        #expect(created.count == 1)
+        #expect(stations[0] === created.first)
+        #expect(stations[0]?.arrivals == [7])
+    }
+
+    @Test func aCustomMapSuppliesOneRecordForTheEntireEdit() {
+        final class Catalog: MutablePropertyMap {
+            var reads = 0
+            var writes = 0
+            var saved: Service?
+            subscript(key: String) -> Service {
+                get {
+                    reads += 1
+                    return saved ?? Service(id: "\(key)-\(reads)", hops: reads)
+                }
+                set {
+                    writes += 1
+                    saved = newValue
+                }
+            }
+        }
+
+        var catalog = Catalog()
+        catalog.withPropertyMap(for: \.hops) { hops in
+            hops["store"]? += 2
+        }
+        #expect(catalog.reads == 1)
+        #expect(catalog.writes == 1)
+        #expect(catalog.saved?.id == "store-1")
+        #expect(catalog.saved?.hops == 3)
     }
 
     @Test func collectionsThatAlsoConformToMutablePropertyMapKeepTheirFieldCallSite() {
