@@ -24,6 +24,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
 - Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
 
+### Performance
+
+- `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
+
 ### Fixed
 
 - With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.

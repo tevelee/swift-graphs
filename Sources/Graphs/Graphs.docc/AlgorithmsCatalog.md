@@ -1125,7 +1125,7 @@ let residual = flow.residualGraph(in: graph)
 
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
-Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut.
+Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut. Both lookups take expected O(1) time. Reading `flow.minimumCut` shares the same index, even when several crossing edges have equal descriptors.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
 flow through the original edge descriptor. If two occurrences share a descriptor

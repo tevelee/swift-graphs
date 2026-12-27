@@ -57,8 +57,10 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     // oriented descriptors from the residual network for undirected inputs.
     @usableFromInline var orientedEdges: [Edge]?
 
-    /// The minimum cut edges (edges that are saturated in the maximum flow).
+    /// Edges crossing from the source side to the sink side, including repeated occurrences.
     public let cutEdges: [Edge]
+
+    @usableFromInline let cutEdgeCounts: [Edge: Int]
 
     /// The source side vertices of the minimum cut.
     public let sourceSideVertices: Set<Vertex>
@@ -67,6 +69,9 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
     public let sinkSideVertices: Set<Vertex>
 
     /// Creates a new maximum flow result.
+    ///
+    /// Indexing the cut takes expected O(c) time for c crossings and O(d) space
+    /// for d distinct crossing descriptors.
     ///
     /// - Parameters:
     ///   - flowValue: The maximum flow value
@@ -84,12 +89,22 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
         sourceSideVertices: Set<Vertex>,
         sinkSideVertices: Set<Vertex>
     ) {
-        self.flowValue = flowValue
+        self.init(
+            edgeFlows: edgeFlows,
+            residualCapacities: residualCapacities,
+            cut: .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges)
+        )
+    }
+
+    @usableFromInline
+    init(edgeFlows: [Edge: Flow], residualCapacities: [Edge: Flow], cut: MinimumCutResult<Vertex, Edge, Flow>) {
+        self.flowValue = cut.cutWeight
         self.edgeFlows = edgeFlows
         self.residualCapacities = residualCapacities
-        self.cutEdges = cutEdges
-        self.sourceSideVertices = sourceSideVertices
-        self.sinkSideVertices = sinkSideVertices
+        self.cutEdges = cut.cutEdges
+        self.cutEdgeCounts = cut.cutEdgeCounts
+        self.sourceSideVertices = cut.partitionA
+        self.sinkSideVertices = cut.partitionB
     }
 
     /// Get the flow through a specific edge.
@@ -110,13 +125,13 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
         residualCapacities[edge] ?? .zero
     }
 
-    /// Check if an edge is part of the minimum cut.
+    /// Checks the supplied orientation against the saved cut in expected O(1) time.
     ///
     /// - Parameter edge: The edge to check.
     /// - Returns: True if the edge is part of the minimum cut.
     @inlinable
     public func isCutEdge(_ edge: Edge) -> Bool {
-        cutEdges.contains(edge)
+        cutEdgeCounts[edge] != nil
     }
 }
 

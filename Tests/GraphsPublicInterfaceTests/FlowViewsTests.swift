@@ -27,6 +27,51 @@ import Testing
     #expect(cut.cutWeight == 3 && cut.cutEdges == [c])
 }
 
+@Test func savedCutSharesItsMembershipIndexWithTheFlow() {
+    final class Edge: Hashable {
+        var hashes = 0
+        var comparisons = 0
+
+        static func == (lhs: Edge, rhs: Edge) -> Bool {
+            lhs.comparisons += 1
+            return lhs === rhs
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hashes += 1
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    let edges = (0 ..< 128).map { _ in Edge() }
+    let crossing = edges + [edges[0]]
+    let flow = MaximumFlowResult<Int, Edge, Int>(
+        flowValue: crossing.count,
+        edgeFlows: [:],
+        residualCapacities: [:],
+        cutEdges: crossing,
+        sourceSideVertices: [0],
+        sinkSideVertices: [1]
+    )
+    for edge in edges { edge.hashes = 0 }
+    let cut = flow.minimumCut
+    let again = flow.minimumCut
+    #expect(edges.allSatisfy { $0.hashes == 0 })
+    #expect(cut.cutEdges == crossing)
+    #expect(again == cut)
+
+    // Compare identical lookups so hash collisions do not affect the bound.
+    let outside = Edge()
+    func comparisons(_ contains: (Edge) -> Bool) -> Int {
+        let queries = edges + [outside]
+        for edge in queries { edge.comparisons = 0 }
+        #expect(edges.allSatisfy { contains($0) })
+        #expect(!contains(outside))
+        return queries.reduce(0) { $0 + $1.comparisons }
+    }
+    #expect(comparisons(flow.isCutEdge) == comparisons(cut.isCutEdge))
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     @Test func savedCutAcceptsTheSameCapacityAsTheSolver() {
         let links = WeightedGraph<Int, Duration> {
