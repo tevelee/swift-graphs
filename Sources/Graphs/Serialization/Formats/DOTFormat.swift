@@ -7,7 +7,7 @@
         /// - Parameters:
         ///   - directed: Whether the graph is directed (default: true)
         ///   - graphName: The name of the graph (default: "G")
-        ///   - strict: Whether to use strict mode (default: false)
+        ///   - strict: When true, throw if the file would merge edges with the same endpoints. Defaults to false.
         ///   - graphAttributes: Custom graph-level attributes (default: empty)
         ///   - defaultNodeAttributes: Default node attributes (default: empty)
         ///   - defaultEdgeAttributes: Default edge attributes (default: empty)
@@ -32,6 +32,11 @@
     }
 
     /// A serialization format for Graphviz DOT files.
+    ///
+    /// The default format preserves parallel edges. With `strict: true`, writing throws
+    /// ``SerializationError/invalidFormat(_:)`` if two edges would become one. A strict undirected
+    /// file treats `A -- B` and `B -- A` as the same edge. A strict directed file keeps opposite edges distinct.
+    /// Strict mode tracks one pair of identifiers per edge during the same pass that writes the edges.
     ///
     /// Graphs that store vertex or edge values reserve the `value` attribute on those nodes or edges.
     /// Supplying it as a default or per-item attribute there throws ``SerializationError/invalidFormat(_:)``.
@@ -161,11 +166,20 @@
             }
 
             // Edges
+            var strictEdges: Set<Pair<String, String>> = []
             for edge in graph.edges() {
                 let endpoints = try ids.endpoints(of: edge, in: graph)
 
                 let sourceId = Self.identifier(endpoints.source)
                 let destinationId = Self.identifier(endpoints.target)
+                if strict {
+                    let key = DOTDocument.strictEdgeKey(from: endpoints.source, to: endpoints.target, directed: directed)
+                    guard strictEdges.insert(key).inserted else {
+                        throw SerializationError.invalidFormat(
+                            "Strict DOT would merge \(sourceId) \(edgeOp) \(destinationId) with an earlier edge. Use strict: false to preserve both."
+                        )
+                    }
+                }
                 var attributes = edgeValues(edge)
                 if let value = stored.edge?(edge) { attributes[storedValueName] = serializedText(of: value) }
                 if let style = edgeStyle?(edge) {
