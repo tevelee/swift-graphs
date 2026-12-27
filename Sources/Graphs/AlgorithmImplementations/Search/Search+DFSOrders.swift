@@ -81,7 +81,13 @@ public struct OrderedDepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm wh
     }
 }
 
-extension OrderedDepthFirstSearch: AlgorithmObserving {}
+extension OrderedDepthFirstSearch: AlgorithmObserving, StreamingRowStrategy {
+    func sharingIncidences() -> Self {
+        var copy = self
+        copy.base = base.sharingIncidences()
+        return copy
+    }
+}
 
 extension DepthFirstSearch {
     /// Only candidate policies need visit snapshots.

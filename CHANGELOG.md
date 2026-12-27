@@ -118,6 +118,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When reading a vertex value or computing an edge weight cancels a task on a cancellation-aware view, `KeyedGraph` and `WeightedGraph` copies now stop before inserting that vertex or edge.
 - Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.
 
+- `reachableVertices(fromAnyOf:using:)` now reuses single-pass outgoing edges across built-in traversals. A later source can reach a vertex beyond the first source’s depth or cost limit.
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
 
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.

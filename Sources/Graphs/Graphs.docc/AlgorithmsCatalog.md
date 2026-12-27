@@ -738,6 +738,9 @@ Dijkstra, uniform-cost search and A* can also collect a traversal. Append `.trav
 ### Reachable vertices
 
 `reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
+Built-in traversals share single-pass outgoing rows for the duration of this query.
+An edge beyond one depot’s limit can still lead to a delivery from another depot.
+Observers see each traversal’s own events, including examinations of shared edges.
 
 ```swift
 let nearby = routes.reachableVertices(fromAnyOf: depots, using: .dfs().withinDepth(2, revisiting: .whenShallower))

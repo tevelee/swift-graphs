@@ -103,7 +103,7 @@
 
     extension Dijkstra.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
 
-    extension Dijkstra: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
+    extension Dijkstra: ReplayingRowStrategy, RowListingStrategy, ReplayingSearch, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
 
     extension Dijkstra: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Performs a Dijkstra search from the source vertex.
