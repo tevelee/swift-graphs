@@ -6,12 +6,21 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Fixed
 
+- Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
+- Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
+- Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
+- Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
+- Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
+- Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
+- Dirac and Ore checks and Hamiltonian searches count each vertex once, even when it appears several times in the vertex list.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 

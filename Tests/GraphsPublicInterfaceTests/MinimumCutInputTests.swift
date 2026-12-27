@@ -8,9 +8,10 @@
             let links = [(0, 1), (1, 0), (1, 2), (1, 2), (2, 1), (0, 0)]
             var rows: [Int] = []
             var listings = 0
+            var listing = [0, 1, 2]
+            var repeatableRows = false
 
-            func vertices() -> Range<Int> { 0 ..< 3 }
-            var vertexCount: Int { 3 }
+            func vertices() -> [Int] { listing }
             var edgeCount: Int { links.count }
 
             func edges() -> [Int] {
@@ -19,7 +20,7 @@
             }
 
             func outgoingEdges(of v: Int) -> AnyIterator<Int> {
-                let repeated = rows.contains(v)
+                let repeated = !repeatableRows && rows.contains(v)
                 rows.append(v)
                 let row = (0 ..< 2 * links.count).filter { !repeated && source(of: $0) == v }
                 return AnyIterator(row.makeIterator())
@@ -113,6 +114,18 @@
             #expect((0 ..< 12).filter(cut.isCutEdge) == [0, 1, 2, 3])
             #expect(graph.listings == 1)
             #expect(graph.rows.sorted() == [0, 1, 2])
+        }
+
+        @Test(arguments: [false, true])
+        func repeatedVerticesDoNotMultiplyParallelLinks(repeatableRows: Bool) throws {
+            let graph = Input()
+            graph.listing = [0, 1, 2, 0]
+            graph.repeatableRows = repeatableRows
+            let cut = try #require(graph.minimumCut(weight: .uniform(1)))
+            #expect(cut.cutWeight == 2)
+            #expect(cut.cutEdges == [2, 0])
+            #expect(graph.rows == [0, 1, 2])
+            #expect(graph.listings == 1)
         }
 
         @Test func oneWayLinksAreListedOnce() throws {

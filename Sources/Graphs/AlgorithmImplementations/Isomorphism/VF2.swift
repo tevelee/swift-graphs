@@ -119,6 +119,9 @@
         }
     }
 
+    extension VF2.VertexPair: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension VF2.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension VF2: AlgorithmObserving {}
 #endif
 
