@@ -86,6 +86,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Performance
 
+- When a partition covers only part of a graph, `quotient(by:)` and its reducing overload stop reading the vertex list after the last assigned source.
 - `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
 - Verifying a bipartition, topological order or cycle on an unindexed ordered or COO adjacency list scans stored endpoints at most once.
 - Verifying a directed or odd cycle stops reading each outgoing row once it establishes the required steps. An odd cycle can skip a row when both adjacent steps are already known.
