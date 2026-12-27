@@ -128,7 +128,14 @@ extension ForwardingEndpoints {
     }
 }
 
-extension MemoizedGraph: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
+extension MemoizedGraph: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {
+    var endpointRule: (VertexDescriptor) -> Bool { readingBase.endpointRule }
+
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        readingBase.visibleEndpoints(of: edge)
+    }
+}
+
 extension IncomingEdgeIndex: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
 extension OrderedIncidences: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}
 extension ComputedEdgePropertyGraph: ForwardingEndpoints, SelectedEndpoints where Base: SelectedEndpoints {}

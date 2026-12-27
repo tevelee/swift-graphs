@@ -371,7 +371,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
     // A view wrapped after memoization shares the cache but opts into
     // cancellation independently of the original graph.
-    @usableFromInline var checksRows = false
+    // Keep endpoint and listing reads on the same checked view. Cached
+    // rows still use their original readers so an interrupted row can resume.
+    @usableFromInline var checked: CheckedReads<Base>?
+    @inlinable var readingBase: Base { checked?.value ?? base }
+    @inlinable var checksRows: Bool { checked != nil }
+
     @inlinable var rowCancellation: GraphCancellation {
         GraphCancellation(enabled: checksRows || cache.cancellation.enabled)
     }
@@ -383,7 +388,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     func graphForMiss(since revision: UInt) -> Self {
         guard revision != cache.revision else { return self }
         var copy = Self(base)
-        copy.checksRows = checksRows
+        copy.checked = checked
         return copy
     }
 
@@ -522,12 +527,12 @@ extension MemoizedGraph: IncidenceGraph {
 
     @inlinable
     public func source(of edge: Base.EdgeDescriptor) -> Base.VertexDescriptor? {
-        base.source(of: edge)
+        readingBase.source(of: edge)
     }
 
     @inlinable
     public func destination(of edge: Base.EdgeDescriptor) -> Base.VertexDescriptor? {
-        base.destination(of: edge)
+        readingBase.destination(of: edge)
     }
 
     @inlinable
@@ -578,13 +583,13 @@ extension MemoizedGraph: EdgeListGraph where Base: EdgeListGraph {
 
     @inlinable
     public func edges() -> Base.Edges {
-        let graph = checksRows ? checkedListingBase() : base
+        let graph = readingBase
         return selectedEdges(in: graph) ?? graph.edges()
     }
 
     @inlinable
     public var edgeCount: Int {
-        let graph = checksRows ? checkedListingBase() : base
+        let graph = readingBase
         return rowCancellation.readCount(selectedEdges(in: graph)?.count ?? graph.edgeCount) ?? 0
     }
 }
