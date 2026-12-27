@@ -67,8 +67,10 @@
                 self.base = base
             }
 
-            // A stale heap entry can remain even after every label has settled.
-            @usableFromInline var exhausted: Bool { base.state.settled.count == base.state.labels.byVertex.count }
+            // At least the source must have settled. The heap can still contain stale entries.
+            @usableFromInline var exhausted: Bool {
+                !base.state.settled.isEmpty && base.state.settled.count == base.state.labels.byVertex.count
+            }
 
             /// Starts a new search with independent queue and distance state.
             @inlinable

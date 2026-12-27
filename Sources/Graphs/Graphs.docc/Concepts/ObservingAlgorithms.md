@@ -45,6 +45,33 @@ A later release can add events, so always end the switch with `default`. Use
 to tell you about new ones. In the Swift 6 language mode, recent compilers require one
 of the two.
 
+### Forward events to another task
+
+Observation runs synchronously. To process events in another task, yield them
+to an `AsyncStream`. Built-in event enums are `Sendable` when the values in
+their cases are `Sendable`. The graph and observer can stay in the calling task.
+
+```swift
+typealias Roads = WeightedGraph<Int, UInt>
+let roads = Roads(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+let (events, sink) = AsyncStream<Dijkstra<Roads, UInt>.Event>.makeStream()
+let progress = Task {
+    for await event in events {
+        if case .vertexExamined(let vertex) = event { print(vertex) }
+    }
+}
+
+let route = roads.shortestPath(
+    from: 0, to: 1,
+    using: .dijkstra().observing { event in sink.yield(event) }
+)
+sink.finish()
+await progress.value
+```
+
+The stream buffers every event by default. If a display only needs the latest
+event, pass `bufferingPolicy: .bufferingNewest(1)` to `makeStream`.
+
 ### Observe color assignments
 
 With the Analysis trait, use `.colorAssigned` to update a display as each vertex receives a color.
@@ -57,6 +84,17 @@ let plan = conflicts.coloring(
     using: .dsatur().observing(.colorAssigned) { assignment in
         print(assignment.vertex, assignment.color)
     }
+)
+```
+
+Breadth-first and depth-first bipartition checks also support `.colorAssigned`.
+Color 1 marks the left partition and color 2 marks the right. A conflict can
+still invalidate the partition after the algorithm has assigned colors.
+
+```swift
+let shifts = InlineGraph(edges: [("Ada", "early"), ("Ben", "early"), ("Ben", "late")])
+let sides = shifts.bipartition(
+    using: .bfs().observing(.colorAssigned) { print($0.vertex, $0.color) }
 )
 ```
 
@@ -293,7 +331,9 @@ Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it re
 
 For a generic helper, constrain the strategy to ``TraversalConfigurable`` for endpoint rules, ``DiscoveryLimitConfigurable`` or ``ExpansionLimitConfigurable`` for work budgets, or ``CostLimitConfigurable`` for accumulated cost.
 
-Each iterator gets a fresh budget. Zero discoveries or expansions means no visits. A zero hop or depth limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
+Each iterator gets a fresh budget. With zero discoveries or expansions, the search skips the source and yields no visits. A* skips the source heuristic and priority calculation. A saved search reports `isComplete == false`, even for an isolated source.
+
+A zero hop, depth or cost limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
 
 For one goal, use `graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: cost).withinCost(30))`. The same limit works on `shortestDistance` and with A*. Both strategies can apply a traversal policy before reading costs. A route at the limit can still follow zero-cost edges. Dijkstra also accepts these rules when computing a distance map or saving predecessor edges. Vertices beyond the limit are absent from the map and have infinite distance in a saved result. See <doc:ReusingResults> to keep the search for more queries.
 

@@ -44,8 +44,9 @@
         /// Identifies the declared side of a vertex in constant time.
         @inlinable
         public func partition(of vertex: Int) -> BipartitePartition? {
-            guard vertices().contains(vertex) else { return nil }
-            return vertex < m ? .left : .right
+            guard vertex >= 0 else { return nil }
+            if vertex < m { return .left }
+            return vertex - m < n ? .right : nil
         }
     }
 
@@ -156,7 +157,7 @@
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
                     // Only right vertices receive edges
-                    guard destination >= m, destination < m + n, leftIndex < m else { return nil }
+                    guard destination >= m, destination - m < n, leftIndex < m else { return nil }
                     let src = leftIndex
                     leftIndex += 1
                     return SimpleEdge(source: src, destination: destination)
@@ -171,7 +172,7 @@
 
         @inlinable
         public func inDegree(of vertex: Int) -> Int {
-            vertex >= m && vertex < m + n ? m : 0
+            vertex >= m && vertex - m < n ? m : 0
         }
     }
 
@@ -187,6 +188,12 @@
             init(m: Int, n: Int) {
                 self.m = m
                 self.n = n
+            }
+
+            /// Checks the endpoints without enumerating edges.
+            @inlinable
+            public func _customContainsEquatableElement(_ element: SimpleEdge<Int>) -> Bool? {
+                CompleteBipartiteGraph(leftCount: m, rightCount: n).edge(from: element.source, to: element.destination) != nil
             }
 
             @inlinable
@@ -284,11 +291,15 @@
         @inlinable
         public func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
             guard source >= 0, source < m else { return nil }
-            guard destination >= m, destination < m + n else { return nil }
+            guard destination >= m, destination - m < n else { return nil }
             return SimpleEdge(source: source, destination: destination)
         }
     }
 
     extension CompleteBipartiteGraph: Sendable {}
 
+    extension CompleteBipartiteGraph: TopologicallyOrderedGraph {
+        /// Every left vertex precedes every right vertex, including when either partition is empty.
+        public var topologicalOrder: Range<Int> { vertices() }
+    }
 #endif

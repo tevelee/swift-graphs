@@ -251,3 +251,82 @@ func interruptedNearestIteratorStaysFinished(duringVisit: Bool) async throws {
     #expect(examined == before)
     #expect(visits.map(\.currentVertex) == [0, 2, 1, 3])
 }
+
+@MainActor
+@Test(arguments: [false, true])
+func cancellationDuringRootDiscoveryOnlyStopsOptedInIterators(optedIn: Bool) async throws {
+    let input = InlineGraph(edges: [(0, 1), (1, 3), (2, 3)])
+
+    func check<G: IncidenceGraph>(_ graph: G) async where G.VertexDescriptor == Int {
+        var seen: [Int] = []
+        let visits = graph.search(
+            fromAnyOf: [0, 2],
+            using: .bfs().observing(.vertexDiscovered) { vertex in
+                seen.append(vertex)
+                if seen.count == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        )
+        var iterator: MultiSourceVisits<BreadthFirstSearchVisits<G>, Int>.Iterator?
+        await Task { @MainActor in
+            iterator = visits.makeIterator()
+            #expect(Task.isCancelled)
+        }.value
+        // Resume from the active parent without ever calling next() in the cancelled task.
+        var vertices: [Int] = []
+        while let visit = iterator?.next() { vertices.append(visit.currentVertex) }
+        #expect(vertices == (optedIn ? [] : [0, 2, 1, 3]))
+        #expect(seen == (optedIn ? [0] : [0, 2, 1, 3]))
+        #expect(visits.settledPaths().path(to: 3)?.vertices == [2, 3])
+    }
+
+    if optedIn {
+        await check(try input.withTaskCancellation { $0 })
+    } else {
+        await check(input)
+    }
+}
+
+extension NearestDistanceCancellationTests {
+    private final class Root: Hashable {
+        var onHash: () -> Void = {}
+        static func == (lhs: Root, rhs: Root) -> Bool { lhs === rhs }
+        func hash(into hasher: inout Hasher) {
+            onHash()
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    @MainActor
+    @Test(arguments: Strategy.allCases, 0 ... 2)
+    func interruptedSeedCannotPublishPartialFrontier(_ strategy: Strategy, index: Int) async throws {
+        let roots = [Root(), Root(), Root()]
+        let end = Root()
+        let input = InlineGraph(edges: [(roots[0], roots[1]), (roots[1], roots[2]), (roots[2], end)])
+        let graph = try input.withTaskCancellation { $0 }
+
+        func check<Search: SettledSearch>(_ visits: Search) async where Search.Element.Vertex == Root {
+            var iterator: Search.Iterator?
+            await Task { @MainActor in
+                roots[index].onHash = { withUnsafeCurrentTask { $0?.cancel() } }
+                iterator = visits.makeIterator()
+                roots[index].onHash = {}
+                #expect(Task.isCancelled)
+            }.value
+            #expect(iterator?.next() == nil)
+            #expect(iterator?.next() == nil)
+            let fresh = visits.settledPaths()
+            #expect(fresh.path(to: end)?.vertices == [roots[2], end])
+            #expect(roots.allSatisfy(fresh.hasReached))
+        }
+
+        switch strategy {
+            case .bfs: await check(graph.search(fromAnyOf: roots, using: .bfs()))
+            #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+                case .dijkstra: await check(graph.search(fromAnyOf: roots, using: .dijkstra(weight: .unit)))
+                case .uniform: await check(graph.search(fromAnyOf: roots, using: .uniformCostSearch(weight: .unit)))
+                case .dial: await check(graph.search(fromAnyOf: roots, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1))))
+                case .zeroOne: await check(graph.search(fromAnyOf: roots, using: .zeroOneBFS(weight: .uniform(1))))
+            #endif
+        }
+    }
+}

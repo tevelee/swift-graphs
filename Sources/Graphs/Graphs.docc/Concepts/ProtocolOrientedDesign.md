@@ -97,9 +97,14 @@ map uses a stop's index to store distances. The stop type needs no
 A protocol requirement is a customization point. For example, a graph with
 collection-backed rows can inherit `outDegree(of:)` or supply a stored degree.
 A generic caller constrained to ``IncidenceGraph`` uses the implementation
-chosen by the conformance. The extension method `isSink(vertex:)` calls that
-requirement. Adding a same-named `isSink` method to a concrete type does
+chosen by the conformance. For a graph you implement, `isSink(vertex:)` calls
+that requirement. Adding a same-named `isSink` method to a concrete type does
 not change calls made through the generic constraint.
+
+On a ``LazyIncidenceGraph``, `isSink(vertex:)` can stop at the first neighbor
+even when the row has no end. On filtered views, `isSink(vertex:)` and
+`isSource(vertex:)` stop at the first visible edge. Proving that a row is
+empty still requires reaching its end.
 
 An extension can also restrict an operation to graphs with extra capabilities.
 The built-in connectivity checks need all vertices. An explicit strategy
