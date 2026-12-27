@@ -76,6 +76,10 @@ extension ForwardingEndpointKeys {
     }
 }
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+    extension ComplementGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
+#endif
+
 extension FilteredGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension ReversedGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
 extension UndirectedGraphView: ForwardingEndpointKeys, IndexedEndpointKeys where Base: IndexedEndpointKeys {}
