@@ -74,8 +74,27 @@ struct SavedRowSetupTests {
         }.value
     }
 
+    @Test func recordingDepthsFollowsTheSearchGraphsCancellationPolicy() async throws {
+        try await Task {
+            let graph = InlineGraph(edges: [(0, 1)])
+            let view = try graph.withTaskCancellation { $0 }
+            let checked = view.search(from: 0, using: .bfs())
+            let saved = Array(checked)
+            withUnsafeCurrentTask { $0?.cancel() }
+
+            var hops: [Int: Int] = [:]
+            checked.recordDepths(in: &hops.propertyMap)
+            #expect(hops.isEmpty)
+            saved.recordDepths(in: &hops.propertyMap)
+            #expect(hops == [0: 0, 1: 1])
+            hops.removeAll()
+            graph.search(from: 0, using: .bfs()).recordDepths(in: &hops.propertyMap)
+            #expect(hops == [0: 0, 1: 1])
+        }.value
+    }
+
     enum Projection: CaseIterable {
-        case bfs
+        case bfs, bfsMap, recordedDepths
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             case uniformRow, uniformMap
         #endif
@@ -109,6 +128,22 @@ struct SavedRowSetupTests {
             switch projection {
                 case .bfs:
                     check(view.shortestPaths(from: root, using: .bfs().observing { if case .vertexFinished(let vertex) = $0 { finished(vertex) } }))
+                case .bfsMap, .recordedDepths:
+                    var map: [Vertex: Int] = [:]
+                    typealias Line = InlineGraph<Vertex, SimpleEdge<Vertex>>
+                    let strategy = BreadthFirstSearch<CancellableGraphView<Line>>().observing {
+                        if case .vertexFinished(let vertex) = $0 { finished(vertex) }
+                    }
+                    if projection == .bfsMap {
+                        let complete = view.shortestDistances(from: root, storingIn: &map.propertyMap, using: strategy)
+                        #expect(complete == !interrupt)
+                    } else {
+                        view.search(from: root, using: strategy).recordDepths(in: &map.propertyMap)
+                    }
+                    end.onHash = nil
+                    #expect(map[root] == 0)
+                    #expect(map[middle] == 1)
+                    #expect(map[end] == (interrupt ? nil : 2))
                 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                     case .uniformRow:
                         check(
