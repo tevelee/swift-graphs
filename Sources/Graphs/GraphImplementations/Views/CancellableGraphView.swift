@@ -98,8 +98,11 @@ extension Graph {
     ///
     /// - Parameter body: The work to perform on the view. Adapt a cost for the original graph with
     ///   ``CancellableGraphView/costFromBase(_:)``.
-    /// - Returns: The result of `body`, which is complete.
-    /// - Throws: `CancellationError` when the task was cancelled before `body` finished, or the error that `body` throws.
+    /// - Returns: The result of `body`. A search can still stop at a work limit.
+    ///   Check the search's completion flag before treating a missing distance as unreachable.
+    /// - Throws: `CancellationError` if the task is already cancelled on entry or cancellation is
+    ///   detected when `body` returns or throws. Otherwise, any error thrown by `body` propagates.
+    ///   Writes to caller-owned maps and effects of observers can survive cancellation.
     @inlinable
     public func withTaskCancellation<Result>(_ body: (CancellableGraphView<Self>) throws -> Result) throws -> Result {
         try GraphCancellation(enabled: true).checking { try body(CancellableGraphView(base: self)) }
