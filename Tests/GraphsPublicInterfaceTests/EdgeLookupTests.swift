@@ -38,6 +38,38 @@ struct EdgeLookupTests {
         #expect(graph.checked == [4, 3, 1, 2])
     }
 
+    @Test func hiddenEndpointsLeaveSinglePassRowsAvailableThroughViews() throws {
+        struct Stop: Equatable { let id: Int }
+        enum Label: VertexProperty { static let defaultValue = "" }
+        final class Services: BidirectionalGraph {
+            typealias VertexDescriptor = Stop
+            typealias EdgeDescriptor = Int
+            var departures = [0: [4, 3, 2], 2: [5]]
+            var arrivals = [1: [2, 5, 4], 2: [3]]
+            func outgoingEdges(of vertex: Stop) -> [Int] { departures.removeValue(forKey: vertex.id) ?? [] }
+            func incomingEdges(of vertex: Stop) -> [Int] { arrivals.removeValue(forKey: vertex.id) ?? [] }
+            func source(of edge: Int) -> Stop? { Stop(id: edge == 5 ? 2 : 0) }
+            func destination(of edge: Int) -> Stop? { Stop(id: edge == 3 ? 2 : 1) }
+        }
+
+        let start = Stop(id: 0)
+        let end = Stop(id: 1)
+        let hidden = Stop(id: 2)
+        let routes = Services().filterVertices { $0 != hidden }
+        let labeled = routes.withVertexProperty(for: Label.self) { _, _ in "" }
+        #expect(labeled.edges(from: start, to: hidden).isEmpty)
+        #expect(routes.edges(from: start, to: end) == [4, 2])
+        let reversed = routes.reversed()
+        #expect(reversed.edges(from: end, to: hidden).isEmpty)
+        #expect(reversed.edges(from: end, to: start) == [2, 4])
+
+        let checked = Services().filterVertices { $0 != hidden }
+        try checked.withTaskCancellation { graph in
+            #expect(graph.edges(from: start, to: hidden).isEmpty)
+            #expect(graph.edges(from: start, to: end) == [4, 2])
+        }
+    }
+
     @Test func clientGraphsCanUseTheDefaultRowScan() {
         func first<G: EdgeLookupGraph>(_ graph: G) -> G.EdgeDescriptor? where G.VertexDescriptor == Int {
             graph.edge(from: 0, to: 2)

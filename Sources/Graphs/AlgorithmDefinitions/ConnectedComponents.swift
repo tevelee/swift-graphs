@@ -1,3 +1,20 @@
+/// An event stream that reports the vertices of each completed component.
+///
+/// The strategy determines whether connectivity is weak or strong and
+/// which order the components and their vertices appear in.
+public protocol ComponentFinishedEvent {
+    /// A vertex in the component.
+    associatedtype ComponentVertex
+
+    /// Returns the completed component, or nil for any other event.
+    static func finishedComponent(from event: Self) -> [ComponentVertex]?
+}
+
+extension AlgorithmEventCase where Event: ComponentFinishedEvent, Payload == [Event.ComponentVertex] {
+    /// Selects completed components in the order the strategy reports them.
+    public static var componentFinished: Self { .init(Event.finishedComponent) }
+}
+
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Finds connected components using the specified algorithm.
     ///

@@ -30,10 +30,7 @@
             }
             /// Selects complete components.
             public static var componentFinished: AlgorithmEventCase<Event, [Vertex]> {
-                .init {
-                    guard case .componentFinished(let value) = $0 else { return nil }
-                    return value
-                }
+                .componentFinished
             }
         }
     }
@@ -138,7 +135,14 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension DepthFirstConnectedComponents.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
+    extension DepthFirstConnectedComponents.Event: VertexDiscoveredEvent, EdgeExaminedEvent, ComponentFinishedEvent {
+        /// Returns the vertices of a completed component.
+        @inlinable
+        public static func finishedComponent(from event: Self) -> [Graph.VertexDescriptor]? {
+            guard case .componentFinished(let vertices) = event else { return nil }
+            return vertices
+        }
+
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
             guard case .vertexDiscovered(let vertex) = event else { return nil }

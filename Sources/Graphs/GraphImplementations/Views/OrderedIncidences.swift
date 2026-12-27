@@ -54,7 +54,8 @@ extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equata
     /// Returns the first matching outgoing edge while the query is active.
     @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        firstEdgeInView(from: source, to: destination)
+        guard !excludesEndpoint(from: source, to: destination) else { return nil }
+        return firstEdgeInView(from: source, to: destination)
     }
 }
 extension OrderedIncidences: EdgeListGraph where Base: EdgeListGraph {

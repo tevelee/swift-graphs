@@ -79,6 +79,24 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         return count == finite
     }
 
+    // Both projections validate the same ordered set of finite labels.
+    @inlinable
+    func visitReachableVertices(_ visit: (Base.VertexDescriptor, Weight) -> Bool) -> Bool where Base: VertexListGraph {
+        let cancellation = GraphCancellation(Base.self)
+        func scan(_ vertices: some Sequence<Base.VertexDescriptor>) -> Bool {
+            for vertex in vertices {
+                guard !cancellation.hasRunOut else { return false }
+                let distance = paths.distances[vertex]
+                guard !cancellation.hasRunOut else { return false }
+                if case .finite(let weight) = distance, !visit(vertex, weight) { return false }
+                if cancellation.hasRunOut { return false }
+            }
+            return !cancellation.hasRunOut
+        }
+        if let listing = paths.listing { return scan(listing) }
+        return scan(graph.vertices())
+    }
+
     /// Builds the reachable predecessor tree. Each vertex stores its distance and each edge stores its original descriptor.
     /// Returns nil for an incomplete or unrooted result, a negative cycle, an invalid
     /// predecessor chain or a listing that omits or repeats a reachable vertex.
@@ -88,12 +106,12 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
         let cancellation = GraphCancellation(Base.self)
         var listed = 0
-        cancellation.forEach(graph.vertices()) { vertex in
-            guard case .finite(let weight) = paths.distances[vertex], !cancellation.hasRunOut else { return }
+        let complete = visitReachableVertices { vertex, weight in
             result[vertex] = weight
             listed += 1
+            return true
         }
-        guard listed == result.vertexCount, coversReachableVertices(listed), result.contains(vertex: source) else { return nil }
+        guard complete, listed == result.vertexCount, coversReachableVertices(listed), result.contains(vertex: source) else { return nil }
         for vertex in result.vertices() {
             guard !cancellation.hasRunOut else { return nil }
             if vertex == source { continue }
@@ -164,19 +182,17 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
         var rows = TreeRows<Base.VertexDescriptor, Base.EdgeDescriptor>()
         let cancellation = GraphCancellation(Base.self)
         var found = false
-        for vertex in graph.vertices() {
-            guard !cancellation.hasRunOut else { return nil }
-            guard case .finite = paths.distances[vertex] else { continue }
-            guard !cancellation.hasRunOut else { return nil }
+        let complete = visitReachableVertices { vertex, _ in
             if vertex == root {
-                guard !found else { return nil }
+                guard !found else { return false }
                 found = true
-                continue
+                return true
             }
-            guard let (parent, edge) = predecessor(of: vertex, cancellation: cancellation) else { return nil }
+            guard let (parent, edge) = predecessor(of: vertex, cancellation: cancellation) else { return false }
             rows.append(from: parent, to: vertex, via: edge)
+            return true
         }
-        guard found, !cancellation.hasRunOut, let tree = IndexedRootedTree(base: graph, root: root, rows: rows),
+        guard complete, found, !cancellation.hasRunOut, let tree = IndexedRootedTree(base: graph, root: root, rows: rows),
             coversReachableVertices(tree.vertexCount)
         else { return nil }
         return tree

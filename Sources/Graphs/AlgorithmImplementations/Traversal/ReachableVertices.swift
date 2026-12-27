@@ -109,17 +109,20 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
     /// Unions the results of one traversal per distinct source, in source order.
     /// Each traversal starts afresh so that depth limits and source-dependent policies apply independently.
+    /// Built-in traversals share single-pass outgoing rows across sources. They can
+    /// retain up to O(V + E) input while the query runs. Keep the graph stable.
     @inlinable
     public func reachableVertices(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: some TraversalAlgorithm<Self>
     ) -> Set<VertexDescriptor> {
+        let traversal = SearchRows<Self>.needsReplay ? sharingIncidences(of: algorithm) ?? algorithm : algorithm
         var started = Set<VertexDescriptor>()
         var reached = Set<VertexDescriptor>()
         let cancellation = GraphCancellation(Self.self)
         for source in cancellation.elements(sources) where started.insert(source).inserted {
             guard !cancellation.hasRunOut else { return [] }
-            let vertices = traverse(from: source, using: algorithm).vertices
+            let vertices = traverse(from: source, using: traversal).vertices
             if cancellation.enabled {
                 reached.formUnion(cancellation.elements(vertices))
             } else {
