@@ -176,6 +176,26 @@ let layers = lines.vertices().grouped(by: hops)
 the first stop. Only use a dense map with keys in its index. Rebuild the
 index when the descriptors change.
 
+To reuse an indexed map for a second search, fill every slot with `nil`.
+This takes one pass over the stored values and skips descriptor lookups.
+A copy of the map keeps its earlier results.
+
+```swift
+import Graphs
+
+let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
+var hops = routes.vertexIndex().map(repeating: Int?.none)
+routes.unweightedDistances(from: "Depot", storingIn: &hops)
+precondition(hops["School"] == 2)
+
+hops.fill(with: nil)
+routes.unweightedDistances(from: "Park", storingIn: &hops)
+precondition(hops["Depot"] == nil && hops["School"] == 1)
+```
+
+A grid vertex map also supports `fill(with:)`. It updates the whole grid,
+including cells hidden by a filtered view.
+
 An index reuses a listing that already supports constant-time lookup. If
 removals left gaps in the descriptor numbers, building the index creates
 a hash table once. All maps made from the index share those positions.

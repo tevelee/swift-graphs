@@ -10,6 +10,13 @@
                 cells = Array(repeating: value, count: grid.vertexCount)
             }
 
+            /// Replaces every cell, including cells hidden by a graph view.
+            /// - Complexity: O(n) for n stored values.
+            @inlinable
+            public mutating func fill(with value: Value) {
+                for index in cells.indices { cells[index] = value }
+            }
+
             #if compiler(>=6.2)
                 /// Accesses a vertex within the grid's bounds.
                 @inlinable public subscript(vertex: Vertex) -> Value {
