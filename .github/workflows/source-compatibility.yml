@@ -2,6 +2,11 @@ name: Source compatibility
 
 on:
   workflow_call:
+    inputs:
+      diagrams:
+        description: Compare the Apple diagram API on a pull request
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -85,10 +90,8 @@ jobs:
   declarations:
     needs: [published, clients]
     name: Declarations · ${{ matrix.system }}
-    # Linux sees every declaration except those that require Apple's simd module.
-    # Pushes to main compare them too. PRs can reuse only the snapshots that main saved
-    # on the same system, so main runs both. A rerun uses Intel when GitHub runs out of
-    # Apple Silicon runners.
+    # GraphsSwiftUI needs macOS. Reserve a Mac for PRs that can change the diagram
+    # product. Pushes and manual runs still check both systems, including simd APIs.
     runs-on: ${{ matrix.system == 'Linux' && 'ubuntu-latest' || github.run_attempt > 1 && 'macos-26-intel' || 'macos-26' }}
     container: ${{ matrix.system == 'Linux' && 'swift:6.3-noble' || '' }}
     timeout-minutes: 30
@@ -96,11 +99,11 @@ jobs:
       fail-fast: false
       matrix:
         system: [Linux, macOS]
-        pull_request:
-          - ${{ github.event_name == 'pull_request' }}
+        linux_only:
+          - ${{ github.event_name == 'pull_request' && !inputs.diagrams }}
         exclude:
           - system: macOS
-            pull_request: true
+            linux_only: true
     steps:
       - uses: actions/checkout@v7
         with:

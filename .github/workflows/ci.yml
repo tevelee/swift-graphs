@@ -54,9 +54,11 @@ jobs:
       completions: ${{ steps.paths.outputs.completions }}
       api: ${{ steps.paths.outputs.api }}
       reporter: ${{ steps.paths.outputs.reporter }}
+      diagrams: ${{ steps.paths.outputs.diagrams }}
       compatibility: >-
         ${{ github.event_name != 'pull_request' || steps.paths.outputs.api == 'true' ||
-            steps.paths.outputs.reporter == 'true' || steps.paths.outputs.compatibility == 'true' }}
+            steps.paths.outputs.diagrams == 'true' || steps.paths.outputs.reporter == 'true' ||
+            steps.paths.outputs.compatibility == 'true' }}
     steps:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
@@ -84,6 +86,7 @@ jobs:
           changed build '^(Sources/|Tests/|Verification/(check-(documentation|public-api|public-dependencies|specialization|strategy-families)|modules-path|test-public-api|Un(documented|specialized)\.txt)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/Graph(Completion|Compilation|Snapshot)Tests/|Sources/VerificationEngine/Reporting\.swift$))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
+          changed diagrams '^(Sources/GraphsSwiftUI/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
 
@@ -91,6 +94,8 @@ jobs:
     needs: scope
     if: needs.scope.outputs.compatibility == 'true'
     uses: ./.github/workflows/source-compatibility.yml
+    with:
+      diagrams: ${{ needs.scope.outputs.diagrams == 'true' }}
 
   source-stability:
     name: Source stability
