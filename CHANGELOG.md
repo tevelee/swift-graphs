@@ -6,8 +6,30 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
+- Pass indexed trees, forests and minimum spanning results to `AdjacencyGraph` clients. Neighbor queries follow the result’s outgoing edges.
+- Indexed trees, spanning trees and their forests keep a bipartite graph’s declared partitions within the result. On these results, `maximumMatching()` defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
+- Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
+- Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
+- Use `addEdges(providing:edges:)` on graphs with writable vertex properties and mutable edges. Only batches that configure edges need writable edge properties.
+- Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
+- Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
+- Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
+- Find the closest matching vertex or its cost on `BoundPaths` with `closestVertex(where:)` and `shortestDistance(where:)`.
+- Use `closestVertex(where:)` and `shortestDistance(where:)` on saved results that keep all optimal predecessors, without enumerating routes.
+- Read `center` and `periphery` from saved eccentricities to find every vertex attaining the radius or diameter.
+- Use `VertexPartition` as a read-only property map. `partition[vertex]` returns the group index or `nil` for an unassigned vertex.
+- Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
+- Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
+- Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
+
+### Performance
+
+- `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
 
 ### Changed
 
@@ -15,7 +37,25 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.
+- Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.
+- Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
+- Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
+- Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
+- The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
+- `MaximumFlowResult.saturatedEdges(in:)` includes reverse directions on undirected graphs for custom strategies, including repeated parallel edges.
+- A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
+- Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
+- Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
+- With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.
+- With task cancellation enabled, eccentricity, radius and diameter queries stop if a distance comparison cancels the task.
+- With task cancellation enabled, closeness and harmonic centrality stop reading a saved distance row as soon as a lookup is interrupted.
+- Quotients and strong component condensations count each crossing edge once when the vertex list repeats a source. Parallel edges keep their multiplicity.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
+- Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
+- Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
+- Dirac and Ore checks and Hamiltonian searches count each vertex once, even when it appears several times in the vertex list.
+- Normalized centrality scores stay in `0...1` when a reciprocal distance overflows. Raw scores and ranking are unchanged.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
 

@@ -136,6 +136,8 @@
         }
     }
 
+    extension SmallestLastVertexOrdering.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS

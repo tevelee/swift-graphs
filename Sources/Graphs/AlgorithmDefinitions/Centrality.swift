@@ -60,6 +60,9 @@ public struct CentralityResult<Vertex: Hashable> {
     ///
     /// Values are normalized using min-max scaling: (value - min) / (max - min).
     /// If all values are equal, normalized values are set to 0.0.
+    /// Otherwise, positive infinity maps to 1 and negative infinity maps to 0.
+    /// With only a positive infinite extreme, finite scores map to 0. With only a
+    /// negative infinite extreme, they map to 1. With both, they map to 0.5.
     public let normalizedValues: [Vertex: Double]
 
     // A dictionary iterates in a different order in every process. Ties follow this order instead.
@@ -100,6 +103,13 @@ public struct CentralityResult<Vertex: Hashable> {
             // Opposite finite extremes can overflow on subtraction. Scale both differences equally.
             let halfRange = maxValue / 2 - minValue / 2
             self.normalizedValues = values.mapValues { ($0 / 2 - minValue / 2) / halfRange }
+        } else if range.isInfinite {
+            // Take the limit as infinite endpoints move outwards at the same rate.
+            let finiteLevel = minValue.isFinite ? 0.0 : (maxValue.isFinite ? 1.0 : 0.5)
+            self.normalizedValues = values.mapValues { score in
+                if score.isInfinite { return score > 0 ? 1 : 0 }
+                return finiteLevel
+            }
         } else if range > 0 {
             self.normalizedValues = values.mapValues { ($0 - minValue) / range }
         } else {
