@@ -32,6 +32,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - `InlineGraph.addEdge(_:)` accepts any `EdgeProtocol` value, including edges with closure payloads. Removing or finding an edge by value still requires equality.
 - Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
 - Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
+- Read a saved `DistanceRow` as a property map with `row[destination]`, `stops.map(row)` or `stops.grouped(by: row)`.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
 - Read `distanceMap` and `predecessorMap` after `recordingAllPredecessors()`. The predecessor map keeps every optimal incoming edge in discovery order.
 - Share a saved distance or predecessor map across tasks when its vertex and label are `Sendable`. The map keeps just that table and the lookup cancellation policy.

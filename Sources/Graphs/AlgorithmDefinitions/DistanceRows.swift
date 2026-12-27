@@ -19,6 +19,15 @@ public struct DistanceRow<Vertex: Hashable, Distance> {
     }
 }
 
+extension DistanceRow: PropertyMap {
+    /// Reads the saved distance to a destination without advancing the row iterator.
+    /// A missing label returns nil. Check `isComplete` before treating a listed
+    /// vertex with no label as unreachable.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public subscript(destination: Vertex) -> Distance? { distances[destination] }
+}
+
 extension DistanceRow: Sendable where Vertex: Sendable, Distance: Sendable {}
 extension DistanceRow: Equatable where Distance: Equatable {}
 
