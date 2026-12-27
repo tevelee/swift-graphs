@@ -1399,6 +1399,11 @@ both, or `matching.partner(of:)` to look up one partner. Each incidence in
 the pair in reverse preserves that descriptor, even for a directed input.
 `matching.matchingEdges` lists the original descriptors directly.
 
+Both results conform to ``AdjacencyGraph``. From either endpoint,
+`matching.adjacentVertices(of:)` lists just the selected partner. An unmatched
+vertex has no neighbors in the matching, even if it had eligible partners in
+the original graph.
+
 Two matchings can pair the same vertices through different parallel edges.
 Endpoint queries check the selected input edge when its descriptor is equatable.
 For descriptors without equality, use incidences from that matching or a copy of it.

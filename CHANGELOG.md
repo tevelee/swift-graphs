@@ -9,6 +9,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 - Check one vertex with `isMatched(_:)` or `isUnmatched(_:)` on a general matching without building the set of matched vertices.
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
+- Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
 
 ### Fixed
 
