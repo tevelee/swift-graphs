@@ -115,6 +115,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
 - Strict DOT exports throw if two edges would merge. Use `.dot()` to preserve parallel edges, or `.dot(directed: false)` to keep both directions as separate undirected edges.
 - DOT exports reject a default or per-item `value` attribute where the graph stores vertex or edge values. Use `label` to display a weight.
+- Like `sorted(by:)`, `min(by:)` and `max(by:)` read a property map once per element in input order, even for a single element.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
