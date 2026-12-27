@@ -151,6 +151,7 @@
                     let selected = cancellation.elements(self.vertices()).filter(vertices.contains)
                     guard inputs.retainListing(of: selected, cancellation: cancellation, read: listing) else { return nil }
                     inputs.vertices = selected
+                    inputs.retainIncoming(rows.selectionIncoming)
                 }
                 result.inputs = inputs
             }
