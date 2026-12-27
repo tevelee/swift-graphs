@@ -7,6 +7,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Use `.betweenness(isDirected: false).unnormalized()` to count unordered pairs when each undirected edge is stored in both directions.
 
 ### Fixed
 
