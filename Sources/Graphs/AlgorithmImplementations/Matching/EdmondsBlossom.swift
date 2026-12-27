@@ -88,6 +88,8 @@
         }
     }
 
+    extension EdmondsBlossom.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension EdmondsBlossom.Event: VertexExaminedEvent {
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
