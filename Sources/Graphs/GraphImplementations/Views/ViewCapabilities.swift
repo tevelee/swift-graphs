@@ -129,7 +129,7 @@ extension DAGView: AdjacencyGraph where Base: AdjacencyGraph {
     @inlinable public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
 }
 
-extension ReversedGraphView: AdjacencyGraph where Base: BidirectionalGraph & AdjacencyGraph {
+extension ReversedGraphView: AdjacencyGraph where Base: BidirectionalGraph {
     /// Lists the sources of the original incoming edges in incoming order.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
@@ -137,7 +137,7 @@ extension ReversedGraphView: AdjacencyGraph where Base: BidirectionalGraph & Adj
     }
 }
 
-extension UndirectedGraphView: AdjacencyGraph where Base: AdjacencyGraph {
+extension UndirectedGraphView: AdjacencyGraph {
     /// Lists the opposite endpoint of each incidence, including both ends of a loop.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
@@ -145,7 +145,7 @@ extension UndirectedGraphView: AdjacencyGraph where Base: AdjacencyGraph {
     }
 }
 
-extension OrderedIncidences: AdjacencyGraph where Base: AdjacencyGraph {
+extension OrderedIncidences: AdjacencyGraph {
     /// Lists destinations in the selected outgoing order.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
@@ -153,7 +153,7 @@ extension OrderedIncidences: AdjacencyGraph where Base: AdjacencyGraph {
     }
 }
 
-extension MirroredBinaryForest: AdjacencyGraph where Base: AdjacencyGraph {
+extension MirroredBinaryForest: AdjacencyGraph {
     /// Lists the children in mirrored order.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
@@ -161,7 +161,7 @@ extension MirroredBinaryForest: AdjacencyGraph where Base: AdjacencyGraph {
     }
 }
 
-extension FilteredGraphView: AdjacencyGraph where Base: AdjacencyGraph {
+extension FilteredGraphView: AdjacencyGraph {
     /// Lists destinations of visible outgoing edges as they pass the filter.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
@@ -169,7 +169,7 @@ extension FilteredGraphView: AdjacencyGraph where Base: AdjacencyGraph {
     }
 }
 
-extension InducedSubgraph: AdjacencyGraph where Base: AdjacencyGraph {
+extension InducedSubgraph: AdjacencyGraph {
     /// Lists adjacent vertices inside the selection in outgoing order.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
@@ -177,7 +177,7 @@ extension InducedSubgraph: AdjacencyGraph where Base: AdjacencyGraph {
     }
 }
 
-extension SelectedEdges: AdjacencyGraph where Base: AdjacencyGraph {
+extension SelectedEdges: AdjacencyGraph {
     /// Lists the destination of each retained outgoing edge.
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
