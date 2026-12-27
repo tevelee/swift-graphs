@@ -312,6 +312,16 @@ extension ReversedGraphView: CancellableReads where Base: CancellableReads {
     fileprivate func checkingReads() -> Self { Self(base: base.checkingReads()) }
 }
 
+extension UndirectedGraphView: CancellableReads where Base: CancellableReads {
+    private init(checking view: Self) {
+        base = view.base.checkingReads()
+        // Checking for split pairs again can run the filter before the first read.
+        paired = view.paired
+    }
+
+    fileprivate func checkingReads() -> Self { Self(checking: self) }
+}
+
 extension ComputedVertexPropertyGraph: CancellableReads where Base: CancellableReads {
     fileprivate func checkingReads() -> Self { Self(base: base.checkingReads(), compute: compute) }
 }
