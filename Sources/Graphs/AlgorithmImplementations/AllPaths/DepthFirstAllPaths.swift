@@ -134,6 +134,7 @@
             @inlinable
             mutating func descend(to vertex: Vertex) {
                 visited.insert(vertex)
+                guard !cancellation.hasRunOut else { return }
                 pathVertices.append(vertex)
                 if let rows {
                     replay.append(rows.edges(of: vertex, in: graph, cancellation: cancellation))
@@ -167,7 +168,9 @@
             public mutating func next() -> GraphPath<Vertex, Edge>? {
                 while !pathVertices.isEmpty, !cancellation.hasRunOut {
                     let index = pathVertices.count - 1
-                    guard let edge = rows == nil ? direct[index].next() : replay[index].next() else {
+                    let candidate = rows == nil ? direct[index].next() : replay[index].next()
+                    guard !cancellation.hasRunOut else { break }
+                    guard let edge = candidate else {
                         if rows == nil { direct.removeLast() } else { replay.removeLast() }
                         visited.remove(pathVertices.removeLast())
                         if !pathEdges.isEmpty {
@@ -176,16 +179,20 @@
                         continue
                     }
 
-                    guard !cancellation.hasRunOut, let neighbor = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
+                    guard let neighbor = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
 
                     let nextEdgeCount = pathEdges.count + 1
 
-                    if neighbor != destination && (visited.contains(neighbor) || nextEdgeCount == maxLength) { continue }
+                    guard let reached = cancellation.checkedRead(neighbor == destination) else { break }
+                    if !reached {
+                        if nextEdgeCount == maxLength || visited.contains(neighbor) { continue }
+                        guard !cancellation.hasRunOut else { break }
+                    }
                     if let permits, !permits(.init(from: pathVertices[index], to: neighbor, previousEdge: pathEdges.last, edge: edge, depth: nextEdgeCount)) {
                         continue
                     }
                     guard !cancellation.hasRunOut else { break }
-                    if neighbor == destination {
+                    if reached {
                         let path = GraphPath(
                             source: pathVertices.first!,
                             destination: destination,
