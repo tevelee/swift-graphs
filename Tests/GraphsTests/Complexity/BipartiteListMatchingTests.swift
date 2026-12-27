@@ -99,6 +99,43 @@
             return vertices.allSatisfy { rows[$0, default: []] == Array(list.outgoingEdges(of: $0)) }
         }
 
+        @Test func structuralChecksScanStoredEndpointsOnce() throws {
+            try checkStructuralWork(.ordered())
+            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+                try checkStructuralWork(.coo())
+            #endif
+        }
+
+        private func checkStructuralWork<Store: ScannedEdgeStorage>(_ store: Store) throws where Store.Vertex == CountedVertex {
+            let count = 401
+            let counter = Counter()
+            var graph = AdjacencyList.with(vertices: CountedVertices(counter: counter), edges: store)
+            let vertices = (0 ..< count).map { _ in graph.addVertex() }
+            for (a, b) in zip(vertices, vertices.dropFirst()) { graph.addEdge(from: a, to: b) }
+
+            // Rebuilding each row from this chain would compare count * (count - 1) sources.
+            let order = TopologicalSortResult(sortedVertices: vertices)
+            counter.comparisons = 0
+            try order.verify(in: graph)
+            #expect(counter.comparisons < 50 * count)
+            #expect(graph.respectsTopologicalOrder(vertices, expectedIncidences: count - 1))
+            #expect(!graph.respectsTopologicalOrder(vertices, expectedIncidences: count))
+
+            counter.comparisons = 0
+            try graph.verifyBipartition(left: vertices.filter { $0.id.isMultiple(of: 2) }, right: vertices.filter { !$0.id.isMultiple(of: 2) })
+            #expect(counter.comparisons < 50 * count)
+
+            graph.addEdge(from: vertices[count - 1], to: vertices[0])
+            let cycle = TopologicalSortResult(sortedVertices: [], hasCycle: true, cycleVertices: vertices)
+            counter.comparisons = 0
+            try cycle.verify(in: graph)
+            #expect(counter.comparisons < 50 * count)
+
+            counter.comparisons = 0
+            try graph.verifyOddCycle(vertices)
+            #expect(counter.comparisons < 50 * count)
+        }
+
         @Test(arguments: 0 ..< 20 as Range<UInt64>)
         func groupedRowsKeepTheOrderOfEachRow(seed: UInt64) {
             #expect(groupedRowsMatch(.ordered(), seed: seed))
