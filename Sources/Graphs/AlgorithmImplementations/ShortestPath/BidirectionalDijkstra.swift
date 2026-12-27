@@ -103,10 +103,7 @@
             }
             /// Selects edges that shorten no route.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, DirectedEdge> {
-                .init {
-                    guard case .edgeNotRelaxed(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeNotRelaxed
             }
             /// Selects each better meeting point.
             public static var meetingFound: AlgorithmEventCase<Event, Meeting> {
@@ -385,7 +382,7 @@
         }
     }
 
-    extension BidirectionalDijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension BidirectionalDijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
         /// Returns the examined directional vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> BidirectionalDijkstra.DirectedVertex? {
@@ -397,6 +394,13 @@
         @inlinable
         public static func examinedEdge(from event: Self) -> BidirectionalDijkstra.DirectedEdge? {
             guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns the edge that did not improve the distance.
+        @inlinable
+        public static func unrelaxedEdge(from event: Self) -> BidirectionalDijkstra.DirectedEdge? {
+            guard case .edgeNotRelaxed(let edge) = event else { return nil }
             return edge
         }
 
