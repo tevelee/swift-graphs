@@ -6,10 +6,13 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
 
 ### Fixed
 
+- Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 
