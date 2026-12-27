@@ -27,6 +27,37 @@ import Testing
     #expect(cut.cutWeight == 3 && cut.cutEdges == [c])
 }
 
+@Test func customFlowFindsSaturatedReverseIncidencesThroughAnEdgeList() {
+    // The edge list stores two equal roads against the flow. A loop needs only one orientation.
+    struct Roads: UndirectedIncidenceGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var exposesBothIncidences = true
+        func edges() -> [Int] { [1, 1, 2] }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            if vertex == 0 { return exposesBothIncidences ? [0, 0] : [] }
+            return exposesBothIncidences ? [1, 1, 2, 2] : [1, 1, 2]
+        }
+        func source(of edge: Int) -> Int? { edge == 0 ? 0 : 1 }
+        func destination(of edge: Int) -> Int? { edge == 1 ? 0 : 1 }
+        func edgeIdentity(of edge: Int) -> Int { edge == 2 ? 1 : 0 }
+    }
+
+    let flow = MaximumFlowResult(
+        flowValue: 2,
+        edgeFlows: [0: 2, 1: 0, 2: 0],
+        residualCapacities: [0: 0, 1: 2, 2: 0],
+        cutEdges: [0, 0],
+        sourceSideVertices: Set([0]),
+        sinkSideVertices: Set([1])
+    )
+    func saturated(_ graph: some EdgeListGraph<Int, Int>) -> [Int] {
+        flow.saturatedEdges(in: graph)
+    }
+    #expect(saturated(Roads()) == [2, 0, 0])
+    #expect(saturated(Roads(exposesBothIncidences: false)) == [2])
+}
+
 @Test func savedCutSharesItsMembershipIndexWithTheFlow() {
     final class Edge: Hashable {
         var hashes = 0

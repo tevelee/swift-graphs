@@ -123,6 +123,19 @@ extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, 
     }
 }
 
+extension MinimumCutResult: Hashable where Weight: Hashable {
+    /// Hashes the weight, the two partitions and the number of occurrences of each crossing edge.
+    /// As in equality, either incidence of an undirected edge contributes the same counts.
+    @inlinable
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cutWeight)
+        hasher.combine(partitionA)
+        hasher.combine(partitionB)
+        hasher.combine(cutEdges.count)
+        hasher.combine(cutEdgeCounts)
+    }
+}
+
 extension ObservedAlgorithm: MinimumCutAlgorithm where Base: MinimumCutAlgorithm {
     // swift-format-ignore
     #if compiler(>=6.2) && compiler(<6.3)
