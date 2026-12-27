@@ -42,6 +42,37 @@ final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline init() {}
 }
 
+extension FilteredGraphInputs where Vertex: Hashable {
+    // A flat listing suffices for edges(), but a later sort or reduction needs
+    // the original order of each row independently of its traversal order.
+    func useSelection(_ vertices: [Vertex], rows: [Vertex: [Edge]], separateListing: Bool, cancellation: GraphCancellation) {
+        makeSelection = {
+            .init(vertices: vertices.makeIterator(), row: { rows[$0] ?? [] }, cancellation: cancellation)
+        }
+        if separateListing {
+            listing = { (rows[$0] ?? []).lazy.map(unchangedIncidence) }
+        }
+    }
+
+    @usableFromInline
+    func retainListing(
+        of vertices: [Vertex],
+        cancellation: GraphCancellation,
+        read: (Vertex) -> LazyMapSequence<[Edge], Edge>?
+    ) -> Bool {
+        var original: [Vertex: [Edge]] = [:]
+        for vertex in cancellation.elements(vertices) {
+            guard let edges = read(vertex), !cancellation.hasRunOut else { return false }
+            let values = cancellation.collected(edges)
+            guard !cancellation.hasRunOut else { return false }
+            if !values.isEmpty { original[vertex] = values }
+        }
+        guard !cancellation.hasRunOut else { return false }
+        useSelection(vertices, rows: original, separateListing: true, cancellation: cancellation)
+        return true
+    }
+}
+
 extension FilteredGraphInputs {
     @usableFromInline
     func suppliedVertices<G: VertexListGraph>(_ graph: G) -> G.Vertices {
