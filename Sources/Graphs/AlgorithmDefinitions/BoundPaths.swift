@@ -11,6 +11,11 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         self.paths = paths
     }
 
+    /// The saved starting vertex, or nil if the result was constructed without a source.
+    /// The source remains available after an interrupted search or a negative cycle.
+    @inlinable
+    public var source: Base.VertexDescriptor? { paths.source }
+
     /// The outcome of the saved search, including any reachable negative cycle.
     @inlinable
     public var status: ShortestPathStatus { paths.status }
