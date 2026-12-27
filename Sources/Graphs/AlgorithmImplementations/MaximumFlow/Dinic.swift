@@ -271,6 +271,12 @@
             return (network, total)
         }
     }
+
+    extension Dinic.EdgeExamination: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension Dinic.PathAugmentation: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension Dinic.FlowUpdate: Sendable where Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
+    extension Dinic.LevelAssignment: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension Dinic.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Flow: Sendable {}
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

@@ -154,6 +154,8 @@
         }
     }
 
+    extension AStar.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+
     extension AStar: AlgorithmObserving {}
 
     extension AStar.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {

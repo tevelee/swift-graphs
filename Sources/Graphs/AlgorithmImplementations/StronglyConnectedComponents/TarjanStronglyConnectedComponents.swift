@@ -74,6 +74,8 @@
         }
     }
 
+    extension TarjanStronglyConnectedComponents.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     /// One run of ``TarjanStronglyConnectedComponents`` over a graph.
     @usableFromInline
     struct TarjanRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
