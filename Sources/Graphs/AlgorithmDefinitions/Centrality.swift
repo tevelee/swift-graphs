@@ -161,6 +161,13 @@ public struct CentralityResult<Vertex: Hashable> {
 
 extension CentralityResult: Sendable where Vertex: Sendable {}
 
+extension CentralityResult: PropertyMap {
+    /// The raw score for a vertex, or zero when absent, just like `centrality(for:)`.
+    /// Use `values[vertex]` to distinguish a missing score from a recorded zero.
+    @inlinable
+    public subscript(vertex: Vertex) -> Double { centrality(for: vertex) }
+}
+
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
