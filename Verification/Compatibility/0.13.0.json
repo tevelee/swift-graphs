@@ -229,5 +229,23 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "graphCapabilities",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "RandomGraphConstructible accepts vertex and edge descriptor constraints in the same order as MutableGraph. Its only additional requirement is still init().",
+    "migration": "Keep existing conformances and where clauses. A generic factory can now name its descriptors with RandomGraphConstructible<Vertex, Edge>.",
+    "edits": [
+      [
+        "Graphs",
+        "protocol RandomGraphConstructible : MutableGraph",
+        "protocol RandomGraphConstructible<VertexDescriptor, EdgeDescriptor> : MutableGraph"
+      ]
+    ],
+    "warnings": []
   }
 ]

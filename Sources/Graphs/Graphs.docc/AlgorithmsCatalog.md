@@ -1957,6 +1957,26 @@ Each model can use a caller-supplied random number generator. To extend an exist
 | `randomScaleFreeGraph(vertexCount:)` | `.barabasiAlbert(edgesPerVertex: 2)` |
 | `randomSmallWorldGraph(vertexCount:)` | `.wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)` |
 
+A simulation can keep the outgoing edges of each vertex alongside the generated
+graph. With ``RandomGraphConstructible``, the graph type determines both
+descriptor types. Pass `AdjacencyMatrix.self` to use the same function with a matrix.
+
+```swift
+func sample<V: Hashable, E, G: RandomGraphConstructible<V, E> & IncidenceGraph & VertexListGraph>(
+    _ type: G.Type
+) -> (graph: G, outgoing: [V: [E]]) {
+    let graph = type.randomGraph(vertexCount: 20, edgeProbability: 0.1)
+    var outgoing: [V: [E]] = [:]
+    for vertex in graph.vertices() {
+        outgoing[vertex] = Array(graph.outgoingEdges(of: vertex))
+    }
+    return (graph, outgoing)
+}
+
+let roads = sample(AdjacencyList.self)
+print(roads.outgoing.count)  // 20
+```
+
 ### Erdős-Rényi Model
 
 **Best for:** Random graphs
