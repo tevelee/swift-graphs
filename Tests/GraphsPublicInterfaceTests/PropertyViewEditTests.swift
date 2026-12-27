@@ -64,4 +64,46 @@ struct PropertyViewEditTests {
 
         try check(initial, [:], remaining: 4)
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+        @Test func computedPropertiesKeepIndependentChildPositions() throws {
+            var graph = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
+                .withVertexProperty(for: Degree.self) { vertex, base in base.outDegree(of: vertex) }
+                .withEdgeProperty(for: Loop.self) { edge, base in base.source(of: edge) == base.destination(of: edge) }
+            let root = graph.addVertex()
+            let child = graph.addVertex()
+            let other = graph.addVertex()
+            let right = graph.setRightNeighbor(of: root, to: child)
+            let edge = try #require(right)
+            #expect(graph.leftEdge(of: root) == nil)
+            #expect(graph.rightEdge(of: root) == edge)
+            #expect(!graph[edge][Loop.self])
+            #expect(graph[root][Degree.self] == 1)
+
+            graph.setLeftNeighbor(of: root, to: other)
+            graph.setRightNeighbor(of: root, to: root)
+            let loop = try #require(graph.rightEdge(of: root))
+            #expect(graph[loop][Loop.self])
+            #expect(graph.leftNeighbor(of: root) == other)
+            #expect(graph[root][Degree.self] == 2)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func computedPropertiesTrackPartitionMoves() throws {
+            var graph = BipartiteAdjacencyList()
+                .withEdgeProperty(for: Loop.self) { edge, base in base.source(of: edge) == base.destination(of: edge) }
+                .withVertexProperty(for: Degree.self) { vertex, base in base.outDegree(of: vertex) }
+            let worker = graph.addVertex(to: .left)
+            let job = graph.addVertex(to: .right)
+            let added = graph.addEdge(from: worker, to: job)
+            let edge = try #require(added)
+            #expect(!graph[edge][Loop.self])
+            #expect(graph[worker][Degree.self] == 1)
+            graph.move(vertex: job, to: .left)
+            #expect(graph.partition(of: job) == .left)
+            #expect(graph.edgeCount == 0)
+            #expect(graph[worker][Degree.self] == 0)
+        }
+    #endif
 }
