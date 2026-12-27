@@ -52,6 +52,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- On cancellation-aware forests, `parent(of:)` discards an interrupted source lookup and `ancestors(of:)` keeps only completed steps.
 - With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.
 - Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.
 - Bellman–Ford reads each undirected incidence once per search even when the vertex list repeats a descriptor.
