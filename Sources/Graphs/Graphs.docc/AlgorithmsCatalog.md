@@ -1407,7 +1407,7 @@ On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 
-Both matching results offer `partner(of:)`. A general matching exposes `matchedVertices` and `unmatchedVertices`. A bipartite matching also supports `isMatched(_:)` and `isUnmatched(_:)`.
+Both matching results offer `partner(of:)`, `isMatched(_:)` and `isUnmatched(_:)` for a single vertex. Both membership checks return false for a vertex outside the graph. Use `matchedVertices` and `unmatchedVertices` when you need the full sets.
 
 ## Bipartite Matching
 
