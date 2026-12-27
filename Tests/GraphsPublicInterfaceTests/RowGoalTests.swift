@@ -165,6 +165,39 @@ struct RowGoalTests {
         }.value
     }
 
+    @Test func cancellingASecondMatchSkipsTheCostComparison() async {
+        struct Weight: Comparable, AdditiveArithmetic {
+            let value: Int
+            static let zero = Self(value: 0)
+            static func + (lhs: Self, rhs: Self) -> Self { Self(value: lhs.value + rhs.value) }
+            static func - (lhs: Self, rhs: Self) -> Self { Self(value: lhs.value - rhs.value) }
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                #expect(!Task.isCancelled)
+                return lhs.value < rhs.value
+            }
+        }
+
+        await Task {
+            let graph = Network { (0, 1, 1) }
+            let row = SingleSourceShortestPaths<Int, Network.EdgeDescriptor, Weight>(
+                distances: [0: .finite(.zero), 1: .finite(Weight(value: 1))],
+                predecessors: [:],
+                hasNegativeCycle: false
+            )
+            var calls = 0
+            let result: Void? = try? graph.withTaskCancellation { view in
+                let nearest = row.bound(to: view).closestVertex { _ in
+                    calls += 1
+                    if calls == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                    return true
+                }
+                #expect(nearest == nil)
+            }
+            #expect(result == nil)
+            #expect(calls == 2)
+        }.value
+    }
+
     @Test func cancelledProjectionsNeverAskForARow() async {
         await Task {
             let graph = Network { (0, 1, 1) }

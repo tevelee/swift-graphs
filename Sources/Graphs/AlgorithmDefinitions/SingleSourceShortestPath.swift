@@ -245,6 +245,7 @@ extension SingleSourceShortestPaths {
         for (vertex, cost) in distances {
             if cancellation?.hasRunOut == true { return nil }
             guard case .finite(let distance) = cost, matches(vertex) else { continue }
+            if cancellation?.hasRunOut == true { return nil }
             if let best, best.distance <= distance { continue }
             best = (vertex, distance)
         }
