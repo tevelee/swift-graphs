@@ -13,6 +13,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Indexed trees, spanning trees and their forests keep a bipartite graph’s declared partitions within the result. On these results, `maximumMatching()` defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
+- Find all parallel edges with `edges(from:to:)` on any incidence graph with equatable vertex descriptors. Matches follow outgoing edge order.
 - Use `addEdges(providing:edges:)` on graphs with writable vertex properties and mutable edges. Only batches that configure edges need writable edge properties.
 - Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
 - Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.

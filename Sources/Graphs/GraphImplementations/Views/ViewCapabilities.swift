@@ -619,7 +619,7 @@ extension DAGView: RootedTree where Base: RootedTree {
     public var root: VertexDescriptor { base.root }
 }
 
-extension EdgeLookupGraph {
+extension IncidenceGraph {
     @usableFromInline
     func filteredMatches(from source: VertexDescriptor, to destination: VertexDescriptor) -> [EdgeDescriptor]? {
         func scan<View: FilteredRowLookup>(_ view: View) -> [EdgeDescriptor]? {
