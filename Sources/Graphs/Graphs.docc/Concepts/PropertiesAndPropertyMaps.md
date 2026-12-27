@@ -341,16 +341,41 @@ with any `MutableCollection`, including slices with nonzero start indices. Pass
 an error are visible in the collection when the closure throws.
 
 For records keyed by application ID, supply a factory for missing records.
-Reading a missing key uses a temporary default. Writing that key inserts a record.
-An in-place edit such as `counts[id] += 1` calls the factory once for a missing
-key and updates the field on that same record. This example reuses `Station` and the depot network from above.
+Reading a missing key uses a temporary default. Writing that key inserts a
+record. An in-place edit such as `counts[id] += 1` calls the factory once
+for a missing key and updates the field on that same record.
+
+Here the first arrival creates a station. The second updates it. A later
+search writes hop counts into the same catalog without changing the
+arrival counts or the existing station names.
 
 ```swift
+import Graphs
+
+struct Station {
+    let name: String
+    var arrivals = 0
+    var hops: Int?
+}
+
+let network = InlineGraph(edges: [("depot", "junction"), ("junction", "terminal")])
 var catalog = ["junction": Station(name: "Main junction")]
+var created: [String] = []
+catalog.withPropertyMap(for: \.arrivals, default: { id in
+    created.append(id)
+    return Station(name: id)
+}) { counts in
+    counts["terminal"] += 1
+    counts["terminal"] += 1
+}
+precondition(created == ["terminal"])
+
 catalog.withPropertyMap(for: \.hops, default: { Station(name: $0) }) { hops in
     network.unweightedDistances(from: "depot", storingIn: &hops)
 }
-precondition(catalog["depot"]?.hops == 0 && catalog["junction"]?.name == "Main junction")
+precondition(catalog["depot"]?.hops == 0)
+precondition(catalog["junction"]?.name == "Main junction")
+precondition(catalog["terminal"]?.arrivals == 2 && catalog["terminal"]?.hops == 2)
 ```
 
 If your records already live in a `MutablePropertyMap`, use
