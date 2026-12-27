@@ -23,7 +23,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// }
         /// ```
         ///
-        /// - Returns: The generations in order, each in order of first appearance, or `nil` when the graph has a cycle.
+        /// - Returns: The generations in order, each in order of first appearance, or `nil` for a cycle or interrupted computation.
         /// - Complexity: O(V + E).
         @inlinable
         public func topologicalGenerations() -> [[VertexDescriptor]]? {
@@ -33,60 +33,75 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// Groups vertices in their earliest generation using the chosen sort.
         @inlinable
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? {
-            topologicalSort(using: algorithm).generations(in: self)
+            guard !hasRunOut else { return nil }
+            return topologicalSort(using: algorithm).generations(in: self)
         }
     }
 
     extension TopologicalSortResult {
-        /// Groups this order using its original, unchanged graph. A cyclic order returns nil.
+        /// Groups this order using its original, unchanged graph. A cycle or interrupted computation returns nil.
         @inlinable
         public func generations<G: IncidenceGraph & VertexListGraph>(in graph: G) -> [[Vertex]]? where G.VertexDescriptor == Vertex {
-            guard case .generations(let batches) = generationsResult(in: graph) else { return nil }
+            guard case .generations(let batches) = generationsResult(in: graph), !graph.hasRunOut else { return nil }
             return batches
         }
 
         /// Reuses the cycle witness or generation information saved by the built-in sorts.
         /// DFS and both Kahn orders preserve the original vertex order without rereading the graph.
         /// Other valid orders determine earliest generations with one pass over the edges.
+        /// If grouping is interrupted inside `withTaskCancellation`, the batches are
+        /// discarded and the enclosing call throws `CancellationError`.
         @inlinable
         public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
         where G.VertexDescriptor == Vertex {
             guard isValid else { return .cycle(cycleVertices) }
+            let cancellation = GraphCancellation(G.self)
+            guard !cancellation.hasRunOut else { return .generations([]) }
             switch generationPlan {
                 case .levels(let vertices, let levels):
-                    var batches = [[Vertex]](repeating: [], count: (levels.max() ?? -1) + 1)
-                    for (vertex, level) in zip(vertices, levels) { batches[level].append(vertex) }
-                    return .generations(batches)
+                    let highest = cancellation.enabled ? cancellation.elements(levels).max() : levels.max()
+                    guard !cancellation.hasRunOut else { return .generations([]) }
+                    var batches = [[Vertex]](repeating: [], count: (highest ?? -1) + 1)
+                    cancellation.forEach(zip(vertices, levels)) { vertex, level in batches[level].append(vertex) }
+                    return .generations(cancellation.hasRunOut ? [] : batches)
                 case .fifo(let vertices, let ends):
-                    return .generations(fifoGenerations(vertices: vertices, ends: ends))
+                    return .generations(fifoGenerations(vertices: vertices, ends: ends, cancellation: cancellation))
                 case nil:
-                    var generation = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
+                    var generation = DictionaryPropertyMap<Vertex, Int>(
+                        Dictionary(minimumCapacity: cancellation.enabled ? sortedVertices.count : 0),
+                        defaultValue: 0
+                    )
                     var count = 0
-                    for vertex in sortedVertices {
-                        let current = generation[vertex]
+                    cancellation.forEach(sortedVertices) { vertex in
+                        guard let current = cancellation.checkedRead(generation[vertex]) else { return }
                         count = max(count, current + 1)
-                        for successor in graph.successors(of: vertex) {
-                            generation[successor] = max(generation[successor], current + 1)
+                        graph.forEachDestination(from: vertex, cancellation: cancellation) { _, successor in
+                            guard let previous = cancellation.checkedRead(generation[successor]) else { return }
+                            generation[successor] = max(previous, current + 1)
                         }
                     }
+                    guard !cancellation.hasRunOut else { return .generations([]) }
                     var generations = [[Vertex]](repeating: [], count: count)
-                    for vertex in graph.vertexIndex().descriptors { generations[generation[vertex]].append(vertex) }
-                    return .generations(generations)
+                    cancellation.forEach(graph.vertexIndex().descriptors) { generations[generation[$0]].append($0) }
+                    return .generations(cancellation.hasRunOut ? [] : generations)
             }
         }
 
         @inlinable
-        func fifoGenerations(vertices: [Vertex], ends: [Int]) -> [[Vertex]] {
+        func fifoGenerations(vertices: [Vertex], ends: [Int], cancellation: GraphCancellation) -> [[Vertex]] {
             guard let first = ends.first else { return [] }
             if ends.count == 1 { return [vertices] }
 
             // If the queue is already in listing order, its boundaries suffice.
-            if sortedVertices == vertices {
+            let inOrder = cancellation.enabled ? cancellation.elements(sortedVertices).elementsEqual(vertices) : sortedVertices == vertices
+            guard !cancellation.hasRunOut else { return [] }
+            if inOrder {
                 var batches: [[Vertex]] = []
                 batches.reserveCapacity(ends.count)
                 var start = 0
                 for end in ends {
-                    batches.append(Array(vertices[start ..< end]))
+                    batches.append(cancellation.collected(vertices[start ..< end]))
+                    guard !cancellation.hasRunOut else { return [] }
                     start = end
                 }
                 return batches
@@ -97,6 +112,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             var widest = 0
             var width = first
             for level in 1 ..< ends.count {
+                guard !cancellation.hasRunOut else { return [] }
                 let size = ends[level] - ends[level - 1]
                 if size > width {
                     widest = level
@@ -111,13 +127,14 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             var start = 0
             for (level, end) in ends.enumerated() {
                 if level != widest {
-                    for vertex in sortedVertices[start ..< end] { generation[vertex] = level }
+                    cancellation.forEach(sortedVertices[start ..< end]) { generation[$0] = level }
+                    guard !cancellation.hasRunOut else { return [] }
                 }
                 batches[level].reserveCapacity(end - start)
                 start = end
             }
-            for vertex in vertices { batches[generation[vertex]].append(vertex) }
-            return batches
+            cancellation.forEach(vertices) { batches[generation[$0]].append($0) }
+            return cancellation.hasRunOut ? [] : batches
         }
     }
 #endif
