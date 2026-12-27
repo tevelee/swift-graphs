@@ -33,7 +33,13 @@ public struct CancellableGraphView<Base: Graph>: Graph {
         @inlinable
         public func _customContainsEquatableElement(_ element: Source.Element) -> Bool? {
             guard !Task.isCancelled, let source else { return false }
-            guard let contains = source._customContainsEquatableElement(element) else { return nil }
+            let result = storedVertexMembership(
+                element,
+                in: source,
+                cancellation: GraphCancellation(enabled: true),
+                fallback: source._customContainsEquatableElement(element)
+            )
+            guard let contains = result else { return nil }
             return contains && !Task.isCancelled
         }
 

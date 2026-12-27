@@ -107,6 +107,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Iterating `GridGraph.edges()` skips rows with no possible moves, even when the entire grid has no edges.
 - Large cycle, wheel, ladder and complete bipartite graphs avoid integer overflow when reading neighbors. A ladder can report exactly `Int.max` edges.
 - With task cancellation enabled, counting or listing filtered undirected edges stops calling predicates as soon as a check cancels the task, even on a saved spanning forest.
+- Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.

@@ -92,10 +92,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
         // `contains(_:)` asks for this shortcut before it filters every vertex, so a hashed base stays fast behind the view.
         @inlinable
         public func _customContainsEquatableElement(_ element: Base.VertexDescriptor) -> Bool? {
-            let cancellation = GraphCancellation(Base.self)
-            guard !cancellation.hasRunOut else { return false }
-            guard let contains = baseVertices?._customContainsEquatableElement(element) else { return nil }
-            return contains && !cancellation.hasRunOut && predicate(element) && !cancellation.hasRunOut
+            storedVertexMembership(element, in: self, cancellation: GraphCancellation(Base.self))
         }
 
         public struct Iterator: IteratorProtocol {
