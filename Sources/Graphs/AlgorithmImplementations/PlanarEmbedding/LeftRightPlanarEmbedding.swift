@@ -90,6 +90,8 @@
         }
     }
 
+    extension LeftRightPlanarEmbedding.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension PlanarEmbeddingAlgorithm {
         /// Creates a Left-Right planar embedding algorithm.
         ///
