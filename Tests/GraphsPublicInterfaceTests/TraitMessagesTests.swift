@@ -25,6 +25,19 @@ extension VertexPropertyValues {
 }
 
 @available(*, unavailable)
+private func weightedTraversals(graph: WeightedGraph<Int, UInt>) {
+    let estimate = Heuristic<WeightedGraph<Int, UInt>, UInt>.uniform(0)
+    _ = graph.traverse(from: 0, using: .aStar(weight: .value, heuristic: estimate).excluding([1]).traversal(edges: .examined))
+    _ = graph.traverse(from: 0, using: .aStar(heuristic: estimate).traversal(edges: .relaxed))
+    _ = graph.traverse(from: 0, using: .aStar(weight: .value, heuristic: estimate, calculateTotalCost: +).traversal())
+    _ = graph.traverse(from: 0, using: .aStar(heuristic: estimate, calculateTotalCost: +).traversal())
+    _ = graph.traverse(from: 0, using: .dijkstra(weight: .value).observing(.vertexExamined) { _ in }.traversal(edges: .relaxed))
+    _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed).observing(.edgeRelaxed) { _ in })
+    _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal().observing(.edgeExamined) { _ in })
+    _ = graph.traverse(from: 0, using: .uniformCostSearch().withinCost(2).stoppingAfterExpanding(2).traversal(edges: .relaxed))
+}
+
+@available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.traverse(from: a, using: .bestFirst(heuristic: .uniform(0)))
     let strategy = BestFirstTraversal<Network, Int>(heuristic: .uniform(0))
@@ -189,6 +202,14 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
 }
 
 @available(*, unavailable)
+private func colorMap<G: BidirectionalGraph & VertexListGraph>(
+    graph: G,
+    colors: inout some MutablePropertyMap<G.VertexDescriptor, Int?>
+) {
+    _ = graph.coloring(storingIn: &colors)
+}
+
+@available(*, unavailable)
 private func analysis(graph: Network) throws {
     _ = graph.centrality()
     _ = graph.centrality(using: .betweenness())
@@ -222,6 +243,8 @@ private func analysis(graph: Network) throws {
     _ = try graph.centrality(using: profile.observing { _ in })
     _ = try graph.centrality(storingIn: &scores, using: .pageRank(personalization: weights).observing { _ in })
     _ = graph.coloring()
+    var colors = IndexedPropertyMap(count: 2, repeating: NamedColor?.none)
+    _ = InlineGraph(edges: [(0, 1)]).coloring(storingIn: &colors)
     _ = graph.coloring(using: .dsatur())
     _ = graph.coloring(using: .greedy())
     _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))

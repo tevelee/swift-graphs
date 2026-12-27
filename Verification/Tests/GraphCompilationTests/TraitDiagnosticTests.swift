@@ -83,6 +83,72 @@ struct TraitDiagnosticTests {
         }
     }
 
+    @Test func weightedTraversals() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed))
+                _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal())
+                _ = graph.traverse(from: 0, using: .aStar(heuristic: .uniform(UInt(0))).excluding([1]).traversal())
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
+                    _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed))
+                                                        ˄
+                                                        ╰─ error: 'dijkstra()' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal())
+                                                        ˄
+                                                        ╰─ error: 'uniformCostSearch(weight:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.traverse(from: 0, using: .aStar(heuristic: .uniform(UInt(0))).excluding([1]).traversal())
+                                                        ˄
+                                                        ╰─ error: 'aStar(heuristic:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
+    @Test func colorMap() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                var colors = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                _ = graph.coloring(storingIn: &colors)
+            }
+            """
+        } diagnostics: {
+            #if !FULL_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    var colors = IndexedPropertyMap(count: 2, repeating: Int?.none)
+                    _ = graph.coloring(storingIn: &colors)
+                              ˄
+                              ╰─ error: 'coloring(storingIn:)' is unavailable: \
+                Enable the "Analysis" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func planarity() async {
         await assertCompilation {
             """
