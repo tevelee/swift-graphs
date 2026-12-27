@@ -1,43 +1,49 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
-    extension ParetoRouteAlgorithm {
-        /// Uses a typed aggregate, ordered so that dominating labels precede dominated ones.
-        /// Extension must preserve dominance, never decrease costs and never improve a
-        /// label by cycling. Return nil for an infeasible extension. Equal costs coalesce.
-        @inlinable
-        public static func multiObjectiveDijkstra<G, C>(
-            initial: C,
-            extending: @escaping (C, G.EdgeDescriptor) -> C?,
-            dominates: @escaping (C, C) -> Bool
-        ) -> Self where Self == TypedMultiObjectiveDijkstra<G, C> {
-            .init(initial: initial, extending: extending, dominates: dominates)
-        }
-        /// Minimizes two or more additive nonnegative objectives in the supplied order.
-        @inlinable
-        public static func multiObjectiveDijkstra<G, W>(
-            minimizing first: CostDefinition<G, W>,
-            _ second: CostDefinition<G, W>,
-            _ additional: CostDefinition<G, W>...
-        ) -> Self where Self == MultiObjectiveDijkstra<G, W> {
-            .init(objectives: [first, second] + additional)
-        }
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+extension ParetoRouteAlgorithm {
+    /// Uses a typed aggregate, ordered so that dominating labels precede dominated ones.
+    /// Extension must preserve dominance, never decrease costs and never improve a
+    /// label by cycling. Return nil for an infeasible extension. Equal costs coalesce.
+    @inlinable
+    public static func multiObjectiveDijkstra<G, C>(
+        initial: C,
+        extending: @escaping (C, G.EdgeDescriptor) -> C?,
+        dominates: @escaping (C, C) -> Bool
+    ) -> Self where Self == TypedMultiObjectiveDijkstra<G, C> {
+        .init(initial: initial, extending: extending, dominates: dominates)
+    }
+    /// Minimizes two or more additive nonnegative objectives in the supplied order.
+    @inlinable
+    public static func multiObjectiveDijkstra<G, W>(
+        minimizing first: CostDefinition<G, W>,
+        _ second: CostDefinition<G, W>,
+        _ additional: CostDefinition<G, W>...
+    ) -> Self where Self == MultiObjectiveDijkstra<G, W> {
+        .init(objectives: [first, second] + additional)
+    }
+}
+
+/// A label-setting search in lexicographic order. Each vertex may have exponentially
+/// many nondominated labels. Equal vectors share a single label even on zero-cost cycles.
+/// Each iterator retains single-pass outgoing edges for later labels at the same vertex.
+/// Observers receive the vertex of each accepted label. A sum that overflows is skipped.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
+    public typealias Graph = G
+    public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+    /// The type in which each objective adds up.
+    public typealias Distance = W.Distance
+    @usableFromInline let objectives: [CostDefinition<G, W>]
+
+    @inlinable
+    init(objectives: [CostDefinition<G, W>]) {
+        self.objectives = objectives
     }
 
-    /// A label-setting search in lexicographic order. Each vertex may have exponentially
-    /// many nondominated labels. Equal vectors share a single label even on zero-cost cycles.
-    /// Each iterator retains single-pass outgoing edges for later labels at the same vertex.
-    /// Observers receive the vertex of each accepted label. A sum that overflows is skipped.
-    public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
-        public typealias Graph = G
-        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        /// The type in which each objective adds up.
-        public typealias Distance = W.Distance
-        @usableFromInline let objectives: [CostDefinition<G, W>]
-
-        @inlinable
-        init(objectives: [CostDefinition<G, W>]) {
-            self.objectives = objectives
-        }
-
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
         @usableFromInline
         struct Vector: Comparable {
             @usableFromInline let costs: [Distance]
@@ -55,16 +61,18 @@
                 costs.indices.allSatisfy { costs[$0] <= other.costs[$0] }
             }
         }
+    #endif
 
-        /// The iterator expands only as far as the next nondominated goal label.
-        @inlinable
-        public func paretoPaths(
-            from source: G.VertexDescriptor,
-            to destination: G.VertexDescriptor,
-            in graph: G
-        )
-            -> AlgorithmResults<ParetoPath<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
-        {
+    /// The iterator expands only as far as the next nondominated goal label.
+    @inlinable
+    public func paretoPaths(
+        from source: G.VertexDescriptor,
+        to destination: G.VertexDescriptor,
+        in graph: G
+    )
+        -> AlgorithmResults<ParetoPath<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
+    {
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
             let cancellation = GraphCancellation(G.self)
             let initial = Vector(costs: Array(repeating: .zero, count: objectives.count))
             let strategy = TypedMultiObjectiveDijkstra<G, Vector>(
@@ -82,27 +90,34 @@
                 dominates: { $0.covers($1) }
             )
             return strategy.routes(from: source, to: destination, in: graph, project: { $0.costs })
-        }
+        #else
+            disabledTrait()
+        #endif
+    }
+}
+
+/// Label-setting multi-objective Dijkstra with custom dominance and a total
+/// order compatible with it. Observers see each accepted vertex. Each iterator
+/// retains single-pass outgoing edges and extends each accepted label separately.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+public struct TypedMultiObjectiveDijkstra<G: IncidenceGraph, C: Comparable>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
+    public typealias Graph = G
+    public typealias Costs = C
+    public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+    @usableFromInline let initial: C
+    @usableFromInline let extending: (C, G.EdgeDescriptor) -> C?
+    @usableFromInline let dominates: (C, C) -> Bool
+
+    @inlinable
+    init(initial: C, extending: @escaping (C, G.EdgeDescriptor) -> C?, dominates: @escaping (C, C) -> Bool) {
+        self.initial = initial
+        self.extending = extending
+        self.dominates = dominates
     }
 
-    /// Label-setting multi-objective Dijkstra with custom dominance and a total
-    /// order compatible with it. Observers see each accepted vertex. Each iterator
-    /// retains single-pass outgoing edges and extends each accepted label separately.
-    public struct TypedMultiObjectiveDijkstra<G: IncidenceGraph, C: Comparable>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
-        public typealias Graph = G
-        public typealias Costs = C
-        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        @usableFromInline let initial: C
-        @usableFromInline let extending: (C, G.EdgeDescriptor) -> C?
-        @usableFromInline let dominates: (C, C) -> Bool
-
-        @inlinable
-        init(initial: C, extending: @escaping (C, G.EdgeDescriptor) -> C?, dominates: @escaping (C, C) -> Bool) {
-            self.initial = initial
-            self.extending = extending
-            self.dominates = dominates
-        }
-
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
         @usableFromInline
         struct Label: RouteLabel {
             @usableFromInline let vertex: G.VertexDescriptor
@@ -114,23 +129,25 @@
                 self.arrival = arrival
             }
         }
+    #endif
 
-        /// Resumes until the next nondominated goal label.
-        @inlinable
-        public func paretoPaths(
-            from source: G.VertexDescriptor,
-            to destination: G.VertexDescriptor,
-            in graph: G
-        ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, C>, Event> {
-            routes(from: source, to: destination, in: graph, project: { $0 })
-        }
-        @inlinable
-        func routes<Output>(
-            from source: G.VertexDescriptor,
-            to destination: G.VertexDescriptor,
-            in graph: G,
-            project: @escaping (C) -> Output
-        ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, Output>, Event> {
+    /// Resumes until the next nondominated goal label.
+    @inlinable
+    public func paretoPaths(
+        from source: G.VertexDescriptor,
+        to destination: G.VertexDescriptor,
+        in graph: G
+    ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, C>, Event> {
+        routes(from: source, to: destination, in: graph, project: { $0 })
+    }
+    @inlinable
+    func routes<Output>(
+        from source: G.VertexDescriptor,
+        to destination: G.VertexDescriptor,
+        in graph: G,
+        project: @escaping (C) -> Output
+    ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, Output>, Event> {
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
             AlgorithmResults { observation in
                 let cancellation = GraphCancellation(G.self)
                 let rows = SearchRows<G>.forReopening()
@@ -173,6 +190,8 @@
                     return nil
                 }
             }
-        }
+        #else
+            disabledTrait()
+        #endif
     }
-#endif
+}

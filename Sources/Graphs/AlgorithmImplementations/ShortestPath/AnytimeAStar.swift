@@ -1,93 +1,105 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
-    extension AnytimePathAlgorithm {
-        /// Starts with weighted A* and halves the inflation toward one. Use an admissible,
-        /// nonnegative, integer estimate that is zero at the destination.
-        @inlinable
-        public static func anytimeAStar<G, W>(
-            weight: CostDefinition<G, W>,
-            heuristic: Heuristic<G, W.Distance>,
-            initialInflation: Int = 3
-        ) -> Self where Self == AnytimeAStar<G, W> {
-            precondition(initialInflation >= 1)
-            return .init(weight: weight, heuristic: heuristic, inflation: initialInflation)
-        }
-
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
-        @inlinable
-        public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>, initialInflation: Int = 3) -> Self
-        where Self == AnytimeAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
-            precondition(initialInflation >= 1)
-            return .init(weight: .value, heuristic: heuristic, inflation: initialInflation)
-        }
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+extension AnytimePathAlgorithm {
+    /// Starts with weighted A* and halves the inflation toward one. Use an admissible,
+    /// nonnegative, integer estimate that is zero at the destination.
+    @inlinable
+    public static func anytimeAStar<G, W>(
+        weight: CostDefinition<G, W>,
+        heuristic: Heuristic<G, W.Distance>,
+        initialInflation: Int = 3
+    ) -> Self where Self == AnytimeAStar<G, W> {
+        precondition(initialInflation >= 1)
+        return .init(weight: weight, heuristic: heuristic, inflation: initialInflation)
     }
 
-    extension AnytimePathAlgorithm {
-        /// Anytime Repairing A* with deferred reopening. Supply a consistent,
-        /// nonnegative integer heuristic that is zero at the goal.
-        @inlinable
-        public static func araStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>, initialInflation: Int = 3) -> Self
-        where Self == ARAStar<G, W> {
-            precondition(initialInflation >= 1)
-            return .init(search: .init(weight: weight, heuristic: heuristic, inflation: initialInflation))
-        }
+    /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+    @_disfavoredOverload
+    @inlinable
+    public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>, initialInflation: Int = 3) -> Self
+    where Self == AnytimeAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
+        precondition(initialInflation >= 1)
+        return .init(weight: .value, heuristic: heuristic, inflation: initialInflation)
+    }
+}
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
-        @_disfavoredOverload
-        @inlinable
-        public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>, initialInflation: Int = 3) -> Self
-        where Self == ARAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
-            precondition(initialInflation >= 1)
-            return .init(search: .init(weight: .value, heuristic: heuristic, inflation: initialInflation))
-        }
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+extension AnytimePathAlgorithm {
+    /// Anytime Repairing A* with deferred reopening. Supply a consistent,
+    /// nonnegative integer heuristic that is zero at the goal.
+    @inlinable
+    public static func araStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>, initialInflation: Int = 3) -> Self
+    where Self == ARAStar<G, W> {
+        precondition(initialInflation >= 1)
+        return .init(search: .init(weight: weight, heuristic: heuristic, inflation: initialInflation))
     }
 
-    /// ARA* expands each vertex at most once per inflated pass. Improvements
-    /// to closed vertices enter INCONS and are merged into OPEN on refinement.
-    /// Single-pass outgoing edges remain available during later passes.
-    public struct ARAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
-    where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
-        public typealias Graph = G
-        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        public typealias Distance = W.Distance
-        @usableFromInline let search: AnytimeAStar<G, W>
+    /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+    @_disfavoredOverload
+    @inlinable
+    public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload.Distance>, initialInflation: Int = 3) -> Self
+    where Self == ARAStar<G, G.Payload>, G.Payload: NonnegativeWeight {
+        precondition(initialInflation >= 1)
+        return .init(search: .init(weight: .value, heuristic: heuristic, inflation: initialInflation))
+    }
+}
 
-        @inlinable
-        init(search: AnytimeAStar<G, W>) {
-            self.search = search
-        }
+/// ARA* expands each vertex at most once per inflated pass. Improvements
+/// to closed vertices enter INCONS and are merged into OPEN on refinement.
+/// Single-pass outgoing edges remain available during later passes.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+public struct ARAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
+where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
+    public typealias Graph = G
+    public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+    public typealias Distance = W.Distance
+    @usableFromInline let search: AnytimeAStar<G, W>
 
-        /// Returns successively better solutions and an optimality certificate.
-        @inlinable
-        public func pathSolutions(
-            from source: G.VertexDescriptor,
-            to destination: G.VertexDescriptor,
-            in graph: G
-        ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
-            search.pathSolutions(from: source, to: destination, in: graph, repairing: true)
-        }
+    @inlinable
+    init(search: AnytimeAStar<G, W>) {
+        self.search = search
     }
 
-    /// Anytime weighted A* with immediate reopening. Each pass reuses the pending frontier
-    /// and best known distances. Each iterator retains single-pass outgoing edges
-    /// across expansions. Observers receive expanded vertices. Use a finite graph
-    /// with stable estimates and costs. Unrepresentable route costs are skipped.
-    public struct AnytimeAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
-    where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
-        public typealias Graph = G
-        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        public typealias Distance = W.Distance
-        @usableFromInline let weight: CostDefinition<G, W>
-        @usableFromInline let heuristic: Heuristic<G, Distance>
-        @usableFromInline let inflation: Int
+    /// Returns successively better solutions and an optimality certificate.
+    @inlinable
+    public func pathSolutions(
+        from source: G.VertexDescriptor,
+        to destination: G.VertexDescriptor,
+        in graph: G
+    ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
+        search.pathSolutions(from: source, to: destination, in: graph, repairing: true)
+    }
+}
 
-        @inlinable
-        init(weight: CostDefinition<G, W>, heuristic: Heuristic<G, Distance>, inflation: Int) {
-            self.weight = weight
-            self.heuristic = heuristic
-            self.inflation = inflation
-        }
+/// Anytime weighted A* with immediate reopening. Each pass reuses the pending frontier
+/// and best known distances. Each iterator retains single-pass outgoing edges
+/// across expansions. Observers receive expanded vertices. Use a finite graph
+/// with stable estimates and costs. Unrepresentable route costs are skipped.
+#if GRAPHS_USES_TRAITS && !GRAPHS_ROUTING
+    @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
+#endif
+public struct AnytimeAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
+where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
+    public typealias Graph = G
+    public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+    public typealias Distance = W.Distance
+    @usableFromInline let weight: CostDefinition<G, W>
+    @usableFromInline let heuristic: Heuristic<G, Distance>
+    @usableFromInline let inflation: Int
 
+    @inlinable
+    init(weight: CostDefinition<G, W>, heuristic: Heuristic<G, Distance>, inflation: Int) {
+        self.weight = weight
+        self.heuristic = heuristic
+        self.inflation = inflation
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
         @usableFromInline
         struct Label: RouteLabel {
             @usableFromInline let vertex: G.VertexDescriptor
@@ -111,25 +123,27 @@
                 return product.overflow ? .max : aStarPriority(cost, product.partialValue)
             }
         }
+    #endif
 
-        /// Yields strictly cheaper routes and a final proof, which may confirm the preceding route.
-        @inlinable
-        public func pathSolutions(
-            from source: G.VertexDescriptor,
-            to destination: G.VertexDescriptor,
-            in graph: G
-        )
-            -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
-        {
-            pathSolutions(from: source, to: destination, in: graph, repairing: false)
-        }
-        @inlinable
-        func pathSolutions(
-            from source: G.VertexDescriptor,
-            to destination: G.VertexDescriptor,
-            in graph: G,
-            repairing: Bool
-        ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
+    /// Yields strictly cheaper routes and a final proof, which may confirm the preceding route.
+    @inlinable
+    public func pathSolutions(
+        from source: G.VertexDescriptor,
+        to destination: G.VertexDescriptor,
+        in graph: G
+    )
+        -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
+    {
+        pathSolutions(from: source, to: destination, in: graph, repairing: false)
+    }
+    @inlinable
+    func pathSolutions(
+        from source: G.VertexDescriptor,
+        to destination: G.VertexDescriptor,
+        in graph: G,
+        repairing: Bool
+    ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
             AlgorithmResults { observation in
                 let cancellation = GraphCancellation(G.self)
                 let rows = SearchRows<G>.forReopening()
@@ -228,6 +242,8 @@
                     return nil
                 }
             }
-        }
+        #else
+            disabledTrait()
+        #endif
     }
-#endif
+}
