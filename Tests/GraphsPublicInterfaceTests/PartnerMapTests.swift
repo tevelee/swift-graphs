@@ -20,6 +20,57 @@
     }
 
     struct PartnerMapTests {
+        private struct Pairs<G: BipartiteGraph<Int, SimpleEdge<Int>> & IncidenceGraph & VertexListGraph>: MatchingAlgorithm {
+            typealias Graph = G
+            typealias Event = Int
+            let result: MatchingResult<Int, SimpleEdge<Int>>
+
+            func maximumMatching(in graph: G, observation: AlgorithmObservation<Int>?) -> MatchingResult<Int, SimpleEdge<Int>> {
+                observation?.receive(result.matchingSize)
+                return result
+            }
+        }
+
+        private struct GeneralPairs<G: IncidenceGraph<Int, SimpleEdge<Int>> & VertexListGraph>: GeneralMatchingAlgorithm {
+            typealias Graph = G
+            typealias Event = Int
+            let result: GeneralMatchingResult<Int, SimpleEdge<Int>>
+
+            func maximumMatching(in graph: G, observation: AlgorithmObservation<Int>?) -> GeneralMatchingResult<Int, SimpleEdge<Int>> {
+                observation?.receive(result.matchingSize)
+                return result
+            }
+        }
+
+        @Test(arguments: [false, true])
+        func cancelledPartnerCopySkipsTheStrategy(general: Bool) async throws {
+            try await Task {
+                let jobs = Eligibility(choices: [[0]], slots: 1)
+                let edge = SimpleEdge(source: 0, destination: 1)
+                let matching = try #require(MatchingResult(matchingEdges: [edge], in: jobs))
+                let pairs = GeneralMatchingResult(vertices: [0, 1], pairs: [(0, 1, edge)])
+                var events: [Int] = []
+                var output = IndexedPropertyMap<Int, Int?>(count: 2, repeating: 9)
+                func run<G: BipartiteGraph<Int, SimpleEdge<Int>> & IncidenceGraph & VertexListGraph>(_ graph: G) -> Int {
+                    if general {
+                        let strategy = GeneralPairs<G>(result: pairs).observing { events.append($0) }
+                        return graph.maximumMatching(storingPartnersIn: &output, using: strategy)
+                    }
+                    let strategy = Pairs<G>(result: matching).observing { events.append($0) }
+                    return graph.maximumMatching(storingPartnersIn: &output, using: strategy)
+                }
+
+                let view = try jobs.withTaskCancellation { $0 }
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(run(view) == 0)
+                #expect(events.isEmpty)
+                #expect(output[0] == 9 && output[1] == 9)
+                #expect(run(jobs) == 1)
+                #expect(events == [1])
+                #expect(output[0] == 1 && output[1] == 0)
+            }.value
+        }
+
         @Test func reroutesAnExistingPairOnOneWayEligibilityEdges() {
             let shifts = Eligibility(choices: [[0, 1], [0]], slots: 2)
             let result = shifts.maximumMatching(using: .hopcroftKarp())

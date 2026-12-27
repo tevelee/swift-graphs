@@ -22,6 +22,52 @@
             #expect(hashes <= vertices.count * 3 / 2)
         }
 
+        @Test func componentSizeFollowsMergesAndDistinguishesMissingVertices() {
+            var sets = DisjointSets([0, 1, 2, 3, 0])
+            #expect(sets.componentSize(containing: 4) == nil)
+            #expect(sets.componentSize(containing: 0) == 1)
+            sets.union(0, 1)
+            sets.union(2, 3)
+            var copy = sets
+            copy.union(3, 1)
+            copy.union(0, 2)
+            for vertex in 0 ..< 4 {
+                #expect(sets.componentSize(containing: vertex) == 2)
+                #expect(copy.componentSize(containing: vertex) == 4)
+            }
+            copy.insert(4)
+            #expect(copy.componentSize(containing: 4) == 1)
+            #expect(copy.componentCount == 2)
+        }
+
+        @Test func snapshotsReuseRegisteredKeys() {
+            let vertices = (0 ..< 256).map { _ in Vertex() }
+            var sets = DisjointSets(vertices)
+            for vertex in vertices.dropFirst() { sets.union(vertex, vertices[0]) }
+            for vertex in vertices { vertex.hashes = 0 }
+            let partition = sets.partition()
+            #expect(vertices.reduce(0) { $0 + $1.hashes } < vertices.count)
+            #expect(partition.groups == [vertices])
+            #expect(partition.groupIndex(for: vertices[0]) == 0)
+        }
+
+        @Test func snapshotsKeepInsertionOrderAcrossMerges() {
+            var sets = DisjointSets<Int>()
+            #expect(sets.partition().groups.isEmpty)
+            for vertex in [7, 4, 7, 2, 8, 6] { sets.insert(vertex) }
+            sets.union(8, 2)
+            sets.union(8, 7)
+            let saved = sets.partition()
+            sets.union(6, 4)
+            sets.insert(1)
+
+            #expect(saved.groups == [[7, 2, 8], [4], [6]])
+            #expect(saved.vertexToGroup == [7: 0, 4: 1, 2: 0, 8: 0, 6: 2])
+            #expect(saved.groupIndex(for: 1) == nil)
+            #expect(sets.partition().groups == [[7, 2, 8], [4, 6], [1]])
+            #expect(sets.componentCount == 3)
+        }
+
         @Test func registrationContinuesAfterDuplicatesOnASinglePass() {
             let input = [7, 4, 7, 7, 2, 4, 8, 2]
             var reads = 0

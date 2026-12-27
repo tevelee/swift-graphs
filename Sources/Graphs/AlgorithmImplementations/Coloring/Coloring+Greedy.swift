@@ -31,12 +31,13 @@
     }
 
     extension Set where Element: IntegerBasedColor {
-        /// The lowest color outside the set, or nil if the palette has run out.
+        /// The lowest available color and its number, or nil on exhaustion or cancellation.
         @inlinable
-        func firstAvailableColor() -> Element? {
+        func firstAvailableColor(checking cancellation: GraphCancellation) -> (color: Element, number: Int)? {
             var index = 0
             while let color = Element(integerValue: index) {
-                guard contains(color) else { return color }
+                guard let taken = cancellation.checkedRead(contains(color)) else { return nil }
+                if !taken { return (color, index) }
                 index += 1
             }
             return nil
@@ -143,14 +144,14 @@
                     }
                 }
                 guard !cancellation.hasRunOut else { break }
-                guard let color = unavailable.firstAvailableColor() else {
+                guard let (color, number) = unavailable.firstAvailableColor(checking: cancellation) else {
                     proper = false
                     continue
                 }
                 colors[vertex] = color
                 guard !cancellation.hasRunOut else { break }
                 assigned(vertex, color)
-                count = max(count, color.integerValue + 1)
+                count = max(count, number + 1)
                 // Without descriptor equality, a loop is visible through the map
                 // only after the new color has been written.
                 if sameVertex == nil && proper && adjacent.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { proper = false }
