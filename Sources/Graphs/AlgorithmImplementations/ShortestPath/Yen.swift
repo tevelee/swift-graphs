@@ -136,6 +136,9 @@
         }
     }
 
+    extension Yen.Candidate: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+    extension Yen.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
+
     extension AllPathsAlgorithm {
         /// Enumerates simple paths in nondecreasing cost order.
         @_disfavoredOverload
