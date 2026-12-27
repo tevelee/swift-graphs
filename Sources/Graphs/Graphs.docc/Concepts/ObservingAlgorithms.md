@@ -6,14 +6,16 @@ Observe graph algorithms through typed, synchronous event streams.
 
 Attach a handler to a strategy before passing it to a graph operation.
 Here Dijkstra first finds a direct road costing four, then improves the
-route to cost two via vertex 2. One handler records the vertices Dijkstra
-examines. The other prints each improvement.
+route to cost two via vertex 2. The return road from 2 to 0 cannot beat
+the starting cost of zero. Use `.edgeRelaxed` to see improvements and
+`.edgeNotRelaxed` to see which edges left the distance unchanged.
 
 ```swift
 import Graphs
 
-let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1), (2, 0, 1)])
 var examined: [Int] = []
+var unchanged: [Int] = []
 
 let path = roads.shortestPath(
     from: 0,
@@ -21,10 +23,19 @@ let path = roads.shortestPath(
     using: .dijkstra(weight: .value)
         .observing(.vertexExamined) { examined.append($0) }
         .observing(.edgeRelaxed) { print($0.edge, $0.newCost) }
+        .observing(.edgeNotRelaxed) { edge in
+            if let stop = roads.destination(of: edge) { unchanged.append(stop) }
+        }
 )
 precondition(path?.vertices == [0, 2, 1])
 precondition(examined == [0, 2, 1])
+precondition(unchanged == [0])
 ```
+
+The selector follows the events the algorithm emits. Uniform-cost search skips
+edges into settled vertices without reporting a relaxation outcome. Bidirectional
+Dijkstra includes the search direction with the edge. Custom event streams
+can support the selector by conforming to ``EdgeNotRelaxedEvent``.
 
 A depth-first search finishes each vertex after its descendants. Use
 `.vertexFinished` to collect that order as the search runs.
@@ -68,6 +79,28 @@ A later release can add events, so always end the switch with `default`. Use
 `@unknown default` instead when you handle every current case and want the compiler
 to tell you about new ones. In the Swift 6 language mode, recent compilers require one
 of the two.
+
+### Select a strategy-specific event
+
+Use the strategy’s `EventCases` when you need more detail than a shared
+selector provides. For example, with the Routing trait, `.vertexExamined`
+reports each stop as the timetable search settles it. The `settled` selector
+also gives you its earliest arrival time.
+
+```swift
+import Graphs
+
+typealias Line = WeightedGraph<String, Int>
+let line = Line(edges: [("Pier", "Park", 4), ("Park", "Museum", 3)])
+let settled = TimeDependentDijkstra<Line, Int>.EventCases.settled
+var arrivals: [String: Int] = [:]
+let trip = line.earliestArrival(
+    from: "Pier", to: "Museum",
+    using: .timeDependentDijkstra(departingAt: 10, arrival: { edge, time in time + line[edge] })
+        .observing(settled) { arrivals[$0.vertex] = $0.time }
+)
+precondition(arrivals["Park"] == 14 && trip?.time == 17)
+```
 
 ### Forward events to another task
 

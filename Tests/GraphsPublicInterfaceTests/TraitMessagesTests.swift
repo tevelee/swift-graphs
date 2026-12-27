@@ -34,6 +34,7 @@ private func weightedTraversals(graph: WeightedGraph<Int, UInt>) {
     _ = graph.traverse(from: 0, using: .dijkstra(weight: .value).observing(.vertexExamined) { _ in }.traversal(edges: .relaxed))
     _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed).observing(.edgeRelaxed) { _ in })
     _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal().observing(.edgeExamined) { _ in })
+    _ = graph.traverse(from: 0, using: .dijkstra().traversal().observing(.edgeNotRelaxed) { _ in })
     _ = graph.traverse(from: 0, using: .uniformCostSearch().withinCost(2).stoppingAfterExpanding(2).traversal(edges: .relaxed))
 }
 
