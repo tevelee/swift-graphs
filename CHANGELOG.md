@@ -178,6 +178,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
 - Inside `withTaskCancellation`, `induced(by:)` stops intersecting vertices when a listing or membership check cancels the task. Interrupted endpoint queries return `nil` without reading the next endpoint.
 - Complement lookups and outgoing rows stop before another comparison or hash when a vertex membership check cancels the task.
+- Inside `withTaskCancellation`, weak neighbor indexing stops between the two directions of an edge. Observed coloring also skips the destination if recording the edge cancels the task.
 - With task cancellation enabled, greedy coloring and DSatur stop searching a custom palette when constructing or comparing a color cancels the task. They keep completed assignments and skip the interrupted one.
 - After `retainingEdges(_:)` on an induced subgraph, memoized queries and saved predecessor subgraphs now list the same edges they traverse, even when each outgoing row can only be read once.
 - Selecting edges by identity with `retainingEdges(_:)` ignores invalid descriptors, even when two matchings use the same pair index for different edges.
