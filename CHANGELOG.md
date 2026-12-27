@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Read maximum and minimum-cost flow results as property maps. Use `edges.grouped(by: flow)` to group edge descriptors by the amount they carry.
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
 ### Performance
