@@ -58,6 +58,8 @@
         }
     }
 
+    extension Kosaraju.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     /// One run of ``Kosaraju`` over a graph.
     @usableFromInline
     struct KosarajuRun<Graph: BidirectionalGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
