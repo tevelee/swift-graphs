@@ -712,15 +712,27 @@ let physicsSlot = bySlot[schedule["Physics"]]
 
 ### Looking up both partners in a matching
 
-For a bipartite graph of workers and shifts, the same map answers both assignment
-queries. Unmatched workers and shifts read as `nil`.
+A saved ``MatchingResult`` or ``GeneralMatchingResult`` is a read-only partner map.
+For a bipartite graph of workers and shifts, use the same result to look up
+the worker for a shift and to list assignments in roster order.
+
+```swift
+let matching = eligibility.maximumMatching()
+let assignedWorker = matching[shift]
+let shiftsInRosterOrder = workers.map(matching)
+```
+
+An unmatched worker and a worker outside the graph both return `nil`.
+Use `matching.isUnmatched(worker)` to check whether the worker was in the
+graph and left without a shift.
+
+To write partners into your own storage, pass a mutable map instead.
 
 ```swift
 typealias Participant = BipartiteAdjacencyList.VertexDescriptor
 var partners = DictionaryPropertyMap<Participant, Participant?>(defaultValue: nil)
 let filled = eligibility.maximumMatching(storingPartnersIn: &partners)
 let assignedShift = partners[worker]
-let assignedWorker = partners[shift]
 ```
 
 Hopcroft–Karp uses the map while finding and replacing pairs. Inside
