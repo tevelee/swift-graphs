@@ -64,6 +64,18 @@ A disconnected network gives nil. Use `graph.minimumSpanningForest(weight: .valu
 to keep every component, including isolates. Calling `rootedForest()` on
 that result indexes each component separately.
 
+## Keep the declared partitions
+
+When the base graph conforms to ``BipartiteGraph``, its indexed trees and spanning
+forests keep each vertex on its original side. Rooting a tree at a right vertex
+leaves it on the right. Each partition follows the result’s vertex order and
+includes isolates. A subtree lists only its own vertices and returns `nil` for
+a partition lookup outside the subtree.
+
+With the Optimization trait, `tree.maximumMatching()` uses Hopcroft–Karp and
+reports unmatched vertices by side. Use `tree.maximumMatching(using: .blossom())`
+for the general matching result.
+
 ## Combine each child's contribution
 
 `subtreeValues(initial:combining:)` visits vertices in reverse topological
