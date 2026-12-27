@@ -16,6 +16,13 @@ public struct IndexedPropertyMap<Key, Value>: MutablePropertyMap {
         self.index = index
     }
 
+    /// Replaces every slot without calling the index function.
+    /// - Complexity: O(n) for n stored values.
+    @inlinable
+    public mutating func fill(with value: Value) {
+        for index in values.indices { values[index] = value }
+    }
+
     #if compiler(>=6.2)
         /// Accesses the value in the slot addressed by `key`.
         @inlinable
