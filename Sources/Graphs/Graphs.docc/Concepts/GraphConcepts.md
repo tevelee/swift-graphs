@@ -335,6 +335,10 @@ struct Routes: IncidenceGraph {
 Supply your own count when constructing the collection is expensive or when
 you return only a `Sequence`. A single-pass sequence can be consumed by counting.
 With `Equatable` vertices, a graph that lists them also answers `contains(vertex:)`.
+With `Equatable` edge descriptors, a graph that lists edges answers `contains(edge:)`.
+Use it to check a particular parallel service. On a symmetric undirected graph,
+either direction identifies the same edge. If a filter separates the directions,
+only the retained incidence matches.
 The default `degree(of:)` sums both directions on directed graphs and counts
 outgoing incidences once on symmetric undirected graphs.
 
