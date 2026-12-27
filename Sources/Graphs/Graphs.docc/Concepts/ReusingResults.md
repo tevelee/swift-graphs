@@ -61,6 +61,35 @@ Query again after the outer call returns. With `routes.memoized()` or
 reads inside the observer leave the cache unchanged, so a temporary miss
 cannot hide a path that settles later.
 
+While BFS examines Junction, the airport is still ahead. The observer sees
+`nil`, then the next request for Airport advances the same search and finds
+the two-hop route. The observer captures the cache weakly because the cache
+already holds the search and its observer.
+
+```swift
+import Graphs
+
+func checkConnection() {
+    let line = InlineGraph(edges: [("Center", "Junction"), ("Junction", "Airport")])
+    var inspect: (() -> Void)?
+    let routes = line.search(
+        from: "Center",
+        using: .bfs().observing(.vertexExamined) { stop in
+            if stop == "Junction" { inspect?() }
+        }
+    ).settledPaths()
+    let hops = routes.memoized()
+    var readings: [Int?] = []
+    inspect = { [weak hops] in readings.append(hops?["Airport"]) }
+
+    precondition(hops["Junction"] == 1)
+    precondition(readings == [nil])
+    precondition(hops["Airport"] == 2)
+}
+
+checkConnection()
+```
+
 The built-in property map transforms carry this rule through to their results,
 even when a transform replaces `nil` with a fallback. If you wrap a search in
 your own computed reader, check `routes.hasReached(destination)` before asking
@@ -81,63 +110,111 @@ An unreachable destination exhausts a finite search and returns `nil`. On an inf
 
 ## Save a complete result
 
-For a departures board that lists most destinations, compute a single result up front. This requires a graph that lists its vertices. Using the same timetable above, save Dijkstra's result once and bind it to the original graph for repeated reconstruction.
+A departure board needs most destinations at once. When the graph lists
+its vertices, one search can answer several questions. Bind the result to
+the timetable to list reachable stops, find the nearest transfer and
+reconstruct the trip to the airport.
 
 ```swift
+import Graphs
+
+let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
+    ("Center", "Airport", 45)
+    ("Center", "Junction", 10)
+    ("Junction", "Airport", 15)
+}
 let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
 let schedule = saved.bound(to: trains)
-let origin = schedule.source                 // "Center"
-let time = schedule.distance(to: "Airport")  // .finite(25)
-let minutes = time?.finiteValue               // 25
-let trip = schedule.path(to: "Airport")
-let tree = schedule.tree()                   // Center, Junction and Airport
-```
 
-To list reachable stops without rebuilding routes, filter by the saved finite distances. The same predicate works on `saved`, on the bound schedule and on a result that records all optimal predecessors. If the search stopped early, a stop it missed may still be reachable.
-
-```swift
 let stops = ["Junction", "Island", "Airport"]
-let reachable = stops.filter(schedule.hasPath(to:))  // ["Junction", "Airport"]
+let reachable = stops.filter(schedule.hasPath(to:))
+precondition(reachable == ["Junction", "Airport"])
+
+let transfers = Set(stops)
+precondition(schedule.closestVertex(where: transfers.contains) == "Junction")
+precondition(schedule.shortestDistance(where: transfers.contains) == 10)
+
+let trip = schedule.path(to: "Airport")
+precondition(saved.isComplete && schedule.source == "Center")
+precondition(schedule.tree()?.vertexCount == 3)
+precondition(schedule.distance(to: "Airport")?.finiteValue == 25)
+precondition(trip?.vertices == ["Center", "Junction", "Airport"])
+precondition(trip?.total(using: trains.costs(.value)) == 25)
 ```
 
-If a passenger can change trains at several stops, ask for the closest one or just its travel time. Each query scans the saved finite costs without following predecessor edges. On an incomplete row, a stop outside the saved results may be closer.
-
-```swift
-let transfers: Set<String> = ["Junction", "Airport", "Island"]
-let stop = schedule.closestVertex(where: transfers.contains)     // "Junction"
-let timeToTransfer = schedule.shortestDistance(where: transfers.contains)  // 10
-```
+The filter and both transfer queries use saved distances without
+reconstructing paths. The same `hasPath(to:)` predicate works on `saved`
+and on a result that records all optimal predecessors. If the search stopped
+early, a stop outside the saved results could be a closer transfer.
 
 For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values.
 
-Both `saved` and `schedule` expose the labels as read-only property maps. A lookup on the bound maps also respects the graph’s task cancellation setting.
+Read a route in travel order with `trip?.steps`. Each step includes its
+source, edge and destination. Pass a different edge map to `total(using:)`
+to price the same trip. You can compare routes with `==` or count them in
+a dictionary. Paths over different parallel edges are distinct even when
+they visit the same stops.
+
+### Look up individual labels
+
+Both `saved` and `schedule` expose the labels as read-only property maps.
+The bound maps also respect the graph’s task cancellation setting.
+Include Island in the graph to distinguish a known, unreachable stop from
+a stop missing from the timetable.
 
 ```swift
+import Graphs
+
+let trains = WeightedGraph<String, UInt>(vertices: ["Island"]) {
+    ("Center", "Junction", 10)
+    ("Junction", "Airport", 15)
+}
+let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
+let schedule = saved.bound(to: trains)
 let times = schedule.distanceMap
 let arrivals = schedule.predecessorMap
-let island = times["Island"]          // .infinite
-let unknown = times["Museum"]         // nil
-let lastLeg = arrivals["Airport"]     // The edge from Junction
-let atOrigin = arrivals["Center"]     // nil at the source
+
+precondition(times["Airport"] == .finite(25))
+precondition(times["Island"] == .infinite)
+precondition(times["Museum"] == nil)
+precondition(arrivals["Airport"].map { trains.source(of: $0) } == "Junction")
+precondition(arrivals["Center"] == nil)
 ```
 
 A ``SavedPathMap`` keeps only the requested table. You can send `times` to another task if the vertex and weight are `Sendable`, even when the graph or edge descriptors are local to the original task. For `arrivals`, the vertex and edge descriptors must be `Sendable`. A cancellation-aware map checks the task reading it, so a cancelled lookup leaves the labels available for other readers.
 
 Use `schedule.tree()` for an indexed tree with the original edge descriptors. For example, `schedule.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
 
-Check `saved.isComplete` when you set a work budget. If you stop after expanding Center and Junction, the cost to Junction is final. Airport and Island both show `.infinite`, which means no settled distance was recorded. Only a completed search can tell you that Island is unreachable. The bound result also exposes `isComplete`. Its `tree()` returns `nil` for an incomplete search, and `allPairs()` discards the table if any row is incomplete.
+### Tell an unfinished search from an unreachable stop
 
-For costs alone, pass an empty property map by reference. The call returns whether the search finished, so you can keep settled costs even when the budget runs out.
+For a saved row, check `saved.isComplete` or `schedule.isComplete`. If you
+stop after expanding Center and Junction, the cost to Junction is final.
+Airport and Island both show `.infinite` because neither has a settled
+distance. Only a completed search can tell you that Island is unreachable.
+The bound result’s `tree()` returns `nil` for an incomplete search, and
+`allPairs()` discards the table if any row is incomplete.
+
+For costs alone, pass an empty property map by reference. With a budget of
+two expansions the search settles Center and Junction. The return value
+tells you that the map is incomplete, so the missing airport entry says
+nothing about reachability.
 
 ```swift
+import Graphs
+
+let trains = WeightedGraph<String, UInt> {
+    ("Center", "Airport", 45)
+    ("Center", "Junction", 10)
+    ("Junction", "Airport", 15)
+}
 var minutes: [String: UInt] = [:]
 let complete = trains.shortestDistances(
     from: "Center", storingIn: &minutes.propertyMap,
     using: .dijkstra(weight: .value).stoppingAfterExpanding(2)
 )
+precondition(!complete)
+precondition(minutes == ["Center": 0, "Junction": 10])
 ```
-
-Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip. Compare two routes with `==`, or count them in a dictionary. Paths over different parallel edges are not equal, even when they visit the same stops.
 
 ## Find the nearest station
 
@@ -181,16 +258,30 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
-If the query already specifies membership or a size threshold, pass it to the strategy so Bron–Kerbosch can prune branches before yielding any groups.
+With the Advanced trait, ask Bron–Kerbosch for teams of at least four
+people who all know one another and include member 1. People 4 and 5
+each know the first three members but have never met each other. The
+search can prune groups that cannot meet the constraints.
 
 ```swift
-let teams = network.maximalCliques(using: .bronKerbosch().containing(member).minimumSize(4))
+import Graphs
+
+let network = InlineGraph(edges: [
+    (1, 2), (1, 3), (2, 3),
+    (1, 4), (2, 4), (3, 4),
+    (1, 5), (2, 5), (3, 5)
+])
+let teams = network.maximalCliques(using: .bronKerbosch().containing(1).minimumSize(4))
 let candidates = teams.makeIterator()
 let first = candidates.next()
 let second = candidates.next()
+
+let groups = [first, second].compactMap { $0 }.map { Set($0) }
+precondition(Set(groups) == [[1, 2, 3, 4], [1, 2, 3, 5]])
+precondition(candidates.next() == nil)
 ```
 
-Each call resumes the same search. Use `cliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
+Each call to `next()` resumes the same search. Use `cliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
 
 Check `status` on a saved row, its bound view or an all-pairs table. A completed search on an empty graph returns a `.complete` table. A budget can leave an `.incomplete` row with usable settled distances. An incomplete all-pairs search discards every row.
 
@@ -203,6 +294,13 @@ A partial schedule can exist even when a cycle prevents other tasks from running
 Create one map outside the request handler and read it inside. The outer map below keeps up to four searches. Each inner map keeps up to eight reconstructed paths.
 
 ```swift
+import Graphs
+
+let trains = WeightedGraph<String, UInt> {
+    ("Center", "Airport", 45)
+    ("Center", "Junction", 10)
+    ("Junction", "Airport", 15)
+}
 let trips = trains.vertexMap { origin in
     trains.search(from: origin, using: .dijkstra(weight: .value))
         .settledPaths().paths().memoized(capacity: 8)
@@ -210,6 +308,8 @@ let trips = trains.vertexMap { origin in
 
 let direct = trips["Junction"]["Airport"]
 let connection = trips["Center"]["Airport"]
+precondition(direct?.vertices == ["Junction", "Airport"])
+precondition(connection?.vertices == ["Center", "Junction", "Airport"])
 ```
 
 Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
@@ -234,15 +334,31 @@ point that minimizes the longest trip.
 
 ## Reuse a structural result
 
-A saved topological order can drive both a schedule and a critical path. For a fixed dependency graph, try several duration maps without sorting again. Recompute the order if the dependencies change.
+With the Connectivity trait, a saved topological order can drive both a schedule
+and a critical path. The estimate puts printing on the critical path,
+but the review actually took longer. Changing durations leaves the
+dependencies intact, so both queries can use the same order.
 
 ```swift
+import Graphs
+
+let tasks = WeightedGraph<String, (estimate: Int, actual: Int)> {
+    ("Draft", "Print", (5, 3))
+    ("Draft", "Review", (2, 6))
+    ("Print", "Ship", (1, 1))
+    ("Review", "Ship", (1, 1))
+}
 let order = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
 let batches = order.generations(in: tasks)
-let planned = order.longestPath(in: tasks, weight: estimates)
-let actual = order.longestPath(in: tasks, weight: recordedTimes)
+let planned = order.longestPath(in: tasks, weight: .value { $0.estimate })
+let actual = order.longestPath(in: tasks, weight: .value { $0.actual })
+
+precondition(batches == [["Draft"], ["Print", "Review"], ["Ship"]])
+precondition(planned?.vertices == ["Draft", "Print", "Ship"])
+precondition(actual?.vertices == ["Draft", "Review", "Ship"])
 ```
 
+Recompute the order if the dependencies change.
 DFS and Kahn save the earliest generation of each task, including the original vertex order within a batch. You can ask for the batches repeatedly even if the graph supplies its vertices and outgoing edges only once. Each critical path query still needs to read the edges and their costs.
 
 A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `embedding.straightLineDrawing()` to draw that rotation system directly. An inconsistent or nonplanar rotation produces `nil`. If you have only a graph, `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))` performs both steps.
@@ -256,11 +372,26 @@ Results, ``ContractionHierarchy`` and ``LandmarkIndex`` are `Sendable` when the 
 A strategy without closures, such as `TarjanStronglyConnectedComponents` or `HopcroftKarp`, is `Sendable` too, so it can be a stored static property. A strategy with a cost, a rule or a comparison holds your closure and stays in the task that creates it. Such a strategy is a small value that does no work until you run a query. Offer it as a computed property and each task gets its own.
 
 ```swift
+import Graphs
+
+typealias Roads = WeightedGraph<String, Int>
+
 enum Travel {
     static var fastest: Dijkstra<Roads, Nonnegative<Int>> {
         .dijkstra(weight: .nonnegative(.value))
     }
 }
+
+let roads = Roads {
+    ("Home", "Office", 12)
+    ("Home", "Park", 4)
+    ("Park", "Office", 3)
+}
+async let commute = roads.shortestPath(from: "Home", to: "Office", using: Travel.fastest)
+async let lastLeg = roads.shortestPath(from: "Park", to: "Office", using: Travel.fastest)
+let (route, leg) = await (commute, lastLeg)
+precondition(route?.vertices == ["Home", "Park", "Office"])
+precondition(leg?.vertices == ["Park", "Office"])
 ```
 
 ``SettledPaths`` and ``FlowField`` search further as you ask for more, so keep each of them in one task.
