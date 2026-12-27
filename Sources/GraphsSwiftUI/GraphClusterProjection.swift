@@ -8,7 +8,7 @@
     /// vertex list. Internal edges of collapsed groups disappear. All other
     /// edges keep their original descriptors, order, and multiplicity.
     public struct GraphClusterProjection<Base: VertexListGraph & EdgeListGraph & IncidenceGraph, Key: Hashable>:
-        VertexListGraph, EdgeListGraph, IncidenceGraph
+        VertexListGraph, EdgeListGraph, IncidenceGraph, AdjacencyGraph
     where Base.VertexDescriptor: Hashable {
         /// A visible group summary or one original vertex of an expanded group.
         public enum VertexDescriptor: Hashable {
@@ -58,6 +58,19 @@
         /// Visible outgoing incidences of a member or all members of a summary.
         /// A vertex hidden by the current expansion state has no outgoing incidences.
         public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+            visibleIncidences(of: vertex) { edge, _ in edge }
+        }
+
+        /// The visible destination of each outgoing edge, including parallel occurrences.
+        /// A summary visits its members in vertex list order and skips edges within the group.
+        public func adjacentVertices(of vertex: VertexDescriptor) -> [VertexDescriptor] {
+            visibleIncidences(of: vertex) { _, destination in destination }
+        }
+
+        private func visibleIncidences<Value>(
+            of vertex: VertexDescriptor,
+            _ transform: (EdgeDescriptor, VertexDescriptor) -> Value
+        ) -> [Value] {
             let origins: [Base.VertexDescriptor]
             switch vertex {
                 case .summary(let key): origins = members(of: key)
@@ -66,9 +79,14 @@
             // All members of a collapsed group have the same representative.
             // Reject stale descriptors before opening a single-pass row.
             guard let first = origins.first, mapped[first] == vertex else { return [] }
-            return origins.flatMap { origin in
-                base.outgoingEdges(of: origin).filter { source(of: $0) == vertex }
+            var result: [Value] = []
+            for origin in origins {
+                for edge in base.outgoingEdges(of: origin) {
+                    guard let pair = endpoints(of: edge), pair.source == vertex else { continue }
+                    result.append(transform(edge, pair.destination))
+                }
             }
+            return result
         }
 
         /// The projected source, or nil if the edge is hidden.
