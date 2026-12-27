@@ -48,6 +48,21 @@ struct IsolatedVertexTests {
         #expect(graph.edgeCount == 0)
     }
 
+    @Test func optionalEndpointsInPairLiteralsUseTheGraphVertexType() {
+        let graph = InlineGraph<Int?, SimpleEdge<Int?>>(vertices: [3, nil], edges: [(nil, 1), (1, 2), (nil, 1)])
+        #expect(Array(graph.vertices()) == [3, nil, 1, 2])
+        #expect(graph.outgoingEdges(of: nil).map(\.destination) == [1, 1])
+        #expect(graph.outgoingEdges(of: 1).map(\.destination) == [2])
+    }
+
+    @Test func aPairFactoryAcceptsLabeledArraysAndPreservesIsolatedVertices() {
+        typealias Line = InlineGraph<Int, SimpleEdge<Int>>
+        let build: ([Int], [(source: Int, destination: Int)]) -> Line = Line.init(vertices:edges:)
+        let graph = build([3], [(1, 2)])
+        #expect(Array(graph.vertices()) == [3, 1, 2])
+        #expect(graph.edges().map(\.destination) == [2])
+    }
+
     @Test func anEmptyListOfEdges() {
         let inferred = InlineGraph(vertices: ["A", "B"], edges: [])
         let explicit = InlineGraph<String, SimpleEdge<String>>(vertices: ["A", "B"], edges: [])

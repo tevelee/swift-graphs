@@ -188,6 +188,20 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
         self.init(vertices: EmptyCollection<Vertex>(), edges: edges)
     }
 
+    /// Creates a graph from a vertex listing and an array of directed pairs.
+    ///
+    /// The graph’s vertex type supplies the type of both endpoints in a literal,
+    /// including when a vertex is itself optional. Listed vertices come first.
+    ///
+    /// ```swift
+    /// let graph = InlineGraph<Int?, SimpleEdge<Int?>>(vertices: [3, nil], edges: [(nil, 1), (1, 2)])
+    /// ```
+    @_disfavoredOverload  // Keep the edge initializer unambiguous for an empty array.
+    @inlinable
+    public init(vertices: some Sequence<Vertex>, edges: [(Vertex, Vertex)]) {
+        self.init(vertices: vertices, edges: edges.lazy)
+    }
+
     /// Creates an inline graph from vertex pairs, keeping vertices that no pair mentions.
     ///
     /// ```swift
