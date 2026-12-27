@@ -369,16 +369,31 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     @usableFromInline
     let cache: Cache
 
+    // A view wrapped after memoization shares the cache but opts into
+    // cancellation independently of the original graph.
+    @usableFromInline var checksRows = false
+    @inlinable var rowCancellation: GraphCancellation {
+        GraphCancellation(enabled: checksRows || cache.cancellation.enabled)
+    }
+
     // Hashing or comparing a missing key can invalidate this cache. A
     // nested read (for example, loading edges for adjacency) must then
     // use its own storage so it cannot evict or refill the new entries.
     @inlinable
     func graphForMiss(since revision: UInt) -> Self {
-        revision == cache.revision ? self : Self(base)
+        guard revision != cache.revision else { return self }
+        var copy = Self(base)
+        copy.checksRows = checksRows
+        return copy
     }
 
     @inlinable
     func pendingProjection(at vertex: Base.VertexDescriptor, incoming: Bool) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        // An ordinary sort may have been interrupted by a checked copy.
+        if cache.capture == .none, !cache.pending.isEmpty, cache.lookup?.usesIncomingRow == incoming {
+            let pending = cache.pending
+            return pending[vertex]
+        }
         guard cache.capture.includes(incoming: incoming), cache.capacity != 0 else { return nil }
         let pending = cache.pending
         return pending[vertex] ?? projection(at: vertex)
@@ -452,7 +467,8 @@ extension MemoizedGraph: IncidenceGraph {
 
     @inlinable
     public func outgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        cache.readRow(or: []) { revision in
+        if checksRows, let row = checkedRow(at: vertex, incoming: false) { return row }
+        return cache.readRow(or: []) { revision in
             if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
             if revision != cache.revision { return Self(base).outgoingEdges(of: vertex) }
             return loadRow(at: vertex, incoming: false, revision: revision) {
@@ -519,7 +535,8 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
 
     @inlinable
     public func incomingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        cache.readRow(or: []) { revision in
+        if checksRows, let row = checkedRow(at: vertex, incoming: true) { return row }
+        return cache.readRow(or: []) { revision in
             if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
             // A key callback may have cleared the cache. An interrupted read
             // must not install its cursor in the replacement cache.
@@ -564,35 +581,6 @@ extension MemoizedGraph: AdjacencyGraph {
     /// The stored neighbors of one vertex.
     public typealias AdjacentVertices = [Base.VertexDescriptor]
 
-    @inlinable
-    func projectedNeighbors(in row: [EdgeDescriptor]) -> [VertexDescriptor] {
-        if cache.cancellation.enabled {
-            return Array(IncidenceVertices(in: self, row: row, endpoint: destination))
-        }
-        var vertices: [VertexDescriptor] = []
-        vertices.reserveCapacity(row.count)
-        for edge in row {
-            if let neighbor = destination(of: edge) { vertices.append(neighbor) }
-        }
-        return vertices
-    }
-
-    @inlinable
-    func resolveNeighbors(in row: [EdgeDescriptor], of vertex: VertexDescriptor, revision: UInt) -> [VertexDescriptor] {
-        let vertices: [VertexDescriptor]
-        if cache.projectsAdjacency, let inner = base as? any CachedAdjacency {
-            func retained<G: CachedAdjacency>(_ graph: G) -> [VertexDescriptor]? {
-                // Cast the array as a whole. An element-wise cast can copy the row.
-                guard let query = vertex as? G.VertexDescriptor, let edges = (row as Any) as? [G.EdgeDescriptor] else { return nil }
-                return graph.retainedNeighbors(of: query, matching: edges, checked: cache.cancellation.enabled) as? [VertexDescriptor]
-            }
-            vertices = retained(inner) ?? projectedNeighbors(in: row)
-        } else {
-            vertices = projectedNeighbors(in: row)
-        }
-        return saveNeighbors(vertices, of: vertex, revision: revision, derivedFrom: row)
-    }
-
     /// Caches the base graph's adjacency sequence, including its order and multiplicity.
     /// Without direct adjacency access, resolves and caches the destinations of the outgoing edges on first request.
     /// Each cache retains the row used to derive its neighbors, even if an inner cache later evicts that row.
@@ -617,7 +605,7 @@ extension MemoizedGraph: AdjacencyGraph {
         // Retain the edges before borrowing a projection. Each cache
         // can evict this vertex independently.
         let row = graphForMiss(since: revision).outgoingEdges(of: vertex)
-        guard !cache.cancellation.hasRunOut else { return [] }
+        guard !rowCancellation.hasRunOut else { return [] }
         return resolveNeighbors(in: row, of: vertex, revision: revision)
     }
 
@@ -628,7 +616,7 @@ extension MemoizedGraph: AdjacencyGraph {
         revision: UInt,
         derivedFrom row: [EdgeDescriptor]? = nil
     ) -> [VertexDescriptor] {
-        guard !cache.cancellation.hasRunOut else { return [] }
+        guard !rowCancellation.hasRunOut else { return [] }
         if revision == cache.revision && cache.capacity != 0 {
             // An endpoint callback can evict and reload the vertex while we resolve the row.
             if let row, cache.capacity != nil, !cache.retains(row, at: vertex) { return vertices }
