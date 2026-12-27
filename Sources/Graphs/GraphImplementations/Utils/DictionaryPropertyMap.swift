@@ -122,6 +122,14 @@ public struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
         self.values = values
     }
 
+    /// Removes every entry, including stored nil values, so all keys read as nil.
+    ///
+    /// Pass `true` to retain the dictionary's capacity for subsequent writes.
+    @inlinable
+    public mutating func removeAll(keepingCapacity keepCapacity: Bool = false) {
+        values.removeAll(keepingCapacity: keepCapacity)
+    }
+
     /// Removes the entry, including a stored nil. Missing keys already read as nil,
     /// so the map never evaluates the fallback.
     @inlinable

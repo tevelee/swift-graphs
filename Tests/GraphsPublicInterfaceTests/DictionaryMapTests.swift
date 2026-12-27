@@ -14,6 +14,32 @@ struct DictionaryMapTests {
         #expect(snapshot["Port"] == nil)
     }
 
+    @Test func savedMapCanStartAnotherSearchWithNoStaleDistances() {
+        let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+        let hops = routes.unweightedDistances(from: 0)
+        var distances = hops.propertyMap
+        distances.removeAll(keepingCapacity: true)
+        routes.unweightedDistances(from: 1, storingIn: &distances)
+
+        #expect(distances[0] == nil)
+        #expect(distances[1] == 0)
+        #expect(distances[2] == 1)
+        #expect(hops == [0: 0, 1: 1, 2: 2])
+    }
+
+    @Test func clearingTheProjectionRemovesStoredNilAndCanRetainCapacity() {
+        var labels: [Int: String?] = [1: nil, 2: "old"]
+        labels.reserveCapacity(64)
+        let capacity = labels.capacity
+        labels.propertyMap.removeAll(keepingCapacity: true)
+        #expect(labels.isEmpty)
+        #expect(labels.capacity >= capacity)
+
+        labels.propertyMap[3] = .some(nil)
+        labels.propertyMap.removeAll()
+        #expect(labels.isEmpty)
+    }
+
     @Test func presentNilIsDistinctFromRemovingTheEntry() {
         var labels: [Int: String?] = [:]
         labels.propertyMap[1] = .some(nil)
