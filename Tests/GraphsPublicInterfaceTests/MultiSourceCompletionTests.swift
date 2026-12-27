@@ -16,6 +16,20 @@ struct MultiSourceCompletionTests {
         #expect(complete[1] == saved[1])
     }
 
+    @Test func cancellationScopeReturnsTheSearchCompletionFlag() throws {
+        let roads = InlineGraph(edges: [(0, 1), (1, 2)])
+        var hops: [Int: Int] = [:]
+        let complete = try roads.withTaskCancellation { graph in
+            graph.shortestDistances(
+                fromAnyOf: [0],
+                storingIn: &hops.propertyMap,
+                using: .bfs().stoppingAfterExpanding(1)
+            )
+        }
+        #expect(!complete)
+        #expect(hops == [0: 0])
+    }
+
     @Test func aWorkLimitKeepsSettledDistancesWithoutReplayingTheSearch() {
         let routes = InlineGraph(edges: [(0, 1), (2, 1), (1, 3)])
         var examined: [Int] = []

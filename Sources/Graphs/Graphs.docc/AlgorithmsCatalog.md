@@ -2609,8 +2609,8 @@ let ordering = graph.vertexOrder(using: .reverseCuthillMcKee())
 
 Cancellation is core. The betweenness example uses Analysis.
 
-Algorithms are synchronous, so cancelling a task has no effect on one that is running. Run it through
-`withTaskCancellation` to let the cancellation stop it.
+Use `withTaskCancellation` to let a synchronous algorithm stop when you cancel its task.
+Pass the graph view that the closure receives to the algorithm.
 
 ```swift
 let ranking = Task {
@@ -2618,18 +2618,49 @@ let ranking = Task {
         network.centrality(using: .betweenness())
     }
 }
-ranking.cancel()  // The task throws CancellationError soon after.
+ranking.cancel()
 ```
 
-This works with every algorithm, including your own. The closure receives a view of the graph whose vertices and edges run
-out once the task is cancelled. The function then throws instead of returning an incomplete result. Adapt a cost for the
-original graph with `costFromBase`, as with other views. Return finished results from the closure, not lazy sequences that
-read the view later.
+If the task is already cancelled, the closure never runs. During the closure, the view stops
+supplying vertices and edges. An in-progress call to `next()` can finish. Searches, reachability
+queries, unweighted distance queries and incidence snapshots also stop reading their roots.
+If the task is cancelled when the closure returns or throws, `withTaskCancellation` throws
+`CancellationError` even if the closure threw a different error.
 
-When a search, reachability query, unweighted distance calculation or incidence snapshot takes several roots,
-cancellation also stops reading the root sequence. This matters when computing the next root takes work.
-An in-progress call to `next()` can finish. If you supply a distance map with `storingIn: &distances`,
-writes made before cancellation remain in the map. Start a new query with an empty map.
+Consume lazy sequences inside the closure. A custom algorithm that copies the graph and then
+works only on the copy needs its own cancellation checks. Use `costFromBase` to adapt a cost
+defined on the original graph.
+
+### Check whether a search finished
+
+A successful return from `withTaskCancellation` can still carry a partial answer.
+Here the search reaches its expansion limit before it can settle vertex 1.
+
+```swift
+import Graphs
+
+let roads = InlineGraph(edges: [(0, 1), (1, 2)])
+var hops: [Int: Int] = [:]
+let complete = try roads.withTaskCancellation { graph in
+    graph.shortestDistances(
+        fromAnyOf: [0], storingIn: &hops.propertyMap,
+        using: .bfs().stoppingAfterExpanding(1)
+    )
+}
+precondition(!complete)
+precondition(hops == [0: 0])
+```
+
+The stored distance to vertex 0 is final. A missing entry for vertex 1 leaves its distance
+unknown. Start a fresh query with an empty map.
+
+### Decide when to publish writes
+
+Cancellation can leave earlier writes in a caller-owned map. For example, a matching can
+write one partner before the reverse assignment. Observer callbacks can also have lasting
+effects. If callers need a complete result, build a fresh map inside the closure and publish
+it only after the closure returns successfully and the algorithm reports completion.
+See <doc:PropertiesAndPropertyMaps> for the behavior of individual operations.
 
 ## Algorithm Selection Guide
 
