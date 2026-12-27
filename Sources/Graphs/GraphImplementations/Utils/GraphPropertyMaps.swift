@@ -1,15 +1,24 @@
 /// A read-only property map that evaluates its function on every access.
 public struct ComputedPropertyMap<Key, Value>: PropertyMap {
     @usableFromInline let read: (Key) -> Value
+    @usableFromInline let canMemoize: (() -> Bool)?
+
+    @inlinable
+    init(canMemoize: (() -> Bool)?, read: @escaping (Key) -> Value) {
+        self.read = read
+        self.canMemoize = canMemoize
+    }
 
     /// Stores the reader without evaluating it.
     @inlinable
-    public init(_ read: @escaping (Key) -> Value) { self.read = read }
+    public init(_ read: @escaping (Key) -> Value) { self.init(canMemoize: nil, read: read) }
 
     /// Computes the value for this key.
     @inlinable
     public subscript(key: Key) -> Value { read(key) }
 }
+
+extension ComputedPropertyMap: ConditionalMemoization {}
 
 extension Graph {
     /// Infers vertex keys for a computed map. For example, bind an existing single-source query

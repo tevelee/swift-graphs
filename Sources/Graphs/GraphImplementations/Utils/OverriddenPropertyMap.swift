@@ -19,6 +19,10 @@ where Overrides.Key == Base.Key, Overrides.Value == Base.Value? {
     }
 }
 
+extension OverriddenPropertyMap: ConditionalMemoization {
+    @usableFromInline var canMemoize: (() -> Bool)? { base.memoizationCheck(including: overrides) }
+}
+
 extension OverriddenPropertyMap: Sendable where Base: Sendable, Overrides: Sendable {}
 
 extension PropertyMap {

@@ -1,0 +1,85 @@
+import Graphs
+import Testing
+
+struct SettledPathMemoizationTests {
+    @Test(arguments: [nil, 1, 3] as [Int?])
+    func aTemporaryMissCannotReplaceTheOuterResult(capacity: Int?) {
+        var inspect: (() -> Void)?
+        var examined: [Int] = []
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let search = graph.search(
+            from: 0,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                examined.append(vertex)
+                if vertex == 1 { inspect?() }
+            }
+        ).settledPaths()
+        var reads: [Int] = []
+        let paths = search.paths().observingReads { vertex, _ in reads.append(vertex) }.memoized(capacity: capacity)
+        let distances = search.memoized(capacity: capacity)
+        inspect = { [weak paths, weak distances] in
+            #expect(paths?[2] == nil)
+            #expect(distances?[2] == nil)
+        }
+
+        #expect(paths[2]?.vertices == [0, 1, 2])
+        #expect(paths[2]?.vertices == [0, 1, 2])
+        #expect(distances[2] == 2)
+        #expect(reads == [2, 2])
+        #expect(examined == [0, 1, 2])
+
+        // Exhaustion gives a permanent miss, so this lookup is still cached.
+        #expect(paths[9] == nil)
+        #expect(paths[9] == nil)
+        #expect(reads == [2, 2, 9])
+    }
+
+    @Test func aNestedMissDoesNotEvictASettledPath() {
+        var inspect: (() -> Void)?
+        var reads: [Int] = []
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let search = graph.search(
+            from: 0,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                if vertex == 1 { inspect?() }
+            }
+        ).settledPaths()
+        let paths = search.paths().observingReads { vertex, _ in reads.append(vertex) }.memoized(capacity: 1)
+        #expect(paths[0]?.vertices == [0])
+        inspect = { [weak paths] in
+            #expect(paths?[2] == nil)
+            #expect(paths?[0]?.vertices == [0])
+        }
+        #expect(search[1] == 1)
+        #expect(paths[0]?.vertices == [0])
+        #expect(reads == [0, 2])
+        #expect(paths[2]?.vertices == [0, 1, 2])
+        #expect(reads == [0, 2, 2])
+    }
+
+    @Test func transformedFallbacksAreRetriedAfterTheSearchAdvances() {
+        var inspect: (() -> Void)?
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let search = graph.search(
+            from: 0,
+            using: .bfs().observing(.vertexDiscovered) { vertex in
+                if vertex == 0 { inspect?() }
+            }
+        ).settledPaths()
+        let defaults = DictionaryPropertyMap<Int, Int>(defaultValue: -1)
+        let lengths = search.paths().mapValues { $0?.edges.count ?? -1 }
+            .pullback { (key: String) in Int(key)! }.memoized().memoized()
+        let overrides = defaults.overriding(search).memoized()
+        let sum = defaults.combining(search) { $0 + ($1 ?? 0) }.memoized()
+        inspect = { [weak lengths, weak overrides, weak sum] in
+            #expect(lengths?["2"] == -1)
+            #expect(overrides?[2] == -1)
+            #expect(sum?[2] == -1)
+        }
+
+        #expect(search[1] == 1)
+        #expect(lengths["2"] == 2)
+        #expect(overrides[2] == 2)
+        #expect(sum[2] == 1)
+    }
+}
