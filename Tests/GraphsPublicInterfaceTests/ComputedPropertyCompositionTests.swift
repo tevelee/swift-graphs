@@ -10,6 +10,7 @@ struct ComputedPropertyCompositionTests {
         typealias VertexDescriptor = AdjacencyList.VertexDescriptor
         typealias EdgeDescriptor = AdjacencyList.EdgeDescriptor
         var graph = AdjacencyList()
+        var modifications = 0
 
         mutating func addVertex() -> VertexDescriptor { graph.addVertex() }
         mutating func remove(vertex: VertexDescriptor) { graph.remove(vertex: vertex) }
@@ -20,11 +21,41 @@ struct ComputedPropertyCompositionTests {
         subscript(vertex: VertexDescriptor) -> VertexPropertyValues {
             get { graph[vertex] }
             set { graph[vertex] = newValue }
+            _modify {
+                modifications += 1
+                yield &graph[vertex]
+            }
         }
         subscript(edge: EdgeDescriptor) -> EdgePropertyValues {
             get { graph[edge] }
             set { graph[edge] = newValue }
+            _modify {
+                modifications += 1
+                yield &graph[edge]
+            }
         }
+    }
+
+    @Test func computedViewsForwardEditsToStoredProperties() throws {
+        var graph = ClientGraph()
+        let start = graph.addVertex()
+        let end = graph.addVertex()
+        let added = graph.addEdge(from: start, to: end)
+        let edge = try #require(added)
+
+        var stops = graph.withEdgeProperty(for: Tax.self) { _, _ in 3 }
+        var routes = graph.withVertexProperty(for: Tax.self) { _, _ in 4 }
+        stops[start][Fare.self] += 5
+        routes[edge][Fare.self] += 7
+
+        #expect(stops.base[start][Fare.self] == 5)
+        #expect(routes.base[edge][Fare.self] == 7)
+        #expect(graph[start][Fare.self] == 0)
+        #expect(graph[edge][Fare.self] == 0)
+        #if compiler(>=6.2)
+            #expect(stops.base.modifications == 1)
+            #expect(routes.base.modifications == 1)
+        #endif
     }
 
     @Test func mutablePropertiesImplyBothAggregateCapabilities() {

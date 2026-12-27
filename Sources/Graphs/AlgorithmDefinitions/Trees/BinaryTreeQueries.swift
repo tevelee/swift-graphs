@@ -13,10 +13,10 @@ extension RootedTree where Self: BinaryIncidenceGraph {
                 guard !hasRunOut else { return nil }
                 let pair = binaryEdges(of: vertex)
                 state.stack.append((vertex, pair.right))
-                state.next = pair.left.flatMap(destination)
+                state.next = binaryNeighbor(along: pair.left)
             }
             guard !hasRunOut, let frame = state.stack.popLast() else { return nil }
-            state.next = frame.right.flatMap(destination)
+            state.next = binaryNeighbor(along: frame.right)
             return hasRunOut ? nil : frame.vertex
         }
     }
@@ -86,9 +86,9 @@ extension RootedForest where Self: BinaryIncidenceGraph & TopologicallyOrderedGr
         for vertex in cancellation.elements(topologicalOrder.reversed()) {
             let pair = binaryEdges(of: vertex)
             guard !cancellation.hasRunOut else { return [:] }
-            let left = pair.left.flatMap(destination).flatMap { values[$0] }
+            let left = binaryNeighbor(along: pair.left).flatMap { values[$0] }
             guard !cancellation.hasRunOut else { return [:] }
-            let right = pair.right.flatMap(destination).flatMap { values[$0] }
+            let right = binaryNeighbor(along: pair.right).flatMap { values[$0] }
             guard !cancellation.hasRunOut else { return [:] }
             let value = try combine(vertex, left, right)
             guard !cancellation.hasRunOut else { return [:] }
