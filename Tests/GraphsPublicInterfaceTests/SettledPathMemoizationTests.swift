@@ -127,3 +127,37 @@ extension SettledPathMemoizationTests {
         #expect(reads == [2, 2, 2, 2])
     }
 }
+
+extension SettledPathMemoizationTests {
+    @Test(arguments: [nil, 1, 3] as [Int?])
+    func bindingAnEdgeCostPreservesTheMapsMemoizationRule(capacity: Int?) {
+        var inspect: (() -> Void)?
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let routes = graph.search(
+            from: 0,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                if vertex == 1 { inspect?() }
+            }
+        ).settledPaths()
+
+        var reads = 0
+        let last = SimpleEdge(source: 1, destination: 2)
+        let hops = routes.pullback { (edge: SimpleEdge<Int>) in edge.destination }
+            .mapValues { $0 ?? 99 }
+            .observingReads { _, _ in reads += 1 }
+        let costs = graph.costs(.map(hops)).memoized(capacity: capacity)
+        let weights = graph.costs(.nonnegative(.map(hops))).memoized(capacity: capacity)
+        inspect = { [weak costs, weak weights] in
+            #expect(costs?[last] == 99)
+            #expect(weights?[last] == Nonnegative(99))
+        }
+
+        #expect(routes[2] == 2)
+        #expect(reads == 2)
+        for _ in 0 ..< 2 {
+            #expect(costs[last] == 2)
+            #expect(weights[last] == Nonnegative(2))
+        }
+        #expect(reads == 4)
+    }
+}

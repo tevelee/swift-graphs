@@ -99,6 +99,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.
+
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
 
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.

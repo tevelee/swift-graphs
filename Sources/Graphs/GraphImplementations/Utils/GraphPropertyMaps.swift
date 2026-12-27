@@ -37,6 +37,6 @@ extension Graph {
     /// Binds an edge cost definition to this graph. Use descriptors from this graph only.
     @inlinable
     public func costs<Value>(_ cost: CostDefinition<Self, Value>) -> ComputedPropertyMap<EdgeDescriptor, Value> {
-        edgeMap { cost.costToExplore($0, self) }
+        .init(canMemoize: cost.canMemoize) { [read = cost.costToExplore] in read($0, self) }
     }
 }

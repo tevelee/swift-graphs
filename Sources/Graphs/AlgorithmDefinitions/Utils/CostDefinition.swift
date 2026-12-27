@@ -7,12 +7,22 @@ public struct CostDefinition<Graph: Graphs.Graph, Cost> {
     /// A function that computes the cost of exploring an edge.
     public let costToExplore: (Graph.EdgeDescriptor, Graph) -> Cost
 
+    // Binding a cost back to a graph must preserve the input map's cache policy.
+    // Only the memoized map checks it. Evaluating an edge needs no extra work.
+    @usableFromInline let canMemoize: (() -> Bool)?
+
+    @inlinable
+    init(canMemoize: (() -> Bool)?, costToExplore: @escaping (Graph.EdgeDescriptor, Graph) -> Cost) {
+        self.canMemoize = canMemoize
+        self.costToExplore = costToExplore
+    }
+
     /// Creates a new cost definition.
     ///
     /// - Parameter costToExplore: A function that computes the cost of an edge
     @inlinable
     public init(costToExplore: @escaping (Graph.EdgeDescriptor, Graph) -> Cost) {
-        self.costToExplore = costToExplore
+        self.init(canMemoize: nil, costToExplore: costToExplore)
     }
 }
 
@@ -21,7 +31,7 @@ extension CostDefinition {
     @inlinable
     func lifted<View: Graphs.Graph>(through base: @escaping (View) -> Graph) -> CostDefinition<View, Cost>
     where View.EdgeDescriptor == Graph.EdgeDescriptor {
-        .init { edge, view in costToExplore(edge, base(view)) }
+        .init(canMemoize: canMemoize) { [costToExplore] edge, view in costToExplore(edge, base(view)) }
     }
 
     /// Reads the cost directly from an edge descriptor, using a closure or key path.
@@ -33,7 +43,7 @@ extension CostDefinition {
     /// Reads each edge's cost from the supplied property map.
     @inlinable
     public static func map(_ costs: some PropertyMap<Graph.EdgeDescriptor, Cost>) -> Self {
-        .edge { costs[$0] }
+        .init(canMemoize: costs.memoizationCheck) { edge, _ in costs[edge] }
     }
 
     /// Creates a cost definition that returns a uniform cost for all edges.
@@ -58,7 +68,7 @@ extension CostDefinition {
     ///   ``Nonnegative`` values on the edges.
     @inlinable
     public static func nonnegative<Value>(_ cost: CostDefinition<Graph, Value>) -> Self where Cost == Nonnegative<Value> {
-        .init { edge, graph in Nonnegative(cost.costToExplore(edge, graph)) }
+        .init(canMemoize: cost.canMemoize) { [read = cost.costToExplore] edge, graph in Nonnegative(read(edge, graph)) }
     }
 }
 
