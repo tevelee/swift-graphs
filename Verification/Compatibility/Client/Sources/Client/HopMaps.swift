@@ -40,6 +40,11 @@ func hopMaps() {
     precondition(labels(partial) == [0, nil, nil, 0])
 
     // A saved reference keeps its published function type.
+    let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = graph.shortestDistances(fromAnyOf:storingIn:using:)
+    var saved = empty
+    write([0, 3], &saved, .bfs())
+    precondition(labels(saved) == [0, 1, 1, 0])
+
     let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
     let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)
     precondition(row(1, empty)[2] == 1)
