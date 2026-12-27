@@ -22,6 +22,36 @@ private enum PaintEvent: ColorAssignedEvent {
     #expect(painted == ["A": 0])
 }
 
+@Test func bipartitionColorsMatchBothSides() throws {
+    let graph = InlineGraph(edges: [(0, 1), (2, 1), (2, 1), (4, 3)])
+    var breadth: [Int: Int] = [:]
+    var depth: [Int: Int] = [:]
+    let bfs = try #require(graph.bipartition(using: .bfs().observing(.colorAssigned) { breadth[$0.vertex] = $0.color }))
+    let dfs = try #require(graph.bipartition(using: .dfs().observing(.colorAssigned) { depth[$0.vertex] = $0.color }))
+
+    for (colors, sides) in [(breadth, bfs), (depth, dfs)] {
+        #expect(colors.count == 5)
+        #expect(Set(colors.filter { $0.value == 1 }.keys) == Set(sides.left))
+        #expect(Set(colors.filter { $0.value == 2 }.keys) == Set(sides.right))
+    }
+}
+
+@Test func inferredBipartitionColorsMatchExplicitAssignmentsThroughAConflict() {
+    typealias Check = DepthFirstBipartiteProperty<InlineGraph<Int, SimpleEdge<Int>>>
+    let triangle = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+    var inferred: [(vertex: Int, color: Int)] = []
+    var explicit: [Check.ColorAssignment] = []
+    let valid = triangle.isBipartite(
+        using: Check()
+            .observing(.colorAssigned) { inferred.append($0) }
+            .observing(Check.EventCases.colorAssigned) { explicit.append($0) }
+    )
+    #expect(!valid)
+    #expect(!explicit.isEmpty)
+    #expect(inferred.map(\.vertex) == explicit.map(\.vertex))
+    #expect(inferred.map(\.color) == explicit.map(\.color))
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     @Test func colorAssignmentsFollowTheStrategyThroughObservation() {
         let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 1), (1, 2, 1)])

@@ -47,6 +47,15 @@
                     flow.saturatedEdges(in: graph)
                 }
                 #expect(saturated(road) == [along])
+                let copy = MaximumFlowResult(
+                    flowValue: flow.flowValue,
+                    edgeFlows: flow.edgeFlows,
+                    residualCapacities: flow.residualCapacities,
+                    cutEdges: flow.cutEdges,
+                    sourceSideVertices: flow.sourceSideVertices,
+                    sinkSideVertices: flow.sinkSideVertices
+                )
+                #expect(copy.saturatedEdges(in: road) == [along])
             }
         }
 

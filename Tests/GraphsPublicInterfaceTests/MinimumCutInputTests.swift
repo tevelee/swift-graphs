@@ -8,9 +8,10 @@
             let links = [(0, 1), (1, 0), (1, 2), (1, 2), (2, 1), (0, 0)]
             var rows: [Int] = []
             var listings = 0
+            var listing = [0, 1, 2]
+            var repeatableRows = false
 
-            func vertices() -> Range<Int> { 0 ..< 3 }
-            var vertexCount: Int { 3 }
+            func vertices() -> [Int] { listing }
             var edgeCount: Int { links.count }
 
             func edges() -> [Int] {
@@ -19,7 +20,7 @@
             }
 
             func outgoingEdges(of v: Int) -> AnyIterator<Int> {
-                let repeated = rows.contains(v)
+                let repeated = !repeatableRows && rows.contains(v)
                 rows.append(v)
                 let row = (0 ..< 2 * links.count).filter { !repeated && source(of: $0) == v }
                 return AnyIterator(row.makeIterator())
@@ -59,6 +60,56 @@
             func hash(into hasher: inout Hasher) {
                 onHash()
                 hasher.combine(id)
+            }
+        }
+
+        // Two distinct descriptors with the same endpoints force the cut to index both.
+        private struct ParallelLinks: VertexListGraph, EdgeListGraph, IncidenceGraph {
+            let start: Vertex
+            let end: Vertex
+            let links: [Vertex]
+
+            func vertices() -> [Vertex] { [start, end] }
+            var vertexCount: Int { 2 }
+            func edges() -> [Vertex] { links }
+            var edgeCount: Int { links.count }
+            func outgoingEdges(of vertex: Vertex) -> [Vertex] { vertex == start ? links : [] }
+            func source(of edge: Vertex) -> Vertex? { start }
+            func destination(of edge: Vertex) -> Vertex? { end }
+        }
+
+        private static func checkCutHashes(stop: Int?) -> Int {
+            var buildingResult = false
+            var hashes = 0
+            func key(_ id: Int) -> Vertex {
+                Vertex(id: id) {
+                    guard buildingResult else { return }
+                    hashes += 1
+                    if hashes == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            }
+            let input = ParallelLinks(start: key(0), end: key(1), links: [key(2), key(3)])
+            try? input.withTaskCancellation { graph in
+                let cut = graph.minimumCut(
+                    using: .stoerWagner(weight: .uniform(1)).observing { event in
+                        if case .verticesMerged = event { buildingResult = true }
+                    }
+                )
+                if let stop {
+                    #expect(cut == nil)
+                    #expect(hashes == stop)
+                } else {
+                    #expect(cut?.cutEdges == input.links)
+                }
+            }
+            return hashes
+        }
+
+        @Test func cancellationAtAnyResultHashDiscardsTheCut() async throws {
+            let count = Self.checkCutHashes(stop: nil)
+            try #require(count > 0)
+            for stop in 1 ... count {
+                await Task { _ = Self.checkCutHashes(stop: stop) }.value
             }
         }
 
@@ -113,6 +164,18 @@
             #expect((0 ..< 12).filter(cut.isCutEdge) == [0, 1, 2, 3])
             #expect(graph.listings == 1)
             #expect(graph.rows.sorted() == [0, 1, 2])
+        }
+
+        @Test(arguments: [false, true])
+        func repeatedVerticesDoNotMultiplyParallelLinks(repeatableRows: Bool) throws {
+            let graph = Input()
+            graph.listing = [0, 1, 2, 0]
+            graph.repeatableRows = repeatableRows
+            let cut = try #require(graph.minimumCut(weight: .uniform(1)))
+            #expect(cut.cutWeight == 2)
+            #expect(cut.cutEdges == [2, 0])
+            #expect(graph.rows == [0, 1, 2])
+            #expect(graph.listings == 1)
         }
 
         @Test func oneWayLinksAreListedOnce() throws {
