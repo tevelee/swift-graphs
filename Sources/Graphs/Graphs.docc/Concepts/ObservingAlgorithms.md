@@ -95,8 +95,29 @@ sink.finish()
 await progress.value
 ```
 
-The stream buffers every event by default. If a display only needs the latest
-event, pass `bufferingPolicy: .bufferingNewest(1)` to `makeStream`.
+The stream buffers every event by default. If a display only needs the
+latest examined vertex, select `.vertexExamined` **before** buffering.
+Otherwise a later event such as `vertexFinished` can replace the vertex
+update before the display reads it.
+
+Here the display reads once after the search finishes. The one-element
+buffer keeps vertex 1, the last vertex Dijkstra examined.
+
+```swift
+import Graphs
+
+let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+let (updates, sink) = AsyncStream<Int>.makeStream(bufferingPolicy: .bufferingNewest(1))
+let route = roads.shortestPath(
+    from: 0, to: 1,
+    using: .dijkstra().observing(.vertexExamined) { vertex in sink.yield(vertex) }
+)
+sink.finish()
+
+var displayed: [Int] = []
+for await vertex in updates { displayed.append(vertex) }
+precondition(displayed == [1] && route?.vertices == [0, 2, 1])
+```
 
 ### Observe color assignments
 
