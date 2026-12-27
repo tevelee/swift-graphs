@@ -369,16 +369,41 @@
 
             guard !cancellation.hasRunOut, let partition = bestPartition else { return nil }
 
-            // Build the two partitions from original vertices
-            let partitionB = Set(partition.map { allVertices[$0] })
-            let partitionA = Set(allVertices).subtracting(partitionB)
+            return makeCut(in: graph, partition: partition, index: index, edges: edges, incidences: incidences)
+        }
+
+        @usableFromInline
+        func makeCut(
+            in graph: Graph,
+            partition: [Int],
+            index: DescriptorIndex<Vertex>,
+            edges: [Edge]?,
+            incidences: [Edge]?
+        ) -> MinimumCutResult<Vertex, Edge, Weight>? {
+            let cancellation = GraphCancellation(Graph.self)
+            let allVertices = index.descriptors.elements
+            // Use the same positions as the contracted graph. Insert each descriptor
+            // once and poll between hashes, including the last insertion.
+            var inB = Array(repeating: false, count: allVertices.count)
+            for position in partition {
+                guard !cancellation.hasRunOut else { return nil }
+                inB[position] = true
+            }
+            var partitionA = Set<Vertex>(minimumCapacity: allVertices.count - partition.count)
+            var partitionB = Set<Vertex>(minimumCapacity: partition.count)
+            for (position, vertex) in allVertices.enumerated() {
+                guard !cancellation.hasRunOut else { return nil }
+                if inB[position] { partitionB.insert(vertex) } else { partitionA.insert(vertex) }
+            }
+            guard !cancellation.hasRunOut else { return nil }
 
             func crossesCut(_ edge: Edge) -> Bool {
                 guard let source = graph.source(of: edge), !cancellation.hasRunOut,
-                    let destination = graph.destination(of: edge), !cancellation.hasRunOut
+                    let destination = graph.destination(of: edge), !cancellation.hasRunOut,
+                    let first = index[source], !cancellation.hasRunOut,
+                    let second = index[destination], !cancellation.hasRunOut
                 else { return false }
-                return (partitionA.contains(source) && partitionB.contains(destination))
-                    || (partitionB.contains(source) && partitionA.contains(destination))
+                return inB[first] != inB[second]
             }
 
             // Preserve edge-list order and count each stored link once. Membership
@@ -404,12 +429,14 @@
                 members = graph.membershipDescriptors(for: cutEdges)
             }
             guard !cancellation.hasRunOut else { return nil }
+            let counts = cancellation.cutEdgeCounts(for: members)
+            guard !cancellation.hasRunOut else { return nil }
             return MinimumCutResult(
                 cutWeight: actualCutWeight,
                 partitionA: partitionA,
                 partitionB: partitionB,
                 cutEdges: cutEdges,
-                members: members
+                counts: counts
             )
         }
 
@@ -533,6 +560,11 @@
             contracted.activeVertices.removeAll { $0 == t }
         }
     }
+
+    extension StoerWagner.VertexAddition: Sendable where Graph.VertexDescriptor: Sendable, Weight: Sendable {}
+    extension StoerWagner.PhaseCompletion: Sendable where Weight: Sendable {}
+    extension StoerWagner.VertexMerge: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension StoerWagner.Event: Sendable where Graph.VertexDescriptor: Sendable, Weight: Sendable {}
 
     extension RelaxationDistance {
         /// The value to report to observers. A sum that does not fit an integer type becomes the largest value of that type.
