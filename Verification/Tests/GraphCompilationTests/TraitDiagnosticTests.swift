@@ -3,6 +3,33 @@ import Testing
 
 @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
 struct TraitDiagnosticTests {
+    @Test func bestFirstTraversal() async {
+        await assertCompilation {
+            """
+            import Graphs
+            func run() {
+                let graph = InlineGraph(edges: [(0, 1)])
+                _ = graph.traverse(from: 0, using: .bestFirst(heuristic: .uniform(0)).observing(.vertexExamined) { _ in })
+            }
+            """
+        } diagnostics: {
+            #if CORE_COMPLETIONS
+                """
+                import Graphs
+                func run() {
+                    let graph = InlineGraph(edges: [(0, 1)])
+                    _ = graph.traverse(from: 0, using: .bestFirst(heuristic: .uniform(0)).observing(.vertexExamined) { _ in })
+                                                        ˄
+                                                        ╰─ error: 'bestFirst(heuristic:)' is unavailable: \
+                Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                }
+                """
+            #else
+                ""
+            #endif
+        }
+    }
+
     @Test func connectivity() async {
         await assertCompilation {
             """
