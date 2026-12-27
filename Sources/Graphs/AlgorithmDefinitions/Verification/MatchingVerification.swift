@@ -12,7 +12,14 @@
         public func verify<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(in graph: G) throws -> Set<Vertex>
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)
+            return try cancellation.checking { try verifyMatching(in: graph, cancellation: cancellation) }
+        }
 
+        @inlinable
+        func verifyMatching<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(
+            in graph: G,
+            cancellation: GraphCancellation
+        ) throws -> Set<Vertex> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             // An interrupted listing or missing endpoint is not evidence against the certificate.
             let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
             let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)

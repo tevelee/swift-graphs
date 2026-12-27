@@ -12,6 +12,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - Code that catches errors inside `withTaskCancellation` now gets `CancellationError` when a partition lookup is interrupted or a cycle check starts after cancellation.
+- Matching and maximum-flow verification throw `CancellationError` when a lookup is interrupted inside `withTaskCancellation`, even when the caller catches errors within the closure.
 - Inside `withTaskCancellation`, topological generation queries stop grouping jobs when a row read or vertex comparison interrupts the task. They discard the unfinished batches.
 - Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
