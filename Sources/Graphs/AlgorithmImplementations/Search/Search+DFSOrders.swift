@@ -81,7 +81,13 @@ public struct OrderedDepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm wh
     }
 }
 
-extension OrderedDepthFirstSearch: AlgorithmObserving {}
+extension OrderedDepthFirstSearch: AlgorithmObserving, StreamingRowStrategy {
+    func sharingIncidences() -> Self {
+        var copy = self
+        copy.base = base.sharingIncidences()
+        return copy
+    }
+}
 
 extension DepthFirstSearch {
     /// Only candidate policies need visit snapshots.
@@ -98,8 +104,9 @@ extension DepthFirstSearch {
             case .events(let makeObservation):
                 let events = makeObservation(graph, emit).followed(by: observation)
                 iterator = search(from: source, in: graph, observation: events).makeIterator()
-            case .inorder(let positions):
+            case .inorder(let read):
                 iterator = search(from: source, in: graph, observation: observation).makeIterator()
+                let positions = iterator.forest.rows?.sharingPositions(read) ?? read
                 iterator.forest.nextInorderEdge = { frame, exhausted in
                     // The boundary between positions exists even when the left
                     // edge never discovers a child. Resume there exactly once.

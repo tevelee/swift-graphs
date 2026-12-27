@@ -259,6 +259,8 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the fewest hops, use `unweightedDistance(fromAnyOf:to:)`. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
 
+When any open stop will do, use `shortestPath(fromAnyOf:until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `shortestDistance(fromAnyOf:until:weight:)`. Both queries accept `using:` to choose a strategy.
+
 For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map by reference to `shortestDistances(fromAnyOf:storingIn:using:)` to check whether the search finished. If it returns `false`, the recorded costs are final, but a missing destination might still be reachable.
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
@@ -736,6 +738,9 @@ Dijkstra, uniform-cost search and A* can also collect a traversal. Append `.trav
 ### Reachable vertices
 
 `reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
+Built-in traversals share single-pass outgoing rows for the duration of this query.
+An edge beyond one depot’s limit can still lead to a delivery from another depot.
+Observers see each traversal’s own events, including examinations of shared edges.
 
 ```swift
 let nearby = routes.reachableVertices(fromAnyOf: depots, using: .dfs().withinDepth(2, revisiting: .whenShallower))
@@ -2267,7 +2272,7 @@ Uses the **Analysis** trait.
 
 Read the algorithm’s scores from `values`. Use `mostCentralVertex()` for a single leader or `verticesByCentrality()` for the whole ranking in descending order. A single-leader query stops at the first vertex with the highest raw score. Tied vertices keep the order of the graph. Separately, `normalizedCentrality(for:)` scales the observed range to 0 through 1, returning zero for equal scores. This scale is available even when you request raw scores with `unnormalized()`.
 
-Check `result.isComplete` before using a centrality ranking. A complete result has one score per vertex. An empty graph gives a complete, empty ranking. If a strategy cannot compute all scores, it returns `.incomplete` and discards partial rankings. An iterative strategy can produce a complete ranking at its iteration limit. To check PageRank convergence, use `centrality(storingIn:using:)`.
+Check `result.isComplete` before using a centrality ranking. A complete result has one score per vertex. An empty graph gives a complete, empty ranking. If a strategy cannot compute all scores, it returns `.incomplete` and discards partial rankings. The same applies if a custom strategy supplies a NaN score to `CentralityResult`. Positive and negative infinity remain valid scores. An iterative strategy can produce a complete ranking at its iteration limit. To check PageRank convergence, use `centrality(storingIn:using:)`.
 
 ### Degree Centrality
 

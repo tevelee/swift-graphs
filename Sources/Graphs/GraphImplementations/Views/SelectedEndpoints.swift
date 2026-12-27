@@ -1,6 +1,10 @@
 // A selection must validate both endpoints before returning either one.
 // Asking a previous selection for them separately doubles the work at each layer.
 protocol SelectedEndpoints: IncidenceGraph {
+    // A view that changes row order can still reject a hidden endpoint
+    // before consuming any incidences.
+    var endpointRule: (VertexDescriptor) -> Bool { get }
+
     // Prepare for a narrower symmetry check. Return true when every pair is
     // known to survive and no check is needed.
     func prepareSelectedPairs() -> Bool
@@ -57,6 +61,18 @@ struct EndpointSelection<Base: IncidenceGraph>: Sendable {
 }
 
 extension IncidenceGraph {
+    @usableFromInline
+    func excludesEndpoint(from source: VertexDescriptor, to destination: VertexDescriptor) -> Bool {
+        guard let selection = self as? any SelectedEndpoints else { return false }
+        return excludesEndpoint(from: source, to: destination, in: selection)
+    }
+
+    func excludesEndpoint<G: SelectedEndpoints>(from source: VertexDescriptor, to destination: VertexDescriptor, in selection: G) -> Bool {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, let keep = selection.endpointRule as? (VertexDescriptor) -> Bool else { return true }
+        return !keep(source) || cancellation.hasRunOut || !keep(destination) || cancellation.hasRunOut
+    }
+
     // Asking a filter for its exact symmetry can consume a vertex list or rows
     // outside a narrower selection. Only consult the original graph directly.
     func prepareIncidencePairs() -> Bool {
@@ -64,14 +80,21 @@ extension IncidenceGraph {
     }
 }
 
+extension FilteredGraphView {
+    var endpointRule: (VertexDescriptor) -> Bool { includeEndpoint }
+}
+
 extension InducedSubgraph: SelectedEndpoints {
+    var endpointRule: (VertexDescriptor) -> Bool { view.includeEndpoint }
     func prepareSelectedPairs() -> Bool { base.prepareIncidencePairs() }
 }
 extension SelectedEdges {
+    var endpointRule: (VertexDescriptor) -> Bool { view.includeEndpoint }
     func prepareSelectedPairs() -> Bool { base.prepareIncidencePairs() }
 }
 
 extension ReversedGraphView: SelectedEndpoints where Base: BidirectionalGraph & SelectedEndpoints {
+    var endpointRule: (VertexDescriptor) -> Bool { base.endpointRule }
     func prepareSelectedPairs() -> Bool { base.prepareSelectedPairs() }
 
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
@@ -81,6 +104,7 @@ extension ReversedGraphView: SelectedEndpoints where Base: BidirectionalGraph & 
 }
 
 extension UndirectedGraphView: SelectedEndpoints where Base: SelectedEndpoints {
+    var endpointRule: (VertexDescriptor) -> Bool { base.endpointRule }
     func prepareSelectedPairs() -> Bool { true }
 
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
@@ -96,6 +120,7 @@ private protocol ForwardingEndpoints: SelectedEndpoints {
 }
 
 extension ForwardingEndpoints {
+    var endpointRule: (VertexDescriptor) -> Bool { base.endpointRule }
     func prepareSelectedPairs() -> Bool { base.prepareSelectedPairs() }
 
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {

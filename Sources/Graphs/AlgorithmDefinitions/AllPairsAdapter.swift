@@ -24,14 +24,17 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
             (source, strategy.shortestPaths(from: source, in: graph, observation: observation))
         }
         var negativeCycle = false
-        let result = AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>.collecting(
+        var listing: [Graph.VertexDescriptor]? = Graph.self is any RepeatableVertexListing.Type ? nil : []
+        var result = AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>.collecting(
             rows,
             cancellation: GraphCancellation(Graph.self)
         ) { source, row in
             negativeCycle = row.hasNegativeCycle
             guard row.status == .complete else { return nil }
+            listing?.append(source)
             return (source, (row.distances, row.predecessors))
         }
+        if result.status == .complete { result.listing = listing }
         return negativeCycle ? .init(status: .negativeCycle) : result
     }
 }

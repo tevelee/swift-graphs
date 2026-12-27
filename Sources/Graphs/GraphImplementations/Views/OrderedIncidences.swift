@@ -8,18 +8,20 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     /// The graph whose rows are sorted.
     public let base: Base
+    @usableFromInline let cancellation: GraphCancellation
     @usableFromInline let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
 
     @inlinable
-    init(base: Base, sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {
+    init(base: Base, cancellation: GraphCancellation = GraphCancellation(Base.self), sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {
         self.base = base
+        self.cancellation = cancellation
         self.sort = sort
     }
 
     /// Returns all outgoing incidences in the selected order.
+    /// Wrapping this view in `withTaskCancellation` interrupts both collection and sorting.
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-        let cancellation = GraphCancellation(Base.self)
         var edges = cancellation.collected(base.outgoingEdges(of: vertex))
         sort(&edges, cancellation)
         return edges
@@ -52,7 +54,8 @@ extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equata
     /// Returns the first matching outgoing edge while the query is active.
     @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        firstEdgeInView(from: source, to: destination)
+        guard !excludesEndpoint(from: source, to: destination) else { return nil }
+        return firstEdgeInView(from: source, to: destination)
     }
 }
 extension OrderedIncidences: EdgeListGraph where Base: EdgeListGraph {
@@ -154,6 +157,7 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
         keepsListing: Bool
     ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var input = source
+        var prefix: IncidencePrefix<Base.OutgoingEdges.Iterator>?
         var original: [EdgeDescriptor]?
         var ordered: [EdgeDescriptor]?
         func prepareInput() {
@@ -168,7 +172,21 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
             // A filter can stop partway through its input. Keep the cursor
             // until it returns a complete row, even across a cancelled sort.
             if policy.enabled { prepareInput() }
-            let values = input?(false, policy) ?? policy.collected(base.outgoingEdges(of: vertex))
+            let values: [EdgeDescriptor]
+            if let input {
+                values = input(false, policy)
+            } else if policy.enabled || prefix != nil {
+                // A plain provider may return its iterator only once. Keep
+                // the cancelling element as well as the unconsumed suffix.
+                if prefix == nil { prefix = IncidencePrefix.memoizing(base.outgoingEdges(of: vertex)) }
+                guard let cursor = prefix else { return [] }
+                while !policy.hasRunOut, cursor.element(at: cursor.values.count) != nil {}
+                guard !policy.hasRunOut else { return [] }
+                values = cursor.values
+                prefix = nil
+            } else {
+                values = Array(base.outgoingEdges(of: vertex))
+            }
             guard !policy.hasRunOut else { return [] }
             if keepsListing || policy.enabled { original = values }
             // Only a supplied reader can own a paired direction or an
