@@ -248,6 +248,42 @@
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
             @Test(arguments: [false, true])
+            func interruptedArrivalDoesNotSettleTheNextStop(cancelInService: Bool) async {
+                struct Time: Comparable {
+                    let minute: Int
+
+                    static func == (lhs: Self, rhs: Self) -> Bool {
+                        if lhs.minute == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                        return lhs.minute == rhs.minute
+                    }
+
+                    static func < (lhs: Self, rhs: Self) -> Bool {
+                        #expect(!Task.isCancelled, "The service cancelled before the clock check")
+                        return lhs.minute < rhs.minute
+                    }
+                }
+
+                await Task {
+                    var settled: [Int] = []
+                    let completed = try? Road().withTaskCancellation { graph in
+                        let trip = graph.earliestArrival(
+                            from: 0,
+                            to: 1,
+                            using: .timeDependentDijkstra(departingAt: Time(minute: 0)) { _, _ in
+                                if cancelInService { withUnsafeCurrentTask { $0?.cancel() } }
+                                return Time(minute: 1)
+                            }
+                            .observing(.vertexExamined) { settled.append($0) }
+                        )
+                        #expect(trip == nil)
+                        return true
+                    }
+                    #expect(completed == nil)
+                    #expect(settled == [0])
+                }.value
+            }
+
+            @Test(arguments: [false, true])
             func cancelledTimetableDoesNotCheckAnotherStop(cancelAtGoal: Bool) async {
                 await Task {
                     let completed = try? Road().withTaskCancellation { graph in
