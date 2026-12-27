@@ -243,6 +243,12 @@ class APIDiffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Runs"):
             renamed(release, {**renames, "Runs": "Visits"})
 
+    def test_rename_without_types_is_an_identity(self):
+        self.assertEqual(rename("Search<Graph>.Result", {}), "Search<Graph>.Result")
+
+    def test_rename_matches_literal_type_names(self):
+        self.assertEqual(rename("Search", {"Search(": "BFS"}), "Search")
+
     def test_rename_follows_generic_arguments_and_swapped_names(self):
         renames = {"Cost": "CostVisits", "CostSearch": "Cost", "Cost.Event": "Cost.Event"}
         for old, new in (
