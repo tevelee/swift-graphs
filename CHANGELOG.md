@@ -88,6 +88,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
 
 ### Fixed

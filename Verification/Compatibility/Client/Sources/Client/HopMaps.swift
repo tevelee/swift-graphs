@@ -27,6 +27,13 @@ func hopMaps() {
     precondition(select(included) == [1, 3] && keys.filter(included) == [1, 3])
     precondition(minimum(costs) == 3 && keys.min(by: costs) == 3)
 
+    // A dictionary can clear one distance and replace another without changing the saved row.
+    func labels(_ map: some PropertyMap<Int, Int?>) -> [Int?] { keys.map(map) }
+    let changes: [Int: Int?] = [0: nil, 2: 5]
+    precondition(labels(single.overriding(changes)) == [nil, 1, 5, nil])
+    precondition(labels(single.overriding(changes.propertyMap)) == [nil, 1, 5, nil])
+    precondition(labels(single) == [0, 1, 2, nil])
+
     // A saved reference keeps its published function type.
     let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
     let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)

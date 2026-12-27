@@ -16,6 +16,10 @@ Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
 
+### Share dictionary overrides
+
+Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.
+
 ### Share saved shortest-path labels
 
 Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths. Both getters now return a read-only ``SavedPathMap`` in place of `some PropertyMap`. Generic helpers can keep accepting `PropertyMap`. Rebuild clients that use the previous getter signatures.
