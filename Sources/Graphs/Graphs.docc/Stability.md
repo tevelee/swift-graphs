@@ -1,6 +1,6 @@
 # What stays stable between releases
 
-Find out which updates you can take without changing your code.
+From 1.0, the source compatibility promise covers both libraries, `Graphs` and `GraphsSwiftUI`. It applies to the graph operations you call, the public protocols you implement and the diagram views and layouts you use. Three algorithm families have a shorter migration period.
 
 ## Version numbers
 
@@ -23,23 +23,23 @@ The rules below apply from 1.0 on. Before that, a minor release can also remove 
 - A different choice among equally good answers, such as two shortest paths with the same cost. Where the documentation promises an order, the order stays.
 - A corrected answer where the old one was wrong.
 
-The library promises source compatibility. It does not promise a stable binary interface, so build it from source together with your app.
+Build both libraries from source with your app. Neither library promises a stable binary interface.
 
 ## What the promise leaves out
 
 - Declarations whose names start with an underscore.
 - The text of `description` and of error messages, and the exact events an algorithm emits.
 - The number a random generator seed leads to.
-- Tools in this repository outside the `Graphs` product, such as `Verification` and `PropertyTesting`.
+- Development tools in this repository, such as the verification and benchmark packages.
 
 ## Families that are still changing
 
-Three families are newer than the rest and can still change in a minor release:
+The following families can still change in a minor release. The exception follows the API you use. For example, enabling `Routing` also enables `Pathfinding`. Your timetable queries use the shorter migration period, while your Dijkstra queries keep the usual guarantee. The same distinction applies with `Full` and on older Swift toolchains that include every family.
 
 | Package trait | Contents |
 | --- | --- |
 | `Routing` | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules |
-| `Advanced` | Isomorphism, cliques, Eulerian and Hamiltonian paths |
+| `Advanced` | Isomorphism, cliques, Eulerian and Hamiltonian paths, Dirac and Ore conditions |
 | `Generation` | Random graph generators |
 
 A change there still gets an entry in <doc:Migration>, and a renamed declaration stays available as deprecated for at least one minor release. If your app cannot take such a change, depend on a single minor version with `.upToNextMinor(from:)`. A later minor release can move a family to the full promise.
@@ -54,4 +54,4 @@ The package manifest names the oldest Swift version and operating systems that S
 
 ## How the promise is checked
 
-Every pull request is compared with the latest release. A removed or changed declaration fails the check until it is reviewed, and small client programs are compiled against both versions. Read [how the comparison works](https://github.com/tevelee/swift-graphs/blob/main/Verification/Compatibility/README.md).
+The release comparison checks public declarations and runs small client programs against both versions. It flags removed or changed declarations for review. Pull requests that affect the API run the Linux comparison for `Graphs`. The macOS comparison on `main` also covers `GraphsSwiftUI` and platform-specific declarations in `Graphs`. Read [how the comparison works](https://github.com/tevelee/swift-graphs/blob/main/Verification/Compatibility/README.md).
