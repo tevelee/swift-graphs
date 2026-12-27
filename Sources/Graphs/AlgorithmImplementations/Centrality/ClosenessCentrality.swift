@@ -56,6 +56,8 @@
         }
     }
 
+    extension ClosenessCentrality.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     extension CentralityRows {
         // A vertex without incoming edges is reachable only from itself. With
         // two such vertices no source can reach the entire graph.
