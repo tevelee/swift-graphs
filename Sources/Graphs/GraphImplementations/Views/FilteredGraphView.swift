@@ -261,11 +261,16 @@ extension FilteredGraphView {
             else { return nil }
 
             var counts = PairCounts()
-            for edge in inputs?.suppliedEdges(graph) ?? graph.edges() {
-                let forward = keepEdge(edge)
-                let backward = keepEdge(graph.opposite(of: edge))
-                guard forward || backward, let source = graph.source(of: edge), keepVertex(source),
-                    let destination = graph.destination(of: edge), keepVertex(destination)
+            // A saved edge collection can outlive the cancellable traversal that
+            // produced it. Stop between predicates, even within a single pair.
+            var iterator = (inputs?.suppliedEdges(graph) ?? graph.edges()).makeIterator()
+            while !cancellation.hasRunOut, let edge = iterator.next() {
+                guard let forward = cancellation.checkedRead(keepEdge(edge)),
+                    let backward = cancellation.checkedRead(keepEdge(graph.opposite(of: edge)))
+                else { break }
+                guard forward || backward,
+                    let source = graph.source(of: edge), cancellation.checkedRead(keepVertex(source)) == true,
+                    let destination = graph.destination(of: edge), cancellation.checkedRead(keepVertex(destination)) == true
                 else { continue }
                 if forward && backward {
                     counts.complete += 1
