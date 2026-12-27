@@ -23,6 +23,35 @@ import Testing
     #expect(project([2, 3, 1], through: costs) == [2, 0, 4])
 }
 
+@Test func compactMapReadsEachOccurrenceOnceAndKeepsPresentNilValues() {
+    var reads: [Int] = []
+    let labels = ComputedPropertyMap<Int, Int??> { key in
+        reads.append(key)
+        switch key {
+            case 0: return nil
+            case 1: return .some(nil)
+            default: return .some(key)
+        }
+    }
+    let keys = [0, 2, 1, 3, 0, 2]
+    let stream = AnyIterator(keys.makeIterator())
+    let values = stream.compactMap(labels)
+    #expect(values == [2, nil, 3, 2])
+    #expect(reads == keys)
+}
+
+@Test func compactMapAcceptsGenericAndErasedMaps() {
+    func extract<M: PropertyMap, Value>(_ keys: [M.Key], using map: M) -> [Value] where M.Value == Value? {
+        let project: (M) -> [Value] = keys.compactMap
+        return project(map)
+    }
+    let stops = ["A", "B", "A"]
+    let times = ["A": 5].propertyMap
+    #expect(extract(stops, using: times) == [5, 5])
+    let erased: any PropertyMap<String, Int?> = times
+    #expect(stops.compactMap(erased) == [5, 5])
+}
+
 @Test func concatenatesKeyPathMapsFromDifferentElementTypes() {
     // GraphProbe builds its worker registry from four different catalogs in one expression.
     struct Entry<Kind> { let id: Int }
@@ -40,6 +69,9 @@ import Testing
         let open: Bool
     }
     let cities = [City(name: "Rome", open: true), City(name: "Paris", open: false)]
+    let namesWithGaps = cities.map { $0.open ? $0.name : nil }
+    #expect(namesWithGaps.compactMap { $0 } == ["Rome"])
+    #expect(cities.compactMap(\.name) == ["Rome", "Paris"])
     let names = cities.filter(\.open).map(\.name)
     let selected = cities.lazy.filter(\.open).map(\.name).sorted(by: <)
     let selectedByClosure = cities.lazy.filter { city in city.open }.map { city in city.name }.sorted(by: <)

@@ -14,6 +14,7 @@ struct DistanceRowMapTests {
 
         #expect(first.isComplete)
         #expect(stops.map(first) == [1, 0, 1, 2, nil, 1])
+        #expect(stops.compactMap(first) == [1, 0, 1, 2, 1])
         #expect(stops.grouped(by: first) == [0: [0], 1: [2, 1, 2], 2: [3], nil: [9]])
         #expect(examined == visits)
 

@@ -753,9 +753,11 @@ the worker for a shift and to list assignments in roster order.
 let matching = eligibility.maximumMatching()
 let assignedWorker = matching[shift]
 let shiftsInRosterOrder = workers.map(matching)
+let filledShifts = workers.compactMap(matching)
 ```
 
 An unmatched worker and a worker outside the graph both return `nil`.
+Use `map` for one entry per worker or `compactMap` to list only assigned shifts.
 Use `matching.isUnmatched(worker)` to check whether the worker was in the
 graph and left without a shift.
 

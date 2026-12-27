@@ -45,6 +45,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Choose a partition and set vertex properties in one call with `addVertex(to:configure:)` on mutable bipartite graphs with writable vertex properties.
 - Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
 - Group vertices by saved eccentricity with `stops.grouped(by: reach)`. The `Eccentricities` property map keeps infinite costs separate from missing values.
+- Use `stops.compactMap(row)` to collect recorded distances in order, skipping missing entries. This works with any property map whose values are optional.
 - Read a saved `DistanceRow` as a property map with `row[destination]`, `stops.map(row)` or `stops.grouped(by: row)`.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
 - Count tied routes with `saved.pathCount(to:in:)` after `recordingAllPredecessors()`. The count uses the saved costs without another search or building any paths.
