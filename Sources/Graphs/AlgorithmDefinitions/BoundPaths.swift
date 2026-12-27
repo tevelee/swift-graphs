@@ -25,8 +25,11 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
     public var isComplete: Bool { paths.isComplete }
 
     /// Looks up a saved distance without running another search.
+    /// Returns nil if the bound graph checks task cancellation and the lookup is interrupted.
     @inlinable
-    public func distance(to vertex: Base.VertexDescriptor) -> Cost<Weight>? { paths.distance(to: vertex) }
+    public func distance(to vertex: Base.VertexDescriptor) -> Cost<Weight>? {
+        graph.indexedValue(paths.distance(to: vertex), or: nil)
+    }
 
     /// Reconstructs a path in the captured graph.
     @inlinable
