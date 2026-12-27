@@ -242,6 +242,7 @@ costLiterals()
         print("Verified \(#function)")
     }
 
+    assignmentObjectives()
     tourFactories()
     observedFlows()
     scaleFreeGraphs()

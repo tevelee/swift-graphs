@@ -406,12 +406,6 @@
         }
     }
 
-    extension MatchingAlgorithm {
-        /// Selects the Hungarian assignment algorithm. Choose the objective with `minimizing` or `maximizing`.
-        @inlinable
-        public static func hungarian<G, C>() -> Hungarian<G, C>.Type where Self == Hungarian<G, C> { Self.self }
-    }
-
     extension Hungarian {
         /// Chooses the least total cost among maximum-cardinality matchings.
         @inlinable
@@ -435,7 +429,7 @@
         public static func hungarian<Graph, Cost>(
             minimizing cost: CostDefinition<Graph, Cost>
         ) -> Self where Self == Hungarian<Graph, Cost> {
-            .init(cost: cost)
+            .minimizing(cost)
         }
 
         /// Creates the Hungarian algorithm, which finds a maximum matching with the greatest total value.
@@ -446,7 +440,7 @@
         public static func hungarian<Graph, Value>(
             maximizing value: CostDefinition<Graph, Value>
         ) -> Self where Self == Hungarian<Graph, Value> {
-            .init(cost: value, maximizing: true)
+            .maximizing(value)
         }
     }
 

@@ -176,6 +176,10 @@ that says what it counts and checks the size of each.
 density, which is the same under the old and the new parameter name. Each
 vertex after the second must add two edges on both releases.
 
+[Assignment objectives](Client/Sources/Client/AssignmentObjectives.swift) runs both
+labeled Hungarian factories in Full. The least-cost and highest-scoring assignments
+choose opposite shifts. The maximizing call also observes vertex examinations.
+
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks
 that a caller-owned property map agrees with the result on every edge, including

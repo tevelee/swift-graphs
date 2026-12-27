@@ -107,6 +107,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Choose an assignment objective with `.hungarian(minimizing: cost)` or `.hungarian(maximizing: score)`. The two-step `.hungarian()` shorthand has been removed.
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
@@ -208,7 +209,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When `Generation` is disabled, `.independentEdges` now tells you which trait to enable.
 - When `Pathfinding` is disabled, `.bestFirst(heuristic:)` now tells you which trait to enable, including calls with an observer.
 - When a trait is disabled, `labelWeaklyConnectedComponents(storingIn:)` now points to `Connectivity` and `contractionHierarchy(weight:vertexRank:)` points to `Pathfinding`.
-- When a trait is disabled, depth-first path enumeration and shortest paths to a predicate now point to `Pathfinding`. Flow queries that write an edge map and Hungarian matching with a chained objective point to `Optimization`.
+- When a trait is disabled, depth-first path enumeration and shortest paths to a predicate now point to `Pathfinding`. Flow queries that write an edge map and Hungarian matching with an observer point to `Optimization`.
 - When a trait is disabled, weighted traversals now point to `Pathfinding` and `coloring(storingIn:)` points to `Analysis`.
 - When `Routing` is disabled, D* Lite and Lifelong Planning A* calls now identify the required trait even when you observe or update the planner.
 - When `Routing` is disabled, queries on landmark indexes, anytime solutions and Pareto routes now point to the missing trait.

@@ -1,5 +1,23 @@
 [
   {
+    "client": "assignmentObjectives",
+    "traits": [
+      "full"
+    ],
+    "reason": "The zero-argument Hungarian factory returned a metatype. The two labeled factories already construct a strategy with the same objective and observation support.",
+    "migration": "Replace .hungarian().minimizing(cost) with .hungarian(minimizing: cost) and .hungarian().maximizing(score) with .hungarian(maximizing: score).",
+    "edits": [
+      [
+        "MatchingAlgorithm",
+        "static func hungarian<G, C>() -> Hungarian<G, C>.Type where Self == Hungarian<G, C>, G : BipartiteGraph, G : IncidenceGraph, G : VertexListGraph, C : Comparable, C : Numeric",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func MatchingAlgorithm.hungarian() has been removed"
+    ]
+  },
+  {
     "client": "hopMaps",
     "traits": [
       "core",

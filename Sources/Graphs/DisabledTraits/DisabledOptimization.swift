@@ -65,8 +65,6 @@
         @_alwaysEmitIntoClient
         public static func hopcroftKarp<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
-        public static func hungarian<G, C>() -> Hungarian<G, C>.Type where Self == Hungarian<G, C> { disabledTrait() }
-        @_alwaysEmitIntoClient
         public static func hungarian<Graph, Cost: Numeric & Comparable>(
             minimizing cost: CostDefinition<Graph, Cost>
         ) -> Self where Self == Hungarian<Graph, Cost> { disabledTrait() }

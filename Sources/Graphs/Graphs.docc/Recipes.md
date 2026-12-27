@@ -60,7 +60,7 @@ Run `swift run --traits BipartiteGraph,Optimization StaffShifts`. Put workers on
 
 @Snippet(path: "Graphs/Snippets/StaffShifts")
 
-Call `bipartiteView()` to check an existing graph. When each pair has a cost, use `.hungarian().minimizing(cost)`. For preference scores, use `.hungarian().maximizing(score)`. Both fill as many shifts as possible before comparing totals.
+Call `bipartiteView()` to check an existing graph. When each pair has a cost, use `.hungarian(minimizing: cost)`. For preference scores, use `.hungarian(maximizing: score)`. Both fill as many shifts as possible before comparing totals.
 
 ## Check whether links must cross
 
