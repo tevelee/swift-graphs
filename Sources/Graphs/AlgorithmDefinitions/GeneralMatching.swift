@@ -59,6 +59,17 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     /// The vertices covered by the matching. Takes O(V) time.
     @inlinable
     public var matchedVertices: Set<Vertex> { Set(positions.keys) }
+
+    /// Whether this vertex belongs to a selected pair. Unknown vertices return false.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func isMatched(_ vertex: Vertex) -> Bool { positions[vertex] != nil }
+
+    /// Whether this vertex was listed but left without a partner. Unknown vertices return false.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func isUnmatched(_ vertex: Vertex) -> Bool { unmatchedVertices.contains(vertex) }
+
     /// Returns the other endpoint of the selected edge, or nil if unpaired.
     @inlinable
     public func partner(of vertex: Vertex) -> Vertex? {
