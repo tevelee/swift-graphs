@@ -95,6 +95,20 @@ extension EdgeSemanticsTests {
         #expect(!exact.isBridge(true))
     }
 
+    @Test func eitherIncidenceFindsTheSameSavedCutAndBridges() {
+        let road = Road()
+        func cut(_ edge: Bool) -> MinimumCutResult<Bool, Bool, Int> {
+            .init(in: road, cutWeight: 1, partitionA: [false], partitionB: [true], cutEdges: [edge])
+        }
+        let forward = ArticulationPointsResult(in: road, cutVertices: [], bridges: [false])
+        let reverse = ArticulationPointsResult(in: road, cutVertices: [], bridges: [true])
+        #expect(cut(false).hashValue == cut(true).hashValue)
+        #expect(forward.hashValue == reverse.hashValue)
+        let plans = [cut(false): forward]
+        #expect(plans[cut(true)] == reverse)
+        #expect(Set([forward, reverse]).count == 1)
+    }
+
     @Test func cutMembershipPreservesParallelIncidencesAndExcludesOtherRoads() {
         let graph = WeightedGraph<Int, UInt>(edges: [(0, 1, 2), (0, 1, 3), (1, 2, 8)]).undirected()
         let crossing = Array(graph.outgoingEdges(of: 0))

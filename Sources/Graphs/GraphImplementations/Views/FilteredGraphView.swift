@@ -92,10 +92,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
         // `contains(_:)` asks for this shortcut before it filters every vertex, so a hashed base stays fast behind the view.
         @inlinable
         public func _customContainsEquatableElement(_ element: Base.VertexDescriptor) -> Bool? {
-            let cancellation = GraphCancellation(Base.self)
-            guard !cancellation.hasRunOut else { return false }
-            guard let contains = baseVertices?._customContainsEquatableElement(element) else { return nil }
-            return contains && !cancellation.hasRunOut && predicate(element) && !cancellation.hasRunOut
+            storedVertexMembership(element, in: self, cancellation: GraphCancellation(Base.self))
         }
 
         public struct Iterator: IteratorProtocol {
@@ -261,11 +258,16 @@ extension FilteredGraphView {
             else { return nil }
 
             var counts = PairCounts()
-            for edge in inputs?.suppliedEdges(graph) ?? graph.edges() {
-                let forward = keepEdge(edge)
-                let backward = keepEdge(graph.opposite(of: edge))
-                guard forward || backward, let source = graph.source(of: edge), keepVertex(source),
-                    let destination = graph.destination(of: edge), keepVertex(destination)
+            // A saved edge collection can outlive the cancellable traversal that
+            // produced it. Stop between predicates, even within a single pair.
+            var iterator = (inputs?.suppliedEdges(graph) ?? graph.edges()).makeIterator()
+            while !cancellation.hasRunOut, let edge = iterator.next() {
+                guard let forward = cancellation.checkedRead(keepEdge(edge)),
+                    let backward = cancellation.checkedRead(keepEdge(graph.opposite(of: edge)))
+                else { break }
+                guard forward || backward,
+                    let source = graph.source(of: edge), cancellation.checkedRead(keepVertex(source)) == true,
+                    let destination = graph.destination(of: edge), cancellation.checkedRead(keepVertex(destination)) == true
                 else { continue }
                 if forward && backward {
                     counts.complete += 1

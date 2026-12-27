@@ -137,6 +137,37 @@ extension ComputedEdgePropertyGraph: VertexMutableGraph where Base: VertexMutabl
     #endif
 }
 
+extension ComputedEdgePropertyGraph: MutableBinaryIncidenceGraph where Base: MutableBinaryIncidenceGraph {
+    /// Sets the left child using the base graph’s insertion and replacement rules.
+    @discardableResult
+    @inlinable
+    public mutating func setLeftNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        base.setLeftNeighbor(of: parent, to: child)
+    }
+
+    /// Sets the right child using the base graph’s insertion and replacement rules.
+    @discardableResult
+    @inlinable
+    public mutating func setRightNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        base.setRightNeighbor(of: parent, to: child)
+    }
+}
+
+extension ComputedEdgePropertyGraph: MutableBipartiteGraph where Base: MutableBipartiteGraph {
+    /// Adds a vertex to the specified partition of the base graph.
+    @discardableResult
+    @inlinable
+    public mutating func addVertex(to partition: BipartitePartition) -> VertexDescriptor {
+        base.addVertex(to: partition)
+    }
+
+    /// Moves a vertex in the base graph, removing its incident edges when it changes sides.
+    @inlinable
+    public mutating func move(vertex: VertexDescriptor, to newPartition: BipartitePartition) {
+        base.move(vertex: vertex, to: newPartition)
+    }
+}
+
 extension ComputedEdgePropertyGraph: VertexPropertyGraph where Base: VertexPropertyGraph {
     public typealias VertexProperties = Base.VertexProperties
     @inlinable

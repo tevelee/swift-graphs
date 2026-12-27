@@ -71,6 +71,8 @@
         }
     }
 
+    extension DAGPaths.Event: Sendable where G.EdgeDescriptor: Sendable {}
+
     extension ShortestPathAlgorithm {
         /// Minimizes signed edge costs on an acyclic route region.
         @inlinable

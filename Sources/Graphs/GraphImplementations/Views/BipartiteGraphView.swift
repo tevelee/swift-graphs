@@ -109,6 +109,8 @@ where Base.VertexDescriptor: Hashable {
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
 }
 
+extension BipartiteGraphView: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
+
 extension BipartiteGraphView: EdgeListGraph where Base: EdgeListGraph {
     /// Enumerates the original edges.
     @inlinable public func edges() -> Base.Edges { base.edges() }
