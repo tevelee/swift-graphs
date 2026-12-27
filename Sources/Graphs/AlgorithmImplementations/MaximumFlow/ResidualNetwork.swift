@@ -350,14 +350,10 @@
                 }
             }
             guard !cancellation.hasRunOut else { return interrupted() }
-            var result = MaximumFlowResult(
-                flowValue: total,
-                edgeFlows: flows,
-                residualCapacities: residuals,
-                cutEdges: crossing,
-                sourceSideVertices: sourceSide,
-                sinkSideVertices: sinkSide
-            )
+            let counts = cancellation.cutEdgeCounts(for: crossing)
+            guard !cancellation.hasRunOut else { return interrupted() }
+            let cut = MinimumCutResult(cutWeight: total, partitionA: sourceSide, partitionB: sinkSide, cutEdges: crossing, counts: counts)
+            var result = MaximumFlowResult(edgeFlows: flows, residualCapacities: residuals, cut: cut)
             if isUndirected { result.orientedEdges = originals }
             return result
         }

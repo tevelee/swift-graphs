@@ -74,10 +74,10 @@ extension MaximumFlowResult {
     }
 
     /// The saved source-to-sink minimum cut, with the source in partition A.
-    /// The weight is the total flow. Reading the cut does not rerun the algorithm.
+    /// The weight is the total flow. Reading the cut takes O(1) time and shares its membership index.
     @inlinable
     public var minimumCut: MinimumCutResult<Vertex, Edge, Flow> {
-        .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges)
+        .init(cutWeight: flowValue, partitionA: sourceSideVertices, partitionB: sinkSideVertices, cutEdges: cutEdges, counts: cutEdgeCounts)
     }
 }
 

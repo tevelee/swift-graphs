@@ -8,6 +8,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
 
+### Performance
+
+- `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
+
 ### Fixed
 
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
