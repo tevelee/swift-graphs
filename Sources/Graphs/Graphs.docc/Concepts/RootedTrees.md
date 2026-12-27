@@ -21,6 +21,8 @@ The numbers are cable lengths. Run `swift run TreeDistances` to compute both ans
 
 @Snippet(path: "Graphs/Snippets/TreeDistances")
 
+A and B form the center. From either junction the service reaches every other junction in at most three hops. F and G form the periphery, five hops apart. The same saved eccentricities give both sets.
+
 ## Choose a starting point
 
 To select parents during a search, index saved shortest paths or keep
