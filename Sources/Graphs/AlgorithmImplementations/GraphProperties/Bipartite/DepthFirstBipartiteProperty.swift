@@ -156,7 +156,18 @@ public struct DepthFirstBipartiteProperty<Graph: IncidenceGraph & VertexListGrap
     }
 }
 
-extension DepthFirstBipartiteProperty.Event: VertexExaminedEvent, EdgeExaminedEvent {
+extension DepthFirstBipartiteProperty.ColorAssignment: Sendable where Graph.VertexDescriptor: Sendable {}
+extension DepthFirstBipartiteProperty.ColorConflict: Sendable where Graph.VertexDescriptor: Sendable {}
+extension DepthFirstBipartiteProperty.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
+extension DepthFirstBipartiteProperty.Event: VertexExaminedEvent, EdgeExaminedEvent, ColorAssignedEvent {
+    /// Returns the vertex and its color, 1 for the left partition or 2 for the right.
+    @inlinable
+    public static func colorAssignment(from event: Self) -> (vertex: Graph.VertexDescriptor, color: Int)? {
+        guard case .colorAssigned(let assignment) = event else { return nil }
+        return (assignment.vertex, assignment.color)
+    }
+
     @inlinable
     public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
         guard case .vertexExamined(let vertex) = event else { return nil }

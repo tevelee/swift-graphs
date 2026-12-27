@@ -135,7 +135,7 @@
                 configuration: WeightedSearchConfiguration<Graph, EdgeWeight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.state = .init(graph: graph, source: source, configuration: configuration, initialDistance: .zero)
+                self.state = .init(graph: graph, source: source, configuration: configuration)
                 self.observation = observation
             }
 

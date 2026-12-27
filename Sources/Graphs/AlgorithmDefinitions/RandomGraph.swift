@@ -45,8 +45,8 @@ extension RandomGraphAlgorithm {
     }
 }
 
-/// A protocol for graphs that can be constructed randomly.
-public protocol RandomGraphConstructible: MutableGraph {
+/// A mutable graph that a random graph strategy can build from an empty instance.
+public protocol RandomGraphConstructible<VertexDescriptor, EdgeDescriptor>: MutableGraph {
     /// Creates an empty graph.
     init()
 }

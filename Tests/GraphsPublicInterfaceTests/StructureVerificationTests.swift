@@ -2,6 +2,42 @@ import Graphs
 import Testing
 
 struct StructureVerificationTests {
+    @Test func unindexedListsCheckOnlyLiveEdges() throws {
+        try checkEdits(.ordered())
+        #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+            try checkEdits(.coo())
+        #endif
+    }
+
+    private func checkEdits<Store: EdgeStorage<OrderedVertexStorage.Vertex>>(_ store: Store) throws {
+        var graph = AdjacencyList.with(edges: store)
+        let vertices = (0 ..< 4).map { _ in graph.addVertex() }
+        let a = vertices[0]
+        let b = vertices[1]
+        let c = vertices[2]
+        let isolated = vertices[3]
+        let order = TopologicalSortResult(sortedVertices: vertices)
+        let cycle = TopologicalSortResult(sortedVertices: [], hasCycle: true, cycleVertices: [a, b, c])
+        graph.addEdge(from: a, to: b)
+        let closing = graph.addEdge(from: c, to: a)
+        graph.addEdge(from: b, to: c)
+        graph.addEdge(from: a, to: b)
+        try cycle.verify(in: graph)
+        #expect(throws: VerificationError.invalidOrder) { try order.verify(in: graph) }
+
+        graph.remove(edge: try #require(closing))
+        try order.verify(in: graph)
+        try graph.verifyBipartition(left: [a, c], right: [b, isolated])
+        #expect(throws: VerificationError.invalidPartition) { try graph.verifyBipartition(left: [a, c], right: [b]) }
+        #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([a, b, c]) }
+
+        graph.addEdge(from: a, to: c)
+        try order.verify(in: graph)
+        try graph.verifyOddCycle([a, b, c])
+        #expect(throws: VerificationError.invalidCycle) { try cycle.verify(in: graph) }
+        #expect(throws: VerificationError.invalidPartition) { try graph.verifyBipartition(left: [a, c], right: [b, isolated]) }
+    }
+
     @Test func sidesIncludeIsolatesAndIgnoreDirection() throws {
         var graph = KeyedGraph<Int, NoValue, NoValue>()
         for v in 0 ... 3 { graph.addVertex(v) }

@@ -143,6 +143,8 @@
         }
     }
 
+    extension BarabasiAlbert.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// A sum tree over insertion order. Each subtree also counts available vertices
     /// so a round with only isolated candidates can draw uniformly from that same order.
     @usableFromInline
