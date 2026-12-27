@@ -31,7 +31,7 @@ A list of pairs or edges works the same way. The listed vertices come first:
 let ferries = InlineGraph(vertices: ["Island"], edges: [("A", "B"), ("B", "C")])
 ```
 
-Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carry fields such as travel time. The edge-list initializer accepts edges without a hashing conformance. Adding a custom edge later requires equality. Equal edges share one descriptor, even when they occur multiple times. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
+Vertices must be hashable. Custom edges conform to ``EdgeProtocol`` and can carry fields such as travel time. You can pass any such edge to the initializer or append it with `addEdge(_:)`. To check membership with `contains(edge:)` or remove an edge by value with `remove(edge:)`, the edge must conform to `Equatable`. Removing a value removes every equal occurrence. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
 
 An inline graph is `Codable` when its vertices and edges are. Decoding restores isolated vertices, parallel edges and their order. Compare two graphs with `==`. They are equal when they have the same vertices and edges, whatever the order you added them in.
 
@@ -152,6 +152,17 @@ For repeated searches, `memoized()` caches each row on first use. Use `memoized(
 - **GridGraph trait.** ``GridGraph`` computes neighbors from coordinates. `GridGraph.cells(in: ["..#", ".", "#.."]) { $0 == "." }` excludes walls and missing cells in short rows. Compute nonuniform costs with an edge cost closure.
 - **BipartiteGraph trait.** ``BipartiteAdjacencyList`` rejects edges within the same partition. When you already have a graph, `bipartiteView()` validates it and preserves descriptors. The Optimization trait adds matching to either representation.
 - **GraphFamilies trait.** `CompleteGraph(vertexCount: 5)` generates every ordered pair of distinct vertices. `CompleteGraph(leftCount: 3, rightCount: 3)` generates the nine left-to-right edges of K₃,₃. Use `CompleteBipartiteGraph(leftCount: 3, rightCount: 3)` for declared partitions and O(1) storage. Both generate edges on demand.
+
+Every built-in graph family can check an edge without generating the other edges.
+For example, the last leaf in a star is just as cheap to check as the first.
+On ``CompleteGraph``, `contains(edge:)` and `edges().contains(_:)` use the vertex hash tables
+for expected constant time. The other built-in families take constant time.
+
+```swift
+let star = StarGraph(leafCount: 1_000_000)
+let spoke = SimpleEdge(source: star.hub, destination: 999_999)
+let pointsOutward = star.contains(edge: spoke) // true
+```
 
 ## See Also
 

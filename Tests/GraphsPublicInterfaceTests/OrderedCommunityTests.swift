@@ -5,6 +5,20 @@
     struct OrderedCommunityTests {
         typealias Input = SinglePassColoringTests.Input
 
+        @Test(arguments: [false, true], [false, true])
+        func repeatedListingsKeepOneMembershipPerVertex(ordered: Bool, repeatable: Bool) {
+            let graph = Input([(2, 0), (0, 2), (3, 1), (1, 3)])
+            graph.listing = [2, 0, 2, 4, 3, 1, 0, 4]
+            graph.repeatable = repeatable
+            let result = ordered ? graph.communities(using: .louvain().ordered(using: .largestDegreeFirst())) : graph.communities()
+
+            #expect(result.communities == [[2, 0], [4], [3, 1]])
+            #expect(result.vertexToCommunity == [2: 0, 0: 0, 4: 1, 3: 2, 1: 2])
+            #expect(result.modularity == 0.5)
+            #expect(graph.listings == 1)
+            #expect(graph.rows.sorted() == [0, 1, 2, 3, 4])
+        }
+
         @Test func orderingPreservesOppositeMemoizedRows() {
             let input = Input([(0, 1), (0, 1), (1, 1)])
             let graph = input.undirected().memoized()
