@@ -95,7 +95,7 @@ extension BidirectionalGraph {
     /// - Returns: `true` if the vertex has no incoming edges, `false` otherwise
     @inlinable
     public func isSource(vertex: VertexDescriptor) -> Bool {
-        GraphCancellation(Self.self).readCount(inDegree(of: vertex)) == 0
+        rowIsEmpty(incomingEdges(of: vertex), degree: inDegree(of: vertex))
     }
 
     /// Determines whether the specified vertex is a leaf.
