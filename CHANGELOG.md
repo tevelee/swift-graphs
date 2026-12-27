@@ -7,7 +7,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - Use `LadderGraph`, `HypercubeGraph` and `CompleteBipartiteGraph` directly as `TopologicallyOrderedGraph`. With Connectivity and Pathfinding enabled, `shortestDistances(from:weight:)` on these graphs now gives the existing deprecation warning for ordered graphs. Use `shortestDistances(from: start, using: .dijkstra(weight: cost))` to keep the same results or `checkedShortestDistances(from:weight:)` for a checked row.
-- Send PageRank and eigenvector centrality events and iteration snapshots to another task when vertex descriptors are `Sendable`.
+- Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
+- Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
+- Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
 
 ### Fixed
 
