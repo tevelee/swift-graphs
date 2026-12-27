@@ -86,6 +86,20 @@ struct GraphCancellation: Sendable {
         if enabled { try Task.checkCancellation() }
     }
 
+    /// A lookup interrupted by cancellation can appear to invalidate an otherwise valid result.
+    @inlinable func checking<Result>(_ body: () throws -> Result) throws -> Result {
+        try check()
+        let result: Result
+        do {
+            result = try body()
+        } catch {
+            try check()
+            throw error
+        }
+        try check()
+        return result
+    }
+
     /// Avoid opening a vertex list or row after cancellation. Ordinary
     /// graphs can iterate the original sequence without polling each element.
     @inlinable func forEach<S: Sequence>(_ input: @autoclosure () -> S, _ visit: (S.Element) -> Void) {

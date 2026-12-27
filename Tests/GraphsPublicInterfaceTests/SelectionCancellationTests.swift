@@ -63,6 +63,19 @@ struct SelectionCancellationTests {
         _ = graph.retainingEdges(edges)
     }
 
+    @Test func inducingByIdentityReusesResolvedEndpoints() {
+        func induce<G: UndirectedIncidenceGraph>(_ graph: G, _ edges: some Sequence<G.EdgeDescriptor>)
+        where G.VertexDescriptor: Hashable {
+            _ = graph.induced(byEdges: edges)
+        }
+        let roads = Roads()
+        let edges = roads.input([Edge(source: 1, destination: 0), Edge(source: 0, destination: 2)])
+        induce(roads, edges)
+        #expect(roads.calls.filter { $0 == "iterator" }.count == 1)
+        #expect(roads.calls.filter { $0 == "source" }.count == 2)
+        #expect(roads.calls.filter { $0 == "destination" }.count == 2)
+    }
+
     @Test func cancelledSelectionsNeverOpenTheirInputs() async {
         await Task {
             let roads = Roads()
@@ -112,13 +125,16 @@ struct SelectionCancellationTests {
         }.value
     }
 
-    @Test func identitySelectionIgnoresAnEdgeThatCancelsOnDelivery() async {
+    @Test(arguments: ["next", "source", "identity"])
+    func identitySelectionStopsAtTheCancellingCallback(stop: String) async {
         await Task {
             let roads = Roads()
-            roads.stop = "next"
+            roads.stop = stop
             let edges = roads.input([Edge(source: 0, destination: 1)])
             _ = try? roads.withTaskCancellation { Self.retain($0, edges) }
-            #expect(roads.calls.last == "next")
+            #expect(roads.calls.last == stop)
+            #expect(roads.calls.filter { $0 == stop }.count == 1)
+            if stop == "source" { #expect(!roads.calls.contains("identity")) }
         }.value
     }
 

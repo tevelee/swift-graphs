@@ -13,6 +13,7 @@ extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistanc
             start: { later in
                 guard canStart, let first = sources.first else { return nil }
                 var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
+                guard !graph.hasRunOut else { return nil }
                 seed(&iterator, sources.dropFirst())
                 return iterator
             },

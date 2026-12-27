@@ -40,6 +40,26 @@ extension KeyedGraph where VertexValue == NoValue {
         self.init(vertices: vertices, edges: edges())
     }
 
+    /// Builds a graph from an array of source, destination and value triples.
+    /// The graph supplies the types of all three elements in each literal.
+    ///
+    /// ```swift
+    /// let line = WeightedGraph<Int?, UInt?>(edges: [(nil, 1, 4), (1, 2, nil)])
+    /// ```
+    @_disfavoredOverload  // Preserve the inferred type of a saved builder such as Line.init(edges:).
+    @inlinable
+    public init(edges: [(Key, Key, EdgeValue)]) {
+        self.init(edges: edges.lazy)
+    }
+
+    /// Lists vertices first, then adds each triple in array order.
+    /// The key type applies to both endpoints, even when only one is nil.
+    @_disfavoredOverload
+    @inlinable
+    public init(vertices: some Sequence<Key>, edges: [(Key, Key, EdgeValue)]) {
+        self.init(vertices: vertices, edges: edges.lazy)
+    }
+
     /// Builds the graph from edges that are only known at run time, such as rows of a file.
     ///
     /// ```swift

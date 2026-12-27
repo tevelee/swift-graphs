@@ -169,6 +169,36 @@
             }.value
         }
 
+        enum PairQuery: CaseIterable, Sendable {
+            case count, symmetry, listing
+        }
+
+        @Test(arguments: 1 ... 8, PairQuery.allCases)
+        func pairFiltersStopAtTheInterruptedPredicate(stop: Int, query: PairQuery) async {
+            await Task {
+                let links = WeightedGraph<Int, Int>(edges: [(0, 1, 1), (1, 2, 1)]).undirected()
+                var calls = 0
+                func keep() -> Bool {
+                    calls += 1
+                    if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                    return true
+                }
+                let result = try? links.withTaskCancellation { graph in
+                    let forest = graph.minimumSpanningForest(using: .kruskal(weight: .uniform(1)))
+                    let visible = forest.filtered(includeVertex: { _ in keep() }, includeEdge: { _ in keep() })
+                    switch query {
+                        case .count: #expect(visible.edgeCount == 0)
+                        case .symmetry: #expect(!visible.exposesBothIncidences)
+                        case .listing: #expect(Array(visible.edges()).isEmpty)
+                    }
+                    return calls
+                }
+                #expect(result == nil)
+                #expect(Task.isCancelled)
+                #expect(calls == stop)
+            }.value
+        }
+
         @Test func ordinaryGraphsKeepSelectingEdgesInACancelledTask() async {
             await Task {
                 withUnsafeCurrentTask { $0?.cancel() }
@@ -185,6 +215,9 @@
                     #expect(forest.vertexCount == 3)
                     #expect(forest.edgeCount == 2)
                     #expect(forest.totalWeight == 2)
+                    let visible = forest.filterEdges { _ in true }
+                    #expect(visible.edgeCount == 2)
+                    #expect(visible.exposesBothIncidences)
                 }
             }.value
         }
