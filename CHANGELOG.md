@@ -121,6 +121,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Timetable searches stop before comparing an arrival returned by a cancelling service or reporting a stop whose time comparison cancelled the search.
 - Ordering the outgoing edges of a filtered or induced graph now leaves single-pass rows untouched when `edge(from:to:)` or `edges(from:to:)` asks for a hidden vertex.
 - Wrapping an existing `orderingOutgoingEdges(by:)` view in `withTaskCancellation` stops collecting and sorting outgoing edges when the task is cancelled.
+- Wrapping a memoized filter or sort in `withTaskCancellation` stops row and neighbor reads on cancellation. Retry a retained row without reopening its single-pass input.
 - A filter on sorted edges now stops the underlying sort when cancelled inside `withTaskCancellation`. Reversal, computed properties, incoming indexes, acyclic views and bipartite views preserve cancellation during row reads.
 - Wrapping a filtered graph in `withTaskCancellation` interrupts vertex and edge scans, counts and degrees even when the remaining candidates are all hidden.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.

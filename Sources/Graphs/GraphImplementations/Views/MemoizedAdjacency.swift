@@ -19,6 +19,21 @@ extension ForwardingAdjacency {
     }
 }
 
+// These views define adjacency by projecting the outgoing incidences.
+// A memoized read must resume the same row, even when the previous
+// attempt was interrupted before producing its first neighbor.
+@usableFromInline
+protocol ProjectedAdjacency: CachedAdjacency {}
+
+extension ProjectedAdjacency {
+    @inlinable static var derivesNeighbors: Bool { true }
+    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, matching edges: [EdgeDescriptor], checked: Bool) -> [VertexDescriptor]? { nil }
+}
+
+extension FilteredGraphView: ProjectedAdjacency {}
+extension OrderedIncidences: ProjectedAdjacency {}
+extension ReversedGraphView: ProjectedAdjacency, CachedAdjacency where Base: BidirectionalGraph {}
+
 // Swift 5.9 and 5.10 can reuse a less visible inferred Base witness
 // from another conformance. Give the inlinable code its own witness.
 extension ComputedVertexPropertyGraph: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
@@ -94,5 +109,33 @@ extension MemoizedGraph {
         let edges = base.outgoingEdges(of: vertex)
         if let checked = edges as? any CheckedIncidenceRow, let row = checked.underlyingRow as? [EdgeDescriptor] { return row }
         return Array(edges)
+    }
+}
+
+extension MemoizedGraph {
+    @inlinable
+    func projectedNeighbors(in row: [EdgeDescriptor]) -> [VertexDescriptor] {
+        var vertices: [VertexDescriptor] = []
+        vertices.reserveCapacity(row.count)
+        rowCancellation.forEach(row) { edge in
+            if let neighbor = destination(of: edge) { vertices.append(neighbor) }
+        }
+        return vertices
+    }
+
+    @inlinable
+    func resolveNeighbors(in row: [EdgeDescriptor], of vertex: VertexDescriptor, revision: UInt) -> [VertexDescriptor] {
+        let vertices: [VertexDescriptor]
+        if cache.projectsAdjacency, let inner = base as? any CachedAdjacency {
+            func retained<G: CachedAdjacency>(_ graph: G) -> [VertexDescriptor]? {
+                // Cast the array as a whole. An element-wise cast can copy the row.
+                guard let query = vertex as? G.VertexDescriptor, let edges = (row as Any) as? [G.EdgeDescriptor] else { return nil }
+                return graph.retainedNeighbors(of: query, matching: edges, checked: rowCancellation.enabled) as? [VertexDescriptor]
+            }
+            vertices = retained(inner) ?? projectedNeighbors(in: row)
+        } else {
+            vertices = projectedNeighbors(in: row)
+        }
+        return saveNeighbors(vertices, of: vertex, revision: revision, derivedFrom: row)
     }
 }

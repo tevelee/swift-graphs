@@ -74,7 +74,8 @@ extension Graph {
     ///
     /// The closure receives a graph view whose vertex and edge sequences end when the current task is cancelled.
     /// Filters and outgoing sorts stop inside a row read even when the graph was filtered,
-    /// ordered or reversed before entering this closure.
+    /// ordered or reversed before entering this closure. A memoized filter or sort
+    /// keeps its input for another attempt while the vertex remains in the cache.
     /// When you build a graph product from that view, either factor can opt the entire product into cancellation.
     /// This also applies to buffered rows, memoized views and searches started on the product.
     /// An interrupted vertex count, edge count or degree on the view returns zero
@@ -274,6 +275,14 @@ extension OrderedIncidences: CancellableReads {
     }
 }
 
+extension MemoizedGraph: CancellableReads where Base: CancellableReads {
+    fileprivate func checkingReads() -> Self {
+        var copy = self
+        copy.checksRows = true
+        return copy
+    }
+}
+
 // These views forward row reads. Reuse any validated metadata and
 // avoid rebuilding indexes or evaluating properties on entry.
 extension ReversedGraphView: CancellableReads where Base: CancellableReads {
@@ -325,3 +334,24 @@ final class CheckedReads<Base> {
 }
 
 extension CheckedReads: Sendable where Base: Sendable {}
+
+extension MemoizedGraph {
+    @usableFromInline
+    func checkedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
+        let policy = GraphCancellation(enabled: true)
+        guard !policy.hasRunOut else { return [] }
+        let revision = cache.revision
+        if let hit = cache.retained(incoming ? cache.incoming : cache.outgoing, at: vertex) {
+            return policy.hasRunOut ? [] : hit.edges
+        }
+        guard !policy.hasRunOut else { return [] }
+        let graph = graphForMiss(since: revision)
+        // Reuse the same readers as a nested cache. They preserve the
+        // interrupted input and publish only completed rows.
+        if cache.capture == .paired, let paired = graph.pairedRowReader(at: vertex) {
+            return paired(incoming, policy)
+        }
+        let reader = directedRowReader(graph, at: vertex, incoming: incoming)
+        return reader?(incoming, policy)
+    }
+}
