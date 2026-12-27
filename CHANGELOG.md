@@ -118,6 +118,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Like `sorted(by:)`, `min(by:)` and `max(by:)` read a property map once per element in input order, even for a single element.
 - Invalidating a memoized property now keeps a replacement value loaded while comparing a key during an active read.
 - Cancelling a nearest-source search while its iterator adds roots leaves that iterator empty. A new iterator retries with every saved root.
+- Dijkstra stops before reporting an edge or writing a new tentative distance when comparing costs cancels the search. Settled distances remain available. Widest and minimax path searches also stop before checking the next queued distance.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
