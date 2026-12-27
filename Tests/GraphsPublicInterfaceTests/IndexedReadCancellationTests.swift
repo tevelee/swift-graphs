@@ -51,14 +51,22 @@ struct IndexedReadCancellationTests {
         let row = graph.shortestPaths(from: a, using: .bfs())
         let checked = try graph.withTaskCancellation { row.bound(to: $0) }
         let plain = row.bound(to: graph)
+        let distances = checked.distanceMap
+        let predecessors = checked.predecessorMap
         await check(
-            [("bound distance", { checked.distance(to: b)?.finiteValue ?? 0 })],
+            [
+                ("bound distance", { checked.distance(to: b)?.finiteValue ?? 0 }),
+                ("bound distance map", { distances[b]?.finiteValue ?? 0 }),
+                ("bound predecessor map", { predecessors[b] == nil ? 0 : 1 }),
+            ],
             vertices: [a, b],
             stop: stop,
             checked: true
         )
         await check(
             [
+                ("plain distance map", { plain.distanceMap[b]?.finiteValue ?? 0 }),
+                ("plain predecessor map", { plain.predecessorMap[b] == nil ? 0 : 1 }),
                 ("plain distance", { plain.distance(to: b)?.finiteValue ?? 0 }),
                 ("saved distance", { row.distance(to: b)?.finiteValue ?? 0 }),
             ],
