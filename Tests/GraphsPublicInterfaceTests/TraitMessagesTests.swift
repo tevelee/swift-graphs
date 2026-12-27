@@ -34,6 +34,7 @@ private func weightedTraversals(graph: WeightedGraph<Int, UInt>) {
     _ = graph.traverse(from: 0, using: .dijkstra(weight: .value).observing(.vertexExamined) { _ in }.traversal(edges: .relaxed))
     _ = graph.traverse(from: 0, using: .dijkstra().traversal(edges: .relaxed).observing(.edgeRelaxed) { _ in })
     _ = graph.traverse(from: 0, using: .uniformCostSearch(weight: .value).traversal().observing(.edgeExamined) { _ in })
+    _ = graph.traverse(from: 0, using: .dijkstra().traversal().observing(.edgeNotRelaxed) { _ in })
     _ = graph.traverse(from: 0, using: .uniformCostSearch().withinCost(2).stoppingAfterExpanding(2).traversal(edges: .relaxed))
 }
 
@@ -149,6 +150,13 @@ private func labelComponents<G: BidirectionalGraph & VertexListGraph>(
 
 @available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
+    let record = { (_: [Vertex]) in }
+    _ = graph.connectedComponents(using: .dfs().observing(.vertexDiscovered) { _ in }.observing(.componentFinished, record))
+    _ = graph.connectedComponents(using: .unionFind().observing(.componentFinished, record))
+    _ = graph.stronglyConnectedComponents(using: .tarjan().observing(.componentFinished, record))
+    _ = graph.stronglyConnectedComponents(using: .kosaraju().observing(.edgeExamined) { _ in }.observing(.componentFinished, record))
+    _ = graph.strongComponentSequence().observing(.componentFinished, record)
+    _ = graph.weakComponentSequence().observing(.componentFinished, record)
     _ = graph.strongComponentSequence()
     _ = graph.weakComponentSequence()
     var labels = DictionaryPropertyMap<Vertex, Int?>(defaultValue: nil)

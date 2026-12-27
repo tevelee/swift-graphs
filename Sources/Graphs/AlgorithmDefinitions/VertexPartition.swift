@@ -130,6 +130,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Edges within a group or touching unassigned vertices are omitted. Empty groups stay isolated.
     /// Each distinct source contributes its outgoing row once in first-encounter order,
     /// including every occurrence of a parallel edge. A quotient may contain cycles.
+    /// Stops reading the vertex list once every vertex in the partition has supplied its row.
     @inlinable
     public func quotient(by partition: VertexPartition<VertexDescriptor>) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
         quotient(by: partition, initialEdgeValue: []) { $0.append($1) }
@@ -138,6 +139,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Reduces crossing edges in incidence order, separately for each ordered pair of groups.
     /// The initial value is evaluated once per pair. Internal and unassigned edges are omitted.
     /// Each distinct source contributes its outgoing row once, including parallel edges.
+    /// Stops reading the vertex list once every vertex in the partition has supplied its row.
     @inlinable
     public func quotient<Value>(
         by partition: VertexPartition<VertexDescriptor>,
@@ -161,7 +163,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         let component = partition.vertexToGroup
         var visited = Set<VertexDescriptor>(minimumCapacity: component.count)
         var roots = vertices().makeIterator()
-        while !cancellation.hasRunOut, let vertex = roots.next() {
+        while visited.count < component.count, !cancellation.hasRunOut, let vertex = roots.next() {
             guard !cancellation.hasRunOut, let source = component[vertex], !cancellation.hasRunOut else { continue }
             guard visited.insert(vertex).inserted, !cancellation.hasRunOut else { continue }
             var row = outgoing(vertex).makeIterator()

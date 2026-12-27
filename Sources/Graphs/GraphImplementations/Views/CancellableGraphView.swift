@@ -169,7 +169,7 @@ extension CancellableGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         guard !Task.isCancelled else { return nil }
-        let edge = base.edge(from: source, to: destination)
+        let edge = lookupEdge(from: source, to: destination)
         return Task.isCancelled ? nil : edge
     }
 }

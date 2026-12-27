@@ -88,6 +88,16 @@ public protocol EdgeRelaxedEvent {
     static func relaxation(from event: Self) -> Relaxation?
 }
 
+/// An event stream that reports edges that did not improve a distance.
+/// An algorithm can skip an edge without reporting a relaxation outcome.
+public protocol EdgeNotRelaxedEvent {
+    /// The edge payload, including direction for a bidirectional search.
+    associatedtype UnrelaxedEdge
+
+    /// Returns the edge carried by an unsuccessful relaxation, or nil for another event.
+    static func unrelaxedEdge(from event: Self) -> UnrelaxedEdge?
+}
+
 extension AlgorithmEventCase where Event: VertexExaminedEvent, Payload == Event.ExaminedVertex {
     /// Selects examined vertices from any compatible algorithm event stream.
     public static var vertexExamined: Self {
@@ -120,6 +130,13 @@ extension AlgorithmEventCase where Event: EdgeRelaxedEvent, Payload == Event.Rel
     /// Selects successful edge relaxations from any compatible algorithm event stream.
     public static var edgeRelaxed: Self {
         .init(Event.relaxation)
+    }
+}
+
+extension AlgorithmEventCase where Event: EdgeNotRelaxedEvent, Payload == Event.UnrelaxedEdge {
+    /// Selects edges the algorithm reports as having failed to improve a distance.
+    public static var edgeNotRelaxed: Self {
+        .init(Event.unrelaxedEdge)
     }
 }
 

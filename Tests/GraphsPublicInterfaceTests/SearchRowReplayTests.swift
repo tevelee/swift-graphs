@@ -99,6 +99,38 @@ struct SearchRowReplayTests {
         #expect(graph.opened == [0])
     }
 
+    @Test func aLaterOriginCanTakeAnEdgeRejectedByTheFirstOrigin() {
+        let graph = Input([(0, 2), (1, 2), (2, 3), (2, 3), (3, 4)])
+        let strategy = BreadthFirstSearch<Input>().allowingTraversal { step in
+            step.to != 3 || (step.context.origin == 1 && step.via == 3)
+        }
+        let path = graph.shortestPath(fromAnyOf: [0, 1, 0], to: 3, using: strategy)
+        #expect(path?.vertices == [1, 2, 3])
+        #expect(path?.edges == [1, 3])
+        #expect(graph.opened == [0, 1, 2])
+        #expect(graph.pulled == [0, 1, 2, 3])
+    }
+
+    @Test(arguments: [5, 6])
+    func aDiscoveryLimitStopsReadingButStillReportsReplayedEdges(limit: Int) {
+        let graph = Input([(0, 2), (1, 2), (2, 3), (2, 4), (2, 0)])
+        var examined: [Int] = []
+        let strategy = BreadthFirstSearch<Input>()
+            .allowingTraversal { $0.to != 3 || $0.context.origin == 1 }
+            .stoppingAfterDiscovering(limit)
+            .observing { event in
+                if case .edgeExamined(let edge) = event { examined.append(edge) }
+            }
+        let visits = graph.search(fromAnyOf: [0, 1], using: strategy)
+        #expect(graph.opened.isEmpty)
+        let paths = visits.settledPaths()
+        #expect(paths.path(to: 4)?.vertices == [0, 2, 4])
+        #expect(paths.path(to: 3)?.vertices == (limit == 5 ? nil : [1, 2, 3]))
+        #expect(graph.opened == [0, 1, 2])
+        #expect(examined == (limit == 5 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 2]))
+        #expect(graph.pulled == (limit == 5 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]))
+    }
+
     @Test func filtersKeepTheReplayRequirementsOfTheirBase() {
         let input = Input()
         let filtered = input.filterEdges { $0 != 1 }
@@ -108,6 +140,86 @@ struct SearchRowReplayTests {
         #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
         #expect(input.pulled.sorted() == Array(input.edges.indices))
     }
+
+    // The first traversal examines the row at 1 but cannot reach 2.
+    // From 1 the very same edges are within budget.
+    private func checkReachability(_ strategy: some TraversalAlgorithm<Input>) {
+        let input = Input([(0, 1), (1, 2), (1, 2), (2, 3)])
+        let reached = input.reachableVertices(fromAnyOf: [0, 1, 0], using: strategy)
+        #expect(reached == [0, 1, 2])
+        #expect(input.opened.sorted() == [0, 1, 2])
+        #expect(input.pulled.sorted() == [0, 1, 2, 3])
+        #expect(input.listings == 0)
+    }
+
+    @Test func eachRootGetsItsOwnTraversalLimit() {
+        checkReachability(.bfs().withinHops(1))
+        checkReachability(.dfs().withinDepth(1))
+        checkReachability(.dfs(order: .postorder).withinDepth(1, revisiting: .whenShallower))
+        checkReachability(.iterativelyDeepeningDFS(maxDepth: 1))
+    }
+
+    @Test func eachRootAppliesItsOwnRulesToAnUnfinishedRow() {
+        let input = Input([(0, 1), (1, 2), (1, 3), (1, 4)])
+        var examined: [Int] = []
+        let strategy = input.searchStrategy(
+            .bfs().allowingTraversal { step in step.context.source == 0 || step.to != 2 }
+                .stoppingAfterDiscovering(3)
+                .observing(.edgeExamined) { examined.append($0) }
+        )
+        let reached = input.reachableVertices(fromAnyOf: [0, 0, 1], using: strategy.traversal())
+        #expect(reached == [0, 1, 2, 3, 4])
+        #expect(examined == [0, 1, 1, 2, 3])
+        #expect(input.opened == [0, 1])
+        #expect(input.pulled == [0, 1, 2, 3])
+    }
+
+    @Test func cancellationOnTheSecondRootDiscardsTheUnion() async {
+        await Task {
+            let input = Input([(0, 1), (1, 2)])
+            var examined: [Int] = []
+            let completed: Void? = try? input.withTaskCancellation { graph in
+                let reached = graph.reachableVertices(
+                    fromAnyOf: [0, 1, 3],
+                    using: .dfs().withinDepth(1).observing(.edgeExamined) { edge in
+                        examined.append(edge)
+                        if examined.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                )
+                #expect(reached.isEmpty)
+            }
+            #expect(completed == nil)
+            #expect(examined == [0, 1, 1])
+            #expect(input.opened == [0, 1])
+            #expect(input.destinations == 2)
+        }.value
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func bestFirstExaminesSharedEdgesForEachRoot() {
+            let input = Input([(0, 1), (1, 2)])
+            var examined: [Int] = []
+            let reached = input.reachableVertices(
+                fromAnyOf: [0, 1],
+                using: .bestFirst(heuristic: .uniform(0)).observing(.edgeExamined) { examined.append($0) }
+            )
+            #expect(reached == [0, 1, 2])
+            #expect(examined == [0, 1, 1])
+            #expect(input.opened == [0, 1, 2])
+        }
+
+        @Test func weightedTraversalsRepriceSharedRows() {
+            var reads: [Int] = []
+            let cost = CostDefinition<Input, UInt>.edge { edge in
+                reads.append(edge)
+                return 1
+            }
+            checkReachability(Dijkstra(weight: cost).withinCost(1).traversal())
+            #expect(reads == [0, 1, 2, 1, 2, 3])
+            checkReachability(UniformCostSearch(weight: cost).withinCost(1).traversal(edges: .relaxed))
+            checkReachability(AStar(weight: cost, heuristic: .uniform(UInt(0)), calculateTotalCost: +).withinCost(1).traversal())
+        }
+    #endif
 
     @Test func limitedSearchResumesAnUnfinishedRowFromTheStart() {
         let graph = Input()

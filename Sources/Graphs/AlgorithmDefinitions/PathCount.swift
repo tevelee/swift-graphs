@@ -22,7 +22,7 @@
             as type: Count.Type = Int.self
         ) -> Count? {
             guard let region = RouteRegion(in: self, from: source, to: destination) else { return nil }
-            return countRoutes(from: source, to: destination, as: type) { add in
+            return countRoutes(from: source, to: destination, as: type, cancellation: GraphCancellation(Self.self)) { add in
                 region.propagate(in: self) { vertex, _, next in add(vertex, next) }
             }
         }

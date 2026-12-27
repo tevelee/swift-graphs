@@ -91,6 +91,35 @@
             }.value
         }
 
+        @Test(arguments: [false, true])
+        func boundedSearchLeavesTheMapUntouchedWhenAlreadyCancelled(binary: Bool) async {
+            struct Distances: MutablePropertyMap {
+                var entries: [Int: Int] = [:]
+                var writes: [Int?] = []
+                subscript(vertex: Int) -> Int? {
+                    get { entries[vertex] }
+                    set {
+                        writes.append(newValue)
+                        entries[vertex] = newValue
+                    }
+                }
+            }
+
+            await Task {
+                let completed = try? Road().withTaskCancellation { graph in
+                    let strategy: Dial<CancellableGraphView<Road>> =
+                        binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
+                    var distances = Distances()
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    let complete = graph.shortestDistances(from: 0, storingIn: &distances, using: strategy)
+                    #expect(!complete)
+                    #expect(distances.writes.isEmpty)
+                    return true
+                }
+                #expect(completed == nil)
+            }.value
+        }
+
         @Test(arguments: [false, true], [0, 1])
         func boundedCancellationDuringLabelValidationClearsThePendingDistance(binary: Bool, target: Int) async {
             struct CancellingRead: MutablePropertyMap {
@@ -218,6 +247,42 @@
         }
 
         #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+            @Test(arguments: [false, true])
+            func interruptedArrivalDoesNotSettleTheNextStop(cancelInService: Bool) async {
+                struct Time: Comparable {
+                    let minute: Int
+
+                    static func == (lhs: Self, rhs: Self) -> Bool {
+                        if lhs.minute == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                        return lhs.minute == rhs.minute
+                    }
+
+                    static func < (lhs: Self, rhs: Self) -> Bool {
+                        #expect(!Task.isCancelled, "The service cancelled before the clock check")
+                        return lhs.minute < rhs.minute
+                    }
+                }
+
+                await Task {
+                    var settled: [Int] = []
+                    let completed = try? Road().withTaskCancellation { graph in
+                        let trip = graph.earliestArrival(
+                            from: 0,
+                            to: 1,
+                            using: .timeDependentDijkstra(departingAt: Time(minute: 0)) { _, _ in
+                                if cancelInService { withUnsafeCurrentTask { $0?.cancel() } }
+                                return Time(minute: 1)
+                            }
+                            .observing(.vertexExamined) { settled.append($0) }
+                        )
+                        #expect(trip == nil)
+                        return true
+                    }
+                    #expect(completed == nil)
+                    #expect(settled == [0])
+                }.value
+            }
+
             @Test(arguments: [false, true])
             func cancelledTimetableDoesNotCheckAnotherStop(cancelAtGoal: Bool) async {
                 await Task {

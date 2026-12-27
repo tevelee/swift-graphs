@@ -645,10 +645,7 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable @inline(__always)
     public func edge(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> Base.EdgeDescriptor? {
         guard let lookup = cache.lookup else { return base.edge(from: source, to: destination) }
-        if lookup.usesIncomingRow {
-            return rowEdge(at: destination, matching: source, using: lookup, incoming: true)
-        }
-        return rowEdge(at: source, matching: destination, using: lookup, incoming: false)
+        return cachedEdge(from: source, to: destination, using: lookup, cancellation: lookup.cancellation)
     }
 
     #if compiler(>=6.3)
@@ -657,8 +654,15 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         @inlinable
     #endif
     @inline(__always)
-    func rowEdge(at vertex: VertexDescriptor, matching target: VertexDescriptor, using lookup: MemoizedEdgeLookup, incoming: Bool) -> EdgeDescriptor? {
-        let cancellation = lookup.cancellation
+    func cachedEdge(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using lookup: MemoizedEdgeLookup,
+        cancellation: GraphCancellation
+    ) -> EdgeDescriptor? {
+        let incoming = lookup.usesIncomingRow
+        let vertex = incoming ? destination : source
+        let target = incoming ? source : destination
         guard !cancellation.hasRunOut else { return nil }
         let revision = cache.revision
         let endpoints: RowEndpoints<VertexDescriptor, EdgeDescriptor>
@@ -670,8 +674,7 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
                 return cancellation.hasRunOut ? nil : match
             }
             guard let reader = projection(at: vertex), let find = reader.lookup else {
-                if incoming { return base.edge(from: target, to: vertex) }
-                return base.edge(from: vertex, to: target)
+                return base.edge(from: source, to: destination)
             }
             let edge = find(target, cancellation)
             cache.retainInput(reader, at: vertex, revision: revision)
