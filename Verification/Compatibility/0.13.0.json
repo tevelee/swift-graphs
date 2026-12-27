@@ -1,0 +1,57 @@
+[
+  {
+    "client": "labeledEdges",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The four addEdges(providing:edges:) overloads move from MutablePropertyGraph to MutableVertexPropertyGraph. Pairs need edge insertion and triples also need writable edge properties.",
+    "migration": "Keep existing calls and MutablePropertyGraph constraints. For a graph with computed edge properties, use pairs and require MutableVertexPropertyGraph and EdgeMutableGraph.",
+    "edits": [
+      [
+        "MutablePropertyGraph",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, @ArrayBuilder<(source: V, destination: V)> edges: () -> [(source: V, destination: V)]) -> [V : Self.VertexDescriptor] where V : Hashable",
+        ""
+      ],
+      [
+        "MutablePropertyGraph",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, @ArrayBuilder<(source: V, destination: V, configure: (inout Self.EdgeProperties) -> Void)> edges: () -> [(source: V, destination: V, configure: (inout Self.EdgeProperties) -> Void)]) -> [V : Self.VertexDescriptor] where V : Hashable",
+        ""
+      ],
+      [
+        "MutablePropertyGraph",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, edges: [(source: V, destination: V)]) -> [V : Self.VertexDescriptor] where V : Hashable",
+        ""
+      ],
+      [
+        "MutablePropertyGraph",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, edges: [(source: V, destination: V, configure: (inout Self.EdgeProperties) -> Void)]) -> [V : Self.VertexDescriptor] where V : Hashable",
+        ""
+      ],
+      [
+        "MutableVertexPropertyGraph",
+        "",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, @ArrayBuilder<(source: V, destination: V)> edges: () -> [(source: V, destination: V)]) -> [V : Self.VertexDescriptor] where V : Hashable, Self : EdgeMutableGraph"
+      ],
+      [
+        "MutableVertexPropertyGraph",
+        "",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, @ArrayBuilder<(source: V, destination: V, configure: (inout Self.EdgeProperties) -> Void)> edges: () -> [(source: V, destination: V, configure: (inout Self.EdgeProperties) -> Void)]) -> [V : Self.VertexDescriptor] where V : Hashable, Self : MutableEdgePropertyGraph"
+      ],
+      [
+        "MutableVertexPropertyGraph",
+        "",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, edges: [(source: V, destination: V)]) -> [V : Self.VertexDescriptor] where V : Hashable, Self : EdgeMutableGraph"
+      ],
+      [
+        "MutableVertexPropertyGraph",
+        "",
+        "@discardableResult mutating func addEdges<V>(providing property: WritableKeyPath<Self.VertexProperties, V>, edges: [(source: V, destination: V, configure: (inout Self.EdgeProperties) -> Void)]) -> [V : Self.VertexDescriptor] where V : Hashable, Self : MutableEdgePropertyGraph"
+      ]
+    ],
+    "warnings": [
+      "func MutablePropertyGraph.addEdges(providing:edges:) has been removed"
+    ]
+  }
+]

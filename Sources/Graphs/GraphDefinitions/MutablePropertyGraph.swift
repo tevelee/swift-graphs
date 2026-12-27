@@ -19,6 +19,20 @@ extension MutableVertexPropertyGraph {
     }
 }
 
+extension MutableBipartiteGraph where Self: MutableVertexPropertyGraph {
+    /// Adds a vertex to the chosen partition and configures its initial properties once.
+    @discardableResult
+    @inlinable
+    public mutating func addVertex(
+        to partition: BipartitePartition,
+        configure: (inout VertexProperties) -> Void
+    ) -> VertexDescriptor {
+        let vertex = addVertex(to: partition)
+        configure(&self[vertex])
+        return vertex
+    }
+}
+
 /// A protocol for graphs that support mutable edge properties.
 ///
 /// Edge mutable property graphs allow both reading and writing edge properties,
@@ -50,7 +64,7 @@ extension MutableEdgePropertyGraph {
 /// providing complete flexibility for modifying graph data during operations.
 public protocol MutablePropertyGraph<VertexDescriptor, EdgeDescriptor>: MutableGraph, PropertyGraph, MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
 
-extension MutablePropertyGraph {
+extension MutableVertexPropertyGraph where Self: EdgeMutableGraph {
     // Register each label once, before inserting any edges. A batch needs
     // storage proportional to its distinct labels, even for many parallel edges.
     @inlinable
@@ -115,7 +129,7 @@ extension MutablePropertyGraph {
     }
 }
 
-extension MutablePropertyGraph {
+extension MutableVertexPropertyGraph where Self: MutableEdgePropertyGraph {
     /// Adds multiple edges to the graph by creating vertices from labels, with edge property configuration.
     ///
     /// Each call creates one vertex per distinct label in the batch, in order of
