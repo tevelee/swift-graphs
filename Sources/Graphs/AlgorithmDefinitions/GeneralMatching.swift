@@ -59,6 +59,17 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     /// The vertices covered by the matching. Takes O(V) time.
     @inlinable
     public var matchedVertices: Set<Vertex> { Set(positions.keys) }
+
+    /// Whether this vertex belongs to a selected pair. Unknown vertices return false.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func isMatched(_ vertex: Vertex) -> Bool { positions[vertex] != nil }
+
+    /// Whether this vertex was listed but left without a partner. Unknown vertices return false.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func isUnmatched(_ vertex: Vertex) -> Bool { unmatchedVertices.contains(vertex) }
+
     /// Returns the other endpoint of the selected edge, or nil if unpaired.
     @inlinable
     public func partner(of vertex: Vertex) -> Vertex? {
@@ -74,9 +85,11 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
             guard !cancellation.hasRunOut else { return 0 }
             partners[vertex] = nil
         }
-        for vertex in positions.keys {
+        for pair in links {
             guard !cancellation.hasRunOut else { return 0 }
-            partners[vertex] = partner(of: vertex)
+            partners[pair.source] = pair.destination
+            guard !cancellation.hasRunOut else { return 0 }
+            partners[pair.destination] = pair.source
         }
         return cancellation.hasRunOut ? 0 : matchingSize
     }
@@ -122,8 +135,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
         using algorithm: some GeneralMatchingAlgorithm<Self>
     ) -> Int {
-        let result = maximumMatching(using: algorithm)
-        return result.writePartners(to: &partners, cancellation: GraphCancellation(Self.self))
+        let cancellation = GraphCancellation(Self.self)
+        guard let result = cancellation.checkedRead(maximumMatching(using: algorithm)) else { return 0 }
+        return result.writePartners(to: &partners, cancellation: cancellation)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
