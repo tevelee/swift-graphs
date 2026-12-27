@@ -1,19 +1,27 @@
 # Algorithm Interfaces
 
-Learn how algorithm protocols enable the strategy pattern and how to create custom algorithms.
+Choose a strategy, configure it and implement your own algorithms.
 
 ## Overview
 
-Swift Graphs defines **algorithm families as protocols**. This design allows multiple implementations of the same algorithm type, selected at the call site. You can use built-in algorithms or create your own that work seamlessly with all compatible graphs.
+An algorithm protocol describes one operation on a graph. For example, ``ShortestPathAlgorithm`` asks for a route between two vertices. You can choose a built-in strategy or supply your own. The examples below run independently with the Full trait.
 
 ## Choose a strategy at the call site
 
-Start with the graph operation. For example, `graph.shortestPath(from: start, to: goal)` finds the fewest edges. If a nonnegative edge cost is all you need to supply, use `weight:`. The following calls find the same route.
+Choose what to minimize. With no weight, `shortestPath(from:to:)` finds the fewest edges. The direct train takes 45 minutes. A change at Park gets you to the airport in 30 minutes. Pass the travel time as `weight:` to find the fastest route. For nonnegative costs this selects Dijkstra, which you can also request explicitly.
 
 ```swift
-let trains = WeightedGraph<String, UInt> { ("Center", "Airport", 45) }
-let route = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
+import Graphs
+
+let trains = WeightedGraph<String, UInt>(edges: [
+    ("Center", "Airport", 45), ("Center", "Park", 10), ("Park", "Airport", 20)
+])
+let direct = trains.shortestPath(from: "Center", to: "Airport")
+let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 let explicit = trains.shortestPath(from: "Center", to: "Airport", using: .dijkstra(weight: .value))
+precondition(direct?.vertices == ["Center", "Airport"])
+precondition(fastest?.vertices == ["Center", "Park", "Airport"])
+precondition(fastest?.vertices == explicit?.vertices)
 ```
 
 Use `using:` when you need a specific strategy, configuration or observer. Swift infers the graph and compatible strategy family from the operation. For example, `.dijkstra(weight:)` saves a predecessor tree in `shortestPaths` and produces lazy visits in `search`. Chain modifiers on the strategy before passing it in. See <doc:ObservingAlgorithms> for examples.
@@ -77,15 +85,16 @@ Swift Graphs defines several algorithm protocol families:
 When only the cost is needed, use `shortestDistance`. Dijkstra stops at the first qualifying vertex it settles. A* also accepts a goal predicate when its heuristic estimates the distance to the nearest goal.
 
 ```swift
+import Graphs
+
 let trains = InlineGraph(edges: [("Depot", "Junction"), ("Junction", "Terminal")])
 let fare = trains.shortestDistance(from: "Depot", to: "Terminal", weight: .nonnegative(.uniform(3)))
-// fare == 6
 
 let nearest = trains.shortestDistance(
     from: "Depot", until: { $0 == "Junction" || $0 == "Terminal" },
     using: .dijkstra(weight: .nonnegative(.uniform(3)))
 )
-// nearest == 3
+precondition(fare == 6 && nearest == 3)
 ```
 
 ### Choosing how much search to retain
@@ -97,6 +106,8 @@ Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. 
 Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `allPairs()` to run that strategy once per listed vertex. The table stores a distance for every pair of listed vertices. A complete row can omit unreachable destinations and the table fills them with `.infinite`. A destination outside the graph returns `nil`. To avoid storing a quadratic table, consume one row at a time with `shortestPathRows(using:)`.
 
 ```swift
+import Graphs
+
 let routes = InlineGraph(edges: [(0, 1), (1, 2)])
 let strategy = BellmanFord<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
 let costs = routes.shortestDistances(from: 0, using: strategy.distancesOnly())
@@ -107,10 +118,15 @@ precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
 A negative cycle leaves the distance projection empty or invalidates the entire repeated table. If you need to diagnose a cycle, keep the single-source result and check `hasNegativeCycle`. You can pass a configured BFS directly to each operation. Each call starts a fresh search with the same rules.
 
 ```swift
+import Graphs
+
+let routes = InlineGraph(edges: [(0, 1), (1, 2)])
 let local = BreadthFirstSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(1)
-let stops = routes.traverse(from: 0, using: local).vertices  // [0, 1]
+let stops = routes.traverse(from: 0, using: local).vertices
 let nearby = routes.shortestPaths(from: 0, using: local)
 let connections = routes.shortestPathsForAllPairs(using: local.allPairs())
+precondition(stops == [0, 1] && nearby.distance(to: 1) == .finite(1))
+precondition(connections.distance(from: 0, to: 2) == .infinite)
 ```
 
 Use `kShortestPaths(from:to:k:using:)` with Yen for ranked alternatives. Bellman–Ford and SPFA build a single-source tree. Johnson and Floyd–Warshall compute the whole table, so keep that table when you need several routes.
@@ -120,13 +136,26 @@ Use `kShortestPaths(from:to:k:using:)` with Yen for ranked alternatives. Bellman
 ``TraversalAlgorithm`` collects vertices and edges in a ``TraversalResult``. Use `.bfs()` for level order or `.dfs(order:)` for a particular depth-first order.
 
 ```swift
-let result = graph.traverse(from: start, using: .dfs(order: .preorder))
+import Graphs
+
+let modules = InlineGraph(edges: [("App", "UI"), ("UI", "Core")])
+let result = modules.traverse(from: "App", using: .dfs(order: .preorder))
+precondition(result.vertices == ["App", "UI", "Core"])
 ```
 
 Use `traversal()` to collect the vertices and edges a search examines, in event order. For weighted searches, `traversal(edges: .relaxed)` collects every improvement. Two edges to the same vertex can both appear if the second one improves the first offer.
 
 ```swift
-let result = trains.traverse(from: "Center", using: .dijkstra(weight: .value).traversal(edges: .relaxed))
+import Graphs
+
+let trains = WeightedGraph<String, UInt>(edges: [
+    ("Center", "Airport", 45), ("Center", "Park", 10), ("Park", "Airport", 20)
+])
+let result = trains.traverse(
+    from: "Center",
+    using: .dijkstra(weight: .value).traversal(edges: .relaxed)
+)
+precondition(result.edges.count == 3)
 ```
 
 For greedy best-first traversal, `.bestFirst(heuristic: estimate)` uses A* with zero edge costs, ranks vertices by the estimate alone and collects relaxed edges.
@@ -150,11 +179,12 @@ Use `snapshot()` first for single-pass inputs with hashable edge descriptors.
 ``SearchAlgorithm`` produces a lazy sequence. For example, `.bfs()` selects ``BreadthFirstSearch``, which returns a ``BreadthFirstSearchVisits`` sequence. Inspect each visit and stop when you have enough information.
 
 ```swift
-// Process results lazily
-for visit in graph.search(from: start, using: .bfs()) {
-    if visit.currentVertex == target {
-        break  // Early termination
-    }
+import Graphs
+
+let chain = InlineGraph(edges: [(0, 1), (1, 2)])
+for visit in chain.search(from: 0, using: .bfs()) {
+    print(visit.currentVertex)
+    if visit.currentVertex == 1 { break }
 }
 ```
 
@@ -163,10 +193,14 @@ for visit in graph.search(from: start, using: .bfs()) {
 A configured BFS or DFS can supply both operations. Each call starts a fresh search with the same limits and traversal rules. For example, a dependency viewer can stop at the first finished module or collect the complete build order on an acyclic dependency graph.
 
 ```swift
+import Graphs
+
 let modules = InlineGraph(edges: [("App", "UI"), ("UI", "Core")])
 let order = OrderedDepthFirstSearch<InlineGraph<String, SimpleEdge<String>>>(order: .postorder)
-let first = modules.search(from: "App", using: order).prefix(1)  // Core
-let all = modules.traverse(from: "App", using: order).vertices   // Core, UI, App
+var visits = modules.search(from: "App", using: order).makeIterator()
+let first = visits.next()
+let all = modules.traverse(from: "App", using: order).vertices
+precondition(first == "Core" && all == ["Core", "UI", "App"])
 ```
 
 | Strategy | `search` yields | `traverse` collects |
@@ -189,59 +223,44 @@ A DFS tree can reach a vertex by a longer route first. Its depth measures the pa
 Use ``ColoringAlgorithm`` with the Analysis trait. Start with `coloring()` for greedy coloring. Choose `.greedy().ordered(by:)` or `.greedy().ordered(using:)` to change the vertex order. The `.sequential(orderUsing:)` factory accepts the same ordering strategies. For a saturation-based choice use `.dsatur()`, and for Welsh–Powell use `.welshPowell()`.
 
 ```swift
-let coloring = graph.coloring(using: .dsatur())
-print("Colors used", coloring.colorCount)
+import Graphs
+
+let triangle = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+let coloring = triangle.coloring(using: .dsatur())
+precondition(coloring.colorCount == 3)
 ```
 
 Use `coloring(storingIn:using:)` to write the assigned colors into a vertex map and receive a ``ColoringSummary`` with the color count and validity.
 
 ### Connected Components Algorithms
 
-```swift
-public protocol ConnectedComponentsAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable
-    associatedtype Event
-
-    func connectedComponents(
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> ConnectedComponentsResult<Graph.VertexDescriptor>
-}
-```
-
-**Implementations:**
-- `DepthFirstConnectedComponents` - DFS-based, O(V + E)
-- `UnionFindConnectedComponents` - Union-Find, O(E α(V))
-
-**Usage:**
+With Connectivity, a ``ConnectedComponentsAlgorithm`` groups vertices
+that can reach one another when you ignore edge direction. Choose `.dfs()`
+to explore each component or `.unionFind()` to join the endpoints of each edge.
 
 ```swift
-let components = graph.connectedComponents(using: .unionFind())
+import Graphs
+
+let roads = InlineGraph(edges: [(0, 1), (2, 1), (3, 4)])
+let components = roads.connectedComponents(using: .unionFind())
+precondition(components.componentCount == 2)
+precondition(components.vertexToComponent[0] == components.vertexToComponent[2])
 ```
 
 ### Articulation Points Algorithms
 
-```swift
-public protocol ArticulationPointsAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
-    associatedtype Event
-
-    func articulationPoints(
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> ArticulationPointsResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
-}
-```
-
-**Implementations:**
-- `TarjanArticulationPoints` - Single DFS pass, O(V + E)
-
-**Usage:**
+An ``ArticulationPointsAlgorithm`` finds vertices and edges whose removal
+splits a component. With Connectivity, Tarjan’s algorithm finds both in
+one depth-first traversal. On a chain, both links are bridges and only
+the middle vertex is a cut vertex. Tarjan can traverse each link from
+either endpoint, so this example needs only one edge per link.
 
 ```swift
-let result = graph.articulationPoints(using: .tarjan())
-print("Cut vertices: \(result.cutVertices)")
-print("Bridges: \(result.bridges)")
+import Graphs
+
+let chain = InlineGraph(edges: [(0, 1), (1, 2)])
+let result = chain.articulationPoints(using: .tarjan())
+precondition(result.cutVertices == [1] && result.bridges.count == 2)
 ```
 
 ### Minimum Spanning Tree Algorithms
@@ -251,9 +270,15 @@ connected component. Choose a ``MinimumSpanningForest`` to keep every
 component, including isolates. Both expose the selected links as a graph.
 
 ```swift
-let forest = network.minimumSpanningForest(weight: cost)
-let local = network.minimumSpanningTree(using: .prim(weight: cost).startingAt(depot))
-let merged = network.minimumSpanningForest(using: .boruvka(weight: cost))
+import Graphs
+
+let network = WeightedGraph<String, Int>(edges: [("A", "B", 3), ("C", "D", 5)])
+let depot = "A"
+let forest = network.minimumSpanningForest(weight: .value)
+let local = network.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))
+let merged = network.minimumSpanningForest(using: .boruvka(weight: .value))
+precondition(local?.totalWeight == 3)
+precondition(forest.totalWeight == 8 && merged.totalWeight == forest.totalWeight)
 ```
 
 A ``MinimumSpanningTreeAlgorithm`` selects a single tree. Giving Prim a start
@@ -273,30 +298,23 @@ Use `spanningTreeEdges(using:)` to consume one accepted edge at a time.
 
 ### Minimum Cut Algorithms
 
-```swift
-public protocol MinimumCutAlgorithm<Graph, Weight>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph & VertexListGraph
-    where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
-    associatedtype Weight: AdditiveArithmetic & Comparable
-    associatedtype Event
+With Optimization, a ``MinimumCutAlgorithm`` separates a graph into two
+nonempty sets with the smallest possible total weight of crossing edges.
+Stoer–Wagner treats each link as undirected and requires nonnegative weights.
+The lightest cut here separates C from both A and B. Either side can
+be `partitionA`. A graph with fewer than two vertices has no such cut.
 
-    func minimumCut(
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> MinimumCutResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>?
+```swift
+import Graphs
+
+let network = WeightedGraph<String, UInt>(edges: [
+    ("A", "B", 8), ("B", "C", 2), ("A", "C", 1)
+])
+let cut = network.minimumCut(using: .stoerWagner(weight: .value))
+precondition(cut?.cutWeight == 3 && cut?.cutEdges.count == 2)
+if let cut {
+    precondition(cut.partitionA == ["C"] || cut.partitionB == ["C"])
 }
-```
-
-**Implementations:**
-- `StoerWagner` - Maximum adjacency ordering, O(V³)
-
-**Usage:**
-
-```swift
-let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
-print("Cut weight: \(result?.cutWeight)")
-print("Partition A: \(result?.partitionA)")
-print("Partition B: \(result?.partitionB)")
 ```
 
 ## Creating Custom Algorithms
@@ -318,138 +336,136 @@ Each strategy has its own type, so a function cannot return one or the other as 
 
 ### Based on Graph Properties
 
+Suppose a fare can include a rebate. When the data source guarantees
+nonnegative fares, Dijkstra can stop as soon as it settles the destination.
+Use Bellman–Ford when a fare can be negative. Both branches return the
+same path type. `.nonnegative` is a promise about every edge the strategy
+can encounter.
+
 ```swift
-func route(in graph: AdjacencyList, from start: Vertex, to goal: Vertex, hasNegativeWeights: Bool) -> Route? {
-    if hasNegativeWeights {
-        graph.shortestPath(from: start, to: goal, using: .bellmanFord(weight: .property(\.weight)))
-    } else {
-        graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
+import Graphs
+
+typealias Fares = WeightedGraph<String, Int>
+
+func route(in graph: Fares, allowsRebates: Bool) -> PathIn<Fares>? {
+    if allowsRebates {
+        return graph.shortestPath(from: "A", to: "C", using: .bellmanFord(weight: .value))
     }
+    return graph.shortestPath(from: "A", to: "C", using: .dijkstra(weight: .nonnegative(.value)))
 }
 
-typealias Vertex = AdjacencyList.VertexDescriptor
-typealias Route = GraphPath<Vertex, AdjacencyList.EdgeDescriptor>
+let regular = Fares(edges: [("A", "C", 4), ("A", "B", 5), ("B", "C", 1)])
+let sale = Fares(edges: [("A", "C", 4), ("A", "B", 5), ("B", "C", -2)])
+precondition(route(in: regular, allowsRebates: false)?.vertices == ["A", "C"])
+precondition(route(in: sale, allowsRebates: true)?.vertices == ["A", "B", "C"])
 ```
 
-### Based on Performance Requirements
+### Choose by the work you need
+
+For a spanning tree, Kruskal considers edges in weight order. Prim grows
+a tree from a vertex. Branch at the operation when the caller can request
+a specific component or a tree spanning the entire graph.
 
 ```swift
-let isSparse = graph.edgeCount < graph.vertexCount * graph.vertexCount / 4
-let tree = isSparse
-    ? graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
-    : graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
+import Graphs
+
+let network = WeightedGraph<Int, Int>(edges: [(0, 1, 3), (2, 3, 5)])
+func treeWeight(in network: WeightedGraph<Int, Int>, startingAt depot: Int?) -> Int? {
+    if let depot {
+        return network.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))?.totalWeight
+    }
+    return network.minimumSpanningTree(using: .kruskal(weight: .value))?.totalWeight
+}
+precondition(treeWeight(in: network, startingAt: 0) == 3 && treeWeight(in: network, startingAt: nil) == nil)
 ```
 
 ## Advanced: Parameterized Algorithms
 
 ### Cost Definitions
 
-Algorithms that need edge weights use `CostDefinition`:
+Use `.value` to read a stored edge value and `.uniform(1)` to count edges.
+Use `.property` to read a property you define. A ``CostDefinition`` can
+also combine several inputs. Here every transfer adds two minutes to
+the time on the train. Boarding at home takes no extra time.
 
 ```swift
-struct CostDefinition<Graph: Graphs.Graph, Cost> {
-    let costToExplore: (Graph.EdgeDescriptor, Graph) -> Cost
+import Graphs
+
+enum Minutes: EdgeProperty {
+    static let defaultValue: UInt = 1
 }
+
+var trains = AdjacencyList()
+let home = trains.addVertex()
+let park = trains.addVertex()
+let work = trains.addVertex()
+trains.addEdge(from: home, to: park) { $0[Minutes.self] = 3 }
+trains.addEdge(from: park, to: work)
+
+let ride = trains.shortestDistance(from: home, to: work, weight: .property(Minutes.self))
+let travel = CostDefinition<AdjacencyList, UInt> { edge, graph in
+    graph[edge][Minutes.self] + (graph.source(of: edge) == home ? 0 : 2)
+}
+precondition(ride == 4 && trains.shortestDistance(from: home, to: work, weight: travel) == 6)
 ```
 
-**Built-in factories:**
-
-```swift
-// Extract from properties
-.property(\.weight)
-
-// Uniform cost
-.uniform(1.0)
-
-// Custom computation
-.init { edge, graph in
-    let distance = graph[edge].weight
-    let traffic = graph[edge].traffic
-    return distance * traffic  // Consider traffic
-}
-```
+See <doc:PropertiesAndPropertyMaps> for key paths and caller-owned costs.
 
 ### Heuristic Functions
 
-A* and best-first search use heuristics:
+A ``Heuristic`` estimates the cost left to reach the goal. On a four-neighbor
+grid with unit costs, Manhattan distance is a lower bound. The wall in
+the middle forces a detour of two extra steps.
 
 ```swift
-struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {
-    let estimatedCost: (Graph.VertexDescriptor, Graph) -> EstimatedCost
-}
+import Graphs
+
+let grid = GridGraph.cells(in: ["S#E", "..."]) { $0 != "#" }
+let start = GridGraph.Vertex(x: 0, y: 0)
+let goal = GridGraph.Vertex(x: 2, y: 0)
+let path = grid.shortestPath(
+    from: start, to: goal,
+    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
+)
+precondition(path?.edges.count == 4)
 ```
 
-**Built-in heuristics for spatial graphs:**
-
-```swift
-// A four-neighbor grid with unit edge costs
-.manhattanDistance(to: goal)
-
-// Straight-line distance between grid cells, as a Double
-.euclideanDistance(to: goal)
-
-// Coordinates stored in a SIMD vertex property of your own
-.euclideanDistance(to: goal, of: \.coordinate)
-.manhattanDistance(to: goal, of: \.coordinate)
-
-// A custom lower bound
-.init { vertex, _ in minimumTravelTime[vertex] ?? 0 }
-```
+Use `.euclideanDistance(to:)` for straight-line distance on a grid.
+For coordinates stored in a SIMD vertex property, pass its key path with
+`of:`. Keep the estimate in the same units as the edge costs.
 
 ## Observation Integration
 
-Algorithm protocols publish an `Event` associated type and accept a typed observation. Attach the handler to the chosen strategy.
+Attach a handler to the chosen strategy. Its `Event` type determines the
+available selectors. Here the direct link to C costs more than the trip via B.
 
 ```swift
-let path = graph.shortestPath(
-    from: start,
-    to: goal,
-    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
-        .observing(.vertexExamined) { print("Examining \($0)") }
+import Graphs
+
+let roads = WeightedGraph<String, UInt>(edges: [("A", "C", 8), ("A", "B", 1), ("B", "C", 2)])
+var examined: [String] = []
+let path = roads.shortestPath(
+    from: "A", to: "C",
+    using: .dijkstra(weight: .value).observing(.vertexExamined) { examined.append($0) }
 )
+precondition(examined == ["A", "B", "C"] && path?.vertices == examined)
 ```
 
 See <doc:ObservingAlgorithms> for details.
 
 ## Design Guidelines
 
-### When to Create a Protocol
+Start with the call you want clients to write. A concrete function is
+enough when callers have no decision to make. For a configurable step
+inside a strategy, consider a closure or an existing strategy family.
+Introduce a protocol when callers need to supply their own implementation
+of an operation.
 
-Create an algorithm protocol when:
+- Require only the graph capabilities the operation needs. A search from a single vertex can often use ``IncidenceGraph`` without listing every vertex.
+- Let the graph supply its descriptors. Use associated types for choices that belong to the strategy, such as the event type.
+- Keep setup and cleanup inside the implementation. Pass observations through the operation so clients can inspect a run without changing it.
 
-1. **Multiple implementations exist** - DFS, BFS, etc.
-2. **Trade-offs differ** - Kruskal vs. Prim
-3. **Users might extend** - Custom search strategies
-
-### When to Use Concrete Types
-
-Use concrete types when:
-
-1. **Only one implementation** - Unique algorithm
-2. **No extensibility needed** - Internal helper
-3. **Performance critical** - Avoid indirection
-
-### Protocol Design Best Practices
-
-1. **Minimal requirements** - Only essential methods
-2. **Associated types** - Allow implementation flexibility
-3. **Typed observation** - Enable passive instrumentation
-4. **Generic constraints** - Specify graph requirements
-
-```swift
-// ✅ Good: Minimal, flexible
-protocol MyAlgorithm<Graph> {
-    associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable
-    func run(in graph: Graph) -> Result
-}
-
-// ❌ Bad: Too many requirements
-protocol MyAlgorithm {
-    func run(in graph: AdjacencyList) -> Result  // Hardcoded type
-    func preprocess()  // Unnecessary
-    func postprocess()  // Unnecessary
-}
-```
+See <doc:AddingAnAlgorithm> for a complete protocol, implementation and factory.
 
 ## Real-World Example: Custom Search
 
