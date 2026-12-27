@@ -8,15 +8,20 @@ An algorithm protocol describes one operation on a graph. For example, ``Shortes
 
 ## Choose a strategy at the call site
 
-Start with the graph operation. For example, `graph.shortestPath(from: start, to: goal)` finds the fewest edges. If a nonnegative edge cost is all you need to supply, use `weight:`. The following calls find the same route.
+Choose what to minimize. With no weight, `shortestPath(from:to:)` finds the fewest edges. The direct train takes 45 minutes. A change at Park gets you to the airport in 30 minutes. Pass the travel time as `weight:` to find the fastest route. For nonnegative costs this selects Dijkstra, which you can also request explicitly.
 
 ```swift
 import Graphs
 
-let trains = WeightedGraph<String, UInt> { ("Center", "Airport", 45) }
-let route = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
+let trains = WeightedGraph<String, UInt>(edges: [
+    ("Center", "Airport", 45), ("Center", "Park", 10), ("Park", "Airport", 20)
+])
+let direct = trains.shortestPath(from: "Center", to: "Airport")
+let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
 let explicit = trains.shortestPath(from: "Center", to: "Airport", using: .dijkstra(weight: .value))
-precondition(route?.vertices == ["Center", "Airport"] && route?.vertices == explicit?.vertices)
+precondition(direct?.vertices == ["Center", "Airport"])
+precondition(fastest?.vertices == ["Center", "Park", "Airport"])
+precondition(fastest?.vertices == explicit?.vertices)
 ```
 
 Use `using:` when you need a specific strategy, configuration or observer. Swift infers the graph and compatible strategy family from the operation. For example, `.dijkstra(weight:)` saves a predecessor tree in `shortestPaths` and produces lazy visits in `search`. Chain modifiers on the strategy before passing it in. See <doc:ObservingAlgorithms> for examples.
