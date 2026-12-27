@@ -778,15 +778,16 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     func retainPrefixes(singleRow: Bool, opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
         var rows = IncidencePrefixes<VertexDescriptor, Base.OutgoingEdges.Iterator>(singleRow: singleRow)
         inputs?.prefix = { [base, cancellation] vertex, incoming, _ in
-            let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
-            // Creating the iterator itself may have been interrupted.
+            let row = rows[vertex] ?? IncidencePrefix.memoizing(base.outgoingEdges(of: vertex))
+            // The raw cursor can resume even if the provider cancelled
+            // during setup. Never retain a cancelled wrapper.
+            if row.projected != nil || !cancellation.hasRunOut { rows[vertex] = row }
             guard !cancellation.hasRunOut else { return { _ in nil } }
-            rows[vertex] = row
             if !incoming && !cancellation.enabled { return row.element }
             return { index in
                 let edge = row.element(at: index)
                 guard !cancellation.hasRunOut else {
-                    if rows[vertex] === row { rows[vertex] = nil }
+                    if row.projected == nil, rows[vertex] === row { rows[vertex] = nil }
                     return nil
                 }
                 return incoming ? edge.map(opposite) : edge

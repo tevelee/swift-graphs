@@ -102,6 +102,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- When a single-pass edge iterator cancels while producing an edge, retrying a memoized filter or sort now includes that edge and the rest of the row.
 - On an ordered graph, `edge(from:to:)` inside `withTaskCancellation` stops collecting, comparing and checking destinations on cancellation. A memoized lookup can retry a single-pass row.
 - Wrapping an existing filtered graph in `withTaskCancellation` now stops `edge(from:to:)` before it reads the next candidate. A memoized view can resume the same row on retry.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.

@@ -175,7 +175,7 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
             } else if policy.enabled || prefix != nil {
                 // A plain provider may return its iterator only once. Keep
                 // the cancelling element as well as the unconsumed suffix.
-                if prefix == nil { prefix = IncidencePrefix(edges: base.outgoingEdges(of: vertex)) }
+                if prefix == nil { prefix = IncidencePrefix.memoizing(base.outgoingEdges(of: vertex)) }
                 guard let cursor = prefix else { return [] }
                 while !policy.hasRunOut, cursor.element(at: cursor.values.count) != nil {}
                 guard !policy.hasRunOut else { return [] }
