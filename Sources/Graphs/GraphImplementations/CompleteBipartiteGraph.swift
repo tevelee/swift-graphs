@@ -44,8 +44,9 @@
         /// Identifies the declared side of a vertex in constant time.
         @inlinable
         public func partition(of vertex: Int) -> BipartitePartition? {
-            guard vertices().contains(vertex) else { return nil }
-            return vertex < m ? .left : .right
+            guard vertex >= 0 else { return nil }
+            if vertex < m { return .left }
+            return vertex - m < n ? .right : nil
         }
     }
 
@@ -156,7 +157,7 @@
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
                     // Only right vertices receive edges
-                    guard destination >= m, destination < m + n, leftIndex < m else { return nil }
+                    guard destination >= m, destination - m < n, leftIndex < m else { return nil }
                     let src = leftIndex
                     leftIndex += 1
                     return SimpleEdge(source: src, destination: destination)
@@ -171,7 +172,7 @@
 
         @inlinable
         public func inDegree(of vertex: Int) -> Int {
-            vertex >= m && vertex < m + n ? m : 0
+            vertex >= m && vertex - m < n ? m : 0
         }
     }
 

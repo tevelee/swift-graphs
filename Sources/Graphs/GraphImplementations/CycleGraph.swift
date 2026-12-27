@@ -122,7 +122,7 @@
                 public mutating func next() -> SimpleEdge<Int>? {
                     guard !done, destination >= 0, destination < n else { return nil }
                     done = true
-                    let src = (destination + n - 1) % n
+                    let src = destination == 0 ? n - 1 : destination - 1
                     return SimpleEdge(source: src, destination: destination)
                 }
             }

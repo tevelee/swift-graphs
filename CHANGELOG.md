@@ -102,6 +102,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, greedy coloring and DSatur stop searching a custom palette when constructing or comparing a color cancels the task. They keep completed assignments and skip the interrupted one.
 - Selecting edges by identity with `retainingEdges(_:)` ignores invalid descriptors, even when two matchings use the same pair index for different edges.
 - Iterating `GridGraph.edges()` skips rows with no possible moves, even when the entire grid has no edges.
+- Large cycle, wheel, ladder and complete bipartite graphs avoid integer overflow when reading neighbors. A ladder can report exactly `Int.max` edges.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
