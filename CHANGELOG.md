@@ -18,6 +18,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Set binary child positions and add or move vertices between bipartite partitions through computed vertex and edge property views.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
 - Find the closest matching vertex or its cost on `BoundPaths` with `closestVertex(where:)` and `shortestDistance(where:)`.
+- Use `closestVertex(where:)` and `shortestDistance(where:)` on saved results that keep all optimal predecessors, without enumerating routes.
 
 ### Fixed
 
