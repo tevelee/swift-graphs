@@ -101,10 +101,7 @@
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeNotRelaxed(let edge) = $0 else { return nil }
-                    return edge
-                }
+                .edgeNotRelaxed
             }
             /// Selects finished vertices.
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> { .vertexFinished }
@@ -151,9 +148,14 @@
 
     extension AStar.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
 
-    extension AStar: AlgorithmObserving {}
+    extension AStar: AlgorithmObserving, ReplayingSearch {
+        var rows: SearchRows<Graph>? {
+            get { configuration.rows }
+            set { configuration.rows = newValue }
+        }
+    }
 
-    extension AStar.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension AStar.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent, EdgeNotRelaxedEvent {
         /// Returns a finished vertex carried by the event.
         @inlinable
         public static func finishedVertex(from event: Self) -> Graph.VertexDescriptor? {
@@ -172,6 +174,13 @@
         @inlinable
         public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
             guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns the edge that did not improve the distance.
+        @inlinable
+        public static func unrelaxedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeNotRelaxed(let edge) = event else { return nil }
             return edge
         }
 
