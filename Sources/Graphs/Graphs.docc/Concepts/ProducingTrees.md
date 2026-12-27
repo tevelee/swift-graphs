@@ -178,6 +178,11 @@ Both operations require the graph to list each vertex with a finite saved
 distance exactly once. If a reachable leaf is missing or a vertex appears
 twice among the reachable vertices, both operations return `nil`.
 
+For a single-pass vertex list, the built-in strategies keep the original
+order with the saved result. You can build both projections from one
+search. Rows from `shortestPathRows(using:)` share that order. If you
+construct the result yourself, the graph must still supply the list.
+
 The direct index uses the final predecessor for each vertex. A tentative route
 to C costing 9 can be superseded by one costing 5. Collecting every successful
 relaxation would keep both incoming edges. If the search was interrupted,

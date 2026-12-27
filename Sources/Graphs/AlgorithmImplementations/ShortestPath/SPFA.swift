@@ -98,7 +98,7 @@
         // needs it until the queue drains. Never share labels, weights or events.
         @usableFromInline
         final class Listing {
-            @usableFromInline let vertices: [Vertex]?
+            @usableFromInline var vertices: [Vertex]?
             @usableFromInline var numbering: VertexNumbering<Vertex>?
             @usableFromInline var ranges: [Range<Int>?] = []
             @usableFromInline var arcs: [(edge: Edge, destination: Int)] = []
@@ -114,9 +114,7 @@
                     numbering.reserveCapacity(vertices.count)
                     cancellation.forEach(vertices) { numbering.insert($0, cancellation: cancellation) }
                 } else if !cancellation.hasRunOut {
-                    let vertices = graph.vertices()
-                    numbering.reserveCapacity(vertices.underestimatedCount)
-                    cancellation.forEach(vertices) { numbering.insert($0, cancellation: cancellation) }
+                    vertices = graph.recordPathListing { numbering.insert($0, cancellation: cancellation) }
                 }
                 if !cancellation.hasRunOut { self.numbering = numbering }
                 return numbering
@@ -248,7 +246,7 @@
                 numbering: numbering,
                 cancellation: cancellation,
                 hasNegativeCycle: hasNegativeCycle
-            ) { rows.arcs[$0].edge }
+            ) { rows.arcs[$0].edge }.savingListing(rows.vertices)
         }
 
         /// Replaces the routes with the ones that sums without rounding lead to.

@@ -1,0 +1,68 @@
+import Graphs
+import Testing
+
+struct PredecessorListingTests {
+    private final class Input: IncidenceGraph, VertexListGraph, EdgeListGraph {
+        let order: [Int]
+        var listings = 0
+        var rows = 0
+
+        init(_ order: [Int]) { self.order = order }
+        var vertexCount: Int { order.count }
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return AnyIterator((listings == 1 ? order : []).makeIterator())
+        }
+        func edges() -> [Int] { [1, 2] }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            rows += 1
+            return vertex == 0 ? edges() : []
+        }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { edge }
+    }
+
+    private func check(_ strategy: some SingleSourceShortestPathAlgorithm<Input, Int>) throws {
+        for order in [[2, 0, 3, 1], [2, 0, 3, 1, 2]] {
+            let single = Input(order)
+            let saved = single.shortestPaths(from: 0, using: strategy)
+            let shared = Input(order)
+            let rows = Array(shared.shortestPathRows(using: strategy.observing { _ in }))
+            #expect(rows.map(\.source) == order.map(Optional.some))
+            let row = try #require(rows.first { $0.source == 0 })
+            for (graph, paths) in [(single, saved), (shared, row)] {
+                let before = graph.rows
+                let bound = paths.bound(to: graph)
+                #expect(bound.distance(to: 1) == .finite(1))
+                #expect(bound.distance(to: 3) == .infinite)
+                let tree = bound.tree()
+                let copy = bound.makePredecessorGraph()
+                if order.count == 4 {
+                    #expect(tree.map { Array($0.outgoingEdges(of: 0)) } == [2, 1])
+                    #expect(copy.map { Array($0.vertices()) } == [2, 0, 1])
+                } else {
+                    #expect(tree == nil)
+                    #expect(copy == nil)
+                }
+                #expect(graph.listings == 1)
+                #expect(graph.rows == before)
+            }
+        }
+    }
+
+    @Test func breadthFirst() throws {
+        try check(.bfs())
+        try check(.bfs().allowingTraversal { $0.to != 3 })
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func weighted() throws {
+            try check(.dijkstra(weight: .uniform(Nonnegative(1))))
+            try check(.uniformCostSearch(weight: .uniform(Nonnegative(1))))
+            try check(.dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+            try check(.zeroOneBFS(weight: .uniform(1)))
+            try check(.bellmanFord(weight: .uniform(1)))
+            try check(.spfa(weight: .uniform(1)))
+        }
+    #endif
+}

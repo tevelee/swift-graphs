@@ -117,6 +117,7 @@
         func shortestPathsFromSource(_ source: Vertex, listing: Listing?, observation: AlgorithmObservation<Event>?) -> Result {
             let cancellation = GraphCancellation(Graph.self)
             var numbering = listing?.topology?.numbering ?? .init()
+            var order = listing?.vertices
             let isListed = listing?.topology != nil
             let undirected = !isListed && graph.isUndirected
             func initialize(_ vertex: Vertex) {
@@ -126,7 +127,7 @@
             if let listing {
                 if !isListed || observation != nil { cancellation.forEach(listing.vertices, initialize) }
             } else {
-                cancellation.forEach(graph.vertices(), initialize)
+                order = graph.recordPathListing(initialize)
             }
             let vertexCount = numbering.count
             guard let index = numbering.number(ofSource: source, cancellation: cancellation) else { return .interrupted(from: source) }
@@ -203,7 +204,7 @@
                 numbering: numbering,
                 cancellation: cancellation,
                 hasNegativeCycle: cycle != nil
-            ) { arcs[$0].edge }
+            ) { arcs[$0].edge }.savingListing(order)
         }
     }
 
