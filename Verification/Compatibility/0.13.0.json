@@ -53,5 +53,30 @@
     "warnings": [
       "func MutablePropertyGraph.addEdges(providing:edges:) has been removed"
     ]
+  },
+  {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Collecting all parallel edges uses outgoing incidences and vertex equality. The same edges(from:to:) scan moves from EdgeLookupGraph to IncidenceGraph.",
+    "migration": "Keep existing calls. Generic helpers can drop EdgeLookupGraph when they only collect all matches. Keep it for edge(from:to:).",
+    "edits": [
+      [
+        "EdgeLookupGraph",
+        "func edges(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> [Self.EdgeDescriptor] where Self : IncidenceGraph, Self.VertexDescriptor : Equatable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func edges(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> [Self.EdgeDescriptor] where Self.VertexDescriptor : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func EdgeLookupGraph.edges(from:to:) has been removed"
+    ]
   }
 ]

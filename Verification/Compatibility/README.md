@@ -193,7 +193,10 @@ types of both declarations stay the same.
 
 The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
 overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
-client still uses the original calls in Core, default and Full.
+client still uses the original calls in Core, default and Full. The register
+also covers the move of `edges(from:to:)` to `IncidenceGraph`. The
+`composedViews()` client checks the original generic call and the order of
+parallel edges on an ordered, memoized view.
 
 The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. Each active review still requires every removal, replacement and diagnostic in its group.
 
