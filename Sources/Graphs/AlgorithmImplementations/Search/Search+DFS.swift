@@ -27,6 +27,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
     @usableFromInline var budget = SearchBudget()
     @usableFromInline var reopeningDepth: Int?
+    @usableFromInline var rows: SearchRows<Graph>?
 
     /// Creates a new DFS search algorithm.
     @inlinable
@@ -63,4 +64,4 @@ public struct DepthFirstSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     }
 }
 
-extension DepthFirstSearch: AlgorithmObserving {}
+extension DepthFirstSearch: AlgorithmObserving, ReplayingSearch {}

@@ -43,8 +43,7 @@ extension IterativelyDeepeningDepthFirstSearch: TraversalAlgorithm {
             graph: graph,
             source: source,
             observation: collector,
-            shouldTraverse: shouldTraverse,
-            maxDepth: maxDepth,
+            strategy: self,
             recordsResults: false
         )
         while passes.advance() != nil {}

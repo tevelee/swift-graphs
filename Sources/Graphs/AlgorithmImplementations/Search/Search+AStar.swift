@@ -151,7 +151,12 @@
 
     extension AStar.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, EdgeWeight.Distance: Sendable {}
 
-    extension AStar: AlgorithmObserving {}
+    extension AStar: AlgorithmObserving, ReplayingSearch {
+        var rows: SearchRows<Graph>? {
+            get { configuration.rows }
+            set { configuration.rows = newValue }
+        }
+    }
 
     extension AStar.Event: VertexExaminedEvent, VertexFinishedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns a finished vertex carried by the event.

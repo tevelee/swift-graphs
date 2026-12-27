@@ -109,6 +109,86 @@ struct SearchRowReplayTests {
         #expect(input.pulled.sorted() == Array(input.edges.indices))
     }
 
+    // The first traversal examines the row at 1 but cannot reach 2.
+    // From 1 the very same edges are within budget.
+    private func checkReachability(_ strategy: some TraversalAlgorithm<Input>) {
+        let input = Input([(0, 1), (1, 2), (1, 2), (2, 3)])
+        let reached = input.reachableVertices(fromAnyOf: [0, 1, 0], using: strategy)
+        #expect(reached == [0, 1, 2])
+        #expect(input.opened.sorted() == [0, 1, 2])
+        #expect(input.pulled.sorted() == [0, 1, 2, 3])
+        #expect(input.listings == 0)
+    }
+
+    @Test func eachRootGetsItsOwnTraversalLimit() {
+        checkReachability(.bfs().withinHops(1))
+        checkReachability(.dfs().withinDepth(1))
+        checkReachability(.dfs(order: .postorder).withinDepth(1, revisiting: .whenShallower))
+        checkReachability(.iterativelyDeepeningDFS(maxDepth: 1))
+    }
+
+    @Test func eachRootAppliesItsOwnRulesToAnUnfinishedRow() {
+        let input = Input([(0, 1), (1, 2), (1, 3), (1, 4)])
+        var examined: [Int] = []
+        let strategy = input.searchStrategy(
+            .bfs().allowingTraversal { step in step.context.source == 0 || step.to != 2 }
+                .stoppingAfterDiscovering(3)
+                .observing(.edgeExamined) { examined.append($0) }
+        )
+        let reached = input.reachableVertices(fromAnyOf: [0, 0, 1], using: strategy.traversal())
+        #expect(reached == [0, 1, 2, 3, 4])
+        #expect(examined == [0, 1, 1, 2, 3])
+        #expect(input.opened == [0, 1])
+        #expect(input.pulled == [0, 1, 2, 3])
+    }
+
+    @Test func cancellationOnTheSecondRootDiscardsTheUnion() async {
+        await Task {
+            let input = Input([(0, 1), (1, 2)])
+            var examined: [Int] = []
+            let completed: Void? = try? input.withTaskCancellation { graph in
+                let reached = graph.reachableVertices(
+                    fromAnyOf: [0, 1, 3],
+                    using: .dfs().withinDepth(1).observing(.edgeExamined) { edge in
+                        examined.append(edge)
+                        if examined.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                )
+                #expect(reached.isEmpty)
+            }
+            #expect(completed == nil)
+            #expect(examined == [0, 1, 1])
+            #expect(input.opened == [0, 1])
+            #expect(input.destinations == 2)
+        }.value
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func bestFirstExaminesSharedEdgesForEachRoot() {
+            let input = Input([(0, 1), (1, 2)])
+            var examined: [Int] = []
+            let reached = input.reachableVertices(
+                fromAnyOf: [0, 1],
+                using: .bestFirst(heuristic: .uniform(0)).observing(.edgeExamined) { examined.append($0) }
+            )
+            #expect(reached == [0, 1, 2])
+            #expect(examined == [0, 1, 1])
+            #expect(input.opened == [0, 1, 2])
+        }
+
+        @Test func weightedTraversalsRepriceSharedRows() {
+            var reads: [Int] = []
+            let cost = CostDefinition<Input, UInt>.edge { edge in
+                reads.append(edge)
+                return 1
+            }
+            checkReachability(Dijkstra(weight: cost).withinCost(1).traversal())
+            #expect(reads == [0, 1, 2, 1, 2, 3])
+            checkReachability(UniformCostSearch(weight: cost).withinCost(1).traversal(edges: .relaxed))
+            checkReachability(AStar(weight: cost, heuristic: .uniform(UInt(0)), calculateTotalCost: +).withinCost(1).traversal())
+        }
+    #endif
+
     @Test func limitedSearchResumesAnUnfinishedRowFromTheStart() {
         let graph = Input()
         let strategy = BreadthFirstSearch<Input>().stoppingAfterDiscovering(3)

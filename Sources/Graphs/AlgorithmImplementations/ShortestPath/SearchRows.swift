@@ -218,10 +218,12 @@ extension VertexListGraph where VertexDescriptor: Hashable {
     }
 }
 
-protocol ReplayingRowStrategy: RowListingStrategy, StreamingRowStrategy {
-    associatedtype Input: IncidenceGraph where Input.VertexDescriptor == RowVertex, RowVertex: Hashable
+protocol ReplayingSearch: StreamingRowStrategy {
+    associatedtype Input: IncidenceGraph where Input.VertexDescriptor: Hashable
     var rows: SearchRows<Input>? { get set }
 }
+
+protocol ReplayingRowStrategy: RowListingStrategy, ReplayingSearch where RowVertex == Input.VertexDescriptor {}
 
 extension ReplayingRowStrategy {
     func sharingListing(_ vertices: [Input.VertexDescriptor]) -> Self {
@@ -229,10 +231,12 @@ extension ReplayingRowStrategy {
         copy.rows = SearchRows(vertices)
         return copy
     }
+}
 
+extension ReplayingSearch {
     func sharingIncidences() -> Self {
         var copy = self
-        // No unreachable labels until all sources have been seen.
+        // Sparse searches need no vertex listing.
         copy.rows = SearchRows([])
         return copy
     }
