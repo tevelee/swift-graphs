@@ -74,6 +74,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
 - With task cancellation enabled, the default partner and edge flow map adapters skip the strategy when the task is already cancelled.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
+- Code that catches errors inside `withTaskCancellation` now gets `CancellationError` when a partition lookup is interrupted or a cycle check starts after cancellation.
 - Inside `withTaskCancellation`, topological generation queries stop grouping jobs when a row read or vertex comparison interrupts the task. They discard the unfinished batches.
 - Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - With task cancellation enabled, interrupted `BoundPaths` distance lookups return nil and saved goal queries stop before comparing costs if the predicate cancels the task.
