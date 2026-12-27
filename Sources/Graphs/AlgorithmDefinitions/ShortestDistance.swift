@@ -49,6 +49,12 @@ extension IncidenceGraph where VertexDescriptor: Equatable {
 }
 
 extension ObservedAlgorithm: ShortestDistanceAlgorithm where Base: ShortestDistanceAlgorithm {
+    // swift-format-ignore
+    /// The cost of reaching a goal with the observed strategy.
+    /// Generic callers can use `ShortestDistanceAlgorithm.Distance`.
+    @_implements(ShortestDistanceAlgorithm, Distance)
+    public typealias GoalDistance = Base.Distance
+
     /// Searches with both the attached and caller-supplied observations.
     @inlinable
     public func shortestDistance(
