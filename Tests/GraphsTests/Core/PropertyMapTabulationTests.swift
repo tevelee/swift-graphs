@@ -37,6 +37,29 @@ struct PropertyMapTabulationTests {
         #expect(schedule.finish == [2, 3, 8, 99])
     }
 
+    @Test func tabulatingUsesTheCopySemanticsOfTheMap() {
+        final class Schedule: MutablePropertyMap {
+            var finish = [2, 0, 0]
+            subscript(job: Int) -> Int {
+                get { finish[job] }
+                set { finish[job] = newValue }
+            }
+        }
+        let original = Schedule()
+        let result = original.tabulating([1, 2]) { job, finish in finish(job - 1) + 1 }
+        #expect(result === original)
+        #expect(original.finish == [2, 3, 4])
+
+        enum Failure: Error { case cancelled }
+        #expect(throws: Failure.cancelled) {
+            _ = try original.tabulating([1, 2]) { job, finish in
+                guard job != 2 else { throw Failure.cancelled }
+                return finish(job) + 5
+            }
+        }
+        #expect(original.finish == [2, 8, 4])
+    }
+
     @Test func emptyOrderKeepsTheInitialTable() {
         let seeds = DictionaryPropertyMap<Int, Int>(defaultValue: 4)
         let totals = seeds.tabulating([]) { _, _ in

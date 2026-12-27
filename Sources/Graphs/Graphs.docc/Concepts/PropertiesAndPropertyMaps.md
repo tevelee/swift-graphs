@@ -479,6 +479,11 @@ precondition(paths[start] == 2)
 Choose the order and storage independently. For a grid, `grid.vertexMap(repeating:)` stores
 the same recurrence in a dense array. Tabulation follows the order supplied by the caller.
 
+To keep the seed table for another run, use a map with value semantics such as
+``DictionaryPropertyMap``. Calling `tabulating(_:_:)` on a class instance updates that
+same instance. A struct that shares a mutable buffer can also expose those writes
+through the original map. If a step throws, earlier writes to shared storage remain visible.
+
 Use `tabulate(_:_:)` to update an existing map in place. For example, a scheduler
 can pass just the affected jobs in dependency order. Each lookup sees the latest
 finish time, including those of jobs outside the update. If evaluation throws,

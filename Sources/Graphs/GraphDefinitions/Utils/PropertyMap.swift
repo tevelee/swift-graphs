@@ -41,6 +41,11 @@ extension MutablePropertyMap {
     /// Each step reads seed values and results from earlier steps, then replaces the value for
     /// its key. Supply a dependency-first order for an acyclic recurrence, such as DFS postorder
     /// when a vertex depends on its successors. The map determines storage and lookup cost.
+    ///
+    /// The table starts as a copy of `self`. A value-semantic map such as
+    /// ``DictionaryPropertyMap`` keeps the original entries intact. If copies
+    /// share mutable storage, the caller sees each write through the original
+    /// map, including completed writes when `evaluate` throws.
     @inlinable
     public func tabulating(
         _ keys: some Sequence<Key>,
