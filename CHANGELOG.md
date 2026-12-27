@@ -135,6 +135,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Inorder DFS now reuses single-pass left and right child positions across roots and when a shallower path reopens a vertex.
 - `reachableVertices(fromAnyOf:using:)` now reuses single-pass outgoing edges across built-in traversals. A later source can reach a vertex beyond the first source’s depth or cost limit.
+- On an induced subgraph with sorted outgoing edges, you can repeat `longestPathSubgraph` or `transitiveReduction()` without losing the original edge order, even when each row can only be read once.
+
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
 
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.

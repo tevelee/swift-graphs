@@ -148,13 +148,9 @@
                 let inputs = FilteredGraphView<Self>.Inputs()
                 inputs.row = { (retained[$0] ?? []).lazy.map(unchangedIncidence) }
                 if let listing = rows.listing {
-                    var original: [EdgeDescriptor] = []
-                    for vertex in cancellation.elements(self.vertices()) where vertices.contains(vertex) {
-                        guard !cancellation.hasRunOut else { return nil }
-                        original.append(contentsOf: cancellation.elements(listing(vertex)))
-                    }
-                    guard !cancellation.hasRunOut else { return nil }
-                    inputs.edges = original
+                    let selected = cancellation.elements(self.vertices()).filter(vertices.contains)
+                    guard inputs.retainListing(of: selected, cancellation: cancellation, read: listing) else { return nil }
+                    inputs.vertices = selected
                 }
                 result.inputs = inputs
             }
