@@ -9,7 +9,7 @@
         ///   - rewiringProbability: The probability of rewiring each edge (0.0 to 1.0)
         /// - Returns: A new Watts-Strogatz random graph algorithm
         @inlinable
-        public static func wattsStrogatz<Graph: RandomGraphConstructible>(
+        public static func wattsStrogatz<Graph: MutableGraph>(
             averageDegree: Double,
             rewiringProbability: Double
         ) -> Self where Self == WattsStrogatz<Graph>, Graph.VertexDescriptor: Hashable {

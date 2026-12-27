@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compile observer clients against the public protocols in the current SwiftPM build.
+# Compile graph and observer clients against the public protocols in the current SwiftPM build.
 set -euo pipefail
 if [[ $# -gt 1 || ( $# -eq 1 && $1 != --emit-client ) ]]; then
     echo "Usage: $0 [--emit-client]" >&2
@@ -92,8 +92,9 @@ for (family, names) in offered {
     }
 }
 
-// A search that runs as the caller reads it is a sequence of visits. ObservedAlgorithm wraps one, and AlgorithmResults yields paths.
-let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults"]
+// ObservedAlgorithm wraps any observable sequence. AlgorithmResults and SimplePaths
+// yield results such as complete paths instead of individual search visits.
+let sequenceExceptions: Set = ["ObservedAlgorithm", "AlgorithmResults", "SimplePaths"]
 let observable = Set(graph.relationships.filter { $0.kind == "conformsTo" && $0.target == "s:6Graphs28AlgorithmObservationSequenceP" }.map(\.source))
 for symbol in types where observable.contains(symbol.identifier.precise) {
     let name = symbol.pathComponents[0]
@@ -107,8 +108,32 @@ guard misnamed.isEmpty else {
 
 print("import Graphs")
 let protocols = graph.symbols.filter { $0.kind.identifier == "swift.protocol" }
+// Discover refinements through the protocol hierarchy, including indirect ones such as RandomGraphConstructible.
+guard let root = protocols.first(where: { $0.pathComponents == ["Graph"] }) else { fatalError("Missing Graph protocol") }
+let ids = Set(protocols.map(\.identifier.precise))
+var refinements: [String: [String]] = [:]
+for edge in graph.relationships where ids.contains(edge.source) && ["conformsTo", "inheritsFrom"].contains(edge.kind) {
+    refinements[edge.target, default: []].append(edge.source)
+}
+var pending = [root.identifier.precise]
+var capabilities: Set<String> = []
+while let id = pending.popLast() {
+    if capabilities.insert(id).inserted {
+        pending.append(contentsOf: refinements[id, default: []])
+    }
+}
+guard capabilities.count > 1 else { fatalError("No Graph refinements found") }
+
 for symbol in protocols.sorted(by: { $0.pathComponents.lexicographicallyPrecedes($1.pathComponents) }) {
     let name = symbol.pathComponents.joined(separator: ".")
+    if capabilities.contains(symbol.identifier.precise) {
+        print("""
+        func descriptorsOf\(name)<G: \(name)>(_ graph: G) {
+            func use<H: \(name)<G.VertexDescriptor, G.EdgeDescriptor>>(_ other: H) {}
+            use(graph)
+        }
+        """)
+    }
     guard name.hasSuffix("Algorithm") else { continue }
     guard let fragments = symbol.declarationFragments else { fatalError("Missing declaration for \(name)") }
     let declaration = fragments.map(\.spelling).joined()
@@ -149,5 +174,6 @@ swiftc -c -g -warnings-as-errors -I "$modules" "$work/Client.swift" -o "$work/Cl
 if [[ $# -eq 1 ]]; then
     cat "$work/Client.swift"
 else
+    echo "Verified descriptor constraints for $(grep -c '^func descriptorsOf' "$work/Client.swift") public graph protocols."
     echo "Verified observer substitution for $count public strategy protocols."
 fi

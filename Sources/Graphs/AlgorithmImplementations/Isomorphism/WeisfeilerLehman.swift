@@ -134,6 +134,10 @@
         }
     }
 
+    extension WeisfeilerLehman.VertexLabel: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension WeisfeilerLehman.Iteration: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension WeisfeilerLehman.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     // MARK: - Bidirectional Weisfeiler-Lehman refinement
 
     /// Refines vertex classes using incoming and outgoing neighbors before searching for an exact mapping.
@@ -281,6 +285,10 @@
             )
         }
     }
+
+    extension EnhancedWeisfeilerLehman.VertexLabel: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension EnhancedWeisfeilerLehman.Iteration: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension EnhancedWeisfeilerLehman.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
     extension WeisfeilerLehman: AlgorithmObserving {}
     extension EnhancedWeisfeilerLehman: AlgorithmObserving {}

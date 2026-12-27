@@ -10,6 +10,11 @@
         @_alwaysEmitIntoClient
         public static func betweenness<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         @_alwaysEmitIntoClient
+        public static func betweenness<Graph>(
+            normalized: Bool = true,
+            isDirected: Bool
+        ) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        @_alwaysEmitIntoClient
         public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
             using search: Search,
             normalized: Bool = true,

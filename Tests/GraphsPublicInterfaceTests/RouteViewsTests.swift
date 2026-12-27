@@ -22,12 +22,30 @@ import Testing
     #expect(field.nextStep(from: 0) == 1)
     #expect(field.destination(from: 4) == 2)
     #expect(field.distance(from: 4) == 3)
+    #expect(field.nextEdge(from: 2) == nil)
+    #expect(field.nextEdge(from: 99) == nil)
     #expect(field.nextStep(from: 2) == nil)
     #expect(field.nextStep(from: 99) == nil)
     #expect(graph.flowField(toward: [], using: .bfs()).distance(from: 0) == nil)
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func flowFieldKeepsTheChosenParallelEdge() throws {
+        let trains = WeightedGraph<Int, UInt> {
+            (0, 1, 8)
+            (0, 1, 2)
+            (1, 2, 1)
+        }
+        let field = trains.flowField(toward: [2], using: .dijkstra(weight: .value))
+        let first = try #require(field.nextEdge(from: 0))
+        #expect(trains.source(of: first) == 0)
+        #expect(trains.destination(of: first) == 1)
+        #expect(trains[first] == 2)
+        #expect(field.nextStep(from: 0) == 1)
+        #expect(field.distance(from: 0) == 3)
+        #expect(field.nextEdge(from: 0) == first)
+    }
+
     @Test func cyclicOptimalEdgesAndDirectedCosts() throws {
         let roads = WeightedGraph<Int, UInt> {
             (0, 1, 1)

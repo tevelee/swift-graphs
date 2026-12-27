@@ -53,6 +53,8 @@
 
     let field = trains.flowField(toward: ["Office", "Park"], using: .dijkstra(weight: .value))
     precondition(field.nextStep(from: "Home") == "Park")
+    let service = field.nextEdge(from: "Home")
+    precondition(service.map { trains[$0] } == 5)
     let saved = trains.shortestPaths(from: "Home", using: .dijkstra(weight: .value).recordingAllPredecessors())
     let optimal = saved.predecessorSubgraph(to: "Office", in: trains)
     precondition(optimal?.edgeCount == 1)

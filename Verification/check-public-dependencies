@@ -11,31 +11,46 @@ if [[ $(uname -s) == Darwin ]]; then
     # A standalone extractor in PATH can belong to another Xcode.
     extract=(xcrun swift-symbolgraph-extract -sdk "$(xcrun --show-sdk-path)")
 fi
-"${extract[@]}" -module-name Graphs -target "$target" -I "$modules" \
-    -minimum-access-level public -skip-synthesized-members -output-dir "$work"
+libraries=(Graphs)
+# A target-only build may omit GraphsSwiftUI. SwiftPM writes either a file or a directory.
+if [[ -e "$modules/GraphsSwiftUI.swiftmodule" ]]; then libraries+=(GraphsSwiftUI); fi
+for library in "${libraries[@]}"; do
+    "${extract[@]}" -module-name "$library" -target "$target" -I "$modules" \
+        -minimum-access-level public -skip-synthesized-members -output-dir "$work"
+done
 
-python3 - "$work" <<'PY'
+python3 - "$work" "${libraries[@]}" <<'PY'
 import json
 import pathlib
-import re
 import sys
 
-# A mangled name starts with the length and name of the module that declares the type.
-dependency = re.compile(r"^s:\d+(OrderedCollections|HashTreeCollections|HeapModule|DequeModule|InternalCollectionsUtilities)")
+collections = {
+    "BasicContainers", "BitCollections", "Collections", "ContainersPreview", "DequeModule",
+    "HashTreeCollections", "HeapModule", "InternalCollectionsUtilities", "OrderedCollections",
+    "_RopeModule", "SortedCollections", "SpanPreview", "TrailingElementsModule",
+}
+# Include the length so a module like OrderedCollectionsExtras cannot match.
+prefixes = tuple(f"s:{len(name)}{name}" for name in collections)
 exposed = set()
-count = 0
+counts = dict.fromkeys(sys.argv[2:], 0)
 for path in pathlib.Path(sys.argv[1]).glob("*.symbols.json"):
-    for symbol in json.loads(path.read_text())["symbols"]:
-        count += 1
+    graph = json.loads(path.read_text())
+    module = graph["module"]["name"]
+    for symbol in graph["symbols"]:
+        counts[module] += 1
         fragments = symbol.get("declarationFragments", [])
         extended = symbol.get("swiftExtension", {}).get("extendedModule", "")
-        if any(dependency.match(part.get("preciseIdentifier", "")) for part in fragments) or dependency.match(f"s:0{extended}"):
-            exposed.add(".".join(symbol["pathComponents"]) + ": " + "".join(part["spelling"] for part in fragments))
-if not count:
-    sys.exit("No public declarations found")
+        if extended in collections or any(part.get("preciseIdentifier", "").startswith(prefixes) for part in fragments):
+            exposed.add(".".join([module, *symbol["pathComponents"]]) + ": " + "".join(part["spelling"] for part in fragments))
+for module, count in counts.items():
+    # GraphsSwiftUI is empty on platforms without SwiftUI.
+    if not count and (module == "Graphs" or sys.platform == "darwin"):
+        sys.exit(f"No public declarations found in {module}")
 if exposed:
     print("These public declarations expose a type from Swift Collections. Return a type from Graphs or the standard library:", file=sys.stderr)
     print(*sorted(exposed), sep="\n", file=sys.stderr)
     sys.exit(1)
-print(f"Verified that {count} public declarations expose no Swift Collections type.")
+for module, count in counts.items():
+    if count:
+        print(f"{module} passed the Swift Collections check. Public declarations checked: {count}")
 PY
