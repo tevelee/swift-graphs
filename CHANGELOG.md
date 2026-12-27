@@ -14,6 +14,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
 - Stoer–Wagner reads each distinct vertex once when building a minimum cut, so repeated listings no longer inflate link weights.
 - Maximum-flow results keep the two sides of the minimum cut disjoint when a graph lists the same vertex more than once.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
