@@ -570,6 +570,7 @@ _ = graph.vertexCount
 _ = graph.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
 ' \
         '_ = graph.centrality(using: .degree().unnormalized())' \
+        '_ = graph.centrality(using: .betweenness(isDirected: false).unnormalized())' \
         '_ = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors()).unnormalized())' \
         '_ = graph.centrality(using: .eigenvector().weighted(by: .uniform(1)).converging(to: 0))' \
         '_ = graph.centrality(storingIn: &scores, using: .pageRank().converging(to: 0))' \
