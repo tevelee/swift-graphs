@@ -16,7 +16,7 @@
                 if graph.hasRunOut { return false }
                 row.values.removeAll(keepingCapacity: true)
                 guard strategy.shortestDistances(from: source, in: graph, storingIn: &row, observation: observation),
-                    !graph.hasRunOut, row[source] != nil
+                    !graph.hasRunOut, row[source] != nil, !graph.hasRunOut
                 else { return false }
                 visit(source, row.values)
             }
@@ -47,34 +47,43 @@
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             var scores: [Graph.VertexDescriptor: Double] = [:]
             let vertices = graph.vertexIndex().descriptors.elements
+            let cancellation = GraphCancellation(Graph.self)
             let complete = base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
-                var total = 0.0
-                for vertex in vertices where vertex != source {
-                    guard let cost = row[vertex] else {
-                        if measure == .harmonic { continue }
-                        scores[source] = 0
-                        return
+                // Equality, hashing and conversion can all run client code, including on the rescaled pass.
+                func sum(rescaling: Bool) -> Double? {
+                    var total = 0.0
+                    for vertex in vertices {
+                        let isSource = vertex == source
+                        guard !cancellation.hasRunOut else { return nil }
+                        if isSource { continue }
+                        let distance = row[vertex]
+                        guard !cancellation.hasRunOut else { return nil }
+                        guard let distance else {
+                            if measure == .harmonic { continue }
+                            return 0
+                        }
+                        let value = convert(distance)
+                        guard !cancellation.hasRunOut else { return nil }
+                        guard value.isFinite && value >= 0 else { return 0 }
+                        if value > 0 {
+                            switch measure {
+                                case .closeness: total += rescaling ? value / Double.greatestFiniteMagnitude : value
+                                case .harmonic: total += 1 / value
+                            }
+                        }
                     }
-                    let value = convert(cost)
-                    guard value.isFinite && value >= 0 else {
-                        scores[source] = 0
-                        return
-                    }
-                    if value > 0 { total += measure == .harmonic ? 1 / value : value }
+                    return total
                 }
+
+                guard let total = sum(rescaling: false) else { return }
                 switch measure {
                     case .closeness:
                         if total.isFinite {
                             scores[source] = closenessScore(count: vertices.count, total: total)
                         } else {
-                            // Finite distances can overflow their sum. Rescale just that row
-                            // before taking the reciprocal of the mean.
-                            let scale = Double.greatestFiniteMagnitude
-                            let scaled = vertices.reduce(0.0) { sum, vertex in
-                                guard vertex != source, let cost = row[vertex] else { return sum }
-                                return sum + convert(cost) / scale
-                            }
-                            scores[source] = closenessScore(count: vertices.count, total: scaled) / scale
+                            // Finite distances can overflow their sum. Rescale just that row.
+                            guard let scaled = sum(rescaling: true) else { return }
+                            scores[source] = closenessScore(count: vertices.count, total: scaled) / Double.greatestFiniteMagnitude
                         }
                     case .harmonic: scores[source] = total
                 }

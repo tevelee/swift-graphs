@@ -79,6 +79,107 @@
             #expect(result == batches)
         }
 
+        @Test func aCancelledGenerationQuerySkipsTheStrategyAndSavedLevels() async {
+            await Task {
+                let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+                let saved = graph.topologicalSort(using: .dfs())
+                var calls = 0
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    let groups = view.topologicalGenerations(using: Order { calls += 1 })
+                    #expect(groups == nil)
+                    #expect(saved.generationsResult(in: view) == .generations([]))
+                }
+                #expect(result == nil)
+                #expect(calls == 0)
+                let ordinary = graph.topologicalGenerations(using: Order { calls += 1 })
+                #expect(ordinary == [[0], [1], [2]])
+                #expect(calls == 1)
+            }.value
+        }
+
+        private struct Order<G: IncidenceGraph>: TopologicalSortAlgorithm where G.VertexDescriptor == Int {
+            let onSort: () -> Void
+
+            func topologicalSort(in graph: G, observation: AlgorithmObservation<Never>?) -> TopologicalSortResult<Int> {
+                onSort()
+                return TopologicalSortResult(sortedVertices: [0, 1, 2])
+            }
+        }
+
+        private final class Probe {
+            var cancelOnComparison = false
+            var cancelOnHash = false
+            var comparisons = 0
+            var hashes = 0
+        }
+
+        private struct Job: Hashable {
+            let id: Int
+            let probe: Probe
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                if lhs.probe.cancelOnComparison {
+                    lhs.probe.comparisons += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                return lhs.id == rhs.id
+            }
+
+            func hash(into hasher: inout Hasher) {
+                if probe.cancelOnHash {
+                    probe.hashes += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                hasher.combine(id)
+            }
+        }
+
+        @Test(arguments: [false, true])
+        func savedQueueStopsDuringRanking(compare: Bool) async {
+            await Task {
+                let probe = Probe()
+                let jobs = (0 ..< 6).map { Job(id: $0, probe: probe) }
+                let graph = InlineGraph(vertices: jobs) { job in
+                    job.id == 0 ? [jobs[2], jobs[1]] : []
+                }
+                let order = graph.topologicalSort(using: .kahn())
+                let expected = [[jobs[0], jobs[3], jobs[4], jobs[5]], [jobs[1], jobs[2]]]
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    #expect(order.generations(in: view) == expected)
+                    probe.cancelOnComparison = compare
+                    probe.cancelOnHash = !compare
+                    let batches = order.generations(in: view)
+                    #expect(batches == nil)
+                }
+                #expect(result == nil)
+                #expect(probe.comparisons + probe.hashes == 1)
+                probe.cancelOnComparison = false
+                probe.cancelOnHash = false
+                #expect(order.generations(in: graph) == expected)
+            }.value
+        }
+
+        @Test func aSuppliedOrderStopsAfterAnInterruptedRow() async {
+            await Task {
+                let probe = Probe()
+                let jobs = (0 ..< 6).map { Job(id: $0, probe: probe) }
+                let graph = LazyIncidenceGraph { (job: Job) -> [Job] in
+                    if job.id == 1 {
+                        probe.cancelOnHash = true
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                    return job.id < 5 ? [jobs[job.id + 1]] : []
+                }.withVertices(jobs)
+                let order = TopologicalSortResult(sortedVertices: jobs)
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    #expect(order.generations(in: view) == nil)
+                }
+                #expect(result == nil)
+                #expect(probe.hashes == 0)
+            }.value
+        }
+
         @Test func isolatedVerticesStartImmediately() {
             let graph = InlineGraph(vertices: ["a", "b", "c"]) { $0 == "c" ? ["b"] : [] }
             #expect(graph.topologicalGenerations() == [["a", "c"], ["b"]])

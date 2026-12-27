@@ -45,6 +45,23 @@ import Testing
     #expect(repeated != cut([7, 8, 8]))
     #expect(repeated != cut([7, 8]))
     #expect(repeated.isCutEdge(7) && repeated.isCutEdge(8))
+
+    #expect(repeated.hashValue == cut([8, 7, 7]).hashValue)
+    let counts = [repeated: 2, cut([7, 8, 8]): 1]
+    #expect(counts[cut([8, 7, 7])] == 2)
+    #expect(counts[cut([8, 8, 7])] == 1)
+    #expect(counts[cut([7, 8])] == nil)
+}
+
+@Test func generationKeysRetainBatchOrderAndDistinguishCycles() {
+    typealias Schedule = TopologicalGenerationsResult<Int>
+    let plan = Schedule.generations([[1, 2], [3]])
+    let schedules: Set<Schedule> = [plan, .cycle([1, 2, 3])]
+    #expect(schedules.contains(.generations([[1, 2], [3]])))
+    #expect(!schedules.contains(.generations([[2, 1], [3]])))
+    #expect(!schedules.contains(.generations([[1], [2, 3]])))
+    #expect(schedules.contains(.cycle([1, 2, 3])))
+    #expect(!schedules.contains(.generations([[1, 2, 3]])))
 }
 
 #if compiler(>=6.2) && (os(macOS) || os(Linux)) && (!GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS)
@@ -62,4 +79,6 @@ import Testing
     #expect(cut == Result(cutVertices: [1], bridges: [8, 7]))
     #expect(cut != Result(cutVertices: [2], bridges: [7, 8]))
     #expect(cut != Result(cutVertices: [1], bridges: [8]))
+    let saved = [cut: "network"]
+    #expect(saved[Result(cutVertices: [1], bridges: [8, 7])] == "network")
 }

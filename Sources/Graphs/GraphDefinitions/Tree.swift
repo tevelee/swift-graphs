@@ -67,9 +67,10 @@ extension RootedForest {
 
 extension RootedForest where Self: BidirectionalGraph {
     /// Returns the parent of a vertex, or nil at the root.
+    /// A cancellation-aware view returns nil if the lookup is interrupted.
     @inlinable
     public func parent(of vertex: VertexDescriptor) -> VertexDescriptor? {
-        parentEdge(of: vertex).flatMap(source)
+        predecessorSource(of: parentEdge(of: vertex))
     }
 
     /// Returns the edge from the parent to this vertex, or nil at the root.
@@ -81,10 +82,11 @@ extension RootedForest where Self: BidirectionalGraph {
 
     /// Visits the parent, grandparent and remaining ancestors up to the root.
     /// Each step reads one incoming row. The sequence is empty at the root.
+    /// A cancellation-aware view yields only the steps completed before cancellation.
     @inlinable
     public func ancestors(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
         sequence(state: vertex) { current in
-            guard !hasRunOut, let next = parent(of: current) else { return nil }
+            guard let next = parent(of: current) else { return nil }
             current = next
             return next
         }

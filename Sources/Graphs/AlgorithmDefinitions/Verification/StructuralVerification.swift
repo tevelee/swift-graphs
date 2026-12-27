@@ -30,7 +30,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var positions: [VertexDescriptor: Int] = [:]
         func record(_ input: some Sequence<VertexDescriptor>) throws {
             for vertex in cancellation.elements(input) {
-                guard positions.updateValue(positions.count, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
+                let previous = positions.updateValue(positions.count, forKey: vertex)
+                try cancellation.check()
+                guard previous == nil else { throw VerificationError.invalidPartition }
             }
             try cancellation.check()
         }
@@ -42,13 +44,19 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var listing = VertexListing(count: positions.count)
         for vertex in vertices() {
             try cancellation.check()
-            guard let start = positions[vertex] else { throw VerificationError.invalidPartition }
+            let start = positions[vertex]
+            try cancellation.check()
+            guard let start else { throw VerificationError.invalidPartition }
             guard listing.record(start) else { continue }
             let onLeft = start < leftCount
             for edge in outgoingEdges(of: vertex) {
+                try cancellation.check()
                 let next = destination(of: edge)
                 try cancellation.check()
-                guard let next, let end = positions[next], (end < leftCount) != onLeft else { throw VerificationError.invalidPartition }
+                guard let next else { throw VerificationError.invalidPartition }
+                let end = positions[next]
+                try cancellation.check()
+                guard let end, (end < leftCount) != onLeft else { throw VerificationError.invalidPartition }
             }
         }
         try cancellation.check()
@@ -57,9 +65,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     /// Checks an odd cycle ignoring edge direction. List each vertex once, with implicit closure.
     /// A single vertex requires a self-loop. A valid witness proves that no bipartition exists.
+    /// Each cycle vertex supplies at most one outgoing row. Reading stops once
+    /// both adjacent steps are known, even when another row established one of them.
     /// - Complexity: O(V + E) expected time and O(V) space.
     @inlinable
     public func verifyOddCycle(_ vertices: [VertexDescriptor]) throws {
+        try GraphCancellation(Self.self).check()
         guard !vertices.count.isMultiple(of: 2) else { throw VerificationError.invalidCycle }
         try verifyCycle(vertices, ignoringDirection: true)
     }
@@ -93,38 +104,67 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     func verifyCycle(_ cycle: [VertexDescriptor], ignoringDirection: Bool) throws {
         let cancellation = GraphCancellation(Self.self)
         try cancellation.check()
-        guard let first = cycle.first else { throw VerificationError.invalidCycle }
-        var missing = [VertexDescriptor: VertexDescriptor](minimumCapacity: cycle.count)
-        for (index, vertex) in cycle.enumerated() {
-            try cancellation.check()
-            let next = index + 1 < cycle.count ? cycle[index + 1] : first
-            guard missing.updateValue(next, forKey: vertex) == nil else { throw VerificationError.invalidCycle }
-        }
-        let listed = Set(missing.keys).isSubset(of: vertices())
-        try cancellation.check()
-        guard listed else { throw VerificationError.invalidCycle }
+        guard !cycle.isEmpty else { throw VerificationError.invalidCycle }
+        var unlisted = Set<VertexDescriptor>(minimumCapacity: cycle.count)
         for vertex in cycle {
+            let inserted = unlisted.insert(vertex).inserted
             try cancellation.check()
-            for edge in outgoingEdges(of: vertex) {
+            guard inserted else { throw VerificationError.invalidCycle }
+        }
+        for vertex in vertices() {
+            try cancellation.check()
+            unlisted.remove(vertex)
+            try cancellation.check()
+            if unlisted.isEmpty { break }
+        }
+        try cancellation.check()
+        guard unlisted.isEmpty else { throw VerificationError.invalidCycle }
+
+        // Slot i witnesses the step from cycle[i] to its successor, including the closing step.
+        // An odd cycle can prove either adjacent step in this row, even on a directed graph.
+        var found = Array(repeating: false, count: cycle.count)
+        for index in cycle.indices {
+            let previous = index == 0 ? cycle.count - 1 : index - 1
+            let next = index + 1 == cycle.count ? 0 : index + 1
+            if found[index] && (!ignoringDirection || found[previous]) { continue }
+            try cancellation.check()
+            for edge in outgoingEdges(of: cycle[index]) {
+                try cancellation.check()
                 let endpoint = destination(of: edge)
                 try cancellation.check()
-                guard let next = endpoint else { throw VerificationError.invalidCycle }
-                if missing[vertex] == next { missing.removeValue(forKey: vertex) }
-                if ignoringDirection && missing[next] == vertex { missing.removeValue(forKey: next) }
+                guard let endpoint else { throw VerificationError.invalidCycle }
+                if !found[index] {
+                    found[index] = endpoint == cycle[next]
+                    try cancellation.check()
+                }
+                if ignoringDirection && !found[previous] {
+                    found[previous] = endpoint == cycle[previous]
+                    try cancellation.check()
+                }
+                if found[index] && (!ignoringDirection || found[previous]) { break }
+            }
+            try cancellation.check()
+            // A directed step has only this row. An undirected step can use either
+            // endpoint, so it becomes final once the second endpoint has been read.
+            if ignoringDirection {
+                if index > 0 && !found[previous] { throw VerificationError.invalidCycle }
+            } else if !found[index] {
+                throw VerificationError.invalidCycle
             }
         }
-        try cancellation.check()
-        guard missing.isEmpty else { throw VerificationError.invalidCycle }
+        guard found[cycle.count - 1] else { throw VerificationError.invalidCycle }
     }
 }
 
 extension TopologicalSortResult {
     /// Checks the complete order on success or the directed cycle on failure.
     /// A cyclic result makes no claim about the order of its other vertices.
+    /// Each cycle row is read only until the edge to its successor is found.
     /// - Complexity: O(V + E) expected time and O(V) space.
     @inlinable
     public func verify<G: IncidenceGraph & VertexListGraph>(in graph: G) throws where G.VertexDescriptor == Vertex {
         if hasCycle { return try graph.verifyCycle(cycleVertices, ignoringDirection: false) }
+        try GraphCancellation(G.self).check()
         guard cycleVertices.isEmpty else { throw VerificationError.invalidCycle }
         let valid = graph.respectsTopologicalOrder(sortedVertices)
         if graph.hasRunOut { throw CancellationError() }

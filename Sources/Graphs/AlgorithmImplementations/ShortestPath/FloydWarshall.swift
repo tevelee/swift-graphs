@@ -67,6 +67,9 @@
         }
     }
 
+    extension FloydWarshall.DistanceUpdate: Sendable where Graph.VertexDescriptor: Sendable, Weight: Sendable {}
+    extension FloydWarshall.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable, Weight: Sendable {}
+
     /// One run of ``FloydWarshall`` over a graph.
     @usableFromInline
     struct FloydWarshallRun<
