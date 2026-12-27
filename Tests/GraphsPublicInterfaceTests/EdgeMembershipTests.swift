@@ -27,6 +27,51 @@ struct EdgeMembershipTests {
         #expect(members(oneWay, of: candidates) == [false, true, false, false])
     }
 
+    @Test func aPairIndexIsLocalToTheSelectedMatching() throws {
+        let first = GeneralMatchingResult(vertices: [0, 1, 2], pairs: [(0, 1, "early")])
+        let parallel = GeneralMatchingResult(vertices: [0, 1, 2], pairs: [(0, 1, "late")])
+        let other = GeneralMatchingResult(vertices: [0, 1, 2], pairs: [(0, 2, "early")])
+        let selected = try #require(first.outgoingEdges(of: 0).first)
+        let reverse = try #require(first.outgoingEdges(of: 1).first)
+        #expect(members(first, of: [selected, reverse]) == [true, true])
+        #expect(members(parallel, of: [selected, reverse]) == [false, false])
+        #expect(members(other, of: [selected, reverse]) == [false, false])
+    }
+
+    @Test func validatingAnIncidenceKeepsOptionalDescriptorsAndHonorsCancellation() async throws {
+        final class Loop: EdgeListGraph, UndirectedIncidenceGraph {
+            typealias VertexDescriptor = Int?
+            typealias EdgeDescriptor = Int?
+            var interrupt = false
+            var opened = 0
+            var identities = 0
+            func edges() -> [Int?] {
+                opened += 1
+                return [nil]
+            }
+            func outgoingEdges(of vertex: Int?) -> [Int?] { vertex == nil ? [nil, nil] : [] }
+            func source(of edge: Int?) -> Int?? {
+                if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+                return edge == nil ? .some(nil) : nil
+            }
+            func destination(of edge: Int?) -> Int?? { edge == nil ? .some(nil) : nil }
+            func edgeIdentity(of edge: Int?) -> Int? {
+                identities += 1
+                return edge
+            }
+        }
+        let loop = Loop()
+        #expect(loop.contains(edge: nil))
+        try await Task {
+            let input = Loop()
+            let checked = try input.withTaskCancellation { $0 }
+            input.interrupt = true
+            #expect(!checked.contains(edge: nil))
+            #expect(Task.isCancelled)
+            #expect(input.identities == 0 && input.opened == 0)
+        }.value
+    }
+
     private final class Listing: EdgeListGraph, VertexListGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int

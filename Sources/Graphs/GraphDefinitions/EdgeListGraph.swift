@@ -31,7 +31,7 @@ extension EdgeListGraph where EdgeDescriptor: Equatable {
     /// matches the listed edge. A filter that splits a pair checks each direction separately.
     ///
     /// - Complexity: The cost of the edge listing and its membership test. An undirected
-    ///   view can also check symmetry and compare edge identities across the listing.
+    ///   view can also check symmetry, resolve the source and compare edge identities across the listing.
     @_disfavoredOverload
     @inlinable
     public func contains(edge: EdgeDescriptor) -> Bool {
@@ -45,7 +45,11 @@ extension EdgeListGraph where EdgeDescriptor: Equatable {
         return CancellableGraphView(base: self).edges().contains(edge) && !Task.isCancelled
 
         func containsLink<G: UndirectedIncidenceGraph>(in graph: G) -> Bool {
-            guard let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity,
+            // A matching numbers pairs from zero. A foreign incidence can have the same
+            // number as a selected pair, so validate the descriptor before using its key.
+            guard !cancellation.hasRunOut, let query = edge as? G.EdgeDescriptor,
+                graph.source(of: query) != nil,
+                let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity,
                 let target = cancellation.checkedRead(identity(edge))
             else { return false }
             for candidate in cancellation.elements(edges()) {
