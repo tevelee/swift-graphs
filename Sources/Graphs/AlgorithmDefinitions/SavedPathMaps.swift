@@ -7,8 +7,8 @@ public struct SavedPathMap<Vertex: Hashable, Label>: PropertyMap {
     // Preserve the original dictionary layout, including an optional edge descriptor.
     @usableFromInline
     enum Storage {
-        case distances([Vertex: Label])
-        case predecessors([Vertex: Label?])
+        case labels([Vertex: Label])
+        case optionalLabels([Vertex: Label?])
     }
 
     @usableFromInline let storage: Storage
@@ -21,8 +21,8 @@ public struct SavedPathMap<Vertex: Hashable, Label>: PropertyMap {
         guard !cancellation.hasRunOut else { return nil }
         let label: Label?
         switch storage {
-            case .distances(let costs): label = costs[vertex]
-            case .predecessors(let edges): label = edges[vertex, default: nil]
+            case .labels(let values): label = values[vertex]
+            case .optionalLabels(let values): label = values[vertex, default: nil]
         }
         return cancellation.hasRunOut ? nil : label
     }
@@ -34,12 +34,26 @@ extension SavedPathMap: Sendable where Vertex: Sendable, Label: Sendable {}
 extension SingleSourceShortestPaths {
     /// Reads saved distances. A negative cycle invalidates every entry. An unlisted vertex returns nil, distinct from a recorded infinite cost.
     public var distanceMap: SavedPathMap<Vertex, Cost<Weight>> {
-        SavedPathMap(storage: .distances(hasNegativeCycle ? [:] : distances))
+        SavedPathMap(storage: .labels(hasNegativeCycle ? [:] : distances))
     }
 
     /// Reads predecessor edges. A negative cycle invalidates every entry. The root and unreachable vertices have no predecessor.
     public var predecessorMap: SavedPathMap<Vertex, Edge> {
-        SavedPathMap(storage: .predecessors(hasNegativeCycle ? [:] : predecessors))
+        SavedPathMap(storage: .optionalLabels(hasNegativeCycle ? [:] : predecessors))
+    }
+}
+
+extension ShortestPathsWithAllPredecessors {
+    /// Reads saved costs without enumerating routes. Listed unreachable vertices have
+    /// infinite cost. A missing vertex or an interrupted search returns nil.
+    public var distanceMap: SavedPathMap<Vertex, Cost<Weight>> {
+        SavedPathMap(storage: .labels(distances))
+    }
+
+    /// Reads all optimal incoming edges in discovery order, including parallel edges.
+    /// Returns nil for a missing entry or an interrupted search.
+    public var predecessorMap: SavedPathMap<Vertex, [Edge]> {
+        SavedPathMap(storage: .labels(predecessors))
     }
 }
 
