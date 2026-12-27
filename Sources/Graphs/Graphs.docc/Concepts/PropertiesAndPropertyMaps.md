@@ -770,7 +770,15 @@ Read an aggregated edge’s value with `traffic[edge]`. For a partition into str
 
 ### Reading saved labels
 
-If you already computed `shortestPaths(from:using:)`, use `result.path(to: goal, in: graph)` for a route. To consume the labels individually, read `result.distanceMap[goal]` and `result.predecessorMap[goal]`. The predecessor is an edge, so parallel services remain distinguishable. See <doc:ReusingResults>.
+If you already computed `shortestPaths(from:using:)`, use `result.path(to: goal, in: graph)` for a route. To consume the labels individually, read `result.distanceMap[goal]` and `result.predecessorMap[goal]`. The ordinary search saves one incoming edge for a reached destination. With `recordingAllPredecessors()`, the same lookup returns every optimal incoming edge in discovery order, including parallel services.
+
+```swift
+let routes = graph.shortestPaths(from: start, using: .bfs().recordingAllPredecessors())
+let hops = routes.distanceMap[goal]
+let finalLegs = routes.predecessorMap[goal] ?? []
+```
+
+A completed search reports `.infinite` for a listed unreachable vertex. If the search stops before it can establish every tie, both maps are empty. See <doc:ReusingResults>.
 
 ## Performance Considerations
 
