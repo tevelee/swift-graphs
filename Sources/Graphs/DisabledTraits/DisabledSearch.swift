@@ -91,6 +91,86 @@
         where Self == DisabledSearch<Graph, Graph.Payload.Distance>, Graph.Payload: NonnegativeWeight { disabledTrait() }
     }
 
+    // SearchTraversal needs edge relaxations, which the breadth-first events in DisabledSearch cannot represent.
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct DisabledTraversalSearch<Graph: IncidenceGraph, Distance>: SearchAlgorithm, TraversalConfigurable, ExpansionLimitConfigurable
+    where Graph.VertexDescriptor: Hashable {
+        #if hasAttribute(nonexhaustive)
+            @nonexhaustive
+        #endif
+        public enum Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+            case vertexExamined(Graph.VertexDescriptor)
+            case edgeExamined(Graph.EdgeDescriptor)
+            case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Distance>)
+            case edgeNotRelaxed(Graph.EdgeDescriptor)
+            case vertexFinished(Graph.VertexDescriptor)
+
+            public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
+            public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
+            public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, Distance>? { disabledTrait() }
+        }
+
+        public func withinCost(_ limit: Distance) -> Self { disabledTrait() }
+        public func stoppingAfterExpanding(_ limit: Int) -> Self { disabledTrait() }
+        public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
+            disabledTrait()
+        }
+
+        public func search(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> EmptyCollection<Graph.VertexDescriptor> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension TraversalAlgorithm where Graph.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public static func aStar<G: IncidenceGraph, W: NonnegativeWeight>(
+            weight: CostDefinition<G, W>,
+            heuristic: Heuristic<G, W.Distance>
+        ) -> DisabledTraversalSearch<G, W.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, W.Distance>> { disabledTrait() }
+        @_disfavoredOverload
+        @_alwaysEmitIntoClient
+        public static func aStar<G: IncidenceGraph & EdgeValuedGraph>(
+            heuristic: Heuristic<G, G.Payload.Distance>
+        ) -> DisabledTraversalSearch<G, G.Payload.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, G.Payload.Distance>>, G.Payload: NonnegativeWeight { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func aStar<G: IncidenceGraph, W: NonnegativeWeight, H: AdditiveArithmetic, F: Comparable>(
+            weight: CostDefinition<G, W>,
+            heuristic: Heuristic<G, H>,
+            calculateTotalCost: @escaping (W.Distance, H) -> F
+        ) -> DisabledTraversalSearch<G, W.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, W.Distance>> { disabledTrait() }
+        @_disfavoredOverload
+        @_alwaysEmitIntoClient
+        public static func aStar<G: IncidenceGraph & EdgeValuedGraph, H: AdditiveArithmetic, F: Comparable>(
+            heuristic: Heuristic<G, H>,
+            calculateTotalCost: @escaping (G.Payload.Distance, H) -> F
+        ) -> DisabledTraversalSearch<G, G.Payload.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, G.Payload.Distance>>, G.Payload: NonnegativeWeight { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(
+            weight: CostDefinition<G, W>
+        ) -> DisabledTraversalSearch<G, W.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, W.Distance>> { disabledTrait() }
+        @_disfavoredOverload
+        @_alwaysEmitIntoClient
+        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> DisabledTraversalSearch<G, G.Payload.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, G.Payload.Distance>>, G.Payload: NonnegativeWeight { disabledTrait() }
+        @_alwaysEmitIntoClient
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(
+            weight: CostDefinition<G, W>
+        ) -> DisabledTraversalSearch<G, W.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, W.Distance>> { disabledTrait() }
+        @_disfavoredOverload
+        @_alwaysEmitIntoClient
+        public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> DisabledTraversalSearch<G, G.Payload.Distance>
+        where Self == SearchTraversal<DisabledTraversalSearch<G, G.Payload.Distance>>, G.Payload: NonnegativeWeight { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: SearchTreeAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
         public func searchTree(
             from source: Graph.VertexDescriptor,

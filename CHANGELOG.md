@@ -131,6 +131,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When `Pathfinding` is disabled, `.bestFirst(heuristic:)` now tells you which trait to enable, including calls with an observer.
 - When a trait is disabled, `labelWeaklyConnectedComponents(storingIn:)` now points to `Connectivity` and `contractionHierarchy(weight:vertexRank:)` points to `Pathfinding`.
 - When a trait is disabled, depth-first path enumeration and shortest paths to a predicate now point to `Pathfinding`. Flow queries that write an edge map and Hungarian matching with a chained objective point to `Optimization`.
+- When a trait is disabled, weighted traversals now point to `Pathfinding` and `coloring(storingIn:)` points to `Analysis`.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.

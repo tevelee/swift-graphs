@@ -13,21 +13,7 @@
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     public struct BestFirstTraversal<Graph: IncidenceGraph, HScore: AdditiveArithmetic & Comparable>: TraversalAlgorithm
     where Graph.VertexDescriptor: Hashable {
-        // A handler can match an A* event directly or use a selector.
-        #if hasAttribute(nonexhaustive)
-            @nonexhaustive
-        #endif
-        public enum Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
-            case vertexExamined(Graph.VertexDescriptor)
-            case edgeExamined(Graph.EdgeDescriptor)
-            case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, UInt>)
-            case edgeNotRelaxed(Graph.EdgeDescriptor)
-            case vertexFinished(Graph.VertexDescriptor)
-
-            public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? { disabledTrait() }
-            public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? { disabledTrait() }
-            public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, UInt>? { disabledTrait() }
-        }
+        public typealias Event = DisabledTraversalSearch<Graph, UInt>.Event
 
         public init(heuristic: Heuristic<Graph, HScore>) { disabledTrait() }
         public var heuristic: Heuristic<Graph, HScore> { disabledTrait() }
