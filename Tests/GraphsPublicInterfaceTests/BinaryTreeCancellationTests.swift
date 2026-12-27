@@ -148,3 +148,52 @@ struct BinaryTreeCancellationTests {
         }.value
     }
 }
+
+extension BinaryTreeCancellationTests {
+    @Test(arguments: [false, true])
+    func interruptedNeighborIsNotReturned(mirrored: Bool) async throws {
+        try await Task {
+            let tree = OneLink(interruptDestination: true)
+            let checked = try tree.withTaskCancellation { $0 }
+            let child = mirrored ? checked.mirrored().leftNeighbor(of: 0) : checked.rightNeighbor(of: 0)
+            #expect(Task.isCancelled)
+            #expect(child == nil)
+            #expect(tree.rightNeighbor(of: 0) == 1)
+            #expect(tree.mirrored().leftNeighbor(of: 0) == 1)
+        }.value
+    }
+
+    @Test func interruptedChildDoesNotLookUpItsSubtreeValue() async throws {
+        struct Vertex: Hashable {
+            let id: Int
+            func hash(into hasher: inout Hasher) {
+                #expect(!Task.isCancelled)
+                hasher.combine(id)
+            }
+        }
+
+        struct Pair: BinaryTree, TopologicallyOrderedGraph {
+            typealias VertexDescriptor = Vertex
+            typealias EdgeDescriptor = Int
+            let root = Vertex(id: 0)
+            let child = Vertex(id: 1)
+            var topologicalOrder: [Vertex] { [root, child] }
+            func vertices() -> [Vertex] { topologicalOrder }
+            func outgoingEdges(of vertex: Vertex) -> [Int] { vertex == root ? [1] : [] }
+            func leftEdge(of vertex: Vertex) -> Int? { vertex == root ? 1 : nil }
+            func rightEdge(of vertex: Vertex) -> Int? { nil }
+            func source(of edge: Int) -> Vertex? { root }
+            func destination(of edge: Int) -> Vertex? {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return child
+            }
+        }
+
+        try await Task {
+            let checked = try Pair().withTaskCancellation { $0 }
+            let totals = checked.subtreeValues { _, _, _ in 1 }
+            #expect(Task.isCancelled)
+            #expect(totals.isEmpty)
+        }.value
+    }
+}
