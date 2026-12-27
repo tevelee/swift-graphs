@@ -30,6 +30,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
 
+### Changed
+
+- `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
+
 ### Fixed
 
 - With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.
