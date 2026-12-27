@@ -1145,6 +1145,18 @@ let residual = flow.residualGraph(in: graph)
 
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
+Both ``MaximumFlowResult`` and ``MinimumCostFlowResult`` are read-only property maps. Use `graph.edges().grouped(by: flow)` to group the listed edges by load. For an undirected network, group `flow.edgeFlows.keys` to include both directions. Each lookup returns the total for that descriptor, so repeated occurrences share a value. A missing descriptor reads as zero. Check `flow.edgeFlows[edge]` when you need to distinguish it from an unused edge.
+
+On a directed network with distinct edge descriptors, find a low-cost plan for three units. How much could ship from one hub using only the capacity reserved by that plan?
+
+```swift
+let reserved = graph.minimumCostFlow(
+    from: source, to: sink, capacity: capacity, unitCost: price, demand: 3
+)
+let shipment = graph.maximumFlow(from: hub, to: sink, capacity: .map(reserved))
+print(shipment.flowValue)
+```
+
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut. Both lookups take expected O(1) time. Reading `flow.minimumCut` shares the same index, even when several crossing edges have equal descriptors.
 
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new

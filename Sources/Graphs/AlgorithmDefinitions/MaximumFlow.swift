@@ -137,6 +137,13 @@ public struct MaximumFlowResult<Vertex: Hashable, Edge: Hashable, Flow: Additive
 
 extension MaximumFlowResult: Sendable where Vertex: Sendable, Edge: Sendable, Flow: Sendable {}
 
+extension MaximumFlowResult: PropertyMap {
+    /// The flow through this edge descriptor, or zero when absent, just like `flow(through:)`.
+    /// Use `edgeFlows[edge]` to distinguish a missing assignment from a recorded zero.
+    @inlinable
+    public subscript(edge: Edge) -> Flow { flow(through: edge) }
+}
+
 extension ObservedAlgorithm: MaximumFlowAlgorithm where Base: MaximumFlowAlgorithm {
     public typealias Graph = Base.Graph
     public typealias Flow = Base.Flow
