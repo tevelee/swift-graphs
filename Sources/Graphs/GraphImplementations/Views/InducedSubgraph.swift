@@ -115,27 +115,13 @@ where Base.VertexDescriptor: Hashable {
     }
 }
 
-// These listings contain distinct vertices and can answer membership queries
-// without scanning the listing. A filtered view may instead hold a replay.
-@usableFromInline
-protocol IndexedVertexListing {}
-
-extension UniqueElements: IndexedVertexListing {}
-extension Range: IndexedVertexListing where Bound == Int {}
-extension FilteredGraphView.Vertices: IndexedVertexListing where Base.Vertices: IndexedVertexListing {}
-extension CancellableGraphView.Elements: IndexedVertexListing where Source: IndexedVertexListing {}
-
-#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
-    extension GridGraph.Vertices: IndexedVertexListing {}
-#endif
-
 @usableFromInline
 func indexedIntersection<Listing: Sequence, Vertex: Hashable>(
     _ listing: Listing,
     with candidates: OrderedSet<Vertex>,
     cancellation: GraphCancellation
 ) -> OrderedSet<Vertex>? {
-    guard listing is any IndexedVertexListing || listing is Set<Vertex> else { return nil }
+    guard listing is any IndexedVertexListing else { return nil }
     var kept: OrderedSet<Vertex> = []
     for vertex in candidates {
         guard !cancellation.hasRunOut else { return [] }

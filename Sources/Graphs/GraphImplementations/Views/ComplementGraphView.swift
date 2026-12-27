@@ -36,7 +36,7 @@
 
         @usableFromInline let cancellation = GraphCancellation(Base.self)
 
-        @usableFromInline let distinctListing = Base.Vertices.self is any IndexedVertexListing.Type || Base.Vertices.self == Set<VertexDescriptor>.self
+        @usableFromInline let distinctListing = Base.Vertices.self is any IndexedVertexListing.Type
 
         // A cancelled lookup can look like a missing edge. Never turn it into a step.
         @inlinable

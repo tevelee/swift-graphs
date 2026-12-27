@@ -12,19 +12,28 @@ extension StoredVertexLookup where Self: Collection, Element: Equatable {
     }
 }
 
-extension UniqueElements: StoredVertexLookup {}
-extension Set: StoredVertexLookup {}
-extension Dictionary.Keys: StoredVertexLookup {}
-extension Range: StoredVertexLookup where Bound == Int {}
-extension ClosedRange: StoredVertexLookup where Bound == Int {}
+// These listings contain distinct vertices and can check membership without
+// a scan. Products can look up stored vertices but may repeat them. A filter
+// with a buffered listing can decline the shortcut and fall back to iteration.
+@usableFromInline
+protocol IndexedVertexListing {}
+
+extension UniqueElements: StoredVertexLookup, IndexedVertexListing {}
+extension Set: StoredVertexLookup, IndexedVertexListing {}
+extension Dictionary.Keys: StoredVertexLookup, IndexedVertexListing {}
+extension Range: StoredVertexLookup, IndexedVertexListing where Bound == Int {}
+extension ClosedRange: StoredVertexLookup, IndexedVertexListing where Bound == Int {}
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
-    extension GridGraph.Vertices: StoredVertexLookup {
+    extension GridGraph.Vertices: StoredVertexLookup, IndexedVertexListing {
         fileprivate func containsStored(_ vertex: GridGraph.Vertex, matching keep: (GridGraph.Vertex) -> Bool, cancellation: GraphCancellation) -> Bool? {
             _customContainsEquatableElement(vertex).map { $0 && keep(vertex) }
         }
     }
 #endif
+
+extension FilteredGraphView.Vertices: IndexedVertexListing where Base.Vertices: IndexedVertexListing {}
+extension CancellableGraphView.Elements: IndexedVertexListing where Source: IndexedVertexListing {}
 
 extension CancellableGraphView.Elements: StoredVertexLookup where Source: StoredVertexLookup {
     fileprivate func containsStored(_ vertex: Element, matching keep: (Element) -> Bool, cancellation: GraphCancellation) -> Bool? {
