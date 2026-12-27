@@ -29,6 +29,18 @@
             }
         }
 
+        /// Typed selectors for timetable searches.
+        public enum EventCases {
+            /// Selects each settled stop with its earliest arrival time.
+            public static var settled: AlgorithmEventCase<Event, (vertex: G.VertexDescriptor, time: Time)> {
+                .init { event in
+                    switch event {
+                        case .settled(let vertex, let time): return (vertex, time)
+                    }
+                }
+            }
+        }
+
         @usableFromInline let departure: Time
         @usableFromInline let arrival: (G.EdgeDescriptor, Time) -> Time?
 

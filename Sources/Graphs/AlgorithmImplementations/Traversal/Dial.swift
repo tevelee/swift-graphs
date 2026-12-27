@@ -46,6 +46,15 @@
             case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Int>)
         }
 
+        /// Typed selectors for Dial and 0–1 BFS.
+        public enum EventCases {
+            /// Selects vertices as their distances become final.
+            public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> { .vertexExamined }
+
+            /// Selects edges that improved a distance and the new cost.
+            public static var edgeRelaxed: AlgorithmEventCase<Event, EdgeRelaxation<Graph.EdgeDescriptor, Int>> { .edgeRelaxed }
+        }
+
         /// The inclusive upper bound for the cost of any edge.
         public let maximumEdgeWeight: Int
         /// The cost of traversing each edge.
