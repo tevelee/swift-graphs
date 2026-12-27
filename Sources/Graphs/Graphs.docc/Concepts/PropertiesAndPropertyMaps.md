@@ -702,6 +702,14 @@ let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
 let mathSlot = exams["Math"]?.slot
 ```
 
+A saved `GraphColoring` is a read-only property map. To print a timetable in registration order within each slot, group the exam names by their assigned color. Uncolored exams and names outside the graph share the `nil` group.
+
+```swift
+let schedule = conflicts.coloring()
+let bySlot = ["Chemistry", "Math", "Physics"].grouped(by: schedule)
+let physicsSlot = bySlot[schedule["Physics"]]
+```
+
 ### Looking up both partners in a matching
 
 For a bipartite graph of workers and shifts, the same map answers both assignment
@@ -740,6 +748,19 @@ Both PageRank spellings read the same map. To tighten the tolerance for a partic
 
 Inside `withTaskCancellation`, PageRank leaves the score map untouched if cancellation occurs while reading weights, indexing links or computing ranks. Cancellation during the final writes leaves the entries already written in place. Use the scores after the cancellation scope returns successfully.
 
+A saved `CentralityResult` is also a read-only property map. To favor pages with more outgoing links when restarting, pass degree scores directly to PageRank. A page with no outgoing links receives zero restart weight and can still receive visits through incoming links.
+
+```swift
+let links = InlineGraph(edges: [("A", "B"), ("A", "C"), ("B", "C")])
+let degree = links.centrality(using: .degree().unnormalized())
+let rank = try links.centrality(using: .pageRank().personalized(by: degree))
+precondition(degree["A"] == 2 && rank["C"] > 0)
+```
+
+The subscript reads the score from `values` and returns zero for an unknown vertex. Use `values[vertex]` if you need to distinguish a missing vertex from a recorded zero. Check `isComplete` before reusing scores from an interruptible computation.
+
+When implementing `PageRankAlgorithm`, write each vertex’s score in `centrality(in:storingIn:observation:)` and return a `PageRankConvergence` report. The default `centrality(in:observation:)` collects those writes into a `CentralityResult` in one run. It keeps the last score for each vertex and breaks ties by first write, so write in graph order to preserve that order. A strategy that already holds the scores in graph order can supply its own result directly.
+
 ### Weight links separately from vertices
 
 Readership determines where a reader restarts. A link’s click count determines which link the reader follows when leaving a page. Use `weighted(by:)` with a `CostDefinition` returning a finite nonnegative `Double`. Invalid link strengths violate a precondition. A page with no positive outgoing link restarts.
@@ -754,6 +775,27 @@ let rank = try links.centrality(
 ```
 
 The same strength definition works with `.eigenvector().weighted(by:)` on bidirectional graphs and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
+
+### Derive fares from group membership
+
+A `VertexPartition` is a read-only property map from vertices to optional group indices. Use a saved result’s `partition` or assign the groups yourself. For example, a journey costs one unit per leg inside a known zone and four units per leg across zones or through an unassigned stop.
+
+```swift
+let routes = InlineGraph(edges: [
+    ("Home", "East"), ("East", "Work"),
+    ("Home", "Park"), ("Park", "West"), ("West", "Work")
+])
+let zones = VertexPartition(groups: [["Home", "Park", "West", "Work"], ["East"]])
+let starts = zones.pullback(\SimpleEdge<String>.source)
+let ends = zones.pullback(\SimpleEdge<String>.destination)
+let fares = starts.combining(ends) { a, b in a != nil && a == b ? 1 : 4 }
+let cost = routes.shortestDistance(
+    from: "Home", to: "Work", using: .dijkstra(weight: .nonnegative(.map(fares)))
+)
+precondition(cost == 3)
+```
+
+The three legs through Park and West cost three units. The two legs through East cost eight. The maps read both endpoints from the same partition on demand.
 
 ### Aggregate links between groups
 

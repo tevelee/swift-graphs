@@ -78,6 +78,29 @@ struct IndexedReadCancellationTests {
 
     @MainActor
     @Test(arguments: Stop.allCases)
+    func boundReachability(stop: Stop) async throws {
+        let a = Vertex()
+        let b = Vertex()
+        let graph = InlineGraph(edges: [(a, b)])
+        let row = graph.shortestPaths(from: a)
+        let checked = try graph.withTaskCancellation { row.bound(to: $0) }
+        let plain = row.bound(to: graph)
+        await check(
+            [("bound reachability", { checked.hasPath(to: b) ? 1 : 0 })],
+            vertices: [a, b],
+            stop: stop,
+            checked: true
+        )
+        await check(
+            [("plain reachability", { plain.hasPath(to: b) ? 1 : 0 })],
+            vertices: [a, b],
+            stop: stop,
+            checked: false
+        )
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
     func inducedMembership(stop: Stop) async throws {
         let vertices = (0 ..< 40).map { _ in Vertex() }
         let first = vertices[0]

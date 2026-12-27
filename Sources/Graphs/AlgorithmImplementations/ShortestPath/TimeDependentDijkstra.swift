@@ -76,4 +76,6 @@
             return nil
         }
     }
+
+    extension TimeDependentDijkstra.Event: Sendable where G.VertexDescriptor: Sendable, Time: Sendable {}
 #endif

@@ -140,6 +140,8 @@
         }
     }
 
+    extension BacktrackingHamiltonianPath.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     extension BacktrackingHamiltonianPath: AlgorithmObserving {}
 #endif
 
