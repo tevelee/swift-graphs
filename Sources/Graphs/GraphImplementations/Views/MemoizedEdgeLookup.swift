@@ -13,7 +13,10 @@ protocol RowLookup: Graph where VertexDescriptor: Hashable {
 // Memoizing and retrying an interrupted row both need hashable keys.
 protocol FilterInput: FilteredRowLookup where VertexDescriptor: Hashable {}
 
-extension CancellableGraphView: FilteredRowLookup, FilterInput where Base: FilterInput {
+extension CancellableGraphView: FilterInput where Base: FilterInput {}
+
+// A plain endpoint lookup can skip a hidden row without allocating a cache.
+extension CancellableGraphView: FilteredRowLookup where Base: FilteredRowLookup {
     var lookupView: FilteredGraphView<CancellableGraphView<Base.FilterBase>> { base.lookupView.checkedView() }
 }
 
@@ -236,5 +239,31 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
         let view = filter.lookupView.retainingInput(at: key)
         let start = { streamIncidences(view.outgoingEdges(of: key)) }
         return (start as Any) as? () -> (Int) -> EdgeDescriptor?
+    }
+}
+
+extension MemoizedGraph where Base: EdgeLookupGraph {
+    @inlinable
+    func orderedRow(at vertex: VertexDescriptor, incoming: Bool, cancellation: GraphCancellation) -> [EdgeDescriptor]? {
+        guard !cancellation.hasRunOut else { return nil }
+        if cancellation.enabled && !cache.cancellation.enabled {
+            // Use this lookup's policy without changing other cache users.
+            return loadRow(at: vertex, incoming: incoming, revision: cache.revision, cancellation: cancellation) {
+                originalRow(at: vertex, incoming: incoming) ?? []
+            }
+        }
+        return originalRow(at: vertex, incoming: incoming)
+    }
+
+    @inlinable
+    func originalRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
+        guard incoming else { return outgoingEdges(of: vertex) }
+        // Reversal swaps the query endpoints while preserving the original tie order.
+        func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return graph.incomingEdges(of: key) as? [EdgeDescriptor]
+        }
+        guard let graph = self as? any BidirectionalGraph else { return nil }
+        return row(graph)
     }
 }

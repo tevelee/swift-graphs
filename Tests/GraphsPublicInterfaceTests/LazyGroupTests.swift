@@ -37,7 +37,7 @@ import Testing
     @Test func unfinishedGroupsDoNotPublishEvents() {
         let graph = InlineGraph(vertices: [0, 1, 2, 3]) { v in v == 0 ? [1] : [] }
         var finished = 0
-        let strong = graph.strongComponentSequence().observing { if case .componentFinished = $0 { finished += 1 } }
+        let strong = graph.strongComponentSequence().observing(.componentFinished) { _ in finished += 1 }
         let first = strong.makeIterator()
         let second = strong.makeIterator()
         #expect(finished == 0)
@@ -46,7 +46,7 @@ import Testing
         #expect(second.next() == [1])
         #expect(first.next() == [0])
         #expect(finished == 3)
-        let weak = graph.weakComponentSequence().observing { if case .componentFinished = $0 { finished += 1 } }
+        let weak = graph.weakComponentSequence().observing(.componentFinished) { _ in finished += 1 }
         #expect(Array(weak.prefix(1)) == [[0, 1]])
         #expect(finished == 4)
         #expect(Array(weak) == [[0, 1], [2], [3]])

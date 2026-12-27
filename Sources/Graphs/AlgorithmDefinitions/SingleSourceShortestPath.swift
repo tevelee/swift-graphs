@@ -49,6 +49,16 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     /// Whether a negative cycle was detected.
     public let hasNegativeCycle: Bool
 
+    // A one-shot listing cannot be recovered from the keys of either table.
+    @usableFromInline var listing: [Vertex]?
+
+    @inlinable
+    func savingListing(_ vertices: [Vertex]?) -> Self {
+        var copy = self
+        if status == .complete { copy.listing = vertices }
+        return copy
+    }
+
     /// A reachable negative cycle takes precedence over completion.
     @inlinable
     public var status: ShortestPathStatus {
@@ -106,7 +116,9 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
 
     @inlinable
     func rooted(at source: Vertex) -> Self {
-        Self(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle, isComplete: isComplete)
+        Self(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle, isComplete: isComplete).savingListing(
+            listing
+        )
     }
 
     /// Gets the shortest path from the source to a destination vertex.
@@ -131,6 +143,8 @@ extension SingleSourceShortestPaths: Sendable where Vertex: Sendable, Edge: Send
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Saves distances and predecessor edges for repeated route queries from one source.
     /// Check `isComplete` before treating an infinite distance as evidence of disconnection.
+    /// Built-in strategies can keep O(V) vertex descriptors for `bound(to:).tree()`
+    /// and `bound(to:).makePredecessorGraph()` when the listing may be single-pass.
     ///
     /// Use `shortestDistances(from:using:)` for costs alone. If only a few destinations
     /// are requested, `search(from:using:).settledPaths()` advances BFS, Dijkstra or uniform-cost on demand.
