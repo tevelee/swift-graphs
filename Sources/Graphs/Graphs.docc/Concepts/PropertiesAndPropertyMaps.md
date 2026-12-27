@@ -35,6 +35,17 @@ if let ui = vertices["UI"], let core = vertices["Core"] {
 
 A second call does not look up names from the first one. It creates a new vertex for every name it mentions. If the names are the identity of your vertices, use a ``KeyedGraph``.
 
+When the two groups are known up front, choose a partition and set the vertex properties together. This example uses the BipartiteGraph trait.
+
+```swift
+enum Name: VertexProperty { static let defaultValue = "" }
+
+var shifts = BipartiteAdjacencyList()
+let worker = shifts.addVertex(to: .left) { $0[Name.self] = "Ana" }
+let shift = shifts.addVertex(to: .right) { $0[Name.self] = "Monday" }
+shifts.addEdge(from: worker, to: shift)
+```
+
 ## Sharing property values across actors
 
 On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and vertex and edge property bags conform to `Sendable`. So do ``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``. Sharing a graph across actors relies on every stored value satisfying that requirement.
