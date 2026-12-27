@@ -626,7 +626,10 @@ extension IncidenceGraph {
             let lookup = view.lookupView.matchingEdges
             return (lookup as? (VertexDescriptor, VertexDescriptor) -> [EdgeDescriptor])?(source, destination)
         }
-        guard let view = self as? any FilteredRowLookup else { return nil }
-        return scan(view)
+        guard let selection = self as? any SelectedEndpoints else { return nil }
+        if let view = self as? any FilteredRowLookup { return scan(view) }
+        // A sorted or cached row owns its iteration order. Only forward
+        // the endpoint rule, then let the caller scan that row.
+        return excludesEndpoint(from: source, to: destination, in: selection) ? [] : nil
     }
 }

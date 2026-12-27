@@ -163,6 +163,57 @@ extension FilteredLookupTests {
         graph.edges(from: 0, to: destination)
     }
 
+    @Test(arguments: [false, true])
+    func hiddenDestinationSkipsSortingASinglePassRow(first: Bool) {
+        final class Stream: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            var opened = 0
+
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                opened += 1
+                return opened == 1 && vertex == 0 ? [4, 3, 2, 1] : []
+            }
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? { edge == 3 ? 1 : 2 }
+        }
+
+        let input = Stream()
+        var comparisons = 0
+        let view = input.filterVertices { $0 != 1 }.orderingOutgoingEdges {
+            comparisons += 1
+            return $0 < $1
+        }
+        if first {
+            #expect(view.edge(from: 0, to: 1) == nil)
+        } else {
+            #expect(view.edges(from: 0, to: 1).isEmpty)
+        }
+        #expect(input.opened == 0)
+        #expect(comparisons == 0)
+        if first {
+            #expect(view.edge(from: 0, to: 2) == 1)
+        } else {
+            #expect(view.edges(from: 0, to: 2) == [1, 2, 4])
+        }
+        #expect(input.opened == 1)
+    }
+
+    @Test func cancellingTheDestinationCheckSkipsTheSort() async {
+        await Task {
+            let input = Rows()
+            let sorted = input.filterVertices { vertex in
+                if vertex == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }.orderingOutgoingEdges(by: <)
+            let completed: Void? = try? sorted.withTaskCancellation { graph in
+                #expect(graph.edges(from: 0, to: 2).isEmpty)
+            }
+            #expect(completed == nil)
+            #expect(input.opened.isEmpty)
+        }.value
+    }
+
     @Test func hiddenDestinationLeavesASinglePassRowUnread() {
         struct Stream: IncidenceGraph {
             typealias VertexDescriptor = Int
