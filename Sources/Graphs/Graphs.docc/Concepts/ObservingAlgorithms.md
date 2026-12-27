@@ -6,14 +6,16 @@ Observe graph algorithms through typed, synchronous event streams.
 
 Attach a handler to a strategy before passing it to a graph operation.
 Here Dijkstra first finds a direct road costing four, then improves the
-route to cost two via vertex 2. One handler records the vertices Dijkstra
-examines. The other prints each improvement.
+route to cost two via vertex 2. The return road from 2 to 0 cannot beat
+the starting cost of zero. Use `.edgeRelaxed` to see improvements and
+`.edgeNotRelaxed` to see which edges left the distance unchanged.
 
 ```swift
 import Graphs
 
-let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1)])
+let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 4), (0, 2, 1), (2, 1, 1), (2, 0, 1)])
 var examined: [Int] = []
+var unchanged: [Int] = []
 
 let path = roads.shortestPath(
     from: 0,
@@ -21,10 +23,19 @@ let path = roads.shortestPath(
     using: .dijkstra(weight: .value)
         .observing(.vertexExamined) { examined.append($0) }
         .observing(.edgeRelaxed) { print($0.edge, $0.newCost) }
+        .observing(.edgeNotRelaxed) { edge in
+            if let stop = roads.destination(of: edge) { unchanged.append(stop) }
+        }
 )
 precondition(path?.vertices == [0, 2, 1])
 precondition(examined == [0, 2, 1])
+precondition(unchanged == [0])
 ```
+
+The selector follows the events the algorithm emits. Uniform-cost search skips
+edges into settled vertices without reporting a relaxation outcome. Bidirectional
+Dijkstra includes the search direction with the edge. Custom event streams
+can support the selector by conforming to ``EdgeNotRelaxedEvent``.
 
 A depth-first search finishes each vertex after its descendants. Use
 `.vertexFinished` to collect that order as the search runs.
