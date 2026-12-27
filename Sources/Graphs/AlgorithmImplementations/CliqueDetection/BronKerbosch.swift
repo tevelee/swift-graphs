@@ -58,6 +58,8 @@
         }
     }
 
+    extension BronKerbosch.Event: Sendable where Graph.VertexDescriptor: Sendable {}
+
     /// One run of ``BronKerbosch`` over a graph.
     @usableFromInline
     struct BronKerboschCliqueDetectionRun<Graph: IncidenceGraph & VertexListGraph>

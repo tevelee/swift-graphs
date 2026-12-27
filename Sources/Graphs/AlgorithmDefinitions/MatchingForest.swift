@@ -138,3 +138,43 @@ extension MatchingResult: Forest, UndirectedIncidenceGraph, BidirectionalGraph, 
     @inlinable
     public func destination(of edge: EdgeDescriptor) -> Vertex? { matching.destination(of: edge) }
 }
+
+extension MatchingResult: BipartiteGraph {
+    /// All vertices originally on the left, including those without a partner.
+    @inlinable
+    public func leftPartition() -> Set<Vertex> {
+        matchedLeftVertices.union(unmatchedLeftVertices)
+    }
+
+    /// All vertices originally on the right, including those without a partner.
+    @inlinable
+    public func rightPartition() -> Set<Vertex> {
+        matchedRightVertices.union(unmatchedRightVertices)
+    }
+
+    /// The original side of a vertex, or nil if it was absent from the input.
+    /// - Complexity: Expected O(1).
+    @inlinable
+    public func partition(of vertex: Vertex) -> BipartitePartition? {
+        if matchedLeftVertices.contains(vertex) || unmatchedLeftVertices.contains(vertex) { return .left }
+        if matchedRightVertices.contains(vertex) || unmatchedRightVertices.contains(vertex) { return .right }
+        return nil
+    }
+}
+
+extension GeneralMatchingResult: AdjacencyGraph {
+    /// The selected partner, or an empty list if there is none.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> [Vertex] {
+        guard let partner = partner(of: vertex) else { return [] }
+        return [partner]
+    }
+}
+
+extension MatchingResult: AdjacencyGraph {
+    /// The selected partner on the opposite side, or an empty list if there is none.
+    @inlinable
+    public func adjacentVertices(of vertex: Vertex) -> [Vertex] {
+        matching.adjacentVertices(of: vertex)
+    }
+}

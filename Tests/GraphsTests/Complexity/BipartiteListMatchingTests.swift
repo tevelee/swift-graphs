@@ -51,19 +51,26 @@
             }
         }
 
+        @Test func aListWithoutRowsIsReadOnce() throws {
+            try checkComparisons(.ordered())
+            #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+                try checkComparisons(.coo())
+            #endif
+        }
+
         // Scanning the edge list for each of the 2n rows compares 2n * n sources.
-        @Test func aListWithoutRowsIsReadOnce() {
+        private func checkComparisons<Store: ScannedEdgeStorage>(_ store: Store) throws where Store.Vertex == CountedVertex {
             typealias Market = StorageBackedBipartiteAdjacencyList<
                 CountedVertices,
-                OrderedEdgeStorage<CountedVertex>,
+                Store,
                 DictionaryPropertyMap<CountedVertex, VertexPropertyValues>,
-                DictionaryPropertyMap<OrderedEdgeStorage<CountedVertex>.Edge, EdgePropertyValues>
+                DictionaryPropertyMap<Store.Edge, EdgePropertyValues>
             >
             let size = 400
             let counter = Counter()
             var market = Market(
                 vertexStorage: CountedVertices(counter: counter),
-                edgeStorage: .ordered(),
+                edgeStorage: store,
                 vertexPropertyStorage: .init(defaultValue: .init()),
                 edgePropertyStorage: .init(defaultValue: .init())
             )
@@ -71,13 +78,19 @@
             let jobs = (0 ..< size).map { _ in market.addVertex(to: .right) }
             for (worker, job) in zip(workers, jobs) { market.addEdge(from: worker, to: job) }
 
-            func check(_ algorithm: some MatchingAlgorithm<Market>) {
+            func check(_ algorithm: some MatchingAlgorithm<Market>) throws {
                 counter.comparisons = 0
-                #expect(market.maximumMatching(using: algorithm).matchingSize == size)
+                let matching = market.maximumMatching(using: algorithm)
+                #expect(matching.matchingSize == size)
+                #expect(counter.comparisons < 100 * size)
+
+                counter.comparisons = 0
+                let cover = try matching.verify(in: market)
+                #expect(cover.count == size)
                 #expect(counter.comparisons < 100 * size)
             }
-            check(.hopcroftKarp())
-            check(.hungarian(minimizing: .uniform(1)))
+            try check(.hopcroftKarp())
+            try check(.hungarian(minimizing: .uniform(1)))
         }
 
         /// Edges point both ways and can be parallel. Removals leave gaps, which some stores fill again.

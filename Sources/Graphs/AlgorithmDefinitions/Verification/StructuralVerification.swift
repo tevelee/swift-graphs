@@ -31,7 +31,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var positions: [VertexDescriptor: Int] = [:]
         func record(_ input: some Sequence<VertexDescriptor>) throws {
             for vertex in cancellation.elements(input) {
-                guard positions.updateValue(positions.count, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
+                let previous = positions.updateValue(positions.count, forKey: vertex)
+                try cancellation.check()
+                guard previous == nil else { throw VerificationError.invalidPartition }
             }
             try cancellation.check()
         }
@@ -48,13 +50,19 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var listing = VertexListing(count: positions.count)
         for vertex in vertices() {
             try cancellation.check()
-            guard let start = positions[vertex] else { throw VerificationError.invalidPartition }
+            let start = positions[vertex]
+            try cancellation.check()
+            guard let start else { throw VerificationError.invalidPartition }
             guard listing.record(start) else { continue }
             let onLeft = start < leftCount
             for edge in outgoingEdges(of: vertex) {
+                try cancellation.check()
                 let next = destination(of: edge)
                 try cancellation.check()
-                guard let next, let end = positions[next], (end < leftCount) != onLeft else { throw VerificationError.invalidPartition }
+                guard let next else { throw VerificationError.invalidPartition }
+                let end = positions[next]
+                try cancellation.check()
+                guard let end, (end < leftCount) != onLeft else { throw VerificationError.invalidPartition }
             }
         }
         try cancellation.check()
@@ -69,6 +77,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
     @inlinable
     public func verifyOddCycle(_ vertices: [VertexDescriptor]) throws {
+        try GraphCancellation(Self.self).check()
         guard !vertices.count.isMultiple(of: 2) else { throw VerificationError.invalidCycle }
         try verifyCycle(vertices, ignoringDirection: true)
     }
@@ -209,6 +218,7 @@ extension TopologicalSortResult {
     @inlinable
     public func verify<G: IncidenceGraph & VertexListGraph>(in graph: G) throws where G.VertexDescriptor == Vertex {
         if hasCycle { return try graph.verifyCycle(cycleVertices, ignoringDirection: false) }
+        try GraphCancellation(G.self).check()
         guard cycleVertices.isEmpty else { throw VerificationError.invalidCycle }
         let valid = graph.respectsTopologicalOrder(sortedVertices)
         if graph.hasRunOut { throw CancellationError() }

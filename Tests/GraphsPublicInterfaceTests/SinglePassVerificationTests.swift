@@ -229,3 +229,58 @@ extension SinglePassVerificationTests {
         }
     }
 }
+
+extension SinglePassVerificationTests {
+    private struct Key: Hashable {
+        let id: Int
+        var interrupts = false
+
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+        func hash(into hasher: inout Hasher) {
+            if interrupts { withUnsafeCurrentTask { $0?.cancel() } }
+            hasher.combine(id)
+        }
+    }
+
+    enum InvalidPartition: CaseIterable {
+        case duplicate, missingVertex, loop
+    }
+
+    @Test(arguments: InvalidPartition.allCases)
+    func interruptedPartitionLookupIsNotEvidenceAgainstASide(_ fault: InvalidPartition) async {
+        await Task {
+            let vertex = Key(id: 0)
+            let interrupted = Key(id: 0, interrupts: true)
+            let listed = fault == .missingVertex ? Key(id: 1, interrupts: true) : vertex
+            let graph = LazyIncidenceGraph { (_: Key) in [interrupted] }.withVertices([listed])
+            let right: [Key] = fault == .duplicate ? [interrupted] : []
+            let completed = try? graph.withTaskCancellation { view in
+                #expect(throws: CancellationError.self) {
+                    try view.verifyBipartition(left: [vertex], right: right)
+                }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(throws: VerificationError.invalidPartition) {
+                try graph.verifyBipartition(left: [vertex], right: right)
+            }
+        }.value
+    }
+
+    @Test func cancellationPrecedesCycleShapeErrorsOnlyOnTheView() async {
+        await Task {
+            let graph = Input()
+            let order = TopologicalSortResult(sortedVertices: [0, 1, 2], cycleVertices: [0])
+            let completed = try? graph.withTaskCancellation { view in
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(throws: CancellationError.self) { try view.verifyOddCycle([0, 1]) }
+                #expect(throws: CancellationError.self) { try order.verify(in: view) }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(throws: VerificationError.invalidCycle) { try graph.verifyOddCycle([0, 1]) }
+            #expect(throws: VerificationError.invalidCycle) { try order.verify(in: graph) }
+        }.value
+    }
+}
