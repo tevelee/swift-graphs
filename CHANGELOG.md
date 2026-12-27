@@ -56,6 +56,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Quotients and strong component condensations count each crossing edge once when the vertex list repeats a source. Parallel edges keep their multiplicity.
 - Betweenness and eigenvector centrality discard interrupted score writes. PageRank and eigenvector centrality stop building iteration snapshots as soon as a vertex hash cancels the task.
 - When hashing a vertex cancels a score write, degree centrality stops before its next event and closeness centrality discards the interrupted ranking.
+- Cancelling a vertex lookup or endpoint read stops incidence indexing in bipartition, weak component, articulation point and Prim searches.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 - Louvain assigns each vertex to one community and counts its outgoing links once, even when the vertex listing repeats.
 - Planarity checks and drawings count each distinct vertex once when computing the Euler edge bound and grid dimensions.
