@@ -234,6 +234,8 @@ For one trip, read the starting station from the path’s `source`. For a series
 
 Both four-minute routes reach School over the same final edge. Keeping both incoming edges at Park lets `saved.allPaths(to:in:)` recover the two alternatives. Ask for `saved.path(to:in:)` when you only need one. Enumerating all tied routes can take exponential time.
 
+Use `saved.pathCount(to: "School", in: roads)` to count both four-minute routes without building either path. For an acyclic set of predecessors, the count reuses the total at Park each time a route passes through it. Zero-cost cycles can make counting exponential because a path cannot visit the same stop twice. Parallel edges count separately.
+
 The default `shortestPathCount(from:to:)` counts routes with the fewest hops. Only East → Park → School takes two hops, so the count is one. The route via Bridge takes three hops even though it is just as fast.
 
 Check `saved.isComplete` before interpreting a missing route. If a work limit interrupts the search, the result has empty maps. A completed search records `.infinite` for listed vertices it could not reach under the chosen rules.

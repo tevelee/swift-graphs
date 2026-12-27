@@ -51,9 +51,10 @@
     precondition(saved.isComplete)
     precondition(saved.predecessors["Park"]?.count == 2)
     precondition(saved.distance(to: "School") == .finite(4))
-    precondition(saved.allPaths(to: "School", in: roads).count == 2)
+    precondition(saved.pathCount(to: "School", in: roads) == 2)
     precondition(roads.shortestPathCount(from: "East", to: "School") == 1)
     // snippet.hide
+    precondition(saved.allPaths(to: "School", in: roads).count == 2)
     precondition(saved.path(to: "School", in: roads)?.source == "East")
     precondition(roads.shortestDistance(fromAnyOf: stations, to: "School", using: fastest) == 4)
     let routes = roads.allShortestPaths(from: "East", to: "School", using: fastest.recordingAllPredecessors())

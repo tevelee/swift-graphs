@@ -41,6 +41,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Group vertices by saved eccentricity with `stops.grouped(by: reach)`. The `Eccentricities` property map keeps infinite costs separate from missing values.
 - Read a saved `DistanceRow` as a property map with `row[destination]`, `stops.map(row)` or `stops.grouped(by: row)`.
 - Read the starting vertex of a saved search with `BoundPaths.source` without reconstructing a route.
+- Count tied routes with `saved.pathCount(to:in:)` after `recordingAllPredecessors()`. The count uses the saved costs without another search or building any paths.
 - Read `distanceMap` and `predecessorMap` after `recordingAllPredecessors()`. The predecessor map keeps every optimal incoming edge in discovery order.
 - Share a saved distance or predecessor map across tasks when its vertex and label are `Sendable`. The map keeps just that table and the lookup cancellation policy.
 - Read `distanceMap` and `predecessorMap` directly from `BoundPaths` without keeping a separate copy of the saved search.

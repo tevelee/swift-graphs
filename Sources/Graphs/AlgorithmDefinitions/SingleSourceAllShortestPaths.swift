@@ -114,6 +114,35 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
         return GraphPath(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
     }
 
+    /// Counts the tied, vertex-simple routes to a destination using the saved optimal predecessors.
+    ///
+    /// Supply the original, unchanged graph to resolve edge endpoints. The count follows
+    /// the saved cost rule, even when tied routes have different numbers of edges.
+    /// Parallel edges count separately. The empty path at the source counts once.
+    ///
+    /// - Returns: Zero for a recorded infinite cost. Returns nil for a missing label,
+    ///   an incomplete search, an invalid predecessor edge, cancellation on a checked
+    ///   graph or a count outside the requested fixed-width integer range.
+    /// - Complexity: Expected O(V + E) time over the relevant predecessors when acyclic,
+    ///   and O(V) additional space. Zero-cost cycles can require exponential time.
+    public func pathCount<Count: Numeric>(
+        to destination: Vertex,
+        in graph: some IncidenceGraph<Vertex, Edge>,
+        as countType: Count.Type = Int.self
+    ) -> Count? {
+        let cancellation = GraphCancellation(type(of: graph))
+        guard isComplete, !cancellation.hasRunOut, let distance = distances[destination], !cancellation.hasRunOut else { return nil }
+        guard case .finite = distance else { return 0 }
+        if destination == source { return cancellation.checkedRead(1) }
+
+        func checked<Integer: FixedWidthInteger>(_: Integer.Type) -> Count? {
+            let result: Integer? = countPaths(to: destination, in: graph, adding: addingRouteCounts)
+            return result as? Count
+        }
+        if let integer = countType as? any FixedWidthInteger.Type { return checked(integer) }
+        return countPaths(to: destination, in: graph) { $0 + $1 }
+    }
+
     /// Enumerates only the requested destination's vertex-simple routes in the original graph.
     /// Parallel edges can give multiple paths with the same vertex sequence.
     /// Cancelling enumeration through a cancellable graph discards the incomplete set.

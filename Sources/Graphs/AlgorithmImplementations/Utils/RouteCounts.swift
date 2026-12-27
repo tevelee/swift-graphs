@@ -37,13 +37,15 @@ func countRoutes<Vertex: Hashable, Count: Numeric>(
 
     // Open the integer type once per query, outside the edge loop.
     func checked<Integer: FixedWidthInteger>(_ type: Integer.Type) -> Count? {
-        let result = total(type) { previous, contribution in
-            let (sum, overflow) = previous.addingReportingOverflow(contribution)
-            return overflow ? nil : sum
-        }
-        return result as? Count
+        total(type, adding: addingRouteCounts) as? Count
     }
 
     if let integer = type as? any FixedWidthInteger.Type { return checked(integer) }
     return total(type) { $0 + $1 }
+}
+
+@inlinable
+func addingRouteCounts<Count: FixedWidthInteger>(_ previous: Count, _ contribution: Count) -> Count? {
+    let (sum, overflow) = previous.addingReportingOverflow(contribution)
+    return overflow ? nil : sum
 }
