@@ -34,7 +34,8 @@ extension IncidenceGraph {
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Self> {
         var view = filtered(includeEdge: predicate)
         view.filtersOnlyEdges = true
-        if view.selection.readPair != nil { view.remainingVertexRule = nil }
+        view.includeEndpoint = view.includeVertex
+        view.remainingVertexRule = view.selection.readPair == nil ? view.includeVertex : nil
         return view
     }
 }

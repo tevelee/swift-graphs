@@ -64,6 +64,81 @@
             }.value
         }
 
+        private final class Vertex: Hashable {
+            var compare: (() -> Void)?
+            var onHash: (() -> Void)?
+
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool {
+                lhs.compare?()
+                return lhs === rhs
+            }
+
+            func hash(into hasher: inout Hasher) {
+                onHash?()
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        @Test func aCancelledComparisonSkipsTheVisitedSet() async {
+            await Task {
+                let start = Vertex()
+                let next = Vertex()
+                let input = InlineGraph(edges: [(start, next)])
+                var lateHashes = 0
+                try? input.withTaskCancellation { graph in
+                    var iterator = graph.allPaths(from: start, to: Vertex()).makeIterator()
+                    next.compare = { withUnsafeCurrentTask { $0?.cancel() } }
+                    next.onHash = { if Task.isCancelled { lateHashes += 1 } }
+                    #expect(iterator.next() == nil)
+                    #expect(iterator.next() == nil)
+                }
+                #expect(Task.isCancelled)
+                #expect(lateHashes == 0)
+            }.value
+        }
+
+        @Test func aPermittedStepKeepsItsDestinationDecision() async {
+            await Task {
+                let start = Vertex()
+                let end = Vertex()
+                let graph = InlineGraph(edges: [(start, end)])
+                try? graph.withTaskCancellation { input in
+                    let paths = input.allPaths(
+                        from: start,
+                        to: end,
+                        using: .dfs().allowingTraversal { _ in
+                            end.compare = { withUnsafeCurrentTask { $0?.cancel() } }
+                            return true
+                        }
+                    )
+                    var iterator = paths.makeIterator()
+                    let path = iterator.next()
+                    #expect(path != nil)
+                    #expect(!Task.isCancelled)
+                }
+            }.value
+        }
+
+        @Test func anInterruptedRowDoesNotHashTheVertexToBacktrack() async {
+            await Task {
+                let start = Vertex()
+                var lateHashes = 0
+                start.onHash = { if Task.isCancelled { lateHashes += 1 } }
+                let input = LazyIncidenceGraph(neighbors: { (_: Vertex) in
+                    AnyIterator<Vertex> {
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        return nil
+                    }
+                })
+                try? input.withTaskCancellation { graph in
+                    var iterator = graph.allPaths(from: start, to: Vertex()).makeIterator()
+                    #expect(iterator.next() == nil)
+                }
+                #expect(Task.isCancelled)
+                #expect(lateHashes == 0)
+            }.value
+        }
+
         @Test(arguments: [-1, 0])
         func noEdgeFitsTheLimit(limit: Int) {
             let input = Input()

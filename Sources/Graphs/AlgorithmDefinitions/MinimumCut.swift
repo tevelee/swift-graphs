@@ -78,12 +78,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Additiv
 
     @usableFromInline
     init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge], members: [Edge]) {
+        let counts = GraphCancellation(enabled: false).cutEdgeCounts(for: members)
+        self.init(cutWeight: cutWeight, partitionA: partitionA, partitionB: partitionB, cutEdges: cutEdges, counts: counts)
+    }
+
+    @usableFromInline
+    init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge], counts: [Edge: Int]) {
         self.cutWeight = cutWeight
         self.partitionA = partitionA
         self.partitionB = partitionB
         self.cutEdges = cutEdges
-        var counts: [Edge: Int] = [:]
-        for edge in members { counts[edge, default: 0] += 1 }
         self.cutEdgeCounts = counts
     }
 
@@ -97,6 +101,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Additiv
     }
 }
 
+extension GraphCancellation {
+    @usableFromInline
+    func cutEdgeCounts<Edge: Hashable>(for members: [Edge]) -> [Edge: Int] {
+        // Growing a dictionary can rehash earlier descriptors after a hash cancels the task.
+        var counts = [Edge: Int](minimumCapacity: enabled ? members.count : 0)
+        forEach(members) { counts[$0, default: 0] += 1 }
+        return hasRunOut ? [:] : counts
+    }
+}
+
 extension MinimumCutResult: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, Weight: Equatable {
@@ -106,6 +120,19 @@ extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, 
     public static func == (lhs: MinimumCutResult, rhs: MinimumCutResult) -> Bool {
         lhs.cutWeight == rhs.cutWeight && lhs.partitionA == rhs.partitionA && lhs.partitionB == rhs.partitionB
             && lhs.cutEdges.count == rhs.cutEdges.count && lhs.cutEdgeCounts == rhs.cutEdgeCounts
+    }
+}
+
+extension MinimumCutResult: Hashable where Weight: Hashable {
+    /// Hashes the weight, the two partitions and the number of occurrences of each crossing edge.
+    /// As in equality, either incidence of an undirected edge contributes the same counts.
+    @inlinable
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cutWeight)
+        hasher.combine(partitionA)
+        hasher.combine(partitionB)
+        hasher.combine(cutEdges.count)
+        hasher.combine(cutEdgeCounts)
     }
 }
 

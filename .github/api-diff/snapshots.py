@@ -17,20 +17,20 @@ def checksums(directory):
             for path in directory.glob("*.json")}
 
 
-def valid(directory, key):
+def valid(directory, key, module="Graphs"):
     try:
         manifest = json.loads((directory / "manifest").read_text())
         files = checksums(directory)
-        return ({"baseline.json", "Graphs.symbols.json"} <= files.keys()
+        return ({"baseline.json", f"{module}.symbols.json"} <= files.keys()
                 and manifest == {"key": key, "files": files})
     except (OSError, ValueError):
         return False
 
 
-def save(package, directory, key, traits):
+def save(package, directory, key, traits, module="Graphs"):
     if directory.exists():
         shutil.rmtree(directory)
-    api_diff.snapshot(package, directory, traits)
+    api_diff.snapshot(package, directory, traits, module)
     (directory / "manifest").write_text(json.dumps({"key": key, "files": checksums(directory)}))
 
 
