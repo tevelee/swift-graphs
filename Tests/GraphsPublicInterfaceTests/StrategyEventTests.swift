@@ -99,4 +99,75 @@ struct StrategyEventTests {
             #expect(found == 1)
         }
     #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func dagEdges() {
+            let graph = Roads(edges: [(0, 1, 2), (1, 2, 3)])
+            var costs: [UInt] = []
+            let selector = DAGPaths<Roads, UInt>.EventCases.edgeExamined
+            _ = graph.longestPath(from: 0, to: 2, using: .dag(weight: .value).observing(selector) { costs.append(graph[$0]) })
+            #expect(costs == [2, 3])
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func boundedDistances() {
+            typealias Network = WeightedGraph<Int, Int>
+            typealias Cases = Dial<Network>.EventCases
+            let graph = Network(edges: [(0, 1, 1), (0, 1, 0)])
+            for strategy: Dial<Network> in [.dial(maximumEdgeWeight: 1), .zeroOneBFS()] {
+                var settled: [Int] = []
+                var improved: [Int] = []
+                _ = graph.shortestDistances(
+                    from: 0,
+                    using:
+                        strategy
+                        .observing(Cases.vertexExamined) { settled.append($0) }
+                        .observing(Cases.edgeRelaxed) { improved.append($0.newCost) }
+                )
+                #expect(settled == [0, 1])
+                #expect(improved == [1, 0])
+            }
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+        @Test func settledTimes() {
+            let selector = TimeDependentDijkstra<Roads, UInt>.EventCases.settled
+            var stops: [Int] = []
+            var times: [UInt] = []
+            let trip = roads.earliestArrival(
+                from: 0,
+                to: 2,
+                using: .timeDependentDijkstra(departingAt: UInt(10), arrival: { edge, time in time + roads[edge] })
+                    .observing(selector) { arrival in
+                        stops.append(arrival.vertex)
+                        times.append(arrival.time)
+                    }
+            )
+            #expect(stops == [0, 1, 2])
+            #expect(times == [10, 12, 14])
+            #expect(trip?.time == times.last)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func blossomProgress() {
+            typealias Network = InlineGraph<Int?, SimpleEdge<Int?>>
+            typealias Cases = EdmondsBlossom<Network>.EventCases
+            let graph = Network(vertices: [0, 1, nil], edges: [(0, 1), (1, nil), (nil, 0)])
+            var examined: [Int?] = []
+            var bases: [Int?] = []
+            var sizes: [Int] = []
+            _ = graph.maximumMatching(
+                using: .blossom()
+                    .observing(Cases.vertexExamined) { examined.append($0) }
+                    .observing(Cases.blossomContracted) { bases.append($0) }
+                    .observing(Cases.matchingAugmented) { sizes.append($0) }
+            )
+            #expect(examined.contains(nil))
+            #expect(bases == [nil])
+            #expect(sizes == [1])
+        }
+    #endif
 }

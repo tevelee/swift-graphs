@@ -6,11 +6,14 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
+- Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
+- Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
@@ -86,6 +89,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Performance
 
+- When a partition covers only part of a graph, `quotient(by:)` and its reducing overload stop reading the vertex list after the last assigned source.
 - `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
 - Verifying a bipartition, topological order or cycle on an unindexed ordered or COO adjacency list scans stored endpoints at most once.
 - Verifying a directed or odd cycle stops reading each outgoing row once it establishes the required steps. An odd cycle can skip a row when both adjacent steps are already known.
@@ -102,11 +106,14 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
+- Timetable searches stop before comparing an arrival returned by a cancelling service or reporting a stop whose time comparison cancelled the search.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
 
 - On a cancellation-aware graph, `shortestDistances(from:storingIn:using:)` and `recordDepths(in:)` now keep earlier BFS depths without writing a depth whose lookup was interrupted.
 
+- When reading a vertex value or computing an edge weight cancels a task on a cancellation-aware view, `KeyedGraph` and `WeightedGraph` copies now stop before inserting that vertex or edge.
 - Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.
 
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
@@ -151,6 +158,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - With task cancellation enabled, counting or listing filtered undirected edges stops calling predicates as soon as a check cancels the task, even on a saved spanning forest.
 - Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
 - Vertex filters on keyed graphs, inline graphs and their products use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
+- GraphML imports into `KeyedGraph` now read an unclaimed `<data key="value">` before applying a default when the declared key has no data. Explicit data under the declared key still wins.
 - JSON, DOT and GraphML imports skip property storage for vertices and edges without matching values and write all matching fields together.
 - JSON and DOT imports read each selected property once per vertex or edge. If you request only edge properties, JSON skips vertex properties and vice versa, even with a shared list.
 - Strict DOT exports throw if two edges would merge. Use `.dot()` to preserve parallel edges, or `.dot(directed: false)` to keep both directions as separate undirected edges.
