@@ -32,6 +32,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Pass a bipartite `MatchingResult` to `BipartiteGraph` clients without reassigning isolated vertices. On the result, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for a general matching.
 - Pass either matching result to `AdjacencyGraph` clients to read the selected partner from either endpoint.
 - Use `.betweenness(isDirected: false).unnormalized()` to count unordered pairs when each undirected edge is stored in both directions.
+- Pass lazy incidence graphs, their `withVertices(_:)` views and lazy trees to `AdjacencyGraph` clients. Reading a prefix consumes only the requested neighbors.
 
 ### Performance
 
