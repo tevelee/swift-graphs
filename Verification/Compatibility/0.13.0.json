@@ -259,5 +259,23 @@
       "typealias SelectedEdges.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.IncidenceGraph> to <Base where Base : Graphs.IncidenceGraph>",
       "typealias UndirectedGraphView.AdjacentVertices has generic signature change from <Base where Base : Graphs.AdjacencyGraph, Base : Graphs.BidirectionalGraph, Base.EdgeDescriptor : Swift.Hashable> to <Base where Base : Graphs.BidirectionalGraph, Base.EdgeDescriptor : Swift.Hashable>"
     ]
+  },
+  {
+    "client": "graphCapabilities",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "EdgeValuedGraph names the same primary associated types as Graph so a caller can specify both descriptors and leave the stored value type open.",
+    "migration": "Keep existing conformances and where clauses. A parameter that fixes both descriptors can now use some EdgeValuedGraph<Vertex, Edge>.",
+    "edits": [
+      [
+        "Graphs",
+        "protocol EdgeValuedGraph : Graph",
+        "protocol EdgeValuedGraph<VertexDescriptor, EdgeDescriptor> : Graph"
+      ]
+    ],
+    "warnings": []
   }
 ]

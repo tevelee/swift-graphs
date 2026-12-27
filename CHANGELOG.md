@@ -16,6 +16,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Find the first visible edge between diagram vertices with `edge(from:to:)`. Clustered diagrams of bidirectional graphs also support `incomingEdges(of:)` and `reversed()` without building another index.
 - Indexed trees, spanning trees and their forests keep a bipartite graph’s declared partitions within the result. On these results, `maximumMatching()` defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
 - Mirroring a bipartite binary forest preserves its declared partitions. On these views, `maximumMatching()` now defaults to Hopcroft–Karp. Use `maximumMatching(using: .blossom())` for the general matching result.
+- Use `some EdgeValuedGraph<Vertex, Edge>` or `any EdgeValuedGraph<Vertex, Edge>` to specify both descriptor types while leaving the stored value type open.
 - Send a settled visit from Dial or 0–1 BFS, or a proposed `PathExtension`, to another task when its vertex and edge descriptors are `Sendable`.
 - Pass filtered, induced, edge-selected, ordered, reversed, undirected and mirrored views to `AdjacencyGraph` clients even when the base graph only supplies incidences.
 - Find all parallel edges with `edges(from:to:)` on any incidence graph with equatable vertex descriptors. Matches follow outgoing edge order.

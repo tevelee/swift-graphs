@@ -208,7 +208,10 @@ also covers the move of `edges(from:to:)` to `IncidenceGraph`. The
 `composedViews()` client checks the original generic call and the order of
 parallel edges on an ordered, memoized view. It also checks the neighbor order
 and associated sequence type of the seven views that now derive adjacency
-without requiring it on the base graph.
+without requiring it on the base graph. The `graphCapabilities()` client
+keeps the original `EdgeValuedGraph` constraint and `where` clause. It reads
+the same edge value on a graph and its reverse after the vertex and edge
+descriptors become primary associated types.
 
 The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. Each active review still requires every removal, replacement and diagnostic in its group.
 

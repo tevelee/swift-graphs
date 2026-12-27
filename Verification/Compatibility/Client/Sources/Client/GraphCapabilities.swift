@@ -11,7 +11,14 @@ func graphCapabilities() {
         return graph.addEdge(from: start, to: end)
     }
 
+    func value<G: EdgeValuedGraph>(_ edge: G.EdgeDescriptor, in graph: G) -> G.Payload
+    where G.VertexDescriptor == Int, G.EdgeDescriptor == KeyedEdge<Int> {
+        graph[edge]
+    }
+
     let network = WeightedGraph<Int, Int> { (0, 1, 5) }
+    let road = network.edge(from: 0, to: 1)!
+    precondition(value(road, in: network) == 5 && value(road, in: network.reversed()) == 5)
     precondition(places(network) == [0, 1] && roads(network) == 1 && arrivals(network) == 1)
     var list = AdjacencyList()
     precondition(grow(&list) != nil && list.vertexCount == 2)

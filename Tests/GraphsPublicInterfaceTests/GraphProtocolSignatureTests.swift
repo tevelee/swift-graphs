@@ -34,6 +34,28 @@ struct GraphProtocolSignatureTests {
         #expect(origins(try #require(roads.bipartiteView())) == [0, 2])
     }
 
+    @Test func edgeLabelsAcceptDifferentStoredValueTypes() throws {
+        func label(_ road: Road, in graph: some EdgeValuedGraph<Int, Road>) -> String {
+            String(describing: graph[road])
+        }
+
+        let first = try #require(roads.edge(from: 0, to: 1))
+        #expect(label(first, in: roads.reversed()) == "5")
+
+        let routes = WeightedGraph<Int, String>(edges: [(0, 1, "Express")])
+        let express = try #require(routes.edge(from: 0, to: 1))
+        #expect(label(express, in: routes) == "Express")
+    }
+
+    @Test func aGraphAndItsReverseShareAnEdgeDescriptor() throws {
+        if #available(macOS 13, iOS 16, tvOS 16, watchOS 9, *) {
+            let first = try #require(roads.edge(from: 0, to: 1))
+            let views: [any EdgeValuedGraph<Int, Road>] = [roads, roads.reversed()]
+            let values = views.map { $0[first] as? Int }
+            #expect(values == [5, 5])
+        }
+    }
+
     @Test func mutableAndPropertyGraphs() throws {
         func addPlace(to graph: inout some VertexMutableGraph<Place, Link>) -> Place { graph.addVertex() }
         func connect(_ a: Place, _ b: Place, in graph: inout some EdgeMutableGraph<Place, Link>) -> Link? { graph.addEdge(from: a, to: b) }
