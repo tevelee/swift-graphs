@@ -57,4 +57,27 @@ struct FilteredEndpointTests {
         #expect(visible.edge(from: nil, to: "Z") == nil)
         #expect(visible.filterVertices { $0 != nil }.outDegree(of: nil) == 0)
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @Test func productRowsUseTheKeysOfBothFactors() {
+            let left = InlineGraph(edges: [(stored, "B")])
+            let right = InlineGraph(edges: [(stored, "C")])
+            func check<G: IncidenceGraph & VertexListGraph>(_ graph: G, degree: Int) where G.VertexDescriptor == Pair<String, String> {
+                for length in [2, 3] {
+                    let view = graph.filterVertices {
+                        ($0.first == "B" || $0.first.utf8.count == length) && ($0.second == "C" || $0.second.utf8.count == length)
+                    }
+                    for key in [Pair(query, stored), Pair(stored, query), Pair(query, query)] {
+                        #expect(view.contains(vertex: key) == (length == 2))
+                        #expect(view.outDegree(of: key) == (length == 2 ? degree : 0))
+                    }
+                }
+            }
+
+            check(left.cartesianProduct(with: right), degree: 2)
+            check(left.tensorProduct(with: right), degree: 1)
+            check(left.strongProduct(with: right), degree: 3)
+            check(left.lexicographicProduct(with: right), degree: 3)
+        }
+    #endif
 }

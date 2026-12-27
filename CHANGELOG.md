@@ -11,7 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Fixed
 
 - Filtered vertex membership applies the predicate to the listed vertex, even when an equal query uses a different Unicode representation.
-- Vertex filters on keyed and inline graphs use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
+- Vertex filters on keyed graphs, inline graphs and their products use the stored vertex key for edge and neighbor queries, even if a caller or an edge uses an equal spelling.
 - GraphML imports on Linux preserve a leading U+FEFF in CDATA sections, including property defaults.
 
 ## [0.13.0](https://github.com/tevelee/swift-graphs/releases/tag/0.13.0) - 2026-12-26 — SwiftUI graph diagrams, shortest paths and route planning
