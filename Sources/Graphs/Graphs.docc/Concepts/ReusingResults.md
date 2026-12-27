@@ -101,6 +101,8 @@ let lastLeg = arrivals["Airport"]     // The edge from Junction
 let atOrigin = arrivals["Center"]     // nil at the source
 ```
 
+A ``SavedPathMap`` keeps only the requested table. You can send `times` to another task if the vertex and weight are `Sendable`, even when the graph or edge descriptors are local to the original task. For `arrivals`, the vertex and edge descriptors must be `Sendable`. A cancellation-aware map checks the task reading it, so a cancelled lookup leaves the labels available for other readers.
+
 Use `schedule.tree()` for an indexed tree with the original edge descriptors. For example, `schedule.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
 
 Check `saved.isComplete` when you set a work budget. If you stop after expanding Center and Junction, the cost to Junction is final. Airport and Island both show `.infinite`, which means no settled distance was recorded. Only a completed search can tell you that Island is unreachable. The bound result also exposes `isComplete`. Its `tree()` returns `nil` for an incomplete search, and `allPairs()` discards the table if any row is incomplete.

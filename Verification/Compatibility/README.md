@@ -77,6 +77,10 @@ original route's edges. Removing the intermediate stop from the copy leaves
 the tree and saved route intact. The same generic caller runs on the original
 graph and its task-cancellable view.
 
+The same client saves key paths to both shortest-path maps and reads the
+labels through a generic `PropertyMap` parameter. It checks a finite distance,
+a missing destination, the source and the final predecessor edge.
+
 [Memoized rows](Client/Sources/Client/MemoizedRows.swift) follows two
 parallel roads through a reversed directed view. The client opens a faster
 road and then closes both roads. After invalidating the availability map
