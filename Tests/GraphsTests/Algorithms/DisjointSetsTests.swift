@@ -22,6 +22,24 @@
             #expect(hashes <= vertices.count * 3 / 2)
         }
 
+        @Test func componentSizeFollowsMergesAndDistinguishesMissingVertices() {
+            var sets = DisjointSets([0, 1, 2, 3, 0])
+            #expect(sets.componentSize(containing: 4) == nil)
+            #expect(sets.componentSize(containing: 0) == 1)
+            sets.union(0, 1)
+            sets.union(2, 3)
+            var copy = sets
+            copy.union(3, 1)
+            copy.union(0, 2)
+            for vertex in 0 ..< 4 {
+                #expect(sets.componentSize(containing: vertex) == 2)
+                #expect(copy.componentSize(containing: vertex) == 4)
+            }
+            copy.insert(4)
+            #expect(copy.componentSize(containing: 4) == 1)
+            #expect(copy.componentCount == 2)
+        }
+
         @Test func snapshotsReuseRegisteredKeys() {
             let vertices = (0 ..< 256).map { _ in Vertex() }
             var sets = DisjointSets(vertices)
