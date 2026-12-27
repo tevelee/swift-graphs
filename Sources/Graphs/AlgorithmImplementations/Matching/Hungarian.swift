@@ -77,6 +77,8 @@
         }
     }
 
+    extension Hungarian.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
     extension Hungarian: MatchingAlgorithm {
         /// Finds a maximum matching with the least total cost or greatest total value.
         ///
