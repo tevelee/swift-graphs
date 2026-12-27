@@ -534,6 +534,11 @@
         }
     }
 
+    extension StoerWagner.VertexAddition: Sendable where Graph.VertexDescriptor: Sendable, Weight: Sendable {}
+    extension StoerWagner.PhaseCompletion: Sendable where Weight: Sendable {}
+    extension StoerWagner.VertexMerge: Sendable where Graph.VertexDescriptor: Sendable {}
+    extension StoerWagner.Event: Sendable where Graph.VertexDescriptor: Sendable, Weight: Sendable {}
+
     extension RelaxationDistance {
         /// The value to report to observers. A sum that does not fit an integer type becomes the largest value of that type.
         @inlinable
