@@ -180,8 +180,9 @@ twice among the reachable vertices, both operations return `nil`.
 
 For a single-pass vertex list, the built-in strategies keep the original
 order with the saved result. You can build both projections from one
-search. Rows from `shortestPathRows(using:)` share that order. If you
-construct the result yourself, the graph must still supply the list.
+search. Rows from `shortestPathRows(using:)` share that order, as do
+rows you extract from an all-pairs table with `table.shortestPaths(from:)`.
+If you construct the result yourself, the graph must still supply the list.
 
 The direct index uses the final predecessor for each vertex. A tentative route
 to C costing 9 can be superseded by one costing 5. Collecting every successful

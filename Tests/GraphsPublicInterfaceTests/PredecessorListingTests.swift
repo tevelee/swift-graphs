@@ -65,4 +65,35 @@ struct PredecessorListingTests {
             try check(.spfa(weight: .uniform(1)))
         }
     #endif
+
+    private func checkTable(_ strategy: some ShortestPathsForAllPairsAlgorithm<Input, Int>) throws {
+        for order in [[2, 0, 3, 1], [2, 0, 3, 1, 2]] {
+            let graph = Input(order)
+            let table = graph.shortestPathsForAllPairs(using: strategy.observing { _ in })
+            let before = graph.rows
+            let star = try #require(table.shortestPaths(from: 0)).bound(to: graph)
+            if order.count == 4 {
+                #expect(star.tree().map { Array($0.outgoingEdges(of: 0)) } == [2, 1])
+                #expect(star.makePredecessorGraph().map { Array($0.vertices()) } == [2, 0, 1])
+            } else {
+                #expect(star.tree() == nil)
+                #expect(star.makePredecessorGraph() == nil)
+            }
+            // The duplicate is unreachable from the isolate, so this row is valid.
+            let isolate = try #require(table.shortestPaths(from: 3)).bound(to: graph)
+            #expect(isolate.tree()?.root == 3)
+            #expect(isolate.makePredecessorGraph()?.vertexCount == 1)
+            #expect(graph.listings == 1)
+            #expect(graph.rows == before)
+        }
+    }
+
+    @Test func extractedRows() throws {
+        try checkTable(.bfs().allPairs())
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            try checkTable(.floydWarshall(weight: .uniform(1)))
+            try checkTable(.johnson(weight: .uniform(1)))
+            try checkTable(.spfa(weight: .uniform(1)).allPairs())
+        #endif
+    }
 }

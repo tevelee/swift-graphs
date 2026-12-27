@@ -1,3 +1,5 @@
+import OrderedCollections
+
 // Stored rows and filters over them can always restart from the beginning.
 // A collection result alone does not guarantee that the next call can reopen it.
 @usableFromInline
@@ -233,6 +235,22 @@ extension VertexListGraph where VertexDescriptor: Hashable {
         }
         return listing
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        // Reuse the index's array unless a duplicate makes the original listing
+        // different. A tree must reject duplicates only when they are reachable.
+        @inlinable
+        func allPairsIndex() -> (DescriptorIndex<VertexDescriptor>, [VertexDescriptor]?) {
+            if Self.self is any RepeatableVertexListing.Type { return (vertexIndex(), nil) }
+            var keys: OrderedSet<VertexDescriptor> = []
+            var listing: [VertexDescriptor]?
+            GraphCancellation(Self.self).forEach(vertices()) { vertex in
+                if !keys.append(vertex).inserted, listing == nil { listing = keys.elements }
+                listing?.append(vertex)
+            }
+            return (DescriptorIndex(descriptors: UniqueElements(keys)), listing ?? keys.elements)
+        }
+    #endif
 
     @inlinable
     func initialPathDistances<Weight>(

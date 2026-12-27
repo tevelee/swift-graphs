@@ -107,7 +107,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - On a cancellation-aware graph, `shortestDistances(from:storingIn:using:)` and `recordDepths(in:)` now keep earlier BFS depths without writing a depth whose lookup was interrupted.
 
-- `tree()` and `makePredecessorGraph()` on a bound single-source result now preserve vertex order even when the search consumed a single-pass vertex list.
+- `tree()` and `makePredecessorGraph()` on a bound single-source result now preserve vertex order even when the search consumed a single-pass vertex list. This includes rows extracted from an all-pairs table.
 
 - Edge costs bound with `graph.costs(.map(...))` or `graph.costs(.nonnegative(.map(...)))` now preserve the map’s memoization behavior inside a search observer.
 
