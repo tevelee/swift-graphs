@@ -87,6 +87,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Performance
 
 - `isSink(vertex:)` stops at the first neighbor on lazy incidence graphs. Filtered source and sink checks stop at the first visible edge.
+- Sparse selections with `induced(by:)` and complement endpoint lookups keep indexed membership through filters and cancellation views backed by a set, dictionary keys or a closed integer range.
 - Verifying a bipartition, topological order or cycle on an unindexed ordered or COO adjacency list scans stored endpoints at most once.
 - Verifying a directed or odd cycle stops reading each outgoing row once it establishes the required steps. An odd cycle can skip a row when both adjacent steps are already known.
 - `MaximumFlowResult.isCutEdge(_:)` now takes expected constant time. Reading `minimumCut` reuses the same index and preserves every crossing edge.
@@ -102,7 +103,6 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
-- Sparse selections with `induced(by:)` and complement endpoint lookups keep indexed membership through filters and cancellation views backed by a set, dictionary keys or a closed integer range.
 - Dial and 0–1 BFS stop before reporting an improved edge when saving the predecessor or its origin cancels the search on a cancellation-aware graph.
 - Bellman–Ford and SPFA now stop before the next observer callback when a vertex lookup or cost calculation cancels a search on a cancellation-aware graph.
 
