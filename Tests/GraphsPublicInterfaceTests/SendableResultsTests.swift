@@ -100,6 +100,37 @@ struct SendableResultsTests {
         #expect(color == .green)
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func aSettledVisitCrossesTasksWithoutTheGraph() async throws {
+            let graph = LazyIncidenceGraph { (vertex: Int) in vertex < 2 ? [vertex + 1] : [] }
+            let visits = graph.search(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+            let visit = try #require(visits.first { $0.currentVertex == 2 })
+            let saved = await inAnotherTask(visit) { $0 }
+            #expect(saved.origin == 0 && saved.currentVertex == 2)
+            #expect(saved.settledDistance == 2)
+            #expect(saved.settledPredecessor == SimpleEdge(source: 1, destination: 2))
+        }
+
+        @Test func aProposedTurnCrossesTasksWithoutTheRule() async throws {
+            let graph = LazyIncidenceGraph { (vertex: Int) in vertex < 2 ? [vertex + 1] : [] }
+            var turns: [PathExtension<Int, SimpleEdge<Int>>] = []
+            let paths = graph.allPaths(
+                from: 0,
+                to: 2,
+                using: .dfs().allowingTraversal { step in
+                    turns.append(step)
+                    return true
+                }
+            )
+            #expect(Array(paths).count == 1)
+            let turn = try #require(turns.last)
+            let saved = await inAnotherTask(turn) { $0 }
+            #expect(saved.from == 1 && saved.to == 2 && saved.depth == 2)
+            #expect(saved.previousEdge == SimpleEdge(source: 0, destination: 1))
+            #expect(saved.edge == SimpleEdge(source: 1, destination: 2))
+        }
+    #endif
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
         private let path = GraphPath(source: 1, destination: 2, vertices: [1, 2], edges: ["1-2"])
 
