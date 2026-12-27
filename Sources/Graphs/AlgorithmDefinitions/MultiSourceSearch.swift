@@ -67,6 +67,17 @@ extension IncidenceGraph {
         return setup.isComplete(iterator.base) && !hasRunOut
     }
 
+    /// Preserves saved function references that write distances without returning a completion flag.
+    @_disfavoredOverload
+    @inlinable
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn map: inout M,
+        using algorithm: A
+    ) where A.Graph == Self {
+        let _: Bool = shortestDistances(fromAnyOf: sources, storingIn: &map, using: algorithm)
+    }
+
     /// Returns the supplied map populated with costs from the nearest root.
     @inlinable
     public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(

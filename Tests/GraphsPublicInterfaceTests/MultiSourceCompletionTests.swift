@@ -2,6 +2,20 @@ import Graphs
 import Testing
 
 struct MultiSourceCompletionTests {
+    @Test func savedWritersSupportBothReturnTypes() {
+        typealias Network = WeightedGraph<Int, Int>
+        typealias Hops = DictionaryPropertyMap<Int, Int?>
+        let routes = Network { (0, 1, 1) }
+        let write: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Void = routes.shortestDistances(fromAnyOf:storingIn:using:)
+        let check: ([Int], inout Hops, BreadthFirstSearch<Network>) -> Bool = routes.shortestDistances(fromAnyOf:storingIn:using:)
+        var saved = Hops(defaultValue: nil)
+        var complete = Hops(defaultValue: nil)
+        write([0], &saved, .bfs())
+        #expect(check([0], &complete, .bfs()))
+        #expect(saved[1] == 1)
+        #expect(complete[1] == saved[1])
+    }
+
     @Test func aWorkLimitKeepsSettledDistancesWithoutReplayingTheSearch() {
         let routes = InlineGraph(edges: [(0, 1), (2, 1), (1, 3)])
         var examined: [Int] = []
