@@ -172,7 +172,15 @@ import Testing
 // listing, while the two equal edges from 0 to 2 are genuine parallel links.
 private final class RepeatedSources: BidirectionalGraph, VertexListGraph {
     var rows: [Int] = []
-    func vertices() -> [Int] { [1, 0, 1, 2, 0] }
+    var listed: [Int] = []
+
+    func vertices() -> some Collection<Int> {
+        [1, 0, 1, 2, 0].lazy.map { vertex in
+            self.listed.append(vertex)
+            return vertex
+        }
+    }
+
     func outgoingEdges(of vertex: Int) -> [Int] {
         rows.append(vertex)
         switch vertex {
@@ -192,11 +200,24 @@ private final class RepeatedSources: BidirectionalGraph, VertexListGraph {
     func destination(of edge: Int) -> Int? { edge < 2 ? 1 - edge : 2 }
 }
 
+@Test func quotientStopsAtTheLastAssignedSourceAfterProcessingItsRow() throws {
+    let graph = RepeatedSources()
+    let partition = VertexPartition(groups: [[0], [], [1]])
+    let result = graph.quotient(by: partition, initialEdgeValue: 0) { count, _ in count += 1 }
+    #expect(graph.listed == [1, 0])
+    #expect(graph.rows == [1, 0])
+    let forward = try #require(result.edges(from: 0, to: 2).first)
+    let reverse = try #require(result.edges(from: 2, to: 0).first)
+    #expect(result[forward] == 1)
+    #expect(result[reverse] == 1)
+}
+
 @Test func quotientVisitsEachAssignedSourceOnceAndKeepsParallelEdges() throws {
     let graph = RepeatedSources()
     let partition = VertexPartition(groups: [[0, 1], [], [2]])
     let quotient = graph.quotient(by: partition)
     let crossing = try #require(quotient.edges(from: 0, to: 2).first)
+    #expect(graph.listed == [1, 0, 1, 2])
     #expect(graph.rows == [1, 0, 2])
     #expect(quotient[crossing] == [3, 2, 2])
 

@@ -29,6 +29,16 @@ public struct FlowField<Search: SettledSearch> {
         nextEdge(from: start).flatMap(next)
     }
 
+    /// The route from this start to its winning destination, in the original graph's direction.
+    /// The route uses the same edges as the shared reverse search. At a destination it
+    /// contains just that vertex. Returns nil outside the field or on cancellation
+    /// when the graph checks for it.
+    /// - Complexity: After the start settles, O(k) time and space for a route of k edges.
+    @inlinable
+    public func path(from start: Vertex) -> GraphPath<Vertex, Search.Element.Edge>? {
+        routes.path(to: start, in: routes.search.searchedGraph, reversed: true)
+    }
+
     /// The winning destination, using the underlying strategy's tie order.
     @inlinable
     public func destination(from start: Vertex) -> Vertex? { routes.origin(of: start) }

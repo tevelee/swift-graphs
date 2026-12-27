@@ -1,11 +1,11 @@
 // A directed filter reads a different producer on each side. Apply its
 // predicates to the reversed input without changing the order of either row.
-protocol IncomingFilter: BidirectionalGraph where VertexDescriptor: Hashable {
+protocol IncomingFilter: BidirectionalGraph where VertexDescriptor: Equatable {
     associatedtype Input: IncidenceGraph where Input.VertexDescriptor == VertexDescriptor, Input.EdgeDescriptor == EdgeDescriptor
     var incomingFilter: FilteredGraphView<Input> { get }
 }
 
-extension IncomingFilter where Self: FilterInput, FilterBase: BidirectionalGraph {
+extension IncomingFilter where Self: FilteredRowLookup, FilterBase: BidirectionalGraph {
     var incomingFilter: FilteredGraphView<ReversedGraphView<FilterBase>> {
         let filter = lookupView
         var result = filter.base.reversed().filtered(includeVertex: filter.includeVertex, includeEdge: filter.includeEdge)
@@ -23,9 +23,9 @@ extension IncomingFilter where Self: FilterInput, FilterBase: BidirectionalGraph
     }
 }
 
-extension FilteredGraphView: IncomingFilter where Base: BidirectionalGraph, VertexDescriptor: Hashable {}
+extension FilteredGraphView: IncomingFilter where Base: BidirectionalGraph, VertexDescriptor: Equatable {}
 extension InducedSubgraph: IncomingFilter where Base: BidirectionalGraph {}
-extension SelectedEdges: IncomingFilter where Base: BidirectionalGraph, VertexDescriptor: Hashable {}
+extension SelectedEdges: IncomingFilter where Base: BidirectionalGraph, VertexDescriptor: Equatable {}
 
 extension CancellableGraphView: IncomingFilter where Base: IncomingFilter {
     var incomingFilter: FilteredGraphView<CancellableGraphView<Base.Input>> { base.incomingFilter.checkedView() }
@@ -37,21 +37,23 @@ extension OrderedIncidences: IncomingFilter where Base: IncomingFilter {
     var incomingFilter: FilteredGraphView<Base.Input> { base.incomingFilter }
 }
 
-extension ReversedGraphView: FilteredRowLookup, FilterInput where Base: IncomingFilter {
+extension ReversedGraphView: FilterInput where Base: IncomingFilter, VertexDescriptor: Hashable {}
+
+extension ReversedGraphView: FilteredRowLookup where Base: IncomingFilter {
     var lookupView: FilteredGraphView<Base.Input> { base.incomingFilter }
 }
 
-extension ReversedGraphView: IncomingFilter where Base: BidirectionalGraph & FilterInput {
+extension ReversedGraphView: IncomingFilter where Base: BidirectionalGraph & FilteredRowLookup {
     var incomingFilter: FilteredGraphView<Base.FilterBase> { base.lookupView }
 }
 
 extension FilterLookup {
     func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        func open<G: IncomingFilter>(_ graph: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        func open<G: IncomingFilter & FilterInput>(_ graph: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
             return graph.incomingFilter.directedReader(at: key) as? IncidenceReader<VertexDescriptor, EdgeDescriptor>
         }
-        guard let graph = self as? any IncomingFilter else { return nil }
+        guard let graph = self as? any IncomingFilter & FilterInput else { return nil }
         return open(graph)
     }
 }
@@ -107,7 +109,7 @@ protocol ForwardingFilterInputs: Graph {
     var base: Base { get }
 }
 
-extension ForwardingFilterInputs where Base: FilterInput {
+extension ForwardingFilterInputs where Base: FilteredRowLookup {
     var lookupView: FilteredGraphView<Base.FilterBase> { base.lookupView }
 }
 
@@ -120,10 +122,15 @@ extension ComputedVertexPropertyGraph: ForwardingFilterInputs {}
 extension BipartiteGraphView: ForwardingFilterInputs {}
 extension DAGView: ForwardingFilterInputs {}
 
-extension ComputedEdgePropertyGraph: FilteredRowLookup, FilterInput where Base: FilterInput {}
-extension ComputedVertexPropertyGraph: FilteredRowLookup, FilterInput where Base: FilterInput {}
-extension BipartiteGraphView: FilteredRowLookup, FilterInput where Base: FilterInput {}
-extension DAGView: FilteredRowLookup, FilterInput where Base: FilterInput {}
+extension ComputedEdgePropertyGraph: FilteredRowLookup where Base: FilteredRowLookup {}
+extension ComputedVertexPropertyGraph: FilteredRowLookup where Base: FilteredRowLookup {}
+extension BipartiteGraphView: FilteredRowLookup where Base: FilteredRowLookup {}
+extension DAGView: FilteredRowLookup where Base: FilteredRowLookup {}
+
+extension ComputedEdgePropertyGraph: FilterInput where Base: FilterInput {}
+extension ComputedVertexPropertyGraph: FilterInput where Base: FilterInput {}
+extension BipartiteGraphView: FilterInput where Base: FilterInput {}
+extension DAGView: FilterInput where Base: FilterInput {}
 
 extension ComputedEdgePropertyGraph: IncomingFilter where Base: IncomingFilter {}
 extension ComputedVertexPropertyGraph: IncomingFilter where Base: IncomingFilter {}

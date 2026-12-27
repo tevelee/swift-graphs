@@ -11,6 +11,12 @@ protocol StreamingRowStrategy {
     func sharingIncidences() -> Self
 }
 
+// A sequence of roots needs the same input sharing as a sequence of sparse rows.
+@usableFromInline
+func sharingIncidences<Strategy>(of strategy: Strategy) -> Strategy? {
+    (strategy as? any StreamingRowStrategy)?.sharingIncidences() as? Strategy
+}
+
 extension ObservedAlgorithm: StreamingRowStrategy where Base: StreamingRowStrategy {
     func sharingIncidences() -> Self {
         .init(base: base.sharingIncidences(), observation: observation)
@@ -63,7 +69,7 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
         // so Swift can specialize the concrete vertex iterator.
         @usableFromInline
         mutating func openSources() {
-            if rows.sparse, let streaming = strategy as? any StreamingRowStrategy, let shared = streaming.sharingIncidences() as? Strategy {
+            if rows.sparse, let shared = sharingIncidences(of: strategy) {
                 strategy = shared
                 sources = rows.graph.vertices().makeIterator()
             } else if let bind = rowListingBinding(for: strategy, of: Vertex.self) {

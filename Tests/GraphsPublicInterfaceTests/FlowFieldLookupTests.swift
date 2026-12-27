@@ -24,6 +24,29 @@ struct FlowFieldLookupTests {
         }
     }
 
+    @Test func pathsReuseTheReverseSearchAfterInterruptedReconstruction() async throws {
+        let graph = Chain()
+        let field = try graph.withTaskCancellation { $0.flowField(toward: [4], using: .bfs()) }
+        #expect(field.distance(from: 2) == 2)
+        let prefix = graph.rows
+        graph.interrupt = true
+        await Task { @MainActor in
+            #expect(field.path(from: 2) == nil)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(graph.steps == [2])
+
+        graph.interrupt = false
+        let route = try #require(field.path(from: 2))
+        #expect(route.source == 2)
+        #expect(route.destination == 4)
+        #expect(route.vertices == [2, 3, 4])
+        #expect(route.edges == [2, 3])
+        #expect(graph.rows == prefix)
+        #expect(field.path(from: 0)?.edges == [0, 1, 2, 3])
+        #expect(graph.rows == [4, 3, 2, 1, 0])
+    }
+
     @Test(arguments: [false, true], [false, true])
     func cancellingAnEndpointPreservesTheSettledPrefix(cancellable: Bool, cached: Bool) async throws {
         let graph = Chain()

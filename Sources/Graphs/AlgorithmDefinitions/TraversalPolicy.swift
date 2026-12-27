@@ -27,3 +27,23 @@ extension TraversalConfigurable {
         disallowing { _, to in vertices.contains(to) }
     }
 }
+
+// A rule can cancel the current task even when it accepts the step. Check
+// between callbacks while keeping endpoint-only policies free of visit snapshots.
+extension GraphCancellation {
+    @inlinable
+    func appendingRule<Candidate>(
+        _ rule: @escaping (Candidate) -> Bool,
+        to earlier: ((Candidate) -> Bool)?
+    ) -> (Candidate) -> Bool {
+        { (earlier?($0) ?? true) && !hasRunOut && rule($0) }
+    }
+
+    @inlinable
+    func appendingRule<Vertex>(
+        _ rule: @escaping (Vertex, Vertex) -> Bool,
+        to earlier: @escaping (Vertex, Vertex) -> Bool
+    ) -> (Vertex, Vertex) -> Bool {
+        { earlier($0, $1) && !hasRunOut && rule($0, $1) }
+    }
+}
