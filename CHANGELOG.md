@@ -14,6 +14,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
+- Graph families can share lazy edge and neighbor sequences across tasks, including copies of their iterators. For `CompleteGraph`, the vertex type must be `Sendable`.
 - Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Group starting vertices by distance to a nearest destination with `starts.grouped(by: field)`. A `FlowField` now works as a read-only property map and shares its reverse search across queries.

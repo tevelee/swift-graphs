@@ -178,6 +178,27 @@ case "$eventMode" in
         echo "Unexpected event mode: $eventMode" >&2
         exit 1 ;;
 esac
+
+if [[ ${CHECK_CORE_TRAITS:-0} == 0 && ${CHECK_DEFAULT_TRAITS:-0} == 0 ]]; then
+    expected_diagnostic="does not conform to the 'Sendable' protocol" check_client '
+import Graphs
+final class LocalVertex: Hashable {
+    static func == (lhs: LocalVertex, rhs: LocalVertex) -> Bool { lhs === rhs }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+func share<T: Sendable>(_ value: T) {}
+let vertex = LocalVertex()
+let graph = CompleteGraph(vertices: [vertex])
+' '
+_ = graph.edges().makeIterator()
+share(CompleteGraph(vertices: [1, 2]).edges())
+' \
+        'share(graph.edges())' \
+        'share(graph.outgoingEdges(of: vertex).makeIterator())' \
+        'share(graph.incomingEdges(of: vertex))' \
+        'share(graph.adjacentVertices(of: vertex).makeIterator())'
+fi
+
 flags=("${callerFlags[@]}")
 
 # Explicit strategies can supply their own domain. The built-ins still need the vertex list.
