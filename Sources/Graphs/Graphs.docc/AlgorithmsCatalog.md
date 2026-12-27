@@ -280,12 +280,12 @@ let trip = saved.path(to: "School", in: roads)
 let alternatives = saved.allPaths(to: "School", in: roads)
 ```
 
-To compare several destinations, use `saved.shortestDistance(where:)` for the cost or `saved.closestVertex(where:)` to pick one. If two stops are equally close, either can win. You can still ask for every cheapest route to the selected stop.
+To find a stop, use `saved.closestVertex(where:)` for its name or `saved.shortestDistance(where:)` for the cost. For one route, `saved.shortestPath(where:in:)` follows the first saved predecessor at each step. If two stops are equally close, either can win. To list every cheapest route to the same stop, use the destination of the path you received.
 
 ```swift
 let stops: Set = ["Park", "School"]
-if let stop = saved.closestVertex(where: stops.contains) {
-    for route in saved.paths(to: stop, in: roads) {
+if let trip = saved.shortestPath(where: stops.contains, in: roads) {
+    for route in saved.paths(to: trip.destination, in: roads) {
         print(route.vertices)
     }
 }
