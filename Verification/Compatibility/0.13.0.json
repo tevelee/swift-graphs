@@ -1,5 +1,143 @@
 [
   {
+    "client": "observedRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A nearest-source search needs one shared frontier. Requiring single-source searches and distance maps also suggested unsupported strategies. Breadth-first searches still conform to both single-source protocols directly.",
+    "migration": "Keep calls using fromAnyOf. Declare SearchAlgorithm for single-source visits and ShortestDistancesAlgorithm for single-source rows where needed. Refer to A.Distance and A.SearchSequence in generic helpers.",
+    "edits": [
+      [
+        "BreadthFirstSearch",
+        "extension BreadthFirstSearch : SearchAlgorithm where Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ContextualBreadthFirstSearch",
+        "extension ContextualBreadthFirstSearch : SearchAlgorithm where Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Graphs",
+        "protocol MultiSourceSearchAlgorithm<Graph, Distance> : SearchAlgorithm, ShortestDistancesAlgorithm where Self.Event == Self.SearchSequence.Event, Self.Graph == Self.SearchSequence.SearchedGraph, Self.SearchSequence : SettledSearch",
+        "protocol MultiSourceSearchAlgorithm<Graph, Distance> : AlgorithmObserving"
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "extension MultiSourceSearchAlgorithm : SearchAlgorithm",
+        ""
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "extension MultiSourceSearchAlgorithm : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ObservedAlgorithm",
+        "extension ObservedAlgorithm : SearchAlgorithm where Base : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "ObservedAlgorithm",
+        "extension ObservedAlgorithm : ShortestDistancesAlgorithm where Base : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "",
+        "associatedtype Distance"
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "",
+        "associatedtype Graph where Self.Graph == Self.SearchSequence.SearchedGraph"
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "",
+        "associatedtype SearchSequence : SettledSearch where Self.Event == Self.SearchSequence.Event"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias OriginDistance = Base.Distance where Base : MultiSourceSearchAlgorithm"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias OriginSearchSequence = Base.SearchSequence where Base : MultiSourceSearchAlgorithm"
+      ]
+    ],
+    "warnings": [
+      "protocol MultiSourceSearchAlgorithm has generic signature change from <Self : Graphs.SearchAlgorithm, Self : Graphs.ShortestDistancesAlgorithm, Self.Event == Self.SearchSequence.Event, Self.Graph == Self.SearchSequence.SearchedGraph, Self.SearchSequence : Graphs.SettledSearch> to <Self : Graphs.AlgorithmObserving, Self.Event == Self.SearchSequence.Event, Self.Graph == Self.SearchSequence.SearchedGraph, Self.SearchSequence : Graphs.SettledSearch>",
+      "protocol MultiSourceSearchAlgorithm has removed inherited protocol SearchAlgorithm",
+      "protocol MultiSourceSearchAlgorithm has removed inherited protocol ShortestDistancesAlgorithm",
+      "associatedtype MultiSourceSearchAlgorithm.Distance has been added as a protocol requirement",
+      "associatedtype MultiSourceSearchAlgorithm.Graph has been added as a protocol requirement",
+      "associatedtype MultiSourceSearchAlgorithm.SearchSequence has been added as a protocol requirement"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Swift no longer reports duplicate single-source conformances through MultiSourceSearchAlgorithm. Dial spells out the same observed visit sequence to disambiguate its associated type.",
+    "migration": "Keep existing Dijkstra, uniform-cost and Dial calls. Their single-source conformances and concrete results are unchanged.",
+    "edits": [
+      [
+        "Dial",
+        "extension Dial : ShortestDistancesAlgorithm where Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Dial",
+        "func search(fromAnyOf sources: [Graph.VertexDescriptor], in graph: Graph, observation: AlgorithmObservation<Dial<Graph>.Event>?) -> MultiSourceVisits<Dial<Graph>.SearchSequence, Int> where Graph.VertexDescriptor : Hashable",
+        "func search(fromAnyOf sources: [Graph.VertexDescriptor], in graph: Graph, observation: AlgorithmObservation<Dial<Graph>.Event>?) -> MultiSourceVisits<ObservedAlgorithm<DialVisits<Graph>>, Int> where Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dijkstra",
+        "extension Dijkstra : ShortestDistancesAlgorithm where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "UniformCostSearch",
+        "extension UniformCostSearch : SearchAlgorithm where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift pairs older inferred Distance witnesses with the goal and nearest-source aliases. Distinct names keep Distance unambiguous for single-source rows. All four conformances still forward Base.Distance.",
+    "migration": "Use A.Distance in generic code. Observed strategies expose Distance for rows, GoalDistance for goals, OriginDistance for nearest-source queries and SolutionDistance for anytime solutions.",
+    "edits": [
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
+      ]
+    ],
+    "warnings": [
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias OriginDistance",
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.MultiSourceSearchAlgorithm>",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>"
+    ]
+  },
+  {
     "client": "adjacencyStorage",
     "traits": [
       "core",
@@ -156,32 +294,6 @@
     ],
     "warnings": [
       "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance"
-    ]
-  },
-  {
-    "client": "observedDistances",
-    "traits": [
-      "full"
-    ],
-    "reason": "The digester pairs the two inferred Distance witnesses in reverse order. Separate names for goal and anytime costs keep row distances unambiguous. Both conformances still forward Base.Distance.",
-    "migration": "Generic strategies keep A.Distance. For concrete observed strategies, use Distance for rows, GoalDistance for goal queries and SolutionDistance for anytime solutions.",
-    "edits": [
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
-      ],
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
-      ]
-    ],
-    "warnings": [
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias SolutionDistance",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.AnytimePathAlgorithm>"
     ]
   },
   {

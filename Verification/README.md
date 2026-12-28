@@ -12,7 +12,7 @@ The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift)
 
 The [member tests](Tests/GraphCompletionTests/GraphMemberCompletionTests.swift) compare what appears at `graph.1️⃣` for a generic `G: Graph` and a concrete `WeightedGraph<Int, UInt>`. They also cover multi-source search, bipartite matching, weights, grid heuristics, traversal and search results. Member snapshots include declarations from Graphs so additions to the Swift standard library do not change the expected lists.
 
-SourceKit can suggest a call that fails to compile. For example, `MultiSourceSearchAlgorithm` inherits `SearchAlgorithm`, so SourceKit suggests `.aStar` for `search(fromAnyOf:using:)` even though `AStar` lacks multi-source support. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
+Check both suggestions and compilation. For example, `search(fromAnyOf:using:)` should offer only strategies that seed a shared frontier. SourceKit can still suggest a factory whose weight requirements the graph does not meet. [The public API check](check-public-api) compiles A* with one source and checks that the compiler rejects it with several.
 
 [SearchFactoryTests](Tests/GraphCompilationTests/SearchFactoryTests.swift) uses the same client twice. First it asks SourceKit which factories appear after the dot. Then it compiles each supported example in isolation, including the stored-weight and explicit-weight forms. When adding a factory, supply its name with labels and a call with concrete arguments. The empty `diagnostics` string requires a clean compile.
 
