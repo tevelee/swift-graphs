@@ -18,7 +18,7 @@ Swift Graphs separates **graph structure** (connectivity) from **graph data** (a
 | Use an existing cost definition as a map | `graph.costs(cost)` |
 | Read or update an existing dictionary | `distances.propertyMap` or `&distances.propertyMap` |
 | Keep editable values outside the graph | `graph.makeVertexMap(default:)` or `graph.makeEdgeMap(default:)` |
-| Store several typed properties per vertex or edge | `graph.makeVertexMap(default: VertexPropertyValues())` or `graph.makeEdgeMap(default: EdgePropertyValues())` |
+| Store several typed properties per vertex or edge | `graph.makeVertexMap()` or `graph.makeEdgeMap()` |
 
 Maps made from property keys and key paths capture the graph value at creation. Recreate them after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
 
@@ -347,6 +347,26 @@ is itself optional, `.some(nil)` explicitly overrides it with `nil`.
 For sparse storage with hashable keys, ``DictionaryPropertyMap`` stores an entry
 for each key you write and returns its configured default for missing keys.
 With the GridGraph trait, `grid.vertexMap(repeating:)` allocates one value per cell.
+
+Omit `default:` to store several typed properties per descriptor. Each property
+key supplies its own default. Pass a value such as `false` to store a single
+flag instead.
+
+```swift
+import Graphs
+
+enum Name: VertexProperty { static let defaultValue = "" }
+enum Minutes: EdgeProperty { static let defaultValue = 5 }
+
+let route = InlineGraph(edges: [(0, 1)])
+var stations = route.makeVertexMap()
+var travel = route.makeEdgeMap()
+var visited = route.makeVertexMap(default: false)
+
+stations[0][Name.self] = "Museum"
+travel[SimpleEdge(source: 0, destination: 1)][Minutes.self] = 3
+visited[0] = true
+```
 
 To reuse a sparse distance map across independent searches, restore its `nil`
 default before each new search. Keeping capacity lets later searches reuse storage.
