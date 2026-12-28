@@ -82,6 +82,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `VertexPartition` as a read-only property map. `partition[vertex]` returns the group index or `nil` for an unassigned vertex.
 - Query one component’s size with `DisjointSets.componentSize(containing:)` without collecting all groups.
 - Save the current groups of an incremental network with `DisjointSets.partition()`, including isolated vertices in insertion order.
+- Collapse a graph with `components.condensation(in:)` or its reducing overload without enabling Connectivity when you already have the strong components.
 - Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Use minimum cuts, articulation point results and topological generations as dictionary keys when their values are `Hashable`. Cut keys count repeated edges and ignore edge order.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.

@@ -420,7 +420,7 @@ DFS and Kahn save the earliest generation of each task, including the original v
 
 A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `embedding.straightLineDrawing()` to draw that rotation system directly. An inconsistent or nonplanar rotation produces `nil`. If you have only a graph, `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))` performs both steps.
 
-To compare traffic and link counts between the same strongly connected components, reuse their labels with `components.condensation(in:initialEdgeValue:accumulate:)`. Each reduction visits the crossing edges of the original graph without finding the components again.
+With a saved ``StronglyConnectedComponentsResult``, use `components.condensation(in: graph)` to keep the original edges between components. To count links or sum traffic instead, use `components.condensation(in:initialEdgeValue:accumulate:)`. Each call reads the original graph again and reuses the saved groups. Both forms work without the Connectivity trait, including when your own strategy supplied the groups.
 
 ## Share work between tasks
 

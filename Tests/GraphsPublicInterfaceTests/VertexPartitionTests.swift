@@ -226,11 +226,23 @@ private final class RepeatedSources: BidirectionalGraph, VertexListGraph {
     #expect(counts[edge] == 3)
 }
 
+@Test func savedStrongComponentsReuseThePartitionWithoutASearch() throws {
+    let saved = StronglyConnectedComponentsResult(components: [[0, 1], [2]])
+    let crossing = saved.condensation(in: RepeatedSources())
+    #expect(crossing.edgeCount == 1)
+    let edge = try #require(crossing.edges(from: 0, to: 1).first)
+    #expect(crossing[edge] == [3, 2, 2])
+
+    let graph = RepeatedSources()
+    let counts = saved.condensation(in: graph, initialEdgeValue: 0) { count, _ in count += 1 }
+    let pair = try #require(counts.edges(from: 0, to: 1).first)
+    #expect(counts[pair] == 3)
+    #expect(graph.rows == [1, 0, 2])
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     @Test func condensationCountsEachOriginalCrossingOnce() throws {
-        let saved = StronglyConnectedComponentsResult(components: [[0, 1], [2]])
         for graph in [
-            saved.condensation(in: RepeatedSources()),
             RepeatedSources().condensation(using: .tarjan()),
             RepeatedSources().condensation(using: .kosaraju()),
         ] {
