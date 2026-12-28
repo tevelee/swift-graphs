@@ -890,7 +890,7 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 ```swift
 // Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.13.0"))
+.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.14.0"))
 // Target dependencies
 .product(name: "Graphs", package: "swift-graphs")
 ```
@@ -906,13 +906,13 @@ From 1.0, both `Graphs` and `GraphsSwiftUI` have a source compatibility guarante
 The default build includes `Pathfinding`, `Connectivity`, `Planarity` and `DerivedGraphs`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
 
 ```swift
-.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.13.0"), traits: ["Pathfinding"])
+.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.14.0"), traits: ["Pathfinding"])
 ```
 
 For unweighted routes and traversals alone, use `traits: []`. To add grids to the defaults, include `.defaults` alongside `"GridGraph"`.
 
 ```swift
-.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.13.0"), traits: [.defaults, "GridGraph"])
+.package(url: "https://github.com/tevelee/swift-graphs.git", .upToNextMinor(from: "0.14.0"), traits: [.defaults, "GridGraph"])
 ```
 
 Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
