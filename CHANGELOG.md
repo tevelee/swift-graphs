@@ -116,6 +116,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
+- `unweightedDistance(from:to:storingIn:)` records zero in a shared distance map when the source is the destination, even when passed without `&`.
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
 
 - For vertices that are `Equatable` without being `Hashable`, `edges(from:to:)` now skips hidden endpoints through reversal, computed properties and task cancellation. This leaves single-pass rows available for the next lookup.
