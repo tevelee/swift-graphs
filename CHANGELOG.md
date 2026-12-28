@@ -132,6 +132,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Cancelling the creation of an undirected row iterator now stops both halves, even if a different task later calls `next()`.
 - A graph product now discards an interrupted factor vertex list. Vertex and edge iterators created in a cancelled task stay empty when another task reads them.
 - A graph product stops both factors when cancellation interrupts the creation of an incoming or outgoing row or its iterator. A later reader cannot resume the interrupted row in a different task.
+- A lexicographic product built in a cancelled task now reports zero edges and empty incidence rows when its captured right vertex list is empty.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
 - Calling `withTaskCancellation` on an existing cache now stops between pulls of a directly supplied row. The original graph can resume the same input without opting into cancellation.
 - A memoized cancellation-aware graph can resume a directly supplied single-pass sequence of incoming edges, outgoing edges or neighbors after an interrupted read. The input stays available until its vertex is evicted or the cache is invalidated.
