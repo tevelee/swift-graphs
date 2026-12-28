@@ -45,6 +45,20 @@ extension ShortestPathResult {
 }
 
 extension IncidenceGraph {
+    // Brent's cycle check doubles the interval between checkpoints. Save one
+    // vertex and compare before replacing it at steps 1, 2, 4, 8 and so on.
+    @inline(__always) @inlinable
+    func revisitsCheckpoint(
+        _ vertex: VertexDescriptor,
+        after steps: Int,
+        checkpoint: inout VertexDescriptor,
+        same: ((VertexDescriptor, VertexDescriptor) -> Bool)?
+    ) -> Bool {
+        if same?(vertex, checkpoint) == true { return true }
+        if steps.nonzeroBitCount == 1 { checkpoint = vertex }
+        return false
+    }
+
     /// Project a predecessor chain without building an intermediate path.
     /// Discard the whole projection if a parent is missing or a read is interrupted.
     @inlinable
@@ -62,11 +76,10 @@ extension IncidenceGraph {
         var checkpoint = current
         while !cancellation.hasRunOut, let edge = predecessor(current) {
             guard let previous = predecessorSource(of: edge, endingAt: current, cancellation: cancellation, same: same) else { return [] }
-            // Brent's cycle check doubles the interval between checkpoints.
-            // It needs one saved vertex and never replays a predecessor lookup.
-            guard same?(previous, checkpoint) != true, !cancellation.hasRunOut else { return [] }
+            guard !revisitsCheckpoint(previous, after: result.count + 1, checkpoint: &checkpoint, same: same),
+                !cancellation.hasRunOut
+            else { return [] }
             result.append(transform(current, edge))
-            if result.count.nonzeroBitCount == 1 { checkpoint = previous }
             current = previous
         }
         guard !cancellation.hasRunOut, same?(current, root) != false, !cancellation.hasRunOut else { return [] }
@@ -92,13 +105,15 @@ extension GraphPath {
     }
 }
 
-extension ShortestPathResult where Vertex: Hashable {
+extension ShortestPathResult where Vertex: Equatable {
     /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
     /// This follows the predecessor edges visible at this step. When A* reopens a vertex,
     /// its new predecessor can already shorten the route to a descendant whose distance
     /// label still reflects the old route. The two can differ until relaxation reaches it.
     /// Reading this snapshot does not advance the search. Use `settledPaths()` on a settling search
     /// to wait for the final distance and route to a destination.
+    /// - Complexity: A valid route takes one predecessor lookup per edge. Cycle detection
+    ///   uses constant extra space and a linear number of vertex comparisons.
     @inlinable
     public func recordedPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> GraphPath<Vertex, Edge>? {
         guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return nil }
@@ -106,8 +121,8 @@ extension ShortestPathResult where Vertex: Hashable {
     }
 }
 
-extension GraphPath where Vertex: Hashable {
-    /// A finite row bounds the number of steps. For a visit supplied by a client, detect repeated vertices directly.
+extension GraphPath where Vertex: Equatable {
+    /// A finite row bounds the number of steps. Without a bound, check for cycles as we walk.
     @inline(__always) @inlinable
     init?(
         from source: Vertex,
@@ -119,7 +134,7 @@ extension GraphPath where Vertex: Hashable {
     ) {
         // Inlining this adapter keeps the predecessor lookup specialized inside the chain walk.
         var count = 0
-        var visited = Set<Vertex>()
+        var checkpoint = destination
         self.init(
             rootedAt: source,
             to: destination,
@@ -128,10 +143,12 @@ extension GraphPath where Vertex: Hashable {
             following: { vertex in
                 if let limit {
                     guard count < limit else { return nil }
-                    count += 1
-                } else {
-                    guard visited.insert(vertex).inserted, !graph.hasRunOut else { return nil }
+                } else if count > 0 {
+                    guard !graph.revisitsCheckpoint(vertex, after: count, checkpoint: &checkpoint, same: ==),
+                        !graph.hasRunOut
+                    else { return nil }
                 }
+                count += 1
                 return predecessor(vertex)
             }
         )

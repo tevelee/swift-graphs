@@ -22,6 +22,24 @@ func searchRoutes() {
     let peak = trails.search(from: "hut", using: .dfs()).first { $0.currentVertex == "peak" }!
     precondition(arrivals(peak.path(in: trails)).map(\.vertex) == ["lake", "peak"])
     precondition(arrivals(peak.path(to: "lake", in: trails)).map(\.edge) == [SimpleEdge(source: "hut", destination: "lake")])
+    #if !RELEASED_0_12_0
+        struct Hike: ShortestPathResult {
+            let source = "hut"
+            func distance(to vertex: String) -> Cost<Int> {
+                switch vertex {
+                    case "hut": .finite(0)
+                    case "lake": .finite(1)
+                    default: .infinite
+                }
+            }
+
+            func predecessorEdge(of vertex: String) -> SimpleEdge<String>? {
+                vertex == "lake" ? SimpleEdge(source: source, destination: vertex) : nil
+            }
+        }
+        let recorded: (String, InlineGraph<String, SimpleEdge<String>>) -> GraphPath<String, SimpleEdge<String>>? = Hike().recordedPath(to:in:)
+        precondition(recorded("lake", trails)?.vertices == ["hut", "lake"])
+    #endif
     #if !CORE && !RELEASED_0_12_0
         let roads = WeightedGraph<Int, UInt>(edges: [(0, 1, 2)])
         let first = roads.search(from: 0, using: .dijkstra(weight: .value)).first { _ in true }!

@@ -52,6 +52,14 @@ struct TraitCompletionTests {
         }
     #endif
 
+    @Test func recordedRouteOnAnEquatableVisit() throws {
+        for constraint in ["Equatable", "Hashable"] {
+            let code = "func read<R: ShortestPathResult>(_ visit: R) where R.Vertex: \(constraint) { _ = visit.1️⃣ }"
+            let menu = try completions(in: code).filter { $0.module == "Graphs" && $0.baseName == "recordedPath" }
+            #expect(menu.map(\.name) == ["recordedPath(to:in:)"])
+        }
+    }
+
     @Test func paths() throws {
         try check("func test(_ graph: InlineGraph<Int, SimpleEdge<Int>>)")
         try check("func test(_ graph: WeightedGraph<Int, Int>)")
