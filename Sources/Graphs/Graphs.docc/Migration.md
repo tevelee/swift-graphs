@@ -6,7 +6,7 @@ Start with the version you use now and apply the updates for each later version.
 
 ### Check a saved bipartite matching
 
-Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can relax `G.EdgeDescriptor: Hashable` to `G.EdgeDescriptor: Equatable`. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
+Keep existing calls to `matching.verify(in: jobs)`. A generic helper that only checks a matching can use `G: BipartiteGraph & IncidenceGraph` with `G.EdgeDescriptor: Equatable`. The two partitions supply all vertices, so `VertexListGraph` is optional. Include a shift identifier in equality when two offers between the same worker and job must stay distinct.
 
 ### Handle custom arrowheads
 

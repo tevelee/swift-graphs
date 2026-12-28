@@ -39,6 +39,8 @@ On an adjacency list with unindexed ordered or COO edge storage, asking for one 
 
 You can check a saved matching or flow in Core. Enable the Optimization trait to compute one with `jobs.maximumMatching()` or `network.maximumFlow(from:to:capacity:)`.
 
+A job board can supply workers, jobs and outgoing offers without building a third list of all participants. The verifier reads each partition once. If the board also provides a vertex list, the verifier checks that it includes exactly the same people and jobs, including those with no offers.
+
 Verifying a bipartite matching returns a minimum vertex cover. Edge descriptors need only conform to `Equatable` so the verifier can distinguish parallel offers for the same pair. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
 
 ```swift
