@@ -13,6 +13,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
 - Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
+- Read `IndexedPropertyMap.values` in slot order or `GridGraph.VertexMap.values` in row-major order. Share the array across tasks when its elements are `Sendable`, even when the index function captures local state.
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 

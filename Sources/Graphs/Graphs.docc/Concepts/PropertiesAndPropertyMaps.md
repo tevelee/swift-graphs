@@ -195,6 +195,12 @@ let layers = lines.vertices().grouped(by: hops)
 the first stop. Only use a dense map with keys in its index. Rebuild the
 index when the descriptors change.
 
+To share the result with another task, read `hops.values`. The array contains
+one entry per slot in `stops.descriptors` order, including `nil` for unreachable
+stops. The worker can use `zip(stops.descriptors, values)` to read each stop
+alongside its result. For a custom index, the array includes unused slots
+and reads no keys. The index function stays on the owning task.
+
 To reuse an indexed map for a second search, fill every slot with `nil`.
 This takes one pass over the stored values and skips descriptor lookups.
 A copy of the map keeps its earlier results.
@@ -203,17 +209,21 @@ A copy of the map keeps its earlier results.
 import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
-var hops = routes.vertexIndex().map(repeating: Int?.none)
+let stops = routes.vertexIndex()
+var hops = stops.map(repeating: Int?.none)
 routes.unweightedDistances(from: "Depot", storingIn: &hops)
-precondition(hops["School"] == 2)
+let values = hops.values
 
 hops.fill(with: nil)
 routes.unweightedDistances(from: "Park", storingIn: &hops)
 precondition(hops["Depot"] == nil && hops["School"] == 1)
+precondition(values == [0, 1, 2])
 ```
 
-A grid vertex map also supports `fill(with:)`. It updates the whole grid,
-including cells hidden by a filtered view.
+Reading `values` takes constant time. The array shares storage until a write
+requires a copy. Reference elements still refer to the same objects.
+A grid vertex map exposes `values` in row-major order. Both `values` and
+`fill(with:)` cover the whole grid, including cells hidden by a filtered view.
 
 An index reuses a listing that already supports constant-time lookup. If
 removals left gaps in the descriptor numbers, building the index creates
