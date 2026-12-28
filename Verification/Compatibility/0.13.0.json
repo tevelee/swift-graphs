@@ -1,5 +1,199 @@
 [
   {
+    "client": "observedRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A nearest-source search needs one shared frontier. Requiring single-source searches and distance maps also suggested unsupported strategies. Breadth-first searches still conform to both single-source protocols directly.",
+    "migration": "Keep calls using fromAnyOf. Declare SearchAlgorithm for single-source visits and ShortestDistancesAlgorithm for single-source rows where needed. Refer to A.Distance and A.SearchSequence in generic helpers.",
+    "edits": [
+      [
+        "BreadthFirstSearch",
+        "extension BreadthFirstSearch : SearchAlgorithm where Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "ContextualBreadthFirstSearch",
+        "extension ContextualBreadthFirstSearch : SearchAlgorithm where Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Graphs",
+        "protocol MultiSourceSearchAlgorithm<Graph, Distance> : SearchAlgorithm, ShortestDistancesAlgorithm where Self.Event == Self.SearchSequence.Event, Self.Graph == Self.SearchSequence.SearchedGraph, Self.SearchSequence : SettledSearch",
+        "protocol MultiSourceSearchAlgorithm<Graph, Distance> : AlgorithmObserving"
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "extension MultiSourceSearchAlgorithm : SearchAlgorithm",
+        ""
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "extension MultiSourceSearchAlgorithm : ShortestDistancesAlgorithm",
+        ""
+      ],
+      [
+        "ObservedAlgorithm",
+        "extension ObservedAlgorithm : SearchAlgorithm where Base : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "ObservedAlgorithm",
+        "extension ObservedAlgorithm : ShortestDistancesAlgorithm where Base : MultiSourceSearchAlgorithm",
+        ""
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "",
+        "associatedtype Distance"
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "",
+        "associatedtype Graph where Self.Graph == Self.SearchSequence.SearchedGraph"
+      ],
+      [
+        "MultiSourceSearchAlgorithm",
+        "",
+        "associatedtype SearchSequence : SettledSearch where Self.Event == Self.SearchSequence.Event"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias OriginDistance = Base.Distance where Base : MultiSourceSearchAlgorithm"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias OriginSearchSequence = Base.SearchSequence where Base : MultiSourceSearchAlgorithm"
+      ]
+    ],
+    "warnings": [
+      "protocol MultiSourceSearchAlgorithm has generic signature change from <Self : Graphs.SearchAlgorithm, Self : Graphs.ShortestDistancesAlgorithm, Self.Event == Self.SearchSequence.Event, Self.Graph == Self.SearchSequence.SearchedGraph, Self.SearchSequence : Graphs.SettledSearch> to <Self : Graphs.AlgorithmObserving, Self.Event == Self.SearchSequence.Event, Self.Graph == Self.SearchSequence.SearchedGraph, Self.SearchSequence : Graphs.SettledSearch>",
+      "protocol MultiSourceSearchAlgorithm has removed inherited protocol SearchAlgorithm",
+      "protocol MultiSourceSearchAlgorithm has removed inherited protocol ShortestDistancesAlgorithm",
+      "associatedtype MultiSourceSearchAlgorithm.Distance has been added as a protocol requirement",
+      "associatedtype MultiSourceSearchAlgorithm.Graph has been added as a protocol requirement",
+      "associatedtype MultiSourceSearchAlgorithm.SearchSequence has been added as a protocol requirement"
+    ]
+  },
+  {
+    "client": "observedRoutes",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Swift no longer reports duplicate single-source conformances through MultiSourceSearchAlgorithm. Dial spells out the same observed visit sequence to disambiguate its associated type.",
+    "migration": "Keep existing Dijkstra, uniform-cost and Dial calls. Their single-source conformances and concrete results are unchanged.",
+    "edits": [
+      [
+        "Dial",
+        "extension Dial : ShortestDistancesAlgorithm where Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Dial",
+        "func search(fromAnyOf sources: [Graph.VertexDescriptor], in graph: Graph, observation: AlgorithmObservation<Dial<Graph>.Event>?) -> MultiSourceVisits<Dial<Graph>.SearchSequence, Int> where Graph.VertexDescriptor : Hashable",
+        "func search(fromAnyOf sources: [Graph.VertexDescriptor], in graph: Graph, observation: AlgorithmObservation<Dial<Graph>.Event>?) -> MultiSourceVisits<ObservedAlgorithm<DialVisits<Graph>>, Int> where Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Dijkstra",
+        "extension Dijkstra : ShortestDistancesAlgorithm where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "UniformCostSearch",
+        "extension UniformCostSearch : SearchAlgorithm where EdgeWeight : NonnegativeWeight, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "observedDistances",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift pairs older inferred Distance witnesses with the goal and nearest-source aliases. Distinct names keep Distance unambiguous for single-source rows. All four conformances still forward Base.Distance.",
+    "migration": "Use A.Distance in generic code. Observed strategies expose Distance for rows, GoalDistance for goals, OriginDistance for nearest-source queries and SolutionDistance for anytime solutions.",
+    "edits": [
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
+      ]
+    ],
+    "warnings": [
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias OriginDistance",
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.MultiSourceSearchAlgorithm>",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>"
+    ]
+  },
+  {
+    "client": "adjacencyStorage",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A property bag can retain a mutable object through a generic key. Only the selected value can prove that it is safe to share. Default adjacency lists also lose their conditional conformance when their property stores are local.",
+    "migration": "Keep each property bag on its owner. Share graph.snapshot() for directed incidences, add P.Value: Sendable to generic property readers that transfer a label, or transfer an unaliased graph once.",
+    "edits": [
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.Sendable",
+        ""
+      ],
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "GraphProperty",
+        "associatedtype Value : Sendable",
+        "associatedtype Value"
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.SendableMetatype",
+        ""
+      ]
+    ],
+    "warnings": [
+      "protocol GraphProperty has generic signature change from <Self.Value : Swift.Sendable> to ",
+      "struct AdjacencyMatrix has removed conformance to Sendable",
+      "struct AdjacencyMatrix has removed conformance to SendableMetatype",
+      "struct EdgePropertyValues has removed conformance to Sendable",
+      "struct EdgePropertyValues has removed conformance to SendableMetatype",
+      "struct VertexPropertyValues has removed conformance to Sendable",
+      "struct VertexPropertyValues has removed conformance to SendableMetatype"
+    ]
+  },
+  {
     "client": "assignmentObjectives",
     "traits": [
       "full"
@@ -15,6 +209,349 @@
     ],
     "warnings": [
       "func MatchingAlgorithm.hungarian() has been removed"
+    ]
+  },
+  {
+    "client": "graphProperties",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A single Eulerian entry point groups decisions about using every edge exactly once. Checking eligibility needs no optional trait.",
+    "migration": "Use graph.eulerian.hasPath() or graph.eulerian.hasCycle(). Keep the same connectivity strategy when passing using:.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "func hasEulerianCycle() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func hasEulerianPath() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "var eulerian: EulerianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasCycle() -> Bool"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasPath() -> Bool"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct EulerianQueries<Base> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.hasEulerianCycle() has been removed",
+      "func BidirectionalGraph.hasEulerianCycle(using:) has been removed",
+      "func BidirectionalGraph.hasEulerianPath() has been removed",
+      "func BidirectionalGraph.hasEulerianPath(using:) has been removed"
+    ]
+  },
+  {
+    "client": "tourFactories",
+    "traits": [
+      "full"
+    ],
+    "reason": "The Advanced trait adds trail construction alongside the Eulerian eligibility checks.",
+    "migration": "Use graph.eulerian.path() or graph.eulerian.cycle() with the same arguments. Direct calls on strategy instances are unchanged.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "func eulerianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func eulerianCycle(using algorithm: some EulerianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func eulerianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func eulerianPath(using algorithm: some EulerianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func cycle(using algorithm: some EulerianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func path(using algorithm: some EulerianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.eulerianCycle() has been removed",
+      "func BidirectionalGraph.eulerianCycle(using:) has been removed",
+      "func BidirectionalGraph.eulerianPath() has been removed",
+      "func BidirectionalGraph.eulerianPath(using:) has been removed"
+    ]
+  },
+  {
+    "client": "hamiltonianConditions",
+    "traits": [
+      "full"
+    ],
+    "reason": "A single Hamiltonian entry point groups route searches and sufficient conditions. Graph capabilities determine which operations appear.",
+    "migration": "Use graph.hamiltonian.path(), cycle(), hasPath(), hasCycle(), satisfiesDirac() or satisfiesOre() with the same arguments. Calls on strategy instances are unchanged.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct HamiltonianQueries<Base> where Base : IncidenceGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func cycle(using algorithm: some HamiltonianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesDirac() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesOre() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph"
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianCycle(using algorithm: some HamiltonianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesDirac() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesOre() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.hamiltonianCycle() has been removed",
+      "func IncidenceGraph.hamiltonianCycle(using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath() has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:to:using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle() has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle(using:diracAlgorithm:oreAlgorithm:) has been removed",
+      "func IncidenceGraph.hasHamiltonianPath() has been removed",
+      "func IncidenceGraph.hasHamiltonianPath(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianPath(using:diracAlgorithm:oreAlgorithm:) has been removed",
+      "func IncidenceGraph.satisfiesDirac() has been removed",
+      "func IncidenceGraph.satisfiesDirac(using:) has been removed",
+      "func IncidenceGraph.satisfiesOre() has been removed",
+      "func IncidenceGraph.satisfiesOre(using:) has been removed"
     ]
   },
   {
@@ -46,6 +583,103 @@
     "warnings": []
   },
   {
+    "client": "factoryReferences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Dial and 0–1 BFS can read bounded costs from any BinaryInteger payload because each valid cost fits the Int bound. Accumulated distances remain Int.",
+    "migration": "Keep existing Int calls. Rebuild clients for the wider generic constraints. To support 0.13.0 with other integer payloads, supply weight: .value { Int($0) }. Saved factory references still take an explicit weight.",
+    "edits": [
+      [
+        "AllShortestPathsAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "AllShortestPathsAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "SearchAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "SearchAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<Graph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload == Int",
+        "@_disfavoredOverload static func dial<Graph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : BinaryInteger"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func AllShortestPathsAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func AllShortestPathsAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SearchAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SearchAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistanceAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistanceAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistancesAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, Graph where Self == Graphs.Dial<Graph>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph.Payload == Swift.Int> to <Self, Graph where Self == Graphs.Dial<Graph>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph.Payload : Swift.BinaryInteger>",
+      "func ShortestDistancesAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger>",
+      "func ShortestPathAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathsForAllPairsAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathsForAllPairsAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SingleSourceShortestPathAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SingleSourceShortestPathAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "partitionClusters",
     "traits": [
       "core",
@@ -59,6 +693,38 @@
         "GraphsSwiftUI.GraphDiagram",
         "@MainActor func graphClusters<Key, Content>(by groups: some PropertyMap, padding: CGFloat = 12, @ViewBuilder _ content: @escaping (Key) -> Content) -> GraphDiagram<G> where Key : Hashable, Content : View",
         "@_disfavoredOverload @MainActor func graphClusters<Key, Content>(by groups: some PropertyMap, padding: CGFloat = 12, @ViewBuilder _ content: @escaping (Key) -> Content) -> GraphDiagram<G> where Key : Hashable, Content : View"
+      ]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "DAGPaths already answers both point queries. Stating its path conformances on the factory extensions lets Swift choose one dag() overload when a caller requests several operations.",
+    "migration": "Keep existing dag(weight:) calls and factory references. Rebuild clients to use dag() with a saved strategy or a helper that combines path queries. Distance maps still require a topologically ordered graph.",
+    "edits": [
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : TopologicallyOrderedGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : TopologicallyOrderedGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : TopologicallyOrderedGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : TopologicallyOrderedGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dag<G>() -> Self where Self == DAGPaths<G, G.Payload>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : AdditiveArithmetic, G.Payload : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : IncidenceGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable",
+        "static func dag<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DAGPaths<G, W>, G : IncidenceGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : LongestPathAlgorithm"
       ]
     ],
     "warnings": []
@@ -103,32 +769,6 @@
     ]
   },
   {
-    "client": "observedDistances",
-    "traits": [
-      "full"
-    ],
-    "reason": "The digester pairs the two inferred Distance witnesses in reverse order. Separate names for goal and anytime costs keep row distances unambiguous. Both conformances still forward Base.Distance.",
-    "migration": "Generic strategies keep A.Distance. For concrete observed strategies, use Distance for rows, GoalDistance for goal queries and SolutionDistance for anytime solutions.",
-    "edits": [
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
-      ],
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
-      ]
-    ],
-    "warnings": [
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias SolutionDistance",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.AnytimePathAlgorithm>"
-    ]
-  },
-  {
     "client": "pricedFlows",
     "traits": [
       "core",
@@ -150,6 +790,43 @@
       ]
     ],
     "warnings": []
+  },
+  {
+    "client": "costReaders",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Edge descriptors, keyed values, property keys and property closures already have readers. All four shortcuts wrapped those readers with the same nonnegative check.",
+    "migration": "Replace .nonnegativeEdge(f), .nonnegativeValue(f) and .nonnegativeProperty(f) with .nonnegative(.edge(f)), .nonnegative(.value(f)) and .nonnegative(.property(f)). For a saved Price.nonnegativeValue function, use { Price.nonnegative(.value($0)) } with the same function type.",
+    "edits": [
+      [
+        "CostDefinition",
+        "static func nonnegativeEdge<Value>(_ extract: @escaping (Graph.EdgeDescriptor) -> Value) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<Value>, Value : AdditiveArithmetic, Value : Comparable",
+        ""
+      ],
+      [
+        "CostDefinition",
+        "static func nonnegativeProperty<P>(_ key: P.Type) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<P.Value>, P : EdgeProperty, P.Value : AdditiveArithmetic, P.Value : Comparable, Graph : EdgePropertyGraph",
+        ""
+      ],
+      [
+        "CostDefinition",
+        "static func nonnegativeProperty<Value>(_ extract: @escaping (Graph.EdgeProperties) -> Value) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<Value>, Value : AdditiveArithmetic, Value : Comparable, Graph : EdgePropertyGraph",
+        ""
+      ],
+      [
+        "CostDefinition",
+        "static func nonnegativeValue<Value>(_ extract: @escaping (Graph.Payload) -> Value) -> CostDefinition<Graph, Cost> where Cost == Nonnegative<Value>, Value : AdditiveArithmetic, Value : Comparable, Graph : EdgeValuedGraph",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func CostDefinition.nonnegativeEdge(_:) has been removed",
+      "func CostDefinition.nonnegativeProperty(_:) has been removed",
+      "func CostDefinition.nonnegativeValue(_:) has been removed"
+    ]
   },
   {
     "client": "boundRoutes",
@@ -178,6 +855,42 @@
       "var SingleSourceShortestPaths.distanceMap has declared type change from some Graphs.PropertyMap<Vertex, Graphs.Cost<Weight>?> to Graphs.SavedPathMap<Vertex, Graphs.Cost<Weight>>",
       "var SingleSourceShortestPaths.predecessorMap has declared type change from some Graphs.PropertyMap<Vertex, Edge?> to Graphs.SavedPathMap<Vertex, Edge>"
     ]
+  },
+  {
+    "client": "optimizationQueries",
+    "traits": [
+      "full"
+    ],
+    "reason": "Code completion checks the graph extension before the caller chooses a strategy. Each extension now states the graph and descriptor requirements already imposed by its strategy protocol.",
+    "migration": "Keep existing calls and rebuild clients. Generic helpers can still take their graph type from the strategy. A custom minimum cut needs a vertex list but no edge list. Spanning tree edge streams require only incidence and hashable vertices.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, storingEdgeFlowsIn flows: inout some MutablePropertyMap, using algorithm: some MaximumFlowAlgorithm) -> Flow where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow>",
+        "func maximumFlow<Flow>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, using algorithm: some MaximumFlowAlgorithm) -> MaximumFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Flow> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value>",
+        "func minimumCostFlow<Value>(from source: Self.VertexDescriptor, to sink: Self.VertexDescriptor, demand: Value? = nil, using algorithm: some MinimumCostFlowAlgorithm) -> MinimumCostFlowResult<Self.VertexDescriptor, Self.EdgeDescriptor, Value> where Self : EdgeListGraph, Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func minimumCut<Weight>(using algorithm: some MinimumCutAlgorithm) -> MinimumCutResult<Self.VertexDescriptor, Self.EdgeDescriptor, Weight>?",
+        "func minimumCut<Weight>(using algorithm: some MinimumCutAlgorithm) -> MinimumCutResult<Self.VertexDescriptor, Self.EdgeDescriptor, Weight>? where Self : VertexListGraph, Self.EdgeDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func spanningTreeEdges<A, W>(using strategy: A) -> AlgorithmResults<Self.EdgeDescriptor, A.Event> where Self == A.Graph, A : SpanningTreeEdgesAlgorithm, W == A.Weight",
+        "func spanningTreeEdges<A, W>(using strategy: A) -> AlgorithmResults<Self.EdgeDescriptor, A.Event> where Self == A.Graph, A : SpanningTreeEdgesAlgorithm, W == A.Weight, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": []
   },
   {
     "client": "graphInputs",
@@ -253,6 +966,68 @@
     "warnings": [
       "func MutablePropertyGraph.addEdges(providing:edges:) has been removed"
     ]
+  },
+  {
+    "client": "factoryReferences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "BellmanFord and SPFA support paths, distances, distance maps and single-source results. Yen can return a prefix or enumerate all paths. The factory extensions now use those existing conformances to rank overloads when several operations are in scope.",
+    "migration": "Keep existing calls and references to factories with explicit weights. Rebuild clients to use bellmanFord(), spfa() or yen() in a helper that accepts the same strategy for several operations.",
+    "edits": [
+      [
+        "KShortestPathsAlgorithm",
+        "@_disfavoredOverload static func yen<Graph>() -> Self where Self == Yen<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func yen<Graph>() -> Self where Self == Yen<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : AllPathsAlgorithm"
+      ],
+      [
+        "KShortestPathsAlgorithm",
+        "static func yen<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self where Self == Yen<Graph, EdgeWeight>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "static func yen<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self where Self == Yen<Graph, EdgeWeight>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Self : AllPathsAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ]
+    ],
+    "warnings": []
   },
   {
     "client": "composedViews",
@@ -413,6 +1188,91 @@
     ]
   },
   {
+    "client": "planarGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A planarity decision depends on edges and their endpoints. Dropping VertexListGraph from the two decision strategies also relaxes the signatures of their nested events, selectors, conformances and factories.",
+    "migration": "Rebuild clients. Existing calls stay valid. Helpers using isPlanar(), leftRight() or eulerFormula() can drop the vertex list requirement. Keep it for embeddings, drawings and the separate planar edge bound.",
+    "edits": [
+      [
+        "EulerFormulaPlanarProperty",
+        "extension EulerFormulaPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EulerFormulaPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "EulerFormulaPlanarProperty",
+        "extension EulerFormulaPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension EulerFormulaPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct EulerFormulaPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct EulerFormulaPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct LeftRightPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct LeftRightPlanarProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func isPlanar() -> Bool where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func isPlanar() -> Bool where Self : EdgeListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "LeftRightPlanarProperty",
+        "extension LeftRightPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension LeftRightPlanarProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "LeftRightPlanarProperty",
+        "extension LeftRightPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension LeftRightPlanarProperty : PlanarPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarPropertyAlgorithm",
+        "static func eulerFormula<Graph>() -> Self where Self == EulerFormulaPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func eulerFormula<Graph>() -> Self where Self == EulerFormulaPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "PlanarPropertyAlgorithm",
+        "static func leftRight<Graph>() -> Self where Self == LeftRightPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func leftRight<Graph>() -> Self where Self == LeftRightPlanarProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor EulerFormulaPlanarProperty.EventCases.eulerBoundViolated.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EulerFormulaPlanarProperty.EventCases.kuratowskiObstructionFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.Event.hashValue.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.EventCases.embeddingFailed.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.EventCases.embeddingStarted.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor LeftRightPlanarProperty.EventCases.embeddingSucceeded.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor EulerFormulaPlanarProperty.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor LeftRightPlanarProperty.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EulerFormulaPlanarProperty.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EulerFormulaPlanarProperty.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum LeftRightPlanarProperty.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum LeftRightPlanarProperty.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EulerFormulaPlanarProperty.isPlanar(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.isPlanar() has generic signature change from <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarProperty.Event.__derived_enum_equals(_:_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarProperty.Event.hash(into:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func LeftRightPlanarProperty.isPlanar(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarPropertyAlgorithm.eulerFormula() has generic signature change from <Self, Graph where Self == Graphs.EulerFormulaPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.EulerFormulaPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func PlanarPropertyAlgorithm.leftRight() has generic signature change from <Self, Graph where Self == Graphs.LeftRightPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.LeftRightPlanarProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EulerFormulaPlanarProperty has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct LeftRightPlanarProperty has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EulerFormulaPlanarProperty.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EulerFormulaPlanarProperty.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EulerFormulaPlanarProperty.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarProperty.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarProperty.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias LeftRightPlanarProperty.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "graphCapabilities",
     "traits": [
       "core",
@@ -449,6 +1309,300 @@
     "warnings": []
   },
   {
+    "client": "queryNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "The default community query reads a vertex listing and outgoing rows. It no longer requires a separate list of edges.",
+    "migration": "Keep existing communities() calls. A graph that only lists vertices and outgoing rows can now use the same default.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func communities() -> CommunityDetectionResult<Self.VertexDescriptor> where Self : EdgeListGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func communities() -> CommunityDetectionResult<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.communities() has generic signature change from <Self where Self : Graphs.EdgeListGraph, Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "full"
+    ],
+    "reason": "Louvain reads links from outgoing rows. Removing the edge list requirement also changes the generic signatures of its event types and modifiers.",
+    "migration": "Rebuild clients. Keep existing strategy calls. A helper taking Louvain<G> that reads the edge list separately must declare G: EdgeListGraph.",
+    "edits": [
+      [
+        "CommunityDetectionAlgorithm",
+        "static func louvain<Graph>(resolution: Double = 1.0) -> Self where Self == Louvain<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func louvain<Graph>(resolution: Double = 1.0) -> Self where Self == Louvain<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct Louvain<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct Louvain<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor Louvain.EventCases.iterationCompleted.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Louvain.EventCases.modularityImproved.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Louvain.EventCases.phaseStarted.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Louvain.EventCases.vertexMoved.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor Louvain.resolution.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor Louvain.init(resolution:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum Louvain.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum Louvain.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func CommunityDetectionAlgorithm.louvain(resolution:) has generic signature change from <Self, Graph where Self == Graphs.Louvain<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Louvain<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Louvain.communities(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Louvain.ordered(using:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph> to <Graph>",
+      "func Louvain.weighted(by:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Louvain.withResolution(_:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Louvain has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Louvain.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Louvain.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Louvain.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "queryNames",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A vertex ordering can operate on a graph that lists vertices and outgoing edges. Custom strategies may still require incoming edges.",
+    "migration": "Keep existing conformances. In a generic helper that reads incoming edges, add Order.Graph: BidirectionalGraph.",
+    "edits": [
+      [
+        "VertexOrderingAlgorithm",
+        "associatedtype Graph : BidirectionalGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable",
+        "associatedtype Graph : IncidenceGraph, VertexListGraph where Self.Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "protocol VertexOrderingAlgorithm has generic signature change from <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.BidirectionalGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable> to <Self : Graphs.AlgorithmObserving, Self.Graph : Graphs.IncidenceGraph, Self.Graph : Graphs.VertexListGraph, Self.Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "full"
+    ],
+    "reason": "Built-in vertex orderings and sequential coloring accept outgoing rows. This relaxes the graph constraint on their types, factories, methods and event payloads.",
+    "migration": "Rebuild clients. Existing bidirectional calls keep their spellings. Declare BidirectionalGraph in helpers that also read incoming edges.",
+    "edits": [
+      [
+        "Graphs",
+        "struct ReverseCuthillMcKee<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct ReverseCuthillMcKee<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SequentialColoring<Graph, Color> where Graph : BidirectionalGraph, Graph : VertexListGraph, Color : IntegerBasedColor, Graph.VertexDescriptor : Hashable",
+        "struct SequentialColoring<Graph, Color> where Graph : IncidenceGraph, Graph : VertexListGraph, Color : IntegerBasedColor, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SmallestLastVertexOrdering<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct SmallestLastVertexOrdering<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct SortedVertexOrdering<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct SortedVertexOrdering<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "GreedyColoring",
+        "func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> SequentialColoring<Graph, Color> where Graph : BidirectionalGraph",
+        "func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> SequentialColoring<Graph, Color>"
+      ],
+      [
+        "GreedyColoring",
+        "func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> SequentialColoring<Graph, Color> where Graph : BidirectionalGraph",
+        "func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> SequentialColoring<Graph, Color>"
+      ],
+      [
+        "IncidenceGraph",
+        "func vertexOrder() -> VertexOrdering<Self.VertexDescriptor> where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func vertexOrder() -> VertexOrdering<Self.VertexDescriptor> where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func vertexOrder<Algorithm>(using algorithm: Algorithm) -> VertexOrdering<Self.VertexDescriptor> where Self == Algorithm.Graph, Algorithm : VertexOrderingAlgorithm, Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        "func vertexOrder<Algorithm>(using algorithm: Algorithm) -> VertexOrdering<Self.VertexDescriptor> where Self == Algorithm.Graph, Algorithm : VertexOrderingAlgorithm, Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "ReverseCuthillMcKee",
+        "extension ReverseCuthillMcKee : AlgorithmObserving where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension ReverseCuthillMcKee : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ReverseCuthillMcKee",
+        "extension ReverseCuthillMcKee : VertexOrderingAlgorithm where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension ReverseCuthillMcKee : VertexOrderingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "ReverseCuthillMcKee.Event",
+        "extension ReverseCuthillMcKee.Event : VertexExaminedEvent where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension ReverseCuthillMcKee.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring",
+        "extension SequentialColoring : AlgorithmObserving where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring : AlgorithmObserving where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring",
+        "extension SequentialColoring : ColoringAlgorithm where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring : ColoringAlgorithm where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring.Event",
+        "extension SequentialColoring.Event : ColorAssignedEvent where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring.Event : ColorAssignedEvent where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring.Event",
+        "extension SequentialColoring.Event : EdgeExaminedEvent where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring.Event : EdgeExaminedEvent where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SequentialColoring.Event",
+        "extension SequentialColoring.Event : VertexExaminedEvent where Color : IntegerBasedColor, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SequentialColoring.Event : VertexExaminedEvent where Color : IntegerBasedColor, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SmallestLastVertexOrdering",
+        "extension SmallestLastVertexOrdering : AlgorithmObserving where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SmallestLastVertexOrdering : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SmallestLastVertexOrdering",
+        "extension SmallestLastVertexOrdering : VertexOrderingAlgorithm where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SmallestLastVertexOrdering : VertexOrderingAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "SmallestLastVertexOrdering.Event",
+        "extension SmallestLastVertexOrdering.Event : VertexExaminedEvent where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension SmallestLastVertexOrdering.Event : VertexExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func reverseCuthillMcKee<G>() -> Self where Self == ReverseCuthillMcKee<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func reverseCuthillMcKee<G>() -> Self where Self == ReverseCuthillMcKee<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func smallestLastVertex<G>() -> Self where Self == SmallestLastVertexOrdering<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func smallestLastVertex<G>() -> Self where Self == SmallestLastVertexOrdering<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "VertexOrderingAlgorithm",
+        "static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G>, G : BidirectionalGraph, G : VertexListGraph, G.VertexDescriptor : Hashable",
+        "static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G>, G : IncidenceGraph, G : VertexListGraph, G.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor ReverseCuthillMcKee.EventCases.componentStarted.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ReverseCuthillMcKee.EventCases.vertexDequeued.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ReverseCuthillMcKee.EventCases.vertexEnqueued.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor ReverseCuthillMcKee.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.colorAssigned.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.edgeExamined.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.orderingSelected.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SequentialColoring.EventCases.vertexExamined.Get() has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SmallestLastVertexOrdering.EventCases.degreeUpdated.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SmallestLastVertexOrdering.EventCases.vertexExamined.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor SmallestLastVertexOrdering.EventCases.vertexRemoved.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor ReverseCuthillMcKee.init() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor SmallestLastVertexOrdering.init() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum ReverseCuthillMcKee.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum ReverseCuthillMcKee.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SequentialColoring.Event has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SequentialColoring.EventCases has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SmallestLastVertexOrdering.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum SmallestLastVertexOrdering.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func GreedyColoring.ordered(by:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.vertexOrder() has generic signature change from <Self where Self : Graphs.BidirectionalGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable> to <Self where Self : Graphs.IncidenceGraph, Self : Graphs.VertexListGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func ReverseCuthillMcKee.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func ReverseCuthillMcKee.vertexOrder(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.Event.colorAssignment(from:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.Event.examinedEdge(from:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.Event.examinedVertex(from:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.coloring(in:observation:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SequentialColoring.coloring(in:storingIn:observation:) has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SmallestLastVertexOrdering.Event.examinedVertex(from:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SmallestLastVertexOrdering.vertexOrder(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func SortedVertexOrdering.vertexOrder(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.largestDegreeFirst() has generic signature change from <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.reverseCuthillMcKee() has generic signature change from <Self, G where Self == Graphs.ReverseCuthillMcKee<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.ReverseCuthillMcKee<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.smallestLastVertex() has generic signature change from <Self, G where Self == Graphs.SmallestLastVertexOrdering<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.SmallestLastVertexOrdering<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "func VertexOrderingAlgorithm.sorted(by:) has generic signature change from <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.BidirectionalGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.SortedVertexOrdering<G>, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.VertexDescriptor : Swift.Hashable>",
+      "struct ReverseCuthillMcKee has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SequentialColoring has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SmallestLastVertexOrdering has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct SortedVertexOrdering has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ReverseCuthillMcKee.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias ReverseCuthillMcKee.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Color has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.AssignedColor has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.ColoredVertex has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.ExaminedEdge has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Event.ExaminedVertex has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SequentialColoring.Graph has generic signature change from <Graph, Color where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Color where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Color : Graphs.IntegerBasedColor, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SmallestLastVertexOrdering.Event.ExaminedVertex has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SmallestLastVertexOrdering.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SortedVertexOrdering.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias SortedVertexOrdering.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "strategyEvents",
+    "traits": [
+      "full"
+    ],
+    "reason": "Eigenvector centrality can collect incoming links from outgoing rows. The strategy, factory and nested event types now require IncidenceGraph in place of BidirectionalGraph.",
+    "migration": "Rebuild clients. Existing calls on bidirectional graphs still use native incoming edges. Generic callers that use incoming edges separately should declare BidirectionalGraph explicitly.",
+    "edits": [
+      [
+        "CentralityAlgorithm",
+        "static func eigenvector<Graph>(maxIterations: Int = 100, tolerance: Double = 1e-6) -> Self where Self == EigenvectorCentrality<Graph>, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func eigenvector<Graph>(maxIterations: Int = 100, tolerance: Double = 1e-6) -> Self where Self == EigenvectorCentrality<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct EigenvectorCentrality<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct EigenvectorCentrality<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor EigenvectorCentrality.EventCases.converged.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.EventCases.iterationFinished.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.EventCases.iterationStarted.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.IterationSnapshot.iteration.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.IterationSnapshot.values.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.maxIterations.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.tolerance.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor EigenvectorCentrality.init(maxIterations:tolerance:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EigenvectorCentrality.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EigenvectorCentrality.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func CentralityAlgorithm.eigenvector(maxIterations:tolerance:) has generic signature change from <Self, Graph where Self == Graphs.EigenvectorCentrality<Graph>, Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.EigenvectorCentrality<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EigenvectorCentrality.centrality(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EigenvectorCentrality.converging(to:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EigenvectorCentrality.weighted(by:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EigenvectorCentrality has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EigenvectorCentrality.IterationSnapshot has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EigenvectorCentrality.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "randomModels",
     "traits": [
       "full"
@@ -482,6 +1636,73 @@
       "func RandomGraphAlgorithm.erdosRenyi(edgeProbability:) has generic signature change from <Self, Graph where Self == Graphs.ErdosRenyi<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.ErdosRenyi<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
       "func RandomGraphAlgorithm.independentEdges(_:) has generic signature change from <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.RandomGraphConstructible, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.MutableGraph, G.VertexDescriptor : Swift.Hashable>",
       "func RandomGraphAlgorithm.wattsStrogatz(averageDegree:rewiringProbability:) has generic signature change from <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "derivedGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A single products(with:) entry lets the right factor determine which products are available. Only lexicographic() needs a vertex list.",
+    "migration": "Replace left.cartesianProduct(with: right) with left.products(with: right).cartesian() and use tensor(), strong() or lexicographic() for the other products. The concrete left:right: initializers work on both versions.",
+    "edits": [
+      [
+        "GraphProducts",
+        "",
+        "consuming func cartesian() -> CartesianProductGraph<Left, Right>"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func lexicographic() -> LexicographicProductGraph<Left, Right> where Right : VertexListGraph"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func strong() -> StrongProductGraph<Left, Right>"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func tensor() -> TensorProductGraph<Left, Right>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct GraphProducts<Left, Right> where Left : IncidenceGraph, Right : IncidenceGraph, Left.VertexDescriptor : Hashable, Right.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func cartesianProduct<H>(with h: H) -> CartesianProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func lexicographicProduct<H>(with h: H) -> LexicographicProductGraph<Self, H> where H : IncidenceGraph, H : VertexListGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func products<Other>(with other: Other) -> GraphProducts<Self, Other> where Other : IncidenceGraph, Other.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func strongProduct<H>(with h: H) -> StrongProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func tensorProduct<H>(with h: H) -> TensorProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.cartesianProduct(with:) has been removed",
+      "func IncidenceGraph.lexicographicProduct(with:) has been removed",
+      "func IncidenceGraph.strongProduct(with:) has been removed",
+      "func IncidenceGraph.tensorProduct(with:) has been removed"
     ]
   }
 ]

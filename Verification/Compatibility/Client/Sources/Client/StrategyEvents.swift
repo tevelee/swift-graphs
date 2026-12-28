@@ -26,7 +26,9 @@ func strategyEvents() {
             _ = roads.connectedComponents(using: .unionFind().observing(selector) { _ in matched() })
         }
         check { matched in
-            _ = roads.stronglyConnectedComponents(using: .tarjan().observing(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() })
+            _ = roads.stronglyConnectedComponents(
+                using: .tarjan().observing(TarjanStronglyConnectedComponents<Roads>.EventCases.componentFinished) { _ in matched() }
+            )
         }
         check { matched in
             _ = roads.stronglyConnectedComponents(using: .kosaraju().observing(Kosaraju<Roads>.EventCases.componentFinished) { _ in matched() })
@@ -66,10 +68,10 @@ func strategyEvents() {
 
     #if FULL
         check { matched in
-            _ = roads.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
+            _ = roads.hamiltonian.satisfiesDirac(using: .standard().observing(DiracProperty<Roads>.EventCases.minimumDegreeComputed) { _ in matched() })
         }
         check { matched in
-            _ = roads.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
+            _ = roads.hamiltonian.satisfiesOre(using: .standard().observing(OreProperty<Roads>.EventCases.vertexPairChecked) { _ in matched() })
         }
         check { matched in
             _ = roads.centrality(using: .degree().observing(DegreeCentrality<Roads>.EventCases.degreeComputed) { _ in matched() })

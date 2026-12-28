@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
+    import OrderedCollections
+
     /// Bridges the library's graph protocols to the integer-indexed `LeftRightPlanarity`
     /// engine, and exposes the correct planarity decision that all public planarity APIs
     /// delegate to.
@@ -121,31 +123,88 @@
         }
 
         @inlinable
-        static func decision<Graph>(_ input: Input<Graph>, countAllEdgesOnViolation: Bool = false) -> Decision
-        where
-            Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
-            Graph.VertexDescriptor: Hashable
-        {
-            guard !input.graph.hasRunOut else { return .interrupted }
-            let vertices = input.count
-            // Every nonplanar simple graph has at least five vertices and nine edges.
-            guard vertices >= 5 else { return .planar }
-            let maximum = maximumEdges(for: vertices)
-            guard let simple = input.projection(minimumEdges: 9, stoppingAbove: countAllEdgesOnViolation ? .max : maximum) else {
-                return input.graph.hasRunOut ? .interrupted : .planar
+        static func decision<Graph: IncidenceGraph & EdgeListGraph>(
+            _ graph: Graph,
+            countAllEdgesOnViolation: Bool = false,
+            starting: () -> Void = {}
+        ) -> Decision where Graph.VertexDescriptor: Hashable {
+            guard !graph.hasRunOut else { return .interrupted }
+            if let listed = Query(graph) as? any ListedPlanarityQuery {
+                return listed.run(countAllEdgesOnViolation: countAllEdgesOnViolation, starting: starting)
             }
-            if simple.edgeCount > maximum {
-                return .densityViolation(vertices: vertices, edges: simple.edgeCount, maximum: maximum)
+
+            // Only endpoints of non-loop edges matter when no vertex list is available.
+            starting()
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return .interrupted }
+            var vertices: OrderedSet<Graph.VertexDescriptor> = []
+            var adjacency: [[Int]] = []
+            var seen: Set<Pair<Int, Int>> = []
+            for edge in cancellation.elements(graph.edges()) {
+                guard let source = graph.source(of: edge), !cancellation.hasRunOut,
+                    let destination = graph.destination(of: edge), !cancellation.hasRunOut, source != destination
+                else { continue }
+                let a = vertices.append(source).index
+                let b = vertices.append(destination).index
+                guard seen.insert(Pair(min(a, b), max(a, b))).inserted else { continue }
+                // A dense prefix already proves nonplanarity, even if later edges
+                // introduce more vertices. An Euler observer needs the final counts.
+                if !countAllEdgesOnViolation, vertices.count >= 5, seen.count > maximumEdges(for: vertices.count) {
+                    return cancellation.hasRunOut ? .interrupted : .nonplanar
+                }
+                while adjacency.count < vertices.count { adjacency.append([]) }
+                adjacency[a].append(b)
+                adjacency[b].append(a)
             }
-            guard simple.edgeCount >= 9, !simple.adjacency.allSatisfy({ $0.count <= 2 }) else { return .planar }
-            let planar = decideEmbeddingExistence(simple.adjacency)
-            guard !input.graph.hasRunOut else { return .interrupted }
-            return planar ? .planar : .nonplanar
+            guard !cancellation.hasRunOut else { return .interrupted }
+            let result = classify(adjacency, edges: seen.count)
+            return cancellation.hasRunOut ? .interrupted : result
+        }
+
+        @usableFromInline
+        static func classify(_ adjacency: [[Int]], edges: Int) -> Decision {
+            guard adjacency.count >= 5, edges >= 9 else { return .planar }
+            let maximum = maximumEdges(for: adjacency.count)
+            if edges > maximum {
+                return .densityViolation(vertices: adjacency.count, edges: edges, maximum: maximum)
+            }
+            guard !adjacency.allSatisfy({ $0.count <= 2 }) else { return .planar }
+            return decideEmbeddingExistence(adjacency) ? .planar : .nonplanar
+        }
+
+        @usableFromInline
+        struct Query<Graph: IncidenceGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+            @usableFromInline let graph: Graph
+
+            @inlinable init(_ graph: Graph) { self.graph = graph }
         }
 
         @usableFromInline
         static func decideEmbeddingExistence(_ adjacency: [[Int]]) -> Bool {
             LeftRightPlanarity(n: adjacency.count, adj: adjacency).isPlanar()
+        }
+    }
+
+    // Recover a vertex listing even when a generic caller requires only edges.
+    // The conditional conformance keeps the descriptors and listings strongly typed.
+    @usableFromInline
+    protocol ListedPlanarityQuery {
+        func run(countAllEdgesOnViolation: Bool, starting: () -> Void) -> PlanarityCore.Decision
+    }
+
+    extension PlanarityCore.Query: ListedPlanarityQuery where Graph: VertexListGraph {
+        @inlinable
+        func run(countAllEdgesOnViolation: Bool, starting: () -> Void) -> PlanarityCore.Decision {
+            let input = PlanarityCore.Input(graph)
+            guard !graph.hasRunOut else { return .interrupted }
+            guard input.count >= 5 else { return .planar }
+            starting()
+            let limit = countAllEdgesOnViolation ? Int.max : PlanarityCore.maximumEdges(for: input.count)
+            guard let simple = input.projection(minimumEdges: 9, stoppingAbove: limit) else {
+                return graph.hasRunOut ? .interrupted : .planar
+            }
+            let result = PlanarityCore.classify(simple.adjacency, edges: simple.edgeCount)
+            return graph.hasRunOut ? .interrupted : result
         }
     }
 #endif

@@ -176,7 +176,7 @@
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> MultiSourceVisits<SearchSequence, Int> {
+        ) -> MultiSourceVisits<ObservedAlgorithm<DialVisits<Graph>>, Int> {
             seededVisits(
                 from: sources,
                 in: graph,
