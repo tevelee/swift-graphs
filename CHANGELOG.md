@@ -111,6 +111,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
+- Use `graph.hamiltonian` for path and cycle searches, existence checks and the Dirac and Ore conditions. With Advanced enabled, `graph.hamiltonian.path(from: start, to: end)` now works without an explicit strategy. See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md#group-hamiltonian-queries).
 
 ### Fixed
 

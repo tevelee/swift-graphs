@@ -638,8 +638,8 @@ An Eulerian tour uses every edge once. A Hamiltonian tour visits every vertex on
 // Visit every edge or every vertex
 let trail = ring.eulerianPath(using: .hierholzer())
 let circuit = ring.eulerianCycle(using: .hierholzer())
-let tour = ring.hamiltonianPath(from: 0, to: 5, using: .backtracking())
-let loop = ring.hamiltonianCycle(using: .heuristic())
+let tour = ring.hamiltonian.path(from: 0, to: 5, using: .backtracking())
+let loop = ring.hamiltonian.cycle(using: .heuristic())
 print(ring.hasEulerianPath(), ring.hasEulerianCycle())  // true true
 ```
 

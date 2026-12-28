@@ -452,15 +452,15 @@ typealias Network = InlineGraph<Int, SimpleEdge<Int>>
 let graph = Network(edges: [(0, 1), (1, 0)])
 '
 tourCalls=(
-    '_ = graph.hamiltonianCycle(using: .heuristic())'
-    '_ = graph.hamiltonianCycle(using: .heuristic(.degreeBased))'
-    '_ = graph.hamiltonianCycle(using: .heuristic(.nearestNeighbor))'
-    '_ = graph.hamiltonianCycle(using: .heuristic(.random))'
-    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: .degreeBased))'
-    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates(by: <))'
-    '_ = graph.hamiltonianPath(using: .backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
-    '_ = graph.hamiltonianPath(using: .heuristic(.random))'
-    '_ = graph.hamiltonianCycle(using: .backtracking().orderingCandidates(by: >))'
+    '_ = graph.hamiltonian.cycle(using: .heuristic())'
+    '_ = graph.hamiltonian.cycle(using: .heuristic(.degreeBased))'
+    '_ = graph.hamiltonian.cycle(using: .heuristic(.nearestNeighbor))'
+    '_ = graph.hamiltonian.cycle(using: .heuristic(.random))'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: .degreeBased))'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates(by: <))'
+    '_ = graph.hamiltonian.path(using: .backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
+    '_ = graph.hamiltonian.path(using: .heuristic(.random))'
+    '_ = graph.hamiltonian.cycle(using: .backtracking().orderingCandidates(by: >))'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
@@ -474,13 +474,13 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges()
 '
 conditionCalls=(
-    '_ = graph.satisfiesDirac()'
-    '_ = graph.satisfiesDirac(using: .standard())'
-    '_ = graph.satisfiesOre()'
-    '_ = graph.satisfiesOre(using: .standard())'
-    '_ = graph.hasHamiltonianCycle()'
-    '_ = graph.hasHamiltonianPath(using: .backtracking())'
-    '_ = graph.hasHamiltonianCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
+    '_ = graph.hamiltonian.satisfiesDirac()'
+    '_ = graph.hamiltonian.satisfiesDirac(using: .standard())'
+    '_ = graph.hamiltonian.satisfiesOre()'
+    '_ = graph.hamiltonian.satisfiesOre(using: .standard())'
+    '_ = graph.hamiltonian.hasCycle()'
+    '_ = graph.hamiltonian.hasPath(using: .backtracking())'
+    '_ = graph.hamiltonian.hasCycle(using: .heuristic(), diracAlgorithm: .standard(), oreAlgorithm: .standard())'
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Advanced" trait' \

@@ -18,6 +18,225 @@
     ]
   },
   {
+    "client": "hamiltonianConditions",
+    "traits": [
+      "full"
+    ],
+    "reason": "A single Hamiltonian entry point groups route searches and sufficient conditions. Graph capabilities determine which operations appear.",
+    "migration": "Use graph.hamiltonian.path(), cycle(), hasPath(), hasCycle(), satisfiesDirac() or satisfiesOre() with the same arguments. Calls on strategy instances are unchanged.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct HamiltonianQueries<Base> where Base : IncidenceGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func cycle(using algorithm: some HamiltonianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesDirac() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesOre() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph"
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianCycle(using algorithm: some HamiltonianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesDirac() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesOre() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.hamiltonianCycle() has been removed",
+      "func IncidenceGraph.hamiltonianCycle(using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath() has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:to:using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle() has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle(using:diracAlgorithm:oreAlgorithm:) has been removed",
+      "func IncidenceGraph.hasHamiltonianPath() has been removed",
+      "func IncidenceGraph.hasHamiltonianPath(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianPath(using:diracAlgorithm:oreAlgorithm:) has been removed",
+      "func IncidenceGraph.satisfiesDirac() has been removed",
+      "func IncidenceGraph.satisfiesDirac(using:) has been removed",
+      "func IncidenceGraph.satisfiesOre() has been removed",
+      "func IncidenceGraph.satisfiesOre(using:) has been removed"
+    ]
+  },
+  {
     "client": "hopMaps",
     "traits": [
       "core",

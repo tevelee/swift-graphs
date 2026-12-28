@@ -1876,19 +1876,27 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 
 Uses the **Advanced** trait.
 
-Visit every vertex exactly once.
+Use ``HamiltonianQueries`` to visit every vertex exactly once. A graph with a vertex list offers path and cycle searches. A bidirectional graph can run custom Dirac and Ore tests. A graph with both capabilities also offers the standard tests and existence checks.
+
+```swift
+let routes = graph.hamiltonian
+let path = routes.path(from: start, to: end)
+let cycle = routes.cycle()
+```
+
+Accessing `hamiltonian` reads no vertices or edges. Each call starts a separate query. If you need the route, call `path()` or `cycle()` directly to avoid searching twice.
 
 ### Backtracking Algorithm
 
 **Best for:** Small graphs
 
 ```swift
-if let path = graph.hamiltonianPath(using: .backtracking()) {
+if let path = graph.hamiltonian.path(using: .backtracking()) {
     print("Found Hamiltonian path")
 }
 ```
 
-Both `hamiltonianPath(using:)` and `hamiltonianCycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
+Both `hamiltonian.path(using:)` and `hamiltonian.cycle(using:)` accept `.backtracking()`. Candidate order determines which solution you encounter first. The search can still backtrack after a poor choice.
 
 | Candidate order | Effect |
 | --- | --- |
@@ -1913,12 +1921,12 @@ The `.heuristic()` factory selects degree-based ordering. It also accepts `.heur
 
 ### Testing for a Hamiltonian path or cycle
 
-On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `satisfiesDirac()` and `satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
+On a simple undirected graph with at least three vertices, Dirac’s minimum-degree test and Ore’s degree-sum test give sufficient conditions for a Hamiltonian cycle. The methods `hamiltonian.satisfiesDirac()` and `hamiltonian.satisfiesOre()` each use `.standard()`. Pass a different test with `using:`. A failed test leaves the question open.
 
-The `hasHamiltonianCycle()` and `hasHamiltonianPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
+The `hamiltonian.hasCycle()` and `hamiltonian.hasPath()` queries try both tests before falling back to backtracking. To choose the search, pass it with `using:`. Add `diracAlgorithm:` and `oreAlgorithm:` to replace or observe a test.
 
 ```swift
-let hasTour = graph.hasHamiltonianCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
+let hasTour = graph.hamiltonian.hasCycle(using: .backtracking().orderingCandidates(by: .degreeBased))
 ```
 
 ## Path Enumeration
