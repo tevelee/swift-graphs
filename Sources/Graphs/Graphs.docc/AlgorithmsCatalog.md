@@ -2415,27 +2415,21 @@ A work limit can leave reachable destinations unsettled. If that happens, `eccen
 
 ### Eigenvector Centrality
 
-**Best for:** Importance based on neighbors' importance
+A link from one page to another contributes the source page’s score to the destination. A link from a highly ranked page therefore carries more influence.
 
 ```swift
-let centrality = graph.centrality(using: .eigenvector())
+let links = InlineGraph(edges: [("Index", "Help"), ("Help", "Index"), ("About", "Help")])
+let scores = links.centrality(using: .eigenvector())
+print(scores["Help"])
 ```
+
+The graph must list vertices and outgoing edges. The first iteration uses incoming edges directly when available. Otherwise it collects incoming links from one scan of each distinct vertex’s outgoing edges. Even a single-pass graph can support many iterations.
 
 Use `.eigenvector().weighted(by: .edge { endorsements[$0] })` to multiply each incoming neighbor’s contribution by the link strength. Values must be finite nonnegative `Double`s. A zero link contributes nothing. The weighted query caches incoming strengths in O(V + E) space and keeps them when you change the tolerance.
 
 Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, tolerance: 1e-8)`. The defaults are 100 iterations and a tolerance of `1e-6`. Use `.converging(to:)` to adjust the tolerance while retaining the iteration budget.
 
-**Characteristics:**
-- **Time Complexity:** O(k × (V + E)) where k is iterations until convergence
-- **Space Complexity:** O(V)
-- **Measures:** Recursive importance (important if connected to important vertices)
-- **Requires:** BidirectionalGraph (needs incoming edges)
-
-**Use when:**
-- Social influence analysis
-- Power structures
-- Collaborative networks
-- Recursive importance needed
+For k iterations, the algorithm takes O(k × (V + E)) time with linear incidence enumeration and O(V + E) auxiliary space. With a nonpositive iteration limit it returns the initial scores without reading edges.
 
 ## Planarity
 

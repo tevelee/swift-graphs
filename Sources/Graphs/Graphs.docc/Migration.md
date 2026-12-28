@@ -34,6 +34,12 @@ Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that 
 
 Keep existing `paths.distanceMap` and `paths.predecessorMap` calls and key paths. Both getters now return a read-only ``SavedPathMap`` in place of `some PropertyMap`. Generic helpers can keep accepting `PropertyMap`. Rebuild clients that use the previous getter signatures.
 
+### Rank vertices using outgoing links
+
+Keep calls to `graph.centrality(using: .eigenvector())`. A graph that lists vertices and outgoing edges can now compute the scores directly. If you only built an incoming edge index for this query, you can drop `indexingIncomingEdges()`.
+
+A generic helper taking `EigenvectorCentrality<G>` previously inferred that `G` had incoming edges. If the helper also calls `incomingEdges(of:)` or `reversed()`, declare `G: BidirectionalGraph` explicitly.
+
 ### Insert a custom inline edge
 
 Keep existing `graph.addEdge(edge)` calls. Generic helpers that only insert edges into an `InlineGraph` can drop `Edge: Equatable`. Keep that constraint for `contains(edge:)` and `remove(edge:)`.

@@ -449,6 +449,45 @@
     "warnings": []
   },
   {
+    "client": "strategyEvents",
+    "traits": [
+      "full"
+    ],
+    "reason": "Eigenvector centrality can collect incoming links from outgoing rows. The strategy, factory and nested event types now require IncidenceGraph in place of BidirectionalGraph.",
+    "migration": "Rebuild clients. Existing calls on bidirectional graphs still use native incoming edges. Generic callers that use incoming edges separately should declare BidirectionalGraph explicitly.",
+    "edits": [
+      [
+        "CentralityAlgorithm",
+        "static func eigenvector<Graph>(maxIterations: Int = 100, tolerance: Double = 1e-6) -> Self where Self == EigenvectorCentrality<Graph>, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func eigenvector<Graph>(maxIterations: Int = 100, tolerance: Double = 1e-6) -> Self where Self == EigenvectorCentrality<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct EigenvectorCentrality<Graph> where Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct EigenvectorCentrality<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor EigenvectorCentrality.EventCases.converged.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.EventCases.iterationFinished.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.EventCases.iterationStarted.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.IterationSnapshot.iteration.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.IterationSnapshot.values.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.maxIterations.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor EigenvectorCentrality.tolerance.Get() has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor EigenvectorCentrality.init(maxIterations:tolerance:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EigenvectorCentrality.Event has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum EigenvectorCentrality.EventCases has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func CentralityAlgorithm.eigenvector(maxIterations:tolerance:) has generic signature change from <Self, Graph where Self == Graphs.EigenvectorCentrality<Graph>, Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.EigenvectorCentrality<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EigenvectorCentrality.centrality(in:observation:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EigenvectorCentrality.converging(to:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func EigenvectorCentrality.weighted(by:) has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EigenvectorCentrality has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct EigenvectorCentrality.IterationSnapshot has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias EigenvectorCentrality.Graph has generic signature change from <Graph where Graph : Graphs.BidirectionalGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "randomModels",
     "traits": [
       "full"
