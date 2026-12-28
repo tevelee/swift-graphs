@@ -389,6 +389,18 @@ let count = trips.pathCount(from: 0, to: 2)                     // 2
 
 All three operations return `nil` for a cycle on a route between the endpoints. Cycles on branches that cannot reach the destination have no effect. If no route exists, the path queries return `nil` and the count is zero.
 
+For minimum costs to every destination, `.dag()` needs a complete topological order. If the graph already conforms to ``TopologicallyOrderedGraph``, query it directly. Otherwise validate the graph once with `acyclicView()` and reuse the order for each source.
+
+```swift
+if let ordered = trips.acyclicView() {
+    let fromStart = ordered.shortestDistances(from: 0, using: .dag())
+    let fromTransfer = ordered.shortestDistances(from: 1, using: .dag())
+    print(fromStart[2] == -2, fromTransfer[2] == -5)
+}
+```
+
+Adding a loop at a separate stop would leave the route from 0 to 2 unchanged, but `acyclicView()` would return `nil`. Use `topologicalSort()` to inspect a cycle. See <doc:DirectedAcyclicGraphs> for the requirements on vertex lists and repeated reads.
+
 ### Distances from one source
 
 Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts any ``NonnegativeWeight``. For Dijkstra, the cost alone is enough: `shortestDistances(from: depot, weight: cost)`.
