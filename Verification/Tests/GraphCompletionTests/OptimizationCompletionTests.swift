@@ -14,6 +14,19 @@ struct OptimizationCompletionTests {
     private let hashable = "G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable"
     private let network = "IncidenceGraph & VertexListGraph & EdgeListGraph"
 
+    @Test func matchingMembership() throws {
+        for kind in ["MatchingResult", "GeneralMatchingResult"] {
+            for edge in ["Int", "OpaqueEdge"] {
+                let code = """
+                    struct OpaqueEdge {}
+                    func check(_ result: \(kind)<Int, \(edge)>) { _ = result.1️⃣ }
+                    """
+                let choices = try completions(in: code).filter { $0.module == "Graphs" && $0.baseName == "contains" }
+                #expect(choices.map(\.name).sorted() == ["contains(edge:)", "contains(vertex:)"], "\(kind) with \(edge)")
+            }
+        }
+    }
+
     @Test func incidenceOnly() throws {
         #expect(try operations("IncidenceGraph").isEmpty)
         #expect(try operations(network, requiring: "G.EdgeDescriptor: Hashable").isEmpty)
