@@ -41,8 +41,75 @@ struct TreeIndexInputTests {
             return incoming.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
         }
 
-        func source(of edge: Int) -> Int? { arcs[edge].0 }
-        func destination(of edge: Int) -> Int? { arcs[edge].1 }
+        var endpointReads = 0
+
+        func source(of edge: Int) -> Int? {
+            endpointReads += 1
+            return arcs[edge].0
+        }
+
+        func destination(of edge: Int) -> Int? {
+            endpointReads += 1
+            return arcs[edge].1
+        }
+    }
+
+    @Test func indexedPathsUseOnlyStoredEdges() throws {
+        let input = Input(Array(0 ... 65), (1 ... 63).map { (0, $0) } + [(63, 64)])
+        let forest = try #require(input.rootedForest())
+        let tree = try #require(forest.tree(containing: 0))
+        let branch = try #require(tree.subtree(rootedAt: 63))
+        input.endpointReads = 0
+
+        #expect(tree.path(to: 64)?.edges == [62, 63])
+        #expect(tree.path(from: 0, to: 64)?.vertices == [0, 63, 64])
+        #expect(tree.path(from: 1, to: 64) == nil)
+        #expect(tree.path(from: 64, to: 63) == nil)
+        #expect(branch.path(from: 0, to: 64) == nil)
+        #expect(branch.path(from: 63, to: 64)?.edges == [63])
+        #expect(forest.path(from: 63, to: 64)?.edges == [63])
+        #expect(forest.path(from: 0, to: 65) == nil)
+        #expect(forest.path(from: 65, to: 65)?.vertices == [65])
+        #expect(forest.path(from: 66, to: 66) == nil)
+        #expect(input.endpointReads == 0)
+    }
+
+    @Test func indexedPathsKeepBothDirectionsAtTheCommonAncestor() throws {
+        let input = Input([0, 1, 2, 3, 4, 5], [(0, 1), (2, 1), (0, 3), (3, 4)])
+        let forest = try #require(input.undirected().forest())
+        let tree = try #require(forest.tree(containing: 2))
+        input.endpointReads = 0
+        let path = try #require(forest.path(from: 2, to: 4))
+        #expect(path.vertices == [2, 1, 0, 3, 4])
+        #expect(path.edges.map(\.base) == [1, 0, 2, 3])
+        #expect(path.edges.map(\.flipped) == [false, true, false, false])
+        #expect(tree.path(from: 4, to: 2)?.edges.map(\.flipped) == [true, true, false, true])
+        #expect(forest.path(from: 2, to: 5) == nil)
+        #expect(input.endpointReads == 0)
+    }
+
+    @Test func cancellingAReverseLookupDiscardsThePath() async throws {
+        final class Stop: Hashable {
+            var interrupt = false
+            static func == (lhs: Stop, rhs: Stop) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) {
+                if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        try await Task {
+            let a = Stop()
+            let b = Stop()
+            let c = Stop()
+            let graph = InlineGraph(edges: [(a, b), (b, c)]).indexingIncomingEdges().undirected()
+            let tree = try #require(try graph.withTaskCancellation { $0.tree() })
+            #expect(tree.path(from: c, to: a)?.vertices == [c, b, a])
+            b.interrupt = true
+            #expect(tree.path(from: c, to: a) == nil)
+            #expect(Task.isCancelled)
+            #expect(tree.path(from: c, to: c) == nil)
+        }.value
     }
 
     @Test func directedRootCanComeLastWithoutRecounting() throws {

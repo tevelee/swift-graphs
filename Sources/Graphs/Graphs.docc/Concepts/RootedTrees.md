@@ -51,6 +51,16 @@ keeps the children it encounters while finding the roots. On an undirected
 graph, `tree()` and `forest()` save the return edges during traversal, so
 the index can still answer path queries in either direction.
 
+Use `path(from:to:)` on an indexed tree or forest to follow the saved edges.
+In the network above, `hierarchy.path(from: "B", to: "F")` follows B, E, F
+when the root is A. The return trip needs an undirected tree. A path between
+different components is always `nil`.
+
+These indexes use the preorder range to check reachability and parent positions
+to reconstruct the route. A path of k edges takes expected O(k + 1) time and
+space. An unreachable destination takes expected O(1) time. A generic
+``Forest`` without a known index can still search the entire component.
+
 With the Optimization trait, choose a minimum spanning tree first
 when the network contains redundant links.
 

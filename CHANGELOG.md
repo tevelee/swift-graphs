@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- On indexed trees and forests, `path(from:to:)` now follows saved edges in time proportional to the path length. Neither it nor `path(to:)` on a rooted index needs to read endpoints from the original graph.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added
