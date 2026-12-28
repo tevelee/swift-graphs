@@ -9,7 +9,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: EdgeExaminedEvent {
+        public enum Event: EdgeExaminedEvent, HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// An edge was compared with the best route to its destination so far.
             case edgeExamined(G.EdgeDescriptor)
             @inlinable

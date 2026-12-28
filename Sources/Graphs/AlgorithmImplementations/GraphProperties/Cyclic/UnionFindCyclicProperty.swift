@@ -22,7 +22,10 @@ public struct UnionFindCyclicProperty<Graph: IncidenceGraph & VertexListGraph>: 
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
-    public enum Event {
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
         /// An edge is about to be checked.
         case edgeExamined(Edge)
         /// The sets that contain the endpoints of the examined edge were looked up. Equal roots mean that the endpoints are already connected.

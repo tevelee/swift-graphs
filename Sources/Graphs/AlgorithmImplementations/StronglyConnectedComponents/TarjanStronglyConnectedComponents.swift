@@ -9,7 +9,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// The search reached a vertex for the first time.
             case vertexDiscovered(Vertex)
             /// An edge is about to be followed or skipped.

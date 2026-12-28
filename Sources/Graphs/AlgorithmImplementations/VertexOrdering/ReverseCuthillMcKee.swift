@@ -20,7 +20,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// Ordering of a connected component started from a vertex.
             case componentStarted(Graph.VertexDescriptor)
             /// A vertex was examined.

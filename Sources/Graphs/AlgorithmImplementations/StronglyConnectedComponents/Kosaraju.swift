@@ -11,7 +11,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A pass reached a vertex for the first time. Each of the two passes sends this once per vertex.
             case vertexDiscovered(Vertex)
             /// An edge is about to be followed or skipped. The first pass follows edges forward, the second backward.

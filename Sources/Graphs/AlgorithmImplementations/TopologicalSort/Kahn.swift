@@ -64,7 +64,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// Every vertex that points to this one has been placed, so it is next in the order.
             case vertexDiscovered(Vertex)
             /// An edge of the placed vertex was read, so its destination waits for one edge less.

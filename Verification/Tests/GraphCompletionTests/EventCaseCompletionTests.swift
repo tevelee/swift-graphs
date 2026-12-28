@@ -1,0 +1,60 @@
+import CompletionTesting
+import Testing
+
+@Suite(.completion(imports: ["Graphs"], record: .never))
+struct EventCaseCompletionTests {
+    private func selectors(_ source: String) throws -> [String] {
+        try completions(in: source).filter { $0.module == "Graphs" }.map(\.name).sorted()
+    }
+
+    @Test func selectorListRequiresAnEventWithCases() throws {
+        let custom = try selectors("func test<A: AlgorithmObserving>(_ a: A) { _ = a.observing(.1️⃣) { _ in } }")
+        #expect(!custom.contains("cases()"))
+        let bfs = try selectors(
+            """
+            func visit(_ graph: WeightedGraph<Int, UInt>) {
+                _ = graph.traverse(from: 0, using: .bfs().observing(.1️⃣) { _ in })
+            }
+            """
+        )
+        #expect(bfs.filter { $0.lowercased().hasPrefix("cases") } == ["cases()"])
+    }
+
+    @Test func breadthFirstSearch() throws {
+        let names = try selectors(
+            """
+            func visit(_ graph: WeightedGraph<Int, UInt>) {
+                _ = graph.traverse(from: 0, using: .bfs().observing(.cases().1️⃣) { _ in })
+            }
+            """
+        )
+        #expect(names.contains("treeEdgeTraversed"))
+        #expect(names.contains("vertexDiscovered"))
+        #expect(!names.contains("edgeRelaxed"))
+    }
+
+    #if FULL_COMPLETIONS
+        @Test func matching() throws {
+            func menu(_ strategy: String) throws -> [String] {
+                try selectors(
+                    """
+                    func match(_ offers: WeightedGraph<Int, UInt>) {
+                        guard let jobs = offers.bipartiteView() else { return }
+                        _ = jobs.maximumMatching(using: \(strategy).observing(.cases().1️⃣) { _ in })
+                    }
+                    """
+                )
+            }
+
+            #expect(try menu(".blossom()") == ["blossomContracted", "matchingAugmented", "vertexExamined"])
+            #expect(try menu(".hungarian(minimizing: .value)") == ["alternatingPathFound", "edgeExamined", "vertexExamined"])
+            let hopcroftKarp = try menu(".hopcroftKarp()")
+            #expect(
+                hopcroftKarp == [
+                    "augmentingPathFound", "edgeExamined", "iterationStarted", "matchingAugmentationStarted", "matchingUpdated", "vertexExamined",
+                ]
+            )
+            #expect(try menu(".hopcroftKarp().observing { _ in }") == hopcroftKarp)
+        }
+    #endif
+}

@@ -16,7 +16,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event: VertexExaminedEvent {
+        public enum Event: VertexExaminedEvent, HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A stop and its earliest arrival time.
             case settled(vertex: G.VertexDescriptor, time: Time)
 

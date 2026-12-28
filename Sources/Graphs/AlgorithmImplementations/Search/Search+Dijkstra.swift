@@ -48,7 +48,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex was removed from the priority queue for examination.
             case vertexExamined(Vertex)
             /// An outgoing edge was examined.

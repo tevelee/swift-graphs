@@ -29,7 +29,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// The distance between two places on the route was measured. It is nil if there is no path.
             case legMeasured(StopLeg<Vertex, Weight>)
             /// The search for improvements started from this order. It can still contain stops that are out of reach.

@@ -43,7 +43,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex is about to be examined.
             case vertexExamined(Graph.VertexDescriptor)
             /// The degree of a vertex was computed.
