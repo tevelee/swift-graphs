@@ -82,8 +82,7 @@ struct CancellationTests {
             var discoveries = 0
             var examined = 0
             let result = try? graph.withTaskCancellation { view in
-                view.shortestDistances(
-                    fromAnyOf: 0 ..< 100,
+                view.fromAnyOf(0 ..< 100).shortestDistances(
                     using: .bfs().observing { event in
                         switch event {
                             case .vertexDiscovered:
@@ -111,8 +110,7 @@ struct CancellationTests {
                 _ = try? graph.withTaskCancellation { view in
                     let strategy: Dial<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>> =
                         binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
-                    return view.shortestDistances(
-                        fromAnyOf: 0 ..< 100,
+                    return view.fromAnyOf(0 ..< 100).shortestDistances(
                         using: strategy.observing(.vertexExamined) { _ in
                             examined += 1
                             withUnsafeCurrentTask { $0?.cancel() }
@@ -129,8 +127,7 @@ struct CancellationTests {
                 let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
                 var examined = 0
                 _ = try? graph.withTaskCancellation { view in
-                    view.shortestDistances(
-                        fromAnyOf: 0 ..< 100,
+                    view.fromAnyOf(0 ..< 100).shortestDistances(
                         using: .dijkstra(weight: .uniform(UInt(1))).observing(.vertexExamined) { _ in
                             examined += 1
                             withUnsafeCurrentTask { $0?.cancel() }

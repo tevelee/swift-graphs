@@ -104,7 +104,7 @@ struct SearchRowReplayTests {
         let strategy = BreadthFirstSearch<Input>().allowingTraversal { step in
             step.to != 3 || (step.context.origin == 1 && step.via == 3)
         }
-        let path = graph.shortestPath(fromAnyOf: [0, 1, 0], to: 3, using: strategy)
+        let path = graph.fromAnyOf([0, 1, 0]).shortestPath(to: 3, using: strategy)
         #expect(path?.vertices == [1, 2, 3])
         #expect(path?.edges == [1, 3])
         #expect(graph.opened == [0, 1, 2])
@@ -121,7 +121,7 @@ struct SearchRowReplayTests {
             .observing { event in
                 if case .edgeExamined(let edge) = event { examined.append(edge) }
             }
-        let visits = graph.search(fromAnyOf: [0, 1], using: strategy)
+        let visits = graph.fromAnyOf([0, 1]).search(using: strategy)
         #expect(graph.opened.isEmpty)
         let paths = visits.settledPaths()
         #expect(paths.path(to: 4)?.vertices == [0, 2, 4])
@@ -145,7 +145,7 @@ struct SearchRowReplayTests {
     // From 1 the very same edges are within budget.
     private func checkReachability(_ strategy: some TraversalAlgorithm<Input>) {
         let input = Input([(0, 1), (1, 2), (1, 2), (2, 3)])
-        let reached = input.reachableVertices(fromAnyOf: [0, 1, 0], using: strategy)
+        let reached = input.fromAnyOf([0, 1, 0]).reachableVertices(using: strategy)
         #expect(reached == [0, 1, 2])
         #expect(input.opened.sorted() == [0, 1, 2])
         #expect(input.pulled.sorted() == [0, 1, 2, 3])
@@ -167,7 +167,7 @@ struct SearchRowReplayTests {
                 .stoppingAfterDiscovering(3)
                 .observing(.edgeExamined) { examined.append($0) }
         )
-        let reached = input.reachableVertices(fromAnyOf: [0, 0, 1], using: strategy.traversal())
+        let reached = input.fromAnyOf([0, 0, 1]).reachableVertices(using: strategy.traversal())
         #expect(reached == [0, 1, 2, 3, 4])
         #expect(examined == [0, 1, 1, 2, 3])
         #expect(input.opened == [0, 1])
@@ -179,8 +179,7 @@ struct SearchRowReplayTests {
             let input = Input([(0, 1), (1, 2)])
             var examined: [Int] = []
             let completed: Void? = try? input.withTaskCancellation { graph in
-                let reached = graph.reachableVertices(
-                    fromAnyOf: [0, 1, 3],
+                let reached = graph.fromAnyOf([0, 1, 3]).reachableVertices(
                     using: .dfs().withinDepth(1).observing(.edgeExamined) { edge in
                         examined.append(edge)
                         if examined.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
@@ -199,8 +198,7 @@ struct SearchRowReplayTests {
         @Test func bestFirstExaminesSharedEdgesForEachRoot() {
             let input = Input([(0, 1), (1, 2)])
             var examined: [Int] = []
-            let reached = input.reachableVertices(
-                fromAnyOf: [0, 1],
+            let reached = input.fromAnyOf([0, 1]).reachableVertices(
                 using: .bestFirst(heuristic: .uniform(0)).observing(.edgeExamined) { examined.append($0) }
             )
             #expect(reached == [0, 1, 2])

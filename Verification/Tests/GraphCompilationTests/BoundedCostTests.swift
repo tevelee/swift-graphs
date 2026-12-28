@@ -14,7 +14,7 @@ import Testing
             "allShortestPaths(from: 0, to: 1, ",
             "shortestPathsForAllPairs(",
             "search(from: 0, ",
-            "search(fromAnyOf: [0], ",
+            "fromAnyOf([0]).search(",
         ])
         func costsFromEdgeValues(_ query: String) async throws {
             let client = """

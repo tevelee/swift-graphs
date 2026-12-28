@@ -29,7 +29,7 @@ struct BreadthFirstTreeSelectionTests {
                 if step.from === second { retained = step.context }
                 return true
             }
-            _ = Array(graph.search(fromAnyOf: [first, second], using: strategy))
+            _ = Array(graph.fromAnyOf([first, second]).search(using: strategy))
             let snapshot = try #require(retained)
             let destination = otherRoot ? end : second
             let view = try graph.withTaskCancellation { $0 }

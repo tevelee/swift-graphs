@@ -231,8 +231,12 @@ The `hopMaps()` client reads dictionary overrides through a generic property map
 on both releases. It compares a missing key, a stored nil and a replacement
 distance with the same overrides passed as a map. It also checks a multi-source
 search that ignores the return value and reads only the settled distances after
-two expansions. A saved `Void` function reference writes a complete row on both versions. The register pairs that writer with the
-new overload that reports whether the search finished.
+two expansions. A closure accepts new sources on each call and preserves the original
+`Void` writer signature. The release adapter forwards the scoped operations
+to 0.14’s graph methods. The candidate binds the sources before choosing the
+operation and reports completion from its in-place distance writer.
+`observedRoutes()` checks strategy inference and saved paths.
+`boundRoutes()` checks reachability with and without a traversal policy.
 
 The `visitProperties()` client saves a DFS depth and marks a traversed
 edge in separate sparse maps. Both 0.13.0 and the candidate accept the

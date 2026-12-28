@@ -506,8 +506,8 @@ import Graphs
 let routes = WeightedGraph<Int, UInt> { (0, 1, 1) }
 ' '
 _ = routes.search(from: 0, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))
-_ = routes.search(fromAnyOf: [0, 1], using: .dijkstra())
-' '_ = routes.search(fromAnyOf: [0, 1], using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
+_ = routes.fromAnyOf([0, 1]).search(using: .dijkstra())
+' '_ = routes.fromAnyOf([0, 1]).search(using: .aStar(weight: .value, heuristic: .uniform(UInt.zero)))'
 
     # A signed weight needs a way forward in its diagnostic, whichever strategy rejects it.
     expected_diagnostic="is unavailable: Weights of this type can be negative. Wrap a known nonnegative cost in '.nonnegative(_:)'" check_client '
@@ -523,13 +523,13 @@ _ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .unit))
 _ = graph.shortestPath(from: 0, to: 1, using: .bellmanFord(weight: .value))
 _ = graph.shortestPathsForAllPairs(using: .johnson(weight: .value))
 _ = roads.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .nonnegative(.value(\.miles))))
-_ = graph.search(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
-_ = graph.search(fromAnyOf: [0, 1], using: .uniformCostSearch(weight: .nonnegative(.value)))
+_ = graph.fromAnyOf([0, 1]).search(using: .dijkstra(weight: .nonnegative(.value)))
+_ = graph.fromAnyOf([0, 1]).search(using: .uniformCostSearch(weight: .nonnegative(.value)))
 ' \
         '_ = graph.shortestPath(from: 0, to: 1, weight: .value)' \
         '_ = graph.shortestDistance(from: 0, to: 1, weight: .value)' \
-        '_ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())' \
-        '_ = graph.search(fromAnyOf: [0, 1], using: .uniformCostSearch(weight: .value))' \
+        '_ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())' \
+        '_ = graph.fromAnyOf([0, 1]).search(using: .uniformCostSearch(weight: .value))' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra())' \
         '_ = graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))' \
         '_ = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value))' \
@@ -638,10 +638,10 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 let binary = WeightedGraph<Int, UInt8> { (0, 1, 1) }
 ' '
-_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 })
-_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
-let _: Int? = graph.shortestDistance(fromAnyOf: [0, 2], until: { $0 == 1 }, using: .bfs())
-_ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+_ = graph.fromAnyOf([0, 2]).shortestPath(until: { $0 == 1 })
+_ = graph.fromAnyOf([0, 2]).shortestPath(until: { $0 == 1 }, using: .bfs())
+let _: Int? = graph.fromAnyOf([0, 2]).shortestDistance(until: { $0 == 1 }, using: .bfs())
+_ = graph.fromAnyOf([0, 2]).search(using: .bfs())
 _ = graph.shortestPathSequence(from: 0, to: 1)
 func visit(_ algorithm: some StopRouteAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, Int>) {
     _ = graph.shortestRoute(from: 0, visiting: [1], using: algorithm)
@@ -657,15 +657,15 @@ func search<G: IncidenceGraph, Cost>(
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestPathSequence(from: 0, to: 1, weight: .unit)' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
-        'let _: UInt? = graph.shortestDistance(fromAnyOf: [0, 2], until: { $0 == 1 }, weight: .uniform(UInt(1)))' \
-        '_ = graph.shortestPath(fromAnyOf: [0, 2], until: { $0 == 1 }, weight: .unit)' \
-        'let _: UInt? = graph.shortestDistance(fromAnyOf: [0, 2], to: 1, weight: .uniform(UInt(1)))' \
-        '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
-        '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
-        '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
+        'let _: UInt? = graph.fromAnyOf([0, 2]).shortestDistance(until: { $0 == 1 }, weight: .uniform(UInt(1)))' \
+        '_ = graph.fromAnyOf([0, 2]).shortestPath(until: { $0 == 1 }, weight: .unit)' \
+        'let _: UInt? = graph.fromAnyOf([0, 2]).shortestDistance(to: 1, weight: .uniform(UInt(1)))' \
+        '_ = graph.fromAnyOf([0, 2]).search(using: .dijkstra(weight: .unit))' \
+        '_ = graph.fromAnyOf([0, 2]).search(using: .uniformCostSearch(weight: .unit))' \
+        '_ = graph.fromAnyOf([0, 2]).search(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
         '_ = binary.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1))' \
-        '_ = binary.search(fromAnyOf: [0], using: .zeroOneBFS())' \
-        '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
+        '_ = binary.fromAnyOf([0]).search(using: .zeroOneBFS())' \
+        '_ = graph.fromAnyOf([0, 2]).search(using: .zeroOneBFS(weight: .uniform(1)))' \
         '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
         '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
         '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))' \

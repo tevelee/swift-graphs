@@ -10,7 +10,7 @@ struct WeightedFactoryTests {
     where G.VertexDescriptor == Int, G.Payload == UInt {
         var events = 0
         func count<Event>(_: Event) { events += 1 }
-        let visits = graph.search(fromAnyOf: [0, 3], using: .uniformCostSearch(weight: .value).withinCost(1).observing(count))
+        let visits = graph.fromAnyOf([0, 3]).search(using: .uniformCostSearch(weight: .value).withinCost(1).observing(count))
         #expect(events == 0)
         #expect(visits.map(\.currentVertex).sorted() == [0, 1, 3])
         #expect(events > 0)
@@ -27,8 +27,7 @@ struct WeightedFactoryTests {
         let complete = graph.shortestDistances(from: 0, storingIn: &map, using: .dijkstra(weight: .value).stoppingAfterExpanding(2))
         #expect(!complete)
         #expect([map[0], map[1], map[2], map[3]] == [0, 1, nil, nil])
-        let nearest = graph.shortestDistances(
-            fromAnyOf: [0, 3],
+        let nearest = graph.fromAnyOf([0, 3]).shortestDistances(
             storingIn: DictionaryPropertyMap<Int, UInt?>(defaultValue: nil),
             using: .uniformCostSearch(weight: .value)
         )
@@ -84,9 +83,9 @@ struct WeightedFactoryTests {
         #expect(routes.map(\.vertices) == [[0, 1, 2]])
         #expect(alternatives.map(\.vertices) == routes.map(\.vertices))
         var map = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-        graph.shortestDistances(fromAnyOf: [0, 3], storingIn: &map, using: .dial(maximumEdgeWeight: 1, weight: .value))
+        graph.fromAnyOf([0, 3]).shortestDistances(storingIn: &map, using: .dial(maximumEdgeWeight: 1, weight: .value))
         #expect([map[0], map[1], map[2], map[3]] == [0, 0, 1, 0])
-        let visits = graph.search(fromAnyOf: [0, 3], using: .zeroOneBFS(weight: .value))
+        let visits = graph.fromAnyOf([0, 3]).search(using: .zeroOneBFS(weight: .value))
         #expect(visits.map(\.currentVertex).sorted() == [0, 1, 2, 3])
         #expect(visits.allSatisfy { map[$0.currentVertex] == $0.settledDistance })
     }

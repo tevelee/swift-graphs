@@ -686,20 +686,6 @@
 
         @_alwaysEmitIntoClient
         public func shortestPath<Weight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            to destination: VertexDescriptor,
-            weight: CostDefinition<Self, Weight>
-        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
-            fromAnyOf sources: some Sequence<VertexDescriptor>,
-            until isGoal: (VertexDescriptor) -> Bool,
-            weight: CostDefinition<Self, Weight>
-        ) -> GraphPath<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
@@ -786,5 +772,20 @@
         public static func manhattanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == UInt { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func euclideanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == Double { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            until isGoal: (Base.VertexDescriptor) -> Bool,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
     }
 #endif

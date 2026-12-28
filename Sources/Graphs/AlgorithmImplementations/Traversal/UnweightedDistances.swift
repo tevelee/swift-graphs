@@ -14,20 +14,6 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         return unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
     }
 
-    /// Returns the fewest edges from any source to the destination.
-    ///
-    /// One breadth-first search stops when it discovers the destination. If the
-    /// destination is a source, the search returns zero without reading later
-    /// sources. Empty sources and unreachable destinations return nil.
-    #if compiler(>=6.3)
-        @export(implementation)
-    #else
-        @inlinable
-    #endif
-    public func unweightedDistance(fromAnyOf sources: some Sequence<VertexDescriptor>, to destination: VertexDescriptor) -> Int? {
-        unweightedDistance(fromAnyOf: sources, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
-    }
-
     /// Returns the minimum number of edges from the source to each reachable vertex.
     ///
     /// The source has distance zero. Vertices outside its reachable component have no entry.
@@ -39,18 +25,6 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     #endif
     public func unweightedDistances(from source: VertexDescriptor) -> [VertexDescriptor: Int] {
         unweightedDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
-    }
-
-    /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
-    ///
-    /// Each distinct source has distance zero. An empty source sequence produces an empty dictionary.
-    #if compiler(>=6.3)
-        @export(implementation)
-    #else
-        @inlinable
-    #endif
-    public func unweightedDistances(fromAnyOf sources: some Sequence<VertexDescriptor>) -> [VertexDescriptor: Int] {
-        unweightedDistances(fromAnyOf: sources, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
     }
 }
 
@@ -82,31 +56,6 @@ extension IncidenceGraph {
         recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, until: { $0 == destination })
     }
 
-    /// Finds the fewest edges from any source using the supplied map for discovery.
-    /// The map must initially contain nil at every vertex. Vertices need only support equality.
-    @inlinable
-    public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        to destination: VertexDescriptor,
-        storingIn distances: consuming Map
-    ) -> Int? where VertexDescriptor: Equatable {
-        unweightedDistance(fromAnyOf: sources, to: destination, storingIn: &distances)
-    }
-
-    /// Records minimum hop counts in the caller's initially nil map until the destination is discovered.
-    ///
-    /// The destination's distance is recorded before returning. If it is a source,
-    /// later sources are left unread. Otherwise every distinct source starts at zero
-    /// before the search follows any edges. Empty sources leave the map untouched.
-    @inlinable
-    public func unweightedDistance<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        to destination: VertexDescriptor,
-        storingIn distances: inout Map
-    ) -> Int? where VertexDescriptor: Equatable {
-        recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: { $0 == destination })
-    }
-
     /// Records minimum edge counts in a vertex property map, such as a grid's vertex map.
     /// Breadth-first search uses this map to track visited vertices, so the vertex descriptor
     /// can be non-hashable. Supply a map containing nil for every vertex.
@@ -130,33 +79,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         storingIn distances: inout Map
     ) {
-        unweightedDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances)
-    }
-
-    /// Returns the supplied map populated with minimum hop counts from the nearest source.
-    ///
-    /// Supply a map containing nil for every vertex. Unreachable vertices keep that value.
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        storingIn distances: consuming Map
-    ) -> Map {
-        unweightedDistances(fromAnyOf: sources, storingIn: &distances)
-        return distances
-    }
-
-    /// Writes minimum hop counts from any of the sources into the caller's initially nil map.
-    ///
-    /// Seeds every distinct source at depth zero before following outgoing edges. Each reachable
-    /// vertex is expanded once. An empty source sequence leaves the map untouched.
-    /// - Complexity: O(S + V + E) time for S source entries and V vertices and E edges reached,
-    ///   assuming constant-time map and graph access, with O(V) additional queue space.
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
-        storingIn distances: inout Map
-    ) {
-        recordNearestDistances(fromAnyOf: sources, storingIn: &distances)
+        fromAnyOf(CollectionOfOne(source)).unweightedDistances(storingIn: &distances)
     }
 
     /// Stop pulling even a single-pass source sequence when a map access cancels the search.
@@ -398,5 +321,82 @@ extension BreadthFirstSearch: ShortestDistancesAlgorithm {
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         GraphCancellation(Graph.self).recordDepths(from: &iterator, in: &distances)
         return !graph.hasRunOut && iterator.exhausted
+    }
+}
+
+extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+    /// Returns the fewest edges from any source to the destination.
+    ///
+    /// One breadth-first search stops when it discovers the destination. If the
+    /// destination is a source, the search returns zero without reading later
+    /// sources. Empty sources and unreachable destinations return nil.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func unweightedDistance(to destination: Base.VertexDescriptor) -> Int? {
+        unweightedDistance(to: destination, storingIn: SparsePropertyMap<Base.VertexDescriptor, Int>())
+    }
+
+    /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
+    ///
+    /// Each distinct source has distance zero. An empty source sequence produces an empty dictionary.
+    #if compiler(>=6.3)
+        @export(implementation)
+    #else
+        @inlinable
+    #endif
+    public func unweightedDistances() -> [Base.VertexDescriptor: Int] {
+        unweightedDistances(storingIn: SparsePropertyMap<Base.VertexDescriptor, Int>()).values
+    }
+}
+
+extension MultiSourceQueries {
+    /// Finds the fewest edges from any source using the supplied map for discovery.
+    /// The map must initially contain nil at every vertex. Vertices need only support equality.
+    @inlinable
+    public func unweightedDistance<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
+        to destination: Base.VertexDescriptor,
+        storingIn distances: consuming Map
+    ) -> Int? where Base.VertexDescriptor: Equatable {
+        unweightedDistance(to: destination, storingIn: &distances)
+    }
+
+    /// Records minimum hop counts in the caller's initially nil map until the destination is discovered.
+    ///
+    /// The destination's distance is recorded before returning. If it is a source,
+    /// later sources are left unread. Otherwise every distinct source starts at zero
+    /// before the search follows any edges. Empty sources leave the map untouched.
+    @inlinable
+    public func unweightedDistance<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
+        to destination: Base.VertexDescriptor,
+        storingIn distances: inout Map
+    ) -> Int? where Base.VertexDescriptor: Equatable {
+        graph.recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: { $0 == destination })
+    }
+
+    /// Returns the supplied map populated with minimum hop counts from the nearest source.
+    ///
+    /// Supply a map containing nil for every vertex. Unreachable vertices keep that value.
+    @inlinable
+    public func unweightedDistances<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
+        storingIn distances: consuming Map
+    ) -> Map {
+        unweightedDistances(storingIn: &distances)
+        return distances
+    }
+
+    /// Writes minimum hop counts from any of the sources into the caller's initially nil map.
+    ///
+    /// Seeds every distinct source at depth zero before following outgoing edges. Each reachable
+    /// vertex is expanded once. An empty source sequence leaves the map untouched.
+    /// - Complexity: O(S + V + E) time for S source entries and V vertices and E edges reached,
+    ///   assuming constant-time map and graph access, with O(V) additional queue space.
+    @inlinable
+    public func unweightedDistances<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
+        storingIn distances: inout Map
+    ) {
+        graph.recordNearestDistances(fromAnyOf: sources, storingIn: &distances)
     }
 }

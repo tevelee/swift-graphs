@@ -56,10 +56,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
             if case .vertexExamined(let vertex) = event { _ = vertex }
         }
     )
-    _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
-    _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))
-    _ = graph.search(fromAnyOf: [a, b], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
-    _ = graph.search(fromAnyOf: [a, b], using: .zeroOneBFS(weight: .uniform(1)))
+    _ = graph.fromAnyOf([a, b]).search(using: .uniformCostSearch(weight: .unit))
+    _ = graph.fromAnyOf([a, b]).search(using: .dijkstra(weight: .unit))
+    _ = graph.fromAnyOf([a, b]).search(using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+    _ = graph.fromAnyOf([a, b]).search(using: .zeroOneBFS(weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .dijkstra(weight: .unit))
     _ = graph.searchTree(from: a, using: .uniformCostSearch(weight: .unit))
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
@@ -79,7 +79,7 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPath(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     let _: Double? = graph.shortestDistance(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, until: { $0 == b }, weight: .nonnegative(.property(\.distance)))
-    _ = graph.shortestPath(fromAnyOf: [a, b], to: b, weight: .nonnegative(.property(\.distance)))
+    _ = graph.fromAnyOf([a, b]).shortestPath(to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestRoute(from: a, to: b, visiting: [a, b])
     _ = graph.shortestRoute(from: a, to: b, visiting: [a, b], weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestRoute(from: a, visiting: [b], using: .heldKarp(using: .bfs()))

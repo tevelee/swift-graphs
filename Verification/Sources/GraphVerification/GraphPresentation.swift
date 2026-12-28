@@ -199,8 +199,8 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         case .relations: probe = probeCase("PathRelations", operation.strategy, root: root)
         case .search:
             switch op {
-                case "distance/multiSourceHops": probe = call("Search", "unweightedDistances(fromAnyOf:")
-                case "traversal/multiSourceDepthLimited": probe = call("Search", "reachableVertices(fromAnyOf:")
+                case "distance/multiSourceHops": probe = call("Search", "fromAnyOf(starts).unweightedDistances(")
+                case "traversal/multiSourceDepthLimited": probe = call("Search", "fromAnyOf(starts).reachableVertices(")
                 default: probe = call("Search", dispatch)
             }
         case .networks:

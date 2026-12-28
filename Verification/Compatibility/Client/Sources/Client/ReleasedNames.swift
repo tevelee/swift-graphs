@@ -244,3 +244,43 @@ import Graphs
         #endif
     }
 #endif
+
+#if RELEASED_0_14_0
+    extension IncidenceGraph {
+        func fromAnyOf(_ sources: [VertexDescriptor]) -> ReleasedMultiSourceQueries<Self> {
+            .init(graph: self, sources: sources)
+        }
+    }
+
+    struct ReleasedMultiSourceQueries<G: IncidenceGraph> {
+        let graph: G
+        let sources: [G.VertexDescriptor]
+
+        func search<A: MultiSourceSearchAlgorithm>(using strategy: A) -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == G {
+            graph.search(fromAnyOf: sources, using: strategy)
+        }
+
+        func shortestDistances<A: MultiSourceSearchAlgorithm>(using strategy: A) -> [G.VertexDescriptor: A.Distance]
+        where A.Graph == G, G.VertexDescriptor: Hashable {
+            graph.shortestDistances(fromAnyOf: sources, using: strategy)
+        }
+
+        func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<G.VertexDescriptor, A.Distance?>>(
+            storingIn map: inout M, using strategy: A
+        ) where A.Graph == G {
+            graph.shortestDistances(fromAnyOf: sources, storingIn: &map, using: strategy)
+        }
+
+        func unweightedDistances<M: MutablePropertyMap<G.VertexDescriptor, Int?>>(storingIn map: M) -> M {
+            graph.unweightedDistances(fromAnyOf: sources, storingIn: map)
+        }
+
+        func reachableVertices() -> Set<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+            graph.reachableVertices(fromAnyOf: sources)
+        }
+
+        func reachableVertices(using strategy: some TraversalAlgorithm<G>) -> Set<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+            graph.reachableVertices(fromAnyOf: sources, using: strategy)
+        }
+    }
+#endif

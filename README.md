@@ -238,19 +238,20 @@ Suppose you can start at Junction or Harbor. For one trip, ask for a path from e
 ```swift
 let stations = ["Junction", "Harbor"]
 let byTime = Dijkstra<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
-let trip = trips.shortestPath(fromAnyOf: stations, to: "Airport", using: byTime)
+let departures = trips.fromAnyOf(stations)
+let trip = departures.shortestPath(to: "Airport", using: byTime)
 let departure = trip?.source  // Junction
 ```
 
 For a list of destinations, keep one search. You can read the winning station and travel time without building a path.
 
 ```swift
-let nearest = trips.search(fromAnyOf: stations, using: byTime).settledPaths()
+let nearest = departures.search(using: byTime).settledPaths()
 let station = nearest.origin(of: "Airport")     // Junction
 let duration = nearest.distance(to: "Airport")  // 15
 ```
 
-Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
+Reusing `departures` selects the same starting stations for each new query. Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
 
 [Find nearby chargers, minimize a detour and choose a meeting point](Snippets/RouteQueries.swift) with retained searches. Run `swift run RouteQueries`.
 

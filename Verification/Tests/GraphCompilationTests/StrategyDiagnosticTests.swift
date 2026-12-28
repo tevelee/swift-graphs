@@ -216,7 +216,7 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     _ = graph.search(from: 0, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
-                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra(weight: .unit))
+                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra(weight: .unit))
                 }
                 """
             } diagnostics: {
@@ -227,20 +227,20 @@ struct StrategyDiagnosticTests {
                 """
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
-                    _ = graph.search(fromAnyOf: [0, 1], using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
+                    _ = graph.fromAnyOf([0, 1]).search(using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
                 }
                 """
             } diagnostics: {
                 """
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
-                    _ = graph.search(fromAnyOf: [0, 1], using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
-                                                                ˄
-                                                                ╰─ error: type 'MultiSourceSearchAlgorithm' has no member 'aStar'
-                                                                               ˄
-                                                                               ╰─ error: cannot infer contextual base in reference to member 'unit'
-                                                                                                 ˄
-                                                                                                 ╰─ error: cannot infer contextual base in reference to member 'uniform'
+                    _ = graph.fromAnyOf([0, 1]).search(using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
+                                                               ˄
+                                                               ╰─ error: type 'MultiSourceSearchAlgorithm' has no member 'aStar'
+                                                                              ˄
+                                                                              ╰─ error: cannot infer contextual base in reference to member 'unit'
+                                                                                                ˄
+                                                                                                ╰─ error: cannot infer contextual base in reference to member 'uniform'
                 }
                 """
             }

@@ -1,6 +1,6 @@
 import OrderedCollections
 
-extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equatable {
+extension MultiSourceQueries where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Equatable {
     /// Indexes the winning routes from one nearest-source search.
     ///
     /// Each tree starts at a settled origin and contains the vertices won by
@@ -10,19 +10,18 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equat
     ///
     /// - Returns: Nil on cancellation or when winning paths cannot share a forest.
     ///   For example, an origin-dependent policy can continue through a vertex
-    ///   won by another origin. Use `search(fromAnyOf:using:).settledPaths()`
+    ///   won by another origin. Use `search(using:).settledPaths()`
     ///   to retain such overlapping routes.
     /// - Complexity: The search plus O(R) expected work and space for R visits.
     @inlinable
     public func searchForest<A: MultiSourceSearchAlgorithm>(
-        fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
-    ) -> IndexedRootedForest<Self>? where A.Graph == Self {
-        let cancellation = GraphCancellation(Self.self)
+    ) -> IndexedRootedForest<Base>? where A.Graph == Base {
+        let cancellation = GraphCancellation(Base.self)
         guard !cancellation.hasRunOut else { return nil }
-        var rows: OrderedDictionary<VertexDescriptor, TreeRows<VertexDescriptor, EdgeDescriptor>> = [:]
-        var origins: [VertexDescriptor: VertexDescriptor] = [:]
-        for visit in search(fromAnyOf: sources, using: algorithm) {
+        var rows: OrderedDictionary<Base.VertexDescriptor, TreeRows<Base.VertexDescriptor, Base.EdgeDescriptor>> = [:]
+        var origins: [Base.VertexDescriptor: Base.VertexDescriptor] = [:]
+        for visit in search(using: algorithm) {
             let vertex = visit.currentVertex
             let root = visit.origin
             guard !cancellation.hasRunOut, origins[vertex] == nil, !cancellation.hasRunOut else { return nil }
@@ -31,7 +30,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equat
                 rows[root] = TreeRows()
             } else {
                 guard let edge = visit.settledPredecessor,
-                    let parent = predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation),
+                    let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation),
                     origins[parent] == root, !cancellation.hasRunOut
                 else { return nil }
                 rows[root]?.append(from: parent, to: vertex, via: edge)
@@ -39,9 +38,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equat
             guard !cancellation.hasRunOut else { return nil }
             origins[vertex] = root
         }
-        return indexedForest(rows)
+        return graph.indexedForest(rows)
     }
+}
 
+extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Equatable {
     // Clients specialize the search above. Indexing its trees stays shared.
     @usableFromInline
     func indexedForest(

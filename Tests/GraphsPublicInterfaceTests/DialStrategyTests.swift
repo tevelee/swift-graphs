@@ -90,7 +90,7 @@ import Testing
             let expected = vertices.map { v in min(cost[0][v], cost[0][1] + cost[1][v], cost[0][2] + cost[2][v]) }
             let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
             let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
-            let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+            let nearest = graph.fromAnyOf([0, 1]).shortestDistances(using: .dijkstra(weight: .nonnegative(.value)))
             let trees = [
                 graph.searchTree(from: 0, using: .dijkstra(weight: .nonnegative(.value))),
                 graph.searchTree(from: 0, using: .uniformCostSearch(weight: .nonnegative(.value))),

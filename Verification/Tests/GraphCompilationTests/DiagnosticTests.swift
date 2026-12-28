@@ -73,16 +73,16 @@ struct DiagnosticTests {
                 """
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
-                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())
+                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())
                 }
                 """
             } diagnostics: {
                 """
                 import Graphs
                 func test(_ graph: WeightedGraph<Int, UInt>) {
-                    _ = graph.search(fromAnyOf: [0, 1], using: .dijkstra())
-                                                                ˄
-                                                                ╰─ error: 'dijkstra()' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
+                    _ = graph.fromAnyOf([0, 1]).search(using: .dijkstra())
+                                                               ˄
+                                                               ╰─ error: 'dijkstra()' is unavailable: Enable the "Pathfinding" trait of swift-graphs in Package.swift.
                 }
                 """
             }

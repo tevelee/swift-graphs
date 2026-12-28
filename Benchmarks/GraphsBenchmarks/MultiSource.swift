@@ -8,32 +8,32 @@ func registerMultiSourceBenchmarks() {
     let roots = (0 ..< 4).map { vertices[$0 * 1_000] }
     let weight = CostDefinition<BenchGraph, UInt>.uniform(1)
     let steps = CostDefinition<BenchGraph, Int>.uniform(1)
-    let reached = graph.unweightedDistances(fromAnyOf: roots)
+    let reached = graph.fromAnyOf(roots).unweightedDistances()
     let farthest = vertices.max { reached[$0, default: 0] < reached[$1, default: 0] }!
     let configuration = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 50)
 
     Benchmark("MultiSource/Distances/BFS", configuration: configuration) { _ in
-        precondition(graph.shortestDistances(fromAnyOf: roots, using: .bfs()) == reached)
+        precondition(graph.fromAnyOf(roots).shortestDistances(using: .bfs()) == reached)
     }
     Benchmark("MultiSource/Distances/Dijkstra", configuration: configuration) { _ in
-        precondition(graph.shortestDistances(fromAnyOf: roots, weight: weight).count == reached.count)
+        precondition(graph.fromAnyOf(roots).shortestDistances(weight: weight).count == reached.count)
     }
     Benchmark("MultiSource/Distances/Dial", configuration: configuration) { _ in
-        precondition(graph.shortestDistances(fromAnyOf: roots, using: .dial(maximumEdgeWeight: 1, weight: steps)) == reached)
+        precondition(graph.fromAnyOf(roots).shortestDistances(using: .dial(maximumEdgeWeight: 1, weight: steps)) == reached)
     }
     Benchmark("MultiSource/Visits/UniformCost", configuration: configuration) { _ in
         var count = 0
-        for visit in graph.search(fromAnyOf: roots, using: .uniformCostSearch(weight: weight)) {
+        for visit in graph.fromAnyOf(roots).search(using: .uniformCostSearch(weight: weight)) {
             blackHole(visit.origin)
             count += 1
         }
         precondition(count == reached.count)
     }
     Benchmark("MultiSource/Path/BFS", configuration: configuration) { _ in
-        precondition(graph.shortestPath(fromAnyOf: roots, to: farthest)?.edges.count == reached[farthest])
+        precondition(graph.fromAnyOf(roots).shortestPath(to: farthest)?.edges.count == reached[farthest])
     }
     Benchmark("MultiSource/Forest/BFS", configuration: configuration) { _ in
-        precondition(graph.searchForest(fromAnyOf: roots, using: .bfs())?.vertexCount == reached.count)
+        precondition(graph.fromAnyOf(roots).searchForest(using: .bfs())?.vertexCount == reached.count)
     }
     Benchmark("MultiSource/FlowField/BFS", configuration: configuration) { _ in
         let field = graph.flowField(toward: roots, using: .bfs())

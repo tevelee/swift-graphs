@@ -28,8 +28,7 @@ struct SettledPathObserverTests {
         var inspect: (() -> Void)?
         var examined: [Int] = []
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
-        let paths = graph.search(
-            fromAnyOf: [0],
+        let paths = graph.fromAnyOf([0]).search(
             using: .bfs().observing(.vertexExamined) { vertex in
                 examined.append(vertex)
                 if vertex == 2 { inspect?() }

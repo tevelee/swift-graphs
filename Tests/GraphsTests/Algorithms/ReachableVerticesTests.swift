@@ -6,8 +6,8 @@ private struct ReachableVerticesTests {
         let edges = [0: [1, 1], 1: [0, 3], 2: [1], 3: [3]]
         let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
         #expect(graph.reachableVertices(from: 0) == [0, 1, 3])
-        #expect(graph.reachableVertices(fromAnyOf: [2, 0, 2, 4]) == [0, 1, 2, 3, 4])
-        #expect(graph.reachableVertices(fromAnyOf: [Int]()).isEmpty)
+        #expect(graph.fromAnyOf([2, 0, 2, 4]).reachableVertices() == [0, 1, 2, 3, 4])
+        #expect(graph.fromAnyOf([Int]()).reachableVertices().isEmpty)
     }
 
     private final class Rows: IncidenceGraph {
@@ -32,7 +32,7 @@ private struct ReachableVerticesTests {
 
     @Test func overlappingSourcesReadEachRowAndResolveEachEdgeOnce() {
         let graph = Rows()
-        let reached = graph.reachableVertices(fromAnyOf: [0, 1, 0])
+        let reached = graph.fromAnyOf([0, 1, 0]).reachableVertices()
         #expect(reached == [0, 1, 2, 3])
         #expect(graph.opened.sorted() == [0, 1, 2, 3])
         #expect(graph.resolved.sorted() == Array(graph.edges.indices))
@@ -41,8 +41,7 @@ private struct ReachableVerticesTests {
     @Test func depthLimitsApplyIndependentlyToEachDistinctSource() {
         let graph = LazyIncidenceGraph { (vertex: Int) in [vertex + 1] }
         var examined: [Int] = []
-        let reached = graph.reachableVertices(
-            fromAnyOf: [0, 1, 0],
+        let reached = graph.fromAnyOf([0, 1, 0]).reachableVertices(
             using: .dfs().withinDepth(1, revisiting: .whenShallower).observing(.vertexDiscovered) { examined.append($0) }
         )
         #expect(reached == [0, 1, 2])

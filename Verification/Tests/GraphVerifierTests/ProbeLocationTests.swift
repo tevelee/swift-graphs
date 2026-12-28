@@ -21,8 +21,8 @@ struct ProbeLocationTests {
             }
             let line = try sourceLine(probe)
             switch scenario.id {
-                case "distance/multiSourceHops": #expect(line.contains("unweightedDistances(fromAnyOf:"))
-                case "traversal/multiSourceDepthLimited": #expect(line.contains("reachableVertices(fromAnyOf:"))
+                case "distance/multiSourceHops": #expect(line.contains("fromAnyOf(starts).unweightedDistances("))
+                case "traversal/multiSourceDepthLimited": #expect(line.contains("fromAnyOf(starts).reachableVertices("))
                 case FamilyQuery.id: #expect(probe.file.hasSuffix("/FamilyQuery.swift"))
                 default:
                     if GraphOperation.named(scenario.id)?.lane != .quotients {

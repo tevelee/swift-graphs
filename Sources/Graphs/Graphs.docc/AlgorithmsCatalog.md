@@ -292,8 +292,9 @@ let lines = WeightedGraph<String, Trip> {
 }
 
 let stations = ["West", "East"]
-let fastest = lines.search(fromAnyOf: stations, using: .dijkstra(weight: .value(\.minutes))).settledPaths()
-let cheapest = lines.search(fromAnyOf: stations, using: .uniformCostSearch(weight: .value(\.fare))).settledPaths()
+let departures = lines.fromAnyOf(stations)
+let fastest = departures.search(using: .dijkstra(weight: .value(\.minutes))).settledPaths()
+let cheapest = departures.search(using: .uniformCostSearch(weight: .value(\.fare))).settledPaths()
 
 precondition(fastest.origin(of: "School") == "East")
 precondition(fastest.distance(to: "School") == 4)
@@ -303,13 +304,15 @@ precondition(cheapest.distance(to: "School") == 2)
 
 Both strategies minimize the sum of the weights you choose. Switching the field changes the winning station. Uniform-cost search skips reading weights for edges into already settled vertices.
 
-Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept.
+Selecting `lines.fromAnyOf(stations)` reads neither the stations nor the graph. Each operation on `departures` reads the sources independently. If the sources come from a single-pass iterator, save them in an array before running multiple queries. To reuse a single search across many destinations, keep its settled paths.
 
-For a single destination, `shortestPath(fromAnyOf:to:)` counts edges and `shortestPath(fromAnyOf:to:weight:)` minimizes a cost. For the fewest hops, use `unweightedDistance(fromAnyOf:to:)`. For the travel time alone, use `shortestDistance(fromAnyOf:to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
+Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf(stations).search(using:)` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept.
 
-When any open stop will do, use `shortestPath(fromAnyOf:until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `shortestDistance(fromAnyOf:until:weight:)`. Both queries accept `using:` to choose a strategy.
+For a single destination, `fromAnyOf(sources).shortestPath(to:)` counts edges and `fromAnyOf(sources).shortestPath(to:weight:)` minimizes a cost. For the fewest hops, use `fromAnyOf(sources).unweightedDistance(to:)`. For the travel time alone, use `fromAnyOf(sources).shortestDistance(to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
 
-For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map by reference to `shortestDistances(fromAnyOf:storingIn:using:)` to check whether the search finished. If it returns `false`, the recorded costs are final, but a missing destination might still be reachable.
+When any open stop will do, use `fromAnyOf(sources).shortestPath(until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `fromAnyOf(sources).shortestDistance(until:weight:)`. Both queries accept `using:` to choose a strategy.
+
+For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map by reference to `fromAnyOf(sources).shortestDistances(storingIn:using:)` to check whether the search finished. If it returns `false`, the recorded costs are final, but a missing destination might still be reachable.
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
@@ -832,13 +835,13 @@ Dijkstra, uniform-cost search and A* can also collect a traversal. Append `.trav
 
 ### Reachable vertices
 
-`reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
+`fromAnyOf(sources).reachableVertices()` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
 Built-in traversals share single-pass outgoing rows for the duration of this query.
 An edge beyond one depot’s limit can still lead to a delivery from another depot.
 Observers see each traversal’s own events, including examinations of shared edges.
 
 ```swift
-let nearby = routes.reachableVertices(fromAnyOf: depots, using: .dfs().withinDepth(2, revisiting: .whenShallower))
+let nearby = routes.fromAnyOf(depots).reachableVertices(using: .dfs().withinDepth(2, revisiting: .whenShallower))
 ```
 
 ### Walks with one successor per vertex
@@ -2780,8 +2783,8 @@ import Graphs
 let roads = InlineGraph(edges: [(0, 1), (1, 2)])
 var hops: [Int: Int] = [:]
 let complete = try roads.withTaskCancellation { graph in
-    graph.shortestDistances(
-        fromAnyOf: [0], storingIn: &hops.propertyMap,
+    graph.fromAnyOf([0]).shortestDistances(
+        storingIn: &hops.propertyMap,
         using: .bfs().stoppingAfterExpanding(1)
     )
 }
