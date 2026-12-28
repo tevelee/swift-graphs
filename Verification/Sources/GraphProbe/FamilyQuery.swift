@@ -37,7 +37,7 @@ extension FamilyQuery {
             lookup: targets.filter { graph.edge(from: vertex, to: $0) != nil },
             inDegree: graph.inDegree(of: vertex),
             outDegree: graph.outDegree(of: vertex),
-            hops: vertices.contains(vertex) ? graph.unweightedDistances(from: vertex) : nil
+            hops: vertices.contains(vertex) ? graph.shortestDistances(from: vertex) : nil
         )
     }
 }

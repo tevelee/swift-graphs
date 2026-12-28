@@ -91,9 +91,12 @@ struct TraitCompletionTests {
 
         let scoped = try members("graph.fromAnyOf([0, 1])")
         #expect(Set(scoped.map(\.baseName)) == [
-            "reachableVertices", "search", "searchForest", "shortestDistance", "shortestDistances",
-            "shortestPath", "unweightedDistance", "unweightedDistances",
+            "reachableVertices", "search", "searchForest", "shortestDistance", "shortestDistances", "shortestPath",
         ])
+        #expect(root.contains { $0.name == "shortestDistance(from:to:)" })
+        #expect(root.contains { $0.name == "shortestDistances(from:)" })
+        #expect(scoped.contains { $0.name == "shortestDistance(to:)" })
+        #expect(scoped.contains { $0.name == "shortestDistances()" })
         #if CORE_COMPLETIONS
             #expect(!scoped.contains { $0.name == "shortestPath(to:weight:)" })
         #else

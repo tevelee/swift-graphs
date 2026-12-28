@@ -27,7 +27,7 @@ struct SplitPrefixTests {
         let star = Star()
         let split = star.undirected().filterEdges { !$0.flipped }
         let graph = split.undirected()
-        #expect(graph.unweightedDistance(from: 0, to: 1) == 1)
+        #expect(graph.shortestDistance(from: 0, to: 1) == 1)
         #expect(star.pulls == 1)
         #expect(star.incoming == 0)
         #expect(split.outgoingEdges(of: 0).map(\.base) == [1, 2])

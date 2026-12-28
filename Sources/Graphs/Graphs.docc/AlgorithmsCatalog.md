@@ -252,13 +252,13 @@ let detour = graph.shortestPath(from: start, until: isStation, using: .bfs().all
 ```
 
 
-When each edge counts as one step, ask for the minimum number of steps between two vertices.
+Like `shortestPath`, `shortestDistance` counts edges by default, even on a weighted graph. Pass `weight: .value` to minimize the sum of stored nonnegative costs.
 
 ```swift
-let steps = graph.unweightedDistance(from: start, to: goal)
+let steps = graph.shortestDistance(from: start, to: goal)
 ```
 
-The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. For configured searches, use `shortestDistance(from:to:using:)` and `shortestDistances(from:using:)` with `.bfs()`. An unbounded, unobserved BFS with an endpoint-only policy stops at discovery. With a budget or a contextual policy, BFS tests the goal as it leaves the queue. An observer receives the complete visit first.
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `shortestDistances(from:)` when you need distances to every reachable vertex. For configured searches, use `shortestDistance(from:to:using:)` and `shortestDistances(from:using:)` with `.bfs()`. An unbounded, unobserved BFS with an endpoint-only policy stops at discovery. With a budget or a contextual policy, BFS tests the goal as it leaves the queue. An observer receives the complete visit first.
 
 When a step depends only on its endpoints, pass the rule directly to BFS. On a grid, the vertex map records both which cells have been reached and how far away they are.
 
@@ -308,7 +308,7 @@ Selecting `lines.fromAnyOf(stations)` reads neither the stations nor the graph. 
 
 Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf(stations).search(using:)` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept.
 
-For a single destination, `fromAnyOf(sources).shortestPath(to:)` counts edges and `fromAnyOf(sources).shortestPath(to:weight:)` minimizes a cost. For the fewest hops, use `fromAnyOf(sources).unweightedDistance(to:)`. For the travel time alone, use `fromAnyOf(sources).shortestDistance(to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
+For a single destination, `fromAnyOf(sources).shortestPath(to:)` counts edges and `fromAnyOf(sources).shortestPath(to:weight:)` minimizes a cost. For the fewest hops, use `fromAnyOf(sources).shortestDistance(to:)`. For the travel time alone, use `fromAnyOf(sources).shortestDistance(to:weight:)`. Pass `using:` to choose another strategy. The hop count is final on first discovery. Weighted searches wait until the destination settles. Neither needs the destination’s outgoing edges. Attaching an observer includes the complete visit to the destination.
 
 When any open stop will do, use `fromAnyOf(sources).shortestPath(until:)` for the fewest hops or add `weight:` to minimize travel time. The predicate sees each settled vertex once, even when several stations reach the same junction. A matching station itself costs zero. For just the cost, use `fromAnyOf(sources).shortestDistance(until:weight:)`. Both queries accept `using:` to choose a strategy.
 

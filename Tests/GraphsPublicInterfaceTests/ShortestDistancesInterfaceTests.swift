@@ -111,7 +111,7 @@ struct ShortestDistancesInterfaceTests {
 
         let lookups = await Task {
             let graph = Routes()
-            _ = try? graph.withTaskCancellation { $0.unweightedDistance(from: 0, to: 2) }
+            _ = try? graph.withTaskCancellation { $0.shortestDistance(from: 0, to: 2) }
             return graph.lookups
         }.value
         #expect(lookups == 1)
@@ -120,11 +120,11 @@ struct ShortestDistancesInterfaceTests {
     @Test func pointQueryRecordsOnlyVerticesDiscoveredBeforeItStops() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2)])
         var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-        #expect(routes.unweightedDistance(from: 0, to: 1, storingIn: &distances) == 1)
+        #expect(routes.shortestDistance(from: 0, to: 1, storingIn: &distances) == 1)
         #expect([0, 1, 2].map { distances[$0] } == [0, 1, nil])
 
         var sameVertex = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-        #expect(routes.unweightedDistance(from: 2, to: 2, storingIn: &sameVertex) == 0)
+        #expect(routes.shortestDistance(from: 2, to: 2, storingIn: &sameVertex) == 0)
         #expect(sameVertex[2] == 0)
     }
 

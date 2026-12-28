@@ -11,7 +11,7 @@ struct RootCancellationTests {
                 case .snapshot: Set(graph.snapshot(reachableFrom: roots).vertices())
                 case .reachability: graph.fromAnyOf(roots).reachableVertices()
                 case .traversal: graph.fromAnyOf(roots).reachableVertices(using: .bfs())
-                case .distances: Set(graph.fromAnyOf(roots).unweightedDistances().keys)
+                case .distances: Set(graph.fromAnyOf(roots).shortestDistances().keys)
                 case .search: Set(graph.fromAnyOf(roots).shortestDistances(using: .bfs()).keys)
             }
         }
@@ -77,7 +77,7 @@ extension RootCancellationTests {
             }
             let graph = InlineGraph(vertices: 0 ..< 20) { _ -> [Int] in [] }
             let result: Void? = try? graph.withTaskCancellation { view in
-                view.fromAnyOf(roots).unweightedDistances(storingIn: &distances)
+                view.fromAnyOf(roots).shortestDistances(storingIn: &distances)
             }
             #expect(result == nil)
             #expect(distances.entries == [0: 0])

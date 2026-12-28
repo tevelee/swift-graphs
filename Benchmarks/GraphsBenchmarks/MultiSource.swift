@@ -8,7 +8,7 @@ func registerMultiSourceBenchmarks() {
     let roots = (0 ..< 4).map { vertices[$0 * 1_000] }
     let weight = CostDefinition<BenchGraph, UInt>.uniform(1)
     let steps = CostDefinition<BenchGraph, Int>.uniform(1)
-    let reached = graph.fromAnyOf(roots).unweightedDistances()
+    let reached = graph.fromAnyOf(roots).shortestDistances()
     let farthest = vertices.max { reached[$0, default: 0] < reached[$1, default: 0] }!
     let configuration = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 50)
 

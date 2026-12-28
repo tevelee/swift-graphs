@@ -242,10 +242,14 @@ struct GraphMemberCompletionTests {
             shortestDistance(from: Equatable, to: Equatable, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestDistanceAlgorithm) → Distance?
             shortestDistance(from: IncidenceGraph.VertexDescriptor, using: HasSearchGoal & ShortestDistanceAlgorithm) → (HasSearchGoal & ShortestDistanceAlgorithm).Distance?
+            shortestDistance(from: Int, to: Int) → Int?
+            shortestDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
             shortestDistance(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistance(from: Int, until: (Int) -> Bool, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → (AdditiveArithmetic & Comparable)?
             shortestDistances(from: Hashable, using: ShortestDistancesAlgorithm) → [Hashable : Distance]
             shortestDistances(from: IncidenceGraph.VertexDescriptor, storingIn: &MutablePropertyMap, using: ShortestDistancesAlgorithm) → Bool
+            shortestDistances(from: Int) → [Int : Int]
+            shortestDistances(from: Int, storingIn: &MutablePropertyMap) → Void
             shortestDistances(from: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → [Int : AdditiveArithmetic & Comparable]
             shortestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: ShortestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             shortestPath(from: IncidenceGraph.VertexDescriptor, until: (IncidenceGraph.VertexDescriptor) -> Bool, using: ShortestPathUntilAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
@@ -286,10 +290,6 @@ struct GraphMemberCompletionTests {
             traverse(from: IncidenceGraph.VertexDescriptor, using: TraversalAlgorithm) → TraversalResult<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>
             traverse(from: Int) → TraversalResult<Int, KeyedEdge<Int>>
             undirected() → UndirectedGraphView<WeightedGraph<Int, UInt>>
-            unweightedDistance(from: Int, to: Int) → Int?
-            unweightedDistance(from: Int, to: Int, storingIn: &MutablePropertyMap) → Int?
-            unweightedDistances(from: Int) → [Int : Int]
-            unweightedDistances(from: Int, storingIn: &MutablePropertyMap) → Void
             updateFirstEdge(from: Int, to: Int, value: UInt) → KeyedEdge<Int>?
             verifyBipartition(left: Sequence, right: Sequence) throws → Void
             verifyOddCycle(vertices: [Int]) throws → Void

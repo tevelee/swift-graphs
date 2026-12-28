@@ -25,7 +25,7 @@ struct IncomingEdgeIndexTests {
         #expect(Array(indexed.predecessors(of: 1)) == [1, 0, 0])
         #expect(indexed.inDegree(of: 1) == 3)
         #expect(indexed.incomingEdges(of: 3).isEmpty)
-        #expect(indexed.reversed().unweightedDistances(from: 1) == [0: 1, 1: 0, 2: 2])
+        #expect(indexed.reversed().shortestDistances(from: 1) == [0: 1, 1: 0, 2: 2])
         #expect(expanded == [1, 0, 3, 2])
         #expect(indexed.degree(of: 1) == 4)
         #expect(indexed.outgoingEdges(of: 0).map(\.minutes) == [8, 3])
@@ -53,9 +53,9 @@ struct IncomingEdgeIndexTests {
             }.withVertices(0 ..< 3)
             let reverse = graph.indexingIncomingEdges().reversed()
             for v in graph.vertices() {
-                let toV = reverse.unweightedDistances(from: v)
+                let toV = reverse.shortestDistances(from: v)
                 for u in graph.vertices() {
-                    #expect(toV[u] == graph.unweightedDistances(from: u)[v], "mask \(mask), \(u) -> \(v)")
+                    #expect(toV[u] == graph.shortestDistances(from: u)[v], "mask \(mask), \(u) -> \(v)")
                 }
             }
         }

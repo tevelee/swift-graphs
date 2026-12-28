@@ -124,7 +124,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         // Connectivity needs membership only. Use the same breadth-first row
         // order without building search snapshots or recording every edge.
         if exhaustsRows, observation == nil, Traversal.self == BreadthFirstSearch<Graph>.self {
-            let distances = graph.unweightedDistances(from: start)
+            let distances = graph.shortestDistances(from: start)
             return graph.hasRunOut ? [] : Array(distances.keys)
         }
         return graph.traverse(from: start, using: traversal, observation: observation).vertices

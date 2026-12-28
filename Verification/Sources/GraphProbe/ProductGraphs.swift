@@ -80,7 +80,7 @@ extension GraphProduct {
                 vertices: graph.vertices().map { labels[$0] ?? -1 },
                 edges: graph.edges().map(link),
                 rows: pairs.map { vertex in
-                    let hops = graph.unweightedDistances(from: vertex)
+                    let hops = graph.shortestDistances(from: vertex)
                     let (outgoing, outRereads) = reads.inspect { graph.outgoingEdges(of: vertex).map(link) }
                     let (incoming, inRereads) = reads.inspect { graph.incomingEdges(of: vertex).map(link) }
                     return ProductObservation.Row(

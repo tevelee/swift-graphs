@@ -6,7 +6,7 @@ Start with the version you use now and apply the updates for each later version.
 
 ### Select several starting vertices
 
-Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Calls starting at one vertex keep their original spelling.
+Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Queries from one vertex still take `from:`.
 
 | 0.14 | Replacement |
 | --- | --- |
@@ -15,7 +15,7 @@ Move the first argument of a multi-source graph operation into ``IncidenceGraph/
 | `graph.reachableVertices(fromAnyOf: starts)` | `graph.fromAnyOf(starts).reachableVertices()` |
 | `graph.searchForest(fromAnyOf: starts, using: strategy)` | `graph.fromAnyOf(starts).searchForest(using: strategy)` |
 
-Apply the same change to `shortestDistance`, `shortestDistances`, `unweightedDistance` and `unweightedDistances`. A query holds the source sequence. Use a collection when you plan to run several operations.
+Apply the same change to `shortestDistance` and `shortestDistances`. For hop counts, also drop the `unweighted` spelling as shown below. A query holds the source sequence. Use a collection when you plan to run several operations.
 
 The in-place `shortestDistances(storingIn:using:)` writer returns a completion flag. Statements can ignore it. A saved method reference binds the sources and returns `Bool`. To keep a function that accepts the sources and returns `Void`, use a closure.
 
@@ -105,11 +105,24 @@ Create an empty map before the query and pass it with `&`. A point query records
 
 | 0.14 | Replacement |
 | --- | --- |
-| `let hops = graph.unweightedDistances(from: a, storingIn: empty)` | `var hops = empty` then `graph.unweightedDistances(from: a, storingIn: &hops)` |
-| `graph.unweightedDistance(from: a, to: b, storingIn: scratch)` | `graph.unweightedDistance(from: a, to: b, storingIn: &scratch)` |
+| `let hops = graph.unweightedDistances(from: a, storingIn: empty)` | `var hops = empty` then `graph.shortestDistances(from: a, storingIn: &hops)` |
+| `graph.unweightedDistance(from: a, to: b, storingIn: scratch)` | `graph.shortestDistance(from: a, to: b, storingIn: &scratch)` |
 | `let costs = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: search)` | `var costs = empty` then `graph.fromAnyOf(starts).shortestDistances(storingIn: &costs, using: search)` |
 
 For hashable vertices, omit `storingIn:` to get a dictionary of distances or a single distance without managing storage.
+
+### Count hops with the shortest distance queries
+
+With no strategy or weight, each edge counts as one step, even on a weighted graph. To minimize the sum of stored nonnegative weights, pass `weight: .value`. Existing `weight:` and `using:` calls keep their meaning.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.unweightedDistance(from: a, to: b)` | `graph.shortestDistance(from: a, to: b)` |
+| `graph.unweightedDistances(from: a)` | `graph.shortestDistances(from: a)` |
+| `graph.unweightedDistance(fromAnyOf: starts, to: b)` | `graph.fromAnyOf(starts).shortestDistance(to: b)` |
+| `graph.unweightedDistances(fromAnyOf: starts)` | `graph.fromAnyOf(starts).shortestDistances()` |
+
+Keep `storingIn: &map` for caller-owned storage. The point query still stops at first discovery.
 
 ## Update from 0.13
 
@@ -631,7 +644,7 @@ See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups
 | `.bfs().singleSource()` | Pass `.bfs()` directly. |
 | `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
 | `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |
-| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. Plain hop counts and caller-supplied maps keep the unweighted calls. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
+| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. For plain hop counts, see the update from 0.14. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
 | Graph-level `maximumEdgeWeight:` | Use `shortestDistances(from: start, using: .dial(maximumEdgeWeight: 3, weight: .value))`. The weight provider is stored. Copy any borrowed data needed by an escaping `.edge` closure. |
 | Point-query `.johnson` or `.floydWarshall` | Save `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` or the Floyd–Warshall table and call `table.path(from: a, to: b, in: graph)`. |
 | Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |

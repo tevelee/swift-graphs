@@ -55,7 +55,7 @@ func registerSearchSnapshotBenchmarks() {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
         let end = GridGraph.Vertex(x: count - 1, y: 0)
         Benchmark("Distance/BFS/corridor-\(count)", configuration: configuration) { _ in
-            blackHole(corridor.unweightedDistance(from: source, to: end))
+            blackHole(corridor.shortestDistance(from: source, to: end))
         }
         Benchmark("Reconstruction/BFSVertices/corridor-\(count)", configuration: configuration) { benchmark in
             let visit = BreadthFirstSearchVisits(on: corridor, from: source).first { $0.currentVertex == end }!

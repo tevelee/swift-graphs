@@ -59,7 +59,7 @@ struct VertexMembershipTests {
 
         #expect(stops(from: "A", to: "B") == ["A", "B"])
         #expect(stops(from: "Island", to: "Island") == ["Island"])
-        #expect(open.unweightedDistance(from: "Island", to: "Island") == 0)
+        #expect(open.shortestDistance(from: "Island", to: "Island") == 0)
         #expect(open.shortestPathCount(from: "Island", to: "Island", as: Int.self) == 1)
         #expect(stops(from: "Unknown", to: "Unknown") == nil)
         #expect(stops(from: "Unknown", to: "B") == nil)

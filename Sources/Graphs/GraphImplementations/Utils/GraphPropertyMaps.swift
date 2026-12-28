@@ -22,7 +22,7 @@ extension ComputedPropertyMap: ConditionalMemoization {}
 
 extension Graph {
     /// Infers vertex keys for a computed map. For example, bind an existing single-source query
-    /// with `graph.vertexMap { graph.unweightedDistances(from: $0) }`.
+    /// with `graph.vertexMap { graph.shortestDistances(from: $0) }`.
     @inlinable
     public func vertexMap<Value>(_ read: @escaping (VertexDescriptor) -> Value) -> ComputedPropertyMap<VertexDescriptor, Value> {
         .init(read)

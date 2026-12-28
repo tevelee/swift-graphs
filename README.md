@@ -24,7 +24,7 @@ How many rides from London to Rome? Give `InlineGraph` two pairs of station name
 import Graphs
 
 let trains = InlineGraph(edges: [("London", "Paris"), ("Paris", "Rome")])
-if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
+if let rides = trains.shortestDistance(from: "London", to: "Rome") {
     print(rides)  // 2
 }
 ```

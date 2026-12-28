@@ -50,7 +50,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// - Complexity: O(V + E) over the vertices that are no farther from the source than the destination.
     @inlinable
     public func hasPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> Bool {
-        unweightedDistance(from: source, to: destination) != nil
+        shortestDistance(from: source, to: destination) != nil
     }
 
     /// The seeds are already in the reached set. Reuse that set across branches

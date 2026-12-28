@@ -188,26 +188,6 @@
         "MultiSourceQueries",
         "",
         "func shortestPath<A>(until isGoal: (Base.VertexDescriptor) -> Bool, using algorithm: A) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base == A.Graph, A : MultiSourceSearchAlgorithm"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func unweightedDistance(to destination: Base.VertexDescriptor) -> Int? where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func unweightedDistance<Map>(to destination: Base.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Base.VertexDescriptor : Equatable, Sources.Element == Map.Key, Map.Value == Int?"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func unweightedDistances() -> [Base.VertexDescriptor : Int] where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func unweightedDistances<Map>(storingIn distances: inout Map) where Map : MutablePropertyMap, Sources.Element == Map.Key, Map.Value == Int?"
       ]
     ],
     "warnings": [
@@ -217,8 +197,6 @@
       "func IncidenceGraph.searchForest(fromAnyOf:using:) has been removed",
       "func IncidenceGraph.shortestDistance(fromAnyOf:to:using:) has been removed",
       "func IncidenceGraph.shortestDistance(fromAnyOf:until:using:) has been removed",
-      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been removed",
-      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:to:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:to:using:) has been removed",
       "func IncidenceGraph.shortestPath(fromAnyOf:until:) has been removed",
@@ -842,6 +820,101 @@
       "func IncidenceGraph.shortestDistances(from:storingIn:using:) has been removed",
       "func IncidenceGraph.unweightedDistance(from:to:storingIn:) has been removed",
       "func IncidenceGraph.unweightedDistances(from:storingIn:) has been removed"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance queries follow the same defaults as shortest paths. Omitting a weight counts edges even on a weighted graph.",
+    "migration": "Use shortestDistance and shortestDistances on the graph or on graph.fromAnyOf(starts). Keep weight: or using: for explicit costs and strategies.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistance(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> Int? where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistances(from source: Self.VertexDescriptor) -> [Self.VertexDescriptor : Int] where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func shortestDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: inout Map) where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?"
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor) -> Int? where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances(from source: Self.VertexDescriptor) -> [Self.VertexDescriptor : Int] where Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: inout Map) where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance(to destination: Base.VertexDescriptor) -> Int? where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistance<Map>(to destination: Base.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Base.VertexDescriptor : Equatable, Sources.Element == Map.Key, Map.Value == Int?"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistances() -> [Base.VertexDescriptor : Int] where Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "MultiSourceQueries",
+        "",
+        "func shortestDistances<Map>(storingIn distances: inout Map) where Map : MutablePropertyMap, Sources.Element == Map.Key, Map.Value == Int?"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:to:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistance(from:to:storingIn:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has been renamed to func shortestDistances(from:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self where Self : Graphs.IncidenceGraph, Self.VertexDescriptor : Swift.Hashable>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has generic signature change from <Self, A, M where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm, M : Graphs.MutablePropertyMap, Self.VertexDescriptor == M.Key, M.Value == A.Distance?> to <Self, Map where Self : Graphs.IncidenceGraph, Map : Graphs.MutablePropertyMap, Self.VertexDescriptor : Swift.Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Swift.Int?>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 1 changing from InOut to Default",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 1 type change from M to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 2 changing from Default to InOut",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has parameter 2 type change from A to Map",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has return type change from () to Swift.Int?",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has return type change from M to Swift.Int?",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:storingIn:using:) has return type change from Swift.Bool to [Self.VertexDescriptor : Swift.Int]",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has been renamed to func shortestDistances(from:storingIn:)",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has generic signature change from <Self, A where Self == A.Graph, A : Graphs.MultiSourceSearchAlgorithm> to <Self, Map where Self : Graphs.IncidenceGraph, Map : Graphs.MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Swift.Int?>",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to Self.VertexDescriptor",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has parameter 1 changing from Default to InOut",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has parameter 1 type change from A to Map",
+      "func IncidenceGraph.shortestDistances(fromAnyOf:using:) has return type change from [Self.VertexDescriptor : A.Distance] to ()",
+      "func IncidenceGraph.unweightedDistance(from:to:) has been removed",
+      "func IncidenceGraph.unweightedDistances(from:) has been removed"
     ]
   }
 ]

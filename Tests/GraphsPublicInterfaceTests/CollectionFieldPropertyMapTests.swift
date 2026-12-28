@@ -19,7 +19,7 @@ struct CollectionFieldPropertyMapTests {
         }
 
         let terminal = stations.withPropertyMap(for: \.hops, index: \Stop.slot) { hops in
-            graph.unweightedDistances(from: Stop(slot: 1), storingIn: &hops)
+            graph.shortestDistances(from: Stop(slot: 1), storingIn: &hops)
             return hops[Stop(slot: 3)]
         }
 

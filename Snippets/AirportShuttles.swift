@@ -5,7 +5,7 @@ let shuttles = InlineGraph(edges: [
 ])
 let rides = try shuttles.withTaskCancellation { network in
     let arrivals = network.indexingIncomingEdges()
-    return arrivals.reversed().unweightedDistances(from: "Airport")
+    return arrivals.reversed().shortestDistances(from: "Airport")
 }
 print(rides["Center"] == 2)  // true
 print(rides["Hotel"] == nil)  // true

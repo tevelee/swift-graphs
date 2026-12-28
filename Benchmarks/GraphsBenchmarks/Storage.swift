@@ -361,7 +361,7 @@ private func registerCSRTraversalBenchmarks() {
         let routes = graph
         let start = vertices[0]
         Benchmark("Storage/CSR/distances/degree-\(degree)") { _ in
-            blackHole(routes.unweightedDistances(from: start))
+            blackHole(routes.shortestDistances(from: start))
         }
         Benchmark("Storage/CSR/reachability/degree-\(degree)") { _ in
             blackHole(routes.reachableVertices(from: start))
