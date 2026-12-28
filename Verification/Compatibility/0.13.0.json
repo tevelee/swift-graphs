@@ -1,5 +1,31 @@
 [
   {
+    "client": "visitProperties",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "The two property container shortcuts duplicate the sparse map factories. An empty container as the default preserves the map type and the default for each property key.",
+    "migration": "Use makeVertexMap(default: VertexPropertyValues()) and makeEdgeMap(default: EdgePropertyValues()). Both calls also work on 0.13.0.",
+    "edits": [
+      [
+        "Graph",
+        "func makeEdgePropertyMap() -> DictionaryPropertyMap<Self.EdgeDescriptor, EdgePropertyValues> where Self.EdgeDescriptor : Hashable",
+        ""
+      ],
+      [
+        "Graph",
+        "func makeVertexPropertyMap() -> DictionaryPropertyMap<Self.VertexDescriptor, VertexPropertyValues> where Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func Graph.makeEdgePropertyMap() has been removed",
+      "func Graph.makeVertexPropertyMap() has been removed"
+    ]
+  },
+  {
     "client": "observedRoutes",
     "traits": [
       "core",

@@ -234,6 +234,10 @@ search that ignores the return value and reads only the settled distances after
 two expansions. A saved `Void` function reference writes a complete row on both versions. The register pairs that writer with the
 new overload that reports whether the search finished.
 
+The `visitProperties()` client saves a DFS depth and marks a traversed
+edge in separate sparse maps. Both 0.13.0 and the candidate accept the
+explicit property containers and preserve defaults on other descriptors.
+
 The `partitionClusters()` client checks membership in a partial partition.
 On macOS with Swift 6.2 or newer it also builds a diagram against 0.13.0 and
 the candidate. It passes both the partition and a property map to
