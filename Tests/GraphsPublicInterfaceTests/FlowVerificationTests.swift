@@ -36,6 +36,48 @@ struct FlowVerificationTests {
         }
     #endif
 
+    @Test func oneUndirectedEdgeCannotCarryFlowBothWays() throws {
+        let graph = InlineGraph(edges: [(1, 0), (0, 2), (2, 0)]).indexingIncomingEdges().undirected()
+        let outlet = try #require(graph.outgoingEdges(of: 0).first { graph.destination(of: $0) == 1 })
+        let back = try #require(graph.outgoingEdges(of: 1).first { _ in true })
+        let outward = try #require(graph.outgoingEdges(of: 0).first { graph.destination(of: $0) == 2 && !$0.flipped })
+        let inward = try #require(graph.outgoingEdges(of: 2).first { $0.flipped })
+        let parallel = try #require(graph.outgoingEdges(of: 2).first { !$0.flipped })
+        let reverse = try #require(graph.outgoingEdges(of: 0).first { graph.destination(of: $0) == 2 && $0.flipped })
+
+        // Both return routes preserve vertex balances, residuals and the cut.
+        func check(returnOnSameEdge: Bool) throws {
+            let a = returnOnSameEdge ? 1 : 0
+            let b = 1 - a
+            let sent = [outlet: 3, back: 0, outward: 1, inward: a, parallel: b, reverse: 0]
+            let flow = MaximumFlowResult(
+                flowValue: 3,
+                edgeFlows: sent,
+                residualCapacities: sent.mapValues { 3 - $0 },
+                cutEdges: [outlet],
+                sourceSideVertices: [0, 2],
+                sinkSideVertices: [1]
+            )
+            try flow.verify(in: graph, from: 0, to: 1, capacity: .uniform(3))
+        }
+        try check(returnOnSameEdge: false)
+        #expect(throws: VerificationError.invalidFlow) { try check(returnOnSameEdge: true) }
+    }
+
+    @Test func distinctDirectedEdgesCanCarryFlowBothWays() throws {
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 0)])
+        let edges = graph.edges()
+        let flow = MaximumFlowResult(
+            flowValue: 3,
+            edgeFlows: [edges[0]: 3, edges[1]: 1, edges[2]: 1],
+            residualCapacities: [edges[0]: 0, edges[1]: 2, edges[2]: 2],
+            cutEdges: [edges[0]],
+            sourceSideVertices: [0, 2],
+            sinkSideVertices: [1]
+        )
+        try flow.verify(in: graph, from: 0, to: 1, capacity: .uniform(3))
+    }
+
     @Test func forgedFlowAndCut() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         let a = graph.edges()[0]

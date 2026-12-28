@@ -3,6 +3,7 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
     ///
     /// Supply distinct listed terminals and the original nonnegative capacities. Each occurrence
     /// in the edge list contributes capacity, and an undirected edge contributes it in each direction.
+    /// Only one direction of an undirected edge may carry positive flow.
     /// Equal descriptors share a flow and residual entry.
     /// Any minimum cut is accepted. Intermediate sums must fit in the flow type.
     /// - Complexity: O(V + E) expected time and space.
@@ -62,8 +63,25 @@ extension MaximumFlowResult where Flow: FixedWidthInteger {
             }
             arcs[edge] = arc
         }
+
+        func verifyDirections<U: UndirectedIncidenceGraph>(_ view: U) throws {
+            guard let identity = view.edgeIdentity(of:) as? (Edge) -> U.EdgeIdentity else { throw VerificationError.invalidFlow }
+            // Use graph descriptors after aggregation. Parallel links can carry flow in opposite directions.
+            var origins: [U.EdgeIdentity: Vertex] = [:]
+            for (edge, arc) in arcs {
+                try cancellation.check()
+                guard let sent = edgeFlows[edge], sent > .zero else { continue }
+                let key = identity(edge)
+                try cancellation.check()
+                if let origin = origins.updateValue(arc.source, forKey: key), origin != arc.source {
+                    throw VerificationError.invalidFlow
+                }
+            }
+        }
+
         if let both = graph.edgesInBothDirections() {
             for edge in both { try read(edge) }
+            if let view = graph as? any UndirectedIncidenceGraph { try verifyDirections(view) }
         } else {
             for edge in graph.edges() { try read(edge) }
         }
