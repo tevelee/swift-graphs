@@ -15,6 +15,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Select a source and sink with `network.flow(from:to:)` before calling `maximum` or `minimumCost`. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-the-source-and-sink-for-a-flow).
 - Choose `graph.components.weak()` or `graph.components.strong()` to make edge direction explicit. Both streams, weak labels and condensation are available on the same query. See the [migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#choose-weak-or-strong-components).
 
+### Fixed
+
+- When labeling weak components with `graph.components.weak(storingLabelsIn:)`, an undirected view reads each underlying row once. A one-way edge filter still connects the two endpoints.
+
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 
 Which depot can reach an open clinic or hospital first? Swift Graphs 0.14 lets you choose both ends of a route in one search. Here the two roads from South take five minutes together, beating either direct trip from North.
