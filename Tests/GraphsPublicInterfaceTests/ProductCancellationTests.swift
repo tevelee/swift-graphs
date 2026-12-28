@@ -206,4 +206,54 @@
             }
         }
     }
+
+    extension ProductCancellationTests {
+        @MainActor
+        @Test(arguments: Kind.allCases, 1 ... 3)
+        func interruptedListingsStayEmptyInTheNextTask(_ kind: Kind, stop: Int) async throws {
+            let factor = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+            let checked = try factor.withTaskCancellation { $0 }
+            var reads = 0
+            let filtered = factor.filterVertices { _ in
+                reads += 1
+                if reads == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }
+
+            func check<G: VertexListGraph & EdgeListGraph>(_ graph: G) async throws where G.VertexDescriptor == Vertex {
+                var vertices: G.Vertices?
+                await Task { @MainActor in
+                    vertices = graph.vertices()
+                    #expect(Task.isCancelled)
+                }.value
+                #expect(reads == stop)
+                let saved = try #require(vertices)
+                #expect(Array(saved).isEmpty)
+                #expect(!saved.contains(Self.start))
+
+                reads = 0
+                var edges: G.Edges?
+                await Task { @MainActor in
+                    edges = graph.edges()
+                    #expect(Task.isCancelled)
+                }.value
+                #expect(reads == stop)
+                let listing = try #require(edges)
+                #expect(Array(listing).isEmpty)
+                #expect(reads == stop)
+
+                // Only the two interrupted listings were discarded.
+                #expect(Array(graph.vertices()).count == 9)
+                #expect(Array(graph.edges()).count == graph.edgeCount)
+            }
+
+            switch kind {
+                case .cartesian: try await check(CartesianProductGraph(left: checked, right: filtered))
+                case .tensor: try await check(TensorProductGraph(left: checked, right: filtered))
+                case .strong: try await check(StrongProductGraph(left: checked, right: filtered))
+                // The lexicographic product has already captured its right vertices.
+                case .lexicographic: try await check(LexicographicProductGraph(left: filtered, right: checked))
+            }
+        }
+    }
 #endif
