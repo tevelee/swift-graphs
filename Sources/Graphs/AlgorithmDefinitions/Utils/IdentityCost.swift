@@ -2,7 +2,13 @@
 public protocol EdgeValuedGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     /// The stored value type.
     associatedtype Payload
-    /// Reads a value for a live edge in this graph.
+
+    /// Reads the stored value of a live edge.
+    ///
+    /// In generic code that also requires ``EdgePropertyGraph``, an untyped
+    /// `graph[edge]` prefers the named properties. Use `graph.costs(.value)[edge]`
+    /// to select the stored value even if both results have the same type.
+    @_disfavoredOverload
     subscript(edge: EdgeDescriptor) -> Payload { get }
 }
 extension KeyedGraph: EdgeValuedGraph {

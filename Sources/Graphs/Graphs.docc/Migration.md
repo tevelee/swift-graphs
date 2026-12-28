@@ -4,6 +4,23 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Read a stored edge value alongside named properties
+
+In a helper constrained to both ``EdgePropertyGraph`` and ``EdgeValuedGraph``,
+`let details = graph[edge]` now selects the named properties, as it does on
+a concrete computed property view. Check these reads even if the code still
+compiles. For example, a timetable can store the scheduled time and compute
+a delayed arrival using the same property key.
+
+If the helper equates `G.Payload` and `G.EdgeProperties`, a result type
+annotation alone cannot distinguish the two reads. Both of these expressions
+select the same data across versions.
+
+- Read the stored value with `graph.costs(.value)[edge]`.
+- Read a named property with `graph.edgeMap(of: Minutes.self)[edge]`.
+
+Helpers requiring only ``EdgeValuedGraph`` can keep using `graph[edge]`.
+
 ### Keep both directions when filtering vertices
 
 Keep using `filtered()` or `filtered(includeVertex:)`. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. Omit the edge predicate when you only need a vertex rule. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
