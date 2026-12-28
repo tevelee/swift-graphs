@@ -105,7 +105,7 @@
 
         @inlinable init(product: Product, vertices: Vertices) {
             self.product = product
-            self.vertices = vertices
+            self.vertices = cancellation.hasRunOut ? nil : vertices
         }
 
         @inlinable mutating func next() -> Product.EdgeDescriptor? {

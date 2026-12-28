@@ -180,9 +180,20 @@
                 #expect(Array(values).count == count)
             }
 
+            func checkListing<S: Sequence>(_ values: S) async {
+                var saved: S.Iterator?
+                await Task { @MainActor in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    saved = values.makeIterator()
+                }.value
+                #expect(saved != nil)
+                #expect(saved?.next() == nil)
+                await check(values)
+            }
+
             func verify<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ product: G) async where G.VertexDescriptor == Vertex {
-                await check(product.vertices())
-                await check(product.edges())
+                await checkListing(product.vertices())
+                await checkListing(product.edges())
                 await check(product.outgoingEdges(of: Self.start))
                 await check(product.incomingEdges(of: .init(2, 2)))
             }
