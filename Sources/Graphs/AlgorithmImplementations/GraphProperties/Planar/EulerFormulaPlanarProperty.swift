@@ -1,7 +1,7 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PLANARITY
     /// Euler formula-based algorithm for planar graph detection.
     /// Applies Euler’s density bound to the underlying simple graph, then decides inconclusive cases with the Left–Right test.
-    public struct EulerFormulaPlanarProperty<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
+    public struct EulerFormulaPlanarProperty<Graph: IncidenceGraph & EdgeListGraph>: Sendable where Graph.VertexDescriptor: Hashable {
         /// The vertices of the checked graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edges of the checked graph.
@@ -12,7 +12,8 @@
             @nonexhaustive
         #endif
         public enum Event {
-            /// The graph exceeded the planar edge bound.
+            /// The graph exceeded the planar edge bound. Without a vertex listing,
+            /// the vertex count includes the distinct endpoints of non-loop edges.
             case eulerBoundViolated(vertices: Int, edges: Int, maximumEdges: Int)
             /// A Kuratowski obstruction was found.
             case kuratowskiObstructionFound(String)
@@ -47,7 +48,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
-            switch PlanarityCore.decision(PlanarityCore.Input(graph), countAllEdgesOnViolation: observation != nil) {
+            switch PlanarityCore.decision(graph, countAllEdgesOnViolation: observation != nil) {
                 case .interrupted: return false
                 case .planar:
                     return true

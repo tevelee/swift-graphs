@@ -1,0 +1,41 @@
+#if FULL
+    import Graphs
+
+    // The strategy alone supplies all graph and descriptor constraints.
+    func optimizationQueries() {
+        func maximum<A: MaximumFlowAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int
+        where A.Graph.VertexDescriptor == Int, A.Flow == Int {
+            let result = graph.maximumFlow(from: 0, to: 2, using: strategy)
+            var amounts = DictionaryPropertyMap<A.Graph.EdgeDescriptor, Int>(defaultValue: -1)
+            let total = graph.maximumFlow(from: 0, to: 2, storingEdgeFlowsIn: &amounts, using: strategy)
+            precondition(result.flowValue == total && graph.edges().allSatisfy { amounts[$0] == result.flow(through: $0) })
+            return total
+        }
+
+        func cheapest<A: MinimumCostFlowAlgorithm>(_ graph: A.Graph, using strategy: A) -> Int
+        where A.Graph.VertexDescriptor == Int, A.Value == Int {
+            graph.minimumCostFlow(from: 0, to: 2, using: strategy).totalCost
+        }
+
+        func cut<A: MinimumCutAlgorithm>(_ graph: A.Graph, using strategy: A) -> A.Weight? {
+            graph.minimumCut(using: strategy)?.cutWeight
+        }
+
+        func tree<A: SpanningTreeEdgesAlgorithm>(_ graph: A.Graph, using strategy: A) -> [A.Graph.EdgeDescriptor] {
+            Array(graph.spanningTreeEdges(using: strategy))
+        }
+
+        typealias Network = WeightedGraph<Int, Int>
+        let graph = Network {
+            (0, 1, 3)
+            (0, 2, 1)
+            (1, 2, 2)
+        }
+        let capacity: CostDefinition<Network, Int> = .value
+        precondition(maximum(graph, using: Dinic(capacity: capacity)) == 3)
+        precondition(cheapest(graph, using: SuccessiveShortestPaths(capacity: capacity, unitCost: .uniform(1))) == 5)
+        precondition(cut(graph, using: StoerWagner(weight: capacity)) == 3)
+        precondition(tree(graph, using: Kruskal(weight: capacity)).count == 2)
+        print("Verified \(#function)")
+    }
+#endif

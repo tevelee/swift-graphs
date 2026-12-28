@@ -38,7 +38,7 @@
 
     extension CycleGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the cycle graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline let source: Int
             @usableFromInline let n: Int
 
@@ -52,7 +52,7 @@
             public func makeIterator() -> Iterator { Iterator(source: source, n: n) }
 
             /// An iterator over outgoing edges from a vertex in the cycle graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let source: Int
                 @usableFromInline let n: Int
                 @usableFromInline var done: Bool = false
@@ -93,7 +93,7 @@
 
     extension CycleGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the cycle graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline let destination: Int
             @usableFromInline let n: Int
 
@@ -107,7 +107,7 @@
             public func makeIterator() -> Iterator { Iterator(destination: destination, n: n) }
 
             /// An iterator over incoming edges to a vertex in the cycle graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let destination: Int
                 @usableFromInline let n: Int
                 @usableFromInline var done: Bool = false
@@ -143,7 +143,7 @@
 
     extension CycleGraph: EdgeListGraph {
         /// A sequence of all n directed edges in the cycle graph.
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @usableFromInline let n: Int
 
             @inlinable
@@ -159,7 +159,7 @@
             public func makeIterator() -> Iterator { Iterator(n: n) }
 
             /// An iterator over all edges in the cycle graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let n: Int
                 @usableFromInline var current: Int = 0
 
@@ -187,7 +187,7 @@
 
     extension CycleGraph: AdjacencyGraph {
         /// A sequence of adjacent vertices to a given vertex in the cycle graph.
-        public struct AdjacentVertices: Sequence {
+        public struct AdjacentVertices: Sequence, Sendable {
             @usableFromInline let vertex: Int
             @usableFromInline let n: Int
 
@@ -201,7 +201,7 @@
             public func makeIterator() -> Iterator { Iterator(vertex: vertex, n: n) }
 
             /// An iterator over adjacent vertices in the cycle graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let vertex: Int
                 @usableFromInline let n: Int
                 @usableFromInline var done: Bool = false

@@ -13,7 +13,7 @@
     /// - Complexity: O(V + E) expected time after ordering. Holding rows for reuse
     ///   can require O(V + E) space when the graph does not store them directly.
     public struct SequentialColoring<
-        Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph,
+        Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
     > where Graph.VertexDescriptor: Hashable {
 
@@ -108,11 +108,12 @@
                 let rows = OrderingRows(graph)
                 return assign(in: rows, order: order(rows), storingIn: &colors, observation: observation)
             }
-            return assign(in: graph, order: graph.orderedVertices(using: orderingAlgorithm), storingIn: &colors, observation: observation)
+            let order = graph.orderedVertices(using: orderingAlgorithm)
+            return assign(in: graph, order: order, storingIn: &colors, observation: observation)
         }
 
         @inlinable
-        func assign<Rows: BidirectionalGraph & VertexListGraph>(
+        func assign<Rows: IncidenceGraph & VertexListGraph>(
             in graph: Rows,
             order: [Graph.VertexDescriptor],
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
@@ -121,26 +122,33 @@
             // An ordering keeps repeated positions. Coloring uses the first position of each vertex.
             let cancellation = GraphCancellation(Rows.self)
             let order = cancellation.descriptorIndex(order).descriptors.elements
-            // Incoming and outgoing rows of an undirected view can consume
-            // the same inputs. Index outgoing incidences once, including when
-            // a filter leaves only one direction of a conflict visible.
-            let index =
-                Rows.self is any UndirectedIncidenceGraph.Type
-                ? graph.coloringIndex(over: order, observed: observation != nil)
-                : nil
+            // On a directed graph with both directions we can read neighbors as we color.
+            // Outgoing-only inputs and undirected views need a symmetric index of conflicts.
+            typealias Read = (Graph.VertexDescriptor, (Graph.EdgeDescriptor) -> Void) -> [Graph.VertexDescriptor]
+            func open<G: BidirectionalGraph & VertexListGraph>(_ graph: G) -> Read? {
+                graph.coloringNeighbors(of:examine:) as? Read
+            }
+            let neighbors: (Graph.VertexDescriptor) -> [Graph.VertexDescriptor]
+            if !(Rows.self is any UndirectedIncidenceGraph.Type),
+                let directed = graph as? any BidirectionalGraph & VertexListGraph, let read = open(directed)
+            {
+                neighbors = { vertex in read(vertex) { observation?.receive(.edgeExamined($0)) } }
+            } else {
+                let index = graph.coloringIndex(over: order, observed: observation != nil)
+                neighbors = { vertex in
+                    if let observation {
+                        cancellation.forEach(index.edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
+                    }
+                    return index.neighbors[vertex]?.elements ?? []
+                }
+            }
             return graph.greedyColor(
                 in: order,
                 storingIn: &colors,
                 sameVertex: ==,
                 neighbors: { vertex in
                     observation?.receive(.vertexExamined(vertex))
-                    if let index {
-                        if let observation {
-                            cancellation.forEach(index.edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
-                        }
-                        return index.neighbors[vertex]?.elements ?? []
-                    }
-                    return graph.coloringNeighbors(of: vertex) { observation?.receive(.edgeExamined($0)) }
+                    return neighbors(vertex)
                 },
                 assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }
             )

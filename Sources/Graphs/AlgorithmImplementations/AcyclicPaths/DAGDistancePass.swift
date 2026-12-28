@@ -157,7 +157,7 @@
         }
     }
 
-    extension ShortestDistancesAlgorithm {
+    extension ShortestDistancesAlgorithm where Self: ShortestPathAlgorithm & LongestPathAlgorithm {
         /// Uses a graph's supplied topological order to minimize costs, including negative weights.
         @_disfavoredOverload
         @inlinable

@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension ShortestDistanceAlgorithm {
-        /// Searches for the closest goal using nonnegative edge costs.
+        /// Returns the cost of reaching the nearest goal. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
@@ -10,7 +10,9 @@
     }
 
     extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm & SearchAlgorithm {
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored weights such as `UInt`. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
@@ -20,10 +22,7 @@
     }
 
     extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm {
-        /// Creates a Dijkstra shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Dijkstra shortest path algorithm instance.
+        /// Finds a least-cost path. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
@@ -34,7 +33,9 @@
     }
 
     extension ShortestPathAlgorithm where Self: ShortestDistancesAlgorithm & SearchAlgorithm & ShortestDistanceAlgorithm {
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored weights such as `UInt`. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
@@ -91,7 +92,7 @@
     extension Dijkstra: AlgorithmObserving {}
 
     extension ShortestPathsForAllPairsAlgorithm {
-        /// Configures Dijkstra for repeated single-source searches with `allPairs()`.
+        /// Append `.allPairs()` to search from every source. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func dijkstra<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
@@ -100,7 +101,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Append `.allPairs()` to search from every source. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Dijkstra<G, G.Payload>
@@ -114,7 +117,7 @@
     }
 
     extension SingleSourceShortestPathAlgorithm {
-        /// Saves Dijkstra's distances and predecessor edges for repeated path queries from one source.
+        /// Saves distances and predecessor edges for repeated queries. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>(
@@ -123,7 +126,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored weights such as `UInt`. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
@@ -170,7 +175,7 @@
     }
 
     extension ShortestDistancesAlgorithm {
-        /// Computes distances for nonnegative edge weights using Dijkstra's algorithm.
+        /// Computes the cost of reaching each vertex. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
@@ -178,7 +183,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Uses stored weights such as `UInt`. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: EdgeValuedGraph>() -> Self

@@ -1,7 +1,7 @@
 /// A protocol for vertex ordering algorithms.
 public protocol VertexOrderingAlgorithm<Graph>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
-    associatedtype Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph where Graph.VertexDescriptor: Hashable
+    associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.
     associatedtype Event
 
@@ -82,8 +82,12 @@ extension VertexOrdering: Sendable where Vertex: Sendable {}
 #if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
 #endif
-extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Order the vertices of this graph using the specified algorithm.
+    ///
+    /// Built-in orderings that need incoming edges can index them in one pass over
+    /// outgoing edges, using O(V + E) extra space. Incoming ties follow source
+    /// listing order when the graph does not supply its own incoming rows.
     ///
     /// - Parameter algorithm: The ordering algorithm to use
     /// - Returns: A vertex ordering containing the ordered vertices, or an empty ordering
@@ -110,7 +114,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Orders vertices using Smallest Last Vertex Ordering as the default.
         /// This is particularly effective for graph coloring algorithms.
         ///
