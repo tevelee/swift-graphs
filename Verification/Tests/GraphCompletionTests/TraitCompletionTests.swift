@@ -17,6 +17,24 @@ struct TraitCompletionTests {
         #endif
     }
 
+    #if FULL_COMPLETIONS
+        @Test func outgoingCentrality() throws {
+            let choices = try completions(in: """
+            func rank<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+                _ = graph.centrality(using: .1️⃣)
+            }
+            """).filter(\.isStaticMethod).map(\.name)
+            #expect(choices.contains("eigenvector()"))
+            #expect(choices.contains("eigenvector(maxIterations:tolerance:)"))
+
+            func rank<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+                _ = graph.centrality(using: .eigenvector())
+                _ = graph.centrality(using: .eigenvector(maxIterations: 2, tolerance: 0))
+            }
+            rank(InlineGraph(edges: [(0, 1), (1, 0)]))
+        }
+    #endif
+
     @Test func paths() throws {
         try check("func test(_ graph: InlineGraph<Int, SimpleEdge<Int>>)")
         try check("func test(_ graph: WeightedGraph<Int, Int>)")
