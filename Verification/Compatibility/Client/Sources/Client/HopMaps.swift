@@ -27,6 +27,23 @@ func hopMaps() {
     precondition(select(included) == [1, 3] && keys.filter(included) == [1, 3])
     precondition(minimum(costs) == 3 && keys.min(by: costs) == 3)
 
+    // A retained seed, an explicitly borrowed seed and saved method references.
+    typealias Step = (Int, (Int) -> Int?) throws -> Int?
+    typealias Fill = ([Int], Step) throws -> Hops
+    func extend(_ seed: borrowing Hops) -> Hops {
+        (copy seed).tabulating([1, 2]) { i, read in (read(i - 1) ?? 0) + 1 }
+    }
+    let bound: Fill = empty.tabulating
+    let unbound: (Hops) -> Fill = Hops.tabulating
+    do {
+        let first = try bound([0]) { _, _ in 2 }
+        let second = try unbound(first)([1]) { _, read in read(0) }
+        precondition(empty[0] == nil && first[0] == 2 && first[1] == nil && second[1] == 2)
+        precondition(extend(first)[2] == 4 && first[2] == nil)
+    } catch {
+        preconditionFailure("Unexpected tabulation error: \(error)")
+    }
+
     // A dictionary can clear one distance and replace another without changing the saved row.
     func labels(_ map: some PropertyMap<Int, Int?>) -> [Int?] { keys.map(map) }
     let changes: [Int: Int?] = [0: nil, 2: 5]

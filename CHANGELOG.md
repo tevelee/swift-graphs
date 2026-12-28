@@ -4,6 +4,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ## Unreleased
 
+### Performance
+
+- `tabulating(_:_:)` can reuse a fresh map's storage on the first write. For an explicitly `borrowing` parameter, call `(copy seed).tabulating(…)`.
+
 ### Changed
 
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.

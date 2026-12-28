@@ -1,5 +1,25 @@
 [
   {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A temporary map can keep its own storage when tabulating the first entry.",
+    "migration": "Keep ordinary calls and saved method references. For an explicitly borrowing parameter, use (copy seed).tabulating(…).",
+    "edits": [
+      [
+        "MutablePropertyMap",
+        "func tabulating(_ keys: some Sequence<Self.Key>, _ evaluate: (Self.Key, (Self.Key) -> Self.Value) throws -> Self.Value) rethrows -> Self",
+        "consuming func tabulating(_ keys: some Sequence<Self.Key>, _ evaluate: (Self.Key, (Self.Key) -> Self.Value) throws -> Self.Value) rethrows -> Self"
+      ]
+    ],
+    "warnings": [
+      "func MutablePropertyMap.tabulating(_:_:) has self access kind changing from NonMutating to Consuming"
+    ]
+  },
+  {
     "client": "diagramArrowheads",
     "traits": [
       "core",
