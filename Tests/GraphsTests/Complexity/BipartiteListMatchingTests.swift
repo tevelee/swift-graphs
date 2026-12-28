@@ -135,7 +135,7 @@
             #expect(!graph.respectsTopologicalOrder(vertices, expectedIncidences: count))
 
             counter.comparisons = 0
-            try graph.verifyBipartition(left: vertices.filter { $0.id.isMultiple(of: 2) }, right: vertices.filter { !$0.id.isMultiple(of: 2) })
+            try graph.verify(bipartition: (left: vertices.filter { $0.id.isMultiple(of: 2) }, right: vertices.filter { !$0.id.isMultiple(of: 2) }))
             #expect(counter.comparisons < 50 * count)
 
             graph.addEdge(from: vertices[count - 1], to: vertices[0])
@@ -145,7 +145,7 @@
             #expect(counter.comparisons < 50 * count)
 
             counter.comparisons = 0
-            try graph.verifyOddCycle(vertices)
+            try graph.verify(oddCycle: vertices)
             #expect(counter.comparisons < 50 * count)
         }
 

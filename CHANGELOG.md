@@ -6,6 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- Pass the pair from `bipartition()` directly to `graph.verify(bipartition:)`. Replace `verifyBipartition(left:right:)` and `verifyOddCycle(_:)` with `verify(bipartition:)` and `verify(oddCycle:)`.
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
 
 ### Added

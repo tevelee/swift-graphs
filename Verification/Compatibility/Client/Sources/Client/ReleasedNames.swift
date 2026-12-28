@@ -244,3 +244,15 @@ import Graphs
         #endif
     }
 #endif
+
+#if RELEASED_0_14_0
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        func verify(bipartition sides: (left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>)) throws {
+            try verifyBipartition(left: sides.left, right: sides.right)
+        }
+
+        func verify(oddCycle vertices: [VertexDescriptor]) throws {
+            try verifyOddCycle(vertices)
+        }
+    }
+#endif

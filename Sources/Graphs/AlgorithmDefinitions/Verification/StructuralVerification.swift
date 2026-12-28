@@ -21,12 +21,14 @@ struct VertexListing {
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Checks that the two sides together contain each vertex exactly once and every edge joins opposite sides.
+    /// Pass the pair returned by `bipartition()` or supply two sequences. Each side is read at most once.
     /// Repeating a vertex in the graph listing does not require another assignment.
     /// Includes isolated vertices and accepts either orientation of each edge.
     /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
     ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
     @inlinable
-    public func verifyBipartition(left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>) throws {
+    public func verify(bipartition sides: (left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>)) throws {
+        let (left, right) = sides
         let cancellation = GraphCancellation(Self.self)
         var positions: [VertexDescriptor: Int] = [:]
         func record(_ input: some Sequence<VertexDescriptor>) throws {
@@ -76,7 +78,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Complexity: O(V + E) expected time and O(V) space with linear incidence traversal.
     ///   Unindexed COO storage takes O(V + S) expected time for S allocated slots, including removed edges.
     @inlinable
-    public func verifyOddCycle(_ vertices: [VertexDescriptor]) throws {
+    public func verify(oddCycle vertices: [VertexDescriptor]) throws {
         try GraphCancellation(Self.self).check()
         guard !vertices.count.isMultiple(of: 2) else { throw VerificationError.invalidCycle }
         try verifyCycle(vertices, ignoringDirection: true)

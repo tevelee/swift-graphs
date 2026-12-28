@@ -125,5 +125,42 @@
     "warnings": [
       "enumelement VerificationError.invalidPath has been added as a new enum case"
     ]
+  },
+  {
+    "client": "boundRoutes",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A bipartition can be checked as the pair returned by the solver. Its two sides may still use different sequence types. Labels distinguish this check from an odd cycle.",
+    "migration": "Pass the pair to verify(bipartition:) or wrap the left and right sequences in a tuple. Change verifyOddCycle(_:) to verify(oddCycle:).",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "",
+        "func verify(bipartition sides: (left: some Sequence<Self.VertexDescriptor>, right: some Sequence<Self.VertexDescriptor>)) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func verify(oddCycle vertices: [Self.VertexDescriptor]) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func verifyBipartition(left: some Sequence<Self.VertexDescriptor>, right: some Sequence<Self.VertexDescriptor>) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func verifyOddCycle(_ vertices: [Self.VertexDescriptor]) throws where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.verifyBipartition(left:right:) has been renamed to func verify(bipartition:)",
+      "func IncidenceGraph.verifyOddCycle(_:) has been renamed to func verify(oddCycle:)",
+      "func IncidenceGraph.verifyBipartition(left:right:) has parameter 0 type change from some Swift.Sequence<Self.VertexDescriptor> to (left: some Swift.Sequence<Self.VertexDescriptor>, right: some Swift.Sequence<Self.VertexDescriptor>)"
+    ]
   }
 ]
