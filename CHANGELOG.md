@@ -114,6 +114,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Fixed
 
+- When a spanning forest query uses Prim with a start vertex, the compiler now explains how to select one component or span the entire graph.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.

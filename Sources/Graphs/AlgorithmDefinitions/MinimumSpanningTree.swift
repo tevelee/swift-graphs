@@ -108,6 +108,21 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> MinimumSpanningForest<Self, Weight> {
         algorithm.minimumSpanningForest(in: self)
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        // A tree strategy can select just one component. Prefer a real forest conformance when available.
+        @_disfavoredOverload
+        @available(
+            *,
+            unavailable,
+            message: "A forest must span every component. Omit Prim's start vertex for a forest or use 'minimumSpanningTree(using:)' for one component."
+        )
+        public func minimumSpanningForest<Weight>(
+            using algorithm: some MinimumSpanningTreeAlgorithm<Self, Weight>
+        ) -> MinimumSpanningForest<Self, Weight> {
+            fatalError("unavailable")
+        }
+    #endif
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
