@@ -139,6 +139,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - When `.value` cannot supply an edge cost, the compiler now suggests converting a stored value, reading the edge descriptor or using a named property.
 - Choose an assignment objective with `.hungarian(minimizing: cost)` or `.hungarian(maximizing: score)`. The two-step `.hungarian()` shorthand has been removed.
 - Wrap an edge cost with `.nonnegative`, as in `.nonnegative(.value(\.minutes))`. This replaces `.nonnegativeEdge`, `.nonnegativeValue` and both `.nonnegativeProperty` overloads. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#wrap-a-signed-cost-reader).
+- Run `swift run CustomAlgorithm` to try one custom strategy with a fixed destination or a goal predicate. The example skips routes whose cost exceeds the integer range.
 - The Hungarian assignment example now shows how to read costs directly with `.value` and compare totals larger than the stored integer type.
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
 - Choose graph products with `left.products(with: right)` followed by `cartesian()`, `tensor()`, `strong()` or `lexicographic()`. These replace the four individual product methods. The concrete graph initializers remain available.
