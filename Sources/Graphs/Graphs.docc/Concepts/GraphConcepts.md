@@ -660,6 +660,12 @@ if let pairs = graph.bipartiteView() {
 
 For the GraphFamilies trait, `CompleteGraph(vertexCount: 5)` produces K₅ with 20 directed edges. Keep one orientation per pair before calling `undirected()` to obtain the 10 edges of simple undirected K₅. In contrast, `CompleteGraph(leftCount: 3, rightCount: 3)` already emits just one edge per cross-partition pair.
 
+The nine graph families let you pass an edge listing, an incoming or outgoing
+row, or a sequence of adjacent vertices to a worker task. For `CompleteGraph`,
+the vertex type must be `Sendable`. Each copy of an iterator resumes at its
+saved position, so a worker can take over a partially read row without
+materializing the remaining edges.
+
 ## Properties and Property Maps
 
 Swift Graphs separates **structure** (topology) from **data** (properties):
