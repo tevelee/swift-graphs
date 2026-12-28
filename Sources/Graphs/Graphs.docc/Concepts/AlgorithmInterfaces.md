@@ -324,7 +324,7 @@ Conform a type to the protocol of the operation, and give it a factory so that c
 @Snippet(path: "Graphs/Snippets/CustomAlgorithm")
 
 - `Graph` asks only for the capabilities the search uses. Outgoing edges are enough here, so the strategy also works with a ``LazyIncidenceGraph``. The dictionaries need hashable vertices.
-- ``NonnegativeWeight`` keeps out weights that the search cannot handle. Callers mark a signed cost with ``CostDefinition/nonnegative(_:)``.
+- ``NonnegativeWeight`` keeps out weights that the search cannot handle. Callers mark a signed cost with ``CostDefinition/nonnegative(_:)``. This example uses fixed-width integer distances. It skips a sum that overflows because every remaining edge adds a nonnegative cost.
 - `Event` describes the steps an observer can follow. A strategy without any uses `Never`.
 - The factory returns `Self where Self == …`, which lets Swift find it behind the leading dot.
 

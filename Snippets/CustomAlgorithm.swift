@@ -2,7 +2,7 @@ import Graphs
 
 /// Dijkstra's algorithm without a queue. It scans for the next vertex, which suits small graphs with many edges.
 struct ScanningDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>: ShortestPathAlgorithm
-where Graph.VertexDescriptor: Hashable {
+where Graph.VertexDescriptor: Hashable, EdgeWeight.Distance: FixedWidthInteger {
     typealias Vertex = Graph.VertexDescriptor
 
     enum Event {
@@ -29,7 +29,10 @@ where Graph.VertexDescriptor: Hashable {
 
             for edge in graph.outgoingEdges(of: vertex) {
                 guard let next = graph.destination(of: edge), !finished.contains(next) else { continue }
-                let total = distance + weight.costToExplore(edge, graph).distance
+                let cost = weight.costToExplore(edge, graph).distance
+                let (total, overflow) = distance.addingReportingOverflow(cost)
+                // No later edge can bring a nonnegative sum back into range.
+                if overflow { continue }
                 if let known = open[next], known <= total { continue }
                 open[next] = total
                 arrivals[next] = (edge, vertex)
@@ -50,7 +53,7 @@ where Graph.VertexDescriptor: Hashable {
 extension ShortestPathAlgorithm {
     static func scanningDijkstra<G: IncidenceGraph, W: NonnegativeWeight>(
         weight: CostDefinition<G, W>
-    ) -> Self where Self == ScanningDijkstra<G, W>, G.VertexDescriptor: Hashable {
+    ) -> Self where Self == ScanningDijkstra<G, W>, G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         .init(weight: weight)
     }
 }
@@ -76,3 +79,8 @@ precondition(route?.vertices == ["Home", "Market", "Office"] && route?.edges.cou
 precondition(route == sameRoute)
 precondition(trains.shortestPath(from: "Office", to: "Home", using: .scanningDijkstra(weight: .value)) == nil)
 precondition(trains.shortestPath(from: "Home", to: "Home", using: .scanningDijkstra(weight: .value))?.vertices == ["Home"])
+
+// The first route exceeds UInt8.max. The second fits exactly.
+let fares = WeightedGraph<Int, UInt8>(edges: [(0, 1, 200), (1, 3, 60), (0, 2, 250), (2, 3, 5), (1, 4, 70)])
+precondition(fares.shortestPath(from: 0, to: 3, using: .scanningDijkstra(weight: .value))?.vertices == [0, 2, 3])
+precondition(fares.shortestPath(from: 0, to: 4, using: .scanningDijkstra(weight: .value)) == nil)
