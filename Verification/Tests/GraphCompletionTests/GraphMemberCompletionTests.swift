@@ -11,6 +11,13 @@ struct GraphMemberCompletionTests {
         "func test(_ graph: WeightedGraph<Int, UInt>) { _ = \(expression) }"
     }
 
+    @Test func indexedRoots() throws {
+        for expression in ["graph.rooted(at: 0)!", "graph.rootedForest()!"] {
+            let entries = try completions(in: client("\(expression).1️⃣")).filter { graphMember($0) && $0.baseName == "roots" }
+            #expect(entries.map(\.name) == ["roots()"], "\(expression)")
+        }
+    }
+
     @Test func genericGraph() {
         assertCompletions(matching: graphMember) {
             "func test<G: Graph>(_ graph: G) { _ = graph.1️⃣ }"
