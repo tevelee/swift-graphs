@@ -249,6 +249,18 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --output default.
 python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
 ```
 
+Use `--full --queries` to compile and run [three generic helpers](Compilation/Queries.swift).
+The first needs only outgoing edges to find a departure station. The second
+also lists vertices to find the center. The third lists edges and uses
+hashable edge descriptors to compute maximum flow. Compare the same checkout
+with and without `--queries` to measure the extra client work. When comparing
+revisions, both must support all three query spellings.
+
+```sh
+python3 Benchmarks/Compilation/measure.py --full --build-stats --output base.json .
+python3 Benchmarks/Compilation/measure.py --full --queries --build-stats --output queries.json .
+```
+
 The optional JSON records the compiler, build environment overrides, resolved
 dependency pins, build times in seconds and any edits where SwiftPM reported
 recompiling Graphs. To measure how much work each module contributes, run

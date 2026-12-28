@@ -476,6 +476,9 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Question or operation | Additional capability | Trait |
 | --- | --- | --- |
 | Explore from a start, count hops, find a fewest-edge path | None | Core |
+| Find a route from several starts with `fromAnyOf(starts).shortestPath(to: stop)` | None | Core |
+| Find the center with `distanceMetrics.eccentricities(using: .bfs()).center` | `VertexListGraph` | Analysis |
+| Compute `flow(from: source, to: sink).maximum(capacity: .unit)` | `VertexListGraph`, `EdgeListGraph` and hashable edge descriptors | Optimization |
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
 | Get components, sort dependencies or call `stronglyConnectedComponents()` | `VertexListGraph` | Connectivity |
@@ -503,6 +506,36 @@ func placeNames(_ roads: some VertexListGraph<String, SimpleEdge<String>>) -> [S
 ```
 
 Use a generic parameter with a `where` clause if only the vertices matter, such as `<G: VertexListGraph>(_ roads: G) where G.VertexDescriptor == String`.
+
+### Focus code completion in a helper
+
+A dispatcher needs to know which station can reach a stop in the fewest
+rides. Following outgoing edges is enough. The helper works even when the
+timetable loads connections on demand and has no list of all stops.
+
+```swift
+import Graphs
+
+func departure<G: IncidenceGraph>(
+    in graph: G, from stations: [G.VertexDescriptor], to stop: G.VertexDescriptor
+) -> G.VertexDescriptor? where G.VertexDescriptor: Hashable {
+    graph.fromAnyOf(stations).shortestPath(to: stop)?.source
+}
+
+let trains = InlineGraph(edges: [("West", "Park"), ("Park", "School"), ("East", "School")])
+let station = departure(in: trains, from: ["West", "East"], to: "School")
+precondition(station == "East")
+```
+
+Inside `departure`, Swift offers operations that the constraints on `G`
+support. For one departure, call `graph.shortestPath(from:to:)` directly.
+For several, type `graph.fromAnyOf(stations).` to see the operations that
+accept multiple starting vertices.
+
+Even with all traits enabled, `distanceMetrics` needs a list of vertices
+to account for unreachable stops. Add ``VertexListGraph`` when you need
+that information. For `flow(from:to:)`, the network must also list its
+edges and have hashable edge descriptors.
 
 ### When a call is unavailable
 
