@@ -11,6 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Return `Vertex` rows from worker tasks and assemble an `InlineGraph` in the order you choose when the vertex values are `Sendable`.
 - Share an undirected view’s edge listing or iterator when the corresponding base value is `Sendable`. Its incoming and outgoing rows also support transfer when the graph and vertex are `Sendable`.
 - Use Bellman–Ford on a graph that lists vertices and computes outgoing edges, including `lazy.withVertices(tasks)`. A directed graph with an edge list still uses its existing order.
+- Consume one accepted edge at a time with `graph.spanningTreeEdges(using: .boruvka())`. Each iterator weighs all edges on its first request and resumes the current merge round on the next.
 - Use Kruskal and Borůvka on a graph that lists vertices and supplies outgoing edges. The tree and forest queries taking `weight:` also work without a separate edge list.
 
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.

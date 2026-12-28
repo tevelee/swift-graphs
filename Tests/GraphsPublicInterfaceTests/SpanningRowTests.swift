@@ -69,9 +69,10 @@
             #expect(forest.edges().sorted() == [2, 6])
         }
 
-        @Test func firstRequestReadsEachRowOnce() {
+        @Test(arguments: [false, true])
+        func firstRequestReadsEachRowOnce(kruskal: Bool) {
             let roads = Roads()
-            let stream = roads.spanningTreeEdges(using: .kruskal())
+            let stream = kruskal ? roads.spanningTreeEdges(using: .kruskal()) : roads.spanningTreeEdges(using: .boruvka())
             #expect(roads.opened.isEmpty)
             #expect(Array(stream) == [7, 1])
             #expect(roads.opened == [1, 2, 0, 3])
