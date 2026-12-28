@@ -112,6 +112,88 @@
     "warnings": []
   },
   {
+    "client": "observedDistances",
+    "traits": [
+      "full"
+    ],
+    "reason": "Swift pairs older inferred Distance witnesses with the goal and nearest-source aliases. Distinct names keep Distance unambiguous for single-source rows. All four conformances still forward Base.Distance.",
+    "migration": "Use A.Distance in generic code. Observed strategies expose Distance for rows, GoalDistance for goals, OriginDistance for nearest-source queries and SolutionDistance for anytime solutions.",
+    "edits": [
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
+      ],
+      [
+        "ObservedAlgorithm",
+        "",
+        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
+      ]
+    ],
+    "warnings": [
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias OriginDistance",
+      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.MultiSourceSearchAlgorithm>",
+      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>"
+    ]
+  },
+  {
+    "client": "adjacencyStorage",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A property bag can retain a mutable object through a generic key. Only the selected value can prove that it is safe to share. Default adjacency lists also lose their conditional conformance when their property stores are local.",
+    "migration": "Keep each property bag on its owner. Share graph.snapshot() for directed incidences, add P.Value: Sendable to generic property readers that transfer a label, or transfer an unaliased graph once.",
+    "edits": [
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.Sendable",
+        ""
+      ],
+      [
+        "AdjacencyMatrix",
+        "extension AdjacencyMatrix : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "EdgePropertyValues",
+        "extension EdgePropertyValues : Swift.SendableMetatype",
+        ""
+      ],
+      [
+        "GraphProperty",
+        "associatedtype Value : Sendable",
+        "associatedtype Value"
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.Sendable",
+        ""
+      ],
+      [
+        "VertexPropertyValues",
+        "extension VertexPropertyValues : Swift.SendableMetatype",
+        ""
+      ]
+    ],
+    "warnings": [
+      "protocol GraphProperty has generic signature change from <Self.Value : Swift.Sendable> to ",
+      "struct AdjacencyMatrix has removed conformance to Sendable",
+      "struct AdjacencyMatrix has removed conformance to SendableMetatype",
+      "struct EdgePropertyValues has removed conformance to Sendable",
+      "struct EdgePropertyValues has removed conformance to SendableMetatype",
+      "struct VertexPropertyValues has removed conformance to Sendable",
+      "struct VertexPropertyValues has removed conformance to SendableMetatype"
+    ]
+  },
+  {
     "client": "assignmentObjectives",
     "traits": [
       "full"
@@ -127,6 +209,225 @@
     ],
     "warnings": [
       "func MatchingAlgorithm.hungarian() has been removed"
+    ]
+  },
+  {
+    "client": "hamiltonianConditions",
+    "traits": [
+      "full"
+    ],
+    "reason": "A single Hamiltonian entry point groups route searches and sufficient conditions. Graph capabilities determine which operations appear.",
+    "migration": "Use graph.hamiltonian.path(), cycle(), hasPath(), hasCycle(), satisfiesDirac() or satisfiesOre() with the same arguments. Calls on strategy instances are unchanged.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct HamiltonianQueries<Base> where Base : IncidenceGraph, Base.VertexDescriptor : Hashable"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func cycle(using algorithm: some HamiltonianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func hasPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Base>, diracAlgorithm: some DiracPropertyAlgorithm<Base>, oreAlgorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(from source: Base.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func path(using algorithm: some HamiltonianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? where Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesDirac() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesOre() -> Bool where Base : BidirectionalGraph, Base : VertexListGraph"
+      ],
+      [
+        "HamiltonianQueries",
+        "",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Base>) -> Bool where Base : BidirectionalGraph"
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianCycle(using algorithm: some HamiltonianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(from source: Self.VertexDescriptor, using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hamiltonianPath(using algorithm: some HamiltonianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianCycle(using cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func hasHamiltonianPath(using pathAlgorithm: some HamiltonianPathAlgorithm<Self>, diracAlgorithm: some DiracPropertyAlgorithm<Self>, oreAlgorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesDirac() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesDirac(using algorithm: some DiracPropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesOre() -> Bool where Self : BidirectionalGraph, Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func satisfiesOre(using algorithm: some OrePropertyAlgorithm<Self>) -> Bool where Self : BidirectionalGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "var hamiltonian: HamiltonianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.hamiltonianCycle() has been removed",
+      "func IncidenceGraph.hamiltonianCycle(using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath() has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:to:using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(from:using:) has been removed",
+      "func IncidenceGraph.hamiltonianPath(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle() has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianCycle(using:diracAlgorithm:oreAlgorithm:) has been removed",
+      "func IncidenceGraph.hasHamiltonianPath() has been removed",
+      "func IncidenceGraph.hasHamiltonianPath(using:) has been removed",
+      "func IncidenceGraph.hasHamiltonianPath(using:diracAlgorithm:oreAlgorithm:) has been removed",
+      "func IncidenceGraph.satisfiesDirac() has been removed",
+      "func IncidenceGraph.satisfiesDirac(using:) has been removed",
+      "func IncidenceGraph.satisfiesOre() has been removed",
+      "func IncidenceGraph.satisfiesOre(using:) has been removed"
     ]
   },
   {
@@ -309,32 +610,6 @@
     ],
     "warnings": [
       "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance"
-    ]
-  },
-  {
-    "client": "observedDistances",
-    "traits": [
-      "full"
-    ],
-    "reason": "Swift pairs older inferred Distance witnesses with the goal and nearest-source aliases. Distinct names keep Distance unambiguous for single-source rows. All four conformances still forward Base.Distance.",
-    "migration": "Use A.Distance in generic code. Observed strategies expose Distance for rows, GoalDistance for goals, OriginDistance for nearest-source queries and SolutionDistance for anytime solutions.",
-    "edits": [
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias GoalDistance = Base.Distance where Base : ShortestDistanceAlgorithm"
-      ],
-      [
-        "ObservedAlgorithm",
-        "",
-        "typealias SolutionDistance = Base.Distance where Base : AnytimePathAlgorithm"
-      ]
-    ],
-    "warnings": [
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias OriginDistance",
-      "typealias ObservedAlgorithm.Distance has been renamed to typealias GoalDistance",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.ShortestDistanceAlgorithm> to <Base where Base : Graphs.MultiSourceSearchAlgorithm>",
-      "typealias ObservedAlgorithm.Distance has generic signature change from <Base where Base : Graphs.AnytimePathAlgorithm> to <Base where Base : Graphs.ShortestDistanceAlgorithm>"
     ]
   },
   {
@@ -691,6 +966,73 @@
       "func RandomGraphAlgorithm.erdosRenyi(edgeProbability:) has generic signature change from <Self, Graph where Self == Graphs.ErdosRenyi<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.ErdosRenyi<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>",
       "func RandomGraphAlgorithm.independentEdges(_:) has generic signature change from <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.RandomGraphConstructible, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.ErdosRenyi<G>, G : Graphs.MutableGraph, G.VertexDescriptor : Swift.Hashable>",
       "func RandomGraphAlgorithm.wattsStrogatz(averageDegree:rewiringProbability:) has generic signature change from <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.RandomGraphConstructible, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.WattsStrogatz<Graph>, Graph : Graphs.MutableGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
+    "client": "derivedGraphs",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "A single products(with:) entry lets the right factor determine which products are available. Only lexicographic() needs a vertex list.",
+    "migration": "Replace left.cartesianProduct(with: right) with left.products(with: right).cartesian() and use tensor(), strong() or lexicographic() for the other products. The concrete left:right: initializers work on both versions.",
+    "edits": [
+      [
+        "GraphProducts",
+        "",
+        "consuming func cartesian() -> CartesianProductGraph<Left, Right>"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func lexicographic() -> LexicographicProductGraph<Left, Right> where Right : VertexListGraph"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func strong() -> StrongProductGraph<Left, Right>"
+      ],
+      [
+        "GraphProducts",
+        "",
+        "consuming func tensor() -> TensorProductGraph<Left, Right>"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct GraphProducts<Left, Right> where Left : IncidenceGraph, Right : IncidenceGraph, Left.VertexDescriptor : Hashable, Right.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func cartesianProduct<H>(with h: H) -> CartesianProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func lexicographicProduct<H>(with h: H) -> LexicographicProductGraph<Self, H> where H : IncidenceGraph, H : VertexListGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "",
+        "func products<Other>(with other: Other) -> GraphProducts<Self, Other> where Other : IncidenceGraph, Other.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "IncidenceGraph",
+        "func strongProduct<H>(with h: H) -> StrongProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func tensorProduct<H>(with h: H) -> TensorProductGraph<Self, H> where H : IncidenceGraph, H.VertexDescriptor : Hashable, Self.VertexDescriptor : Hashable",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.cartesianProduct(with:) has been removed",
+      "func IncidenceGraph.lexicographicProduct(with:) has been removed",
+      "func IncidenceGraph.strongProduct(with:) has been removed",
+      "func IncidenceGraph.tensorProduct(with:) has been removed"
     ]
   }
 ]

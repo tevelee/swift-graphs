@@ -4,9 +4,40 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Share selected values from an adjacency graph
+
+On Swift 6.2 and later, `VertexPropertyValues`, `EdgePropertyValues`,
+`AdjacencyList`, `AdjacencyMatrix` and `BipartiteAdjacencyList` no longer
+conform to `Sendable`. A generic property can carry a mutable reference across
+actors even when a graph copy has independent storage.
+
+If both tasks need the graph, give the reader a snapshot when it only needs
+topology. Replace `let input = graph` with `let input = graph.snapshot()` before
+starting the task. This requires sendable descriptors and copies outgoing
+incidences, including both directions of an undirected edge. When only the
+receiver needs the graph, Swift 6 can transfer a fresh graph once if the sender
+keeps no aliases to its mutable state.
+
+`GraphProperty` now accepts actor-local values on every compiler. Add
+`where P.Value: Sendable` to generic helpers that share a value from a property
+key `P`. See <doc:PropertiesAndPropertyMaps#Sharing-property-values-across-actors>.
+
 ### Choose an assignment objective
 
 Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
+
+### Choose a graph product
+
+Pair the factors once with `let products = left.products(with: right)`. Choose a view according to how each step changes the two coordinates.
+
+| Previous call | Replacement | Step |
+| --- | --- | --- |
+| `left.cartesianProduct(with: right)` | `products.cartesian()` | Follow one factor edge. |
+| `left.tensorProduct(with: right)` | `products.tensor()` | Follow both factor edges together. |
+| `left.strongProduct(with: right)` | `products.strong()` | Follow either edge or both together. |
+| `left.lexicographicProduct(with: right)` | `products.lexicographic()` | Follow a right edge or move along a left edge to any right vertex. |
+
+Only `lexicographic()` needs a right factor that can list vertices. It saves those vertices when you call it. If you also support earlier versions, the four initializers such as `CartesianProductGraph(left: left, right: right)` work across versions.
 
 ### Read neighbors through a view
 
@@ -15,6 +46,21 @@ Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only
 ### Find parallel edges
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
+
+### Group Hamiltonian queries
+
+With the Advanced trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.
+
+| In 0.13 | Now |
+| --- | --- |
+| `graph.hamiltonianPath(from: start, using: search)` | `graph.hamiltonian.path(from: start, using: search)` |
+| `graph.hamiltonianCycle()` | `graph.hamiltonian.cycle()` |
+| `graph.hasHamiltonianPath()` | `graph.hamiltonian.hasPath()` |
+| `graph.hasHamiltonianCycle(using: search)` | `graph.hamiltonian.hasCycle(using: search)` |
+| `graph.satisfiesDirac()` | `graph.hamiltonian.satisfiesDirac()` |
+| `graph.satisfiesOre()` | `graph.hamiltonian.satisfiesOre()` |
+
+When you know both endpoints, `graph.hamiltonian.path(from: start, to: end)` uses backtracking. You can still supply your own search with `using:`. The strategy protocols and calls on strategies themselves are unchanged.
 
 ### Add edges by vertex label
 

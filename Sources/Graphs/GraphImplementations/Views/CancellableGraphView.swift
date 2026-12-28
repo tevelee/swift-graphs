@@ -20,18 +20,29 @@ public struct CancellableGraphView<Base: Graph>: Graph {
     }
 
     /// A sequence that ends early once the current task is cancelled.
+    ///
+    /// The sequence and its iterator can each cross tasks when the corresponding
+    /// source value is `Sendable`. Cancellation during creation leaves that sequence
+    /// or iterator empty. An iterator stopped by cancellation stays exhausted
+    /// even when another task continues the work.
     public struct Elements<Source: Sequence>: Sequence {
-        @usableFromInline let source: Source?
+        // A memoized view can retry a single-pass row even when the provider
+        // cancelled while returning it. Public readers must discard that result.
+        @usableFromInline let retainedSource: Source?
+        @usableFromInline let interrupted: Bool
+        @inlinable var source: Source? { interrupted ? nil : retainedSource }
 
         // Each stage may run user code that cancels the task, even before the first element.
         @inlinable
         init(_ source: @autoclosure () -> Source) {
-            self.source = Task.isCancelled ? nil : source()
+            retainedSource = Task.isCancelled ? nil : source()
+            interrupted = Task.isCancelled
         }
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(Task.isCancelled ? nil : source?.makeIterator())
+            guard let source else { return Iterator(nil) }
+            return Iterator(GraphCancellation(enabled: true).checkedRead(source.makeIterator()))
         }
 
         // `contains(_:)` asks for this shortcut before it reads the elements, so a hashed base stays fast behind the view.
@@ -110,6 +121,8 @@ extension Graph {
 }
 
 extension CancellableGraphView: Sendable where Base: Sendable {}
+extension CancellableGraphView.Elements: Sendable where Source: Sendable {}
+extension CancellableGraphView.Elements.Iterator: Sendable where Source.Iterator: Sendable {}
 
 extension CancellableGraphView: VertexListGraph where Base: VertexListGraph {
     @inlinable

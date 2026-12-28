@@ -19,11 +19,11 @@ struct GraphMemberCompletionTests {
             costs(cost: CostDefinition<Graph, Value>) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             edgeMap(read: (G.EdgeDescriptor) -> Value) → ComputedPropertyMap<G.EdgeDescriptor, Value>
             vertexMap(read: (G.VertexDescriptor) -> Value) → ComputedPropertyMap<G.VertexDescriptor, Value>
-            withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
-            withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> Sendable) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
+            withEdgeProperty(compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
+            withEdgeProperty(for: EdgeProperty.Type, compute: (G.EdgeDescriptor, Graph) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<Graph, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<Graph>) throws -> Result) throws → Result
-            withVertexProperty(compute: (G.VertexDescriptor, Graph) -> Sendable) → ComputedVertexPropertyGraph<Graph, VertexProperty>
-            withVertexProperty(for: VertexProperty.Type, compute: (G.VertexDescriptor, Graph) -> Sendable) → ComputedVertexPropertyGraph<Graph, VertexProperty>
+            withVertexProperty(compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
+            withVertexProperty(for: VertexProperty.Type, compute: (G.VertexDescriptor, Graph) -> VertexProperty.Value) → ComputedVertexPropertyGraph<Graph, VertexProperty>
             """
         }
     }
@@ -57,7 +57,6 @@ struct GraphMemberCompletionTests {
             bipartiteView(using: BipartitionAlgorithm) → BipartiteGraphView<WeightedGraph<Int, UInt>>?
             bipartition() → (left: [Int], right: [Int])?
             bipartition(using: BipartitionAlgorithm) → (left: [Hashable], right: [Hashable])?
-            cartesianProduct(with: IncidenceGraph) → CartesianProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             centrality() → CentralityResult<Int>
             centrality(storingIn: &MutablePropertyMap, using: PageRankAlgorithm) → PageRankConvergence
             centrality(storingIn: &MutablePropertyMap, using: PersonalizedPageRankAlgorithm) throws → PageRankConvergence
@@ -118,23 +117,11 @@ struct GraphMemberCompletionTests {
             findIsomorphism(to: WeightedGraph<Int, UInt>) → [Int : Int]?
             findIsomorphism(to: WeightedGraph<Int, UInt>, using: IsomorphismAlgorithm) → [Hashable : Hashable]?
             flowField(toward: Sequence, using: MultiSourceSearchAlgorithm) → FlowField<MultiSourceVisits<SettledSearch, MultiSourceSearchAlgorithm.Distance>>
-            hamiltonianCycle() → GraphPath<Int, KeyedEdge<Int>>?
-            hamiltonianCycle(using: HamiltonianCycleAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
-            hamiltonianPath() → GraphPath<Int, KeyedEdge<Int>>?
-            hamiltonianPath(from: Hashable, to: Hashable, using: HamiltonianPathAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
-            hamiltonianPath(from: Hashable, using: HamiltonianPathAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
-            hamiltonianPath(from: Int) → GraphPath<Int, KeyedEdge<Int>>?
-            hamiltonianPath(using: HamiltonianPathAlgorithm) → GraphPath<Hashable, (IncidenceGraph & VertexListGraph).EdgeDescriptor>?
+            hamiltonian → HamiltonianQueries<WeightedGraph<Int, UInt>>
             hasEulerianCycle() → Bool
             hasEulerianCycle(using: ConnectedPropertyAlgorithm) → Bool
             hasEulerianPath() → Bool
             hasEulerianPath(using: ConnectedPropertyAlgorithm) → Bool
-            hasHamiltonianCycle() → Bool
-            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm) → Bool
-            hasHamiltonianCycle(using: HamiltonianCycleAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
-            hasHamiltonianPath() → Bool
-            hasHamiltonianPath(using: HamiltonianPathAlgorithm) → Bool
-            hasHamiltonianPath(using: HamiltonianPathAlgorithm, diracAlgorithm: DiracPropertyAlgorithm, oreAlgorithm: OrePropertyAlgorithm) → Bool
             hasPath(from: Int, to: Int) → Bool
             inDegree(of: Int) → Int
             incomingEdges(of: Int) → [KeyedEdge<Int>]
@@ -162,7 +149,6 @@ struct GraphMemberCompletionTests {
             labelWeaklyConnectedComponents(storingIn: &MutablePropertyMap) → Int // BidirectionalGraph (Graphs), IncidenceGraph (Graphs)
             landmarks(count: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
             landmarks(landmarks: Sequence, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → LandmarkIndex<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>
-            lexicographicProduct(with: IncidenceGraph & VertexListGraph) → LexicographicProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph & VertexListGraph>
             longestPath(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: LongestPathAlgorithm) → GraphPath<IncidenceGraph.VertexDescriptor, IncidenceGraph.EdgeDescriptor>?
             longestPath(from: Int, to: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
             longestPath(weight: CostDefinition<WeightedGraph<Int, UInt>, AdditiveArithmetic & Comparable>) → GraphPath<Int, KeyedEdge<Int>>?
@@ -207,6 +193,7 @@ struct GraphMemberCompletionTests {
             planarEmbedding(using: PlanarEmbeddingAlgorithm) → PlanarEmbeddingResult<Hashable>
             planner(from: IncidenceGraph.VertexDescriptor, to: IncidenceGraph.VertexDescriptor, using: IncrementalPathAlgorithm) → IncrementalPathAlgorithm.Planner
             predecessors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
+            products(with: IncidenceGraph) → GraphProducts<WeightedGraph<Int, UInt>, IncidenceGraph>
             quotient(by: VertexPartition<Int>) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             quotient(by: VertexPartition<Int>, initialEdgeValue: Value, accumulate: (inout Value, KeyedEdge<Int>) -> Void) → KeyedGraph<Int, [Int], Value>
             radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
@@ -226,10 +213,6 @@ struct GraphMemberCompletionTests {
             reversed() → ReversedGraphView<WeightedGraph<Int, UInt>>
             rooted(at: Int) → IndexedRootedTree<WeightedGraph<Int, UInt>>?
             rootedForest() → IndexedRootedForest<WeightedGraph<Int, UInt>>?
-            satisfiesDirac() → Bool
-            satisfiesDirac(using: DiracPropertyAlgorithm) → Bool
-            satisfiesOre() → Bool
-            satisfiesOre(using: OrePropertyAlgorithm) → Bool
             satisfiesPlanarEdgeBound() → Bool
             satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool) → Bool
             search(from: IncidenceGraph.VertexDescriptor, using: SearchAlgorithm) → Sequence
@@ -295,11 +278,9 @@ struct GraphMemberCompletionTests {
             spanningTreeEdges(using: SpanningTreeEdgesAlgorithm) → AlgorithmResults<IncidenceGraph.EdgeDescriptor, SpanningTreeEdgesAlgorithm.Event>
             storedValue(of: Int) → NoValue
             strongComponentSequence() → AlgorithmResults<[Int], TarjanStronglyConnectedComponents<WeightedGraph<Int, UInt>>.Event>
-            strongProduct(with: IncidenceGraph) → StrongProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             stronglyConnectedComponents() → StronglyConnectedComponentsResult<Int>
             stronglyConnectedComponents(using: StronglyConnectedComponentsAlgorithm) → StronglyConnectedComponentsResult<Hashable>
             successors(of: Int) → Sequence<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor>
-            tensorProduct(with: IncidenceGraph) → TensorProductGraph<WeightedGraph<Int, UInt>, IncidenceGraph>
             topologicalGenerations() → [[Int]]?
             topologicalGenerations(using: TopologicalSortAlgorithm) → [[Int]]?
             topologicalSort() → TopologicalSortResult<Int>
@@ -333,11 +314,11 @@ struct GraphMemberCompletionTests {
             weakComponentSequence() → AlgorithmResults<[Int], DepthFirstConnectedComponents<WeightedGraph<Int, UInt>>.Event>
             weakNeighborIndex() → [Int : UniqueElements<Int>]
             weakNeighbors(of: Int) → UniqueElements<Int>
-            withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
-            withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> Sendable) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
+            withEdgeProperty(compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
+            withEdgeProperty(for: EdgeProperty.Type, compute: (KeyedEdge<Int>, WeightedGraph<Int, UInt>) -> EdgeProperty.Value) → ComputedEdgePropertyGraph<WeightedGraph<Int, UInt>, EdgeProperty>
             withTaskCancellation(body: (CancellableGraphView<WeightedGraph<Int, UInt>>) throws -> Result) throws → Result
-            withVertexProperty(compute: (Int, WeightedGraph<Int, UInt>) -> Sendable) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
-            withVertexProperty(for: VertexProperty.Type, compute: (Int, WeightedGraph<Int, UInt>) -> Sendable) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
+            withVertexProperty(compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
+            withVertexProperty(for: VertexProperty.Type, compute: (Int, WeightedGraph<Int, UInt>) -> VertexProperty.Value) → ComputedVertexPropertyGraph<WeightedGraph<Int, UInt>, VertexProperty>
             """
         }
     }

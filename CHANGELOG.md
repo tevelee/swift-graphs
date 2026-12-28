@@ -6,15 +6,19 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Pass a grid’s lazy vertex, edge or incidence sequence to another task without building an array. Copies of a partially consumed iterator resume independently.
 - Use `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with stored `BinaryInteger` edge values, including `UInt8`. Both strategies still return `Int` distances.
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
+- Use `KeyedGraph(streets, vertexValue: name, weight: .property(Minutes.self))` to copy selected values into a graph you can share across tasks when its keys and values are `Sendable`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
 - Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
+- Read `IndexedPropertyMap.values` in slot order or `GridGraph.VertexMap.values` in row-major order. Share the array across tasks when its elements are `Sendable`, even when the index function captures local state.
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
+- Graph families can share lazy edge and neighbor sequences across tasks, including copies of their iterators. For `CompleteGraph`, the vertex type must be `Sendable`.
 - Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Group starting vertices by distance to a nearest destination with `starts.grouped(by: field)`. A `FlowField` now works as a read-only property map and shares its reverse search across queries.
@@ -23,6 +27,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
 - Find the shortest route from any start to any matching destination with `shortestPath(fromAnyOf:until:)`. Add `weight:` to minimize cost or use `shortestDistance(fromAnyOf:until:weight:)` for the cost alone. Both queries accept `using:` to select a strategy.
 - Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
+- Share a product graph’s vertex sequence and iterator across tasks when both vertex descriptor types are `Sendable`. The two graphs can stay local.
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
 - Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
@@ -108,14 +113,18 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- On Swift 6.2 and later, property bags and the default adjacency lists and matrix no longer conform to `Sendable`. Generic properties can hold mutable references. Share a topology snapshot or a selected value with `P.Value: Sendable`. See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md#share-selected-values-from-an-adjacency-graph).
 - `MultiSourceSearchAlgorithm` now requires only `search(fromAnyOf:in:observation:)`. Generic helpers and custom strategies that also support single-source queries should declare `SearchAlgorithm` or `ShortestDistancesAlgorithm` as needed.
 - Choose an assignment objective with `.hungarian(minimizing: cost)` or `.hungarian(maximizing: score)`. The two-step `.hungarian()` shorthand has been removed.
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
+- Choose graph products with `left.products(with: right)` followed by `cartesian()`, `tensor()`, `strong()` or `lexicographic()`. These replace the four individual product methods. The concrete graph initializers remain available.
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
+- Use `graph.hamiltonian` for path and cycle searches, existence checks and the Dirac and Ore conditions. With Advanced enabled, `graph.hamiltonian.path(from: start, to: end)` now works without an explicit strategy. See the [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#group-hamiltonian-queries).
 
 ### Fixed
 
+- A sequence or iterator interrupted during creation on a cancellation-aware view stays empty in another task. Memoized state expansions preserve a single-pass input for retry, including an edge that interrupted its own read. You can share either one when its underlying sequence or iterator is `Sendable`.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
