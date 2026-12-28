@@ -7,6 +7,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Changed
 
 - Define custom arrowheads with `GraphArrowhead(shaftEnd:path:)`. Existing presets are now static constants on a struct. Add a `default` branch to switches over `GraphArrowhead` to handle custom values.
+- When a named edge cost cannot be read, the compiler now points to `EdgePropertyGraph` and explains when to use `.value` or `.edge` instead.
 
 ### Added
 
