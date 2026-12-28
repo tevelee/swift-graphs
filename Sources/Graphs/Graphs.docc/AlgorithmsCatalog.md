@@ -1163,7 +1163,7 @@ let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))
 
 ### Prim's Algorithm
 
-**Best for:** Dense graphs
+Choose Prim to grow a tree one link at a time. Read weights from an edge property with `.property`.
 
 ```swift
 let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
@@ -1173,16 +1173,31 @@ Prim can select links even when an edge carries a closure or another value witho
 
 Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` or `.prim(weight: cost, startVertex: depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
 
-**Characteristics:**
-- **Time Complexity:** O((V + E) log V) with binary heap
-- **Space Complexity:** O(V)
-- **Strategy:** Vertex-based, greedy
-- **Optimal:** Yes
+If the stored edge value is the weight, use `.prim()`. If the graph stores a record, select the field to minimize. Here the depot and port belong to separate components.
 
-**Use when:**
-- Dense graphs (E close to V²)
-- Need single tree growing process
-- Good for online algorithms
+```swift
+import Graphs
+
+struct Link {
+    let metres: Int
+}
+
+let network = WeightedGraph<String, Link> {
+    ("Depot", "Gate", Link(metres: 30))
+    ("Gate", "Office", Link(metres: 10))
+    ("Depot", "Office", Link(metres: 80))
+    ("Port", "Pier", Link(metres: 20))
+}
+
+let forest = network.minimumSpanningForest(using: .prim(weight: .value(\.metres)))
+let local = network.minimumSpanningTree(using: .prim(weight: .value(\.metres)).startingAt("Depot"))
+precondition(forest.totalWeight == 60)
+precondition(local?.totalWeight == 40)
+```
+
+Omit the start vertex for `minimumSpanningForest(using:)`. The 20 metres between the port and pier contribute to the forest and lie outside the depot’s component.
+
+Prim considers both ends of each link. Directed graphs without stored incidence rows first index the edges, even when the start limits the result to one component. With constant-time endpoint and weight lookups, Prim takes O(V + E log(E + 1)) time and O(V + E) space.
 
 ### Borůvka's Algorithm
 

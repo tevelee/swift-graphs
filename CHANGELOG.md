@@ -146,6 +146,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - A graph product stops both factors when cancellation interrupts the creation of an incoming or outgoing row or its iterator. A later reader cannot resume the interrupted row in a different task.
 - A lexicographic product built in a cancelled task now reports zero edges and empty incidence rows when its captured right vertex list is empty.
 - Kosaraju’s algorithm now finds the same strongly connected components on single-pass undirected views as on repeatable inputs. This also fixes the default bidirectional query and `condensation(using: .kosaraju())`.
+- When a spanning forest query uses Prim with a start vertex, the compiler now explains how to select one component or span the entire graph.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
 - Calling `withTaskCancellation` on an existing cache now stops between pulls of a directly supplied row. The original graph can resume the same input without opting into cancellation.
 - A memoized cancellation-aware graph can resume a directly supplied single-pass sequence of incoming edges, outgoing edges or neighbors after an interrupted read. The input stays available until its vertex is evicted or the cache is invalidated.
