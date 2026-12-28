@@ -244,6 +244,11 @@ the candidate. It passes both the partition and a property map to
 `graphClusters(by:)`, ignoring the closure argument so the compiler must
 choose the overload from the grouping alone.
 
+The [0.14.0 register](0.14.0.json) covers the change from an enum to a struct for
+`GraphArrowhead`. On macOS with Swift 6.2 or newer, [Diagram arrowheads](Client/Sources/Client/DiagramArrowheads.swift)
+checks that the six original presets are hashable, appear in `allCases`, and work
+with `graphArrowhead` and a switch that handles additional shapes.
+
 The [0.13.0 register](0.13.0.json) covers the four `addEdges(providing:edges:)`
 overloads that moved to `MutableVertexPropertyGraph`. The `labeledEdges()`
 client still uses the original calls in Core, default and Full. The register

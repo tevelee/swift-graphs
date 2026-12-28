@@ -1,0 +1,109 @@
+[
+  {
+    "client": "diagramArrowheads",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A path builder lets clients define endpoint decorations alongside the built-in presets.",
+    "migration": "Keep using the same preset names. Add a default branch to switches over GraphArrowhead and append custom presets to allCases when building a picker.",
+    "edits": [
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "case chevron",
+        ""
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "case circle",
+        ""
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "case diamond",
+        ""
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "case filled",
+        ""
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "case none",
+        ""
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "case open",
+        ""
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "init(shaftEnd: CGFloat = 0, path: @escaping @Sendable (CGRect) -> Path)"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let allCases: [GraphArrowhead]"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let chevron: GraphArrowhead"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let circle: GraphArrowhead"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let diamond: GraphArrowhead"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let filled: GraphArrowhead"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let none: GraphArrowhead"
+      ],
+      [
+        "GraphsSwiftUI.GraphArrowhead",
+        "",
+        "static let open: GraphArrowhead"
+      ],
+      [
+        "GraphsSwiftUI",
+        "enum GraphArrowhead",
+        ""
+      ],
+      [
+        "GraphsSwiftUI",
+        "",
+        "struct GraphArrowhead"
+      ]
+    ],
+    "warnings": [
+      "GraphsSwiftUI: enum GraphArrowhead has been changed to a struct",
+      "GraphsSwiftUI: enumelement GraphArrowhead.chevron has declared type change from (GraphsSwiftUI.GraphArrowhead.Type) -> GraphsSwiftUI.GraphArrowhead to GraphsSwiftUI.GraphArrowhead",
+      "GraphsSwiftUI: enumelement GraphArrowhead.circle has declared type change from (GraphsSwiftUI.GraphArrowhead.Type) -> GraphsSwiftUI.GraphArrowhead to GraphsSwiftUI.GraphArrowhead",
+      "GraphsSwiftUI: enumelement GraphArrowhead.diamond has declared type change from (GraphsSwiftUI.GraphArrowhead.Type) -> GraphsSwiftUI.GraphArrowhead to GraphsSwiftUI.GraphArrowhead",
+      "GraphsSwiftUI: enumelement GraphArrowhead.filled has declared type change from (GraphsSwiftUI.GraphArrowhead.Type) -> GraphsSwiftUI.GraphArrowhead to GraphsSwiftUI.GraphArrowhead",
+      "GraphsSwiftUI: enumelement GraphArrowhead.none has declared type change from (GraphsSwiftUI.GraphArrowhead.Type) -> GraphsSwiftUI.GraphArrowhead to GraphsSwiftUI.GraphArrowhead",
+      "GraphsSwiftUI: enumelement GraphArrowhead.open has declared type change from (GraphsSwiftUI.GraphArrowhead.Type) -> GraphsSwiftUI.GraphArrowhead to GraphsSwiftUI.GraphArrowhead",
+      "GraphsSwiftUI: enumelement GraphArrowhead.chevron is now static",
+      "GraphsSwiftUI: enumelement GraphArrowhead.circle is now static",
+      "GraphsSwiftUI: enumelement GraphArrowhead.diamond is now static",
+      "GraphsSwiftUI: enumelement GraphArrowhead.filled is now static",
+      "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
+      "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
+    ]
+  }
+]

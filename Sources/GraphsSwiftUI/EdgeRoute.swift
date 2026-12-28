@@ -153,7 +153,7 @@
             let scale = min((1 - gap) * 2 / 3, arrow.size / length)
             let base = CGPoint(x: end.x - dx * scale, y: end.y - dy * scale)
             headLength = hypot(dx, dy) * scale
-            let join = arrow.join(tip: end, base: base)
+            let join = arrow.shape.join(tip: end, base: base)
             var line = Path()
             line.move(to: start)
             var stem = line
@@ -161,7 +161,7 @@
             shaftMidpoint = append(&stem, join)
             path = line
             shaft = stem
-            arrowhead = arrow.path(tip: end, base: base)
+            arrowhead = arrow.shape.path(tip: end, base: base)
         }
     }
 

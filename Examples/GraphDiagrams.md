@@ -140,9 +140,30 @@ struct Mixer: View {
 
 A port is relative to the measured vertex frame, starting at its top leading corner. Return `nil` for an edge to use the layout’s ports. Leave a point unspecified to route to the vertex outline. Use `GraphGrid(.lines)` for graph paper or `GraphGrid(.dots)` for a lighter guide.
 
-Choose `.filled`, `.open`, `.chevron`, `.diamond`, `.circle` or `.none` for directed connections. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](Sources/DiagramGallery/PortExamples.swift).
+For UML inheritance, use `.graphArrowhead(.hollowTriangle)` on an edge from the subclass to the superclass. For aggregation, use `.graphArrowhead(.hollowDiamond)` from the part to the whole.
 
-<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Six endpoint treatments for data relationships">
+Use `.graphArrowhead(.hollowCircle)` for an interface a component provides and `.graphArrowhead(.halfCircle)` for one it requires. The semicircular socket opens toward the destination. All four outlines let the background show through. The `.open` arrow has two strokes and no base.
+
+Other choices are `.filled`, `.chevron`, `.diamond`, `.circle` and `.none`. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](Sources/DiagramGallery/PortExamples.swift).
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Ten endpoint styles, including a circle and a semicircular socket for components that provide and require the Query API">
+
+### Draw a custom arrowhead
+
+Define your own static constant to use the same dot syntax as the built-in shapes. Diagram Studio adds a bar that crosses the line at its endpoint.
+
+```swift
+extension GraphArrowhead {
+    static let bar = GraphArrowhead(shaftEnd: 0.5) { rect in
+        Path(rect.insetBy(dx: rect.width * 0.4, dy: 0))
+    }
+}
+
+// Apply to a diagram.
+diagram.graphArrowhead(.bar, size: 12, inset: 3)
+```
+
+Draw toward the right in the supplied square. The diagram fills the path with the edge color and rotates it to follow the incoming line. The square shrinks on short edges. By default the line stops at the left edge of the square. Set `shaftEnd` to `0.5` to meet the center of the bar, or `1` to reach the tip.
 
 ## Choose a layout
 
