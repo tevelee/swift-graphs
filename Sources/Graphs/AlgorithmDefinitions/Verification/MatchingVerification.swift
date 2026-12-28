@@ -19,14 +19,30 @@ extension MatchingResult where Edge: Hashable {
         in graph: G,
         cancellation: GraphCancellation
     ) throws -> Set<Vertex> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        func contains(_ vertex: Vertex, in set: Set<Vertex>) throws -> Bool {
+            let present = set.contains(vertex)
+            try cancellation.check()
+            return present
+        }
+
         // An interrupted listing or missing endpoint is not evidence against the certificate.
         let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
         let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
         let vertices = try Self.distinctVertices(graph.vertices(), cancellation: cancellation)
-        guard left == matchedLeftVertices.union(unmatchedLeftVertices),
-            right == matchedRightVertices.union(unmatchedRightVertices),
-            left.count + right.count == vertices.count, left.union(right) == vertices
+        guard left.count == matchedLeftVertices.count + unmatchedLeftVertices.count,
+            right.count == matchedRightVertices.count + unmatchedRightVertices.count,
+            left.count + right.count == vertices.count
         else { throw VerificationError.invalidMatching }
+        // Equal counts and one correct side per listed vertex rule out extra partition members.
+        for vertex in vertices {
+            let onLeft = try contains(vertex, in: left)
+            guard try onLeft != contains(vertex, in: right) else { throw VerificationError.invalidMatching }
+            let matched = onLeft ? matchedLeftVertices : matchedRightVertices
+            let unmatched = onLeft ? unmatchedLeftVertices : unmatchedRightVertices
+            guard try contains(vertex, in: matched) || contains(vertex, in: unmatched) else {
+                throw VerificationError.invalidMatching
+            }
+        }
 
         var missing = Set(matchingEdges)
         guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
@@ -36,12 +52,12 @@ extension MatchingResult where Edge: Hashable {
         let rows = graph.scannedRows()
         for vertex in vertices {
             try cancellation.check()
-            let onLeft = left.contains(vertex)
+            let onLeft = try contains(vertex, in: left)
             func check(_ edge: Edge) throws {
                 try cancellation.check()
                 let destination = graph.destination(of: edge)
                 try cancellation.check()
-                guard let next = destination, (onLeft ? right : left).contains(next) else {
+                guard let next = destination, try contains(next, in: onLeft ? right : left) else {
                     throw VerificationError.invalidPartition
                 }
                 let (a, b) = onLeft ? (vertex, next) : (next, vertex)

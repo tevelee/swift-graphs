@@ -11,7 +11,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 ### Added
 
 - In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation. Use `.hollowCircle` for provided interfaces and `.halfCircle` for required interfaces.
-- Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization.
+- Check a saved bipartite matching with `matching.verify(in:)` or an integer maximum flow with `flow.verify(in:from:to:capacity:)` without enabling Optimization. Inside `withTaskCancellation`, checking the saved matching stops at the partition lookup that cancels the task.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 
