@@ -4,15 +4,24 @@
 /// indices when they need independent values. Keys can be vertex or edge descriptors,
 /// or any other type.
 public struct IndexedPropertyMap<Key, Value>: MutablePropertyMap {
-    @usableFromInline var values: [Value]
+    @usableFromInline var slots: [Value]
     @usableFromInline let index: (Key) -> Int
+
+    /// All stored values in slot order, including unused slots.
+    ///
+    /// Reading the array skips the index function. Keys that share a slot contribute
+    /// one value. For a map made by ``DescriptorIndex``, positions match its descriptors.
+    /// The array can cross tasks when `Value` is `Sendable`, even if the index captures
+    /// local state. Later writes to the map leave the array unchanged.
+    /// - Complexity: O(1). The array shares storage until a write requires a copy.
+    @inlinable public var values: [Value] { slots }
 
     /// Creates a map with `count` slots initialized to `value`.
     ///
     /// For integer keys, omitting `index` uses each key directly as its slot.
     @inlinable
     public init(count: Int, repeating value: Value, index: @escaping (Key) -> Int = { (key: Int) in key }) {
-        values = Array(repeating: value, count: count)
+        slots = Array(repeating: value, count: count)
         self.index = index
     }
 
@@ -20,22 +29,22 @@ public struct IndexedPropertyMap<Key, Value>: MutablePropertyMap {
     /// - Complexity: O(n) for n stored values.
     @inlinable
     public mutating func fill(with value: Value) {
-        for index in values.indices { values[index] = value }
+        for index in slots.indices { slots[index] = value }
     }
 
     #if compiler(>=6.2)
         /// Accesses the value in the slot addressed by `key`.
         @inlinable
         public subscript(key: Key) -> Value {
-            _read { yield values[index(key)] }
-            _modify { yield &values[index(key)] }
+            _read { yield slots[index(key)] }
+            _modify { yield &slots[index(key)] }
         }
     #else
         /// Accesses the value in the slot addressed by `key`.
         @inlinable
         public subscript(key: Key) -> Value {
-            get { values[index(key)] }
-            set { values[index(key)] = newValue }
+            get { slots[index(key)] }
+            set { slots[index(key)] = newValue }
         }
     #endif
 }

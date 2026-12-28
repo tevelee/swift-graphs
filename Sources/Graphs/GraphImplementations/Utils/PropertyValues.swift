@@ -2,7 +2,8 @@
 ///
 /// This type provides type-safe storage for vertex properties using a dynamic
 /// property system. It allows storing different types of properties associated
-/// with vertices in a single container.
+/// with vertices in a single container. Copies can refer to the same mutable
+/// objects. Share individual `Sendable` values across actors.
 public struct VertexPropertyValues: VertexProperties {
     @usableFromInline
     var storage = PropertyValues()
@@ -41,7 +42,8 @@ public struct VertexPropertyValues: VertexProperties {
 ///
 /// This type provides type-safe storage for edge properties using a dynamic
 /// property system. It allows storing different types of properties associated
-/// with edges in a single container.
+/// with edges in a single container. Copies can refer to the same mutable
+/// objects. Share individual `Sendable` values across actors.
 public struct EdgePropertyValues: EdgeProperties {
     @usableFromInline
     var storage = PropertyValues()
@@ -200,12 +202,3 @@ enum PropertyValues {
         }
     #endif
 }
-
-#if compiler(>=6.2)
-    // A box changes only while a single property store refers to it.
-    extension PropertyBox: @unchecked Sendable {}
-    extension StoredProperty: @unchecked Sendable {}
-    extension PropertyValues: Sendable {}
-    extension VertexPropertyValues: Sendable {}
-    extension EdgePropertyValues: Sendable {}
-#endif

@@ -57,9 +57,28 @@ shifts.addEdge(from: worker, to: shift)
 
 ## Sharing property values across actors
 
-On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and vertex and edge property bags conform to `Sendable`. So do ``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``. Sharing a graph across actors relies on every stored value satisfying that requirement.
+A property bag can hold a reference to a mutable object, such as a traversal’s
+predecessor edge. Copying the bag preserves that reference. Keep the bag and
+any graph that stores it on the actor that owns those objects. This includes
+``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``.
 
-Swift 6.3.3 accepts `PredecessorEdgeProperty<MyClass>` as a key even when `MyClass` has mutable state and lacks a `Sendable` conformance. A copy of the bag still holds the same object. Keep a graph with such a payload on its owning actor. A traversal can return a `TraversalResult` across isolation when its vertex and edge descriptors are sendable. On older compilers, the property bags use `Any` storage and have no `Sendable` conformance.
+To share one property, read it on the owning actor and require the selected
+value to be `Sendable`. Other properties can stay local.
+
+```swift
+import Graphs
+
+func label<P: VertexProperty>(
+    _ key: P.Type, in properties: VertexPropertyValues
+) -> P.Value where P.Value: Sendable {
+    properties[key]
+}
+```
+
+For topology alone, use `graph.snapshot()` when the descriptors are `Sendable`.
+A snapshot keeps directed incidences and leaves separate properties with the
+original graph. For a route query, you can often share just the saved
+`distanceMap`. See <doc:ReusingResults#Share-work-between-tasks>.
 
 ## Using your own property map
 
@@ -193,6 +212,12 @@ let layers = lines.vertices().grouped(by: hops)
 the first stop. Only use a dense map with keys in its index. Rebuild the
 index when the descriptors change.
 
+To share the result with another task, read `hops.values`. The array contains
+one entry per slot in `stops.descriptors` order, including `nil` for unreachable
+stops. The worker can use `zip(stops.descriptors, values)` to read each stop
+alongside its result. For a custom index, the array includes unused slots
+and reads no keys. The index function stays on the owning task.
+
 To reuse an indexed map for a second search, fill every slot with `nil`.
 This takes one pass over the stored values and skips descriptor lookups.
 A copy of the map keeps its earlier results.
@@ -201,17 +226,21 @@ A copy of the map keeps its earlier results.
 import Graphs
 
 let routes = InlineGraph(edges: [("Depot", "Park"), ("Park", "School")])
-var hops = routes.vertexIndex().map(repeating: Int?.none)
+let stops = routes.vertexIndex()
+var hops = stops.map(repeating: Int?.none)
 routes.unweightedDistances(from: "Depot", storingIn: &hops)
-precondition(hops["School"] == 2)
+let values = hops.values
 
 hops.fill(with: nil)
 routes.unweightedDistances(from: "Park", storingIn: &hops)
 precondition(hops["Depot"] == nil && hops["School"] == 1)
+precondition(values == [0, 1, 2])
 ```
 
-A grid vertex map also supports `fill(with:)`. It updates the whole grid,
-including cells hidden by a filtered view.
+Reading `values` takes constant time. The array shares storage until a write
+requires a copy. Reference elements still refer to the same objects.
+A grid vertex map exposes `values` in row-major order. Both `values` and
+`fill(with:)` cover the whole grid, including cells hidden by a filtered view.
 
 An index reuses a listing that already supports constant-time lookup. If
 removals left gaps in the descriptor numbers, building the index creates
@@ -562,6 +591,23 @@ Run `swift run EdgeMinutes` with the default traits. The fastest route follows O
 If you also define a computed property for dot syntax, both readers use the same
 storage. For example, a `minutes` getter that reads `self[Minutes.self]` lets you
 write `.property(\.minutes)` as well.
+
+### Plan a route while editing the street map
+
+Keep the editable graph on its owning actor. To calculate a route in another
+task, copy just the stop names and travel times into a ``KeyedGraph``. Run
+`swift run ShareRoutes` with the default traits.
+
+@Snippet(path: "Graphs/Snippets/ShareRoutes")
+
+The copy uses the same vertex keys, so the planner can start at `home` and
+finish at `school`. It assigns new edge descriptors. Both computations finish
+before the task starts. The planner sees “Park” even if the name changes
+before it reads that stop.
+
+The keys, names and times are all `Sendable`. Selecting a class instance
+would keep the same reference. If the task needs just one field of a local
+object, read that field when building the copy.
 
 ### Generate field accessors
 

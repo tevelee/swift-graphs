@@ -74,7 +74,7 @@ struct OrderingCustomizationTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func contextualOrderAndReciprocalMembership() {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 1)])
-            let path = graph.hamiltonianPath(
+            let path = graph.hamiltonian.path(
                 from: 0,
                 using: .backtracking().orderingCandidates { from, a, b in
                     abs(a - from) > abs(b - from)
