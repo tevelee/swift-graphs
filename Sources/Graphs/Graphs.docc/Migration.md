@@ -12,6 +12,19 @@ Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and 
 
 Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.
 
+### Wrap a signed cost reader
+
+Use `.nonnegative` around the same reader you would use for an unsigned cost. These replacements work on 0.13 as well.
+
+| Previous call | Replacement |
+| --- | --- |
+| `.nonnegativeEdge(\.minutes)` | `.nonnegative(.edge(\.minutes))` |
+| `.nonnegativeValue(\.fare.cents)` | `.nonnegative(.value(\.fare.cents))` |
+| `.nonnegativeProperty(Fare.self)` | `.nonnegative(.property(Fare.self))` |
+| `.nonnegativeProperty { $0[Fare.self] + 1 }` | `.nonnegative(.property { $0[Fare.self] + 1 })` |
+
+If you saved `Price.nonnegativeValue` as a function, keep its function type and use `{ Price.nonnegative(.value($0)) }`. The check still runs when the algorithm reads an edge. A negative value traps on read, and a negative edge that goes unread can invalidate the result.
+
 ### Find parallel edges
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.

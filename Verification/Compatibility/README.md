@@ -205,6 +205,11 @@ types of both declarations stay the same.
 4. List a renamed type once under `renames`, as `"Old": "New"`. The comparison reads the release with the new names, so only other changes to the type still need entries. Write `"Old.Member": "New.Member"` for a nested type that moves or gets another name. Entries in `edits` use the new names on both sides. A name that the release does not declare is an error. Each part of a name must be nonempty. Reviews that cover the same trait must agree on the new name for a type.
 5. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
 
+The [cost readers](Client/Sources/Client/CostReaders.swift) client compares the
+0.13.0 shortcuts with `.nonnegative` around the corresponding reader. It checks
+a nested key path, an edge closure, both property overloads and a saved function
+that builds a checked cost. The property is edited after creating the readers.
+
 The `graphInputs()` client inserts parallel edges into an `InlineGraph`,
 checks membership and removes them by value. The 0.13.0 review allows
 the equality constraint to be lifted from insertion alone.
