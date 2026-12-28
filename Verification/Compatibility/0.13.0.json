@@ -280,6 +280,63 @@
     ]
   },
   {
+    "client": "strategyNames",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Union-find can check for cycles using outgoing rows. It retains the original edge order and descriptors when the graph supplies an edge list.",
+    "migration": "Keep existing cycle queries. Add G: EdgeListGraph to helpers that inferred this constraint from UnionFindCyclicProperty<G> and call edges() themselves.",
+    "edits": [
+      [
+        "CyclicPropertyAlgorithm",
+        "static func unionFind<Graph>() -> Self where Self == UnionFindCyclicProperty<Graph>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "static func unionFind<Graph>() -> Self where Self == UnionFindCyclicProperty<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Graphs",
+        "struct UnionFindCyclicProperty<Graph> where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "struct UnionFindCyclicProperty<Graph> where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "UnionFindCyclicProperty",
+        "extension UnionFindCyclicProperty : AlgorithmObserving where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension UnionFindCyclicProperty : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "UnionFindCyclicProperty",
+        "extension UnionFindCyclicProperty : CyclicPropertyAlgorithm where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension UnionFindCyclicProperty : CyclicPropertyAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "UnionFindCyclicProperty.Event",
+        "extension UnionFindCyclicProperty.Event : EdgeExaminedEvent where Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable",
+        "extension UnionFindCyclicProperty.Event : EdgeExaminedEvent where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "accessor UnionFindCyclicProperty.EventCases.cycleDetected.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor UnionFindCyclicProperty.EventCases.edgeExamined.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor UnionFindCyclicProperty.EventCases.rootsFound.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor UnionFindCyclicProperty.EventCases.verticesUnioned.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor UnionFindCyclicProperty.RootPair.first.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "accessor UnionFindCyclicProperty.RootPair.second.Get() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "constructor UnionFindCyclicProperty.init() has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum UnionFindCyclicProperty.Event has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "enum UnionFindCyclicProperty.EventCases has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func CyclicPropertyAlgorithm.unionFind() has generic signature change from <Self, Graph where Self == Graphs.UnionFindCyclicProperty<Graph>, Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.UnionFindCyclicProperty<Graph>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func UnionFindCyclicProperty.Event.examinedEdge(from:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "func UnionFindCyclicProperty.isCyclic(in:observation:) has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct UnionFindCyclicProperty has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct UnionFindCyclicProperty.RootPair has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias UnionFindCyclicProperty.Edge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias UnionFindCyclicProperty.Event.ExaminedEdge has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias UnionFindCyclicProperty.Graph has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias UnionFindCyclicProperty.Vertex has generic signature change from <Graph where Graph : Graphs.EdgeListGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable> to <Graph where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "composedViews",
     "traits": [
       "core",

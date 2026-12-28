@@ -16,6 +16,10 @@ Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
 
+### Check cycles with union-find
+
+Keep existing `isCyclic(using: .unionFind())` calls. If a generic helper used `UnionFindCyclicProperty<G>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` to that helper. The strategy needs only a vertex list and outgoing rows.
+
 ### Add edges by vertex label
 
 Keep your existing `addEdges(providing:edges:)` calls and `MutablePropertyGraph` constraints. All four overloads now live on `MutableVertexPropertyGraph`. For a generic helper that takes pairs of labels, you can require `G: MutableVertexPropertyGraph & EdgeMutableGraph`. If each tuple includes a closure to configure the edge, use `G: MutableVertexPropertyGraph & MutableEdgePropertyGraph`.
