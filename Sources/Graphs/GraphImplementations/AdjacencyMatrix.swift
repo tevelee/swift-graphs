@@ -110,11 +110,6 @@ public struct AdjacencyMatrix {
     public init() {}
 }
 
-// The property values of a graph are Sendable from Swift 6.2.
-#if compiler(>=6.2)
-    extension AdjacencyMatrix: Sendable {}
-#endif
-
 extension AdjacencyMatrix.Vertex: SerialDescriptor {
     @usableFromInline var serialNumber: Int { _id }
 }

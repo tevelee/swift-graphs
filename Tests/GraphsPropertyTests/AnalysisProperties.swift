@@ -345,28 +345,28 @@ import Testing
                 let cycleExists = spec.arcs.contains { $0.target == 0 && ends[0] >> $0.source & 1 == 1 }
                 let queries = [
                     HamiltonianQuery(
-                        call: "graph.hamiltonianPath(using: .heuristic(\(name)))",
+                        call: "graph.hamiltonian.path(using: .heuristic(\(name)))",
                         exists: ends.contains { $0 != 0 },
-                        path: built.graph.hamiltonianPath(using: .heuristic(heuristic))
+                        path: built.graph.hamiltonian.path(using: .heuristic(heuristic))
                     ),
                     HamiltonianQuery(
-                        call: "graph.hamiltonianPath(from: v[\(s)], using: .heuristic(\(name)))",
+                        call: "graph.hamiltonian.path(from: v[\(s)], using: .heuristic(\(name)))",
                         exists: ends[s] != 0,
                         from: s,
-                        path: built.graph.hamiltonianPath(from: built.vertices[s], using: .heuristic(heuristic))
+                        path: built.graph.hamiltonian.path(from: built.vertices[s], using: .heuristic(heuristic))
                     ),
                     HamiltonianQuery(
-                        call: "graph.hamiltonianPath(from: v[\(s)], to: v[\(t)], using: .heuristic(\(name)))",
+                        call: "graph.hamiltonian.path(from: v[\(s)], to: v[\(t)], using: .heuristic(\(name)))",
                         exists: ends[s] >> t & 1 == 1,
                         from: s,
                         to: t,
-                        path: built.graph.hamiltonianPath(from: built.vertices[s], to: built.vertices[t], using: .heuristic(heuristic))
+                        path: built.graph.hamiltonian.path(from: built.vertices[s], to: built.vertices[t], using: .heuristic(heuristic))
                     ),
                     HamiltonianQuery(
-                        call: "graph.hamiltonianCycle(using: .heuristic(\(name)))",
+                        call: "graph.hamiltonian.cycle(using: .heuristic(\(name)))",
                         exists: cycleExists,
                         closed: true,
-                        path: built.graph.hamiltonianCycle(using: .heuristic(heuristic))
+                        path: built.graph.hamiltonian.cycle(using: .heuristic(heuristic))
                     ),
                 ]
                 for query in queries {

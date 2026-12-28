@@ -290,8 +290,8 @@ struct ExhaustiveRepresentationChecks {
                 let spec = base.symmetric
                 let graph = Built(spec).graph
                 return violated([
-                    "cycle": spec.vertexCount < 3 || (graph.hamiltonianCycle(using: .backtracking()) != nil) == spec.hasHamiltonianWalk(closed: true),
-                    "path": (graph.hamiltonianPath(using: .backtracking()) != nil) == spec.hasHamiltonianWalk(closed: false),
+                    "cycle": spec.vertexCount < 3 || (graph.hamiltonian.cycle(using: .backtracking()) != nil) == spec.hasHamiltonianWalk(closed: true),
+                    "path": (graph.hamiltonian.path(using: .backtracking()) != nil) == spec.hasHamiltonianWalk(closed: false),
                 ])
             }
         }
@@ -309,10 +309,10 @@ struct ExhaustiveRepresentationChecks {
                         default: break
                     }
                 }
-                let anyStart = graph.hamiltonianPath(using: .backtracking().observing(replay))?.vertices ?? []
+                let anyStart = graph.hamiltonian.path(using: .backtracking().observing(replay))?.vertices ?? []
                 guard isReplayable, path == anyStart else { return "the path is \(anyStart), and its events give \(path)" }
                 path = []
-                let cycle = graph.hamiltonianCycle(using: .backtracking().observing(replay))?.vertices ?? []
+                let cycle = graph.hamiltonian.cycle(using: .backtracking().observing(replay))?.vertices ?? []
                 guard isReplayable, path == cycle else { return "the cycle is \(cycle), and its events give \(path)" }
                 return nil
             }
@@ -323,11 +323,11 @@ struct ExhaustiveRepresentationChecks {
         @Test func hamiltonianShortcutsMatchEnumeration() {
             let directed = (SmallGraphs.simple + SmallGraphs.multi).filter { $0.vertexCount >= 3 }
             let graphs = (directed + directed.map(\.symmetric)).sorted { ($0.vertexCount, $0.arcs.count) < ($1.vertexCount, $1.arcs.count) }
-            everyGraph(graphs, "hasHamiltonianCycle()") { spec in
-                Built(spec).graph.hasHamiltonianCycle() == spec.hasHamiltonianWalk(closed: true) ? nil : "disagrees with enumeration"
+            everyGraph(graphs, "hamiltonian.hasCycle()") { spec in
+                Built(spec).graph.hamiltonian.hasCycle() == spec.hasHamiltonianWalk(closed: true) ? nil : "disagrees with enumeration"
             }
-            everyGraph(graphs, "hasHamiltonianPath()") { spec in
-                Built(spec).graph.hasHamiltonianPath() == spec.hasHamiltonianWalk(closed: false) ? nil : "disagrees with enumeration"
+            everyGraph(graphs, "hamiltonian.hasPath()") { spec in
+                Built(spec).graph.hamiltonian.hasPath() == spec.hasHamiltonianWalk(closed: false) ? nil : "disagrees with enumeration"
             }
         }
 
