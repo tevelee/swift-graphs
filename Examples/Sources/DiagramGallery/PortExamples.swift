@@ -65,9 +65,11 @@
             Panel("Data catalog", subtitle: "Relationship key for a reporting pipeline") {
                 VStack(alignment: .leading, spacing: 12) {
                     relationship("Feeds", "Stream", "Report", .filled)
+                    relationship("Inherits from", "Bar chart", "Chart", .hollowTriangle)
                     relationship("References", "Invoice", "Account", .open)
                     relationship("Forwards", "Webhook", "Queue", .chevron)
                     relationship("Part of", "Column", "Table", .diamond)
+                    relationship("Grouped in", "Report", "Collection", .hollowDiamond)
                     relationship("Published at", "Dataset", "Endpoint", .circle)
                     relationship("Related to", "Chart", "Metric", .none)
                 }

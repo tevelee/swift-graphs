@@ -140,9 +140,11 @@ struct Mixer: View {
 
 A port is relative to the measured vertex frame, starting at its top leading corner. Return `nil` for an edge to use the layout’s ports. Leave a point unspecified to route to the vertex outline. Use `GraphGrid(.lines)` for graph paper or `GraphGrid(.dots)` for a lighter guide.
 
-Choose `.filled`, `.open`, `.chevron`, `.diamond`, `.circle` or `.none` for directed connections. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](Sources/DiagramGallery/PortExamples.swift).
+For UML inheritance, use `.graphArrowhead(.hollowTriangle)` on an edge from the subclass to the superclass. For aggregation, use `.graphArrowhead(.hollowDiamond)` from the part to the whole. Both outlines let the background show through. The `.open` arrow has two strokes and no base.
 
-<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Six endpoint treatments for data relationships">
+Other choices are `.filled`, `.chevron`, `.diamond`, `.circle` and `.none`. The inset leaves a gap before the destination. Short edges scale the arrow down. Hiding a tip preserves `configuration.isDirected`. See the [mixer, trail and legend examples](Sources/DiagramGallery/PortExamples.swift).
+
+<img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Eight endpoint styles, including a hollow triangle from Bar chart to Chart and a hollow diamond from Report to Collection">
 
 ## Choose a layout
 

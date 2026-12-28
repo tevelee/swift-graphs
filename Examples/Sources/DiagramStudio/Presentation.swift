@@ -61,6 +61,21 @@ struct Presentation {
     }
 }
 
+extension GraphArrowhead {
+    fileprivate var title: String {
+        switch self {
+            case .filled: "Filled triangle"
+            case .hollowTriangle: "Hollow triangle"
+            case .open: "Open"
+            case .chevron: "Chevron"
+            case .diamond: "Filled diamond"
+            case .hollowDiamond: "Hollow diamond"
+            case .circle: "Circle"
+            case .none: "None"
+        }
+    }
+}
+
 struct AppearanceInspector: View {
     @Binding var settings: Presentation
 
@@ -104,7 +119,7 @@ struct AppearanceInspector: View {
                 }
                 Picker("Arrow", selection: $settings.arrow) {
                     ForEach(GraphArrowhead.allCases, id: \.self) { arrow in
-                        Text(String(describing: arrow).capitalized).tag(arrow)
+                        Text(arrow.title).tag(arrow)
                     }
                 }
                 ColorPicker("Tint", selection: $settings.color, supportsOpacity: false)

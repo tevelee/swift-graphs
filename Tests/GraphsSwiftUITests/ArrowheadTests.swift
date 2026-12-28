@@ -4,6 +4,21 @@
     import Testing
 
     struct ArrowheadTests {
+        @Test(arguments: [GraphArrowhead.hollowTriangle, .hollowDiamond])
+        func hollowHeadsKeepTheirOutlineAndClearCenter(_ shape: GraphArrowhead) {
+            for length: CGFloat in [3, 8, 12] {
+                let base = CGPoint(x: 20, y: 10)
+                let tip = CGPoint(x: base.x + length, y: base.y)
+                let head = ArrowSettings(shape: shape).path(tip: tip, base: base)
+                #expect(abs(head.boundingRect.minX - base.x) < 0.001)
+                #expect(abs(head.boundingRect.maxX - tip.x) < 0.001)
+                #expect(head.contains(CGPoint(x: base.x + length * 0.05, y: base.y)))
+                #expect(!head.contains(CGPoint(x: base.x + length / 2, y: base.y)))
+                let cornerX = shape == .hollowTriangle ? base.x + length * 0.1 : base.x + length / 2
+                #expect(head.contains(CGPoint(x: cornerX, y: base.y + length * 0.4)))
+            }
+        }
+
         @Test func curvesJoinTheCenterOfTheArrowBase() throws {
             let frame = CGRect(x: 0, y: 0, width: 40, height: 40)
             for axis in [Axis.vertical, .horizontal] {

@@ -60,12 +60,16 @@
     public enum GraphArrowhead: Sendable, CaseIterable {
         /// A solid triangle.
         case filled
+        /// A triangle outline pointing to the superclass in a UML inheritance relationship.
+        case hollowTriangle
         /// Two thin strokes.
         case open
         /// A notched triangle.
         case chevron
         /// A solid diamond.
         case diamond
+        /// A diamond outline at the whole end of a UML aggregation.
+        case hollowDiamond
         /// A solid dot.
         case circle
         /// Leave the entire connection visible.
@@ -101,19 +105,31 @@
                 case .circle:
                     let diameter = hypot(dx, dy)
                     return Path(ellipseIn: CGRect(x: tip.x - (dx + diameter) / 2, y: tip.y - (dy + diameter) / 2, width: diameter, height: diameter))
-                case .diamond:
+                case .diamond, .hollowDiamond:
                     path.move(to: tip)
                     path.addLine(to: CGPoint(x: left.x + dx / 2, y: left.y + dy / 2))
                     path.addLine(to: base)
                     path.addLine(to: CGPoint(x: right.x + dx / 2, y: right.y + dy / 2))
-                case .filled, .chevron:
+                case .filled, .hollowTriangle, .chevron:
                     path.move(to: tip)
                     path.addLine(to: left)
                     if shape == .chevron { path.addLine(to: CGPoint(x: base.x + dx / 3, y: base.y + dy / 3)) }
                     path.addLine(to: right)
             }
             path.closeSubpath()
-            return path
+            guard shape == .hollowTriangle || shape == .hollowDiamond else { return path }
+
+            // Inset the stroke centerline so the outline still meets the shaft at
+            // the base and respects the requested clearance at the tip.
+            let length = hypot(dx, dy)
+            guard length > 0 else { return Path() }
+            let width = min(1.6, length / 5)
+            let scale = 1 - width / length
+            let center = CGPoint(x: base.x + dx / 2, y: base.y + dy / 2)
+            let inset = CGAffineTransform(translationX: center.x, y: center.y)
+                .scaledBy(x: scale, y: scale)
+                .translatedBy(x: -center.x, y: -center.y)
+            return path.applying(inset).strokedPath(StrokeStyle(lineWidth: width, lineJoin: .round))
         }
     }
 
