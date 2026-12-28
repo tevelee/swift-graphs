@@ -79,7 +79,7 @@
 
     extension DAGPaths.Event: Sendable where G.EdgeDescriptor: Sendable {}
 
-    extension ShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: LongestPathAlgorithm {
         /// Minimizes signed edge costs on an acyclic route region.
         @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
