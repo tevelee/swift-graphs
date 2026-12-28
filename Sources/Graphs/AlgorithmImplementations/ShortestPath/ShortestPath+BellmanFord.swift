@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestPathAlgorithm where Self: SingleSourceShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
         /// Creates a Bellman-Ford shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.
@@ -79,7 +79,7 @@
         public typealias Distance = Weight
     }
 
-    extension SingleSourceShortestPathAlgorithm {
+    extension SingleSourceShortestPathAlgorithm where Self: ShortestPathAlgorithm & ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
         /// Creates a Bellman-Ford single-source shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.

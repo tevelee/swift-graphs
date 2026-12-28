@@ -255,6 +255,68 @@
     ]
   },
   {
+    "client": "factoryReferences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "BellmanFord and SPFA support paths, distances, distance maps and single-source results. Yen can return a prefix or enumerate all paths. The factory extensions now use those existing conformances to rank overloads when several operations are in scope.",
+    "migration": "Keep existing calls and references to factories with explicit weights. Rebuild clients to use bellmanFord(), spfa() or yen() in a helper that accepts the same strategy for several operations.",
+    "edits": [
+      [
+        "KShortestPathsAlgorithm",
+        "@_disfavoredOverload static func yen<Graph>() -> Self where Self == Yen<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func yen<Graph>() -> Self where Self == Yen<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.EdgeDescriptor : Hashable, Graph.Payload : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : AllPathsAlgorithm"
+      ],
+      [
+        "KShortestPathsAlgorithm",
+        "static func yen<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self where Self == Yen<Graph, EdgeWeight>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable",
+        "static func yen<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self where Self == Yen<Graph, EdgeWeight>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.EdgeDescriptor : Hashable, Graph.VertexDescriptor : Hashable, Self : AllPathsAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func bellmanFord<Graph>() -> Self where Self == BellmanFord<Graph, Graph.Payload>, Graph : EdgeListGraph, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFord<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func spfa<Graph>() -> Self where Self == SPFA<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable",
+        "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFA<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm, Self : ShortestPathAlgorithm"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "composedViews",
     "traits": [
       "core",
