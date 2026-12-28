@@ -444,7 +444,7 @@ import Testing
                 let connected = active.first.map { first in spec.weakComponents.first { $0.contains(first) }!.isSuperset(of: active) } ?? true
                 for closed in [false, true] {
                     let exists = connected && (delta.allSatisfy { $0 == 0 } || (!closed && delta.filter { $0 != 0 }.sorted() == [-1, 1]))
-                    let path = closed ? built.graph.eulerianCycle() : built.graph.eulerianPath()
+                    let path = closed ? built.graph.eulerian.cycle() : built.graph.eulerian.path()
                     let name = closed ? "cycle" : "path"
                     #expect((path != nil) == exists, "Eulerian \(name) existence")
                     if let path {

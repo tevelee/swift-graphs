@@ -140,6 +140,11 @@ planarity strategy and reads a rotation system in every configuration. The
 default and Full clients also check the built-in decision, embedding and
 drawing, which need the Planarity trait after 0.12.0.
 
+[Graph properties and tour factories](Client/Sources/Client/main.swift)
+check Eulerian eligibility on an open trail in all configurations. The Full
+client also constructs a path and cycle on a directed triangle. The release
+adapter forwards these calls to the original graph methods.
+
 [Hamiltonian conditions](Client/Sources/Client/HamiltonianConditions.swift)
 implements the Dirac and Ore protocols and runs the strategy directly in every
 configuration. The Full client also checks the built-in conditions, which need

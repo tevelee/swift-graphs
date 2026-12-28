@@ -36,11 +36,11 @@
     }
 
     // Visit every edge or every vertex
-    let trail = ring.eulerianPath(using: .hierholzer())
-    let circuit = ring.eulerianCycle(using: .hierholzer())
+    let trail = ring.eulerian.path(using: .hierholzer())
+    let circuit = ring.eulerian.cycle(using: .hierholzer())
     let tour = ring.hamiltonian.path(from: 0, to: 5, using: .backtracking())
     let loop = ring.hamiltonian.cycle(using: .heuristic())
-    print(ring.hasEulerianPath(), ring.hasEulerianCycle())  // true true
+    print(ring.eulerian.hasPath(), ring.eulerian.hasCycle())  // true true
 
     // Compare graphs with different vertex labels
     let abc = InlineGraph(edges: [("A", "B"), ("B", "C")])
@@ -90,7 +90,7 @@
     precondition(staffed.matchingSize == 3)
     precondition(grid.shortestPath(from: start, to: goal)?.edges.count == 4)
     precondition(both.shortestPath(from: start, to: goal)?.edges.count == 2)
-    precondition(ring.hasEulerianPath() && ring.hasEulerianCycle() && circuit?.edges.count == 6)
+    precondition(ring.eulerian.hasPath() && ring.eulerian.hasCycle() && circuit?.edges.count == 6)
     precondition(tour?.vertices.count == 6 && mapping?["B"] == "Y" && abc.isIsomorphic(to: xyz, using: .vf2()))
     precondition(copy.edges().map { copy[$0][Miles.self] } == [380])
     precondition(copy.vertices().map { copy[$0][City.self] }.sorted() == ["Los Angeles", "San Francisco"])

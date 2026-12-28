@@ -591,8 +591,17 @@ fi
 conditionSetup='
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 0)]).indexingIncomingEdges()
+let trails = graph.eulerian
+_ = trails.hasPath()
+_ = trails.hasPath(using: .bfs())
+_ = trails.hasCycle()
+_ = trails.hasCycle(using: .dfs())
 '
 conditionCalls=(
+    '_ = trails.path()'
+    '_ = trails.cycle()'
+    '_ = trails.path(using: .hierholzer())'
+    '_ = trails.cycle(using: .hierholzer())'
     '_ = graph.hamiltonian.satisfiesDirac()'
     '_ = graph.hamiltonian.satisfiesDirac(using: .standard())'
     '_ = graph.hamiltonian.satisfiesOre()'
@@ -603,7 +612,7 @@ conditionCalls=(
 )
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
-        check_client "$conditionSetup" '_ = graph.hasEulerianCycle()' "${conditionCalls[@]}"
+        check_client "$conditionSetup" '_ = graph.vertexCount' "${conditionCalls[@]}"
 else
     check_client "$conditionSetup" "$(printf '%s\n' "${conditionCalls[@]}")"
 fi

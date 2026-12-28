@@ -212,6 +212,130 @@
     ]
   },
   {
+    "client": "graphProperties",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A single Eulerian entry point groups decisions about using every edge exactly once. Checking eligibility needs no optional trait.",
+    "migration": "Use graph.eulerian.hasPath() or graph.eulerian.hasCycle(). Keep the same connectivity strategy when passing using:.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "func hasEulerianCycle() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func hasEulerianPath() -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "",
+        "var eulerian: EulerianQueries<Self> { get } where Self : VertexListGraph, Self.VertexDescriptor : Hashable"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasCycle() -> Bool"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasPath() -> Bool"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func hasPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Base>) -> Bool"
+      ],
+      [
+        "Graphs",
+        "",
+        "struct EulerianQueries<Base> where Base : BidirectionalGraph, Base : VertexListGraph, Base.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.hasEulerianCycle() has been removed",
+      "func BidirectionalGraph.hasEulerianCycle(using:) has been removed",
+      "func BidirectionalGraph.hasEulerianPath() has been removed",
+      "func BidirectionalGraph.hasEulerianPath(using:) has been removed"
+    ]
+  },
+  {
+    "client": "tourFactories",
+    "traits": [
+      "full"
+    ],
+    "reason": "The Advanced trait adds trail construction alongside the Eulerian eligibility checks.",
+    "migration": "Use graph.eulerian.path() or graph.eulerian.cycle() with the same arguments. Direct calls on strategy instances are unchanged.",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "func eulerianCycle() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func eulerianCycle(using algorithm: some EulerianCycleAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func eulerianPath() -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "BidirectionalGraph",
+        "func eulerianPath(using algorithm: some EulerianPathAlgorithm<Self>) -> GraphPath<Self.VertexDescriptor, Self.EdgeDescriptor>? where Self : VertexListGraph, Self.VertexDescriptor : Hashable",
+        ""
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func cycle() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func cycle(using algorithm: some EulerianCycleAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func path() -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ],
+      [
+        "EulerianQueries",
+        "",
+        "func path(using algorithm: some EulerianPathAlgorithm<Base>) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>?"
+      ]
+    ],
+    "warnings": [
+      "func BidirectionalGraph.eulerianCycle() has been removed",
+      "func BidirectionalGraph.eulerianCycle(using:) has been removed",
+      "func BidirectionalGraph.eulerianPath() has been removed",
+      "func BidirectionalGraph.eulerianPath(using:) has been removed"
+    ]
+  },
+  {
     "client": "hamiltonianConditions",
     "traits": [
       "full"

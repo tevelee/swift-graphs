@@ -72,7 +72,7 @@ import Testing
             ("centrality(using: .pageRank()).values", { perVertex(graph.centrality(using: .pageRank()).values) }),
             ("centrality(using: .eigenvector()).values", { perVertex(graph.centrality(using: .eigenvector()).values) }),
             ("centrality(using: .degree()).values", { perVertex(graph.centrality(using: .degree()).values) }),
-            ("eulerianPath()?.edges", { "\(graph.eulerianPath()?.edges.map(built.id) ?? [])" }),
+            ("eulerian.path()?.edges", { "\(graph.eulerian.path()?.edges.map(built.id) ?? [])" }),
             ("hamiltonianPath(using: .backtracking())?.vertices", { "\(graph.hamiltonian.path(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
             ("hamiltonianCycle(using: .backtracking())?.vertices", { "\(graph.hamiltonian.cycle(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
             (

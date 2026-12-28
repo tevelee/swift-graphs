@@ -60,6 +60,19 @@ If you saved `Price.nonnegativeValue` as a function, keep its function type and 
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.
 
+### Group Eulerian queries
+
+Move graph calls to ``EulerianQueries``. Keep the same arguments and strategies. Core includes the eligibility checks. Building a trail requires the Advanced trait.
+
+| In 0.13 | Now |
+| --- | --- |
+| `graph.hasEulerianPath()` | `graph.eulerian.hasPath()` |
+| `graph.hasEulerianCycle(using: .dfs())` | `graph.eulerian.hasCycle(using: .dfs())` |
+| `graph.eulerianPath()` | `graph.eulerian.path()` |
+| `graph.eulerianCycle(using: .hierholzer())` | `graph.eulerian.cycle(using: .hierholzer())` |
+
+For a saved method reference, replace `graph.hasEulerianPath` with `graph.eulerian.hasPath`. Strategy implementations and direct calls such as `strategy.eulerianPath(in: graph)` stay the same.
+
 ### Group Hamiltonian queries
 
 With the Advanced trait enabled, move these calls to ``HamiltonianQueries``. Keep your arguments, including any custom strategies, candidate ordering and observers.

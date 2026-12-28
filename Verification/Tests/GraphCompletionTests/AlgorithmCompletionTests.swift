@@ -294,7 +294,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianPath(using: .1️⃣)")
+            client("eulerian.path(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianPathAlgorithm
@@ -304,7 +304,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianCycle(using: .1️⃣)")
+            client("eulerian.cycle(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianCycleAlgorithm

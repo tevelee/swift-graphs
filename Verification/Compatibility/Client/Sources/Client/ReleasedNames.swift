@@ -216,3 +216,31 @@ import Graphs
         func hasCycle(using strategy: some HamiltonianCycleAlgorithm<G>) -> Bool { graph.hasHamiltonianCycle(using: strategy) }
     }
 #endif
+
+#if RELEASED_0_13_0 || RELEASED_0_12_0
+    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        var eulerian: ReleasedEulerianQueries<Self> { .init(graph: self) }
+    }
+
+    struct ReleasedEulerianQueries<G: BidirectionalGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
+        let graph: G
+
+        func hasPath() -> Bool { graph.hasEulerianPath() }
+        func hasCycle() -> Bool { graph.hasEulerianCycle() }
+        func hasPath(using strategy: some ConnectedPropertyAlgorithm<G>) -> Bool { graph.hasEulerianPath(using: strategy) }
+        func hasCycle(using strategy: some ConnectedPropertyAlgorithm<G>) -> Bool { graph.hasEulerianCycle(using: strategy) }
+
+        #if FULL
+            func path() -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? { graph.eulerianPath() }
+            func cycle() -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? { graph.eulerianCycle() }
+
+            func path(using strategy: some EulerianPathAlgorithm<G>) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
+                graph.eulerianPath(using: strategy)
+            }
+
+            func cycle(using strategy: some EulerianCycleAlgorithm<G>) -> GraphPath<G.VertexDescriptor, G.EdgeDescriptor>? {
+                graph.eulerianCycle(using: strategy)
+            }
+        #endif
+    }
+#endif
