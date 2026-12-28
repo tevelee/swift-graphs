@@ -164,7 +164,7 @@
         public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
-        /// Uses stored costs in topological order. Use `acyclicView()` to check the whole graph and reuse its order.
+        /// Uses stored costs in topological order. Validate with `acyclicView()` and choose a different cost with `.dag(weight:)`.
         @_disfavoredOverload
         @inlinable
         public static func dag<G: TopologicallyOrderedGraph & EdgeValuedGraph>() -> Self

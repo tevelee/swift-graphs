@@ -81,11 +81,13 @@
 
     extension ShortestPathAlgorithm where Self: LongestPathAlgorithm {
         /// Minimizes signed costs between the endpoints. A cycle on a route between them makes the result nil.
+        ///
+        /// Read a signed field with `.value(\.fare)` or count edges with `.unit`.
         @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
-        /// Finds a shortest path using stored costs. Only cycles on routes between the endpoints affect the result.
+        /// Minimizes stored costs. Use `.dag(weight:)` to choose a cost. Only cycles on routes between the endpoints matter.
         @_disfavoredOverload
         @inlinable
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
@@ -96,12 +98,14 @@
 
     extension LongestPathAlgorithm {
         /// Maximizes signed costs between the endpoints. A cycle on a route between them makes the result nil.
+        ///
+        /// Read a signed field with `.value(\.fare)` or count edges with `.unit`.
         @_disfavoredOverload
         @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
 
-        /// Finds a longest path using stored costs. Only cycles on routes between the endpoints affect the result.
+        /// Maximizes stored costs. Use `.dag(weight:)` to choose a cost. Only cycles on routes between the endpoints matter.
         @_disfavoredOverload
         @inlinable
         public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self

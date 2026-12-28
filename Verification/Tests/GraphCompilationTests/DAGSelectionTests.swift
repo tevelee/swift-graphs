@@ -6,6 +6,27 @@ import Testing
 #if !CORE_COMPLETIONS
     @Suite(.compilation(flags: [.languageMode(.v6)], record: .never))
     struct DAGSelectionTests {
+        @Test func selectACostForEdgeLabels() async throws {
+            for query in ["shortestPath(from: 0, to: 1", "longestPath(from: 0, to: 1", "shortestDistances(from: 0"] {
+                let client = """
+                    import Graphs
+                    func plan(_ trips: WeightedGraph<Int, String>) {
+                        _ = trips.\(query), using: .1️⃣)
+                    }
+                    """
+                let choices = try completions(in: client).filter { $0.baseName == "dag" }
+                #expect(choices.contains { $0.name == "dag()" && $0.documentation?.contains(".dag(weight:)") == true })
+                #expect(choices.contains { $0.name == "dag(weight:)" })
+                let receiver = query.hasPrefix("shortestDistances") ? "trips.acyclicView()?." : "trips."
+                await assertCompilation(message: query) {
+                    client.replacingOccurrences(of: "trips.", with: receiver)
+                        .replacingOccurrences(of: "1️⃣", with: #"dag(weight: .value { $0 == "credit" ? -5 : 3 })"#)
+                } diagnostics: {
+                    ""
+                }
+            }
+        }
+
         @Test func distinguishRoutesFromDistanceMaps() async throws {
             for query in ["shortestPath(from: 0, to: 1", "longestPath(from: 0, to: 1", "shortestDistances(from: 0"] {
                 let client = """
