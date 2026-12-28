@@ -505,7 +505,26 @@ let path = graph.shortestPath(
 
 ### Bidirectional Dijkstra
 
-For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. If combining floating-point costs could change the result through rounding, the forward search continues to the destination so costs add up in travel order. It examines only vertices that can still be on the shortest route. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
+For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. If combining floating-point costs could change the result through rounding, the forward search continues to the destination so costs add up in travel order. It examines only vertices that can still be on the shortest route. For the fewest edges, use `.bidirectionalBFS()`.
+
+If you have only outgoing edges, `.bfs()` and `.dijkstra(weight:)` can start immediately. For several destinations from the same source, reuse a forward search. To search from both ends across many pairs, you can build one incoming index over a finite vertex list.
+
+```swift
+let next = [0: [1, 2], 1: [2]]
+let routes = LazyIncidenceGraph { (stop: Int) in next[stop, default: []] }
+let indexed = routes.withVertices(0...2).memoized().indexingIncomingEdges()
+let fewestLegs = indexed.shortestPath(from: 0, to: 2, using: .bidirectionalBFS())
+let fastest = indexed.shortestPath(
+    from: 0, to: 2,
+    using: .bidirectionalDijkstra(weight: .edge { edge -> UInt in
+        edge.source == 0 && edge.destination == 2 ? 10 : 2
+    })
+)
+```
+
+The direct ride takes ten minutes. The two legs through stop 1 take four minutes together. The first query chooses the direct ride and the second chooses the connection.
+
+Building the index scans every outgoing row and stores incoming edges. The search still reads outgoing edges from the base. Use `memoized()` **before** indexing if producing a row is expensive or the row can only be read once. For cheap, repeatable rows, you can omit it. Rebuild the index when the network changes.
 
 ### A\* Search
 

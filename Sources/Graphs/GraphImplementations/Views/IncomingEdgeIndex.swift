@@ -49,6 +49,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Adds incoming rows by scanning each distinct vertex's outgoing edges once, in first appearance order.
     ///
     /// Preserves loops and parallel incidences. Edges without a destination are skipped.
+    /// The index reads outgoing edges from the base. For single-pass rows, use
+    /// `memoized().indexingIncomingEdges()` so later searches can read them again.
     /// Use `indexingIncomingEdges().reversed()` to search toward a fixed destination.
     /// - Complexity: Expected O(V + E) time for linear enumeration.
     ///   Construction uses O(V + E) extra space. The finished index stores O(E) incidences.
