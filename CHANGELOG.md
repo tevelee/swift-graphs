@@ -27,6 +27,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - Graph families can share lazy edge and neighbor sequences across tasks, including copies of their iterators. For `CompleteGraph`, the vertex type must be `Sendable`.
 - Choose `.kosaraju()` for strong components or condensation on a graph that lists vertices and outgoing edges. The first pass builds any missing incoming rows.
+- Check `graph.isCyclic(using: .unionFind())` on a graph that lists vertices and outgoing edges, including a lazy graph with `withVertices(_:)`.
 - Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Group starting vertices by distance to a nearest destination with `starts.grouped(by: field)`. A `FlowField` now works as a read-only property map and shares its reverse search across queries.

@@ -1826,17 +1826,18 @@ let hasCycle = graph.isCyclic(using: .dfs())
 
 ### Union-Find Cycle Detection
 
-**Best for:** Undirected graphs
+Union-find checks whether an edge joins two vertices that are already connected. On an undirected graph, that edge closes a cycle. On a directed graph, DFS then checks whether the arrows lead back to a vertex on the current path.
 
 ```swift
-let hasCycle = graph.isCyclic(using: .unionFind())
+let next = [0: [1, 2], 1: [2], 2: [0]]
+let routes = LazyIncidenceGraph { (stop: Int) in next[stop, default: []] }
+let service = routes.withVertices(0...2)
+let hasCycle = service.isCyclic(using: .unionFind()) // true, 0 → 1 → 2 → 0
 ```
 
-**Characteristics:**
-- **Time Complexity:** O(E α(V))
-- **Space Complexity:** O(V)
-- **Efficient:** For undirected graphs
-- **Directed graphs:** If union–find finds a cycle ignoring direction, DFS checks whether there is also a directed cycle.
+The check uses the graph’s edge list when available. Otherwise, it reads outgoing rows in vertex order and shares them with DFS. Each undirected link counts once. Two parallel links can form a cycle.
+
+With linear enumeration and constant-time endpoint lookup, the check takes O(V + E α(V)) expected time. An independent edge list needs O(V) extra space. Sharing single-pass rows can take O(V + E) space. Use `isCyclic()` for a direct DFS check.
 
 ### Finding a Cycle
 

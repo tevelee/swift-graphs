@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.13
 
+### Check cycles with union-find
+
+Keep existing `isCyclic(using: .unionFind())` calls. If a generic helper used `UnionFindCyclicProperty<G>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph` to that helper. The strategy needs only a vertex list and outgoing rows.
+
 ### Span a network with outgoing edges
 
 Keep existing calls to `.kruskal()`, `.boruvka()` and the weighted tree and forest queries. If a generic helper used `Kruskal<G, Weight>` or `Boruvka<G, Weight>` to infer that `G` lists edges and calls `edges()` itself, add `G: EdgeListGraph`. A graph with an edge list keeps its original order and representatives.

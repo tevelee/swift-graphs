@@ -40,6 +40,10 @@ func strategyNames() {
     precondition(first(bfs.search(from: 0, in: roads, observation: nil), as: BreadthFirstSearchVisits<Roads>.self)?.currentVertex == 0)
     let dfs: DepthFirstSearch<Roads> = .dfs()
     precondition(first(dfs.search(from: 0, in: roads, observation: nil), as: DepthFirstSearchVisits<Roads>.self)?.currentVertex == 2)
+    let cycleCheck: UnionFindCyclicProperty<Roads> = .unionFind()
+    var examined: [Roads.EdgeDescriptor] = []
+    precondition(!roads.isCyclic(using: cycleCheck.observing(.edgeExamined) { examined.append($0) }))
+    precondition(examined == Array(roads.edges()))
     let preorder: OrderedDepthFirstSearch<Roads> = .dfs(order: .preorder)
     precondition(roads.traverse(from: 0, using: preorder).vertices.first == 0)
     let deepening: IterativelyDeepeningDepthFirstSearch<Roads> = .iterativelyDeepeningDFS()
