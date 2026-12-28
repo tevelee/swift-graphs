@@ -12,6 +12,10 @@ Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and 
 
 Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.
 
+### Keep both directions when filtering vertices
+
+Keep using `filtered()` or `filtered(includeVertex:)`. On a symmetric undirected graph, selecting a retained edge now keeps both directions even without a vertex or edge list. Omit the edge predicate when you only need a vertex rule. An explicit `includeEdge: { _ in true }` still asks the view to check symmetry. Rebuild clients that save a reference to `filtered(includeVertex:includeEdge:)`. The second parameter now accepts an optional predicate.
+
 ### Find parallel edges
 
 Keep existing calls to `graph.edges(from: start, to: end)`. Generic helpers that collect every matching edge now need only `G: IncidenceGraph` and `G.VertexDescriptor: Equatable`. Keep `EdgeLookupGraph` when you also call `edge(from:to:)` to find a single edge.

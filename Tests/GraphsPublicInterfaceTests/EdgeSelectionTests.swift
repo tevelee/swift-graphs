@@ -157,6 +157,24 @@ struct EdgeSelectionTests {
         #expect(oneWay.retainingEdges([reverse]).outDegree(of: false) == 0)
     }
 
+    @Test func omittingTheEdgePredicateKeepsBothEndsOfAnUnlistedRoad() {
+        let road = Road()
+        let reverse = Road.EdgeDescriptor(from: true)
+        for view in [
+            road.filtered(),
+            road.filtered(includeVertex: { _ in true }),
+            road.filterVertices { _ in true }.filtered(includeVertex: { _ in true }),
+        ] {
+            #expect(view.exposesBothIncidences)
+            #expect(view.retainingEdges([reverse]).outDegree(of: false) == 1)
+            #expect(view.induced(byEdges: [reverse]).outDegree(of: false) == 1)
+        }
+
+        let oneWay = road.filtered(includeEdge: { $0.from }).filtered()
+        #expect(!oneWay.exposesBothIncidences)
+        #expect(oneWay.retainingEdges([reverse]).outDegree(of: false) == 0)
+    }
+
     @Test func vertexFiltersDoNotScanAnUndirectedGraphToProveSymmetry() {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, 2)
@@ -169,6 +187,8 @@ struct EdgeSelectionTests {
             return vertex != 2
         }
         #expect(view.exposesBothIncidences)
+        #expect(graph.filtered(includeVertex: view.includeVertex).exposesBothIncidences)
+        #expect(view.filtered(includeVertex: view.includeVertex).exposesBothIncidences)
         #expect(view.memoized().reversed().filterVertices { _ in true }.exposesBothIncidences)
         #expect(reads.isEmpty)
         #expect(view.edgeCount == 2)

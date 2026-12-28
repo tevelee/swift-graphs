@@ -9,6 +9,14 @@ func composedViews() {
         (0, 2, 1)
         (0, 3, 3)
     }
+    typealias Select = (@escaping (Int) -> Bool, @escaping (Roads.EdgeDescriptor) -> Bool) -> FilteredGraphView<Roads>
+    let select: Select = roads.filtered
+    let visible = select({ $0 != 3 }, { roads[$0] < 5 })
+    let narrow: Select = visible.filtered
+    precondition(visible.outDegree(of: 0) == 2)
+    precondition(narrow({ $0 != 2 }, { _ in true }).outDegree(of: 0) == 1)
+    precondition(roads.filtered(includeVertex: { $0 != 1 }).filtered().outDegree(of: 0) == 2)
+
     let undirected = roads.undirected()
     let projected: CostDefinition<UndirectedGraphView<Roads>, Int> = undirected.costFromBase(.value)
     let edge = undirected.outgoingEdges(of: 1).first { _ in true }!

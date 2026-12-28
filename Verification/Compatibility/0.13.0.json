@@ -18,6 +18,32 @@
     ]
   },
   {
+    "client": "composedViews",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "An omitted edge predicate cannot split an undirected pair. Distinguish it from an explicit predicate so vertex-only filters can preserve both incidences without scanning the graph.",
+    "migration": "Rebuild clients to use the optional edge predicate. Existing calls and typed references accepting both predicates still work. Omit includeEdge when only filtering vertices.",
+    "edits": [
+      [
+        "FilteredGraphView",
+        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool = { _ in true }, includeEdge: @escaping (FilteredGraphView<Base>.EdgeDescriptor) -> Bool = { _ in true }) -> FilteredGraphView<Base>",
+        "func filtered(includeVertex: @escaping (FilteredGraphView<Base>.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((FilteredGraphView<Base>.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Base>"
+      ],
+      [
+        "IncidenceGraph",
+        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool = { _ in true }, includeEdge: @escaping (Self.EdgeDescriptor) -> Bool = { _ in true }) -> FilteredGraphView<Self>",
+        "func filtered(includeVertex: @escaping (Self.VertexDescriptor) -> Bool = { _ in true }, includeEdge: ((Self.EdgeDescriptor) -> Bool)? = nil) -> FilteredGraphView<Self>"
+      ]
+    ],
+    "warnings": [
+      "func FilteredGraphView.filtered(includeVertex:includeEdge:) has parameter 1 type change from (Graphs.FilteredGraphView<Base>.EdgeDescriptor) -> Swift.Bool to ((Graphs.FilteredGraphView<Base>.EdgeDescriptor) -> Swift.Bool)?",
+      "func IncidenceGraph.filtered(includeVertex:includeEdge:) has parameter 1 type change from (Self.EdgeDescriptor) -> Swift.Bool to ((Self.EdgeDescriptor) -> Swift.Bool)?"
+    ]
+  },
+  {
     "client": "hopMaps",
     "traits": [
       "core",
