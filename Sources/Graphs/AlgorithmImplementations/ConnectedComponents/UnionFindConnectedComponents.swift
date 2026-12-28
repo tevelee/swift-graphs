@@ -40,6 +40,35 @@
 
     extension UnionFindConnectedComponents.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
+    extension DisjointSets {
+        /// Join every outgoing edge once for either groups or caller-owned labels.
+        @inlinable
+        mutating func joinEdges<G: IncidenceGraph>(
+            in graph: G,
+            discover: (Vertex) -> Void = { _ in },
+            examine: (G.EdgeDescriptor) -> Void = { _ in }
+        ) where G.VertexDescriptor == Vertex {
+            let cancellation = GraphCancellation(G.self)
+
+            // Registration preserves listing order, even for a computed view.
+            for (source, vertex) in vertices.enumerated() {
+                if cancellation.hasRunOut { break }
+                discover(vertex)
+
+                if cancellation.hasRunOut { break }
+                for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
+                    examine(edge)
+
+                    guard !cancellation.hasRunOut else { break }
+                    guard let destination = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { break }
+                    if let target = indices[destination] { forest.join(source, target) }
+                }
+            }
+        }
+    }
+
     /// One run of ``UnionFindConnectedComponents`` over a graph.
     @usableFromInline
     struct UnionFindConnectedComponentsRun<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
@@ -59,31 +88,6 @@
             self.graph = graph
         }
 
-        /// Union every outgoing edge once. The result can feed either groups or caller-owned labels.
-        @inlinable
-        func componentSets(observation: AlgorithmObservation<Event>?) -> DisjointSets<Vertex> {
-            let cancellation = GraphCancellation(Graph.self)
-            var sets = DisjointSets(graph.vertices())
-
-            // Registration preserves listing order, even for a computed view.
-            for (source, vertex) in sets.vertices.enumerated() {
-                if cancellation.hasRunOut { break }
-                observation?.receive(.vertexDiscovered(vertex))
-
-                if cancellation.hasRunOut { break }
-                for edge in graph.outgoingEdges(of: vertex) {
-                    if cancellation.hasRunOut { break }
-                    observation?.receive(.edgeExamined(edge))
-
-                    guard !cancellation.hasRunOut else { break }
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    guard !cancellation.hasRunOut else { break }
-                    if let target = sets.indices[destination] { sets.forest.join(source, target) }
-                }
-            }
-            return sets
-        }
-
         /// Finds connected components using Union-Find.
         ///
         /// - Parameter observation: An optional observation of the algorithm progress
@@ -93,7 +97,12 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
-            var sets = componentSets(observation: observation)
+            var sets = DisjointSets(graph.vertices())
+            sets.joinEdges(
+                in: graph,
+                discover: { observation?.receive(.vertexDiscovered($0)) },
+                examine: { observation?.receive(.edgeExamined($0)) }
+            )
             // A partial scan can still show connected vertices as separate sets.
             guard !cancellation.hasRunOut else { return ConnectedComponentsResult(components: []) }
             let result = sets.groupedVertices()

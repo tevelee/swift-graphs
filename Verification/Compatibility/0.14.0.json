@@ -615,11 +615,6 @@
       [
         "ComponentQueries",
         "",
-        "@_disfavoredOverload func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "ComponentQueries",
-        "",
         "func condensation() -> KeyedGraph<Int, [Base.VertexDescriptor], [Base.EdgeDescriptor]> where Base : VertexListGraph, Base.VertexDescriptor : Hashable"
       ],
       [
@@ -650,7 +645,7 @@
       [
         "ComponentQueries",
         "",
-        "func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : BidirectionalGraph, Base : VertexListGraph"
+        "func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Optional<Int>>) -> Int where Base : VertexListGraph"
       ],
       [
         "ComponentQueries",

@@ -1,23 +1,51 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension ComponentQueries where Base: BidirectionalGraph & VertexListGraph {
+    extension ComponentQueries where Base: VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
-        /// On an undirected view the outgoing row already includes every neighbor.
-        /// Directed graphs also need incoming edges. Labels start at zero in the order
-        /// components are encountered in `vertices()` and replace prior vertex labels.
+        /// Labels start at zero in the order components appear in `vertices()`.
+        /// Replaces prior labels on graph vertices and leaves other entries alone.
+        /// Selecting `components` on a bidirectional graph uses the map to track visits
+        /// without hashing vertices. With only outgoing rows, union-find groups the
+        /// vertices first, then writes one final label per vertex.
+        ///
         /// - Returns: The number of components, including isolated vertices.
-        /// - Complexity: O(V + E) time with constant-time map access and linear row traversal.
+        /// - Complexity: With constant-time map access and linear row traversal, O(V + E)
+        ///   for bidirectional graphs or expected O(V + E α(V)) for union-find.
         ///   The search uses O(V) space. A filter that can split pairs may retain O(V + E)
         ///   input to replay shared rows in both directions.
         @inlinable
         public func weak(
             storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
         ) -> Int {
+            labeling.label(in: graph, vertices: graph.vertices, storingIn: &labels)
+        }
+    }
+
+    // Only the operation needs a vertex list. The query can be selected earlier
+    // in a helper that knows just the graph's outgoing incidences.
+    @usableFromInline
+    protocol WeakComponentLabeling<Base>: Sendable {
+        associatedtype Base: IncidenceGraph
+        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
+            in graph: Base,
+            vertices: () -> Vertices,
+            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        ) -> Int
+    }
+
+    @usableFromInline
+    enum BidirectionalWeakLabels<Base: BidirectionalGraph & VertexListGraph>: WeakComponentLabeling {
+        @inlinable
+        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
+            in graph: Base,
+            vertices: () -> Vertices,
+            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        ) -> Int {
             let cancellation = GraphCancellation(Base.self)
             guard !cancellation.hasRunOut else { return 0 }
             let paired = graph.weakComponentRows()
             guard !cancellation.hasRunOut else { return 0 }
-            let roots = Array(graph.vertices())
+            let roots = Array(vertices())
             if let paired {
                 return graph.visitWeakComponents(roots: roots, storingIn: &labels, neighbors: paired.successors)
             }
@@ -66,14 +94,17 @@
         fileprivate func weakRows() -> Self { Self(base: base.weakRows()) }
     }
 
-    extension ComponentQueries where Base: VertexListGraph, Base.VertexDescriptor: Hashable {
-        /// Labels weak components in vertex order, including isolated vertices.
-        /// Union-find reads each outgoing row once and uses O(V) additional space.
+    @usableFromInline
+    enum OutgoingWeakLabels<Base: IncidenceGraph>: WeakComponentLabeling where Base.VertexDescriptor: Hashable {
         @inlinable
-        @_disfavoredOverload
-        public func weak(storingLabelsIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>) -> Int {
+        static func label<Vertices: Sequence<Base.VertexDescriptor>>(
+            in graph: Base,
+            vertices: () -> Vertices,
+            storingIn labels: inout some MutablePropertyMap<Base.VertexDescriptor, Int?>
+        ) -> Int {
             let cancellation = GraphCancellation(Base.self)
-            var sets = UnionFindConnectedComponentsRun(on: graph).componentSets(observation: nil)
+            var sets = DisjointSets(vertices())
+            sets.joinEdges(in: graph)
             guard !cancellation.hasRunOut else { return 0 }
             sets.forEachLabel { vertex, label in
                 guard !cancellation.hasRunOut else { return false }
