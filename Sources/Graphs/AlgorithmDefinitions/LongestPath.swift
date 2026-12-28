@@ -13,7 +13,8 @@ public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving {
 }
 
 extension IncidenceGraph {
-    /// Finds a longest route with the selected strategy.
+    /// Finds a longest route between two vertices. The Connectivity trait provides
+    /// `.dag(weight:)` for hashable vertices. It returns `nil` if a route between the endpoints can traverse a cycle.
     @inlinable
     public func longestPath(
         from source: VertexDescriptor,

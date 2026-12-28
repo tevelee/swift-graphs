@@ -24,8 +24,8 @@ struct StrategyEventTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
         @Test func hamiltonianConditions() {
-            let dirac = count(DiracProperty<Roads>.EventCases.minimumDegreeComputed, of: DiracProperty()) { _ = roads.satisfiesDirac(using: $0) }
-            let ore = count(OreProperty<Roads>.EventCases.vertexPairChecked, of: OreProperty()) { _ = roads.satisfiesOre(using: $0) }
+            let dirac = count(DiracProperty<Roads>.EventCases.minimumDegreeComputed, of: DiracProperty()) { _ = roads.hamiltonian.satisfiesDirac(using: $0) }
+            let ore = count(OreProperty<Roads>.EventCases.vertexPairChecked, of: OreProperty()) { _ = roads.hamiltonian.satisfiesOre(using: $0) }
             #expect(dirac == 1)
             #expect(ore > 0)
         }

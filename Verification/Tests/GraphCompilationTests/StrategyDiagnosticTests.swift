@@ -235,9 +235,12 @@ struct StrategyDiagnosticTests {
                 import Graphs
                 func run<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int {
                     _ = graph.search(fromAnyOf: [0, 1], using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero)))
-                              ˄
-                              ╰─ error: instance method 'search(fromAnyOf:using:)' \
-                requires that 'AStar<G, UInt, UInt, UInt>' conform to 'MultiSourceSearchAlgorithm'
+                                                                ˄
+                                                                ╰─ error: type 'MultiSourceSearchAlgorithm' has no member 'aStar'
+                                                                               ˄
+                                                                               ╰─ error: cannot infer contextual base in reference to member 'unit'
+                                                                                                 ˄
+                                                                                                 ╰─ error: cannot infer contextual base in reference to member 'uniform'
                 }
                 """
             }

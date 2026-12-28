@@ -28,7 +28,7 @@ struct PropertyMapTests {
         var graph = AdjacencyList()
         let a = graph.addVertex()
         enum CustomLabel: VertexProperty { static let defaultValue = "" }
-        var map = graph.makeVertexPropertyMap()
+        var map = graph.makeVertexMap(default: VertexPropertyValues())
         #expect(map[a][CustomLabel.self].isEmpty)
         map[a][CustomLabel.self] = "a"
         #expect(map[a][CustomLabel.self] == "a")

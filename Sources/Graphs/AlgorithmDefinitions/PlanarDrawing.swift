@@ -1,9 +1,10 @@
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Computes a straight-line planar drawing of the graph using the specified algorithm.
+    /// Draws the graph with straight edges on an integer grid.
+    /// The Planarity trait provides `.chrobakPayne()`.
     ///
     /// - Parameter algorithm: The planar drawing algorithm to use.
     /// - Returns: A drawing assigning integer grid coordinates to every vertex such that no two
-    ///   edges cross, or `nil` if the graph is not planar.
+    ///   edges cross, or `nil` if the graph is nonplanar or the algorithm rejects the embedding.
     @inlinable
     public func planarDrawing(
         using algorithm: some PlanarDrawingAlgorithm<Self>
@@ -39,7 +40,7 @@ public protocol PlanarDrawingAlgorithm<Graph>: AlgorithmObserving {
     /// - Parameters:
     ///   - graph: The graph to draw.
     ///   - observation: An optional algorithm observation.
-    /// - Returns: The drawing, or `nil` if the graph is not planar.
+    /// - Returns: The drawing, or `nil` if the graph is nonplanar or the algorithm rejects the embedding.
     func planarDrawing(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?

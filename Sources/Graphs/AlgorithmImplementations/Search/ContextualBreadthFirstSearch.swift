@@ -93,7 +93,7 @@ extension ContextualBreadthFirstSearch: ShortestPathUntilAlgorithm, ShortestDist
     }
 }
 
-extension ContextualBreadthFirstSearch: MultiSourceSearchAlgorithm {
+extension ContextualBreadthFirstSearch: MultiSourceSearchAlgorithm, ShortestDistancesAlgorithm {
     /// Hop count from the winning origin.
     public typealias Distance = Int
 

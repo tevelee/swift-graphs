@@ -62,7 +62,11 @@
                 return decideHamiltonian(dirac: checkDirac(input), ore: checkOre(input), search: exact(input))
             }
 
-            return decideHamiltonian(dirac: satisfiesDirac(using: dirac), ore: satisfiesOre(using: ore), search: search())
+            return decideHamiltonian(
+                dirac: dirac.satisfiesDirac(in: self, observation: nil),
+                ore: ore.satisfiesOre(in: self, observation: nil),
+                search: search()
+            )
         }
 
         @inlinable

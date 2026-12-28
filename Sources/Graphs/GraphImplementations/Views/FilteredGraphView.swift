@@ -2,9 +2,10 @@ import OrderedCollections
 
 /// A view of a graph that filters vertices and edges based on predicates.
 ///
-/// This view provides a filtered perspective of the underlying graph by
-/// including only vertices and edges that satisfy the given predicates.
-/// This is useful for creating subgraphs or focusing on specific parts of a graph.
+/// The view retains its base and both predicates, including any objects they
+/// capture. Storing a view on an object that its predicate captures strongly
+/// creates a reference cycle. Use `snapshot()` to keep just the selected
+/// incidences when the graph can list vertices and its descriptors are hashable.
 ///
 /// Checking the symmetry of an undirected graph can consume a single-pass
 /// vertex or edge list. The view retains those inputs and, for hashable

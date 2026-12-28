@@ -138,6 +138,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// this graph. For a graph without a list, supply only valid descriptors.
     /// The input is consumed once. No incidence rows are needed for construction.
     ///
+    /// The result lists vertices and edges even when the base only provides
+    /// outgoing edges. For example, `graph.induced(by: stops).isConnected()`
+    /// checks connectivity using only links between the selected stops.
+    ///
     /// - Complexity: For k inputs, expected O(k) time and space plus one membership
     ///   lookup per distinct candidate on indexed listings. Other listings need at
     ///   most one pass, stopping once all candidates are found.

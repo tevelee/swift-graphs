@@ -46,7 +46,7 @@
             .init(weight: .value, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
-        /// Configures Dijkstra before selecting the traversal edges.
+        /// Append `.traversal()` to collect examined edges. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
@@ -55,7 +55,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Append `.traversal()` to collect examined edges. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Dijkstra<G, G.Payload>
@@ -63,7 +65,7 @@
             .init(weight: .value)
         }
 
-        /// Configures uniform-cost search before selecting the traversal edges.
+        /// Append `.traversal()` to collect examined edges. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
@@ -72,7 +74,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Append `.traversal()` to collect examined edges. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UniformCostSearch<G, G.Payload>

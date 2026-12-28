@@ -1,5 +1,6 @@
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds strongly connected components using the specified algorithm.
+    /// Finds strongly connected components. The Connectivity trait provides
+    /// `.tarjan()` for graphs that list vertices and outgoing edges.
     ///
     /// - Parameter algorithm: The SCC algorithm to use
     /// - Returns: The strongly connected components result
@@ -30,8 +31,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Finds strongly connected components in a graph that lists only outgoing edges, using Tarjan's algorithm.
         ///
-        /// Kosaraju's algorithm, the default for other graphs, also needs the incoming edges. It finds the same components
-        /// in a different order: here, each component comes after the components it leads to.
+        /// Each component comes after the components it leads to. Choose `.kosaraju()` for the
+        /// opposite order. It builds incoming rows during its first pass if the graph lacks them.
         ///
         /// - Returns: The strongly connected components result
         @inlinable

@@ -6,14 +6,28 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
+- Pass a grid’s lazy vertex, edge or incidence sequence to another task without building an array. Copies of a partially consumed iterator resume independently.
+- Use `.dial(maximumEdgeWeight:)` and `.zeroOneBFS()` with stored `BinaryInteger` edge values, including `UInt8`. Both strategies still return `Int` distances.
+- Return `Vertex` rows from worker tasks and assemble an `InlineGraph` in the order you choose when the vertex values are `Sendable`.
+- Share an undirected view’s edge listing or iterator when the corresponding base value is `Sendable`. Its incoming and outgoing rows also support transfer when the graph and vertex are `Sendable`.
+- Use Bellman–Ford on a graph that lists vertices and computes outgoing edges, including `lazy.withVertices(tasks)`. A directed graph with an edge list still uses its existing order.
+- Consume one accepted edge at a time with `graph.spanningTreeEdges(using: .boruvka())`. Each iterator weighs all edges on its first request and resumes the current merge round on the next.
+- Use Kruskal and Borůvka on a graph that lists vertices and supplies outgoing edges. The tree and forest queries taking `weight:` also work without a separate edge list.
+
 - Use `.observing(.edgeNotRelaxed)` to receive edges that did not improve a distance in Dijkstra, uniform-cost search, A*, bidirectional Dijkstra, Bellman–Ford and SPFA. Custom event streams can conform to `EdgeNotRelaxedEvent`.
+- Use `KeyedGraph(streets, vertexValue: name, weight: .property(Minutes.self))` to copy selected values into a graph you can share across tasks when its keys and values are `Sendable`.
 - Read the radius, diameter, center and periphery from `table.eccentricities()` without repeating an all-pairs search.
+- Use Prim to select a tree, forest or sequence of edges even when edge descriptors cannot be compared for equality.
 - Find the closest matching destination or its cost on a saved `DistanceRow` with `closestVertex(where:)` and `shortestDistance(where:)`.
 - Use `.observing(.vertexFinished)` to receive finished vertices from traversals, weighted searches, topological sorts and connectivity algorithms that emit this event. Custom event streams can conform to `VertexFinishedEvent`.
 - Use `EventCases` on `DAGPaths`, `Dial`, `TimeDependentDijkstra` and `EdmondsBlossom` to observe individual events, including arrival times, contracted blossoms and matching sizes.
+- Read `IndexedPropertyMap.values` in slot order or `GridGraph.VertexMap.values` in row-major order. Share the array across tasks when its elements are `Sendable`, even when the index function captures local state.
 - Reuse an `IndexedPropertyMap` or `GridGraph.VertexMap` between searches with `fill(with:)`. For distance maps, pass `nil` to mark every vertex undiscovered.
 - Find the fewest hops from several starting vertices to one destination with `unweightedDistance(fromAnyOf:to:)`. Pass an initially empty map with `storingIn:` to choose storage or keep the distances discovered along the way.
 
+- Graph families can share lazy edge and neighbor sequences across tasks, including copies of their iterators. For `CompleteGraph`, the vertex type must be `Sendable`.
+- Choose `.kosaraju()` for strong components or condensation on a graph that lists vertices and outgoing edges. The first pass builds any missing incoming rows.
+- Check `graph.isCyclic(using: .unionFind())` on a graph that lists vertices and outgoing edges, including a lazy graph with `withVertices(_:)`.
 - Use `.observing(.componentFinished)` to receive each group of vertices from weak or strong component searches and their lazy sequences.
 - Ask for the minimum cost from several starting points with `shortestDistance(fromAnyOf:to:weight:)`. A single Dijkstra search stops when the destination settles.
 - Group starting vertices by distance to a nearest destination with `starts.grouped(by: field)`. A `FlowField` now works as a read-only property map and shares its reverse search across queries.
@@ -21,7 +35,10 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Clear a saved `dictionary.propertyMap` between searches with `removeAll(keepingCapacity:)`, just as you can with `DictionaryPropertyMap`.
 - Use `KeyedGraph(copying: view)` to edit a selection while keeping the stored values of its vertices and edges.
 - Find the shortest route from any start to any matching destination with `shortestPath(fromAnyOf:until:)`. Add `weight:` to minimize cost or use `shortestDistance(fromAnyOf:until:weight:)` for the cost alone. Both queries accept `using:` to select a strategy.
+- Call `isPlanar()` on a graph that lists edges and supplies their endpoints, even when it cannot list all vertices. Both `.leftRight()` and `.eulerFormula()` support this input.
 - Use `ObservedAlgorithm.Wrapped` to name the underlying strategy or sequence and its associated types, such as `Wrapped.Graph` and `Wrapped.Weight`.
+- Pass a product graph’s lazy edge sequence to another task when both factors and their vertex descriptors are `Sendable`. Each task can make its own iterator.
+- Share a product graph’s vertex sequence and iterator across tasks when both vertex descriptor types are `Sendable`. The two graphs can stay local.
 - Share a validated `BipartiteGraphView` across tasks when its base graph and vertex descriptors are `Sendable`.
 - Forward built-in algorithm events and their payloads, including PageRank and eigenvector centrality iteration snapshots, to another task when the values they carry are `Sendable`.
 - Use `.observing(.colorAssigned)` with breadth-first and depth-first bipartition checks.
@@ -64,6 +81,9 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Create component and community results from a saved `VertexPartition` in constant time, preserving group order and the membership index.
 - Use minimum cuts, articulation point results and topological generations as dictionary keys when their values are `Hashable`. Cut keys count repeated edges and ignore edge order.
 - Compare `VertexPartition` values across component and community results or use them as dictionary keys. Group indices and empty groups matter. Member order within each group does not.
+- Run `communities()` and weighted Louvain on graphs that list vertices and outgoing edges, including single-pass inputs.
+- Choose a vertex order directly on graphs that list vertices and outgoing edges. Greedy coloring and Louvain community detection share a single pass over those edges with built-in orderings.
+- Compute `.eigenvector()` centrality on graphs that list vertices and outgoing edges. The first iteration reads each outgoing row once when incoming edges are unavailable.
 - Custom `PageRankAlgorithm` strategies can implement just the score writer. The default `centrality(in:observation:)` collects the ranking without rereading the graph.
 - Use `CentralityResult` as a read-only property map of raw scores, including as the restart weights for personalized PageRank.
 - Check `complement.edges().contains(edge)` with at most one base edge lookup. Complement rows and lookups reuse indexed vertex membership through filters and cancellation views.
@@ -107,14 +127,33 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Changed
 
+- On Swift 6.2 and later, property bags and the default adjacency lists and matrix no longer conform to `Sendable`. Generic properties can hold mutable references. Share a topology snapshot or a selected value with `P.Value: Sendable`. See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md#share-selected-values-from-an-adjacency-graph).
+- `MultiSourceSearchAlgorithm` now requires only `search(fromAnyOf:in:observation:)`. Generic helpers and custom strategies that also support single-source queries should declare `SearchAlgorithm` or `ShortestDistancesAlgorithm` as needed.
+- When a lazy graph needs a vertex list for a whole-graph check, the compiler now suggests both `withVertices(_:)` for the full graph and `induced(by:)` for a finite selection.
 - Choose an assignment objective with `.hungarian(minimizing: cost)` or `.hungarian(maximizing: score)`. The two-step `.hungarian()` shorthand has been removed.
+- Wrap an edge cost with `.nonnegative`, as in `.nonnegative(.value(\.minutes))`. This replaces `.nonnegativeEdge`, `.nonnegativeValue` and both `.nonnegativeProperty` overloads. See [the migration examples](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#wrap-a-signed-cost-reader).
 - Check whether a nearest-source search finished by reading the Boolean from `shortestDistances(fromAnyOf:storingIn:using:)` with an `inout` map. Existing calls can ignore it. Saved function references returning `Void` keep working.
+- Choose graph products with `left.products(with: right)` followed by `cartesian()`, `tensor()`, `strong()` or `lexicographic()`. These replace the four individual product methods. The concrete graph initializers remain available.
 - Share `base.overriding(changes)` across tasks when the base property map and the dictionary are `Sendable`. Rebuild clients for the new `OverriddenPropertyMap` return type.
+- When bidirectional search needs incoming edges, the compiler now suggests a forward search or an incoming edge index.
+- Replace `makeVertexPropertyMap()` with `makeVertexMap(default: VertexPropertyValues())` and `makeEdgePropertyMap()` with `makeEdgeMap(default: EdgePropertyValues())`. Both calls work on 0.13 as well.
 - `CentralityResult.mostCentralVertex()` stops reading scores at the first vertex with the maximum raw score and uses constant extra space.
+- Use `graph.eulerian.hasPath()` and `graph.eulerian.hasCycle()` for eligibility checks. With Advanced enabled, use `graph.eulerian.path()` and `graph.eulerian.cycle()` to construct trails. Each method still accepts the same strategies.
+- Use `graph.hamiltonian` for path and cycle searches, existence checks and the Dirac and Ore conditions. With Advanced enabled, `graph.hamiltonian.path(from: start, to: end)` now works without an explicit strategy. See the [migration guide](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Migration.md#group-hamiltonian-queries).
 
 ### Fixed
 
+- A sequence or iterator interrupted during creation on a cancellation-aware view stays empty in another task. Memoized state expansions preserve a single-pass input for retry, including an edge that interrupted its own read. You can share either one when its underlying sequence or iterator is `Sendable`.
+- The compiler now explains how to check a signed cost while keeping its original reader. It no longer suggests Bellman–Ford for queries such as `search(fromAnyOf:using:)` that cannot use it. See [Choosing a search for signed costs](https://github.com/tevelee/swift-graphs/blob/main/Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-search-for-signed-costs).
+- Cancelling the creation of an undirected row iterator now stops both halves, even if a different task later calls `next()`.
+- A graph product now discards an interrupted factor vertex list. Vertex and edge iterators created in a cancelled task stay empty when another task reads them.
+- A graph product stops both factors when cancellation interrupts the creation of an incoming or outgoing row or its iterator. A later reader cannot resume the interrupted row in a different task.
+- A lexicographic product built in a cancelled task now reports zero edges and empty incidence rows when its captured right vertex list is empty.
+- Kosaraju’s algorithm now finds the same strongly connected components on single-pass undirected views as on repeatable inputs. This also fixes the default bidirectional query and `condensation(using: .kosaraju())`.
+- When a spanning forest query uses Prim with a start vertex, the compiler now explains how to select one component or span the entire graph.
 - Inside `withTaskCancellation`, reading an endpoint through `.undirected()` stops when a vertex filter cancels the task, even if the view is memoized.
+- Calling `withTaskCancellation` on an existing cache now stops between pulls of a directly supplied row. The original graph can resume the same input without opting into cancellation.
+- A memoized cancellation-aware graph can resume a directly supplied single-pass sequence of incoming edges, outgoing edges or neighbors after an interrupted read. The input stays available until its vertex is evicted or the cache is invalidated.
 - Dial and 0–1 BFS leave the supplied distance map untouched when a single-source search starts inside an already cancelled `withTaskCancellation` scope.
 - On a cancellation-aware graph, `shortestPathCount` and `pathCount` return `nil` even when the final lookup cancels the task. Zero still means the destination is unreachable.
 
@@ -147,16 +186,20 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - On a reversed induced subgraph, saved predecessor paths, critical paths and transitive reductions now keep incoming edges available even when listing edges consumes a single-pass row.
 
+- A rejected custom embedding no longer triggers `.nonPlanarFound` in a drawing observer. The drawing still returns `nil` for a malformed rotation or one that belongs to a different graph.
+
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
 
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.
 
 - On cancellation-aware graphs, BFS, iterative deepening DFS, Dijkstra, uniform-cost search and A* skip the remaining traversal rules when a rule cancels the task.
 - A lookup inside a search observer no longer caches a temporary miss in `routes.memoized()`, `routes.paths().memoized()` or their property-map transforms, including the base values of computed vertex and edge property maps. Later requests can still settle the destination.
+- Save `.bellmanFord()`, `.spfa()` or `.yen()` as a strategy without spelling out `weight: .value`. Swift can resolve the same calls in generic helpers that use more than one operation.
 - A synchronous observer can query earlier results from the same `SettledPaths` without restarting the search or trapping. A vertex that has yet to settle returns `nil` inside the observer.
 - In `withPropertyMap`, an in-place edit such as `counts[key] += 1` reads the record once and updates that same record. A dictionary creates a missing record only once.
 - Swift 5.9 and 5.10 can build graph views that forward stored vertex values, including bipartite, acyclic and computed property views.
 - `graphClusters(by:padding:_:)` accepts a `VertexPartition` without a type annotation on the content closure. Unassigned vertices stay outside the clusters.
+- Store a `.dag()` strategy once and reuse it for shortest and longest paths. Swift can also resolve `.dag()` in generic helpers that ask for both paths or combine a path with a distance map on an ordered graph.
 - Enabling `Routing` no longer makes `Distance` ambiguous on observed breadth-first search and Dijkstra strategies. For an observed strategy, use `Distance` for a row of distances, `GoalDistance` for a goal query such as A*, and `SolutionDistance` for anytime solutions. Generic algorithms still use `A.Distance`.
 - On cancellation-aware binary graphs, `leftNeighbor(of:)` and `rightNeighbor(of:)` discard interrupted lookups. A subtree fold skips the interrupted child’s value.
 - Pass `tree.isLeaf` directly to `filter` on a rooted tree or forest with incoming edges. Both `tree.isLeaf(v)` and `tree.isLeaf(vertex: v)` still work.
@@ -167,6 +210,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Contraction hierarchies rank each vertex once and preserve shortest paths when the vertex listing repeats.
 - Stoer–Wagner discards an interrupted minimum cut when hashing a vertex or edge cancels the task during result construction.
 - Multi-source BFS with a traversal rule that checks the origin can now find routes through a shared junction even when its outgoing edges can only be read once.
+- Code completion shows flow, cut and spanning tree edge queries only when the graph meets their strategy requirements. Existing calls keep the same spelling.
 - The default maximum-flow property map adapter copies saved totals, including reverse flow on undirected edges, without reading a single-pass edge list twice.
 - `MaximumFlowResult.saturatedEdges(in:)` includes reverse directions on undirected graphs for custom strategies, including repeated parallel edges.
 - A cancelled edge lookup in `MaximumFlowResult.residualGraph(in:)` stops before reading more endpoints or flow values.
