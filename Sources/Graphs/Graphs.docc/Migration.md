@@ -8,6 +8,10 @@ Start with the version you use now and apply the updates for each later version.
 
 Replace `.hungarian().minimizing(cost)` with `.hungarian(minimizing: cost)` and `.hungarian().maximizing(score)` with `.hungarian(maximizing: score)`. Both still maximize the number of pairs first. Chain `observing` on the resulting strategy. If you named the type directly, keep using `Hungarian.minimizing(cost)` or `Hungarian.maximizing(score)`.
 
+### Choose a distance pass on a product
+
+When both factors supply a topological order, all four products now conform to `TopologicallyOrderedGraph`. With Connectivity and Pathfinding enabled, `product.shortestDistances(from: start, weight: .unit)` can now produce the same deprecation warning as an ordered factor. Use `product.shortestDistances(from: start, using: .dijkstra(weight: .unit))` to keep the previous behavior. For a complete result or `nil`, use `product.checkedShortestDistances(from: start, weight: .unit)`.
+
 ### Read neighbors through a view
 
 Keep existing calls to `adjacentVertices(of:)`. If a helper reads neighbors only on a filtered, induced, edge-selected, ordered, reversed, undirected or mirrored view, its base graph no longer needs to conform to `AdjacencyGraph`. Keep the capabilities needed to build the view. For example, reversing a graph still requires `BidirectionalGraph`.

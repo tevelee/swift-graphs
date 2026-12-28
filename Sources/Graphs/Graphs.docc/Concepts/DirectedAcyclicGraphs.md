@@ -74,6 +74,42 @@ let routes = ladder.pathCounts(from: 0)
 print(routes?[9] ?? 0)  // 5
 ```
 
+## Combine two ordered tasks
+
+Suppose two tasks each have one step left. A Cartesian product lets one
+task advance at a time. A strong product also lets both advance together.
+The DerivedGraphs and Connectivity traits let you count the schedules
+directly from the two task orders.
+
+```swift
+import Graphs
+
+let stage = InlineGraph(edges: [(1, 0)])
+if let task = stage.acyclicView() {
+    let start = Pair(1, 1)
+    let done = Pair(0, 0)
+    let serial = CartesianProductGraph(left: task, right: task)
+    let concurrent = StrongProductGraph(left: task, right: task)
+    print(serial.pathCounts(from: start)?[done] ?? 0)      // 2
+    print(concurrent.pathCounts(from: start)?[done] ?? 0)  // 3
+}
+```
+
+All four products pair the supplied orders lazily. For each vertex in the
+left order, visit every vertex in the right order. A move either advances
+the left coordinate or leaves it fixed and advances the right one. This
+also works for the lexicographic product, where advancing the left
+coordinate can take you back to the start of the right order.
+
+Reading the order requires no product edges or array of pairs. Traversals
+can revisit a factor's outgoing edges, so use repeatable rows.
+
+If both factors guarantee acyclicity without supplying orders, the product
+still conforms to ``DirectedAcyclicGraph``. Expanding a DAG with
+`expanded(initialState:transition:)` also preserves acyclicity. Each step
+follows an edge of the base graph, even when the possible states cannot be
+listed.
+
 ## Navigate a tree from its root
 
 Every ``RootedTree`` is a ``DirectedAcyclicGraph``. Follow `children(of:)` from the
