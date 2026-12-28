@@ -5,7 +5,10 @@
     /// by performing two depth-first searches: first on the original graph to get
     /// finish times, then on the transposed graph in reverse finish time order.
     ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+    /// On undirected views whose two directions share single-pass inputs, both
+    /// searches reuse the same underlying rows, preserving each direction's order.
+    ///
+    /// - Complexity: O(V + E) time. Retaining shared rows can take O(V + E) extra space.
     public struct Kosaraju<Graph: BidirectionalGraph & VertexListGraph>: StronglyConnectedComponentsAlgorithm, Sendable
     where Graph.VertexDescriptor: Hashable {
         /// Creates a new Kosaraju SCC algorithm.
