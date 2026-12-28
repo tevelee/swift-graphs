@@ -26,6 +26,10 @@ When you pass a map by reference, `shortestDistances(fromAnyOf:storingIn:using:)
 
 If your custom strategy can stop early, pass an `isComplete` closure when constructing ``MultiSourceVisits``. The original initializer assumes that iteration finishes the search unless cancelled.
 
+### Select spanning edges with Prim
+
+Keep existing calls to `.prim()` and `.prim(weight:)`. If a generic helper used `Prim<G, Weight>` to infer edge equality and also compares descriptors itself, add `G.EdgeDescriptor: Equatable` to that helper. Prim needs only the weights for ordering and hashable vertices to track progress.
+
 ### Share dictionary overrides
 
 Keep calling `base.overriding(changes)` with a dictionary. Rebuild clients that use the previous signature. The method now returns an ``OverriddenPropertyMap`` backed by a ``SparsePropertyMap``, just like `base.overriding(changes.propertyMap)`. Both views are `Sendable` when the base map and dictionary are `Sendable`.

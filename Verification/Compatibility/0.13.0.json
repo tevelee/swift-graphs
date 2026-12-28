@@ -431,6 +431,85 @@
     "warnings": []
   },
   {
+    "client": "strategyNames",
+    "traits": [
+      "full"
+    ],
+    "reason": "Prim compares weights and tracks visited vertices. A symmetric graph supplies its own link identity for reverse incidences. Directed forests already support endpoint checks without edge equality.",
+    "migration": "Keep existing Prim calls. Add G.EdgeDescriptor: Equatable to helpers that compare edges independently and inferred that constraint from Prim<G, Weight>.",
+    "edits": [
+      [
+        "Graphs",
+        "struct Prim<Graph, Weight> where Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable",
+        "struct Prim<Graph, Weight> where Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "@_disfavoredOverload static func prim<Graph>() -> Self where Self == Prim<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Equatable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func prim<Graph>() -> Self where Self == Prim<Graph, Graph.Payload>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "@_disfavoredOverload static func prim<Graph>(startVertex: Graph.VertexDescriptor) -> Self where Self == Prim<Graph, Graph.Payload>.Component, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Equatable, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func prim<Graph>(startVertex: Graph.VertexDescriptor) -> Self where Self == Prim<Graph, Graph.Payload>.Component, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.Payload : AdditiveArithmetic, Graph.Payload : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "static func prim<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == Prim<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable",
+        "static func prim<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == Prim<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "MinimumSpanningTreeAlgorithm",
+        "static func prim<Graph, Weight>(weight: CostDefinition<Graph, Weight>, startVertex: Graph.VertexDescriptor) -> Self where Self == Prim<Graph, Weight>.Component, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable",
+        "static func prim<Graph, Weight>(weight: CostDefinition<Graph, Weight>, startVertex: Graph.VertexDescriptor) -> Self where Self == Prim<Graph, Weight>.Component, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable"
+      ],
+      [
+        "Prim",
+        "extension Prim : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Prim : AlgorithmObserving where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Prim",
+        "extension Prim : MinimumSpanningForestAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Prim : MinimumSpanningForestAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Prim",
+        "extension Prim : MinimumSpanningTreeAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Prim : MinimumSpanningTreeAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ],
+      [
+        "Prim",
+        "extension Prim : SpanningTreeEdgesAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.EdgeDescriptor : Equatable, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable",
+        "extension Prim : SpanningTreeEdgesAlgorithm where Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Weight : AdditiveArithmetic, Weight : Comparable"
+      ]
+    ],
+    "warnings": [
+      "constructor Prim.init(weight:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.prim() has generic signature change from <Self, Graph where Self == Graphs.Prim<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Equatable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Prim<Graph, Graph.Payload>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.prim(startVertex:) has generic signature change from <Self, Graph where Self == Graphs.Prim<Graph, Graph.Payload>.Component, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.EdgeDescriptor : Swift.Equatable, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph where Self == Graphs.Prim<Graph, Graph.Payload>.Component, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Graph.Payload : Swift.AdditiveArithmetic, Graph.Payload : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.prim(weight:) has generic signature change from <Self, Graph, Weight where Self == Graphs.Prim<Graph, Weight>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.Prim<Graph, Weight>, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func MinimumSpanningTreeAlgorithm.prim(weight:startVertex:) has generic signature change from <Self, Graph, Weight where Self == Graphs.Prim<Graph, Weight>.Component, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Self, Graph, Weight where Self == Graphs.Prim<Graph, Weight>.Component, Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.Component.breakingTies(by:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.Component.minimumSpanningTree(in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.Component.spanningTreeEdges(in:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.breakingTies(by:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.minimumSpanningForest(in:observation:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.spanningTreeEdges(in:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "func Prim.startingAt(_:) has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Prim has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "struct Prim.Component has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Component.Event has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Component.Graph has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Component.Weight has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Edge has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Event has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Graph has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Vertex has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>",
+      "typealias Prim.Weight has generic signature change from <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.EdgeDescriptor : Swift.Equatable, Graph.VertexDescriptor : Swift.Hashable> to <Graph, Weight where Graph : Graphs.IncidenceGraph, Graph : Graphs.VertexListGraph, Weight : Swift.AdditiveArithmetic, Weight : Swift.Comparable, Graph.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "graphCapabilities",
     "traits": [
       "core",
