@@ -147,6 +147,8 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 - On a reversed induced subgraph, saved predecessor paths, critical paths and transitive reductions now keep incoming edges available even when listing edges consumes a single-pass row.
 
+- A rejected custom embedding no longer triggers `.nonPlanarFound` in a drawing observer. The drawing still returns `nil` for a malformed rotation or one that belongs to a different graph.
+
 - A BFS distance query with a budget or a traversal policy now skips the goal’s successors just like a path query. Observing the search still includes the full visit.
 
 - A single search for a path or distance from the nearest source skips the destination’s outgoing edges. This avoids unnecessary work on lazy graphs. Observers still receive the complete visit.
