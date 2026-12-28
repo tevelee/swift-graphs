@@ -11,7 +11,7 @@ import Testing
             (0, 3, 0)
             (3, 3, 0)
         }
-        let strategy = DAGPaths<WeightedGraph<Int, Int>, Int>(weight: .value)
+        let strategy: DAGPaths<WeightedGraph<Int, Int>, Int> = .dag()
         let shortest = graph.shortestPath(from: 0, to: 2, using: strategy)
         #expect(shortest?.edges.map { graph[$0] } == [5, -9])
         #expect(graph.longestPath(from: 0, to: 2, using: strategy)?.vertices == [0, 2])

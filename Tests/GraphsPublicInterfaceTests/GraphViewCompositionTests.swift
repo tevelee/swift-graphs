@@ -46,11 +46,11 @@ struct GraphViewCompositionTests {
         #expect(!cached.isCyclic())
         #expect(!named.reversed().isCyclic())
         #expect(named.isTree(using: .singlePass()))
-        #expect(!named.hasEulerianCycle())
+        #expect(!named.eulerian.hasCycle())
 
         roads.addEdge(from: a, to: b)
         #expect(roads.undirected().memoized().isCyclic())
-        #expect(roads.undirected().memoized().hasEulerianCycle())
+        #expect(roads.undirected().memoized().eulerian.hasCycle())
     }
 
     @Test func loopsAndReciprocalEdgesKeepTheirStoredIdentity() {
@@ -58,12 +58,12 @@ struct GraphViewCompositionTests {
         let a = roads.addVertex()
         let b = roads.addVertex()
         roads.addEdge(from: a, to: a)
-        #expect(roads.undirected().memoized().hasEulerianCycle())
+        #expect(roads.undirected().memoized().eulerian.hasCycle())
         roads.addEdge(from: a, to: b)
         roads.addEdge(from: b, to: a)
         let trail = roads.undirected().memoized()
         #expect(trail.edgeCount == 3)
-        #expect(trail.hasEulerianCycle())
+        #expect(trail.eulerian.hasCycle())
         #expect(trail.isCyclic())
     }
 
@@ -110,9 +110,9 @@ struct GraphViewCompositionTests {
         let detour = try #require(detourEdge)
         let oneWay = roads.undirected().filterEdges { !$0.flipped }
 
-        #expect(oneWay.filterEdges { $0.base != detour }.hasEulerianCycle())
-        #expect(!oneWay.hasEulerianCycle())
-        #expect(oneWay.hasEulerianPath())
+        #expect(oneWay.filterEdges { $0.base != detour }.eulerian.hasCycle())
+        #expect(!oneWay.eulerian.hasCycle())
+        #expect(oneWay.eulerian.hasPath())
     }
 
     @Test func filtersThatTreatBothIncidencesAlikeStayUndirected() throws {
