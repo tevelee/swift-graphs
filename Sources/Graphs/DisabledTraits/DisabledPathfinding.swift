@@ -745,6 +745,21 @@
         ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            to destination: Base.VertexDescriptor,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+
+        @_alwaysEmitIntoClient
+        public func shortestPath<Weight>(
+            until isGoal: (Base.VertexDescriptor) -> Bool,
+            weight: CostDefinition<Base, Weight>
+        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
+    }
+
     // The Analysis trait declares these with its own message when it is disabled too.
     #if GRAPHS_ANALYSIS
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -772,20 +787,5 @@
         public static func manhattanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == UInt { disabledTrait() }
         @_alwaysEmitIntoClient
         public static func euclideanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == Double { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
-            to destination: Base.VertexDescriptor,
-            weight: CostDefinition<Base, Weight>
-        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
-
-        @_alwaysEmitIntoClient
-        public func shortestPath<Weight>(
-            until isGoal: (Base.VertexDescriptor) -> Bool,
-            weight: CostDefinition<Base, Weight>
-        ) -> GraphPath<Base.VertexDescriptor, Base.EdgeDescriptor>? { disabledTrait() }
     }
 #endif

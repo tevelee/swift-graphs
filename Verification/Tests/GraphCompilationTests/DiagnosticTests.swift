@@ -88,6 +88,26 @@ struct DiagnosticTests {
             }
         }
     #else
+        @Test func multiSourceCostRequiresANonnegativeWeight() async {
+            await assertCompilation {
+                """
+                import Graphs
+                func test<W>(_ graph: WeightedGraph<Int, UInt>, cost: CostDefinition<WeightedGraph<Int, UInt>, W>) {
+                    _ = graph.fromAnyOf([0]).shortestPath(to: 1, weight: cost)
+                }
+                """
+            } diagnostics: {
+                """
+                import Graphs
+                func test<W>(_ graph: WeightedGraph<Int, UInt>, cost: CostDefinition<WeightedGraph<Int, UInt>, W>) {
+                    _ = graph.fromAnyOf([0]).shortestPath(to: 1, weight: cost)
+                                             ˄
+                                             ╰─ error: instance method 'shortestPath(to:weight:)' requires that 'W' conform to 'NonnegativeWeight'
+                }
+                """
+            }
+        }
+
         @Test func signedWeights() async {
             await assertCompilation {
                 """
