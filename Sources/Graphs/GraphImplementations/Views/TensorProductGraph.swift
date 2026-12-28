@@ -61,12 +61,12 @@
                 @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
                 @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
-                    self.cursor = cursor
+                    self.cursor = cancellation.hasRunOut ? .init(pairs: .explicit([])) : cursor
                 }
 
                 @inlinable
                 init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                    cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
+                    self.init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator())
                 }
 
                 @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
@@ -372,24 +372,13 @@
 
     extension TensorProductGraph: Sendable where G: Sendable, H: Sendable {}
 
+    extension TensorProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+    extension TensorProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
+
     extension TensorProductGraph: TaskCancellationProduct {}
 
     extension TensorProductGraph: CustomStringConvertible where G: VertexListGraph, H: VertexListGraph {
         /// One line per pair of vertices, such as `(A, 1) → (B, 1)`.
         public var description: String { viewText() }
-    }
-
-    // MARK: - Convenience
-
-    extension IncidenceGraph where VertexDescriptor: Hashable {
-        /// Returns a lazy view of the tensor (categorical) product of this graph with another.
-        ///
-        /// In G × H, vertex (u,v) connects to (u',v') only when both u→u' ∈ G and v→v' ∈ H.
-        /// - Complexity: O(1) to create; O(G.outDegree(u) × H.outDegree(v)) per `outgoingEdges(of:)`.
-        @inlinable
-        public func tensorProduct<H: IncidenceGraph>(with h: H) -> TensorProductGraph<Self, H>
-        where H.VertexDescriptor: Hashable {
-            TensorProductGraph(left: self, right: h)
-        }
     }
 #endif

@@ -16,8 +16,10 @@
         /// The other factor may be the one that opted into cancellation.
         @inlinable static func factorVertices<G: VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
             guard checksTaskCancellation else { return Array(graph.vertices()) }
-            guard !Task.isCancelled else { return [] }
-            return Array(CancellableGraphView(base: graph).vertices())
+            // The sequence stops pulling immediately, but Array still holds
+            // the prefix. Never expose those pairs to a later reader.
+            let policy = GraphCancellation(enabled: true)
+            return policy.checkedRead(Array(CancellableGraphView(base: graph).vertices())) ?? []
         }
     }
 
@@ -92,6 +94,10 @@
         }
     }
 
+    // A vertex listing keeps only the two arrays of descriptors or an explicit list of pairs.
+    extension ProductVertexPairs: Sendable where Left: Sendable, Right: Sendable {}
+    extension ProductVertexPairs.Iterator: Sendable where Left: Sendable, Right: Sendable {}
+
     /// Drains the current product vertex's outgoing edges before advancing to the next pair.
     @usableFromInline
     struct ProductEdgeIterator<Product: IncidenceGraph, Vertices: IteratorProtocol>: IteratorProtocol
@@ -103,7 +109,7 @@
 
         @inlinable init(product: Product, vertices: Vertices) {
             self.product = product
-            self.vertices = vertices
+            self.vertices = cancellation.hasRunOut ? nil : vertices
         }
 
         @inlinable mutating func next() -> Product.EdgeDescriptor? {
