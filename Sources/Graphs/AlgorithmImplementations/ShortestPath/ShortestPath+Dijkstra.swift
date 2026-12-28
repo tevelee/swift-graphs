@@ -199,18 +199,6 @@
 
         /// Uses the supplied map for tentative and final distances. Initially every vertex must map to nil.
         @inlinable
-        public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
-            from source: Graph.VertexDescriptor,
-            in graph: Graph,
-            storingIn emptyMap: Map,
-            observation: AlgorithmObservation<Event>?
-        ) -> Map {
-            var distances = emptyMap
-            shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
-            return distances
-        }
-
-        @inlinable
         @discardableResult
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
             from source: Graph.VertexDescriptor,

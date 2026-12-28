@@ -32,6 +32,23 @@ func observedDistances() {
     let hops: BreadthFirstSearch<Network>.Distance? = graph.shortestDistance(from: 0, to: 2, using: query)
     precondition(hops == 1 && events > 0)
 
+    typealias HopsMap = DictionaryPropertyMap<Int, Int?>
+    typealias BFS = BreadthFirstSearch<Network>
+    typealias Fill = (Int, Network, HopsMap, AlgorithmObservation<BFS.Event>?) -> HopsMap
+    let fill: Fill = bfs.shortestDistances
+    let unbound: (BFS) -> Fill = BFS.shortestDistances
+    let empty = HopsMap(defaultValue: nil)
+    func distances<A: ShortestDistancesAlgorithm<Network, Int>>(_ strategy: A, seed: borrowing HopsMap) -> HopsMap {
+        strategy.shortestDistances(from: 0, in: graph, storingIn: copy seed)
+    }
+    precondition(fill(0, graph, empty, nil)[2] == 1)
+    precondition(unbound(bfs)(1, graph, empty, nil)[2] == 1)
+    let observed = bfs.observing { _ in events += 1 }
+    precondition(distances(observed, seed: empty)[2] == 1 && empty[2] == nil)
+    let contextual = bfs.allowingTraversal { _ in true }
+    precondition(contextual.shortestDistances(from: 0, in: graph, storingIn: empty, observation: nil)[2] == 1)
+    precondition(bfs.distancesOnly().shortestDistances(from: 0, in: graph, storingIn: empty, observation: nil)[2] == 1)
+
     func costs<A: ShortestDistancesAlgorithm>(using strategy: ObservedAlgorithm<A>) -> [Int: A.Distance]
     where A.Graph == Network {
         graph.shortestDistances(from: 0, using: strategy)
@@ -59,6 +76,18 @@ func observedDistances() {
         checkRows(using: bfs.observing { _ in }, expected: row)
     #else
         let dijkstra = Dijkstra<Network, UInt>(weight: .value)
+        let seed = DictionaryPropertyMap<Int, UInt?>(defaultValue: nil)
+        let weightedRow = dijkstra.shortestDistances(from: 0, in: graph, storingIn: seed, observation: nil)
+        let uniform = UniformCostSearch<Network, UInt>(weight: .value)
+        precondition(weightedRow[2] == 5 && uniform.shortestDistances(from: 0, in: graph, storingIn: seed, observation: nil)[2] == 5)
+        let dial = Dial<Network>.dial(maximumEdgeWeight: 9, weight: .value { Int($0) })
+        precondition(dial.shortestDistances(from: 0, in: graph, storingIn: empty, observation: nil)[2] == 5)
+        func checkDAG<G: TopologicallyOrderedGraph>(_ dag: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Network.EdgeDescriptor {
+            let strategy = DAGPaths<G, UInt>(weight: .edge { graph[$0] })
+            precondition(strategy.shortestDistances(from: 0, in: dag, storingIn: seed, observation: nil)[2] == 5)
+        }
+        guard let dag = graph.acyclicView() else { preconditionFailure("Expected an acyclic network") }
+        checkDAG(dag)
         let row = costs(using: dijkstra.observing { _ in })
         precondition(row == [0: 0, 1: 2, 2: 5])
         checkRows(using: dijkstra.observing { _ in }, expected: row)

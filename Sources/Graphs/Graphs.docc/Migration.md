@@ -8,6 +8,16 @@ Start with the version you use now and apply the updates for each later version.
 
 In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
 
+### Pass an empty map to a distance strategy
+
+A direct strategy call such as `bfs.shortestDistances(from: start, in: graph, storingIn: seed)`
+now takes ownership of the empty map. Ordinary calls and saved method references keep their spelling.
+If your helper declares `seed` as `borrowing`, pass `storingIn: copy seed`. Copying a class reference
+still shares its storage.
+
+To inspect whether a search finished, pass `storingIn: &distances` and check the returned Boolean.
+Custom strategies only need to implement that in-place operation with its observation parameter.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

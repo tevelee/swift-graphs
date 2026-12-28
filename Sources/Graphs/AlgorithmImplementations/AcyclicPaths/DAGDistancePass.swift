@@ -127,20 +127,6 @@
         /// The signed cost type used by this strategy.
         public typealias Distance = Weight
 
-        /// Writes minimum costs into a map initially containing nil at every vertex.
-        /// Use the inout overload to distinguish incomplete rows from unreachable vertices.
-        @inlinable
-        public func shortestDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(
-            from source: G.VertexDescriptor,
-            in graph: G,
-            storingIn emptyMap: Map,
-            observation: AlgorithmObservation<Event>?
-        ) -> Map {
-            var result = emptyMap
-            shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
-            return result
-        }
-
         /// Returns false for a missing source, cancellation, an out-of-range optimum
         /// or a nonfinite floating-point sum. The map must initially read nil everywhere.
         /// Examines only edges whose sources are reachable. Takes O(V + E) expected
