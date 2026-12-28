@@ -218,6 +218,17 @@ struct StoredValueWeightTests {
         #expect(roads.minimumCut(using: .stoerWagner())?.cutWeight == roads.minimumCut(using: .stoerWagner(weight: .value))?.cutWeight)
     }
 
+    @Test func flowStrategiesCanIgnoreStoredLabels() {
+        let routes = WeightedGraph<Int, String> {
+            (0, 1, "local")
+            (1, 2, "express")
+            (0, 2, "direct")
+        }
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .dinic(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .edmondsKarp(capacity: .unit)).flowValue == 2)
+        #expect(routes.maximumFlow(from: 0, to: 2, using: .fordFulkerson(capacity: .unit)).flowValue == 2)
+    }
+
     @Test func flowStrategiesReadTheStoredCapacity() {
         let pipes = WeightedGraph<String, Int> {
             ("s", "a", 3)
