@@ -10,6 +10,7 @@ struct ViewDiagnosticTests {
             func run() {
                 let graph = LazyIncidenceGraph { (v: Int) in v == 0 ? [1] : [] }
                 _ = graph.withVertices([0, 1]).isConnected()
+                _ = graph.induced(by: [0]).isConnected()
             }
             """
         } diagnostics: {
@@ -31,7 +32,7 @@ struct ViewDiagnosticTests {
                 let graph = LazyIncidenceGraph { (v: Int) in v == 0 ? [1] : [] }
                 _ = graph.isConnected()
                           ˄
-                          ╰─ error: 'isConnected()' is unavailable: Supply all vertices with 'withVertices(_:)' before checking the whole graph.
+                          ╰─ error: 'isConnected()' is unavailable: Use 'withVertices(_:)' for the whole graph or 'induced(by:)' for a finite selection.
             }
             """
         }

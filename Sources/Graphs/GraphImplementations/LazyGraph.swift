@@ -66,6 +66,9 @@ extension LazyIncidenceGraph {
     /// Supply every vertex exactly once, including isolated vertices and both endpoints of
     /// every edge. The collection defines the iteration order. Creating the view and listing
     /// or counting its vertices never calls the edge provider.
+    ///
+    /// This view forwards every outgoing edge. To keep only edges between
+    /// selected vertices, use `induced(by:)` with hashable vertices.
     @inlinable
     public func withVertices<Vertices: Collection<Vertex>>(_ vertices: Vertices) -> WithVertices<Vertices> {
         WithVertices(base: self, vertices: vertices)

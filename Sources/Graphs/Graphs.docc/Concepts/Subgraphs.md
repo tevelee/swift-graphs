@@ -81,6 +81,15 @@ the selected vertices needs no outgoing rows. To enumerate edges, each
 selected row must terminate. A predicate filter can restrict an implicit
 graph but cannot by itself tell you which vertices to enumerate.
 
+The last selection keeps the edge from 0 to 1. Reaching 4 requires an
+intermediate vertex outside the selection, so 4 is isolated. The call
+to `isConnected()` checks just the three selected vertices.
+
+When you know **every** vertex of a finite lazy graph, you can instead
+call `withVertices(_:)`. Include each vertex once, even isolated ones.
+That view forwards all outgoing edges. Passing only the stops above
+would leave edges to unlisted vertices, including 0 → 2.
+
 ## Inspect the boundary
 
 The six-vertex window has three outgoing cut edges. These are 4 → 6,
