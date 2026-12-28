@@ -1330,6 +1330,8 @@ print(shipment.flowValue)
 
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isCutEdge(edge)` to test membership in the saved cut. Both lookups take expected O(1) time. Reading `flow.minimumCut` shares the same index, even when several crossing edges have equal descriptors.
 
+On an undirected network, `roads.edges().filter(flow.isCutEdge)` finds each crossing road even if the map stores it in the opposite direction. Use `flow.cutEdges` to get the same crossings oriented from the source side to the sink side. Parallel roads still count separately. On a directed network a return edge is a separate connection and does not belong to that cut.
+
 For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
 flow through the original edge descriptor. If two occurrences share a descriptor
 and each carries one unit, the updates report 1 and then 2. Undoing one unit
