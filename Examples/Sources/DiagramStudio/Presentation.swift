@@ -62,6 +62,10 @@ struct Presentation {
 }
 
 extension GraphArrowhead {
+    fileprivate static let bar = GraphArrowhead(shaftEnd: 0.5) { rect in
+        Path(rect.insetBy(dx: rect.width * 0.4, dy: 0))
+    }
+
     fileprivate var title: String {
         switch self {
             case .filled: "Filled triangle"
@@ -74,6 +78,8 @@ extension GraphArrowhead {
             case .hollowCircle: "Hollow circle"
             case .halfCircle: "Half circle"
             case .none: "None"
+            case .bar: "Bar"
+            default: "Custom"
         }
     }
 }
@@ -120,7 +126,7 @@ struct AppearanceInspector: View {
                     Text("Orthogonal").tag(GraphEdgeRouting.orthogonal)
                 }
                 Picker("Arrow", selection: $settings.arrow) {
-                    ForEach(GraphArrowhead.allCases, id: \.self) { arrow in
+                    ForEach(GraphArrowhead.allCases + [.bar], id: \.self) { arrow in
                         Text(arrow.title).tag(arrow)
                     }
                 }

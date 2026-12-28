@@ -4,12 +4,43 @@
     import Testing
 
     struct ArrowheadTests {
+        @Test func customHeadsRotateAndScaleWithTheVisibleShaft() throws {
+            let bar = GraphArrowhead(shaftEnd: 0.5) { rect in
+                Path(rect.insetBy(dx: rect.width * 0.4, dy: 0))
+            }
+            let frame = CGRect(x: 0, y: 0, width: 40, height: 40)
+            for gap: CGFloat in [12, 60] {
+                let route = EdgeRoute(
+                    source: frame,
+                    destination: frame.offsetBy(dx: 0, dy: 40 + gap),
+                    lane: 0,
+                    isLoop: false,
+                    terminals: EdgeTerminals(arrow: ArrowSettings(shape: bar, size: 10, inset: 3))
+                )
+                let end = try #require(route.shaft.currentPoint)
+                let size: CGFloat = gap == 12 ? 2 : 10
+                #expect(end == CGPoint(x: 20, y: 40 + gap - 3 - size / 2))
+                #expect(route.arrowhead.contains(end))
+                #expect(abs(route.arrowhead.boundingRect.width - size) < 0.001)
+                #expect(abs(route.arrowhead.boundingRect.height - size / 5) < 0.001)
+            }
+        }
+
+        @Test func customHeadsKeepTheirIdentityWhenCopied() {
+            let first = GraphArrowhead { Path($0) }
+            let copy = first
+            let second = GraphArrowhead { Path($0) }
+            #expect(Set([first, copy, second]).count == 2)
+            #expect(!GraphArrowhead.allCases.contains(first))
+            #expect(Set(GraphArrowhead.allCases).count == GraphArrowhead.allCases.count)
+        }
+
         @Test(arguments: [GraphArrowhead.hollowTriangle, .hollowDiamond, .hollowCircle])
         func hollowHeadsKeepTheirOutlineAndClearCenter(_ shape: GraphArrowhead) {
             for length: CGFloat in [3, 8, 12] {
                 let base = CGPoint(x: 20, y: 10)
                 let tip = CGPoint(x: base.x + length, y: base.y)
-                let head = ArrowSettings(shape: shape).path(tip: tip, base: base)
+                let head = shape.path(tip: tip, base: base)
                 #expect(abs(head.boundingRect.minX - base.x) < 0.001)
                 #expect(abs(head.boundingRect.maxX - tip.x) < 0.001)
                 #expect(head.contains(CGPoint(x: base.x + length * 0.05, y: base.y)))
@@ -20,7 +51,7 @@
         }
 
         @Test func socketsOpenTowardTheDestination() {
-            let socket = ArrowSettings(shape: .halfCircle)
+            let socket = GraphArrowhead.halfCircle
             let tip = CGPoint(x: 20, y: 20)
             for (dx, dy): (CGFloat, CGFloat) in [(12, 0), (0, -8), (-3, 0), (3, 4)] {
                 let base = CGPoint(x: tip.x - dx, y: tip.y - dy)

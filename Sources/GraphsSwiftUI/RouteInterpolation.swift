@@ -66,7 +66,7 @@
             let vector = shaft.tangent
             let scale = length / max(hypot(vector.x, vector.y), 0.0001)
             let base = CGPoint(x: tip.x - vector.x * scale, y: tip.y - vector.y * scale)
-            let join = arrow.join(tip: tip, base: base)
+            let join = arrow.shape.join(tip: tip, base: base)
             shaft.moveEnd(to: join)
             return EdgeRoute(
                 start: path.start,
@@ -75,7 +75,7 @@
                 shaft: shaft.path,
                 midpoint: path.midpoint,
                 shaftMidpoint: shaft.midpoint,
-                arrowhead: arrow.path(tip: tip, base: base),
+                arrowhead: arrow.shape.path(tip: tip, base: base),
                 headLength: length
             )
         }

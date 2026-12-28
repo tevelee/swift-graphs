@@ -148,6 +148,23 @@ Other choices are `.filled`, `.chevron`, `.diamond`, `.circle` and `.none`. The 
 
 <img src="../Tests/GraphDiagramSnapshotTests/__Snapshots__/DiagramSnapshots/diagram.arrowLegend.png" width="446" alt="Ten endpoint styles, including a circle and a semicircular socket for components that provide and require the Query API">
 
+### Draw a custom arrowhead
+
+Define your own static constant to use the same dot syntax as the built-in shapes. Diagram Studio adds a bar that crosses the line at its endpoint.
+
+```swift
+extension GraphArrowhead {
+    static let bar = GraphArrowhead(shaftEnd: 0.5) { rect in
+        Path(rect.insetBy(dx: rect.width * 0.4, dy: 0))
+    }
+}
+
+// Apply to a diagram.
+diagram.graphArrowhead(.bar, size: 12, inset: 3)
+```
+
+Draw toward the right in the supplied square. The diagram fills the path with the edge color and rotates it to follow the incoming line. The square shrinks on short edges. By default the line stops at the left edge of the square. Set `shaftEnd` to `0.5` to meet the center of the bar, or `1` to reach the tip.
+
 ## Choose a layout
 
 With `.automatic`, the default, a single cycle of three or more vertices follows its edges around a circle. An undirected path follows its connections in one row, starting with the first endpoint in the vertex list. A hub with at least five spokes sits at the center. A graph with no edges uses a grid. Other graphs use layers. Set the layout explicitly when editing a graph if you want to keep the same arrangement as connections change.
