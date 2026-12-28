@@ -111,7 +111,7 @@
             @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftOutgoing = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing = product.cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 rightOutgoing = nil
             }
 
@@ -130,8 +130,8 @@
                 @inlinable init(_ sequence: OutgoingEdges) {
                     product = sequence.product
                     vertex = sequence.vertex
-                    leftIter = product.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
-                    rightIter = product.cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
+                    leftIter = product.cancellation.productIterator(sequence.leftOutgoing)
+                    rightIter = product.cancellation.productIterator(sequence.rightOutgoing)
                 }
 
                 @inlinable
@@ -211,7 +211,7 @@
             @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
                 self.vertex = vertex
                 self.product = product
-                leftIncoming = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming = product.cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 rightIncoming = nil
             }
 
@@ -230,8 +230,8 @@
                 @inlinable init(_ sequence: IncomingEdges) {
                     product = sequence.product
                     vertex = sequence.vertex
-                    leftIter = product.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
-                    rightIter = product.cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
+                    leftIter = product.cancellation.productIterator(sequence.leftIncoming)
+                    rightIter = product.cancellation.productIterator(sequence.rightIncoming)
                 }
 
                 @inlinable

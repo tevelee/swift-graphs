@@ -134,7 +134,7 @@
                 right = product.right
                 cancellation = product.cancellation
                 hAllVertices = product.rightVertices
-                leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+                leftOutgoing = cancellation.checkedRead(product.left.outgoingEdges(of: vertex.first))
                 rightOutgoing = nil
             }
 
@@ -162,10 +162,12 @@
                     cancellation = sequence.cancellation
                     hAllVertices = sequence.hAllVertices
                     vertex = sequence.vertex
-                    leftIter = sequence.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
-                    rightIter = sequence.cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
+                    leftIter = sequence.cancellation.productIterator(sequence.leftOutgoing)
+                    rightIter = sequence.cancellation.productIterator(sequence.rightOutgoing)
                     hVertexIndex = 0
-                    inHPhase = false
+                    // A missing iterator signals interruption. A valid empty
+                    // iterator still has to advance into the right factor.
+                    inHPhase = leftIter == nil
                 }
 
                 @inlinable
@@ -290,7 +292,7 @@
                 right = product.right
                 cancellation = product.cancellation
                 hAllVertices = product.rightVertices
-                leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+                leftIncoming = cancellation.checkedRead(product.left.incomingEdges(of: vertex.first))
                 rightIncoming = nil
             }
 
@@ -318,10 +320,12 @@
                     cancellation = sequence.cancellation
                     hAllVertices = sequence.hAllVertices
                     vertex = sequence.vertex
-                    leftIter = sequence.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
-                    rightIter = sequence.cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
+                    leftIter = sequence.cancellation.productIterator(sequence.leftIncoming)
+                    rightIter = sequence.cancellation.productIterator(sequence.rightIncoming)
                     hVertexIndex = 0
-                    inHPhase = false
+                    // A missing iterator signals interruption. A valid empty
+                    // iterator still has to advance into the right factor.
+                    inHPhase = leftIter == nil
                 }
 
                 @inlinable init(

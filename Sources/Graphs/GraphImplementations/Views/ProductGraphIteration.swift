@@ -119,6 +119,15 @@
         }
     }
 
+    extension GraphCancellation {
+        // A provider or iterator factory may cancel the current task. A later
+        // reader must see a stopped cursor even if its own task is active.
+        @inlinable func productIterator<Row: Sequence>(_ row: Row?) -> Row.Iterator? {
+            guard let row else { return nil }
+            return checkedRead(row.makeIterator())
+        }
+    }
+
     /// Replays the right factor's incidence row for each edge of the left factor.
     /// A Sequence can be single-pass. Buffer only elements that traversal actually consumes.
     @usableFromInline
@@ -263,8 +272,7 @@
             supplied: (right: Right, tensorLeft: Left, tensorRight: Right)?,
             cancellation: GraphCancellation
         ) {
-            phase = .left
-            left = cancellation.hasRunOut ? nil : leftRow?.makeIterator()
+            left = cancellation.productIterator(leftRow)
             if let supplied {
                 bufferNeighbors = false
                 right = cancellation.hasRunOut ? nil : supplied.right.makeIterator()
@@ -276,8 +284,9 @@
                 // Collections can be revisited. Single-pass rows need the neighbors
                 // produced by the first two phases for the simultaneous moves.
                 bufferNeighbors = !(Left.self is any Collection.Type && Right.self is any Collection.Type)
-                tensor = .init(left: bufferNeighbors || cancellation.hasRunOut ? nil : leftRow?.makeIterator())
+                tensor = .init(left: bufferNeighbors ? nil : cancellation.productIterator(leftRow))
             }
+            phase = left == nil || cancellation.hasRunOut ? .finished : .left
         }
 
         @inlinable init(
