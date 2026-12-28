@@ -159,6 +159,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - `graphClusters(by:padding:_:)` accepts a `VertexPartition` without a type annotation on the content closure. Unassigned vertices stay outside the clusters.
 - Enabling `Routing` no longer makes `Distance` ambiguous on observed breadth-first search and Dijkstra strategies. For an observed strategy, use `Distance` for a row of distances, `GoalDistance` for a goal query such as A*, and `SolutionDistance` for anytime solutions. Generic algorithms still use `A.Distance`.
 - On cancellation-aware binary graphs, `leftNeighbor(of:)` and `rightNeighbor(of:)` discard interrupted lookups. A subtree fold skips the interrupted child’s value.
+- Pass `tree.isLeaf` directly to `filter` on a rooted tree or forest with incoming edges. Both `tree.isLeaf(v)` and `tree.isLeaf(vertex: v)` still work.
 - On cancellation-aware forests, `parent(of:)` discards an interrupted source lookup and `ancestors(of:)` keeps only completed steps.
 - With task cancellation enabled, tree and forest indexes stop reading endpoints after interruption. A cancelled binary child lookup discards both positions.
 - Within `withTaskCancellation`, `vertices(satisfying:)` and `edges(satisfying:)` skip a match interrupted during a property read or predicate.

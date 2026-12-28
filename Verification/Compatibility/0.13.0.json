@@ -18,6 +18,24 @@
     ]
   },
   {
+    "client": "vertexQueries",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A rooted forest with incoming edges has both isLeaf(_:) and isLeaf(vertex:). Prefer the rooted predicate for a saved reference such as tree.isLeaf so callers can pass it to filter.",
+    "migration": "Both explicit calls keep their meaning. To select the labeled predicate explicitly, use tree.isLeaf(vertex:).",
+    "edits": [
+      [
+        "BidirectionalGraph",
+        "func isLeaf(vertex: Self.VertexDescriptor) -> Bool",
+        "@_disfavoredOverload func isLeaf(vertex: Self.VertexDescriptor) -> Bool"
+      ]
+    ],
+    "warnings": []
+  },
+  {
     "client": "hopMaps",
     "traits": [
       "core",
