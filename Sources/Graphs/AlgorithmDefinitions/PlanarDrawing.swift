@@ -1,5 +1,6 @@
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Computes a straight-line planar drawing of the graph using the specified algorithm.
+    /// Draws the graph with straight edges on an integer grid.
+    /// The Planarity trait provides `.chrobakPayne()`.
     ///
     /// - Parameter algorithm: The planar drawing algorithm to use.
     /// - Returns: A drawing assigning integer grid coordinates to every vertex such that no two

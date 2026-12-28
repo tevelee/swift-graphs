@@ -1,5 +1,6 @@
 extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
-    /// Checks if the graph is planar using the specified algorithm.
+    /// Tests whether the graph is planar. The Planarity trait provides
+    /// `.leftRight()` for graphs that list both vertices and edges.
     ///
     /// - Parameter algorithm: The planar property algorithm to use
     /// - Returns: `true` if the graph is planar, `false` otherwise

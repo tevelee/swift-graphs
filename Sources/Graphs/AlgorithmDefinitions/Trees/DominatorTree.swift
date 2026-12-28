@@ -23,7 +23,8 @@ public protocol DominatorsAlgorithm<Graph>: AlgorithmObserving where Graph.Verte
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Finds the vertices that every path from the entry must visit, using the supplied strategy.
+    /// Finds the vertices that every path from the entry to a given vertex must visit.
+    /// The Connectivity trait provides `.iterative()`.
     /// Supply a valid entry and a finite reachable subgraph.
     @inlinable
     public func dominatorTree(
@@ -34,6 +35,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 
     /// Finds dominance relationships across paths starting at any supplied entry.
+    /// The Connectivity trait provides `.iterative()`.
     /// Supply finite, valid entries and a finite reachable region.
     @inlinable
     public func dominatorForest(
