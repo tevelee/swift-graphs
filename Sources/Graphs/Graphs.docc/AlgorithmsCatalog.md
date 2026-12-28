@@ -1170,7 +1170,18 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` for another strategy. When the flow is already computed, inspect the saved result without solving the network again.
+Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` to choose a strategy. All three strategies accept the same capacity inputs.
+
+| What each edge carries | Example using Dinic |
+| --- | --- |
+| A number giving its capacity | `.dinic()` reads the whole stored value, just like `.dinic(capacity: .value)` |
+| A record with a capacity field | `.dinic(capacity: .value(\.capacity))` |
+| A label or no stored value, with one unit allowed per edge | `.dinic(capacity: .unit)` |
+| A capacity kept in a separate property map | `.dinic(capacity: .map(capacities))` |
+
+The shorthand `.dinic()` requires an `EdgeValuedGraph` whose payload conforms to `AdditiveArithmetic` and `Comparable`. Choose a type large enough for the total flow. The constant `.unit` uses `UInt`. To write unit flows into an `Int` map, pass `.uniform(1)`.
+
+Once you have the flow, inspect the saved result without solving the network again.
 
 ```swift
 let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
@@ -1205,28 +1216,17 @@ separate totals. Dinic reports the size of each push.
 
 ### Ford-Fulkerson Method
 
-**Best for:** Simple flow networks
+The default breadth-first search takes a path with the fewest residual arcs, just as Edmonds–Karp does. For integral capacities you can choose depth-first search to follow one branch at a time. Both searches can undo earlier assignments through reverse arcs.
 
 ```swift
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .fordFulkerson(capacity: .property(\.capacity))
+    using: .fordFulkerson(capacity: .unit).augmentingPaths(using: .dfs())
 )
 ```
 
-The default `.augmentingPaths(using: .bfs())` follows the fewest residual arcs. Choose `.fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())` to follow one branch at a time. DFS requires integral capacities so each augmentation increases the flow by at least one. Both policies can undo earlier assignments along reverse arcs.
-
-**Characteristics:**
-- **Time Complexity:** O(E × maxFlow)
-- **Space Complexity:** O(V + E)
-- **Strategy:** Augmenting paths
-- **Not polynomial:** Time depends on flow value
-
-**Use when:**
-- Small flow values
-- Simple networks
-- Educational purposes
+Each search takes O(V + E) time and space. Breadth-first search makes O(V × E) augmentations in the worst case. With depth-first search, each augmentation adds at least one unit, so a maximum flow of F units takes at most F augmentations. Both searches need one final pass to rule out another path.
 
 ### Edmonds-Karp Algorithm
 
