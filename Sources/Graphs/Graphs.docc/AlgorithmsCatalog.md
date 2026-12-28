@@ -1314,6 +1314,24 @@ let residual = flow.residualGraph(in: graph)
 
 `minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
 
+You can rebuild the residual graph in Core even when the network loads each outgoing row on demand. Here the saved cut includes an isolated pump at vertex 2. Sending three units back from 1 to 0 would undo all the flow in the pipe.
+
+```swift
+import Graphs
+
+let pipes = LazyIncidenceGraph(neighbors: { (pump: Int) in pump == 0 ? [1] : [] })
+let pipe = SimpleEdge(source: 0, destination: 1)
+let saved = MaximumFlowResult(
+    flowValue: 3, edgeFlows: [pipe: 3], residualCapacities: [pipe: 0],
+    cutEdges: [pipe], sourceSideVertices: [0], sinkSideVertices: [1, 2]
+)
+let residual = saved.residualGraph(in: pipes)
+precondition(residual.vertexCount == 3)
+precondition(residual.edges(from: 1, to: 0).map { residual[$0].capacity } == [3])
+```
+
+Without a vertex list, the cut partitions supply the vertices. Without an edge list, the two saved maps supply the edge descriptors. The lazy graph reads the endpoints directly from each descriptor without loading any rows. If the graph provides a list, its order is preserved. Otherwise that order is unspecified. Checking whether the flow is maximum still needs the full network, including pipes the saved result might have missed.
+
 Flow follows the direction of each edge. If your pipes work both ways, use `graph.undirected()`. Each edge then carries up to its capacity in either direction, and `flow(through:)` reports it on the descriptor that points along the flow.
 
 Both ``MaximumFlowResult`` and ``MinimumCostFlowResult`` are read-only property maps. Use `graph.edges().grouped(by: flow)` to group the listed edges by load. For an undirected network, group `flow.edgeFlows.keys` to include both directions. Each lookup returns the total for that descriptor, so repeated occurrences share a value. A missing descriptor reads as zero. Check `flow.edgeFlows[edge]` when you need to distinguish it from an unused edge.

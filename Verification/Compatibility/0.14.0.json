@@ -105,5 +105,25 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "minimumCuts",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "A saved flow already carries the cut partitions and edge assignments. Rebuilding the residual graph needs only endpoint access.",
+    "migration": "Keep passing the original graph to residualGraph(in:). Rebuild binary clients for the relaxed generic signature. A list supplied by the graph still determines order.",
+    "edits": [
+      [
+        "MaximumFlowResult",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, NoValue, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph",
+        "func residualGraph<G>(in graph: G) -> KeyedGraph<Vertex, NoValue, MaximumFlowResult<Vertex, Edge, Flow>.ResidualArc> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : IncidenceGraph"
+      ]
+    ],
+    "warnings": [
+      "func MaximumFlowResult.residualGraph(in:) has generic signature change from <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.EdgeListGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, Flow, G where Vertex : Swift.Hashable, Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, Flow : Swift.AdditiveArithmetic, Flow : Swift.Comparable, G : Graphs.IncidenceGraph>"
+    ]
   }
 ]
