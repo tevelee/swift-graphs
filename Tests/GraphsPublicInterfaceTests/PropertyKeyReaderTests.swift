@@ -22,7 +22,7 @@ struct PropertyKeyReaderTests {
         #expect(graph.vertexMap(of: Name.self)[b] == "Station")
         #expect(minutes[edge] == 1)
         #expect(graph.costs(cost)[edge] == 8)
-        #expect(graph.costs(.nonnegativeProperty(Fare.self))[edge] == Nonnegative(2))
+        #expect(graph.costs(.nonnegative(.property(Fare.self)))[edge] == Nonnegative(2))
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -37,7 +37,7 @@ struct PropertyKeyReaderTests {
             let path = graph.shortestPath(from: a, to: c, weight: .property(Minutes.self))
             #expect(path?.vertices == [a, b, c])
             #expect(path?.total(using: graph.edgeMap(of: Fare.self)) == 4)
-            #expect(graph.shortestDistance(from: a, to: c, weight: .nonnegativeProperty(Fare.self)) == 2)
+            #expect(graph.shortestDistance(from: a, to: c, weight: .nonnegative(.property(Fare.self))) == 2)
         }
     #endif
 }

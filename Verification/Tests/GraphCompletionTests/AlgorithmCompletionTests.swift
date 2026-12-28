@@ -17,7 +17,7 @@ struct AlgorithmCompletionTests {
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → ShortestPathAlgorithm
             bellmanFord() → ShortestPathAlgorithm
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
+            bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             bfs() → ShortestPathAlgorithm
             bidirectionalBFS() → ShortestPathAlgorithm
             bidirectionalDijkstra() → ShortestPathAlgorithm
@@ -56,7 +56,7 @@ struct AlgorithmCompletionTests {
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → ShortestDistanceAlgorithm
             bellmanFord() → ShortestDistanceAlgorithm
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
+            bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
             bfs() → ShortestDistanceAlgorithm
             breadthFirst() → ShortestDistanceAlgorithm
             dial(maximumEdgeWeight: Int) → ShortestDistanceAlgorithm
@@ -79,7 +79,7 @@ struct AlgorithmCompletionTests {
         } matches: {
             """
             bellmanFord() → ShortestDistancesAlgorithm
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
+            bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
             bfs() → ShortestDistancesAlgorithm
             breadthFirst() → ShortestDistancesAlgorithm
             dag() → ShortestDistancesAlgorithm
@@ -106,7 +106,7 @@ struct AlgorithmCompletionTests {
             backtrackingDijkstra() → SingleSourceAllShortestPathsAlgorithm
             backtrackingDijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → SingleSourceAllShortestPathsAlgorithm
             bellmanFord() → SingleSourceShortestPathAlgorithm
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SingleSourceShortestPathAlgorithm
+            bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SingleSourceShortestPathAlgorithm
             bfs() → BreadthFirstSearch<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
             bfs() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             breadthFirst() → BreadthFirstSearch<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
@@ -138,8 +138,8 @@ struct AlgorithmCompletionTests {
             client("shortestPathsForAllPairs(using: .1️⃣)")
         } matches: {
             """
-            bellmanFord() → BellmanFord<EdgeListGraph & EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
-            bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → BellmanFord<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            bellmanFord() → BellmanFord<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            bellmanFord(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → BellmanFord<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             bfs() → BreadthFirstSearch<IncidenceGraph & VertexListGraph>
             breadthFirst() → BreadthFirstSearch<IncidenceGraph & VertexListGraph>
             dial(maximumEdgeWeight: Int) → Dial<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
@@ -294,7 +294,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianPath(using: .1️⃣)")
+            client("eulerian.path(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianPathAlgorithm
@@ -304,7 +304,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianCycle(using: .1️⃣)")
+            client("eulerian.cycle(using: .1️⃣)")
         } matches: {
             """
             hierholzer() → EulerianCycleAlgorithm
@@ -314,7 +314,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonianPath(using: .1️⃣)")
+            client("hamiltonian.path(using: .1️⃣)")
         } matches: {
             """
             backtracking() → HamiltonianPathAlgorithm
@@ -326,7 +326,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonianCycle(using: .1️⃣)")
+            client("hamiltonian.cycle(using: .1️⃣)")
         } matches: {
             """
             backtracking() → HamiltonianCycleAlgorithm

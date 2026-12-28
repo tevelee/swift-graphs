@@ -66,7 +66,7 @@ On-demand generator graphs for standard graph-theory structures:
 
 Lazy, zero-copy views that wrap an existing graph:
 
-- **Product views** - ``CartesianProductGraph``, ``TensorProductGraph``, ``StrongProductGraph``, ``LexicographicProductGraph``
+- **Product views** - ``GraphProducts``, ``CartesianProductGraph``, ``TensorProductGraph``, ``StrongProductGraph``, ``LexicographicProductGraph``
 - **Structural views** - Filtered, Reversed, Undirected, Complement
 - **Subgraphs** - <doc:Subgraphs> covers finite selections, spanning subgraphs and cut edges
 - **Cancellation** - ``CancellableGraphView`` lets a cancelled task stop any algorithm
@@ -126,7 +126,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 ### Special Paths
 
 - **Eulerian Paths** - Visit every edge exactly once
-- **Hamiltonian Paths** - Visit every vertex exactly once
+- ``HamiltonianQueries`` - Visit every vertex exactly once
 - **K-Shortest Paths** - Yen’s algorithm for simple paths in cost order
 - **All Paths** - Enumerate every simple path between two vertices
 
@@ -224,6 +224,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 
 ### Graph Product Views
 
+- ``GraphProducts``
 - ``CartesianProductGraph``
 - ``TensorProductGraph``
 - ``StrongProductGraph``
