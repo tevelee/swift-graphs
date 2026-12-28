@@ -413,6 +413,9 @@
 
     extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph {
         /// A sequence of all edges in the lexicographic product graph.
+        ///
+        /// The sequence retains both graphs and their vertex descriptors. When
+        /// all four types are Sendable, each task can create its own iterator.
         public struct Edges: Sequence {
             @usableFromInline let product: LexicographicProductGraph<G, H>
             @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
@@ -484,6 +487,8 @@
     // MARK: - Sendable
 
     extension LexicographicProductGraph: Sendable where G: Sendable, H: Sendable, H.VertexDescriptor: Sendable {}
+
+    extension LexicographicProductGraph.Edges: Sendable where G: Sendable, H: Sendable, G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
 
     extension LexicographicProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
     extension LexicographicProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}

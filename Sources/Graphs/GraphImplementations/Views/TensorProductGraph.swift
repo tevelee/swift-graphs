@@ -312,6 +312,9 @@
 
     extension TensorProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph & VertexListGraph {
         /// A sequence of all edges in the tensor product graph.
+        ///
+        /// The sequence retains both graphs and their vertex descriptors. When
+        /// all four types are Sendable, each task can create its own iterator.
         public struct Edges: Sequence {
             @usableFromInline let product: TensorProductGraph<G, H>
             @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
@@ -371,6 +374,8 @@
     // MARK: - Sendable
 
     extension TensorProductGraph: Sendable where G: Sendable, H: Sendable {}
+
+    extension TensorProductGraph.Edges: Sendable where G: Sendable, H: Sendable, G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
 
     extension TensorProductGraph.Vertices: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
     extension TensorProductGraph.Vertices.Iterator: Sendable where G.VertexDescriptor: Sendable, H.VertexDescriptor: Sendable {}
