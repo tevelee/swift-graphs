@@ -9,8 +9,10 @@ struct DescriptorIndexTests {
         #expect(index[0] == nil)
         #expect(index.descriptors[1] == 12)
         let empty = index.map(repeating: Int?.none)
-        let forward = graph.unweightedDistances(from: 90, storingIn: empty)
-        let backward = graph.indexingIncomingEdges().reversed().unweightedDistances(from: 12, storingIn: empty)
+        var forward = empty
+        graph.unweightedDistances(from: 90, storingIn: &forward)
+        var backward = empty
+        graph.indexingIncomingEdges().reversed().unweightedDistances(from: 12, storingIn: &backward)
         #expect(forward[12] == 1 && backward[12] == 0 && empty[12] == nil)
         #expect(graph.vertices().grouped(by: forward)[nil] == [72])
     }

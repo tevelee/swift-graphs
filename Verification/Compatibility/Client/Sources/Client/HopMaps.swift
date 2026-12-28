@@ -1,6 +1,6 @@
 import Graphs
 
-/// A map passed by value stays usable, whether the search borrows it or takes ownership.
+/// Independent copies of an empty map can record separate searches.
 func hopMaps() {
     typealias Network = WeightedGraph<Int, Int>
     typealias Hops = DictionaryPropertyMap<Int, Int?>
@@ -11,12 +11,16 @@ func hopMaps() {
     }
 
     let empty = Hops(defaultValue: nil)
-    let single = graph.unweightedDistances(from: 0, storingIn: empty)
-    let several = graph.fromAnyOf([0, 3]).unweightedDistances(storingIn: empty)
+    var single = empty
+    var several = empty
+    graph.unweightedDistances(from: 0, storingIn: &single)
+    graph.fromAnyOf([0, 3]).unweightedDistances(storingIn: &several)
     let project: (Hops) -> [Int?] = [0, 1, 2, 3].map
     precondition(project(single) == [0, 1, 2, nil])
     precondition([0, 1, 2, 3].map(several) == [0, 1, 1, 0])
-    precondition(graph.unweightedDistance(from: 0, to: 2, storingIn: empty) == 2)
+    var point = empty
+    precondition(graph.unweightedDistance(from: 0, to: 2, storingIn: &point) == 2)
+    precondition(point[2] == 2)
     precondition([0, 1, 2, 3].allSatisfy { empty[$0] == nil })
 
     let keys = [0, 1, 2, 3]
@@ -47,9 +51,12 @@ func hopMaps() {
     write([0, 3], &saved, .bfs())
     precondition(labels(saved) == [0, 1, 1, 0])
 
-    let row: (Int, Hops) -> Hops = graph.unweightedDistances(from:storingIn:)
-    let distance: (Int, Int, Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)
-    precondition(row(1, empty)[2] == 1)
-    precondition(distance(2, 0, empty) == nil)
+    let row: (Int, inout Hops) -> Void = graph.unweightedDistances(from:storingIn:)
+    let distance: (Int, Int, inout Hops) -> Int? = graph.unweightedDistance(from:to:storingIn:)
+    var fromOne = empty
+    var fromTwo = empty
+    row(1, &fromOne)
+    precondition(fromOne[2] == 1)
+    precondition(distance(2, 0, &fromTwo) == nil && fromTwo[2] == 0)
     print("Verified \(#function)")
 }

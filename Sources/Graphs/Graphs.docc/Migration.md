@@ -99,6 +99,18 @@ Pass the property key directly. Different keys can store the same type of value,
 | `roads.withEdgeProperty { _, _ in 1 }` | `roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }` |
 | `roads.withVertexProperty { v, g in g.outDegree(of: v) }` | `roads.withVertexProperty(for: Departures.self) { v, g in g.outDegree(of: v) }` |
 
+### Pass distance storage by reference
+
+Create an empty map before the query and pass it with `&`. A point query records discoveries until it reaches the destination. A row query writes the distances into the map. With an explicit strategy, its Boolean result indicates whether the row is complete.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `let hops = graph.unweightedDistances(from: a, storingIn: empty)` | `var hops = empty` then `graph.unweightedDistances(from: a, storingIn: &hops)` |
+| `graph.unweightedDistance(from: a, to: b, storingIn: scratch)` | `graph.unweightedDistance(from: a, to: b, storingIn: &scratch)` |
+| `let costs = graph.shortestDistances(fromAnyOf: starts, storingIn: empty, using: search)` | `var costs = empty` then `graph.fromAnyOf(starts).shortestDistances(storingIn: &costs, using: search)` |
+
+For hashable vertices, omit `storingIn:` to get a dictionary of distances or a single distance without managing storage.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

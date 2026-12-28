@@ -16,7 +16,8 @@ struct IndexedPropertyMapTests {
         #expect(hops[Port(slot: 2)] == 2)
         #expect(hops[Port(slot: 3)] == nil)
 
-        let more = graph.unweightedDistances(from: Port(slot: 1), storingIn: .indexed(count: links.count, repeating: nil, index: \Port.slot))
+        var more: IndexedPropertyMap<Port, Int?> = .indexed(count: links.count, repeating: nil, index: \Port.slot)
+        graph.unweightedDistances(from: Port(slot: 1), storingIn: &more)
         #expect(more[source] == nil)
         #expect(more[Port(slot: 2)] == 1)
     }

@@ -215,8 +215,7 @@ Attach `observingReads` before memoization to measure cache misses. Attach it af
 Use ``IndexedPropertyMap`` when you can assign each key a stable slot in
 `0..<count`. This works for vertex descriptors, edge descriptors, and application
 types. For integer slots, `IndexedPropertyMap(count: count, repeating: value)`
-uses the key itself. To supply fresh storage inline, pass
-`storingIn: .indexed(count: connections.count, repeating: nil, index: \Stop.index)`.
+uses the key itself. For other keys, pass a key path such as `index: \Stop.index` to the initializer.
 For another storage layout, implement the read/write subscript of ``MutablePropertyMap``.
 
 When keys are names or sparse identifiers, build a ``DescriptorIndex`` once
@@ -228,7 +227,8 @@ import Graphs
 
 let lines = InlineGraph(edges: [("A", "B"), ("A", "C"), ("D", "C")])
 let stops = lines.vertexIndex()
-let hops = lines.unweightedDistances(from: "A", storingIn: stops.map(repeating: Int?.none))
+var hops = stops.map(repeating: Int?.none)
+lines.unweightedDistances(from: "A", storingIn: &hops)
 let layers = lines.vertices().grouped(by: hops)
 // layers[1] contains B and C. layers[nil] contains D.
 ```
@@ -277,12 +277,10 @@ share a slot. An undirected view can list only one orientation per link,
 so use `edgeIdentity(of:)` as the key in a dictionary when both directions
 need to share a value. Equal inline roads also share that key. See <doc:GraphConcepts#Choose-the-edge-identity> for a comparison with keyed edges.
 
-For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
-map by value also returns a populated map of its concrete type. Use
-`graph.shortestDistances(from: start, storingIn: .sparse(), using: .bfs())`
-when you need a writable dictionary-backed property map. `.sparse()` starts
-with `nil` for every key. Use `.sparse(default:)` when a different algorithm
-calls for another default.
+For hashable vertices, omit `storingIn:` to get a dictionary. To choose the storage,
+create a mutable map and pass `storingIn: &map`. Read the labels from that same map.
+For a fresh search, every vertex must read as `nil`. If you want to keep an
+empty template, make a separate copy for each search using a map with value semantics.
 
 If you already own a dictionary, pass its `propertyMap` by reference.
 For a distance query, start with an empty dictionary so every vertex reads
@@ -532,7 +530,8 @@ func cheapestSteps<G: IncidenceGraph, Cost: Comparable & AdditiveArithmetic>(
 // Each connection in this network is two-way.
 let neighbors = [[1, 2, 4], [0, 3], [0, 3], [1, 2], [0]]
 let lanes = LazyIncidenceGraph { (vertex: Int) in neighbors[vertex] }
-let toGoal = lanes.unweightedDistances(from: 3, storingIn: .indexed(count: neighbors.count, repeating: nil))
+var toGoal = IndexedPropertyMap(count: neighbors.count, repeating: Int?.none)
+lanes.unweightedDistances(from: 3, storingIn: &toGoal)
 let choices = cheapestSteps(from: 0, in: lanes, distanceToGoal: { toGoal[$0] }, cost: { _ in 1 })
 precondition(choices.map(\.destination).sorted() == [1, 2])
 ```

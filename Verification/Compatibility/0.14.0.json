@@ -167,11 +167,6 @@
       [
         "MultiSourceQueries",
         "",
-        "func shortestDistances<A, M>(storingIn emptyMap: M, using algorithm: A) -> M where Base == A.Graph, A : MultiSourceSearchAlgorithm, M : MutablePropertyMap, Sources.Element == M.Key, M.Value == A.Distance?"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
         "func shortestDistances<A>(using algorithm: A) -> [Base.VertexDescriptor : A.Distance] where Base == A.Graph, A : MultiSourceSearchAlgorithm"
       ],
       [
@@ -202,22 +197,12 @@
       [
         "MultiSourceQueries",
         "",
-        "func unweightedDistance<Map>(to destination: Base.VertexDescriptor, storingIn distances: consuming Map) -> Int? where Map : MutablePropertyMap, Base.VertexDescriptor : Equatable, Sources.Element == Map.Key, Map.Value == Int?"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
         "func unweightedDistance<Map>(to destination: Base.VertexDescriptor, storingIn distances: inout Map) -> Int? where Map : MutablePropertyMap, Base.VertexDescriptor : Equatable, Sources.Element == Map.Key, Map.Value == Int?"
       ],
       [
         "MultiSourceQueries",
         "",
         "func unweightedDistances() -> [Base.VertexDescriptor : Int] where Base.VertexDescriptor : Hashable"
-      ],
-      [
-        "MultiSourceQueries",
-        "",
-        "func unweightedDistances<Map>(storingIn distances: consuming Map) -> Map where Map : MutablePropertyMap, Sources.Element == Map.Key, Map.Value == Int?"
       ],
       [
         "MultiSourceQueries",
@@ -825,6 +810,38 @@
     "warnings": [
       "func Graph.withEdgeProperty(for:_:) has removed default argument from parameter 0",
       "func Graph.withVertexProperty(for:_:) has removed default argument from parameter 0"
+    ]
+  },
+  {
+    "client": "hopMaps",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "Distance queries write into caller-owned storage. Accidentally omitting the ampersand used to pass a copy and lose the labels.",
+    "migration": "Initialize a variable with empty storage, pass storingIn: &map and read the map after the query. Omit storage for a dictionary result.",
+    "edits": [
+      [
+        "IncidenceGraph",
+        "func shortestDistances<Distance, Map>(from source: Self.VertexDescriptor, storingIn emptyMap: Map, using algorithm: some ShortestDistancesAlgorithm) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Distance?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistance<Map>(from source: Self.VertexDescriptor, to destination: Self.VertexDescriptor, storingIn distances: consuming Map) -> Int? where Map : MutablePropertyMap, Self.VertexDescriptor : Equatable, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ],
+      [
+        "IncidenceGraph",
+        "func unweightedDistances<Map>(from source: Self.VertexDescriptor, storingIn distances: consuming Map) -> Map where Map : MutablePropertyMap, Self.VertexDescriptor == Map.Key, Map.Value == Int?",
+        ""
+      ]
+    ],
+    "warnings": [
+      "func IncidenceGraph.shortestDistances(from:storingIn:using:) has been removed",
+      "func IncidenceGraph.unweightedDistance(from:to:storingIn:) has been removed",
+      "func IncidenceGraph.unweightedDistances(from:storingIn:) has been removed"
     ]
   }
 ]

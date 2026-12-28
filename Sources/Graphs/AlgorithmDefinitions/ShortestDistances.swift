@@ -63,20 +63,6 @@ extension ShortestDistancesAlgorithm {
 }
 
 extension IncidenceGraph {
-    /// Computes minimum costs in a caller-supplied map initially containing nil at every vertex.
-    #if compiler(>=6.3)
-        @export(implementation)
-    #else
-        @inlinable
-    #endif
-    public func shortestDistances<Distance, Map: MutablePropertyMap<VertexDescriptor, Distance?>>(
-        from source: VertexDescriptor,
-        storingIn emptyMap: Map,
-        using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
-    ) -> Map {
-        algorithm.shortestDistances(from: source, in: self, storingIn: emptyMap, observation: nil)
-    }
-
     /// Writes minimum costs into the supplied map. Initially every vertex must map to nil.
     /// Returns true for a complete row. If the search stops early, settled labels remain
     /// available and missing entries can still be reachable.
@@ -107,7 +93,9 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
     ) -> [VertexDescriptor: Distance] {
-        shortestDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Distance>(), using: algorithm).values
+        var distances = SparsePropertyMap<VertexDescriptor, Distance>()
+        shortestDistances(from: source, storingIn: &distances, using: algorithm)
+        return distances.values
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

@@ -80,7 +80,9 @@ extension MultiSourceQueries {
     )
         -> [Base.VertexDescriptor: A.Distance] where A.Graph == Base, Base.VertexDescriptor: Hashable
     {
-        shortestDistances(storingIn: SparsePropertyMap<Base.VertexDescriptor, A.Distance>(), using: algorithm).values
+        var distances = SparsePropertyMap<Base.VertexDescriptor, A.Distance>()
+        shortestDistances(storingIn: &distances, using: algorithm)
+        return distances.values
     }
 
     /// Writes each settled distance into the caller's initially empty map.
@@ -101,17 +103,6 @@ extension MultiSourceQueries {
         }
         guard !graph.hasRunOut, let setup = iterator.visits.setup else { return false }
         return setup.isComplete(iterator.base) && !graph.hasRunOut
-    }
-
-    /// Returns the supplied map populated with costs from the nearest root.
-    @inlinable
-    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<Base.VertexDescriptor, A.Distance?>>(
-        storingIn emptyMap: M,
-        using algorithm: A
-    ) -> M where A.Graph == Base {
-        var result = emptyMap
-        shortestDistances(storingIn: &result, using: algorithm)
-        return result
     }
 
     /// Returns the minimum cost from any source. Unobserved built-in searches

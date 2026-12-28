@@ -11,7 +11,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func unweightedDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int? {
         guard !hasRunOut else { return nil }
         if source == destination { return hasRunOut ? nil : 0 }
-        return unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
+        var distances = SparsePropertyMap<VertexDescriptor, Int>()
+        return unweightedDistance(from: source, to: destination, storingIn: &distances)
     }
 
     /// Returns the minimum number of edges from the source to each reachable vertex.
@@ -24,24 +25,15 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func unweightedDistances(from source: VertexDescriptor) -> [VertexDescriptor: Int] {
-        unweightedDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
+        var distances = SparsePropertyMap<VertexDescriptor, Int>()
+        unweightedDistances(from: source, storingIn: &distances)
+        return distances.values
     }
 }
 
 extension IncidenceGraph {
-    /// Finds the distance between two vertices, stopping when the destination is first discovered.
-    /// Supply a map containing nil for every vertex. The search records zero at the source
-    /// even when it is the destination. Pass `&distances` to keep the entries in a value type.
-    @inlinable
-    public func unweightedDistance<Map: MutablePropertyMap>(
-        from source: VertexDescriptor,
-        to destination: VertexDescriptor,
-        storingIn distances: consuming Map
-    ) -> Int? where VertexDescriptor: Equatable, Map.Key == VertexDescriptor, Map.Value == Int? {
-        unweightedDistance(from: source, to: destination, storingIn: &distances)
-    }
-
-    /// Returns the distance to the destination and records the depths discovered before stopping.
+    /// Returns the minimum number of edges, stopping when the destination is first discovered.
+    /// The map records zero at the source, even when it is the destination.
     /// The map must initially contain nil at every vertex, including the source.
     #if compiler(>=6.3)
         @export(implementation)
@@ -60,16 +52,6 @@ extension IncidenceGraph {
     /// Breadth-first search uses this map to track visited vertices, so the vertex descriptor
     /// can be non-hashable. Supply a map containing nil for every vertex.
     /// Unreachable vertices keep that value.
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap>(
-        from source: VertexDescriptor,
-        storingIn distances: consuming Map
-    ) -> Map where Map.Key == VertexDescriptor, Map.Value == Int? {
-        unweightedDistances(from: source, storingIn: &distances)
-        return distances
-    }
-
-    /// Writes the minimum edge count for each reachable vertex into an initially nil map.
     #if compiler(>=6.3)
         @export(implementation)
     #else
@@ -336,7 +318,8 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func unweightedDistance(to destination: Base.VertexDescriptor) -> Int? {
-        unweightedDistance(to: destination, storingIn: SparsePropertyMap<Base.VertexDescriptor, Int>())
+        var distances = SparsePropertyMap<Base.VertexDescriptor, Int>()
+        return unweightedDistance(to: destination, storingIn: &distances)
     }
 
     /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
@@ -348,21 +331,13 @@ extension MultiSourceQueries where Base.VertexDescriptor: Hashable {
         @inlinable
     #endif
     public func unweightedDistances() -> [Base.VertexDescriptor: Int] {
-        unweightedDistances(storingIn: SparsePropertyMap<Base.VertexDescriptor, Int>()).values
+        var distances = SparsePropertyMap<Base.VertexDescriptor, Int>()
+        unweightedDistances(storingIn: &distances)
+        return distances.values
     }
 }
 
 extension MultiSourceQueries {
-    /// Finds the fewest edges from any source using the supplied map for discovery.
-    /// The map must initially contain nil at every vertex. Vertices need only support equality.
-    @inlinable
-    public func unweightedDistance<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
-        to destination: Base.VertexDescriptor,
-        storingIn distances: consuming Map
-    ) -> Int? where Base.VertexDescriptor: Equatable {
-        unweightedDistance(to: destination, storingIn: &distances)
-    }
-
     /// Records minimum hop counts in the caller's initially nil map until the destination is discovered.
     ///
     /// The destination's distance is recorded before returning. If it is a source,
@@ -374,17 +349,6 @@ extension MultiSourceQueries {
         storingIn distances: inout Map
     ) -> Int? where Base.VertexDescriptor: Equatable {
         graph.recordNearestDistances(fromAnyOf: sources, storingIn: &distances, until: { $0 == destination })
-    }
-
-    /// Returns the supplied map populated with minimum hop counts from the nearest source.
-    ///
-    /// Supply a map containing nil for every vertex. Unreachable vertices keep that value.
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<Base.VertexDescriptor, Int?>>(
-        storingIn distances: consuming Map
-    ) -> Map {
-        unweightedDistances(storingIn: &distances)
-        return distances
     }
 
     /// Writes minimum hop counts from any of the sources into the caller's initially nil map.
