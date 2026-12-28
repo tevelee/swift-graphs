@@ -37,6 +37,7 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
 | A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
 | Several starting vertices | `graph.searchForest(fromAnyOf: sources, using: .bfs())` | Settled vertices grouped by their winning origin |
+| Selected parent edges | `IndexedRootedTree(root: s, edges: chosen, in: graph)` | The root and the edges that form a tree from it |
 | A complete single-source result | `saved.bound(to: graph).tree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |
 | A graph expected to be a forest | `graph.rootedForest()` | One tree per component, including isolates |
@@ -150,6 +151,30 @@ Emit each other vertex once, after its parent, with its final incoming edge.
 The implementation consumes the visits once and requires no vertex list.
 A search that yields tentative visits or reopens settled vertices cannot rely
 on this contract.
+
+### Index edges chosen by a custom search
+
+When a search changes its mind about a parent, keep the final edge into each
+non-root vertex. Pass those edges to ``IndexedRootedTree`` once the choices
+are final. For example, the rider below chooses to change at the park even
+though the network also has a direct service.
+
+```swift
+let lines = InlineGraph(edges: [("Home", "Museum"), ("Home", "Park"), ("Park", "Museum")])
+if let first = lines.edge(from: "Home", to: "Park"),
+    let second = lines.edge(from: "Park", to: "Museum"),
+    let tree = IndexedRootedTree(root: "Home", edges: [second, first], in: lines)
+{
+    print(Array(tree.vertices())) // ["Home", "Park", "Museum"]
+}
+```
+
+The selection can arrive in any order. Sibling order follows the input.
+The initializer reads the endpoints of the chosen edges without enumerating
+vertices or searching for the edges again. Supply live descriptors, oriented
+from parent to child. A missing endpoint, a second parent, a cycle or a
+disconnected selection gives `nil`. An empty selection keeps just the root.
+Use `rooted(at:)` when the entire graph must form the tree.
 
 ## Divide a network among stations
 

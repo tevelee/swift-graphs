@@ -4,6 +4,8 @@
 /// A strategy that revisits a vertex records its final parent in the tree.
 /// A single-source ``SettledSearch`` can use the default implementation when its
 /// source settles first and each remaining vertex settles after its parent.
+/// A search that selects its own parent edges can return
+/// `IndexedRootedTree(root: source, edges: chosen, in: graph)` when the edges are equatable.
 public protocol SearchTreeAlgorithm<Graph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     /// Runs the search once and indexes the selected edges. Returns nil if the
     /// source was omitted or the search was cancelled.

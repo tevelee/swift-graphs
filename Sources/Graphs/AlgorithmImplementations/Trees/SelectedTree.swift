@@ -15,6 +15,32 @@ struct TreeRows<Vertex: Hashable, Edge> {
 }
 
 extension IndexedRootedTree where EdgeDescriptor: Equatable {
+    /// Indexes a selection of parent-to-child edges without listing vertices or opening outgoing rows.
+    ///
+    /// Supply a valid root and live edge descriptors from the same graph. The selected
+    /// edges must form a single tree directed away from the root. A child's edges may
+    /// precede its own parent edge. Siblings follow their order in `edges`. An empty
+    /// sequence gives a tree containing just the root.
+    ///
+    /// The graph supplies both endpoints of each edge. Graphs that read endpoints
+    /// directly from descriptors cannot check whether an edge belongs to the graph.
+    ///
+    /// - Returns: Nil for a missing endpoint, an invalid tree or cancellation.
+    /// - Complexity: One pass over the selection. For E selected edges, expected O(E + 1)
+    ///   time and space assuming constant-time endpoint and hash table operations.
+    @inlinable
+    public init?(root: VertexDescriptor, edges: some Sequence<EdgeDescriptor>, in graph: Base) {
+        let cancellation = GraphCancellation(Base.self)
+        var rows = TreeRows<VertexDescriptor, EdgeDescriptor>()
+        for edge in cancellation.elements(edges) {
+            guard let parent = graph.source(of: edge), !cancellation.hasRunOut,
+                let child = graph.destination(of: edge), !cancellation.hasRunOut
+            else { return nil }
+            rows.append(from: parent, to: child, via: edge)
+        }
+        self.init(base: graph, root: root, rows: rows)
+    }
+
     @inlinable
     init?(base: Base, root: VertexDescriptor, rows: TreeRows<VertexDescriptor, EdgeDescriptor>) {
         self.init(base: base, root: root, component: rows, matches: sameTreeEdge)
