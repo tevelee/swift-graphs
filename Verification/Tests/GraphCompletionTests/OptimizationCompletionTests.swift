@@ -25,6 +25,7 @@ struct OptimizationCompletionTests {
             ("MatchingResult<Int, OpaqueEdge>", []),
             ("MaximumFlowResult<Int, Int, UInt>", ["verify(in:from:to:capacity:)"]),
             ("MaximumFlowResult<Int, Int, Double>", []),
+            ("GraphColoring<Int, String>", ["verify(in:)"]),
         ] {
             let code = """
                 struct OpaqueEdge {}

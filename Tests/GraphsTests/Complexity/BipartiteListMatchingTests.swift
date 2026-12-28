@@ -138,6 +138,12 @@
             try graph.verifyBipartition(left: vertices.filter { $0.id.isMultiple(of: 2) }, right: vertices.filter { !$0.id.isMultiple(of: 2) })
             #expect(counter.comparisons < 50 * count)
 
+            let colors = Dictionary(uniqueKeysWithValues: vertices.map { ($0, $0.id % 3) })
+            let coloring = GraphColoring(vertexColors: colors, isProper: true)
+            counter.comparisons = 0
+            try coloring.verify(in: graph)
+            #expect(counter.comparisons < 50 * count)
+
             graph.addEdge(from: vertices[count - 1], to: vertices[0])
             let cycle = TopologicalSortResult(sortedVertices: [], hasCycle: true, cycleVertices: vertices)
             counter.comparisons = 0

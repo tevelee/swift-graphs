@@ -33,7 +33,31 @@ List each cycle vertex once. A single vertex proves an odd cycle only when it ha
 
 Cycle verification checks that every vertex is listed before opening any outgoing rows. A directed cycle needs an edge to the next vertex in each row. An odd cycle accepts either direction. In the triangle above, the rows for 0 and 1 already prove all three steps, so the verifier skips the row for 2. Each row is opened at most once.
 
-On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
+On an adjacency list with unindexed ordered or COO edge storage, asking for one outgoing row scans the entire store. To check a bipartition, coloring, topological order or cycle, the verifier reads the stored endpoints in a single pass. It skips removed edges and stops once it has found every step of a cycle.
+
+## Recheck an exam schedule
+
+A saved coloring assigns a time slot to each exam. Each edge represents a pair
+of exams that a student needs to take. Check the assignments again when
+enrollment changes, even if the original schedule was proper.
+
+```swift
+let exams = ["Math", "Physics", "Chemistry", "History"]
+let schedule = GraphColoring(
+    vertexColors: ["Math": "AM", "Physics": "PM", "Chemistry": "AM", "History": "AM"],
+    isProper: true
+)
+let conflicts = InlineGraph(vertices: exams, edges: [("Math", "Physics"), ("Chemistry", "Physics")])
+try schedule.verify(in: conflicts)
+```
+
+Adding an edge between Math and Chemistry would throw `VerificationError.invalidPartition`
+because both use the morning slot. History needs a slot even though it has no conflicts.
+The check uses the saved assignments and the supplied graph. It leaves `isProper`
+unchanged and makes no claim about the fewest slots needed.
+
+Verification works in Core. Enable Analysis to compute a new coloring with
+`conflicts.coloring()`.
 
 ## Explain a shortage
 
