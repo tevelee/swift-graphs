@@ -54,37 +54,43 @@
         }
 
         @usableFromInline
-        var customDrawing: ((Graph) -> PlanarDrawing<Vertex>?)?
+        enum DrawingSource {
+            case leftRight((Graph) -> PlanarDrawing<Vertex>?)
+            case custom((Graph) -> PlanarEmbeddingResult<Vertex>)
+        }
+
+        @usableFromInline
+        var source: DrawingSource
 
         /// Obtains the rotation system from this strategy instead of embedding internally.
-        /// A rotation that does not describe the graph's simple undirected projection is rejected.
+        /// A malformed rotation, a rotation of positive genus or one that does not match the
+        /// graph's simple undirected projection returns `nil` without a drawing result event.
+        /// Only a nonplanar result from the embedding strategy produces `.nonPlanarFound`.
         /// The built-in Left-Right strategy shares the drawing's single input pass.
         /// Custom strategies that read graph listings need repeatable listings for validation.
         @inlinable
         public func embedding(using strategy: some PlanarEmbeddingAlgorithm<Graph>) -> Self {
             var copy = self
             if let source = strategy as? any LeftRightDrawingSource, let draw = source.drawing(for: Graph.self) {
-                copy.customDrawing = draw
+                copy.source = .leftRight(draw)
                 return copy
             }
-            copy.customDrawing = { graph in
-                guard let embedding = graph.planarEmbedding(using: strategy).embedding else { return nil }
-                guard let indexed = PlanarityCore.indexed(graph) else { return nil }
-                return embedding.drawing(vertices: indexed.vertices, adjacency: indexed.adjacency)
-            }
+            copy.source = .custom { $0.planarEmbedding(using: strategy) }
             return copy
         }
 
         /// Creates a new Chrobak-Payne planar drawing algorithm.
         @inlinable
-        public init() {}
+        public init() {
+            source = .leftRight { PlanarityCore.drawing($0) }
+        }
 
         /// Computes a straight-line planar drawing of the graph.
         ///
         /// - Parameters:
         ///   - graph: The graph to draw.
         ///   - observation: An optional observation of algorithm progress.
-        /// - Returns: The drawing, or `nil` if the graph is not planar.
+        /// - Returns: The drawing, or `nil` for a nonplanar graph or a rejected embedding.
         @inlinable
         public func planarDrawing(
             in graph: Graph,
@@ -93,8 +99,23 @@
             guard !graph.hasRunOut else { return nil }
             observation?.receive(.started)
             guard !graph.hasRunOut else { return nil }
-            let result = customDrawing ?? { PlanarityCore.drawing($0) }
-            let drawing = result(graph)
+            let drawing: PlanarDrawing<Vertex>?
+            switch source {
+                case .leftRight(let draw):
+                    drawing = draw(graph)
+                case .custom(let embed):
+                    switch embed(graph) {
+                        case .nonPlanar:
+                            drawing = nil
+                        case .planar(let embedding):
+                            guard
+                                !graph.hasRunOut,
+                                let indexed = PlanarityCore.indexed(graph),
+                                let validated = embedding.drawing(vertices: indexed.vertices, adjacency: indexed.adjacency)
+                            else { return nil }
+                            drawing = validated
+                    }
+            }
             guard !graph.hasRunOut else { return nil }
             guard let drawing else {
                 observation?.receive(.nonPlanarFound)

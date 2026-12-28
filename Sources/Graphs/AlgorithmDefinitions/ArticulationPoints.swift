@@ -1,5 +1,6 @@
 extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-    /// Finds articulation points (cut vertices) and bridges (cut edges) using the specified algorithm.
+    /// Finds cut vertices and bridges. The Connectivity trait provides
+    /// `.tarjan()` for graphs that list their vertices.
     ///
     /// - Parameter algorithm: The articulation points algorithm to use
     /// - Returns: The articulation points result containing cut vertices and bridges

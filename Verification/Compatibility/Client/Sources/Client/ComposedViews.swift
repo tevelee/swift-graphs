@@ -9,6 +9,14 @@ func composedViews() {
         (0, 2, 1)
         (0, 3, 3)
     }
+    typealias Select = (@escaping (Int) -> Bool, @escaping (Roads.EdgeDescriptor) -> Bool) -> FilteredGraphView<Roads>
+    let select: Select = roads.filtered
+    let visible = select({ $0 != 3 }, { roads[$0] < 5 })
+    let narrow: Select = visible.filtered
+    precondition(visible.outDegree(of: 0) == 2)
+    precondition(narrow({ $0 != 2 }, { _ in true }).outDegree(of: 0) == 1)
+    precondition(roads.filtered(includeVertex: { $0 != 1 }).filtered().outDegree(of: 0) == 2)
+
     let undirected = roads.undirected()
     let projected: CostDefinition<UndirectedGraphView<Roads>, Int> = undirected.costFromBase(.value)
     let edge = undirected.outgoingEdges(of: 1).first { _ in true }!
@@ -22,6 +30,14 @@ func composedViews() {
         enum Toll: EdgeProperty { static let defaultValue = 0 }
         let annotated = roads.withEdgeProperty(for: Toll.self) { _, _ in 1 }
         precondition(baseCost(annotated, edge.base) == roads[edge.base])
+
+        func tollAndFare<G: EdgePropertyGraph & EdgeValuedGraph>(_ graph: G, _ edge: G.EdgeDescriptor) -> (Int, G.Payload) {
+            let properties: G.EdgeProperties = graph[edge]
+            let fare = graph.costs(.value)[edge]
+            return (properties[Toll.self], fare)
+        }
+        let (toll, fare) = tollAndFare(annotated, edge.base)
+        precondition(toll == 1 && fare == roads[edge.base])
     #endif
 
     #if !RELEASED_0_12_0

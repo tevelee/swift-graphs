@@ -100,7 +100,7 @@
 
     /// One run of ``Louvain`` over a graph.
     @usableFromInline
-    struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
+    struct LouvainCommunityDetectionRun<Graph: IncidenceGraph & VertexListGraph>
     where Graph.VertexDescriptor: Hashable {
         @usableFromInline typealias Vertex = Louvain<Graph>.Vertex
         @usableFromInline typealias Edge = Louvain<Graph>.Edge

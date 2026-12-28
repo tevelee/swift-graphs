@@ -80,4 +80,36 @@ struct InterruptedRowProducerTests {
             await check(checked.filterEdges { _ in true }.memoized(capacity: 1), expected: [0, 1, 2, 3, 4, 5])
         }
     }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_DERIVED_GRAPHS
+        @MainActor
+        @Test(arguments: Stop.allCases, [false, true])
+        func expandedRowsRetryTheInterruptedStep(stop: Stop, lookupFirst: Bool) async throws {
+            let input = Input(stop: stop)
+            let checked = try input.withTaskCancellation { $0 }
+            var transitions: [Int] = []
+            let view = checked.expanded(initialState: 0) { state, edge in
+                transitions.append(edge)
+                return state + 1
+            }
+            let start = view.start(at: 0)
+            let graph = view.memoized(capacity: 1)
+            await Task { @MainActor in
+                if lookupFirst {
+                    #expect(graph.edge(from: start, to: .init(vertex: 7, state: 1)) == nil)
+                } else {
+                    #expect(graph.outgoingEdges(of: start).isEmpty)
+                }
+                #expect(Task.isCancelled)
+            }.value
+            #expect(input.pulled == Array(0 ..< stop.pulledCount))
+            #expect(graph.edge(from: start, to: .init(vertex: 6, state: 1))?.edge == 5)
+            #expect(graph.outgoingEdges(of: start).map(\.edge) == Array(0 ... 5))
+            #expect(input.opened == 1)
+            #expect(input.made == 1)
+            #expect(input.finished == 1)
+            #expect(input.pulled == Array(0 ... 5))
+            #expect(transitions == Array(0 ... 5))
+        }
+    #endif
 }

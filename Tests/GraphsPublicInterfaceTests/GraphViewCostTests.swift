@@ -105,7 +105,7 @@ struct GraphViewCostTests {
     let edge = try #require(inbound.outgoingEdges(of: "B").first { _ in true })
     #expect(inbound.costs(.value(\.minutes))[edge] == 7)
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-        #expect(inbound.shortestDistance(from: "B", to: "A", using: .dijkstra(weight: .nonnegativeValue(\.minutes))) == 7)
+        #expect(inbound.shortestDistance(from: "B", to: "A", using: .dijkstra(weight: .nonnegative(.value(\.minutes)))) == 7)
     #endif
 }
 
@@ -151,4 +151,44 @@ extension GraphViewCostTests {
         #expect(projected.costToExplore(edge, reversed) == 5)
         #expect(reads == 2)
     }
+}
+
+@Test func inferredEdgePropertiesAgreeWithTheConcreteView() throws {
+    enum Minutes: EdgeProperty { static let defaultValue = 0 }
+
+    func read<G: EdgePropertyGraph & EdgeValuedGraph>(_ graph: G, edge: G.EdgeDescriptor) -> (Int, Int)
+    where G.Payload: EdgeProperties {
+        let properties = graph[edge]
+        let stored: G.Payload = graph[edge]
+        return (properties[Minutes.self], stored[Minutes.self])
+    }
+
+    var schedule = EdgePropertyValues()
+    schedule[Minutes.self] = 4
+    let roads = WeightedGraph<Int, EdgePropertyValues> { (0, 1, schedule) }
+    let arrival = roads.withEdgeProperty(for: Minutes.self) { _, _ in 5 }
+    let edge = try #require(roads.edge(from: 0, to: 1))
+    let properties = arrival[edge]
+    #expect(properties[Minutes.self] == 5)
+    let (current, scheduled) = read(arrival, edge: edge)
+    #expect(current == 5)
+    #expect(scheduled == 4)
+}
+
+@Test func matchingEdgeResultTypesKeepBothReadersAvailable() throws {
+    enum Minutes: EdgeProperty { static let defaultValue = 0 }
+    typealias Times = ComputedEdgeProperties<EdgePropertyValues, Minutes>
+
+    func check<G: EdgePropertyGraph & EdgeValuedGraph>(_ graph: G, edge: G.EdgeDescriptor)
+    where G.Payload == G.EdgeProperties {
+        let properties = graph[edge]
+        #expect(properties[Minutes.self] == 5)
+        #expect(graph.edgeMap(of: Minutes.self)[edge] == 5)
+        #expect(graph.costs(.value)[edge][Minutes.self] == 4)
+    }
+
+    let schedule = Times(base: EdgePropertyValues()) { 4 }
+    let roads = WeightedGraph<Int, Times> { (0, 1, schedule) }
+    let edge = try #require(roads.edge(from: 0, to: 1))
+    check(roads.withEdgeProperty(for: Minutes.self) { _, _ in 5 }, edge: edge)
 }

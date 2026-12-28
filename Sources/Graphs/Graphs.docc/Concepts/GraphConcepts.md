@@ -72,7 +72,7 @@ both charge the same toll.
 
 - **Directed reachability** follows outgoing edges from a specified start. `reachableVertices(from:)` includes the start.
 - **Weak connectivity** ignores direction while grouping vertices. `isConnected()` considers the empty graph connected. `connectedComponents()` returns zero components for it.
-- **Strong connectivity** groups vertices that can reach one another in both directions. Use `stronglyConnectedComponents(using: .tarjan())` when your graph lists vertices but lacks incoming edges.
+- **Strong connectivity** groups vertices that can reach one another in both directions. On graphs with only outgoing edges, `stronglyConnectedComponents()` uses Tarjan and lists each group after its successors. Choose `.kosaraju()` to list each group before its successors.
 
 Both component queries use the Connectivity trait. Checking weak connectivity leaves subsequent route queries directed. A snapshot of an undirected view records each outgoing incidence as a separate directed edge. Run undirected cycle checks before taking the snapshot.
 
@@ -89,9 +89,10 @@ A symmetric filter lists one representative per stored edge. When a filter keeps
 direction of any pair, `edges()` lists every surviving direction, including both directions of
 intact pairs. Use `filterVertices(where:)` to restrict the vertices of a symmetric graph.
 It keeps both incidences together without scanning the graph, even on a lazy graph with
-no vertex or edge list. The general `filtered(includeVertex:includeEdge:)` and
-`filterEdges(where:)` operations can inspect the whole graph to check symmetry.
-Without either list they conservatively use directed semantics.
+no vertex or edge list. The same holds for `filtered()` and `filtered(includeVertex:)`.
+An explicit edge predicate in `filtered(includeVertex:includeEdge:)` or
+`filterEdges(where:)` can split a pair. These operations can inspect the whole
+graph to check symmetry. Without either list they conservatively use directed semantics.
 
 Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 
@@ -478,12 +479,14 @@ For the built-in operations below, start with ``IncidenceGraph`` for outgoing ed
 | Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
 | Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
 | Get components, sort dependencies or call `stronglyConnectedComponents()` | `VertexListGraph` | Connectivity |
-| Call `stronglyConnectedComponents(using: .kosaraju())` | `VertexListGraph` and `BidirectionalGraph` | Connectivity |
+| Call `stronglyConnectedComponents(using: .kosaraju())` | `VertexListGraph` | Connectivity |
 | Search backward with `reversed()` | `BidirectionalGraph` | Core |
 | Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
 | Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
 | Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
-| Handle negative costs with Bellman–Ford | `VertexListGraph` and `EdgeListGraph` | Pathfinding |
+| Handle negative costs with Bellman–Ford | `VertexListGraph` | Pathfinding |
+| Decide planarity with `isPlanar()`, `.leftRight()` or `.eulerFormula()` | `EdgeListGraph` | Planarity |
+| Check the planar edge bound, find an embedding or draw the graph | `VertexListGraph` and `EdgeListGraph` | Planarity |
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 
@@ -503,7 +506,7 @@ Use a generic parameter with a `where` clause if only the vertices matter, such 
 
 ### When a call is unavailable
 
-A graph of dependencies can compute outgoing edges without knowing every task. For a build order, supply the finite vertex list. For Bellman–Ford, also capture the edges.
+A graph of dependencies can compute outgoing edges without knowing every task. Supply the finite vertex list once to sort dependencies, find components or run Bellman–Ford. Include isolated tasks as well as both ends of each dependency.
 
 @Snippet(path: "Graphs/Snippets/ListDependencies")
 
@@ -659,6 +662,12 @@ if let pairs = graph.bipartiteView() {
 ### Complete Graphs
 
 For the GraphFamilies trait, `CompleteGraph(vertexCount: 5)` produces K₅ with 20 directed edges. Keep one orientation per pair before calling `undirected()` to obtain the 10 edges of simple undirected K₅. In contrast, `CompleteGraph(leftCount: 3, rightCount: 3)` already emits just one edge per cross-partition pair.
+
+The nine graph families let you pass an edge listing, an incoming or outgoing
+row, or a sequence of adjacent vertices to a worker task. For `CompleteGraph`,
+the vertex type must be `Sendable`. Each copy of an iterator resumes at its
+saved position, so a worker can take over a partially read row without
+materializing the remaining edges.
 
 ## Properties and Property Maps
 

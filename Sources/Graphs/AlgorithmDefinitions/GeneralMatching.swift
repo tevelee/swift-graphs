@@ -129,7 +129,11 @@ extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchin
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Finds disjoint pairs, treating directed edges as eligibility in either direction and ignoring loops.
+    /// Finds disjoint pairs in a general graph with a strategy such as `.blossom()`.
+    ///
+    /// An edge allows a pair in either direction. The search ignores loops.
+    /// For Hopcroft–Karp or Hungarian assignment, unwrap `bipartiteView()` and call
+    /// `maximumMatching(using:)` on the view. A loop or odd cycle prevents a bipartition.
     @inlinable
     public func maximumMatching(using algorithm: some GeneralMatchingAlgorithm<Self>) -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {
         algorithm.maximumMatching(in: self)
@@ -150,6 +154,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         /// Finds a maximum matching with Edmonds' blossom algorithm. Bipartite graphs default to Hopcroft–Karp.
+        ///
+        /// To compare costs among maximum matchings, call `bipartiteView()` and use
+        /// `.hungarian(minimizing:)` on the unwrapped view.
         @_disfavoredOverload
         @inlinable
         public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {

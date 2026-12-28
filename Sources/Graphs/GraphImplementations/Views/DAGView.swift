@@ -39,6 +39,8 @@ public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrde
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Sorts once and checks that every edge points forward in the supplied order.
+    /// The Connectivity trait provides `.kahn()` for the sort.
+    ///
     /// Returns nil for a cycle, an incomplete or invalid order, or an interrupted sort.
     /// Sorting, validation and subsequent queries need repeatable vertices and outgoing edges.
     /// For single-pass input with hashable descriptors, call `snapshot()` before building the view.

@@ -1,9 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension SearchAlgorithm {
-        /// Creates a uniform cost search algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A uniform cost search algorithm instance.
+        /// Skips weight reads for edges into settled vertices. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
@@ -13,7 +10,9 @@
     }
 
     extension SearchAlgorithm where Self: ShortestDistancesAlgorithm {
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored weights only for unsettled destinations. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
@@ -129,7 +128,7 @@
         }
     }
     extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
-        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
+        /// Skips weight reads for edges into settled vertices. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -139,7 +138,9 @@
     }
 
     extension ShortestPathAlgorithm where Self: ShortestDistancesAlgorithm & SearchAlgorithm & ShortestDistanceAlgorithm {
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored weights only for unsettled destinations. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> Self
@@ -149,7 +150,7 @@
     }
 
     extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
-        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
+        /// Skips weight reads for edges into settled vertices. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -159,7 +160,9 @@
     }
 
     extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm & SearchAlgorithm {
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored weights only for unsettled destinations. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> Self
@@ -229,7 +232,7 @@
     }
 
     extension ShortestDistancesAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
+        /// Skips weight reads for edges into settled vertices. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -237,7 +240,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored weights only for unsettled destinations. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> Self
@@ -247,7 +252,7 @@
     }
 
     extension SingleSourceShortestPathAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
+        /// Skips weight reads for edges into settled vertices. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -255,7 +260,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Reads stored weights only for unsettled destinations. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
@@ -265,7 +272,7 @@
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
+        /// Append `.allPairs()` to search from every source. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
             weight: CostDefinition<G, W>
@@ -274,7 +281,9 @@
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Append `.allPairs()` to search from every source. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> UniformCostSearch<G, G.Payload>
@@ -288,14 +297,16 @@
     }
 
     extension AllShortestPathsAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
+        /// Append `.recordingAllPredecessors()` to keep equally cheap routes. For a `UInt` field in a stored record, pass `weight: .value(\.minutes)`.
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearch<G, W>
         where Self == BacktrackingDijkstra<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
 
-        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        /// Append `.recordingAllPredecessors()` to keep equally cheap routes. To count hops, pass `weight: .unit`.
+        ///
+        /// Equivalent to passing `weight: .value`. The stored value must conform to ``NonnegativeWeight``.
         @_disfavoredOverload
         @inlinable
         public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> UniformCostSearch<G, G.Payload>

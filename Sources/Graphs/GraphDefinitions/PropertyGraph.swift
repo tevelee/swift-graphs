@@ -40,6 +40,9 @@ public protocol EdgePropertyGraph<VertexDescriptor, EdgeDescriptor>: Graph {
 
     /// Accesses the properties of an edge.
     ///
+    /// In a generic helper that also requires ``EdgeValuedGraph``, `let properties = graph[edge]`
+    /// selects these properties. Use `graph.costs(.value)[edge]` for the stored value.
+    ///
     /// - Parameter edge: The edge to query
     /// - Returns: The properties associated with the edge
     subscript(edge: EdgeDescriptor) -> EdgeProperties { get }
