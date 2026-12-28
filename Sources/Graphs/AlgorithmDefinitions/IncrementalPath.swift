@@ -15,7 +15,14 @@ public protocol IncrementalPathAlgorithm<Graph>: AlgorithmObserving {
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncidenceGraph {
-    /// Starts a planning session. Make changes through the returned planner.
+    /// Starts a planning session. For the built-in planners on a graph with a vertex
+    /// list and only outgoing edges, add incoming rows with `indexingIncomingEdges()`.
+    ///
+    /// For single-pass rows, use `memoized().indexingIncomingEdges()` so the planner
+    /// can still read outgoing edges after the index has scanned them. Both built-in
+    /// planners require hashable vertex and edge descriptors.
+    ///
+    /// Make cost and endpoint changes through the returned planner.
     @inlinable
     public func planner<A: IncrementalPathAlgorithm<Self>>(from start: VertexDescriptor, to goal: VertexDescriptor, using strategy: A) -> A.Planner {
         strategy.planner(from: start, to: goal, in: self, observation: nil)

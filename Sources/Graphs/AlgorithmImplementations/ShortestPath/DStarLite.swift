@@ -2,7 +2,10 @@
     @available(*, unavailable, message: "Enable the \"Routing\" trait of swift-graphs in Package.swift.")
 #endif
 extension IncrementalPathAlgorithm {
-    /// D* Lite estimates cost from the moving start to each vertex. Supply a nonnegative,
+    /// D* Lite keeps the goal fixed. Use `moveStart(to:)` on the planner.
+    /// Requires incoming and outgoing edges.
+    ///
+    /// Estimate the cost from the moving start to each vertex. Supply a nonnegative,
     /// consistent lower bound, zero at identity, valid after all cost changes.
     @inlinable
     public static func dStarLite<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
@@ -10,7 +13,10 @@ extension IncrementalPathAlgorithm {
         .init(weight: weight, heuristic: heuristic)
     }
 
-    /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+    /// Uses stored costs and keeps the goal fixed. Use `moveStart(to:)` on the planner.
+    /// Requires incoming and outgoing edges.
+    ///
+    /// Equivalent to passing `weight: .value`.
     @_disfavoredOverload
     @inlinable
     public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload.Distance)? = nil) -> Self
