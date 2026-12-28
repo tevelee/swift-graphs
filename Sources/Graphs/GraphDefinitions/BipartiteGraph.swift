@@ -46,14 +46,26 @@ public enum BipartitePartition: CaseIterable, Sendable {
 }
 
 extension BipartiteGraph {
-    /// Returns all vertices in both partitions.
+    /// Lists the left partition followed by the right, opening each side only when needed.
     ///
-    /// - Returns: A sequence containing all vertices from both partitions
+    /// The sequence retains the graph. Each traversal requests the partitions it reaches.
+    /// Keep the graph stable during iteration. A single-pass partition remains single-pass.
     @inlinable
     public func allVertices() -> some Sequence<VertexDescriptor> {
-        // The partitions can be buffered before the task is cancelled.
         let cancellation = GraphCancellation(Self.self)
-        return JoinedSequences(leftPartition(), rightPartition()).lazy.prefix { _ in !cancellation.hasRunOut }
+        let start = (next: Optional(BipartitePartition.left), current: Optional<PartitionVertices.Iterator>.none)
+        return sequence(state: start) { state -> VertexDescriptor? in
+            while !cancellation.hasRunOut {
+                if let vertex = state.current?.next() {
+                    return cancellation.hasRunOut ? nil : vertex
+                }
+                // The left iterator can cancel while returning nil. Check before opening the right side.
+                guard let side = state.next, let members = cancellation.checkedRead(side == .left ? leftPartition() : rightPartition()) else { return nil }
+                state.next = side == .left ? .right : nil
+                state.current = members.makeIterator()
+            }
+            return nil
+        }
     }
 }
 
