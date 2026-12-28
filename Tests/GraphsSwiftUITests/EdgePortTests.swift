@@ -42,6 +42,7 @@
                 switch shape {
                     case .none, .open: #expect(shaft == edge.end)
                     case .chevron: #expect(shaft.x == 107)
+                    case .halfCircle: #expect(shaft.x == 109)
                     default: #expect(shaft.x == 103)
                 }
                 #expect(edge.arrowhead.isEmpty == (shape == .none))

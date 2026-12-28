@@ -61,6 +61,29 @@ struct Presentation {
     }
 }
 
+extension GraphArrowhead {
+    fileprivate static let bar = GraphArrowhead(shaftEnd: 0.5) { rect in
+        Path(rect.insetBy(dx: rect.width * 0.4, dy: 0))
+    }
+
+    fileprivate var title: String {
+        switch self {
+            case .filled: "Filled triangle"
+            case .hollowTriangle: "Hollow triangle"
+            case .open: "Open"
+            case .chevron: "Chevron"
+            case .diamond: "Filled diamond"
+            case .hollowDiamond: "Hollow diamond"
+            case .circle: "Filled circle"
+            case .hollowCircle: "Hollow circle"
+            case .halfCircle: "Half circle"
+            case .none: "None"
+            case .bar: "Bar"
+            default: "Custom"
+        }
+    }
+}
+
 struct AppearanceInspector: View {
     @Binding var settings: Presentation
 
@@ -103,8 +126,8 @@ struct AppearanceInspector: View {
                     Text("Orthogonal").tag(GraphEdgeRouting.orthogonal)
                 }
                 Picker("Arrow", selection: $settings.arrow) {
-                    ForEach(GraphArrowhead.allCases, id: \.self) { arrow in
-                        Text(String(describing: arrow).capitalized).tag(arrow)
+                    ForEach(GraphArrowhead.allCases + [.bar], id: \.self) { arrow in
+                        Text(arrow.title).tag(arrow)
                     }
                 }
                 ColorPicker("Tint", selection: $settings.color, supportsOpacity: false)

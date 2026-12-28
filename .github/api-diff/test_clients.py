@@ -121,7 +121,7 @@ esac
                     self.assertFalse(list(self.root.glob("core-*.log")))
 
     def test_both_clients_must_exercise_reviewed_calls(self):
-        for name in ("savedTies", "boundRoutes", "pricedFlows", "partitionClusters"):
+        for name in ("savedTies", "boundRoutes", "pricedFlows", "partitionClusters", "diagramArrowheads"):
             with self.subTest(name=name):
                 incomplete = client_log("core").replace(f"Verified {name}()\n", "")
                 result = self.run_clients("core", incomplete, incomplete)

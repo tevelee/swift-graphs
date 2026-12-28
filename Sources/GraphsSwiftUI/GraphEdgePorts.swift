@@ -56,65 +56,10 @@
         }
     }
 
-    /// The endpoint decoration for directed edges.
-    public enum GraphArrowhead: Sendable, CaseIterable {
-        /// A solid triangle.
-        case filled
-        /// Two thin strokes.
-        case open
-        /// A notched triangle.
-        case chevron
-        /// A solid diamond.
-        case diamond
-        /// A solid dot.
-        case circle
-        /// Leave the entire connection visible.
-        case none
-    }
-
     struct ArrowSettings: Sendable {
         var shape: GraphArrowhead = .filled
         var size: CGFloat = 8
         var inset: CGFloat = 0
-
-        func join(tip: CGPoint, base: CGPoint) -> CGPoint {
-            switch shape {
-                case .none, .open: tip
-                case .chevron: CGPoint(x: base.x + (tip.x - base.x) / 3, y: base.y + (tip.y - base.y) / 3)
-                default: base
-            }
-        }
-
-        func path(tip: CGPoint, base: CGPoint) -> Path {
-            let dx = tip.x - base.x
-            let dy = tip.y - base.y
-            let left = CGPoint(x: base.x - dy / 2, y: base.y + dx / 2)
-            let right = CGPoint(x: base.x + dy / 2, y: base.y - dx / 2)
-            var path = Path()
-            switch shape {
-                case .none: return path
-                case .open:
-                    path.move(to: left)
-                    path.addLine(to: tip)
-                    path.addLine(to: right)
-                    return path.strokedPath(StrokeStyle(lineWidth: min(1.6, hypot(dx, dy) / 4), lineCap: .round, lineJoin: .round))
-                case .circle:
-                    let diameter = hypot(dx, dy)
-                    return Path(ellipseIn: CGRect(x: tip.x - (dx + diameter) / 2, y: tip.y - (dy + diameter) / 2, width: diameter, height: diameter))
-                case .diamond:
-                    path.move(to: tip)
-                    path.addLine(to: CGPoint(x: left.x + dx / 2, y: left.y + dy / 2))
-                    path.addLine(to: base)
-                    path.addLine(to: CGPoint(x: right.x + dx / 2, y: right.y + dy / 2))
-                case .filled, .chevron:
-                    path.move(to: tip)
-                    path.addLine(to: left)
-                    if shape == .chevron { path.addLine(to: CGPoint(x: base.x + dx / 3, y: base.y + dy / 3)) }
-                    path.addLine(to: right)
-            }
-            path.closeSubpath()
-            return path
-        }
     }
 
     private enum ArrowKey: EnvironmentKey {

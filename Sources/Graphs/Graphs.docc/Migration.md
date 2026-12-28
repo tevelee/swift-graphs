@@ -4,6 +4,10 @@ Start with the version you use now and apply the updates for each later version.
 
 ## Update from 0.14
 
+### Handle custom arrowheads
+
+In GraphsSwiftUI, `GraphArrowhead` is now a struct. Keep existing calls such as `.graphArrowhead(.diamond)`. Add a `default` branch to exhaustive switches so they can handle custom arrowheads. `GraphArrowhead.allCases` lists the built-in styles. Append your own static constants when building a picker.
+
 ### Select several starting vertices
 
 Move the first argument of a multi-source graph operation into ``IncidenceGraph/fromAnyOf(_:)``. Calls starting at one vertex keep their original spelling.
