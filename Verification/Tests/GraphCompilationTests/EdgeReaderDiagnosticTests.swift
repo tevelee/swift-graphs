@@ -45,6 +45,33 @@ struct EdgeReaderDiagnosticTests {
     }
 
     #if !CORE_COMPLETIONS
+        @Test func wideStoredWeights() async {
+            await assertCompilation {
+                """
+                import Graphs
+                @available(macOS 15, iOS 18, watchOS 11, tvOS 18, visionOS 2, *)
+                func run(_ graph: WeightedGraph<Int, UInt128>, _ signed: WeightedGraph<Int, Int128>) {
+                    let _: UInt128? = graph.shortestDistance(from: 0, to: 1, weight: .value)
+                    let _: Int128? = signed.shortestDistance(from: 0, to: 1, weight: .nonnegative(.value))
+                    _ = signed.shortestDistance(from: 0, to: 1, weight: .value)
+                }
+                """
+            } diagnostics: {
+                """
+                import Graphs
+                @available(macOS 15, iOS 18, watchOS 11, tvOS 18, visionOS 2, *)
+                func run(_ graph: WeightedGraph<Int, UInt128>, _ signed: WeightedGraph<Int, Int128>) {
+                    let _: UInt128? = graph.shortestDistance(from: 0, to: 1, weight: .value)
+                    let _: Int128? = signed.shortestDistance(from: 0, to: 1, weight: .nonnegative(.value))
+                    _ = signed.shortestDistance(from: 0, to: 1, weight: .value)
+                               ˄
+                               ╰─ error: conformance of 'Int128' to 'NonnegativeWeight' is unavailable: Weights of this type can be negative. \
+                Wrap a known nonnegative cost in '.nonnegative(_:)', as in '.nonnegative(.value)' for stored weights.
+                }
+                """
+            }
+        }
+
         @Test func convertStoredLabel() async {
             await assertCompilation {
                 """

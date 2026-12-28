@@ -157,7 +157,9 @@ Keep the `weight:` label on graph methods, because `shortestPath(from:to:)` with
 
 ### Choose a search for signed costs
 
-Dijkstra and uniform-cost search require a ``NonnegativeWeight``. When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
+Dijkstra and uniform-cost search require a ``NonnegativeWeight``. Unsigned costs work directly. For example, on platforms with `UInt128`, a graph storing `UInt128` can use `.dijkstra()` and keep distances wider than `UInt64.max`.
+
+When you know every cost is zero or greater, wrap the same reader you already use. For example, `.nonnegative(.map(fares))` keeps reading the fare map. For a graph storing `Int` minutes on each edge, use `.dijkstra(weight: .nonnegative(.value))`. Both Dijkstra and uniform-cost search can start from several vertices.
 
 The check runs only when a search reads the cost. Reading a negative cost traps, and an unread negative edge can invalidate the answer. To validate before insertion, store values created with `Nonnegative(exactly:)` and use the plain `.edge`, `.value` or `.property` reader.
 
