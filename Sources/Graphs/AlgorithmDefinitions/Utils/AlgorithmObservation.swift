@@ -16,6 +16,25 @@ public struct AlgorithmEventCase<Event, Payload> {
     }
 }
 
+/// Provides named selectors for the events an algorithm can emit.
+///
+/// To support `.observing(.cases().…)` on a custom event, group its selectors
+/// in a nested `Cases` type or name an existing group with `typealias Cases = EventCases`.
+/// Each selector returns an ``AlgorithmEventCase`` for the event and its payload.
+public protocol HasEventCases {
+    /// The type that groups the selectors for this event stream.
+    associatedtype Cases
+}
+
+extension AlgorithmEventCase where Event: HasEventCases {
+    /// Returns the selectors for the current event stream.
+    ///
+    /// For example, `.bfs().observing(.cases().treeEdgeTraversed)` selects edges that discover a vertex.
+    /// Use a shared selector such as `.vertexExamined` in generic code that only requires ``VertexExaminedEvent``.
+    @inlinable
+    public static func cases() -> Event.Cases.Type { Event.Cases.self }
+}
+
 /// An event stream that can project an examined vertex.
 public protocol VertexExaminedEvent {
     /// The examined vertex type.

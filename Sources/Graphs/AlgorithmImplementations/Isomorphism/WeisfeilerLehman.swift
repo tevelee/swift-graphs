@@ -39,7 +39,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex is about to combine its label with those of its neighbors.
             case vertexExamined(Vertex)
             /// An edge contributes the label of its other endpoint to the examined vertex.
@@ -179,7 +182,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex is about to combine its label with those of its neighbors.
             case vertexExamined(Vertex)
             /// An edge contributes the label of its other endpoint to the examined vertex.

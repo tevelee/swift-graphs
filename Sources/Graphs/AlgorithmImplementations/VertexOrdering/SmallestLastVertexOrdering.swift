@@ -20,7 +20,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A vertex was examined.
             case vertexExamined(Graph.VertexDescriptor)
             /// A vertex was removed with its current degree.

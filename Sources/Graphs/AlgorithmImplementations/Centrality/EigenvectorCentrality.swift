@@ -85,7 +85,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// An iteration is about to start. The first start precedes incoming link and strength reads.
             case iterationStarted(Int)
             /// An iteration completed with new values.

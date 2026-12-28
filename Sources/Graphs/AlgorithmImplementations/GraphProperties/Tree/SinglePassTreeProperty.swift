@@ -22,7 +22,10 @@ public struct SinglePassTreeProperty<Graph: IncidenceGraph & VertexListGraph & E
     #if hasAttribute(nonexhaustive)
         @nonexhaustive
     #endif
-    public enum Event {
+    public enum Event: HasEventCases {
+        /// The named selectors for this event stream.
+        public typealias Cases = EventCases
+
         /// The number of edges was compared with the number that a tree needs.
         case edgeCountChecked(EdgeCount)
         /// The number of edges rules out a tree. This is the last event.

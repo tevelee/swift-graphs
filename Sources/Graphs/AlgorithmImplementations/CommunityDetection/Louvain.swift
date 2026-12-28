@@ -9,7 +9,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// A phase started.
             case phaseStarted(Int)
             /// A vertex moved to another community. When a whole community joins another, each of its vertices moves.

@@ -103,6 +103,8 @@ Name the parts by their role:
 | Sequence that a search returns | The strategy, then `Visits`. Its element is `Visit`. | `DijkstraVisits`, `DijkstraVisits.Visit` |
 | Events and their selectors | `Event` and `EventCases` inside the strategy | `Dijkstra.Event` |
 
+For strategy-specific selectors, conform `Event` to `HasEventCases` and declare `public typealias Cases = EventCases` inside it. Strategies that reuse an event type inherit its selectors. See [Observing Algorithms](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md#give-a-custom-event-its-own-menu).
+
 A factory’s name does not identify the algorithm if it is a technique that also solves other tasks, such as greedy choice, depth-first search or union–find, or if several algorithms share it, as Tarjan’s do. Take the task from the protocol’s name.
 
 Spell out breadth-first, depth-first, minimum and maximum in type names. Give an option the same label in the factory and in the strategy, as in `.kruskal(weight:)` and `Kruskal(weight:)`. `.bfs()` and `.dfs()` are short forms of `.breadthFirst()` and `.depthFirst()`, so offer both wherever you add one. Examples use the short forms.

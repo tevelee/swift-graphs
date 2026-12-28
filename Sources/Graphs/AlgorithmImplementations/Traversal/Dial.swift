@@ -39,7 +39,10 @@
         #if hasAttribute(nonexhaustive)
             @nonexhaustive
         #endif
-        public enum Event {
+        public enum Event: HasEventCases {
+            /// The named selectors for this event stream.
+            public typealias Cases = EventCases
+
             /// The distance to this vertex is final.
             case vertexExamined(Graph.VertexDescriptor)
             /// This edge improved the distance to its destination.
