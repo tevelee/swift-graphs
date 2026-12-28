@@ -209,6 +209,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 - Save `.bellmanFord()`, `.spfa()` or `.yen()` as a strategy without spelling out `weight: .value`. Swift can resolve the same calls in generic helpers that use more than one operation.
 - A synchronous observer can query earlier results from the same `SettledPaths` without restarting the search or trapping. A vertex that has yet to settle returns `nil` inside the observer.
 - In `withPropertyMap`, an in-place edit such as `counts[key] += 1` reads the record once and updates that same record. A dictionary creates a missing record only once.
+- Code completion now suggests `storedValue(of:)` on graph views that preserve stored vertex values, including filtered and reversed graphs.
 - Swift 5.9 and 5.10 can build graph views that forward stored vertex values, including bipartite, acyclic and computed property views.
 - `graphClusters(by:padding:_:)` accepts a `VertexPartition` without a type annotation on the content closure. Unassigned vertices stay outside the clusters.
 - Store a `.dag()` strategy once and reuse it for shortest and longest paths. Swift can also resolve `.dag()` in generic helpers that ask for both paths or combine a path with a distance map on an ordered graph.
