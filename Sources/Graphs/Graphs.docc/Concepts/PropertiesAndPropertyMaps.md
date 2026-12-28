@@ -57,9 +57,28 @@ shifts.addEdge(from: worker, to: shift)
 
 ## Sharing property values across actors
 
-On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and vertex and edge property bags conform to `Sendable`. So do ``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``. Sharing a graph across actors relies on every stored value satisfying that requirement.
+A property bag can hold a reference to a mutable object, such as a traversal’s
+predecessor edge. Copying the bag preserves that reference. Keep the bag and
+any graph that stores it on the actor that owns those objects. This includes
+``AdjacencyList``, ``AdjacencyMatrix`` and ``BipartiteAdjacencyList``.
 
-Swift 6.3.3 accepts `PredecessorEdgeProperty<MyClass>` as a key even when `MyClass` has mutable state and lacks a `Sendable` conformance. A copy of the bag still holds the same object. Keep a graph with such a payload on its owning actor. A traversal can return a `TraversalResult` across isolation when its vertex and edge descriptors are sendable. On older compilers, the property bags use `Any` storage and have no `Sendable` conformance.
+To share one property, read it on the owning actor and require the selected
+value to be `Sendable`. Other properties can stay local.
+
+```swift
+import Graphs
+
+func label<P: VertexProperty>(
+    _ key: P.Type, in properties: VertexPropertyValues
+) -> P.Value where P.Value: Sendable {
+    properties[key]
+}
+```
+
+For topology alone, use `graph.snapshot()` when the descriptors are `Sendable`.
+A snapshot keeps directed incidences and leaves separate properties with the
+original graph. For a route query, you can often share just the saved
+`distanceMap`. See <doc:ReusingResults#Share-work-between-tasks>.
 
 ## Using your own property map
 
