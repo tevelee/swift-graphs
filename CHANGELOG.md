@@ -6,7 +6,7 @@ Changes that affect people who use Swift Graphs, newest first. [Add an entry](CO
 
 ### Added
 
-- Use `.graphArrowhead(.hollowTriangle)` for UML inheritance and `.graphArrowhead(.hollowDiamond)` for aggregation in GraphsSwiftUI.
+- In GraphsSwiftUI, use `.graphArrowhead(.hollowTriangle)` for UML inheritance, `.graphArrowhead(.hollowDiamond)` for aggregation and `.graphArrowhead(.hollowCircle)` for a provided interface.
 
 ## [0.14.0](https://github.com/tevelee/swift-graphs/releases/tag/0.14.0) - 2026-12-28 — Multi-source routes, reusable results and lazy graph algorithms
 

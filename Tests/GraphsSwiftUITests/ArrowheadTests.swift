@@ -4,7 +4,7 @@
     import Testing
 
     struct ArrowheadTests {
-        @Test(arguments: [GraphArrowhead.hollowTriangle, .hollowDiamond])
+        @Test(arguments: [GraphArrowhead.hollowTriangle, .hollowDiamond, .hollowCircle])
         func hollowHeadsKeepTheirOutlineAndClearCenter(_ shape: GraphArrowhead) {
             for length: CGFloat in [3, 8, 12] {
                 let base = CGPoint(x: 20, y: 10)
@@ -14,8 +14,8 @@
                 #expect(abs(head.boundingRect.maxX - tip.x) < 0.001)
                 #expect(head.contains(CGPoint(x: base.x + length * 0.05, y: base.y)))
                 #expect(!head.contains(CGPoint(x: base.x + length / 2, y: base.y)))
-                let cornerX = shape == .hollowTriangle ? base.x + length * 0.1 : base.x + length / 2
-                #expect(head.contains(CGPoint(x: cornerX, y: base.y + length * 0.4)))
+                let rimX = shape == .hollowTriangle ? base.x + length * 0.1 : base.x + length / 2
+                #expect(head.contains(CGPoint(x: rimX, y: base.y + length * 0.4)))
             }
         }
 

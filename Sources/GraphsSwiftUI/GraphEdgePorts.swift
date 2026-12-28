@@ -72,6 +72,8 @@
         case hollowDiamond
         /// A solid dot.
         case circle
+        /// A circle outline, as in UML notation for a provided interface.
+        case hollowCircle
         /// Leave the entire connection visible.
         case none
     }
@@ -102,9 +104,9 @@
                     path.addLine(to: tip)
                     path.addLine(to: right)
                     return path.strokedPath(StrokeStyle(lineWidth: min(1.6, hypot(dx, dy) / 4), lineCap: .round, lineJoin: .round))
-                case .circle:
+                case .circle, .hollowCircle:
                     let diameter = hypot(dx, dy)
-                    return Path(ellipseIn: CGRect(x: tip.x - (dx + diameter) / 2, y: tip.y - (dy + diameter) / 2, width: diameter, height: diameter))
+                    path.addEllipse(in: CGRect(x: tip.x - (dx + diameter) / 2, y: tip.y - (dy + diameter) / 2, width: diameter, height: diameter))
                 case .diamond, .hollowDiamond:
                     path.move(to: tip)
                     path.addLine(to: CGPoint(x: left.x + dx / 2, y: left.y + dy / 2))
@@ -117,7 +119,7 @@
                     path.addLine(to: right)
             }
             path.closeSubpath()
-            guard shape == .hollowTriangle || shape == .hollowDiamond else { return path }
+            guard shape == .hollowTriangle || shape == .hollowDiamond || shape == .hollowCircle else { return path }
 
             // Inset the stroke centerline so the outline still meets the shaft at
             // the base and respects the requested clearance at the tip.
