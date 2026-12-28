@@ -64,7 +64,7 @@
 
     extension CompleteBipartiteGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the complete bipartite graph.
-        public struct OutgoingEdges: Sequence {
+        public struct OutgoingEdges: Sequence, Sendable {
             @usableFromInline let source: Int
             @usableFromInline let m: Int
             @usableFromInline let n: Int
@@ -80,7 +80,7 @@
             public func makeIterator() -> Iterator { Iterator(source: source, m: m, n: n) }
 
             /// An iterator over outgoing edges from a vertex in the complete bipartite graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let source: Int
                 @usableFromInline let m: Int
                 @usableFromInline let n: Int
@@ -125,7 +125,7 @@
 
     extension CompleteBipartiteGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the complete bipartite graph.
-        public struct IncomingEdges: Sequence {
+        public struct IncomingEdges: Sequence, Sendable {
             @usableFromInline let destination: Int
             @usableFromInline let m: Int
             @usableFromInline let n: Int
@@ -141,7 +141,7 @@
             public func makeIterator() -> Iterator { Iterator(destination: destination, m: m, n: n) }
 
             /// An iterator over incoming edges to a vertex in the complete bipartite graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let destination: Int
                 @usableFromInline let m: Int
                 @usableFromInline let n: Int
@@ -180,7 +180,7 @@
 
     extension CompleteBipartiteGraph: EdgeListGraph {
         /// A sequence of all m*n directed edges from left vertices to right vertices.
-        public struct Edges: Sequence {
+        public struct Edges: Sequence, Sendable {
             @usableFromInline let m: Int
             @usableFromInline let n: Int
 
@@ -200,7 +200,7 @@
             public func makeIterator() -> Iterator { Iterator(m: m, n: n) }
 
             /// An iterator over all edges in the complete bipartite graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let m: Int
                 @usableFromInline let n: Int
                 @usableFromInline var left: Int = 0
@@ -239,7 +239,7 @@
 
     extension CompleteBipartiteGraph: AdjacencyGraph {
         /// A sequence of adjacent (right) vertices to a given left vertex in the complete bipartite graph.
-        public struct AdjacentVertices: Sequence {
+        public struct AdjacentVertices: Sequence, Sendable {
             @usableFromInline let vertex: Int
             @usableFromInline let m: Int
             @usableFromInline let n: Int
@@ -255,7 +255,7 @@
             public func makeIterator() -> Iterator { Iterator(vertex: vertex, m: m, n: n) }
 
             /// An iterator over adjacent vertices in the complete bipartite graph.
-            public struct Iterator: IteratorProtocol {
+            public struct Iterator: IteratorProtocol, Sendable {
                 @usableFromInline let vertex: Int
                 @usableFromInline let m: Int
                 @usableFromInline let n: Int
