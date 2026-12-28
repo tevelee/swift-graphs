@@ -46,8 +46,17 @@ public protocol HasSearchGoal<GoalVertex> {
     var isGoal: (GoalVertex) -> Bool { get }
 }
 
+/// A strategy whose default goal can change without changing its type.
+///
+/// Use this constraint when storing the updated strategy in the same variable.
+/// A strategy with a fixed goal can conform to ``HasSearchGoal`` alone.
+public protocol ReplaceableSearchGoal<GoalVertex>: HasSearchGoal {
+    /// Returns a copy with the new goal, preserving the strategy's configuration.
+    func until(_ isGoal: @escaping (GoalVertex) -> Bool) -> Self
+}
+
 /// A reusable strategy with a goal attached by `until(_:)`.
-public struct WithGoal<Base: AlgorithmObserving, Graph: IncidenceGraph>: HasSearchGoal, AlgorithmObserving {
+public struct WithGoal<Base: AlgorithmObserving, Graph: IncidenceGraph>: ReplaceableSearchGoal, AlgorithmObserving {
     public typealias Event = Base.Event
     @usableFromInline let base: Base
     /// The default goal for this strategy.
@@ -70,6 +79,14 @@ extension ObservedAlgorithm: HasSearchGoal where Base: HasSearchGoal {
     /// Observing a search preserves its goal.
     @inlinable
     public var isGoal: (Base.GoalVertex) -> Bool { base.isGoal }
+}
+
+extension ObservedAlgorithm: ReplaceableSearchGoal where Base: ReplaceableSearchGoal {
+    /// Replaces the wrapped strategy's goal while keeping all attached observers.
+    @inlinable
+    public func until(_ isGoal: @escaping (Base.GoalVertex) -> Bool) -> Self {
+        configuring { $0.until(isGoal) }
+    }
 }
 
 extension IncidenceGraph {
