@@ -42,6 +42,23 @@ struct SearchFactoryTests {
     }
 
     #if !CORE_COMPLETIONS
+        @Test func nearestSourceWithExplicitCosts() async throws {
+            try await check(
+                "String",
+                factories: [
+                    ("dijkstra(weight:)", #"dijkstra(weight: .value { $0 == "express" ? UInt(3) : 7 })"#),
+                    ("uniformCostSearch(weight:)", #"uniformCostSearch(weight: .value { $0 == "express" ? UInt(3) : 7 })"#),
+                ]
+            )
+            try await check(
+                "Int",
+                factories: [
+                    ("dijkstra(weight:)", "dijkstra(weight: .nonnegative(.value))"),
+                    ("uniformCostSearch(weight:)", "uniformCostSearch(weight: .nonnegative(.value))"),
+                ]
+            )
+        }
+
         @Test func nonnegativeWeights() async throws {
             try await check("UInt", factories: [
                 ("dijkstra()", "dijkstra()"),
