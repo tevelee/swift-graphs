@@ -112,6 +112,42 @@ base already retains only the selected edges. To inspect all links
 crossing a route's stops, take the cut of the vertex-induced region on
 the original graph.
 
+## Share the result of a filter
+
+A filtered view keeps its base graph and predicates. Passing a method such as
+`schedule.isOpen` keeps the schedule alive for as long as the view needs it.
+If the schedule also stores the view, that creates a reference cycle.
+Capture just the set of closed stops instead, or take a snapshot while
+the schedule is available.
+
+```swift
+import Graphs
+
+final class Schedule {
+    var closed: Set<String> = ["Park"]
+
+    func isOpen(_ stop: String) -> Bool { !closed.contains(stop) }
+}
+
+let routes = InlineGraph(edges: [("Depot", "Park"), ("Depot", "School")])
+let schedule = Schedule()
+let morning = routes.filterVertices(where: schedule.isOpen).snapshot()
+schedule.closed.removeAll()
+
+let worker = Task.detached { Array(morning.successors(of: "Depot")) }
+let stops = await worker.value
+precondition(stops == ["School"])
+```
+
+The snapshot stores the selected incidences. It can cross tasks when its
+vertex and edge descriptors are `Sendable`. A descriptor that refers to an
+object still points to that same object.
+
+Use `memoized()` to reuse rows while the rules are stable. Calling
+`invalidate()` clears cached results and keeps the view and its predicates
+available for the next read. Release all copies of the view and any saved
+readers to let go of their captures.
+
 ## Edit a selection
 
 Use `KeyedGraph(copying:)` to edit a selection that has stored values on
