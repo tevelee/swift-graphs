@@ -187,6 +187,8 @@ vertex after the second must add two edges on both releases.
 [Assignment objectives](Client/Sources/Client/AssignmentObjectives.swift) runs both
 labeled Hungarian factories in Full. The least-cost and highest-scoring assignments
 choose opposite shifts. The maximizing call also observes vertex examinations.
+The client saves a reference to `MatchingResult.verify(in:)` under the original
+`Hashable` constraint and checks the cover for the least-cost assignment.
 
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks

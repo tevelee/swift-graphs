@@ -19,6 +19,14 @@
         precondition(cheapest.partner(of: "Ada") == "AM" && cheapest.partner(of: "Ben") == "PM")
         precondition(preferred.partner(of: "Ada") == "PM" && preferred.partner(of: "Ben") == "AM")
         precondition(examined > 0)
+
+        func cover<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(
+            _ matching: MatchingResult<G.VertexDescriptor, G.EdgeDescriptor>, in graph: G
+        ) throws -> Set<G.VertexDescriptor> where G.EdgeDescriptor: Hashable {
+            let verify: (G) throws -> Set<G.VertexDescriptor> = matching.verify(in:)
+            return try verify(graph)
+        }
+        precondition((try? cover(cheapest, in: shifts)) == Set(shifts.leftPartition()))
         print("Verified \(#function)")
     }
 #endif

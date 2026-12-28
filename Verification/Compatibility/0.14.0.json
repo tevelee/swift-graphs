@@ -105,5 +105,23 @@
       "GraphsSwiftUI: enumelement GraphArrowhead.none is now static",
       "GraphsSwiftUI: enumelement GraphArrowhead.open is now static"
     ]
+  },
+  {
+    "client": "assignmentObjectives",
+    "traits": [
+      "full"
+    ],
+    "reason": "A matched pair already identifies the one selected edge to compare. Verifying a saved bipartite matching only requires edge equality.",
+    "migration": "Keep existing calls and references to verify(in:). Helpers that only check a matching can relax the edge constraint from Hashable to Equatable.",
+    "edits": [
+      [
+        "MatchingResult",
+        "@discardableResult func verify<G>(in graph: G) throws -> Set<Vertex> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : BipartiteGraph, G : IncidenceGraph, G : VertexListGraph, Edge : Hashable",
+        "@discardableResult func verify<G>(in graph: G) throws -> Set<Vertex> where Vertex == G.VertexDescriptor, Edge == G.EdgeDescriptor, G : BipartiteGraph, G : IncidenceGraph, G : VertexListGraph, Edge : Equatable"
+      ]
+    ],
+    "warnings": [
+      "func MatchingResult.verify(in:) has generic signature change from <Vertex, Edge, G where Vertex == G.VertexDescriptor, Edge : Swift.Hashable, Edge == G.EdgeDescriptor, G : Graphs.BipartiteGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph> to <Vertex, Edge, G where Vertex == G.VertexDescriptor, Edge : Swift.Equatable, Edge == G.EdgeDescriptor, G : Graphs.BipartiteGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph>"
+    ]
   }
 ]
