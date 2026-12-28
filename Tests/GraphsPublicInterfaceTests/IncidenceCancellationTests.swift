@@ -214,6 +214,9 @@ extension IncidenceCancellationTests {
         let visible = graph.filterEdges { _ in true }
         #expect(Array(visible.successors(of: nil)) == [nil, nil])
         #expect(Array(visible.predecessors(of: nil)) == [nil, nil])
+        let chained = visible.filterEdges { _ in true }
+        #expect(Array(chained.successors(of: nil)) == [nil, nil])
+        #expect(Array(chained.predecessors(of: nil)) == [nil, nil])
         #expect(graph.snapshot().edgeCount == 2)
         #expect(graph.weakNeighborIndex()[nil] == [nil])
     }

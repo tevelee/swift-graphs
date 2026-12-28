@@ -129,6 +129,38 @@ extension FilteredOperationCountTests {
         #expect(graph.rows.isEmpty && graph.incomingRows.isEmpty)
     }
 
+    @Test(arguments: [false, true])
+    func chainedFiltersReuseTheFarEndpoint(incoming: Bool) {
+        let arcs = [2, 1, 1, 3, 0].map { incoming ? ($0, 0) : (0, $0) }
+        let graph = CountedGraph(vertices: 4, arcs: arcs)
+        var tested: [Int] = []
+        let view = graph.filterVertices { _ in true }
+            .filterEdges {
+                tested.append($0)
+                return $0 != 0
+            }
+            .filterVertices { $0 != 3 }
+
+        func check(_ neighbors: some Sequence<Int>) {
+            var iterator = neighbors.makeIterator()
+            #expect(tested.isEmpty)
+            #expect(iterator.next() == 1)
+            #expect(tested == [0, 1])
+            #expect(graph.sources == [0, 1] && graph.destinations == [0, 1])
+            #expect(iterator.next() == 1)
+            #expect(iterator.next() == 0)
+            #expect(iterator.next() == nil)
+            #expect(tested == [0, 1, 2, 3, 4])
+            #expect(graph.sources == tested && graph.destinations == tested)
+        }
+
+        if incoming {
+            check(view.predecessors(of: 0))
+        } else {
+            check(view.successors(of: 0))
+        }
+    }
+
     @Test func incomingFilterKeepsVisibleSourcesAndParallelEdges() {
         let graph = CountedGraph(vertices: 3, arcs: [(1, 0), (2, 0), (1, 0), (0, 0)])
         let filtered = graph.filterVertices { $0 != 2 }.filterEdges { $0 != 3 }
