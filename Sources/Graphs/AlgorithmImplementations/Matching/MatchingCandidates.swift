@@ -1,5 +1,5 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
         /// Visit candidates in graph order, keeping the original edge even when it points right to left.
         @inline(__always)
         @inlinable
@@ -33,15 +33,15 @@
                 }
             }
         }
+    #endif
 
-        /// A bipartite list keeps its edges without rows by default. Asking for each row would read all edges once per vertex.
-        @inlinable
-        func scannedRows() -> [VertexDescriptor: [EdgeDescriptor]]? {
-            func grouped<G: ScannedIncidences>(_ graph: G) -> [VertexDescriptor: [EdgeDescriptor]]? {
-                graph.groupedOutgoingEdges() as? [VertexDescriptor: [EdgeDescriptor]]
-            }
-            guard let graph = self as? any ScannedIncidences else { return nil }
-            return grouped(graph)
+    /// A bipartite list keeps its edges without rows by default. Asking for each row would read all edges once per vertex.
+    @inlinable
+    func scannedRows() -> [VertexDescriptor: [EdgeDescriptor]]? {
+        func grouped<G: ScannedIncidences>(_ graph: G) -> [VertexDescriptor: [EdgeDescriptor]]? {
+            graph.groupedOutgoingEdges() as? [VertexDescriptor: [EdgeDescriptor]]
         }
+        guard let graph = self as? any ScannedIncidences else { return nil }
+        return grouped(graph)
     }
-#endif
+}

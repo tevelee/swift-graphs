@@ -19,6 +19,23 @@ struct OptimizationCompletionTests {
         #expect(try operations(network, requiring: "G.EdgeDescriptor: Hashable").isEmpty)
     }
 
+    @Test func verifySavedResults() throws {
+        for (result, expected) in [
+            ("MatchingResult<Int, Int>", ["verify(in:)"]),
+            ("MatchingResult<Int, OpaqueEdge>", []),
+            ("MaximumFlowResult<Int, Int, UInt>", ["verify(in:from:to:capacity:)"]),
+            ("MaximumFlowResult<Int, Int, Double>", []),
+        ] {
+            let code = """
+                struct OpaqueEdge {}
+                func check(_ result: \(result)) { _ = result.1️⃣ }
+                """
+            let choices = try completions(in: code).filter { $0.module == "Graphs" }
+            #expect(!choices.isEmpty, "\(result)")
+            #expect(choices.filter { $0.baseName == "verify" }.map(\.name) == expected, "\(result)")
+        }
+    }
+
     #if FULL_COMPLETIONS
         @Test func spanningEdgesNeedOnlyHashableVertices() throws {
             let vertices = "G.VertexDescriptor: Hashable"
@@ -48,6 +65,10 @@ struct OptimizationCompletionTests {
     #else
         @Test func optimizationDisabled() throws {
             #expect(try operations(network, requiring: hashable).isEmpty)
+            let source = "func test(_ jobs: BipartiteGraphView<InlineGraph<Int, SimpleEdge<Int>>>) { _ = jobs.1️⃣ }"
+            let choices = try completions(in: source)
+            #expect(choices.contains { $0.baseName == "leftPartition" })
+            #expect(!choices.contains { $0.baseName == "maximumMatching" })
         }
     #endif
 }
