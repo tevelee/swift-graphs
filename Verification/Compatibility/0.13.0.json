@@ -459,6 +459,103 @@
     "warnings": []
   },
   {
+    "client": "factoryReferences",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Dial and 0–1 BFS can read bounded costs from any BinaryInteger payload because each valid cost fits the Int bound. Accumulated distances remain Int.",
+    "migration": "Keep existing Int calls. Rebuild clients for the wider generic constraints. To support 0.13.0 with other integer payloads, supply weight: .value { Int($0) }. Saved factory references still take an explicit weight.",
+    "edits": [
+      [
+        "AllShortestPathsAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "AllShortestPathsAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == AllPredecessors<G, Dial<G>.Event>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "SearchAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "SearchAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistanceAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<Graph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload == Int",
+        "@_disfavoredOverload static func dial<Graph>(maximumEdgeWeight: Int) -> Self where Self == Dial<Graph>, Graph : EdgeValuedGraph, Graph : IncidenceGraph, Graph.Payload : BinaryInteger"
+      ],
+      [
+        "ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload == Int, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "ShortestPathsForAllPairsAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Dial<G> where Self == RepeatedSingleSource<Dial<G>>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func dial<G>(maximumEdgeWeight: Int) -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ],
+      [
+        "SingleSourceShortestPathAlgorithm",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload == Int, G.VertexDescriptor : Hashable",
+        "@_disfavoredOverload static func zeroOneBFS<G>() -> Self where Self == Dial<G>, G : EdgeValuedGraph, G : IncidenceGraph, G : VertexListGraph, G.Payload : BinaryInteger, G.VertexDescriptor : Hashable"
+      ]
+    ],
+    "warnings": [
+      "func AllShortestPathsAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func AllShortestPathsAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.AllPredecessors<G, Graphs.Dial<G>.Event>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SearchAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SearchAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistanceAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistanceAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestDistancesAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, Graph where Self == Graphs.Dial<Graph>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph.Payload == Swift.Int> to <Self, Graph where Self == Graphs.Dial<Graph>, Graph : Graphs.EdgeValuedGraph, Graph : Graphs.IncidenceGraph, Graph.Payload : Swift.BinaryInteger>",
+      "func ShortestDistancesAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger>",
+      "func ShortestPathAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathsForAllPairsAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func ShortestPathsForAllPairsAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.RepeatedSingleSource<Graphs.Dial<G>>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SingleSourceShortestPathAlgorithm.dial(maximumEdgeWeight:) has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>",
+      "func SingleSourceShortestPathAlgorithm.zeroOneBFS() has generic signature change from <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload == Swift.Int, G.VertexDescriptor : Swift.Hashable> to <Self, G where Self == Graphs.Dial<G>, G : Graphs.EdgeValuedGraph, G : Graphs.IncidenceGraph, G : Graphs.VertexListGraph, G.Payload : Swift.BinaryInteger, G.VertexDescriptor : Swift.Hashable>"
+    ]
+  },
+  {
     "client": "partitionClusters",
     "traits": [
       "core",

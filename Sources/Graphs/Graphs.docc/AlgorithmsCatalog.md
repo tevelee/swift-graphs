@@ -365,7 +365,11 @@ In a test on a map with 2,000 places and 8 to 16 stops, 2-opt found the best ord
 
 ### Small integer costs
 
-For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
+For costs of zero or one, `.zeroOneBFS()` uses a deque. For costs in `0...maximumEdgeWeight`, `.dial(maximumEdgeWeight:)` uses a circular array of buckets. Keep the bound small because Dial allocates one bucket for each possible cost.
+
+Both strategies read stored `BinaryInteger` values as they visit edges. Distances use `Int` even when the graph stores a narrower type such as `UInt8`. Every distance must fit in `Int`. To compute a cost yourself, pass a ``CostDefinition`` returning `Int` with `weight:`.
+
+Both strategies support lazy visits, resumable paths, goal queries and complete trees. Use `settledPaths()` to share a search between destinations.
 
 @Snippet(path: "Graphs/Snippets/BoundedCosts")
 
