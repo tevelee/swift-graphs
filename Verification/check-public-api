@@ -330,6 +330,32 @@ if CommandLine.arguments.last != "1" {
 }
 SWIFT
 
+# Planarity decisions can ignore isolates. An embedding and a drawing must include them.
+edgePlanarity='
+import Graphs
+typealias Links = IncidenceGraph & EdgeListGraph
+func custom<G: Links>(_ g: G, using test: some PlanarPropertyAlgorithm<G>) where G.VertexDescriptor: Hashable {
+    _ = g.isPlanar(using: test)
+}
+'
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Planarity" trait' check_client "$edgePlanarity" '_ = InlineGraph<Int, SimpleEdge<Int>>()' \
+        'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isPlanar() }' \
+        'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isPlanar(using: .leftRight()) }' \
+        'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.isPlanar(using: .eulerFormula()) }'
+else
+    expected_diagnostic='VertexListGraph' check_client "$edgePlanarity" '
+func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable {
+    _ = g.isPlanar()
+    _ = g.isPlanar(using: .leftRight())
+    _ = g.isPlanar(using: .eulerFormula())
+}
+' \
+        'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarEmbedding() }' \
+        'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.planarDrawing() }' \
+        'func test<G: Links>(_ g: G) where G.VertexDescriptor: Hashable { _ = g.satisfiesPlanarEdgeBound() }'
+fi
+
 # A graph that lists only outgoing edges needs an index before it can be followed backward. The diagnostic names it.
 expected_diagnostic="is unavailable: This graph lists only outgoing edges. Call 'indexingIncomingEdges()' first." check_client '
 import Graphs

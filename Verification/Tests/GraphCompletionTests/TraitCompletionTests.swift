@@ -41,4 +41,27 @@ struct TraitCompletionTests {
         #expect(choices.contains("observing"))
         #expect(!choices.contains("prim"))
     }
+
+    @Test func edgeListPlanarity() throws {
+        let client = "func test<G: IncidenceGraph & EdgeListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
+        let members = try completions(in: "\(client) { _ = graph.1️⃣ }").map(\.name)
+        #expect(members.contains("isPlanar(using:)"))
+        #expect(!members.contains("planarEmbedding()"))
+        #expect(!members.contains("planarDrawing()"))
+        let strategies = try completions(in: "\(client) { _ = graph.isPlanar(using: .1️⃣) }").filter(\.isStaticMethod).map(\.baseName)
+        #if CORE_COMPLETIONS
+            #expect(!members.contains("isPlanar()"))
+            #expect(!strategies.contains("leftRight"))
+            #expect(!strategies.contains("eulerFormula"))
+        #else
+            #expect(members.contains("isPlanar()"))
+            #expect(strategies.contains("leftRight"))
+            #expect(strategies.contains("eulerFormula"))
+
+            func check<G: IncidenceGraph & EdgeListGraph>(_ graph: G) -> Bool where G.VertexDescriptor: Hashable {
+                graph.isPlanar() && graph.isPlanar(using: .leftRight()) && graph.isPlanar(using: .eulerFormula())
+            }
+            #expect(check(InlineGraph<Int, SimpleEdge<Int>>(edges: [(0, 1)])))
+        #endif
+    }
 }
