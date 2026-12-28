@@ -5,9 +5,11 @@
     /// When no single move helps, each community becomes one unit that can join another as a whole. This repeats until
     /// no two communities gain from joining.
     /// Directed graphs use in-degree and out-degree. An undirected view gives the usual undirected modularity.
+    /// The algorithm reads links from outgoing rows, including parallel incidences.
+    /// It does not need a separate list of edges.
     ///
     /// - Complexity: O(n log n) in typical cases
-    public struct Louvain<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: CommunityDetectionAlgorithm
+    public struct Louvain<Graph: IncidenceGraph & VertexListGraph>: CommunityDetectionAlgorithm
     where Graph.VertexDescriptor: Hashable {
         /// The resolution parameter for modularity optimization.
         public let resolution: Double
@@ -84,7 +86,7 @@
         /// - Parameter resolution: Resolution parameter for modularity optimization (default: 1.0)
         /// - Returns: A new Louvain algorithm
         @inlinable
-        public static func louvain<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(resolution: Double = 1.0) -> Self
+        public static func louvain<Graph: IncidenceGraph & VertexListGraph>(resolution: Double = 1.0) -> Self
         where Self == Louvain<Graph>, Graph.VertexDescriptor: Hashable {
             .init(resolution: resolution)
         }

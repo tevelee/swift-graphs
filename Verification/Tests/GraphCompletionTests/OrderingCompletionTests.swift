@@ -5,6 +5,26 @@ import Testing
 @Suite(.completion(imports: ["Graphs"], record: .never))
 struct OrderingCompletionTests {
     #if FULL_COMPLETIONS
+        @Test func communityQueriesNeedVerticesAndOutgoingRows() throws {
+            let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
+            func names(_ context: String) throws -> Set<String> {
+                let menu = try completions(in: "\(context) { _ = graph.1️⃣ }")
+                return Set(menu.filter { $0.baseName == "communities" }.map(\.name))
+            }
+            #expect(try names(declaration) == ["communities()", "communities(using:)"])
+            #expect(try names("func use<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor: Hashable").isEmpty)
+            #expect(try names("func use<G: IncidenceGraph & VertexListGraph>(_ graph: G)").isEmpty)
+            let choices = try completions(in: "\(declaration) { _ = graph.communities(using: .1️⃣) }")
+            #expect(Set(choices.filter(\.isStaticMethod).map(\.name)) == ["louvain()", "louvain(resolution:)"])
+
+            func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
+                _ = graph.communities()
+                _ = graph.communities(using: .louvain())
+                _ = graph.communities(using: .louvain(resolution: 1.5))
+            }
+            use(InlineGraph(edges: [(0, 1), (1, 0)]))
+        }
+
         @Test func outgoingOrdering() throws {
             let declaration = "func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable"
             func choices(_ query: String) throws -> Set<String> {
@@ -17,9 +37,11 @@ struct OrderingCompletionTests {
             #expect(orders == ["sorted(by:)", "smallestLastVertex()", "reverseCuthillMcKee()", "largestDegreeFirst()"])
             #expect(try choices("coloring(using: .greedy().ordered(using: .1️⃣))") == orders)
             #expect(try choices("coloring(using: .sequential(orderUsing: .1️⃣))") == orders)
+            #expect(try choices("communities(using: .louvain().ordered(using: .1️⃣))") == orders)
 
             func use<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
                 _ = graph.vertexOrder()
+                _ = graph.communities(using: .louvain().ordered(using: .largestDegreeFirst()))
                 _ = graph.coloring(using: .greedy().ordered { _, _ in false })
                 _ = graph.coloring(using: .greedy().ordered(using: .largestDegreeFirst()))
                 _ = graph.coloring(using: .sequential(orderUsing: .smallestLastVertex()))

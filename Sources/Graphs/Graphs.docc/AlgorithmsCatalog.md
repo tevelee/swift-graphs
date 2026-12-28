@@ -2240,8 +2240,10 @@ Identify densely connected groups.
 **Best for:** Large networks
 
 ```swift
-let communities = graph.communities(using: .louvain())
+let communities = graph.communities()
 ```
+
+Louvain reads the vertex list and the outgoing edges of each distinct vertex once. You can use it directly on a graph that generates those rows on demand. Vertices without links still belong to the partition.
 
 Louvain first moves single vertices between neighboring groups. Once that stops helping, whole groups join, and this repeats until no two groups gain from it. Groups never split again, so a single vertex can end up in a group that it would now leave. An observer sees each vertex of a joining group in a `vertexMoved` event.
 

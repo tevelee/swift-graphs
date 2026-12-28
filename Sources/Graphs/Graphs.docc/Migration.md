@@ -132,6 +132,12 @@ Keep existing calls to `vertexOrder(using:)`, `.greedy().ordered(using:)`, `.seq
 
 A helper constrained to `Order: VertexOrderingAlgorithm` can now receive an ordering for a graph with only outgoing edges. If the helper also needs incoming edges, add `where Order.Graph: BidirectionalGraph`. The same applies to helpers that inferred this capability from a concrete ordering or `SequentialColoring`.
 
+### Detect communities from outgoing edges
+
+Keep calls to `communities()` and `communities(using: .louvain())`. If you built a snapshot solely to list all edges for Louvain, you can now call the query directly. Keep the snapshot when several queries need to replay a single-pass source.
+
+A helper that takes `Louvain<G>` and calls `edges()` or `edgeCount` on the graph must now declare `G: EdgeListGraph` explicitly.
+
 ### Insert a custom inline edge
 
 Keep existing `graph.addEdge(edge)` calls. Generic helpers that only insert edges into an `InlineGraph` can drop `Edge: Equatable`. Keep that constraint for `contains(edge:)` and `remove(edge:)`.
