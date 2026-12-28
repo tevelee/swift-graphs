@@ -55,17 +55,17 @@
                         }
                     }
                     switch query {
-                        case .single: #expect(view.eccentricity(of: 0, using: strategy) == nil)
+                        case .single: #expect(view.distanceMetrics.eccentricity(of: 0, using: strategy) == nil)
                         case .all:
-                            let metrics = view.eccentricities(using: strategy)
+                            let metrics = view.distanceMetrics.eccentricities(using: strategy)
                             #expect(!metrics.isComplete && metrics.values.isEmpty)
-                        case .radius: #expect(view.radius(using: strategy) == nil)
-                        case .diameter: #expect(view.diameter(using: strategy) == nil)
+                        case .radius: #expect(view.distanceMetrics.radius(using: strategy) == nil)
+                        case .diameter: #expect(view.distanceMetrics.diameter(using: strategy) == nil)
                     }
                 }
                 #expect(result == nil)
                 #expect(Task.isCancelled)
-                let ordinary = graph.eccentricities(using: Rows { _ in })
+                let ordinary = graph.distanceMetrics.eccentricities(using: Rows { _ in })
                 #expect(ordinary.radius?.finiteValue?.cost == 2)
                 #expect(ordinary.diameter?.finiteValue?.cost == 3)
             }.value

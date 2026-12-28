@@ -264,6 +264,7 @@ costLiterals()
     scaleFreeGraphs()
     randomModels()
     graphFamilies()
+    distanceMetrics()
     print("Full client passed")
 #elseif CORE
     print("Core client passed")

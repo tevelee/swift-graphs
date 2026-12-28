@@ -511,7 +511,7 @@ print(shipment.flowValue, shipment.totalCost)  // 4 5820
 
 ### Coloring, cliques and centrality
 
-Assign different colors to neighboring cities, find groups where every pair has a direct link, or rank cities by how often they lie on shortest paths.
+Assign different colors to neighboring cities, find groups where every pair has a direct link, or rank cities by how often they lie on shortest paths. For a depot location, compare how far each city is from its most distant destination. The cities with the smallest such distance form the center.
 
 ```swift
 // Coloring, cliques and communities
@@ -530,6 +530,10 @@ let through = roads.centrality(using: .betweenness())
 let closeness = roads.centrality(using: .closeness())
 let influence = twoWay.centrality(using: .eigenvector())
 if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
+
+// Which cities can reach every other city in at most two legs?
+let reach = twoWay.distanceMetrics.eccentricities(using: .bfs())
+print(reach.center.sorted())  // ["Phoenix", "San Diego", "Vegas"]
 ```
 
 ## Graph models and products

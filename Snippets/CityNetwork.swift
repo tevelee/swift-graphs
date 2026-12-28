@@ -147,6 +147,10 @@
     let influence = twoWay.centrality(using: .eigenvector())
     if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
+    // Which cities can reach every other city in at most two legs?
+    let reach = twoWay.distanceMetrics.eccentricities(using: .bfs())
+    print(reach.center.sorted())  // ["Phoenix", "San Diego", "Vegas"]
+
     // snippet.hide
     precondition(nearby.vertices == ["SF", "LA", "San Diego", "Vegas", "Phoenix"])
     precondition(breadth.vertices == ["SF", "LA", "Vegas", "San Diego", "Phoenix", "Denver"])
@@ -174,6 +178,8 @@
     precondition(shipment.flowValue == 4 && shipment.totalCost == 5820)
     precondition(colors.isProper && colors.colorCount == 3 && groups.maximumCliqueSize == 3)
     precondition(through.mostCentralVertex() == "Phoenix")
+    precondition(reach.radius == .finite(2) && reach.diameter == .finite(3))
+    precondition(reach.center == ["Phoenix", "San Diego", "Vegas"])
 #else
     print("Run swift run --traits Full CityNetwork")
 #endif

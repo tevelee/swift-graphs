@@ -28,6 +28,23 @@ struct GraphMemberCompletionTests {
         }
     }
 
+    @Test func distanceMetrics() {
+        assertCompletions(matching: graphMember) {
+            client("graph.distanceMetrics.1️⃣")
+        } matches: {
+            """
+            diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            eccentricities(using: ShortestDistancesAlgorithm) → Eccentricities<Int, Comparable>
+            eccentricities(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Eccentricities<Int, AdditiveArithmetic & Comparable>
+            eccentricity(of: Int, using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            eccentricity(of: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
+            radius(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            """
+        }
+    }
+
     @Test func weightedGraph() {
         assertCompletions(matching: graphMember) {
             client("graph.1️⃣")
@@ -83,18 +100,13 @@ struct GraphMemberCompletionTests {
             degree(of: Int) → Int
             description → String
             destination(of: KeyedEdge<Int>) → Int?
-            diameter(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
-            diameter(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
+            distanceMetrics → DistanceMetricQueries<WeightedGraph<Int, UInt>>
             distanceRows(using: ShortestDistancesAlgorithm) → Sequence<DistanceRow<KeyedGraph<Int, NoValue, UInt>.VertexDescriptor, D>>
             dominatorForest(from: Sequence) → DominatorForest<Int>?
             dominatorForest(from: Sequence, using: DominatorsAlgorithm) → DominatorForest<Hashable>?
             dominatorTree(from: Hashable, using: DominatorsAlgorithm) → DominatorTree<Hashable>?
             dominatorTree(from: Int) → DominatorTree<Int>?
             earliestArrival(from: Equatable, to: Equatable, using: EarliestArrivalAlgorithm) → (time: Comparable, path: GraphPath<Equatable, IncidenceGraph.EdgeDescriptor>)?
-            eccentricities(using: ShortestDistancesAlgorithm) → Eccentricities<Int, Comparable>
-            eccentricities(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Eccentricities<Int, AdditiveArithmetic & Comparable>
-            eccentricity(of: Int, using: ShortestDistancesAlgorithm) → Cost<Comparable>?
-            eccentricity(of: Int, weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             edge(from: Int, to: Int) → KeyedEdge<Int>?
             edgeCount → Int
             edgeIndex() → DescriptorIndex<KeyedEdge<Int>>
@@ -190,8 +202,6 @@ struct GraphMemberCompletionTests {
             products(with: IncidenceGraph) → GraphProducts<WeightedGraph<Int, UInt>, IncidenceGraph>
             quotient(by: VertexPartition<Int>) → KeyedGraph<Int, [Int], [KeyedEdge<Int>]>
             quotient(by: VertexPartition<Int>, initialEdgeValue: Value, accumulate: (inout Value, KeyedEdge<Int>) -> Void) → KeyedGraph<Int, [Int], Value>
-            radius(using: ShortestDistancesAlgorithm) → Cost<Comparable>?
-            radius(weight: CostDefinition<WeightedGraph<Int, UInt>, NonnegativeWeight>) → Cost<AdditiveArithmetic & Comparable>?
             reachableVertices(from: Hashable, using: TraversalAlgorithm) → Set<Hashable>
             reachableVertices(from: Int) → Set<Int>
             readyGenerations() → AlgorithmResults<[Int], Kahn<WeightedGraph<Int, UInt>>.Event>

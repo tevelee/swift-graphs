@@ -147,7 +147,7 @@ measures the selected links.
 Read both from `network.eccentricities()` on the unrooted tree or
 `tree.undirectedEccentricities()` on a rooted tree. The calculation
 follows links both ways and stays within the current subtree. The general
-`eccentricities(using:)` query follows outgoing edges, so a leaf in a
+`distanceMetrics.eccentricities(using:)` query follows outgoing edges, so a leaf in a
 nontrivial directed tree cannot reach its parent.
 
 To measure cable length instead, give each junction an initial distance

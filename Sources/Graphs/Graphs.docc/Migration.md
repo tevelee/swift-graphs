@@ -26,6 +26,19 @@ let write: ([Int], inout [Int: Int]) -> Void = { starts, distances in
 }
 ```
 
+### Find the radius and diameter
+
+With Analysis enabled, select ``IncidenceGraph/distanceMetrics`` before calling `eccentricity`, `eccentricities`, `radius` or `diameter`. Keep the same strategy or weight.
+
+| 0.14 | Replacement |
+| --- | --- |
+| `graph.eccentricity(of: depot, using: .bfs())` | `graph.distanceMetrics.eccentricity(of: depot, using: .bfs())` |
+| `graph.eccentricities(weight: .value)` | `graph.distanceMetrics.eccentricities(weight: .value)` |
+| `graph.radius(using: .bfs())` | `graph.distanceMetrics.radius(using: .bfs())` |
+| `graph.diameter(weight: .value)` | `graph.distanceMetrics.diameter(weight: .value)` |
+
+Each call runs its own searches. To read both extrema, save the result of `graph.distanceMetrics.eccentricities(using: .bfs())` and read its `radius` and `diameter` properties. Keep using `tree.eccentricities()` for a tree and `table.eccentricities()` for a saved all-pairs table.
+
 ## Update from 0.13
 
 ### Choose a distance pass on a product

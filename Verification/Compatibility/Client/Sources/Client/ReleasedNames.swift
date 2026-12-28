@@ -246,6 +246,12 @@ import Graphs
 #endif
 
 #if RELEASED_0_14_0
+    #if FULL
+        extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+            var distanceMetrics: Self { self }
+        }
+    #endif
+
     extension IncidenceGraph {
         func fromAnyOf(_ sources: [VertexDescriptor]) -> ReleasedMultiSourceQueries<Self> {
             .init(graph: self, sources: sources)

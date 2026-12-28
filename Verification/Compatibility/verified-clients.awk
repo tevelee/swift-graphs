@@ -9,7 +9,7 @@ BEGIN {
     required = required " searchRoutes vertexQueries minimumCuts costLiterals queryNames hopCounts"
     if (trait != "core") required = required " factoryReferences"
     required = required " graphInputs graphSequences"
-    if (trait == "full") required = required " assignmentObjectives tourFactories observedFlows scaleFreeGraphs randomModels graphFamilies"
+    if (trait == "full") required = required " assignmentObjectives tourFactories observedFlows scaleFreeGraphs randomModels graphFamilies distanceMetrics"
     split(required, names)
     for (i in names) checks[names[i]] = 1
 }

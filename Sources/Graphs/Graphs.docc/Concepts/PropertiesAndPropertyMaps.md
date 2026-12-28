@@ -130,7 +130,7 @@ precondition(hops[0][2] == 2 && reachable[1] == [1, 2])
 precondition(eccentricity[0] == 2 && eccentricity[1] == nil)
 ```
 
-This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
+This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.distanceMetrics.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
 
 Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cost definition to one graph value.
 

@@ -4,6 +4,16 @@ import Graphs
 func registerCentralityBenchmarks() {
     registerRankingBenchmarks()
 
+    Benchmark("Centrality/DistanceMetrics/sparse-500-d8") { benchmark in
+        let (graph, _) = makeSparseGraph(n: 500, avgDegree: 8)
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            let distances = graph.distanceMetrics.eccentricities(using: .bfs())
+            blackHole(distances.radius)
+            blackHole(distances.diameter)
+        }
+    }
+
     Benchmark("Centrality/PageRank/sparse-5k-d8") { benchmark in
         let (graph, _) = makeSparseGraph(n: 5_000, avgDegree: 8)
         benchmark.startMeasurement()
