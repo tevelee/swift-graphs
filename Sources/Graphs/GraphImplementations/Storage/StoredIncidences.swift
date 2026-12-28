@@ -11,11 +11,22 @@ extension KeyedGraph: StoredIncidences {}
 /// Both list a vertex's outgoing edges in the order of `edges()`.
 @usableFromInline
 protocol ScannedEdgeStorage: EdgeStorage {
+    /// Visits the descriptor and both endpoints together, skipping removed slots.
+    func forEachStoredEdge(_ visit: (Edge, Vertex, Vertex) throws -> Void) rethrows
+
     /// Stops at the first qualifying pair without allocating an edge listing.
     func containsEndpoints(where predicate: (Vertex, Vertex) -> Bool) -> Bool
 }
 
 extension OrderedEdgeStorage: ScannedEdgeStorage {
+    @inlinable
+    func forEachStoredEdge(_ visit: (Edge, Vertex, Vertex) throws -> Void) rethrows {
+        for index in _edges.indices {
+            let pair = _endpoints[index]
+            try visit(_edges[index], pair.source, pair.destination)
+        }
+    }
+
     @inlinable
     func containsEndpoints(where predicate: (Vertex, Vertex) -> Bool) -> Bool {
         _endpoints.contains { predicate($0.source, $0.destination) }
@@ -24,6 +35,14 @@ extension OrderedEdgeStorage: ScannedEdgeStorage {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
     extension COOEdgeStorage: ScannedEdgeStorage {
+        @inlinable
+        func forEachStoredEdge(_ visit: (Edge, Vertex, Vertex) throws -> Void) rethrows {
+            for index in slots.records.indices {
+                guard let pair = slots.records[index] else { continue }
+                try visit(Edge(id: index), pair.source, pair.destination)
+            }
+        }
+
         @inlinable
         func containsEndpoints(where predicate: (Vertex, Vertex) -> Bool) -> Bool {
             for case let pair? in slots.records where predicate(pair.source, pair.destination) { return true }
@@ -50,7 +69,20 @@ extension ScannedIncidences {
 @usableFromInline
 typealias EndpointScan<Vertex> = ((Vertex, Vertex) -> Bool) -> Bool
 
+@usableFromInline
+typealias StoredEdgeScan<Vertex, Edge> = ((Edge, Vertex, Vertex) throws -> Void) throws -> Void
+
 extension Graph {
+    /// Preserve edge identity for checks that distinguish parallel edges.
+    @inlinable
+    var storedEdgeScan: StoredEdgeScan<VertexDescriptor, EdgeDescriptor>? {
+        func scan<G: ScannedIncidences>(_ graph: G) -> StoredEdgeScan<VertexDescriptor, EdgeDescriptor>? {
+            graph.edgeStorage.forEachStoredEdge(_:) as? StoredEdgeScan<VertexDescriptor, EdgeDescriptor>
+        }
+        guard let graph = self as? any ScannedIncidences else { return nil }
+        return scan(graph)
+    }
+
     /// Open the storage conformance once, keeping the per-edge predicate typed.
     @inlinable
     var endpointScan: EndpointScan<VertexDescriptor>? {

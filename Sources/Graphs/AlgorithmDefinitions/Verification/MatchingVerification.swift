@@ -6,7 +6,11 @@ extension MatchingResult where Edge: Equatable {
     /// Each vertex must occur once across the two partitions. If the graph also supplies
     /// a vertex list, it must contain those same vertices exactly once.
     /// This checks cardinality only, even when the matching came from a weighted assignment.
-    /// - Complexity: O(V + E) expected time and space.
+    /// If every left vertex is matched, the left partition itself is a minimum cover.
+    /// The verifier still checks every offer, including the identity of parallel edges.
+    /// - Complexity: O(V + E) expected time with linear incidence traversal. Unindexed COO
+    ///   storage scans all allocated slots. The verifier uses O(V) extra space when every
+    ///   left vertex is matched and O(V + E) otherwise, excluding graph-provided sequences.
     @discardableResult
     @inlinable
     public func verify<G: BipartiteGraph & IncidenceGraph>(in graph: G) throws -> Set<Vertex>
@@ -39,35 +43,46 @@ extension MatchingResult where Edge: Equatable {
 
         // Each endpoint indexes one pair. Compare only the edge selected for that pair.
         var found = Array(repeating: false, count: matchingSize)
-        // Each selected pair needs a row for a distinct left vertex.
-        var neighbors = [Vertex: [Vertex]](minimumCapacity: matchingSize)
-        // The default bipartite list would otherwise scan every edge for every vertex.
-        let rows = graph.scannedRows()
-        // The original partition sequences may be single-pass.
-        for vertex in JoinedSequences(left, right) {
+        let coversLeft = unmatchedLeftVertices.isEmpty
+        var neighbors = [Vertex: [Vertex]](minimumCapacity: coversLeft ? 0 : matchingSize)
+        func check(_ edge: Edge, from vertex: Vertex, to next: Vertex, onLeft: Bool) throws {
+            guard (onLeft ? right : left).contains(next) else { throw VerificationError.invalidPartition }
             try cancellation.check()
-            let onLeft = left.contains(vertex)
-            func check(_ edge: Edge) throws {
-                try cancellation.check()
-                let destination = graph.destination(of: edge)
-                try cancellation.check()
-                guard let next = destination, (onLeft ? right : left).contains(next) else {
-                    throw VerificationError.invalidPartition
-                }
-                let (a, b) = onLeft ? (vertex, next) : (next, vertex)
-                neighbors[a, default: []].append(b)
-                if let index = matching.positions[a], !found[index], matching.positions[b] == index, matchingEdges[index] == edge {
-                    found[index] = true
-                }
+            let (a, b) = onLeft ? (vertex, next) : (next, vertex)
+            if !coversLeft { neighbors[a, default: []].append(b) }
+            if let index = matching.positions[a], !found[index], matching.positions[b] == index, matchingEdges[index] == edge {
+                found[index] = true
             }
-            if let rows {
-                try rows[vertex]?.forEach(check)
-            } else {
-                try graph.outgoingEdges(of: vertex).forEach(check)
+        }
+
+        if let scan = graph.storedEdgeScan {
+            // A row query on these stores would scan every edge for each vertex.
+            try scan { edge, source, destination in
+                try cancellation.check()
+                let onLeft = left.contains(source)
+                try cancellation.check()
+                guard onLeft || right.contains(source) else { throw VerificationError.invalidPartition }
+                try cancellation.check()
+                try check(edge, from: source, to: destination, onLeft: onLeft)
+            }
+        } else {
+            // The original partition sequences may be single-pass.
+            for vertex in JoinedSequences(left, right) {
+                try cancellation.check()
+                let onLeft = left.contains(vertex)
+                try cancellation.check()
+                for edge in graph.outgoingEdges(of: vertex) {
+                    try cancellation.check()
+                    let destination = graph.destination(of: edge)
+                    try cancellation.check()
+                    guard let next = destination else { throw VerificationError.invalidPartition }
+                    try check(edge, from: vertex, to: next, onLeft: onLeft)
+                }
             }
         }
         try cancellation.check()
         guard !found.contains(false) else { throw VerificationError.invalidMatching }
+        if coversLeft { return left }
 
         // Collapse two alternating steps into a single hop between left vertices.
         var reachedRight: Set<Vertex> = []

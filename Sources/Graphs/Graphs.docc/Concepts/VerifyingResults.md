@@ -61,6 +61,16 @@ if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .l
 
 Ada and Bea share one slot. Either person could fill it, but one must go without. The same calculation works with the sides exchanged. Verification checks the maximum number of pairs. A weighted assignment has a separate cost objective.
 
+If every worker has a job, the workers themselves form a minimum cover.
+The verifier checks every offer and confirms each selected edge still
+connects the same pair. It can then return the left partition without
+saving a second copy of the offers to look for an augmenting path.
+
+Some stores reuse edge descriptors after removal. If a replacement connects
+the same pair and has the same descriptor, verification cannot distinguish
+it from the original offer. Use a stable shift identifier when that distinction
+matters. See <doc:ChoosingStorageBackend>.
+
 ## Check a flow against its cut
 
 A feasible flow and a separating cut with the same capacity prove optimality. Supply the original capacities so the verifier can sum the crossing edges independently.
